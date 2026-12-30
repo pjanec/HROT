@@ -104,7 +104,7 @@ public sealed class AddEntityAction
         if (result.ActionId is not null && result.ActionId != PlaceActionId) return;
         if (result.First?.Tag is EntityTypeEntry e)
         {
-            if (e.Terrain is { } terrain) PlacementToolRegistry.ArmTerrain(spawn, terrain);   // ⭐ Terrain authoring U-2 — a block / house: no side
+            if (e.Terrain is { } terrain) PlacementToolRegistry.ArmTerrain(spawn, terrain, side ?? eForceIdentifier.FORCE_NEUTRAL);   // ⭐ Terrain authoring U-2 — a block / house: no side; ⭐ CE-13305 — a station post has one
             else if (e.MacroPath is { } macro) PlacementToolRegistry.ArmMacro(spawn, macro, side ?? eForceIdentifier.FORCE_NEUTRAL);   // ⭐ CE-4210 MA-7
             else
             {
@@ -148,7 +148,7 @@ public sealed class AddEntityAction
 
     /// <summary>⭐ SD-S5e — the request <see cref="OpenTypePick"/> opens: the gallery on <paramref name="group"/> with one footer action, disabled for what is not a type (a block, a macro).</summary>
     public static PickerRequest TypePickRequest(ITkbDatabase tkb, GalleryData gallery, string? group, string title, string actionLabel)
-        => BuildGalleryRequest(tkb, eForceIdentifier.FORCE_NEUTRAL, null, gallery, initialGroup: group, title: title, contextKey: "add-entity/type-choice", actions: new[]
+        => BuildGalleryRequest(tkb, eForceIdentifier.FORCE_NEUTRAL, null, gallery, initialGroup: group, title: title, contextKey: "add-entity/type-choice", devicesOnly: group is not null && group == gallery.Groups.DevicesName, actions: new[]
         {
             new PickerAction(ChooseActionId, actionLabel, IsDefault: true,
                              DisabledReason: e => e?.Tag is EntityTypeEntry { Terrain: null, MacroPath: null } ? null : "Choose a type."),
@@ -214,9 +214,9 @@ public sealed class AddEntityAction
     }
 
     private static PickerRequest BuildGalleryRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen, GalleryData gallery, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, string? initialGroup = null,
-                                                     string? title = null, PickerAction[]? actions = null, string? contextKey = null, WithItsMenSwitch? men = null)
+                                                     string? title = null, PickerAction[]? actions = null, string? contextKey = null, WithItsMenSwitch? men = null, bool devicesOnly = false)
     {
-        var catalog = EntityTypeCatalog.Build(tkb, gallery: gallery, macros: macros, terrain: terrain, symbolSide: SymbolSideOf(side));
+        var catalog = EntityTypeCatalog.Build(tkb, gallery: gallery, macros: macros, terrain: terrain, symbolSide: SymbolSideOf(side), devicesOnly: devicesOnly);
         return new PickerRequest
         {
             ContextKey             = contextKey ?? (side is null ? "add-entity/gallery-graphics" : "add-entity/gallery-types"),   // its own remembered layout and tile size
@@ -287,6 +287,7 @@ public sealed class AddEntityAction
     {
         [TerrainPickCatalog.Blocks] = NodeEditor.Core.Widgets.Icons.Get("terrain/block"),
         [TerrainPickCatalog.Buildings] = NodeEditor.Core.Widgets.Icons.Get("terrain/buildings"),
+        [TerrainPickCatalog.Stations] = new("\uf0f8", NodeEditor.Core.Widgets.IconPalette.Green),   // ⭐ CE-13305 — the hospital glyph
         [TerrainPickCatalog.Vegetation] = NodeEditor.Core.Widgets.Icons.Get("terrain/vegetation"),
         [TerrainPickCatalog.Walls] = NodeEditor.Core.Widgets.Icons.Get("terrain/walls"),
         [TerrainPickCatalog.Clutter] = NodeEditor.Core.Widgets.Icons.Get("terrain/clutter"),

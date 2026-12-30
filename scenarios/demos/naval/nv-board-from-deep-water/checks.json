@@ -1,48 +1,7 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boarding a lowered ramp from deep water (CE-3801 / CE-3812, Water_And_Boats §9d). R-3130: (R) realism rows strict, (F) feature rows. The men swim by way of the beach (CE-3800).",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boarding a lowered ramp from deep water (CE-3801 / CE-3812, Water_And_Boats \u00a79d). R-3130: (R) realism rows strict, (F) feature rows. The men swim by way of the beach (CE-3800).",
  "runFor": 220,
  "golden": false,
- "do": [
-  {
-   "name": "boarder 1 embarks",
-   "at": 3,
-   "order": {
-    "who": "Blue Boarder 1",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Blue Landing craft",
-     "speed": 2
-    }
-   }
-  },
-  {
-   "name": "boarder 2 embarks",
-   "at": 3,
-   "order": {
-    "who": "Blue Boarder 2",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Blue Landing craft",
-     "speed": 2
-    }
-   }
-  },
-  {
-   "name": "boarder 3 embarks",
-   "at": 3,
-   "order": {
-    "who": "Blue Boarder 3",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Blue Landing craft",
-     "speed": 2
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) all three end aboard standing in the well",

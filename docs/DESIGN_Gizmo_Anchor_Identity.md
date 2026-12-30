@@ -448,6 +448,8 @@ which is the same pattern for a point — emitting an invisible oriented pick bo
 `MakePickSegment`. ⚠ `MapOverlayGizmo` passes the `SimTransform` origin *(its points are RELATIVE)*;
 `TacticalAreaGizmo` passes `Vector2.Zero` *(ABSOLUTE)*; `IsClosed` tells an area from a route.
 
+⭐ **`2026-12-27` (CE-18083)** — a pick segment is in **world metres**, never `ScreenPixels`: its ends are world points. The 5 px corridor is the terminal's grace, in screen space at every zoom (CE-3147). ⛔ It was `ScreenPixels` until this date, and from CE-3147 on only the middle of an edge could be clicked.
+
 | ⛔⛔ two things measurement decided, that guessing would have got wrong | |
 |---|---|
 | ⭐⭐⭐ **`SubElementId` MUST be 0** | an `EditablePolyline` entity may have a **`VertexEditGizmo` INJECTED**, and `DataDrivenGizmoSystem.FindGizmo` gives injected gizmos **strict priority, ignoring `GizmoTypeId` entirely** ⇒ a non-zero sub-element would reach `OnInteractionStarted`, whose `idx = SubElementId - 1` would **start dragging vertex `i`**. ⭐ With `0` it falls through that gizmo's `idx < 0` guard — and `0` already means *"the whole entity"*, which is what clicking a boundary selects |

@@ -48,6 +48,14 @@ namespace Fdp.Toolkit.Perception.Sensors
 
         /// <summary>⭐ <c>CE-3063</c> — the flag bits an answer's <c>SoundSourceClass</c> is written in (bits 10–12).</summary>
         public const short ClassShift = 10, ClassMask = 0x7 << 10;
+        /// <summary>⭐ <c>CE-13364</c> — the class's FOURTH bit: the classes passed 7 (an animal 8, a flame 9, a roar 10, a crash 11) and three bits cut them down to another
+        /// class (📐 a crash was heard as an engine). ⚠ In the low byte as <see cref="ViaMask"/>, for its reason: the acoustic template runs no tests; never in
+        /// <c>FlagsMeaningful</c>.</summary>
+        public const short ClassHighMask = 1 << 6;
+
+        /// <summary>A sound class as an answer's flag bits, and back.</summary>
+        public static int ClassBits(byte sourceClass) => ((sourceClass & 0x7) << ClassShift) | ((sourceClass & 0x8) != 0 ? ClassHighMask : 0);
+        public static byte ClassOf(short flags) => (byte)(((flags & ClassMask) >> ClassShift) | ((flags & ClassHighMask) != 0 ? 0x8 : 0));
 
         /// <summary>⭐ <c>CE-3283</c> (Q95 A; Sensing §8.4) — the flag bits an answer's <c>SoundFamily</c> is written in (bits 13–15, the last free
         /// ones) — set only when the listener's ear can tell it (a Regular or better).</summary>
@@ -148,6 +156,18 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// rifle's crack is heard far past the ear range that bounds a footstep or an engine, so small arms are heard by their carry × the weather.</summary>
         public static bool IsLoud(byte sourceClass)
             => sourceClass is (byte)SoundSourceClass.HeavyWeapon or (byte)SoundSourceClass.Explosion or (byte)SoundSourceClass.SmallArms;
+
+        /// <summary>⭐⭐ <c>CE-2629</c> — THE own-side rule of the ring's sounds (the sensor and <c>HearingExplain</c> both ask it): a sound of the
+        /// listener's own force is no contact — ⭐ except to an ANIMAL (every force, CE-4623 AR-4) and, for a BLAST, to a CIVILIAN: a bomb frightens him
+        /// whoever set it off (📌 a Neutral bomber's blast was "his own side's" to the Neutral crowd, Living City SD-2). ⛔ NOT his side's gunshots
+        /// (narrowed `2026-12-29`): guests at a celebration do not panic at its shots into the air (📌 ua-armed-celebration went red when they did);
+        /// a Neutral man shooting AT people frightens them through the near misses and hits (CivilianFearSystem).</summary>
+        public static bool HisOwnSide(byte force, byte ourForce, byte sourceClass, bool animal, bool civilian)
+            => force == ourForce && !animal && !(civilian && sourceClass is ((byte)SoundSourceClass.Explosion or (byte)SoundSourceClass.Crash));
+
+        /// <summary>⭐ <c>CE-2629</c> — the listener is a civilian (his brain's <see cref="Fdp.Toolkit.Civilians.CivilianState"/>, on the node that runs it).</summary>
+        public static bool IsCivilian(ISimulationView view, Entity unit)
+            => view is EntityRepository r && r.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>() && r.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(unit);
 
         /// <summary>
         /// ⭐⭐ <c>CE-4871</c> — THE rule "a calm animal's movement is no contact to <paramref name="listener"/>": a MOVEMENT sound (hooves, wings, steps)
@@ -297,6 +317,10 @@ namespace Fdp.Toolkit.Perception.Sensors
             bool everyForceMovement = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit);   // ⭐ CE-4871 — an animal listener hears every animal's movement
             // ⭐⭐ CE-2583 — the "6th sense": a man in a room hears clearly an enemy COMING INTO it or a room one walkable portal away (RoomAlert)
             var roomAlert = everyForceMovement ? default : RoomAlert.At(ears.Terrain, ears.At);
+            // ⭐⭐ CE-13358 — the trench's: a man ON A TRENCH'S BOARDS feels an enemy who lands beside him and hears one coming along it (TrenchAlert);
+            //   ⛔ trench only — never built for a man in a room or off the boards, so the building's sixth sense is untouched
+            var trenchAlert = everyForceMovement || roomAlert.Active || !view.HasComponent<SimTransform>(unit)
+                ? default : TrenchAlert.At(ears.Terrain, view.GetComponentRO<SimTransform>(unit).Position);
             foreach (var (_, source) in broadphase.Select(view, unit, range, fovCos: -1f))
             {
                 if (roomAlert.Active && !Fdp.Toolkit.Animals.Animals.IsAnimal(view, source))
@@ -307,6 +331,17 @@ namespace Fdp.Toolkit.Perception.Sensors
                     {
                         Clear(candidates, ref n, at);
                         continue;   // one clear answer for him: his steps and voice add nothing but scatter (the ring's shots still come)
+                    }
+                }
+                if (trenchAlert.Active && !Fdp.Toolkit.Animals.Animals.IsAnimal(view, source))
+                {
+                    var at = view.GetComponentRO<SimTransform>(source).Position;
+                    var v = view.HasComponent<SimVelocity>(source) ? view.GetComponentRO<SimVelocity>(source).Linear : Vector3.Zero;
+                    if (trenchAlert.Alerts(at, v, out var heardAt, out bool roundACorner))
+                    {
+                        Clear(candidates, ref n, heardAt);
+                        if (roundACorner && n > 0) candidates[n - 1].Flags |= AcousticPerception.ViaMask;   // the corner he will come round: where to LOOK (D-8)
+                        continue;
                     }
                 }
                 // ⭐ AQ105 D — a SHOUT (his replicated Utterance, on whichever node hears): heard while he speaks, like his steps
@@ -359,11 +394,14 @@ namespace Fdp.Toolkit.Perception.Sensors
             byte ourForce = view.HasComponent<EntityInfo>(unit) ? (byte)view.GetComponentRO<EntityInfo>(unit).ForceId : (byte)0;
             // ⭐ CE-4623 AB-3 (AR-4) — an ANIMAL hears every force: a neutral cow hears the neutral farmer, the neutral car, another cow's alarm
             bool everyForce = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit);
+            // ⭐ CE-2629 (Living City SD-2) — a CIVILIAN hears every side's LOUD sound (a shot, a heavy weapon, a blast): violence frightens him
+            //   whoever makes it. 🔴 Before: a Neutral bomber's blast was "his own side's" to the Neutral crowd round it — nobody heard it.
+            bool civilian = !everyForce && AcousticPerception.IsCivilian(view, unit);
             for (int i = 0; i < k; i++)
             {
                 ref readonly var e = ref sounds[i];
                 if (n == candidates.Length) { last = e.Serial - 1; break; }   // no room: this one and the rest wait for the next solve
-                if (e.Source == unit.PackedValue || (e.Force == ourForce && !everyForce)) continue;   // not his own sound, not his own side's (the broadphase's rule)
+                if (e.Source == unit.PackedValue || AcousticPerception.HisOwnSide(e.Force, ourForce, e.Class, everyForce, civilian)) continue;   // not his own sound, not his own side's (the broadphase's rule)
                 // ⭐ CE-4871 — the ring's MOVEMENT sounds too (AB-8: hooves and wings are appended here): a calm animal's are no contact to a man
                 if (!everyForce && AcousticPerception.IsCalmAnimalMovement(view, unit, e.Source, (SoundKind)e.Kind)) continue;
                 // ⭐ CE-3292 — the error's seed is the sound's place in THIS timeline: the ring's serial keeps counting across loads, so the
@@ -487,7 +525,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                 PositionY       = from.Y + err.Y,
                 PositionZ       = from.Z,
                 Score           = radius,   // ⭐ the template has no score test: Score CARRIES the uncertainty radius, exactly
-                Flags           = (short)(((byte)kind << AcousticPerception.KindShift) | ((sourceClass & 0x7) << AcousticPerception.ClassShift)),
+                Flags           = (short)(((byte)kind << AcousticPerception.KindShift) | AcousticPerception.ClassBits(sourceClass)),
                 FlagsMeaningful = (short)(AcousticPerception.KindMask | AcousticPerception.ClassMask),
             };
         }

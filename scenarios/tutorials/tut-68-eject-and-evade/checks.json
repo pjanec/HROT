@@ -1,0 +1,122 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T68 Eject and evade (CE-13238; PLAN_Tutorials 2e R58), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T68_Eject_And_Evade.md). Rows from its models ua-shootdown-eject and ua-eject; the fast rope is the second key, tut-68b-fast-rope.",
+ "runFor": 120,
+ "golden": false,
+ "anchors": {
+  "hit": {
+   "on": "field",
+   "who": "A-10",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 330
+  },
+  "pilotOut": {
+   "on": "field",
+   "who": "type:206",
+   "path": "Health.Current",
+   "op": ">",
+   "value": 0
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the air defence fires at the A-10",
+   "on": "shot",
+   "at": "A-10"
+  },
+  {
+   "name": "(F2) and hits it",
+   "on": "field",
+   "who": "A-10",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 330
+  },
+  {
+   "name": "(F3) the A-10 crashes",
+   "on": "field",
+   "who": "A-10",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 20,
+   "after": "hit"
+  },
+  {
+   "name": "(R1) the second jet is not abandoned before its order",
+   "never": {
+    "on": "field",
+    "who": "Failing Jet",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   },
+   "before": 14
+  },
+  {
+   "name": "(F4) then it is abandoned",
+   "on": "field",
+   "who": "Failing Jet",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0,
+   "before": 30
+  },
+  {
+   "name": "(F5) and crashes",
+   "on": "field",
+   "who": "Failing Jet",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 20
+  },
+  {
+   "name": "(F6) two pilots get out: one on his own decision, one on the order",
+   "on": "exists",
+   "who": "type:206",
+   "quantifier": "atLeast:2"
+  },
+  {
+   "name": "(R2) never two from one aircraft",
+   "never": {
+    "on": "exists",
+    "who": "type:206",
+    "quantifier": "atLeast:3"
+   }
+  },
+  {
+   "name": "(R3) the first canopy is open within 4.5 s of leaving the aircraft",
+   "on": "field",
+   "who": "type:206",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy",
+   "before": "pilotOut+4.5"
+  },
+  {
+   "name": "(R4) no pilot is killed",
+   "never": {
+    "on": "field",
+    "who": "type:206",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(F7) both come down alive",
+   "on": "field",
+   "who": "type:206",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 3,
+   "also": [
+    {
+     "path": "Health.Current",
+     "op": ">",
+     "value": 0
+    }
+   ],
+   "quantifier": "atLeast:2"
+  }
+ ]
+}

@@ -219,5 +219,69 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 50; i++) Frame();
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        /// <summary>⭐⭐ CE-6672 (DESIGN_Simulated_Devices §3.10c P-4) — a REPLACED <c>DeviceParams</c> record restarts the running device with the new values (through the
+        /// same ingress start); an unchanged record restarts nothing and a steady frame allocates nothing; a refused value leaves the old run going; a device refused at
+        /// its start runs once its record is fixed. 🔴 Red-proof: the record compare dropped from <c>RestartIfReconfigured</c> ⇒ red.</summary>
+        [Fact]
+        public void CE6672_AReplacedParamsRecord_RestartsTheDevice_AnUnchangedOneDoesNot()
+        {
+            using var w = new EntityRepository();
+            SimHostComponentRegistry.RegisterAll(w);
+            CognitiveComponentRegistry.RegisterAll(w);
+            BlueprintTierTable.RegisterAll(w);
+            var registry = new BehaviorRegistry();
+            CgfBehaviorSetup.LoadFromAiAssembly(registry);
+            var devices = new DeviceTickSystem(registry, new BehaviorIngressSystem(registry));
+            Entity Device(string json)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                w.AddComponent(e, new BehaviorState());
+                w.AddComponent(e, new DeviceInfo { DeviceType = 78, Behavior = new FixedString64(BehaviorNames.DeviceBinoculars) });
+                w.SetManagedComponent(e, new DeviceParams { Json = json });
+                return e;
+            }
+            var d = Device("{\"zoom\":5}");
+            void Frame() { w.Bus.SwapBuffers(); devices.Execute(w, 0f); }
+            for (int i = 0; i < 3; i++) Frame();
+            Assert.Equal(1, devices.Starts);
+            Assert.Equal(0, UnitMemory.Get<BinocularsState>(w, d).Zoom);                  // 5× is the lowest step
+            Assert.Equal(10f, w.GetComponentRO<DevicePose>(d).FovDegrees, 4);
+            uint run = w.GetComponentRO<BehaviorState>(d).InstanceId;
+            for (int i = 0; i < 30; i++) Frame();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) Frame();
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.Equal(0, devices.Restarts);                                           // the same record: no restart
+            Assert.Equal(run, w.GetComponentRO<BehaviorState>(d).InstanceId);
+
+            // ⭐ CE-6671 — a restore (a review return) gives a NEW record object with the SAME params: no restart, the run keeps its id. 🔴 Red-proof: compare by reference ⇒ red.
+            w.SetManagedComponent(d, new DeviceParams { Json = "{\"zoom\":5}" });
+            Frame(); Frame();
+            Assert.Equal(0, devices.Restarts);
+            Assert.Equal(run, w.GetComponentRO<BehaviorState>(d).InstanceId);
+
+            w.SetManagedComponent(d, new DeviceParams { Json = "{\"zoom\":10}" });
+            Frame(); Frame();
+            Assert.Equal(1, devices.Restarts);
+            Assert.NotEqual(run, w.GetComponentRO<BehaviorState>(d).InstanceId);
+            Assert.Equal(2, UnitMemory.Get<BinocularsState>(w, d).Zoom);                  // it starts again at 10×
+            Assert.Equal(1, devices.Starts);
+
+            w.SetManagedComponent(d, new DeviceParams { Json = "{\"zoom\":6}" });          // refused: the old run goes on, judged once
+            uint run2 = w.GetComponentRO<BehaviorState>(d).InstanceId;
+            for (int i = 0; i < 5; i++) Frame();
+            Assert.Equal(1, devices.Restarts);
+            Assert.Equal(1, devices.Refused);
+            Assert.Equal(run2, w.GetComponentRO<BehaviorState>(d).InstanceId);
+
+            var bad = Device("{\"zoom\":6}");                                               // refused at its start...
+            for (int i = 0; i < 3; i++) Frame();
+            Assert.Equal(1, devices.Starts);
+            w.SetManagedComponent(bad, new DeviceParams { Json = "{\"zoom\":7}" });         // ...and runs once fixed
+            for (int i = 0; i < 2; i++) Frame();
+            Assert.Equal(2, devices.Starts);
+        }
     }
 }

@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-30 (§11.10 NEW — R-3075: load-and-run is the master's; the filming node's 3-D map in its load by a per-node cluster setting; DESIGN) · 2026-10-29 (§11.7 NEW — U1, ui: ONE run gate on the run choice, the loading screen, the error indicator) · 2026-10-29 (§11.5 NEW — the cluster error state, R-3073) · 2026-10-29 (§11.3 NEW — the readiness protocol, R-3072 / AQ110) · 2026-10-29 (§11 NEW — readiness: R-3069 cluster ready = names AND roles, R-3070 play ready + cancel, R-3071 TKB first; DESIGN) · 2026-10-28 (§9.2 CE-4087: a scenario load needs a Brain and a MuscleGround node — it waits, starts when their adverts land, else is refused) · 2026-10-19 (CE-2244: sight is not judged while this node's terrain is still coming) · 2026-10-15 (§8.2 CE-4000 F2: entering Idle wipes the world and deletes what the node owned) · 2026-10-15 (§8: the clear moved to the START of the prepare — P4 made the prepare span frames) · 2026-10-06 (§8.1 CE-3076: the WorldEpoch list completed — EQS config, damage, lifecycle status, entity info, mission control, brain tick, dispatchers; CE-3093 the clock is not reset at the boundary) · 2026-10-05 (§8 CE-2101: the world boundary clears every host; §9 CE-295: a load over a loaded cluster unloads first; §10 CE-3075: a scenario naming no terrain unloads the resident one)
+updated: 2026-12-28 (§4.1e — CE-6668 / R-1071: an edit load admits a half-built rule, Save warns) · 2026-10-30 (§11.10 NEW — R-3075: load-and-run is the master's; the filming node's 3-D map in its load by a per-node cluster setting; DESIGN) · 2026-10-29 (§11.7 NEW — U1, ui: ONE run gate on the run choice, the loading screen, the error indicator) · 2026-10-29 (§11.5 NEW — the cluster error state, R-3073) · 2026-10-29 (§11.3 NEW — the readiness protocol, R-3072 / AQ110) · 2026-10-29 (§11 NEW — readiness: R-3069 cluster ready = names AND roles, R-3070 play ready + cancel, R-3071 TKB first; DESIGN) · 2026-10-28 (§9.2 CE-4087: a scenario load needs a Brain and a MuscleGround node — it waits, starts when their adverts land, else is refused) · 2026-10-19 (CE-2244: sight is not judged while this node's terrain is still coming) · 2026-10-15 (§8.2 CE-4000 F2: entering Idle wipes the world and deletes what the node owned) · 2026-10-15 (§8: the clear moved to the START of the prepare — P4 made the prepare span frames) · 2026-10-06 (§8.1 CE-3076: the WorldEpoch list completed — EQS config, damage, lifecycle status, entity info, mission control, brain tick, dispatchers; CE-3093 the clock is not reset at the boundary) · 2026-10-05 (§8 CE-2101: the world boundary clears every host; §9 CE-295: a load over a loaded cluster unloads first; §10 CE-3075: a scenario naming no terrain unloads the resident one)
 build-state: L1-L8 BUILT 2026-09-18 (§6 the AS-BUILT of L1-L7, §7.7 the AS-BUILT of L8, §5.2 the measured acceptance).
   ⭐ L8 (the deterministic staging WAIT — parked transitions) closed the half of L6 that §6.4 had deferred:
   every wait-on-a-clock in the load path is DELETED.
@@ -454,6 +454,93 @@ exists on every host; only `Brain`'s requirement pulls it into that host's chain
 | keep three handlers, add a **rail asserting they agree** | a rail over copies must be updated per copy, and it cannot see a fourth copy added later |
 | push the step into **`Fdp.Toolkits`** | the predicate names Hrot Intent DTO types; it would need a generic registration seam invented for one caller |
 | let `ClusterSlave` **run every matching handler** | breaks the exclusivity other handlers depend on (§5.1) |
+
+### 4.1d AS-BUILT — a RECOVERY load admits bad behaviour slots disabled, and a failed load says why *(CE-6636, ui, `2026-12-26`, user-approved leans)*
+
+```mermaid
+sequenceDiagram
+    participant M as ClusterMaster
+    participant N as ScenarioLoadStep (Brain node)
+    participant I as BehaviorIngressSystem
+    participant P as Problems window
+    participant UI as Start screen / status bar
+    M->>N: PrepareEdit (RecoveryLoad = intent.RecoverAutosave)
+    alt behaviour problems, IsRecovery
+        N->>N: ScenarioBehaviorSlots.Disable writes DisabledBy on each bad slot
+        N-->>I: UnitIntent with a disabled slot
+        I->>I: keeps it pending, never applies it
+        P->>I: ScenarioProblems reads DisabledBy
+    else behaviour problems, normal load
+        N-->>M: Failure + reason (unchanged, strict)
+        M->>M: LastLoadError = reason (stager failures too)
+        M-->>UI: cluster-state broadcast
+    end
+```
+
+*What the picture shows that prose hid:* the reason has to ride the STATE broadcast: a failed load returns to Idle, which clears the cluster error.
+
+| decision | why |
+|---|---|
+| the disabled slot stays a pending `UnitIntent` (never applied) | nothing is lost: a save writes the authored params; authoring the slot anew writes a slot without `DisabledBy`, so it runs again |
+| not `RuleControl.Disarm` | it is runtime state (`NoScenario`), would keep a FIXED rule dead for the session, and covers rules only |
+| `LastLoadError` is cleared by the next load or move out of Idle | one fact per load, beside `LastLoadRequestId` |
+| ⚠ saving a recovered scenario with a still-disabled rule writes it as authored | a LIVE load of that file then refuses it, as it would have before (the Problems list says what to fix first) |
+
+### 4.1e AS-BUILT — an EDIT load admits a half-built rule too; Save warns *(CE-6668, R-1071, ui, `2026-12-28`, user-approved)*
+
+⛔ SUPERSEDED from §4.1d: *"a normal load stays strict"* (and the `normal load` branch of its diagram) — only a LIVE / exercise load is strict now.
+
+```mermaid
+classDiagram
+    class ScenarioLoadStep { +PrepareAsync(LoadPhaseContext) }
+    class ScenarioBehaviorSlots { +Problems() +Disable() }
+    class ScenarioProblems { +Collect() +IncompleteRules(world, registry) int }
+    class BehaviorParamsValidation { +Validate(registry, name, params) }
+    class EditorScenarioSession { +SaveCurrent() +SaveAs() Saved }
+    class SaveWarningStatusBarSection { +TextNow() +Register(bar, session, world, registry) }
+    class BrainSnapshotTranslator { +Extract() }
+    ScenarioLoadStep --> ScenarioBehaviorSlots
+    ScenarioBehaviorSlots --> BehaviorParamsValidation
+    ScenarioProblems --> BehaviorParamsValidation
+    SaveWarningStatusBarSection --> ScenarioProblems
+    SaveWarningStatusBarSection ..> EditorScenarioSession : Saved
+```
+
+```mermaid
+sequenceDiagram
+    participant A as Author
+    participant S as EditorScenarioSession
+    participant M as ClusterMaster and nodes
+    participant W as SaveWarningStatusBarSection
+    A->>S: Save
+    S->>M: ExecuteStorageOpIntent SaveScenario (never refused)
+    S-->>W: Saved
+    W->>W: ScenarioProblems.IncompleteRules(world, registry)
+    W-->>A: "N rules are incomplete — they will not run"
+    A->>M: open for edit
+    M->>M: ScenarioLoadStep - LoadingEdit or recovery ⇒ Disable, listed in Problems
+    A->>M: load Live
+    M-->>A: refused with the reason (LastLoadError, §4.1d)
+```
+
+```mermaid
+graph TD
+    CGF["CgfSubsystem.RegisterWindows"] -->|Register| W["SaveWarningStatusBarSection"]
+    ED["EditorSubsystem.RegisterWindows (before the headless return)"] -->|Register| W
+    ORC["Orchestrator window (no world)"] -.->|none: it holds no rules| W
+    SS["EditorScenarioSession.Saved - every File ▸ Save, Ctrl+S, toolbar, Save As"] --> W
+    SB["StatusBarManager, Scenario perspective, each frame"] --> W
+```
+
+*What the pictures show:* the gate is ONE line in the node's load step (target `LoadingEdit` or recovery); the warning is counted by the same validator the gate uses, so the two cannot disagree; the Orchestrator's own window saves without a warning because it has no world to count.
+
+| decision | why |
+|---|---|
+| the switch is the load's target state, no new payload field | `LoadPhaseContext.TargetState` already says edit or live; no wire or file change |
+| Preview is unaffected | it does not run the scenario load step; a disabled slot stays pending in the edit world and never runs |
+| the save strips `IntentSlot.DisabledBy` | the file keeps its format, and each load judges the params again |
+| the other load refusals (missing file, macros, args, malformed terrain rows) stay strict in both modes | R-1071 is about a half-built RULE |
+| no `checks.json` scenario | the grammar has no "load refused" cue, and a shipped scenario with a bad slot reds the sweep over shipped scenarios; rails `CE6668_*` prove both arms |
 
 ### 4.2 Where the parts come from
 

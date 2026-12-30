@@ -1,0 +1,81 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-lipe",
+  "description": "What: On arch-lipe (real Ko Lipe: ~1 000 OSM buildings and their streets), a trooper in the densest part of the village is ordered 150 m along its streets. Judge: (F) he arrives; (R) his move never fails; the load stays within R-5079. CE-5504."
+ },
+ "entities": {
+  "a5504000-0000-4000-8000-000000000200": {
+   "SimTransform": {
+    "Position": [
+     1963.4,
+     1580.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Walker",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "261592a5-8d2a-5a21-8e21-f66d978d4a33": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "go",
+      "subject": "a5504000-0000-4000-8000-000000000200"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000200",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 4,
+         "speed": 2,
+         "target": [
+          1813.1,
+          1580.0,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

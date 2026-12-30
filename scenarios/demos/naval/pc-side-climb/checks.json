@@ -1,0 +1,46 @@
+{
+ "$doc": "CE-16032 \u2014 the side climb onto a deck (DESIGN_Piracy_And_Ship_Defence \u00a76b). The freeboard refusal is rail-proved, not staged here: see the scenario's description for the two measured reasons.",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(C) he starts in the water \u2014 swimming, not standing on her",
+   "on": "field",
+   "who": "Swimmer Low",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1,
+   "before": 6
+  },
+  {
+   "name": "(F) he climbs over her side by the one water-to-craft crossing",
+   "on": "field",
+   "who": "Swimmer Low",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "OverSide"
+  },
+  {
+   "name": "(F) and ends up ABOARD her, walking her deck",
+   "on": "embark",
+   "who": "Swimmer Low",
+   "is": true,
+   "atEnd": true
+  },
+  {
+   "name": "(R) he is never aboard her before he has climbed",
+   "never": {
+    "on": "embark",
+    "who": "Swimmer Low",
+    "is": true
+   },
+   "before": 5
+  },
+  {
+   "name": "(C1) CE-13366 \u2014 he CROSSES THE SIDE: the boat-side climb is a LinkTraversal, and until this cue nothing in the grammar could see one (a `field` row on it is accepted and then always red, because a crossing lives ~3 s). Recorded the tick it starts, so it is seen even though it is long over",
+   "on": "crossing",
+   "who": "Swimmer Low",
+   "is": "OverSide"
+  }
+ ]
+}

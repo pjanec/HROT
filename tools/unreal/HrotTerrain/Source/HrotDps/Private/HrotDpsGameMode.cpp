@@ -110,11 +110,15 @@ void AHrotDpsGameMode::StartPlay()
 		}), 1.0f, false);
 	}
 	int32 FollowId = 0;
+	float FollowM = 40.f;   // U-75: -HrotIgFollowDist=<m> (a close look at a rider; 40 m by default)
+	FParse::Value(FCommandLine::Get(), TEXT("HrotIgFollowDist="), FollowM);
+	float FollowYaw = 0.f;   // U-75: -HrotIgFollowYaw=<deg> swings the follow camera round the body once it is placed (90 = a side view of a carry)
+	FParse::Value(FCommandLine::Get(), TEXT("HrotIgFollowYaw="), FollowYaw);
 	if (FParse::Value(FCommandLine::Get(), TEXT("HrotIgFollow="), FollowId) && FollowId > 0)   // U-19g: follow THIS entity as soon as it exists
 	{
 		FTimerHandle H;
 		TSharedRef<bool> bDone = MakeShared<bool>(false);
-		T.SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this, bDone, FollowId]()
+		T.SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this, bDone, FollowId, FollowM, FollowYaw]()
 		{
 			if (*bDone) return;
 			AHrotDpsCamera* Cam = Cast<AHrotDpsCamera>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -123,8 +127,12 @@ void AHrotDpsGameMode::StartPlay()
 			// free flight, so the listener was on no net and Brown's radio stayed in the world)
 			FVector P; FQuat Q; int32 Dom = 0;
 			if (!Cam || !FW || !FW->PoseNow(FollowId, P, Q, Dom)) return;
-			Cam->Follow(FollowId, 40.f); *bDone = true;
-			UE_LOG(LogHrotDpsGame, Display, TEXT("HROT IG: following entity %d (-HrotIgFollow)"), FollowId);
+			Cam->Follow(FollowId, FollowM); *bDone = true;
+			if (FollowYaw != 0.f)   // after the first follow tick has placed the orbit behind the body (it sets the yaw then)
+			{
+				FTimerHandle HY; GetWorldTimerManager().SetTimer(HY, FTimerDelegate::CreateWeakLambda(Cam, [Cam, FollowYaw]() { Cam->Orbit(FollowYaw, 0.f); }), 1.0f, false);
+			}
+			UE_LOG(LogHrotDpsGame, Display, TEXT("HROT IG: following entity %d (-HrotIgFollow) at %s facing yaw %.0f"), FollowId, *P.ToString(), Q.Rotator().Yaw);
 		}), 1.0f, true);
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("HrotIgFollowFirst")))   // a live check without a station view: follow the first unit with a body
@@ -148,7 +156,17 @@ void AHrotDpsGameMode::StartPlay()
 			UKismetSystemLibrary::ExecuteConsoleCommand(this, TEXT("HighResShot 1"));
 		}), ShotEvery, true);
 	if (FParse::Value(FCommandLine::Get(), TEXT("HrotIgQuitAt="), QuitAt) && QuitAt > 0)
-		T.SetTimer(QuitTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { LogStatus(); UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false); }), QuitAt, false);
+		T.SetTimer(QuitTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			LogStatus();
+			// U-75: what the client did over the run (every Count kind: barks, riders seated, sounds missing ...) - the probe's evidence
+			if (const UHrotDpsWorld* W = UHrotDpsWorld::Get(this))
+			{
+				TMap<FString, int32> Ev = W->EventCounts(); Ev.KeySort(TLess<FString>());
+				for (const TPair<FString, int32>& It : Ev) UE_LOG(LogHrotDpsGame, Display, TEXT("HROT IG count: %s = %d"), *It.Key, It.Value);
+			}
+			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+		}), QuitAt, false);
 }
 
 void AHrotDpsGameMode::EndPlay(const EEndPlayReason::Type Why)

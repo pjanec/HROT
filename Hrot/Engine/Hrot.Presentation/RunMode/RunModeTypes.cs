@@ -519,6 +519,8 @@ public interface IRunTransport
     int? AutosaveMinutesSetting { get; }
     /// <summary>⭐ CE-3414 (AQ108 §0 D31) — the scenario names the master's inventory lists (<c>ClusterView.AvailableScenarios</c>); empty when no view or no inventory. The reference changes only when a new inventory arrives.</summary>
     string[] InventoryScenarios { get; }
+    /// <summary>⭐ CE-6636 — why the current scenario load failed (empty = it has not, or no cluster view).</summary>
+    string LastLoadError => string.Empty;
     /// <summary>⭐ CE-3414 (AQ108 §0 D31) — the recordings of the master's inventory: local, archived and unarchived-local lists (<c>ClusterView</c>); empty arrays when no view. References change only when a new inventory arrives.</summary>
     (ExerciseInventoryItem[] Local, ExerciseInventoryItem[] Archived, ExerciseInventoryItem[] UnarchivedLocal) InventoryExercises { get; }
     /// <summary>⭐ CE-3561 ui half — the master's REFUSAL of a replay of <paramref name="exercise"/> this node asked for (<c>ClusterView.ReplayRefusal</c>: its own words), or null. A default member: a transport with no view never knows one.</summary>

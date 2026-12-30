@@ -117,9 +117,33 @@ namespace Hrot.AI.Behaviors.Brains
             bool open = Standing(world, vehicle) && Opened(world, self, vehicle, in door);
             bool inDoorway = ClearThrough(in door, local, door.Inside, door.Outside, VehicleCabins.InsideM, VehicleCabins.OutsideM);
             if (!open || !inDoorway) return Walk(world, self, vehicle, door.Inside, AislePace) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
-            // out, and a little aside of the door, each man his own way: the next one needs the doorway
+            // out; once outside he walks on to his own place clear of the door (StepClear): the next one needs the doorway
             var outward = Vector3.Normalize(new Vector3(door.Outside.X - door.Inside.X, door.Outside.Y - door.Inside.Y, 0f));
+            ref readonly var at = ref world.GetComponentRO<SimTransform>(vehicle);
+            p.ClearTo = at.Position.AsVector3 + Vector3.Transform(ClearSpot(in door, HashShare(self)), at.Rotation);
+            p.Clear = 1;
             return Walk(world, self, vehicle, door.Outside + outward * 1.2f, EmbarkNodes.DefaultSpeed) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐ CE-15033 (found walking tutorial T83) — a man's own place outside, clear of <paramref name="door"/>: 2.5-5 m out and up to 4 m to either side, by his <paramref name="share"/> (0..1).
+        /// 📐 Before, a walk aboard ended the moment he was outside, so the first men stopped 0.5-1 m from the door: of eight told to get off, or under machine-gun fire, three were out and the rest stood in the aisle.
+        /// </summary>
+        internal static Vector3 ClearSpot(in CabinDoor door, float share)
+        {
+            var outward = Vector3.Normalize(new Vector3(door.Outside.X - door.Inside.X, door.Outside.Y - door.Inside.Y, 0f));
+            var along = new Vector3(-outward.Y, outward.X, 0f);
+            float depth = share * 3f; depth -= MathF.Floor(depth);   // neighbours along the side stand at different depths
+            return door.Outside + outward * (1.5f + 2.5f * depth) + along * ((share - 0.5f) * 8f);
+        }
+
+        /// <summary>⭐ CE-15033 — one tick of walking clear of the door he came out by; Success when he is there, when there is no way there, or when he left by no door.</summary>
+        internal static NodeStatus StepClear(ref DisembarkNodeParams p, Entity self, EntityRepository world)
+        {
+            if (p.Clear == 1 && LocomotionMoveTo.Issue(world, self, p.ClearTo, EmbarkNodes.DefaultSpeed, 0.6f, onSurface: true, source: MoveSource.Embark)) { p.Clear = 2; return NodeStatus.Running; }
+            if (p.Clear == 2 && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
+            p.Clear = 0;
+            return NodeStatus.Success;
         }
 
         /// <summary>Starts the stand-up (the disembark command with <c>ExitKind.StandUp</c>).</summary>

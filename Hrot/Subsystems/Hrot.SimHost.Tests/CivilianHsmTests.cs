@@ -43,7 +43,10 @@ namespace Hrot.SimHost.Tests
             private double _time;
             private long _frame;
 
-            public World()
+            public World() : this(null) { }
+
+            /// <summary>⭐ CE-13312 — a world whose man is the first entity <paramref name="who"/> accepts (a man's traits are drawn from who he is).</summary>
+            public World(System.Func<Entity, bool>? who)
             {
                 SimHostComponentRegistry.RegisterAll(Repo);
                 CognitiveComponentRegistry.RegisterAll(Repo);
@@ -55,7 +58,9 @@ namespace Hrot.SimHost.Tests
                 _ingress = new BehaviorIngressSystem(Registry);
                 _brain = new BrainTickSystem(Registry);
 
-                Unit = Repo.CreateEntity();
+                var man = Repo.CreateEntity();
+                while (who != null && !who(man)) man = Repo.CreateEntity();
+                Unit = man;
                 Repo.AddComponent(Unit, new SimTransform { Position = new Vector3(100, 200, 0), Rotation = Quaternion.Identity });
                 Repo.AddComponent(Unit, new BehaviorState());
                 Repo.AddComponent(Unit, new LocomotionChannel());
@@ -181,6 +186,311 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Mode is CivilianMode.Alarmed or CivilianMode.Panic, $"{w.Mode}");
         }
 
+        // ── ⭐ CE-13313 (Urban Incident §21.2, SD-5) — the walking wounded ──────────────────────────────────────────────────
+
+        /// <summary>The solver's answer for his collection-point ask, written on the child sensor (this world runs no solver).</summary>
+        private static void AnswerCollectionPoint(World w, Vector3 at)
+        {
+            var asked = Entity.Null;
+            foreach (var e in w.Repo.Query().With<Fdp.Toolkit.Spatial.Eqs.EqsSensor>().With<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>().Build())
+                if (w.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(e) is { } sensor && sensor.ContextSlot0 == w.Unit
+                    && sensor.BlueprintId == Fdp.Toolkit.Spatial.Eqs.FindCollectionPoint.BlueprintId) asked = e;
+            Assert.False(asked.IsNull, "he asked for a collection point");
+            ref var buffer = ref w.Repo.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(asked);
+            buffer.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = at.X, PositionY = at.Y, PositionZ = at.Z };
+            buffer.Count = 1;
+            buffer.LastUpdateTick = 1;
+        }
+
+        private static unsafe MoveToParams Walk(World w)
+        {
+            var loco = w.Loco;
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, loco.ActiveAction);
+            return *(MoveToParams*)loco.Params;
+        }
+
+        private static World Hurt(float health)
+        {
+            var w = new World();
+            w.Start();
+            for (int i = 0; i < 4; i++) w.Tick();
+            w.Health(health);
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal("Casualty", w.State());
+            return w;
+        }
+
+        /// <summary>⭐ A wounded man walks, standing, at 0.8 m/s to the collection point the query answered, and waits there crouched.
+        /// 🔴 Red-proof (compiles): the walk issued at <c>WalkSpeed</c> ⇒ 1.4 m/s ⇒ red.</summary>
+        [Fact]
+        public void CE13313_AWoundedMan_WalksToTheCollectionPoint_AndWaitsThereCrouched()
+        {
+            var w = Hurt(40f);
+            AnswerCollectionPoint(w, new Vector3(130f, 240f, 0f));
+            for (int i = 0; i < 4; i++) w.Tick();
+            var walk = Walk(w);
+            Assert.Equal((130f, 240f), (walk.Destination.X, walk.Destination.Y));
+            Assert.Equal(CivilianBehavior.DefaultWoundedWalkSpeed, walk.Speed, 3);
+            Assert.Equal(StanceId.Standing, w.Stance);
+            Assert.Equal(CivilianMode.Casualty, w.Mode);
+
+            w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;   // he is there
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(StanceId.Crouched, w.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            Assert.Equal("Casualty", w.State());
+        }
+
+        /// <summary>⭐ No collection point answered ⇒ he walks to the point 60 m from the fright, straight away; with no fright he crouches where he is.
+        /// 🔴 Red-proof (compiles): the point 60 m from HIM instead ⇒ (100, 260) ⇒ red.</summary>
+        [Fact]
+        public void CE13313_WithNoCollectionPoint_HeWalksClearOfTheBlast()
+        {
+            var w = new World();
+            w.Start();
+            for (int i = 0; i < 4; i++) w.Tick();
+            Heard(w, new Vector3(100f, 180f, 0f));                       // 20 m south of him (100, 200)
+            w.Health(40f);
+            w.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            var walk = Walk(w);
+            Assert.Equal(100f, walk.Destination.X, 2);
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, walk.Destination.Y, 2);
+
+            var quiet = Hurt(40f);
+            quiet.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, quiet.Loco.ActiveAction);
+            Assert.Equal(StanceId.Crouched, quiet.Stance);
+        }
+
+        /// <summary>⭐ An incapacitated man lies and asks nothing; a wounded one who gets worse on the way stops and lies.
+        /// 🔴 Red-proof (compiles): the injury tested only before the ask ⇒ the worse man walks on ⇒ red.</summary>
+        [Fact]
+        public void CE13313_AnIncapacitatedMan_Lies_AlsoWhenHeGetsWorseOnTheWay()
+        {
+            var down = Hurt(20f);
+            down.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            Assert.Equal(StanceId.Prone, down.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, down.Loco.ActiveAction);
+
+            var w = Hurt(40f);
+            AnswerCollectionPoint(w, new Vector3(130f, 240f, 0f));
+            for (int i = 0; i < 4; i++) w.Tick();
+            Walk(w);
+            w.Health(20f);
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(StanceId.Prone, w.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+        }
+
+        // ── ⭐ CE-13312 (Urban Incident §21.1, SD-1…SD-3) — civilians after a blast ─────────────────────────────────────────
+
+        private static bool Freezes(Entity e) => CivilianBehavior.Frozen(CivilianBehavior.Defaults(), e);
+
+        /// <summary>He heard it just now from <paramref name="from"/> (what CivilianFearSystem writes), and it terrifies him.</summary>
+        private static void Blast(World w, Vector3 from, Fdp.Toolkit.Tkb.Domain.SoundSourceClass what = Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion)
+        {
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = from; fear.HasFrightFrom = 1; fear.LastClass = (byte)what;
+            fear.HeardAt = fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            fear.Value = 1f;
+        }
+
+        private static World Walking(System.Func<Entity, bool> who)
+        {
+            var w = new World(who);
+            w.Start();
+            for (int i = 0; i < 4; i++) w.Tick();
+            return w;
+        }
+
+        private static GestureKind Gesture(World w) => Gestures.Of(w.Repo, w.Unit);
+
+        /// <summary>⭐ SD-2 / SD-3 — a blast drops him flat for his own 2–4 s; then he runs, waving (PanicRun), to the point 60 m from it, and stops waving when
+        /// there. 🔴 Red-proofs (compile): the flee goal the fixed <c>FleeMetres</c> step ⇒ red; the gesture never cleared ⇒ red.</summary>
+        [Fact]
+        public void CE13312_ABlast_DropsHimFlat_ThenHeRunsClearOfIt()
+        {
+            var w = Walking(e => !Freezes(e));
+            double from = w.Repo.SimulationTime;
+            Blast(w, new Vector3(100f, 180f, 0f));                        // 20 m south of him (100, 200)
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Drop", w.State());
+            Assert.Equal(StanceId.Prone, w.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+
+            while (w.State() == "Drop" && w.Repo.SimulationTime - from < 6) w.Tick();
+            Assert.InRange(w.Repo.SimulationTime - from, 2.0, 4.1);
+            Assert.Equal("Panic", w.State());
+            w.Tick();
+            var run = Walk(w);
+            Assert.Equal(100f, run.Destination.X, 2);
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, run.Destination.Y, 2);
+            Assert.Equal(StanceId.Standing, w.Stance);
+            Assert.Equal(GestureKind.PanicRun, Gesture(w));
+
+            w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;
+            w.Tick();
+            Assert.Equal(GestureKind.None, Gesture(w));
+        }
+
+        /// <summary>⭐ SD-1 / SD-3 — he gets up with the fear the blast GAVE him, not what is left after lying flat: a blast 35 m off (fear 0.66, past
+        /// panic 0.6) that fades to 0.45 during his 2–4 s drop still sends him running. 🔴 Red-proof (compiles): the getting-up guards read only
+        /// today's fear ⇒ he gets up Alarmed and stays crouched beside the bomb (📌 ir-blast-civilians: five of eight far men).</summary>
+        [Fact]
+        public void CE13312_HeGetsUp_WithTheFearTheBlastGaveHim_NotWhatFadedWhileDown()
+        {
+            var w = Walking(e => !Freezes(e));
+            double from = w.Repo.SimulationTime;
+            Blast(w, new Vector3(100f, 165f, 0f));
+            w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit).Value = 0.66f;
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Drop", w.State());
+            w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit).Value = 0.45f;   // what CivilianFearSystem's fade leaves by the time he rises
+            while (w.State() == "Drop" && w.Repo.SimulationTime - from < 6) w.Tick();
+            Assert.Equal("Panic", w.State());
+        }
+
+        /// <summary>⭐ Leaving the panic (no shelter answered) he stops waving even if he never got there. 🔴 Red-proof (compiles): the clear in
+        /// <c>Deactivate_Panic</c> removed ⇒ red.</summary>
+        [Fact]
+        public void CE13312_LeavingThePanic_EndsThePanicRunGesture()
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f), Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            Assert.Equal(GestureKind.PanicRun, Gesture(w));
+            for (int i = 0; i < 400 && w.State() == "Panic"; i++) w.Tick();
+            Assert.Equal("Cower", w.State());
+            Assert.Equal(GestureKind.None, Gesture(w));
+        }
+
+        /// <summary>⭐ SD-1 — one man in five freezes, drawn from who he is: after the drop (or from the alarm) he cowers crouched and never panics.
+        /// 🔴 Red-proof (compiles): <c>PanickedAndFlees</c> ignoring <c>Frozen</c> ⇒ he panics ⇒ red.</summary>
+        [Fact]
+        public void CE13312_AFrozenMan_CowersAfterTheDrop_NeverPanics()
+        {
+            int frozen = 0;
+            var p = CivilianBehavior.Defaults();
+            for (int i = 1; i <= 1000; i++)
+            {
+                var man = new Entity(i, 1);
+                Assert.Equal(CivilianBehavior.Frozen(p, man), CivilianBehavior.Frozen(p, man));
+                if (CivilianBehavior.Frozen(p, man)) frozen++;
+            }
+            Assert.InRange(frozen, 150, 250);
+
+            var w = Walking(Freezes);
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Drop", w.State());
+            for (int i = 0; i < 300; i++) { w.Tick(); Assert.NotEqual("Panic", w.State()); }
+            Assert.Equal("Cower", w.State());
+            Assert.Equal(StanceId.Crouched, w.Stance);
+
+            var alarmed = Walking(Freezes);
+            alarmed.Fear(1f);                                              // terrified, no blast
+            for (int i = 0; i < 20; i++) { alarmed.Tick(); Assert.NotEqual("Panic", alarmed.State()); }
+            Assert.Equal("Cower", alarmed.State());
+        }
+
+        /// <summary>⭐ Gunfire is not a blast: no drop, the panic as before and the fixed <c>FleeMetres</c> step. 🔴 Red-proof (compiles): <c>BlastFright</c>
+        /// taking any heard class ⇒ red.</summary>
+        [Fact]
+        public void CE13312_GunfireNeverDropsHim()
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f), Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            for (int i = 0; i < 6; i++) { w.Tick(); Assert.NotEqual("Drop", w.State()); }
+            Assert.Equal("Panic", w.State());
+            var run = Walk(w);
+            Assert.Equal(200f + CivilianBehavior.DefaultFleeMetres, run.Destination.Y, 2);
+        }
+
+        /// <summary>⭐ A wound beats the drop: a man wounded by the blast walks off (row 2), also one already flat. 🔴 Red-proof (compiles): <c>Drop</c> left out of
+        /// the casualty edges ⇒ the man wounded while flat stays flat ⇒ red.</summary>
+        [Fact]
+        public void CE13312_AWoundedMan_IsACasualty_NotADrop()
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f));
+            w.Health(40f);
+            for (int i = 0; i < 4; i++) { w.Tick(); Assert.NotEqual("Drop", w.State()); }
+            Assert.Equal("Casualty", w.State());
+
+            var flat = Walking(e => !Freezes(e));
+            Blast(flat, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 3; i++) flat.Tick();
+            Assert.Equal("Drop", flat.State());
+            flat.Health(40f);
+            for (int i = 0; i < 3; i++) flat.Tick();
+            Assert.Equal("Casualty", flat.State());
+        }
+
+        /// <summary>⭐ SD-2 — every civilian drops on a blast, a protester and a rioter too. 🔴 Red-proof (compiles): the Protest / Riot → Drop edges removed ⇒ red.</summary>
+        [Fact]
+        public void CE13312_ABlast_DropsAProtesterAndARioter()
+        {
+            foreach (var riots in new[] { false, true })
+            {
+                var w = new World(e => !Freezes(e));
+                w.Start("{\"Protest\":true,\"ProtestAt\":[130,200,0]}");
+                for (int i = 0; i < 4; i++) w.Tick();
+                if (riots) w.Repo.GetComponentRW<CivilianState>(w.Unit).Anger = 1f;
+                for (int i = 0; i < 4; i++) w.Tick();
+                Assert.Equal(riots ? "Riot" : "Protest", w.State());
+                Blast(w, new Vector3(100f, 180f, 0f));
+                for (int i = 0; i < 3; i++) w.Tick();
+                Assert.Equal("Drop", w.State());
+                Assert.Equal(StanceId.Prone, w.Stance);
+            }
+        }
+
+        /// <summary>He panics and runs after a blast 20 m south of him, and the shelter query has answered <paramref name="shelters"/> buildings.</summary>
+        private static World RunningFromABlast(int shelters)
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 400 && w.State() != "Panic"; i++) w.Tick();
+            w.Tick();
+            Assert.Equal("Panic", w.State());
+            var asked = Entity.Null;
+            foreach (var e in w.Repo.Query().With<Fdp.Toolkit.Spatial.Eqs.EqsSensor>().With<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>().Build())
+                if (w.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(e).ContextSlot0 == w.Unit) asked = e;
+            Assert.False(asked.IsNull, "he asked for a shelter");
+            ref var buffer = ref w.Repo.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(asked);
+            buffer.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = 130f, PositionY = 230f };
+            buffer.Count = shelters;
+            buffer.LastUpdateTick = 1;
+            return w;
+        }
+
+        private static void StandAt(World w, float y) => w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(100f, y, 0f);
+
+        /// <summary>⭐ SD-3 — after a blast he runs until clear before the answer takes him: shelter (or cower, none) only from 59 m; a run that ended short is not
+        /// held. 🔴 Red-proof (compiles): the gate removed ⇒ he leaves the panic at once ⇒ red.</summary>
+        [Theory]
+        [InlineData(1, "Shelter")]
+        [InlineData(0, "Cower")]
+        public void CE13312_AfterABlast_HeIsClearBeforeHeTakesShelter(int shelters, string then)
+        {
+            var w = RunningFromABlast(shelters);
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            StandAt(w, 238f);                                             // 58 m from the blast
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            StandAt(w, 239.5f);                                           // 59.5 m
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(then, w.State());
+
+            var stopped = RunningFromABlast(shelters);
+            StandAt(stopped, 238f);
+            stopped.Repo.GetComponentRW<LocomotionChannel>(stopped.Unit).Status = Fbt.NodeStatus.Success;   // arrived within the arrival radius
+            for (int i = 0; i < 4; i++) stopped.Tick();
+            Assert.Equal(then, stopped.State());
+        }
+
         // ── ⭐ CE-2322 (AQ97 D, R-2062) — a civilian's fear reacts on ANY task ─────────────────────────────────────────────────
 
         /// <summary>
@@ -231,7 +541,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void CE2322_TheReaction_HasTheHsmsFearEdges()
         {
-            var fear = new System.Collections.Generic.HashSet<string> { "Alarmed", "Panic", "Shelter", "Inside", "Cower", "Casualty" };
+            var fear = new System.Collections.Generic.HashSet<string> { "Alarmed", "Panic", "Shelter", "Inside", "Cower", "Casualty", "Drop" };
             System.Collections.Generic.HashSet<string> Edges(Fhsm.Compiler.Graph.StateMachineGraph g, string home)
             {
                 var set = new System.Collections.Generic.HashSet<string>();
@@ -313,7 +623,7 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal("Alarmed", w.State());
             }
 
-            w.Health(40f);   // below the default WoundedBelow (0.6)
+            w.Health(20f);   // incapacitated (below 0.3) — ⭐ CE-13313: a merely wounded man walks to a collection point
             for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal("Casualty", w.State());
             Assert.Equal(CivilianMode.Casualty, w.Mode);
@@ -367,7 +677,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("Panic", w.State());   // a second panic starts afresh: waits again
             for (int i = 0; i < 400 && w.State() == "Panic"; i++) w.Tick();
             Assert.Equal("Cower", w.State());
-            w.Health(40f);
+            w.Health(20f);
             for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal("Casualty", w.State());
             Assert.False(Effects.IsCowering(w.Repo, w.Unit));
@@ -1102,5 +1412,176 @@ namespace Hrot.SimHost.Tests
             Assert.True(registry.TryGetId(BehaviorNames.CivilianHsm, out int id));
             Assert.Equal(want, id);
         }
+        // ── ⭐ CE-13333 (PL-8, WC-1 / WC-2 / WC-4) — the WITNESS CALL ──────────────────────────────────────────────────
+
+        /// <summary>⭐ <c>CE-13333</c> — the shock before he phones is drawn from WHO HE IS: the same every time, and inside the authored band.
+        /// ✅ Red-proof: seed the draw with the time ⇒ the two reads differ ⇒ red.</summary>
+        [Fact]
+        public void CE13333_HisShockBeforeCalling_IsHisOwn_AndStable()
+        {
+            var p = CivilianBehavior.Defaults();
+            var w = Walking(_ => true);
+            float a = CivilianBehavior.CallDelayOf(in p, w.Unit), b = CivilianBehavior.CallDelayOf(in p, w.Unit);
+            Assert.Equal(a, b, 3);
+            Assert.InRange(a, CivilianBehavior.DefaultCallAfterMinSeconds, CivilianBehavior.DefaultCallAfterMaxSeconds);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13333</c> (WC-1, WC-4) — a man who heard the blast near him PHONES IT IN: once his own shock is over he stands in Calling with the
+        /// phone to his ear, and he does it ONCE. ✅ Red-proof: WitnessDue always false ⇒ he never reaches Calling.</summary>
+        [Fact]
+        public void CE13333_AManWhoHeardTheBlast_CallsItIn_Once()
+        {
+            var w = Walking(_ => true);
+            Blast(w, new Vector3(100f, 180f, 0f));                       // 20 m away — well inside the 150 m
+            w.Fear(0.5f);                                                // ⚠ the fixture runs no CivilianFearSystem: his fear is faded here as it would fade,
+                                                                         //   so he drops and comes up ALARMED instead of running for ever (the live run panics first)
+            bool called = false;
+            for (int i = 0; i < 60 * 150 && !called; i++) { w.Tick(); called = w.State() == "Calling"; }
+            Assert.True(called, $"he never phoned; he is in {w.State()}");
+            Assert.Equal(GestureKind.PhoneCall, Gesture(w));
+            // he hangs up and does not call again
+            for (int i = 0; i < 60 * 30; i++) w.Tick();
+            Assert.NotEqual("Calling", w.State());
+            Assert.NotEqual(GestureKind.PhoneCall, Gesture(w));
+            for (int i = 0; i < 60 * 60; i++) { w.Tick(); Assert.NotEqual("Calling", w.State()); }
+        }
+
+        /// <summary>⛔ <c>CE-13333</c> (WC-1) — a blast heard FAR OFF is not his to report: beyond the authored radius he never calls.</summary>
+        [Fact]
+        public void CE13333_ABlastFarOff_IsNotHisToReport()
+        {
+            var w = Walking(_ => true);
+            Blast(w, new Vector3(100f, 200f - (CivilianBehavior.DefaultWitnessHeardWithinM + 200f), 0f));
+            for (int i = 0; i < 60 * 150; i++) { w.Tick(); Assert.NotEqual("Calling", w.State()); }
+        }
+
+        /// <summary>⛔⛔ <c>CE-13333</c> (WC-1) — AN INCAPACITATED MAN NEVER CALLS: he is lying there, not phoning. Asserted on the GUARD itself, because the
+        /// machine would also keep him out of Calling by taking him to Casualty — ⚠ a whole-machine rail passes even with the rule deleted (measured), so it
+        /// would prove nothing. ✅ Red-proof: delete the <c>IsIncapacitated</c> line ⇒ red.</summary>
+        [Fact]
+        public void CE13333_AnIncapacitatedMan_NeverCalls()
+        {
+            var w = Walking(_ => true);
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 20; i++) w.Tick();                       // ⭐ the memory is made by an ACTIVITY (a guard's writes do not persist, CE-15037)
+            var p = CivilianBehavior.Defaults();
+            var ws = default(CivilianBehavior.CallState);
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), "he should remember the blast he heard");
+            w.Repo.SetSimulationTime(w.Repo.SimulationTime + CivilianBehavior.DefaultCallAfterMaxSeconds + 5f);
+            Assert.True(CivilianBehavior.WitnessDue(ref p, ref ws, w.Unit, w.Repo), "a man on his feet, near the blast, past his shock, should be due to call");
+
+            ref var h = ref w.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(w.Unit);
+            h.Current = h.Max * 0.05f;                                   // down, not dead
+            var ws2 = default(CivilianBehavior.CallState);
+            Assert.False(CivilianBehavior.WitnessDue(ref p, ref ws2, w.Unit, w.Repo), "a man who is DOWN must never be due to call");
+            // and the machine never puts him there either
+            for (int i = 0; i < 60 * 60; i++) { w.Tick(); Assert.NotEqual("Calling", w.State()); }
+        }
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-2) — with no services in the city there is nobody to call: <c>HqFor</c> finds none, and he is not broken by it.</summary>
+        [Fact]
+        public void CE13333_WithNoServices_ThereIsNobodyToCall()
+        {
+            var w = Walking(_ => true);
+            Assert.True(EmergencyDispatch.HqFor(w.Repo, w.Unit).IsNull);
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 60 * 150; i++) w.Tick();
+            Assert.True(w.Repo.IsAlive(w.Unit));
+        }
+
+        /// <summary>⭐ <c>CE-15049</c> — a witness hiding INSIDE a building phones from in there, and is not taken out of the world before he has. 🔴 Red-proofs (compile): the
+        /// OwesACall wait dropped ⇒ he is deleted first; the Inside → Calling edge pointed elsewhere ⇒ the edge row.</summary>
+        [Fact]
+        public void CE15049_AWitnessHiddenInside_PhonesBeforeHeIsGone()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(4242));
+            w.Repo.AddComponent(w.Unit, new Hrot.Map.Common.Components.WitnessCall { HasFrom = 1, Due = (Fdp.Core.SimInstant)1e6 });
+            var p = CivilianBehavior.Defaults();
+            p.HideMinSeconds = 1f;
+            p.HideMaxSeconds = 1.5f;
+            var ws = new CivilianBehavior.PanicState();
+            int Destroys(int ticks)
+            {
+                int n = 0;
+                for (int i = 0; i < ticks; i++)
+                {
+                    CivilianBehavior.Inside(ref p, ref ws, w.Unit, w.Repo);
+                    w.Tick();
+                    n += w.Repo.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.DestroyEntityCommand>().Count;
+                }
+                return n;
+            }
+            Assert.Equal(0, Destroys(150));
+            w.Repo.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Called = 1;
+            Assert.Equal(1, Destroys(150));
+
+            bool phones = false;
+            foreach (var st in CivilianBehavior.BuildCivilianMachine().States.Values)
+                if (st.Name == "Inside")
+                    foreach (var t in st.Transitions) phones |= t.Target?.Name == "Calling" && (t.GuardFunction ?? "").Contains("WitnessDue");
+            Assert.True(phones, "no way from Inside to the phone");
+        }
+
+        /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
+        /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
+        [Fact]
+        public void CE15049_AManWhoPanicsBeforeHeHearsTheBlast_StillRemembersIt()
+        {
+            var w = Walking(_ => true);
+            w.Fear(1f);                                                   // hit: his fear is full, nothing heard yet
+            for (int i = 0; i < 5; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f, 180f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            for (int i = 0; i < 5; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"he forgot the blast; he is in {w.State()}");
+        }
+
+        /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a CAR CRASH alarms nobody and is still called in, as what it is and sooner
+        /// than a bomb: he stays in his routine, remembers a crash, and phones within a quarter of his shock. 🔴 Red-proofs (compiling): Routine does not remember ⇒ no
+        /// call · the delay share dropped ⇒ too late.</summary>
+        [Fact]
+        public void CE13364_ACrashHeardFromHisRoutine_IsCalledIn_AsACrash_Sooner()
+        {
+            var w = Walking(_ => true);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f + 30f, 200f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Crash;
+            fear.HeardAt = fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            fear.Value = 0.1f;
+            bool called = false;
+            int ticks = (int)(60 * (CivilianBehavior.DefaultCallAfterMaxSeconds * CivilianBehavior.CrashCallDelayShare + 2f));
+            for (int i = 0; i < ticks && !called; i++)
+            {
+                w.Tick(); called = w.State() == "Calling";
+                Assert.True(called || w.State() == "Routine", $"a crash threatens nobody, yet he is in {w.State()}");
+            }
+            Assert.True(called, "he never phoned the crash in");
+            Assert.Equal(1, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Crash);
+        }
+
+        /// <summary>⭐ <c>CE-15037</c> — the LIVE case: a bystander 70 m off hears the blast but is never frightened enough to leave his ROUTINE.
+        /// He must still phone it in. 📐 This is the shape that does not fire on `living-town`.</summary>
+        [Fact]
+        public void CE15037_AManWhoNeverLeavesHisRoutine_StillCallsItIn()
+        {
+            var w = Walking(_ => true);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f + 70f, 200f, 0f);          // 70 m east of him
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            fear.Value = 0.05f;                                           // far off: it never alarms him
+            Assert.Equal("Routine", w.State());
+            bool called = false;
+            for (int i = 0; i < 60 * 150 && !called; i++) { w.Tick(); called = w.State() == "Calling"; }
+            Assert.True(called, $"a bystander who merely HEARD it never phoned; he is in {w.State()}");
+        }
+
     }
 }

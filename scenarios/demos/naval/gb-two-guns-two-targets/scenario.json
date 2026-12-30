@@ -249,6 +249,47 @@
         "Current": 100000,
         "Max": 100000
       }
+    },
+    "5039144e-af5d-5930-aa01-b3c496c5a05a": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the Swift east",
+            "subject": "fb131481-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131481-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    1050,
+                    350,
+                    0
+                  ],
+                  "speed": 4,
+                  "arrivalRadius": 10
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

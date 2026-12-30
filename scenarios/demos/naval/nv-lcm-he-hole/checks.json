@@ -26,23 +26,6 @@
    }
   },
   {
-   "name": "the rocket at the side",
-   "at": 3,
-   "order": {
-    "who": "Red Rocketeer",
-    "kind": "behavior",
-    "behavior": "FireAtPoint",
-    "params": {
-     "x": 301.0,
-     "y": 692.3,
-     "z": 0.7,
-     "mount": 0,
-     "rounds": 1,
-     "cooldownSeconds": 0.5
-    }
-   }
-  },
-  {
    "name": "one rocket only",
    "at": 5,
    "set": {
@@ -61,23 +44,6 @@
     "component": "Roe",
     "patch": {
      "Fire": "FireAtWill"
-    }
-   }
-  },
-  {
-   "name": "the rifle at the hole",
-   "at": 20,
-   "order": {
-    "who": "Red Rocketeer",
-    "kind": "behavior",
-    "behavior": "FireAtPoint",
-    "params": {
-     "x": 300.82,
-     "y": 692.3,
-     "z": 0.6,
-     "mount": 1,
-     "rounds": 40,
-     "cooldownSeconds": 0.5
     }
    }
   }

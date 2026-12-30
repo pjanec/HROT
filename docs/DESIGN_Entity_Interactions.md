@@ -893,6 +893,8 @@ As the class and sequence diagrams (§7.4.1, §7.4.2), the B-b half. `Mode` and 
 | the executor | `EmbarkExecutor` fails at once when `FreeSeat(vehicle) < 0` (no free passenger seat) |
 
 **Deviations:**
+- ⭐ **B4 in the editor** *(tutorial, `2026-12-26`, CE-18042)*: *Crew & cargo ▸ Put aboard…* fills the free PASSENGER seats, then the free crew seats, each asked for by its own role. ⛔ Before, it sent only plain boardings, so an empty vehicle could get no driver and the refusal was silent.
+- ⭐ **A fire team in the editor** *(tutorial, `2026-12-26`, CE-18047; user, D-2 option A)*: *From the ORBAT…* lists a squad's fire teams under it — *Infantry Squad 1 (A Team)*, with the count of men. A team is no entity: the row stands for the living men whose `UnitSubordinate.FireTeam` says so, and each gets one ordinary boarding, all or none. Only a field that takes several entities is offered such rows (`FormList.AddMany`). ⛔ Orders to a team are out of scope. Mockup: [`blueprints/img/fire-team-rows.svg`](blueprints/img/fire-team-rows.svg).
 - ① **B4's "`Any` default" is `Passenger`.** Under "a Passenger seat takes anyone, a crew seat only its role", an `Any` request and a `Passenger` request accept exactly the same seats, so no `Any` value was added. A crew request prefers its own seat and falls back to a passenger seat; the design's "first free seat whose role accepts" would have put a driver in the back whenever a passenger seat had a lower index.
 - ② **No template declares a crew seat yet.** B5 keeps crew abstract, so the seat roles are exercised only by rails.
 - ③ **Save/load does not keep the seat.** The save keeps the occupants, not their seat or role, and genesis boards them as plain passengers. This is harmless while no template has a crew seat; it needs a seat field in `InitialPassengersIntent` once one does.
@@ -1098,6 +1100,37 @@ can board can carry; ⚠ a host with its own interaction table (`HeadlessDemoApp
 Rails (in the feature's own suite, `EmbarkNodesTests`): `CE2152_PickUp_WalksToTheCasualty_ThenTakesHimThroughTheOwner` ·
 `CE2152_TheCarrierDragsTheCasualtyToAPoint_AndPutsHimDownThere` (the C-b rail, node by node as the tree runs them) ·
 `CE2152_PickUp_FailsForAManCarriedByAnother_AndForAManWhoIsNotDown`.
+
+#### 7.4.10a As built — a man carried in the ARMS takes the clip's time and lands on the clip's spot *(`2026-12-30`, backend, `CE-3932`; unreal-ig's [NOTE](blueprints/batches/NOTE_UnrealIg_To_Backend_Carry_And_GetUp_Timing.md) A–E; 🔒 user: *"tell hrot how long the pick up and put down etc should be taking so it fits our animations"*)*
+
+```mermaid
+sequenceDiagram
+  participant N as CarryNodes.PickUp / PutDown
+  participant X as PickUpExecutor / PutDownExecutor
+  participant O as Owner (EmbarkationSystem)
+  N->>N: walk to ArmsCarryStop (1.32 m from his pelvis, on the way to him)
+  N->>X: PickUp a person in Carried mode
+  X->>O: EmbarkEntityCommand - the roles switch to Carrying and Carried
+  X-->>N: Running for PickUpSeconds 4.4 while he lifts him - then Success
+  Note over N: walks with him at CarrySpeedFactor 0.18 x 6 m/s ≈ 1.1 m/s
+  N->>X: PutDown
+  X->>O: DisembarkEntityCommand - the roles end - LeavePoint lays him 1.2 m ahead and 0.55 m right
+  X-->>N: Running for PutDownSeconds 6.6 while he lays him - then Success
+```
+*What the picture shows that prose hid: the roles switch at the START of each hold (the IG plays its clip from the role change), and the hold lives in the
+EXECUTOR — so a possessed operator's Pick up / Put down (`OperatorUse`, the same executors) takes the same time as a brain's, by construction.*
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ the lift: `PickUpExecutor.PickUpSeconds` 4.4, once he is in the carrier's arms; the node waits for it (it no longer succeeds at the embark) | `CarryExecutors.cs`, `CarryNodes.PickUp` |
+| ⭐ the lay: `PutDownExecutor.PutDownSeconds` 6.6, after the disembark | `CarryExecutors.cs` |
+| ⭐ the stop: `Embarkation.ArmsCarryStop` — a FIXED point 1.32 m from him on the way to him (asked again from there it answers itself, so the walk does not chase it); reach `CarriedReach` 1.8 m | `Embarkation.cs`, `CarryNodes.PickUp` |
+| ⭐ the spot: `LeavePoint` lays a man from the arms at `ArmsAheadMetres` 1.2 ahead and `ArmsRightMetres` 0.55 right of his carrier, his forward (pelvis → head) along the carrier's right | `Embarkation.LeavePoint`, `Disembark` |
+| ⭐ the walk: `PersonCarryDto.CarrySpeedFactor` 0.5 → **0.18** (≈ 1.1 m/s; the clip is 0.89, up to 1.2 looks right) | `CarrierDefDto.cs` |
+| ⛔ a DRAG, a STRETCHER, a WEAPON (picked up in Carried mode by `WeaponSystemBehaviors`) keep their old timing and place | the executors, `LaidFromArms` |
+
+⚠ **Not built:** the man lying ACROSS the path at the pick-up (B) — his lying heading is his own entity's, and the carrier may not write it (the per-entity rule);
+the carrier arrives facing the pelvis, ~25° left of the clip's frame, and the IG turns him in the lift.
 
 ### 7.5 Team carry — a load two men carry: a stretcher, a two-man weapon *(R-2017 (behaviors); build-state: T-a BUILT `2026-10-14` (backend, §7.5.5) · T-b / T-c READY-TO-BUILD — T1–T7 approved `2026-10-14`; `CE-2175`)*
 

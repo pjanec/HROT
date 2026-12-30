@@ -18,6 +18,11 @@ namespace HrotDpsPeople
 	enum : uint8 { HeldNone = 0, HeldWeapon = 1, HeldThrowable = 2, HeldPhone = 3, HeldBinoculars = 4 };   // HeldItem
 	enum : uint8 { InjuryOk = 0, InjuryWounded = 1, InjuryIncapacitated = 2, InjuryDead = 3 }; // Injury
 	enum : uint8 { GestureWaving = 4, GestureThrowing = 5 };                                   // Gesture (the ones drawn so far)
+	// U-71 (HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals row 2, CE-13335): HROT's GestureKind appended past the DPS enum's last (IdleLookAbout 10) -
+	// PanicRun 11 (CE-13308: a civilian running clear of a blast, hands over his head), Treating 12 (the medic), PhoneCall 13 (CE-13333: a witness calling it in);
+	// the gateway casts HROT's byte through ((D.Gesture)(byte)), so they arrive by HROT's numbers
+	enum : uint8 { GesturePanicRun = 11, GestureTreating = 12, GesturePhoneCall = 13 };
+	inline constexpr int32 PanicClips = 2;
 
 	/** HROT's gait thresholds (LocomotionBlend: idle ≤ 0.1, walk 1.5, run ≥ 4.0 m/s) as discrete clips: the switch points, with
 	 *  hysteresis so a speed on the line does not flicker */
@@ -45,6 +50,8 @@ namespace HrotDpsPeople
 		double Now = 0;               // sim s
 		float Speed = 0;              // m/s over the ground
 		EGait LastGait = EGait::Idle; // the gait shown last frame (hysteresis)
+		float YawRate = 0;            // U-76: deg/s his heading turns (+ = to his right), smoothed
+		bool bLastTurning = false;    // U-76: the turn clip was shown last frame (hysteresis)
 		// U-42 (DD-045): the crossing he is on - PersonState.LinkKind (0 Walk = none, 2 Climb, 5 Ladder; any other = not animated), its ends
 		// (sim frame), start (sim s) and length; HROT moves his body along it, the look takes the pose and the clip from it
 		uint8 LinkKind = 0;
@@ -57,7 +64,41 @@ namespace HrotDpsPeople
 		// (0 Exit, 1 Grip, 2 Slide, 3 Brake, 4 FreeFalling, 5 Deploying, 6 Canopy, 7 Flare, 8 Landing, 9 Landed, 10 Falling), Canopy (0 none, 1 Round, 2 RamAir)
 		uint8 DescentKind = 0, DescentPhase = 0, Canopy = 0;
 		float CanopyOpenSeconds = 0;
+		// U-69 (user 2026-12-29: the wounded lying, the stretcher): PersonState.CarryMode (0 None, 1 Carried, 2 Dragged, 3 Stretcher), when he went
+		// down INCAPACITATED (sim s, the client's first sample of it; 0 = not down) and his entity id (a lying loop per man, not all in step)
+		uint8 CarryMode = 0;
+		double DownSince = 0;
+		int32 EntityId = 0;
+		// U-70 (user 2026-12-29: shocked people walk out of a blast scene before they drop; an injured walk; a trip; face down): PersonState.CivilianMode
+		// (7 = Casualty) and HOW he went down - moving (he trips forward, then lies face down), prone (face down), or a casualty standing still
+		// (he lowers himself onto his back: Idle To Situp played backwards)
+		uint8 CivilianMode = 0;
+		bool bDownMoving = false, bDownProne = false, bDownCasualty = false;
+		// U-75 (user 2026-12-30: a man carrying another, the Mixamo pair Carry Walking / Being Carried): PersonState.CarryRole (CarryRole* below),
+		// since when he has it (sim s) and when he stopped being Carried (sim s, 0 = not just put down)
+		uint8 CarryRole = 0;
+		uint8 DeadLying = 0;   // U-76: died while lying down (LyingFaceUp / LyingFaceDown) - he stays as he lay; 0 = died otherwise
+		double CarrySince = 0, PutDownAt = 0; uint8 PutDownRole = 0;   // PutDownRole: the role he had (Carried / Carrying) when it ended
 	};
+	inline constexpr uint8 CivCasualty = 7;
+	inline constexpr int32 ShockWalkClips = 3, MedicClips = 2;
+	inline constexpr uint8 CarryStretcher = 3;
+	// U-75: PersonState.CarryRole (DpsTypes: None, Carried, Dragged, OnStretcher, Carrying, Dragging, ...) and the Being Carried clip's parts,
+	// measured on the clip (S/carry): carried in the arms over [0, CarriedLoopEnd) s, laid down over [CarriedLoopEnd, CarriedLayDownEnd) s
+	inline constexpr uint8 CarryRoleCarried = 1, CarryRoleCarrying = 4;
+	inline constexpr uint8 LyingFaceUp = 1, LyingFaceDown = 2;
+	// U-76 (user 2026-12-30: the Mixamo "turn - weapon aimed" set, standing / crouching / prone x left / right): in-place step loops of ~1 s (measured:
+	// the pelvis keeps its heading - HROT does the turning); shown while he stands still and turns faster than TurnOnDegPerSec (off under
+	// TurnOffDegPerSec), one cycle per TurnClipDegPerSec
+	inline constexpr float TurnOnDegPerSec = 30.f, TurnOffDegPerSec = 12.f, TurnClipDegPerSec = 90.f;
+	inline constexpr float CarriedForwardCm = 80.f;   // the carried man's root ahead of his carrier's (the pair's roots differ; measured)
+	inline constexpr float CarriedLoopEnd = 0.9f, CarriedLayDownEnd = 7.5f;
+	// U-75 b (user 2026-12-30: the Mixamo "Tender Placement" pair, carrier + carried, 9.27 s, one take): played from PlaceFrom (the walk-in before
+	// the kneel cut: HROT has stopped him) to its end - kneel and lower 2-4 s, he lies still by 6.4 s, the carrier stands by 8.4 s (S/carry, measured).
+	// The carried clip's root sits 20 cm further back against the carrier's hands than Being Carried's ⇒ PlacedForwardCm = CarriedForwardCm - 20
+	inline constexpr float PlaceFrom = 1.8f, PlaceEnd = 9.25f, PlacedForwardCm = 60.f;   // measured 2026-12-30: pelvis 97 cm steady to 0.9 s, down to 16 cm by 4.2 s, still by 7.5 s
+	inline constexpr int32 WoundedLyingClips = 7;   // Wounded.Lying.0 .. 6 (hrot_person_kit ROLES; U-70 added 6)
+	inline constexpr double FallSeconds = 3.0;      // the fall (Dying / Death.<stance>) before he lies in a living loop
 	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;
 	inline constexpr uint8 DescentNone = 0, DescentFastRope = 1, DescentStaticLine = 2, DescentFreeFall = 3, DescentEjection = 4;
 	inline constexpr uint8 PhaseExit = 0, PhaseGrip = 1, PhaseSlide = 2, PhaseBrake = 3, PhaseFreeFalling = 4, PhaseDeploying = 5, PhaseCanopy = 6,
@@ -80,6 +121,11 @@ namespace HrotDpsPeople
 		bool bDescent = false;   // U-49: coming down (a rope, a canopy, a seat) - the base is HROT's phase's pose
 		bool bCrossing = false;  // U-42: on a ladder / over a lip — CrossProgress 0..1 of HROT's crossing
 		float CrossProgress = 0;
+		bool bReverse = false;   // U-70: the base clip played BACKWARDS once from DownSince (Transition.LieDown = Idle To Situp reversed)
+		// U-75: a WINDOW of the base clip [WinFrom, WinTo) (s; WinTo 0 = its end) played from sim time WinT0 - looped (bWinLoop) or once and held;
+		// WinFrom < 0 = none. The carried casualty loops the first part of Being Carried, then plays its laying-down part once
+		float WinFrom = -1.f, WinTo = 0.f; double WinT0 = 0; bool bWinLoop = false;
+		float TurnRate = 0.f;    // U-76: turning on the spot (deg/s, + = right) - the base is a Rifle.<stance>.TurnL/R loop played by this rate; 0 = not turning
 	};
 
 	HROTDPS_API EGait GaitOf(float Speed, EGait Last);

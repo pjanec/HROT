@@ -145,7 +145,21 @@ namespace Fdp.Toolkit.Terrain
             if (_crossings && !repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p) && _water is { Any: true } water
                 && Fdp.Toolkit.Behavior.Embarkation.IsBoat(repo, vehicle) && repo.GetComponentRO<SimTransform>(p).Position.AsVector3 is var here
                 && Vector3.Distance(here, pos) > BoardFromWaterM && water.Contains(new Vector2(here.X, here.Y)) && here.Z <= water.LevelAt(_world!, new Vector2(here.X, here.Y)) + 0.3f)
-                Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, p, here, pos);
+            {
+                    // ⭐⭐ CE-16042 (🔒 user, 2026-12-29: "they need to start climbing when at the side of the boat"; earlier, of the same men:
+                    //   "they started their climb visually at least 1 meter far from the side of the ship") — THE CLIMB BEGINS AT HER SIDE.
+                    // 📐 Measured in a live run before this: "to-hull-side 0.98 m" — he is seated as soon as he is within boarding range of her
+                    //   ORIGIN (4.98 m there), so he stops swimming about a metre short and the climb started from open water. ⚠ CE-16040 made
+                    //   the climb steep, which makes a start in open water MORE visible, not less: he rises where he is.
+                    // ⭐ The crossing now starts from her BOARDING POINT — the designed "where you stand to board her" spot beside her hull — rather
+                    //   than from wherever he happens to float. ⛔ Only when that is nearer than where he is (never a step backwards), and only
+                    //   within StartSnapM, so it is a sub-metre correction of the start, never a jump across the water.
+                    var board = Fdp.Toolkit.Behavior.Embarkation.BoardingPoint(repo, vehicle);
+                    var start = here;
+                    float gap = Vector3.Distance(here, board);
+                    if (gap > 0.05f && gap <= StartSnapM) start = new Vector3(board.X, board.Y, here.Z);   // ⭐ his own Z: he is in the water, not on her
+                    Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, p, start, pos);
+                }
             // ⭐ CE-3737 — the crossing runs toward the seat (retargeted each tick — the boat may move), by the ONE crossing step (LinkTraversals.Advance, the walker's and the
             //   crowd's); at its end it is removed and he sits
             if (_crossings && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p))
@@ -178,6 +192,12 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-3737 — a man just seated in a boat who is in the water farther than this (m) from his seat climbs over the side to it.</summary>
         public const float BoardFromWaterM = 1.0f;
+
+        /// <summary>⭐ <c>CE-16042</c> (user, <c>2026-12-29</c>: <i>"they need to start climbing when at the side of the boat"</i>) — how far the start of an
+        /// over-the-side climb may be MOVED to her boarding point (m). ⭐ He is seated while still about a metre short of her side, so without this the climb
+        /// begins in open water — and <c>CE-16040</c>'s steep rise makes that MORE visible, not less. ⛔ Small on purpose: it corrects a start, it never
+        /// carries him across water he has not swum.</summary>
+        public const float StartSnapM = 2.0f;
 
         /// <summary>⭐ CE-16005 — a man whose seat is this far (m) under the surface leaves it.</summary>
         public const float SeatUnderM = 0.3f;
@@ -237,15 +257,39 @@ namespace Fdp.Toolkit.Terrain
             }
             ref readonly var at = ref repo.GetComponentRO<SimTransform>(e);
             Quaternion atRot = at.Rotation;
-            if (at.Position.AsVector3 != pos || atRot != rot)   // written only when it moved (a paused world re-stamps nothing — CE-1480 G4's rule)
+            var was = at.Position.AsVector3;
+            if (was != pos || atRot != rot)   // written only when it moved (a paused world re-stamps nothing — CE-1480 G4's rule)
             {
                 ref var t = ref repo.GetComponentRW<SimTransform>(e);
                 t.Position = pos;
                 t.Rotation = rot;
             }
+            if (_dt > 0f && RidesALift(repo, e)) LiftVelocity(repo, e, (pos - was) / _dt);
             Placed++;
+            if (stance && kinds && Upright(repo, e, stance, kinds)) Jolts.Check(repo, _world, e, frame, pos, repo.SimulationTime);   // ⭐ CE-3763 — a hard stop, a low bridge
             return true;
         }
+
+        /// <summary>⭐ <c>CE-3929</c> (unreal-ig's NOTE, <c>mb-lift-ride</c> live: <i>"almost teleported … nothing smooth"</i>) — a man RIDING A LIFT moves only by the carry (his step writes
+        /// nothing in <see cref="Fdp.Toolkit.Navigation.LiftRide.Ride"/>), so his velocity is the car's: the carry's own move of him this tick. 📐 Before: his last walk's 6.8 m/s sideways, 0 up,
+        /// for the whole ride — the IG dead-reckoned by it, slid him sideways, lagged him in height and snapped. ⚠ Read from his placement, never the car's <c>SimVelocity</c>
+        /// (a car TYPE may carry none, TrackMotionSystem). ⛔ Only a lift ride: a man walking on a moving deck writes his own motion.</summary>
+        private static bool RidesALift(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(e)
+               && repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(e) is { Kind: Fdp.Toolkit.Navigation.TraversalKind.Lift, Phase: Fdp.Toolkit.Navigation.LiftRide.Ride };
+
+        /// <summary>A jump larger than this (m/s) is a re-seat, not motion — no velocity is made of it.</summary>
+        public const float LiftVelocityCapMps = 20f;
+
+        private void LiftVelocity(EntityRepository repo, Entity e, Vector3 v)
+        {
+            if (!_velocities || !repo.HasComponent<SimVelocity>(e) || v.LengthSquared() > LiftVelocityCapMps * LiftVelocityCapMps) return;
+            ref var sv = ref repo.GetComponentRW<SimVelocity>(e);
+            sv.Linear = v; sv.Angular = Vector3.Zero;
+        }
+
+        /// <summary>⭐ CE-3763 — the carry meets the world: hard stops and low bridges knock a standing rider down (Vehicles_With_Decks §5o).</summary>
+        public RiderJolts Jolts { get; } = new();
 
         /// <summary>Men this system sent over the rail (rails, diagnostics).</summary>
         [field: Fdp.Core.WorldDerived("diagnostic counter")]

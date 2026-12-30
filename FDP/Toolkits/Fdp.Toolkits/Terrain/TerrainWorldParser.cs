@@ -157,6 +157,7 @@ namespace Fdp.Toolkit.Terrain
             var groundShapes = new List<GroundShape>();   // ⭐ CE-4592 (P-5)
             var roadCorridors = new List<RoadCorridor>();   // ⭐ CE-4592 (G-24)
             var runways = new List<TerrainRunway>();   // ⭐ CE-13133
+            var pois = new List<TerrainPoi>();   // ⭐ CE-13304
             var removed = new List<string>();   // ⭐ CE-5025 BE-1 — base buildings this overlay removes
             // ⭐ O-2 (CE-4416) — "structure": "<key>" groups slab / ramp / polygon-building parts into ONE collapsible TerrainBuilding (no panels)
             var structures = new Dictionary<string, StructureAcc>(StringComparer.Ordinal);
@@ -433,6 +434,17 @@ namespace Fdp.Toolkit.Terrain
                                                       ReadFloat(rw, where + ".width")));
                         break;
                     }
+                    case "poi":
+                    {
+                        // ⭐ CE-13304 (DESIGN_Terrain_From_OSM §16) — a point of interest: nothing draws or senses it
+                        if (geomType != "Point") throw new ArgumentException($"Terrain world {where}: a poi is a Point.");
+                        string poiKind = (string?)props["poiKind"] ?? throw new ArgumentException($"Terrain world {where}: a poi needs 'properties.poiKind'.");
+                        var at = ReadPositions(new JsonArray(geometry["coordinates"]?.DeepClone()), where)[0];
+                        Vector2? entrance = props["entrance"] is JsonArray e && e.Count == 2
+                            ? new Vector2(ReadFloat(e[0]!, where + ".entrance"), ReadFloat(e[1]!, where + ".entrance")) : null;
+                        pois.Add(new TerrainPoi(poiKind, new Vector2(at.X, at.Y), (string?)props["tag"] ?? "", (string?)props["name"], entrance));
+                        break;
+                    }
                     case "remove":
                     {
                         // ⭐ CE-5025 BE-1 (DESIGN_Terrain_Base_Edits D-2) — this overlay REMOVES a base building by its label (the merge drops it, with its parts)
@@ -470,8 +482,9 @@ namespace Fdp.Toolkit.Terrain
                             "water" => TerrainSurfaceType.Water,
                             "scrub" => TerrainSurfaceType.Scrub,   // ⭐ T-2 (CE-4429) — low brush: a surface that is drawn and walked on
                             "paved" => TerrainSurfaceType.Paved,   // ⭐ CE-13133 — a runway's strip and pads (⛔ never a road: CE-3128)
+                            "sand" => TerrainSurfaceType.Sand,     // ⭐ CE-5503 — a beach
                             _ => throw new ArgumentException(
-                                $"Terrain world {where}: unknown surface '{surface}' (open, forest, water, scrub, paved)."),
+                                $"Terrain world {where}: unknown surface '{surface}' (open, forest, water, scrub, paved, sand)."),
                         };
                         foreach (var ring in OuterRings(geometry, geomType, where))
                         {
@@ -480,6 +493,7 @@ namespace Fdp.Toolkit.Terrain
                             surfaces.Add(new TerrainSurface
                             {
                                 Type = type, Polygon = poly, Triangles = PolygonMath.Triangulate(poly), Min = min, Max = max,
+                                Label = (string?)props["label"],   // ⭐ CE-5506
                                 // ⭐ CE-4369 (R-4190) — a wood's trees per hectare and canopy height; the defaults where absent
                                 Density = props["density"] is JsonNode dn ? ReadFloat(dn, where + ".density") : TerrainWoods.DefaultDensity,
                                 Canopy = props["canopy"] is JsonNode cn ? ReadFloat(cn, where + ".canopy") : TerrainWoods.DefaultCanopy,
@@ -495,7 +509,7 @@ namespace Fdp.Toolkit.Terrain
                     }
                     default:
                         throw new ArgumentException(
-                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, builtup, ground, runway).");
+                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, builtup, ground, runway, poi).");
                 }
             }
 
@@ -548,6 +562,7 @@ namespace Fdp.Toolkit.Terrain
                 Walkables = walkables,
                 Surfaces = surfaces,
                 Runways = runways,   // ⭐ CE-13133
+                Pois = pois,   // ⭐ CE-13304
                 GroundShapes = groundShapes,   // ⭐ CE-4592 (P-5)
                 RoadCorridors = roadCorridors,   // ⭐ CE-4592 (G-24)
                 RemovedBuildings = removed,   // ⭐ CE-5025 BE-1

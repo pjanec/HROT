@@ -31,6 +31,36 @@ public static class FormAttributes
         _ => v.DoubleValue,
     };
 
+    /// <summary>⭐ CE-6625 / CE-6657 — the AUTHORED link to a live entity: its network id plus its GUID, so a scenario save names it by GUID (R-184, S8) and a reload resolves it.</summary>
+    public static Fdp.Toolkit.Replication.EntityLink AuthoredLink(EntityRepository repo, Entity target, int networkId)
+    {
+        var r = new Fdp.Toolkit.Replication.EntityRef(networkId);
+        return repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(target)
+            ? new Fdp.Toolkit.Replication.EntityLink(r, RefSpec.ByExact(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(target).Value))
+            : new Fdp.Toolkit.Replication.EntityLink(r);
+    }
+
+    /// <summary>⭐ CE-6657 — a training site is named by its <c>RefKey</c> at run time (an episode starts "at <c>@Lane1</c>", training §47), so choosing a lane gives it one
+    /// from its name when it has none (unique, ASCII letters and digits, as the Training course section does). A repo that does not register RefKey is left alone.</summary>
+    public static void EnsureRefKey(EntityRepository repo, Entity entity)
+    {
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>() || repo.HasComponent<Fdp.Toolkit.Scenario.RefKey>(entity)) return;
+        var b = new System.Text.StringBuilder();
+        if (repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(entity))
+            foreach (char c in repo.GetComponentRO<EntityInfo>(entity).Name.ToString())
+                if (char.IsAsciiLetterOrDigit(c) && b.Length < 27) b.Append(c);
+        if (b.Length == 0) b.Append("Site");
+        var taken = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        foreach (var e in repo.Query().With<Fdp.Toolkit.Scenario.RefKey>().Build()) taken.Add(repo.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value.ToString());
+        string name = b.ToString(), key = name;
+        for (int n = 2; taken.Contains(key); n++) key = name + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        repo.AddComponent(entity, new Fdp.Toolkit.Scenario.RefKey(key));
+    }
+
+    /// <summary>⭐ CE-6657 — the link a network id authors (0 or out of range = none); the scenario save turns it into the entity's reference.</summary>
+    public static Fdp.Toolkit.Replication.EntityLink LinkOf(long networkId)
+        => networkId is > 0 and <= int.MaxValue ? new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef((int)networkId)) : Fdp.Toolkit.Replication.EntityLink.None;
+
     /// <summary>A force token — the shapes <c>Affiliation</c> takes: a number (the ordinal) or <c>FORCE_*</c> text.</summary>
     public static ForceId Force(in AttributeValue v)
         => v.Kind == AttributeValueKind.CsString
@@ -88,6 +118,10 @@ public static class FormAttributes
             case AttributeIds.WeatherPrecipitation:          c.Precipitation = (byte)Math.Clamp((int)Math.Round(v), 0, (int)PrecipitationKind.Hail); break;
             case AttributeIds.WeatherPrecipitationMmPerHour: c.PrecipitationMmPerHour = Math.Max(0f, f); break;
             case AttributeIds.WeatherFeatherM:               c.FeatherM = Math.Max(0f, f); break;
+            // ⭐ CE-18107 — the sea state. Height and period are >= 0; the direction wraps into 0..360 so a typed 400 or -20 is still a bearing.
+            case AttributeIds.WeatherWaveHeightM:            c.WaveHeightM = Math.Max(0f, f); break;
+            case AttributeIds.WeatherWavePeriodS:            c.WavePeriodS = Math.Max(0f, f); break;
+            case AttributeIds.WeatherWaveFromDeg:            c.WaveFromDeg = ((f % 360f) + 360f) % 360f; break;
             default: throw new ArgumentOutOfRangeException(nameof(attributeId), attributeId, "not a weather attribute");
         }
     }
@@ -241,10 +275,7 @@ public static class FormAttributes
         var b = repo.GetComponentRO<Fdp.Core.SimTransform>(front).Position.AsVector3;
         if (!Ensure<Fdp.Toolkit.Terrain.TrackCoupling>(ctx, repo, car)) { ctx.Refusal = "this node may not write the car's coupling"; return; }
         ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
-        var r = new Fdp.Toolkit.Replication.EntityRef((int)networkId);   // ⭐ CE-6625 (R-184) — an authored EntityLink, saved by the car in front's GUID (the device links' shape)
-        c.Leader = repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(front)
-            ? new Fdp.Toolkit.Replication.EntityLink(r, RefSpec.ByExact(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(front).Value))
-            : new Fdp.Toolkit.Replication.EntityLink(r);
+        c.Leader = AuthoredLink(repo, front, (int)networkId);   // ⭐ CE-6625 (R-184) — an authored EntityLink, saved by the car in front's GUID (the device links' shape)
         c.Behind = System.Numerics.Vector2.Distance(new System.Numerics.Vector2(a.X, a.Y), new System.Numerics.Vector2(b.X, b.Y));
     }
 
@@ -266,6 +297,40 @@ public static class FormAttributes
         return false;
     }
 
+    /// <summary>⭐ CE-18040 (AQ93 §16) — one value of the traffic settings, clamped to what SUMO takes (the JSON and the binary route share it).</summary>
+    public static void SetTraffic(ref Fdp.Toolkit.Traffic.TrafficDemand c, ushort attributeId, double v)
+    {
+        switch (attributeId)
+        {
+            case AttributeIds.TrafficCars: c.TargetCars = (int)Math.Round(Math.Clamp(v, 0.0, 20000.0)); break;
+            case AttributeIds.TrafficPedestrians: c.TargetPedestrians = (int)Math.Round(Math.Clamp(v, 0.0, 20000.0)); break;
+            case AttributeIds.TrafficSeed: c.Seed = (uint)Math.Round(Math.Clamp(v, 0.0, 4294967295.0)); break;
+            case AttributeIds.TrafficStepSeconds: c.StepSeconds = (float)Math.Clamp(v, 0.1, 1); break;
+            case AttributeIds.TrafficShotPanicRadius: c.ShotPanicRadius = (float)Math.Clamp(v, 0, 5000); break;
+            case AttributeIds.TrafficBlastPanicRadius: c.BlastPanicRadius = (float)Math.Clamp(v, 0, 5000); break;
+            case AttributeIds.TrafficMaxConverted: c.MaxConverted = (int)Math.Round(Math.Clamp(v, 0.0, 1000.0)); break;
+            case AttributeIds.TrafficCarsPerStep: c.CarSpawnPerStep = (int)Math.Round(Math.Clamp(v, 0.0, 1000.0)); break;
+        }
+    }
+
+    /// <summary>⭐ CE-6687 — writes a unit's proficiency, adding the component when it has none (this node must hold the unit's authority).</summary>
+    public static void WriteProficiency(BinaryPatchContext ctx, double value)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        if (!Ensure<Fdp.Toolkit.Behavior.Components.CombatProficiency>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write his skill"; return; }
+        SetProficiency(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(), value);
+    }
+
+    /// <summary>⭐ CE-6687 — writes one temperament trait, adding the component when the unit has none.</summary>
+    public static void WriteTemperament(BinaryPatchContext ctx, TemperamentField field, double value)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        if (!Ensure<Fdp.Toolkit.Behavior.Components.CombatTemperament>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write his temperament"; return; }
+        SetTemperament(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>(), field, value);
+    }
+
     /// <summary>⭐ CE-13022 (FS-5) — writes the World Environment's <see cref="Fdp.Toolkit.Motion.FibreOpticShare"/>: adds it when absent (this node must hold the entity's authority), clamps 0..1.</summary>
     public static void WriteFibreShare(BinaryPatchContext ctx, double share)
     {
@@ -273,6 +338,18 @@ public static class FormAttributes
         if (repo == null) return;
         if (!Ensure<Fdp.Toolkit.Motion.FibreOpticShare>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write the world's fibre-optic share"; return; }
         ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.FibreOpticShare>().Share = (float)Math.Clamp(share, 0.0, 1.0);
+    }
+
+    /// <summary>The longest respawn delay the form takes (an hour).</summary>
+    public const double MaxRespawnDelaySeconds = 3600.0;
+
+    /// <summary>⭐ CE-6677 — writes the World Environment's <see cref="Hrot.Common.GameplaySettings"/>: adds it when absent (this node must hold the entity's authority), clamps 0..an hour.</summary>
+    public static void WriteRespawnDelay(BinaryPatchContext ctx, double seconds)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        if (!Ensure<Hrot.Common.GameplaySettings>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write the world's gameplay settings"; return; }
+        ctx.PatchContext.GetUnmanagedComponent<Hrot.Common.GameplaySettings>().RespawnDelaySeconds = (float)Math.Clamp(seconds, 0.0, MaxRespawnDelaySeconds);
     }
 
     /// <summary>The network id slot <paramref name="slot"/> of a device's pairing names (0 = none) — the reader's answer.</summary>

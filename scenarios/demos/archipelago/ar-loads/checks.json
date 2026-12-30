@@ -1,0 +1,71 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - ar-loads: the composed set loads within R-5079, plans across the open sea, and one boat sails into an inset.",
+ "runFor": 150,
+ "golden": false,
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ },
+ "expect": [
+  {
+   "name": "(F1) the plan across the open sea is whole",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "after": 2,
+   "before": 8,
+   "planned": true,
+   "ends": [
+    15000,
+    11000
+   ],
+   "within": 60
+  },
+  {
+   "name": "(F2) the plan into the inset is whole",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "after": 10,
+   "before": 16,
+   "planned": true,
+   "ends": [
+    4704,
+    7911
+   ],
+   "within": 60
+  },
+  {
+   "name": "(F3) it sails into the inset and arrives",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    4704,
+    7911
+   ],
+   "within": 60,
+   "before": 145
+  },
+  {
+   "name": "(R) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

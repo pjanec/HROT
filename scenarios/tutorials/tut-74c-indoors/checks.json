@@ -1,0 +1,66 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T74_Panic_In_The_Street.md - the answer key of tutorial T74's third scene (CE-13244), built in the editor UI only on bt-range. What: a soldier fires 28 m from four people; one house near them is open, one is locked. Judge: all four run into the open one and stay (A), none into the locked one (R). They leave the scene after 1 to 3 minutes of hiding, which is not judged. Rows from the model ua-civ-shelter.",
+  "runFor": 45,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 four people going about their day",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Routine",
+      "quantifier": "all"
+    },
+    {
+      "name": "A2 the soldier opens fire",
+      "on": "shot",
+      "by": "InfantrySoldier 1"
+    },
+    {
+      "name": "A3 all four are indoors",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Inside",
+      "quantifier": "all"
+    },
+    {
+      "name": "A4 in the open house",
+      "on": "near",
+      "who": "*CivilianAdultMale",
+      "point": [
+        106.5,
+        106
+      ],
+      "within": 7,
+      "quantifier": "all",
+      "atEnd": true
+    },
+    {
+      "name": "A5 and they stay there",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Inside",
+      "quantifier": "all",
+      "atEnd": true
+    },
+    {
+      "name": "R1 nobody gets into the locked house",
+      "never": {
+        "on": "near",
+        "who": "*CivilianAdultMale",
+        "point": [
+          164,
+          105
+        ],
+        "within": 6
+      }
+    }
+  ]
+}

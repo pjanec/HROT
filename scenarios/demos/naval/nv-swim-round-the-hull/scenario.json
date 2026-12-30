@@ -416,6 +416,42 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "c6953fa3-8ec2-5053-8d80-e5fe769c2444": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the swimmer embarks",
+      "subject": "fe382900-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe382900-0000-4000-8000-000000000001",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "fe374601-0000-4000-8000-000000000200",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

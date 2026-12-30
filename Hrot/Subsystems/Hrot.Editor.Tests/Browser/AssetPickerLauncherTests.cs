@@ -636,6 +636,81 @@ public sealed class AssetPickerLauncherTests
         Assert.Null(ScenarioPaneFacts.Get(""));
     }
 
+    private sealed class Docs : Hrot.Editor.AiShared.Documents.IPerspectiveSwitcher
+    {
+        public void SwitchPerspective(string perspectiveName) => CurrentPerspective = perspectiveName;
+        public IReadOnlyList<string> GetPerspectives() => Array.Empty<string>();
+        public string CurrentPerspective { get; private set; } = "Scenario";
+        public bool TrySwitchPerspective(string perspectiveName, out string? reason) { reason = null; SwitchPerspective(perspectiveName); return true; }
+        public string? RememberedPerspective => null;
+    }
+
+    /// <summary>⭐ CE-6694 — each perspective's current asset: the loaded scenario, or the edited document of its kind.
+    /// 🔴 Red-proof (compiles): <c>For</c> answering the manager's Active for every perspective ⇒ the BTree row red.</summary>
+    [Fact]
+    public void CE6694_EachPerspective_HasItsOwnCurrentAsset()
+    {
+        var scenario = new StubAsset { Name = "ua-posture", Kind = AssetKind.Scenario };
+        var tree = new StubAsset { Name = "Guard", Kind = AssetKind.BTree };
+        var machine = new StubAsset { Name = "Gate", Kind = AssetKind.Hsm };
+        var catalog = new FakeCatalog(scenario, tree, machine);
+        var docs = new Hrot.Editor.AiShared.Documents.AiDocumentManager(new Docs());
+        docs.Open(tree);
+        docs.Open(machine);   // the active one
+
+        Assert.Same(scenario, CurrentPickerAsset.For("Scenario", docs, "ua-posture", catalog).Asset);
+        Assert.Same(tree, CurrentPickerAsset.For("BTree", docs, "ua-posture", catalog).Asset);
+        Assert.Same(machine, CurrentPickerAsset.For("HSM", docs, "ua-posture", catalog).Asset);
+        Assert.Equal((AssetKind.Blueprint, null), (CurrentPickerAsset.For("Blueprint", docs, null, catalog).Kind, CurrentPickerAsset.For("Blueprint", docs, null, catalog).Asset));
+        Assert.Equal(AssetKind.Scenario, CurrentPickerAsset.For("Scenario", docs, null, catalog).Kind);
+        Assert.Null(CurrentPickerAsset.For("Profiler", docs, "ua-posture", catalog).Kind);
+    }
+
+    /// <summary>⭐ CE-6694 — the launcher asks for the current asset at every Open and hands the picker its row, or the kind's newest-recent fallback.
+    /// 🔴 Red-proof (compiles): <c>InitialSelectionId</c> not copied into the scenario picker's request ⇒ red.</summary>
+    [Fact]
+    public void CE6694_TheLauncher_OpensOnTheCurrentAsset_ElseTheKindsNewestRecent()
+    {
+        var scenario = new StubAsset { Name = "ua-posture", Kind = AssetKind.Scenario };
+        var tree = new StubAsset { Name = "Guard", Kind = AssetKind.BTree };
+        PickerRequest? request = null;
+        var current = new CurrentPickerAsset(AssetKind.Scenario, scenario);
+        var launcher = new AssetPickerLauncher((r, _) => request = r, new FakeCatalog(scenario, tree), MakeRouter(), baseFolderResolver: _ => "", currentAsset: () => current);
+
+        launcher.Open(AssetKindFilter.All);
+        Assert.Equal(AssetRecents.ItemKey(scenario), request!.InitialSelectionId);
+        Assert.Contains(request.ItemsProvider(), e => e.Id == request.InitialSelectionId);
+
+        launcher.Open(AssetKindFilter.Scenario);   // the scenario picker (its own request copy)
+        Assert.Equal(AssetRecents.ItemKey(scenario), request.InitialSelectionId);
+        Assert.NotNull(request.RecentFallback);
+
+        current = new CurrentPickerAsset(AssetKind.BTree, null);
+        launcher.Open(AssetKindFilter.All);
+        Assert.Null(request.InitialSelectionId);
+        var rows = request.ItemsProvider();
+        Assert.Equal(new[] { "Guard" }, rows.Where(request.RecentFallback!).Select(e => e.Name).ToArray());
+
+        current = new CurrentPickerAsset(AssetKind.BTree, tree);
+        launcher.Open(AssetKindFilter.Scenario);   // the picker does not list that kind: nothing to select
+        Assert.Null(request.InitialSelectionId);
+    }
+
+    /// <summary>⭐ CE-6694 (the silent-default rule) — every host that builds the launcher has a perspective or a loaded scenario, so it passes <c>currentAsset:</c>.</summary>
+    [Theory]
+    [InlineData("Hrot/Subsystems/Hrot.Editor/EditorSubsystem.cs", "windowManager.CurrentPerspective")]
+    [InlineData("Hrot/Subsystems/Hrot.CGF/CgfSubsystem.cs", "windowManager.CurrentPerspective")]
+    [InlineData("Hrot/Subsystems/Hrot.Orchestrator/OrchestratorSubsystem.cs", "_scenarioSession.LoadedScenarioName")]
+    public void CE6694_EveryHostThatBuildsTheLauncher_PassesItsCurrentAsset(string file, string source)
+    {
+        var text = File.ReadAllText(Path.Combine(TestRepo.Root, file));
+        int at = text.IndexOf("new Hrot.Editor.AiShared.Browser.AssetPickerLauncher(", StringComparison.Ordinal);
+        Assert.True(at >= 0, file);
+        string call = text.Substring(at, Math.Min(1400, text.Length - at));
+        Assert.Matches(@"currentAsset:\s*\(\)\s*=>\s*Hrot\.Editor\.AiShared\.Browser\.CurrentPickerAsset\.For\(", call);
+        Assert.Contains(source, call);
+    }
+
     /// <summary>⭐ CE-4141 (the silent-default rule) — the hosts that build the launcher AND hold a run choice must pass it, or <i>Open and go live</i> is dead there.</summary>
     [Fact]
     public void CE4141_EveryHostThatBuildsTheLauncher_PassesItsRunChoice()
@@ -803,5 +878,27 @@ public sealed class AssetPickerLauncherTests
         Assert.True(request.HideToggle.Hides(entries["perf-1"]));                // under tests/ ⇒ hidden while the tick is off
         Assert.False(request.HideToggle.Hides(entries["ua-air-assault"]));
         Assert.False(request.HideToggle.Hides(entries["mine"]));
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-15026</c> (found walking tutorial T80) — a scenario written after the host started is in the picker the next time it opens. 📐 It was missing from <i>Load Scenario…</i> until a restart.
+    /// 🔴 Red-proof: drop the <c>_catalog.Refresh</c> in <c>AssetPickerLauncher.Open</c> ⇒ the second open still lists one ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE15026_AScenarioMadeSinceTheStart_IsInTheListTheNextTimeItOpens()
+    {
+        string scenarios = Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "ce15026-" + Guid.NewGuid().ToString("N"))).FullName, "scenarios");
+        void Write(string rel) { Directory.CreateDirectory(Path.Combine(scenarios, rel)); File.WriteAllText(Path.Combine(scenarios, rel, "scenario.json"), "{}"); }
+        Write("mine");
+        var catalog = new AssetCatalog();
+        catalog.AddContributor(new ScenarioCatalogContributor(() => ScenarioEnumeration.EnumerateNames(scenarios), () => scenarios));
+        var fakePicker = new FakeOpenPicker();
+        var launcher = new AssetPickerLauncher(fakePicker.OpenPicker, catalog, MakeRouter(), baseFolderResolver: _ => "");
+        launcher.Open(AssetKindFilter.Scenario);
+        Assert.Equal(new[] { "mine" }, fakePicker.CapturedRequest!.ItemsProvider().Select(e => e.Name));
+
+        Write("tutorials/made-just-now");
+        launcher.Open(AssetKindFilter.Scenario);
+        Assert.Equal(new[] { "made-just-now", "mine" }, fakePicker.CapturedRequest!.ItemsProvider().Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal));
     }
 }

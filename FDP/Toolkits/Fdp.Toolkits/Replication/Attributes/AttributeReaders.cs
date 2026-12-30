@@ -216,10 +216,15 @@ public static class AttributeReaders
 
         // ── the form attributes (B-4 / Details forms D2) ──
         D<Health>(AttributeIds.HealthCurrent, static c => c.Current);
+        D<Fdp.Toolkit.Motion.DroneBattery>(AttributeIds.EnergyLeft, static c => c.Remaining01);   // ⭐ CE-18051
+        D<Fdp.Toolkit.Motion.CargoRig>(AttributeIds.CargoDeRigSeconds, static c => c.Seconds);   // ⭐ CE-18061 — the effective time (0 stored = the default)
+        I<Fdp.Toolkit.Motion.AirCombatState>(AttributeIds.AirCombatSkill, static c => (int)c.Skill);   // ⭐ CE-18067
         Of<Playable>(AttributeIds.PlayableSide, (EntityRepository _, Entity _, in Playable c, int _, out AttributeValue v) => { v = AttributeValue.FromText(ForceToken(c.Side)); return true; });
         Of<Playable>(AttributeIds.PlayableSlotName, (EntityRepository _, Entity _, in Playable c, int _, out AttributeValue v) => { v = AttributeValue.FromText(Widen(c.SlotName)); return true; });
         Of<SpawnArea>(AttributeIds.SpawnAreaSide, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromText(ForceToken(c.Side)); return true; });
         D<SpawnArea>(AttributeIds.SpawnAreaFacingDeg, static c => c.FacingDeg);
+        Of<SpawnArea>(AttributeIds.SpawnAreaMode, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromInt((int)c.Mode); return true; });
+        Of<SpawnArea>(AttributeIds.SpawnAreaSite, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromLong(c.Site.Ref.NetworkId); return true; });
         // Ammo.<mount>: mount 0 is the unit's own WeaponState; mounts 1–3 are CHILD entities (FormAttributes.TryFindMount — a query, so not a per-frame path)
         t[AttributeIds.Ammo] = (EntityRepository r, Entity e, int mount, out AttributeValue v) =>
         {
@@ -252,6 +257,7 @@ public static class AttributeReaders
             return true;
         });
         I<WeaponPosture>(AttributeIds.WeaponHeldItem, static c => (int)c.HeldItem);
+        I<Fdp.Toolkit.Behavior.Components.VehicleLights>(AttributeIds.LightsDiscipline, static c => (int)c.Discipline);
 
         // ── ⭐ CE-6624 — a train car's coupling: the car in front's network id (0 = not coupled); only a car (Track) answers ──
         t[AttributeIds.TrackCoupleTo] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
@@ -274,6 +280,17 @@ public static class AttributeReaders
             if (!Has<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(r, e)) { v = AttributeValue.FromLong(0); return true; }
             ref readonly var c = ref r.GetComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceLinks>(e);
             v = AttributeValue.FromLong(FormAttributes.DeviceRefOf(slot == 0 ? c.Peer0 : c.Peer1));
+            return true;
+        };
+        // ⭐ CE-6672 — a device's params text; a device with none reads "{}" (so an undo of the first write restores "no params")
+        t[AttributeIds.DeviceParams] = (EntityRepository r, Entity e, int _, out AttributeValue v) =>
+        {
+            v = default;
+            if (!Has<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(r, e)) return false;
+            var view = (Fdp.ModuleHost.Abstractions.ISimulationView)r;
+            string json = r.TryGetTable(typeof(Fdp.Toolkit.Behavior.Devices.DeviceParams), out var table) && view.HasManagedComponent<Fdp.Toolkit.Behavior.Devices.DeviceParams>(e)
+                ? view.GetManagedComponentRO<Fdp.Toolkit.Behavior.Devices.DeviceParams>(e).Json : "{}";
+            v = new AttributeValue { Kind = AttributeValueKind.CsString, StringValue = json, Text = new FixedString64(json.AsSpan(0, Math.Min(json.Length, 40))) };
             return true;
         };
         t[AttributeIds.DeviceControls] = (EntityRepository r, Entity e, int slot, out AttributeValue v) =>
@@ -336,6 +353,18 @@ public static class AttributeReaders
 
         D<Fdp.Toolkit.Motion.FibreOpticShare>(AttributeIds.WorldFibreOpticShare, static c => c.Share);   // ⭐ CE-13022 (FS-5) — absent reads nothing (the form shows the default 1 itself)
 
+        D<Hrot.Common.GameplaySettings>(AttributeIds.WorldRespawnDelaySeconds, static c => c.RespawnDelaySeconds.Seconds);   // ⭐ CE-6677 — absent reads nothing (the form shows the default 10 s itself)
+
+        // ── ⭐ CE-18040 — the traffic settings ──
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficCars, static c => c.TargetCars);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficPedestrians, static c => c.TargetPedestrians);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficSeed, static c => c.Seed);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficStepSeconds, static c => c.StepSeconds);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficShotPanicRadius, static c => c.ShotPanicRadius);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficBlastPanicRadius, static c => c.BlastPanicRadius);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficMaxConverted, static c => c.MaxConverted);
+        D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficCarsPerStep, static c => c.CarSpawnPerStep);
+
         // ── the weather scalars ──
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherGroundTemperatureC, static c => c.GroundTemperatureC);
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherLapseRateKPerKm, static c => c.LapseRateKPerKm);
@@ -358,6 +387,9 @@ public static class AttributeReaders
         D<Fdp.Toolkit.Aggregate.AggregateUnit>(AttributeIds.AggregateHeading, static c => c.Heading.Degrees);
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherPrecipitationMmPerHour, static c => c.PrecipitationMmPerHour);
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherFeatherM, static c => c.FeatherM);
+        D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherWaveHeightM, static c => c.WaveHeightM);   // ⭐ CE-18107 — the sea
+        D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherWavePeriodS, static c => c.WavePeriodS);
+        D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherWaveFromDeg, static c => c.WaveFromDeg);
 
         return t;
     }

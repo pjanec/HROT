@@ -363,11 +363,11 @@ namespace Hrot.SimHost.Tests
             p.Ticks(4);
             var a = OrderTo<SupportByFireParamsJsonDto>(p, p.Alpha, BehaviorNames.SupportByFire);
             var b = OrderTo<SupportByFireParamsJsonDto>(p, p.Bravo, BehaviorNames.SupportByFire);
-            Assert.True(Vector2.Distance(new(a.Post1.X, a.Post1.Y), new(post.X, post.Y)) < 0.01f);
-            Assert.True(Vector2.Distance(new(b.Post1.X, b.Post1.Y), new(post.X, post.Y)) < 0.01f);
-            Assert.InRange(Vector2.Distance(new(a.Position.X, a.Position.Y), new(b.Position.X, b.Position.Y)),
+            Assert.True(Vector2.Distance(new(a.Post1.Local.X, a.Post1.Local.Y), new(post.X, post.Y)) < 0.01f);
+            Assert.True(Vector2.Distance(new(b.Post1.Local.X, b.Post1.Local.Y), new(post.X, post.Y)) < 0.01f);
+            Assert.InRange(Vector2.Distance(new(a.Position.Local.X, a.Position.Local.Y), new(b.Position.Local.X, b.Position.Local.Y)),
                            PlatoonSupportByFireBehavior.SpreadMetres - 0.5f, PlatoonSupportByFireBehavior.SpreadMetres + 0.5f);   // spread across
-            Assert.InRange(System.MathF.Abs(a.Position.Y - at.Y), 0f, 0.5f);                                                      // on the line, not toward the posts
+            Assert.InRange(System.MathF.Abs(a.Position.Local.Y - at.Y), 0f, 0.5f);                                                      // on the line, not toward the posts
 
             p.ReportSet(p.Alpha); p.Ticks(3);
             Assert.DoesNotContain(Queued(p.S, p.S.Commander), r => r.Kind == ReportKind.Progress && r.Subtype == (byte)ProgressKind.Set);
@@ -396,9 +396,9 @@ namespace Hrot.SimHost.Tests
             c.Ticks(6);
             var basePoint = c.Last<PlatoonSupportByFireParamsJsonDto>(support, BehaviorNames.PlatoonSupportByFire).Position;
             var v = c.Last<VehicleSupportByFireParamsJsonDto>(ifv, BehaviorNames.VehicleSupportByFire);
-            Assert.InRange(Vector2.Distance(new(v.Position.X, v.Position.Y), new(basePoint.X, basePoint.Y)),
+            Assert.InRange(Vector2.Distance(new(v.Position.Local.X, v.Position.Local.Y), new(basePoint.Local.X, basePoint.Local.Y)),
                            CompanyAttackBehavior.VehicleSpreadMetres - 0.5f, CompanyAttackBehavior.VehicleSpreadMetres + 0.5f);
-            Assert.InRange(System.MathF.Abs(v.Position.Y - basePoint.Y), 0f, 0.5f);   // beside it on the line, not toward the objective
+            Assert.InRange(System.MathF.Abs(v.Position.Local.Y - basePoint.Local.Y), 0f, 0.5f);   // beside it on the line, not toward the objective
 
             c.Set(support); c.Ticks(5);
             Assert.Equal(1, c.OrdersTo(assault, BehaviorNames.PlatoonAttack));

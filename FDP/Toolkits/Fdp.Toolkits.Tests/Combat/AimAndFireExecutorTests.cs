@@ -1501,6 +1501,29 @@ namespace Fdp.Toolkit.Combat.Tests
         [InlineData(3f, 6f, 0, 0, false, false)]      // a vague estimate
         [InlineData(3f, 2f, 0, 0, true, false)]       // in a fight of his own (an identified enemy, engaged): his fight drives the weapon
         public unsafe void CE2583_AnIdleManWhoHearsAnEnemyClose_AimsAtHim(float x, float radius, byte via, int ageFrames, bool fighting, bool aims)
+            => FaceHeardCase(x, radius, via, ageFrames, fighting, aims, Fdp.Toolkit.Terrain.FightingPositionKind.None);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> (Trench Fighting §9.3a; user <c>2026-12-30</c>) — ⛔ TRENCH ONLY: a man holding a TRENCH fighting position also aims at a contact heard
+        /// ROUND A CORNER (TrenchAlert's corner he will come round) out to 30 m, and turns on a clear one within 4 m EVEN IN A FIGHT (the man who landed
+        /// behind him). A straight one past 8 m, a corner past 30 m, an old one, or one 6 m off while fighting do not; and ⛔ a FOXHOLE man keeps the
+        /// building rule (the corner row does not aim). The CE-2583 theory above is the same rule for every man not in a trench — unchanged.
+        /// 🔴 Red-proofs: the trench test dropped (everyone trench) ⇒ the foxhole row aims; the beside override dropped ⇒ the fighting row does not.
+        /// </summary>
+        [Theory]
+        [InlineData(3f, 2f, 0, 0, false, true, 2)]
+        [InlineData(3f, 2f, 1, 0, false, true, 2)]       // round a corner, near
+        [InlineData(20f, 2f, 1, 0, false, true, 2)]      // the corner he will come round, 20 m along
+        [InlineData(20f, 2f, 0, 0, false, false, 2)]     // straight and 20 m off: still too far (his eyes have it)
+        [InlineData(40f, 2f, 1, 0, false, false, 2)]     // a corner past the reach
+        [InlineData(3f, 2f, 0, 120, false, false, 2)]    // two seconds old
+        [InlineData(3f, 2f, 0, 0, true, true, 2)]        // landed beside him while he fights: he turns
+        [InlineData(6f, 2f, 0, 0, true, false, 2)]       // 6 m off while he fights: his fight drives the weapon
+        [InlineData(20f, 2f, 1, 0, false, false, 1)]     // a FOXHOLE man: the building rule (no corner aim)
+        public unsafe void CE13358_AManInATrench_TurnsOnTheCornerAndOnTheManBesideHim(float x, float radius, byte via, int ageFrames, bool fighting, bool aims, int kind)
+            => FaceHeardCase(x, radius, via, ageFrames, fighting, aims, (Fdp.Toolkit.Terrain.FightingPositionKind)kind);
+
+        private unsafe void FaceHeardCase(float x, float radius, byte via, int ageFrames, bool fighting, bool aims, Fdp.Toolkit.Terrain.FightingPositionKind position)
         {
             _world.RegisterComponent<WeaponPosture>();
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>())
@@ -1516,6 +1539,11 @@ namespace Fdp.Toolkit.Combat.Tests
                 Fdp.Toolkit.Perception.Components.TargetMemory.AddOrUpdateTarget(ref mem, (long)_world.CreateEntity().PackedValue, 80f, 0f, 1f, 570,
                     Fdp.Toolkit.Perception.Components.SensorModality.Visual);
             _world.AddComponent(man, mem);
+            if (position != Fdp.Toolkit.Terrain.FightingPositionKind.None)
+            {
+                if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+                _world.AddComponent(man, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = Vector3.Zero, LipFacing = new Vector2(0f, 1f), Depth = 1.5f, Kind = position });
+            }
 
             Assert.Equal(aims, Fdp.Toolkit.Combat.WeaponPostureOf.FaceHeard(_world, man));
             var p = _world.GetComponent<WeaponPosture>(man);
@@ -2652,7 +2680,7 @@ namespace Fdp.Toolkit.Combat.Tests
         /// target his memory places at <paramref name="remembered"/>, not seen now, on Auto.</summary>
         private unsafe (Entity Unit, Entity Grenade, WeaponChannel Channel, Entity Target) Grenadier(
             Vector3 remembered, float freshness = 500f, Fdp.Toolkit.Tkb.Domain.WeaponMountDto? primary = null,
-            Fdp.Toolkit.Tkb.Domain.GuidanceKind? missile = null)
+            Fdp.Toolkit.Tkb.Domain.GuidanceKind? missile = null, Fdp.Toolkit.Tkb.Domain.WeaponMountDto? thrown = null)
         {
             _world.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
             _world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
@@ -2672,7 +2700,7 @@ namespace Fdp.Toolkit.Combat.Tests
             type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts =
             {
                 primary ?? new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Range = 300f },
-                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { MuzzleVelocity = 15f, Range = 25f, AmmoGuid = unchecked((ulong)M67) },
+                thrown ?? new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { MuzzleVelocity = 15f, Range = 25f, AmmoGuid = unchecked((ulong)M67) },
             } });
             db.Register(type);
             _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
@@ -2782,6 +2810,22 @@ namespace Fdp.Toolkit.Combat.Tests
 
         /// <summary>⭐ W-12e — the cases that must NOT throw: beyond the throw (30 m), a forgotten sighting, a friendly beside the
         /// target (inside the M67's lethal radius), the thrower's own spot, and a target that is SEEN (the rifle's business).</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-2619</c> — a vehicle's SMOKE DISCHARGERS are never the hidden-target throw: the same grenadier, his mount 1 the 902-style bank
+        /// (a self-protection mount, 30 m/s, 30 m), the target remembered 18 m off and not seen — no throw. 📐 ua-hill-attack: a T-72 that only heard
+        /// the M1s smoked at their last-known spot and the cloud blinded them for the whole run. 🔴 Red-proof: the category check removed ⇒ it throws.
+        /// </summary>
+        [Fact]
+        public void CE2619_SmokeDischargers_AreNeverThrownAtAHiddenTarget()
+        {
+            var bank = new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+            {
+                MuzzleVelocity = 30f, Range = 30f, AmmoGuid = unchecked((ulong)M67), Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger,
+            };
+            var (unit, _, _, target) = Grenadier(new Vector3(0f, 18f, 0f), thrown: bank);
+            Assert.False(HiddenTargetThrow.TryThrow(_world, unit, target));   // the control: WL4_W12e_AHiddenTargetInReach_GetsOneGrenadeAtItsLastKnownSpot (an M67 throws)
+        }
+
         [Theory]
         [InlineData("too far")]
         [InlineData("stale")]

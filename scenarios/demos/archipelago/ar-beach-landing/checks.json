@@ -1,0 +1,179 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - the beach landing.",
+ "runFor": 180,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F) Blue Trooper 1 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 1",
+   "point": [
+    1062,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 2 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 2",
+   "point": [
+    1066,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 3 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 3",
+   "point": [
+    1070,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 4 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 4",
+   "point": [
+    1074,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 5 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 5",
+   "point": [
+    1062,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 6 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 6",
+   "point": [
+    1066,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 7 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 7",
+   "point": [
+    1070,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 8 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 8",
+   "point": [
+    1074,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(R) Blue Trooper 1 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 1",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 2 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 2",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 3 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 3",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 4 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 4",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 5 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 5",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 6 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 6",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 7 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 7",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 8 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 8",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  }
+ ],
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ }
+}

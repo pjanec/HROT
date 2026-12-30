@@ -312,6 +312,376 @@
    "TargetMemory": {
     "Entries": []
    }
+  },
+  "72ee36d5-aa96-5fd2-8ccb-a46f5e5cded0": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 18 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the Walker to car 2",
+      "subject": "c3618000-0000-4000-8000-000000000026"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 18
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000026",
+        "behavior": "MoveToLocation",
+        "params": {
+         "on": "c3618000-0000-4000-8000-000000000025",
+         "target": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.4
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "c02b4cfe-0948-5e5e-8332-a0aef11a40f9": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 39 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Second Trooper into his car's south doorway",
+      "subject": "c3618000-0000-4000-8000-000000000027"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 39
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000027",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          696,
+          138.8,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.3
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "da153132-e4ac-584e-8fd0-d2072206c4ad": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 3 (t = 39 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Walker Trooper into his car's south doorway",
+      "subject": "c3618000-0000-4000-8000-000000000026"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 39
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000026",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          687.4,
+          138.8,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.3
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "6bcc3358-5b57-51b5-8f13-ed4b705e4c91": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 4 (t = 39 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Third Trooper into his car's south doorway",
+      "subject": "c3618000-0000-4000-8000-000000000028"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 39
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000028",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          687.4,
+          138.8,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.3
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "f09c4d1c-d31c-5768-a5b7-29224f741c81": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 5 (t = 39 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Fourth Trooper into his car's NORTH doorway",
+      "subject": "c3618000-0000-4000-8000-000000000029"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 39
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000029",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          687.4,
+          141.2,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.3
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "a17b1e66-c5db-52a1-8d7e-332023d8d168": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 6 (t = 44 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Second Trooper out onto the platform",
+      "subject": "c3618000-0000-4000-8000-000000000027"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 44
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000027",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          696,
+          136.3,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.5
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "a7ed3f1d-ad76-505a-820e-e5ce95343217": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 7 (t = 44 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Walker Trooper out onto the platform",
+      "subject": "c3618000-0000-4000-8000-000000000026"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 44
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000026",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          687.4,
+          136.3,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.5
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "06dd118b-9bc3-5404-9676-9eadd0d22db2": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 8 (t = 44 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Third Trooper out onto the platform",
+      "subject": "c3618000-0000-4000-8000-000000000028"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 44
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000028",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          687.4,
+          136.3,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.5
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "1dd9434a-d290-5807-8e1a-5555566ce956": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 9 (t = 44 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Fourth Trooper out onto the north platform",
+      "subject": "c3618000-0000-4000-8000-000000000029"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 44
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000029",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          687.4,
+          143.7,
+          -2.5
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.5
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

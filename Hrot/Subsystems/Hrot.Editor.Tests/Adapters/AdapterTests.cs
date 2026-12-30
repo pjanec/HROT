@@ -602,6 +602,38 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.NotNull(Fdp.Toolkit.Replication.Edits.EditJournal.Of(_world).Find(req.RequestId));   // the caller's id is the journalled one
         }
 
+        /// <summary>⭐ <c>CE-18097</c> (tutorial T88) — the rule forms get ONE pick context, frame after frame: with a new one per call every drawer was rebuilt each frame and lost what a person had
+        /// switched it to (<i>By key</i>). 🔴 Red-proof: <c>new ScopedMapPickContext</c> in the factory again.</summary>
+        [Fact]
+        public void CE18097_TheRuleForms_KeepTheirPickContext()
+        {
+            var svc = Hrot.Editor.AiShared.Rules.RuleEditorServicesFactory.Build(new Hrot.Editor.AiShared.Rules.RulesHostServices(
+                World: () => _world, TimelineSource: () => null, Cursor: () => null, IdPrefix: "t", Perspective: "Scenario", Colour: default,
+                SelectEntity: _ => { }, ShowOnMap: _ => { }, Seat: () => Hrot.Common.Infrastructure.Seat.Instructor, EntityCreation: () => _creation, MapPicks: () => null))!;
+            Assert.NotNull(svc.Picks!());
+            Assert.Same(svc.Picks(), svc.Picks());
+        }
+
+        /// <summary>⭐⭐ <c>CE-18056</c> (found walking tutorial T45) — a rule added in the Rules window is one undo step of its own, asked for under the journalled id. 🔴 It recorded none, and undo restores a
+        /// whole-world snapshot: one Ctrl+Z removed two rules and the target placed before them. Red-proof: the creation sent directly, past <c>Edits.Submit</c> ⇒ nothing recorded ⇒ red.</summary>
+        [Fact]
+        public void CE18056_AddingARule_IsOneUndoStep()
+        {
+            var history = new Hrot.Presentation.Edits.EditHistory();
+            var recorder = new Hrot.Presentation.Edits.WorldUndoRecorder(history, new Fdp.Toolkit.Replay.WorldSnapshotRing(maxDepth: 8), recording: () => true);
+            Fdp.Toolkit.Replication.Edits.EditSteps.Install(_world, recorder);
+            var svc = Hrot.Editor.AiShared.Rules.RuleEditorServicesFactory.Build(new Hrot.Editor.AiShared.Rules.RulesHostServices(
+                World: () => _world, TimelineSource: () => null, Cursor: () => null, IdPrefix: "t", Perspective: "Scenario", Colour: default,
+                SelectEntity: _ => { }, ShowOnMap: _ => { }, Seat: () => Hrot.Common.Infrastructure.Seat.Instructor, EntityCreation: () => _creation, History: history))!;
+
+            Assert.True(svc.CreateRule!(Hrot.UI.Common.Rules.RuleAdd.TkbOf("Points"), "Points", "{\"common\":{\"title\":\"Points\"}}"));
+
+            var req = Assert.Single(Requests());
+            Assert.Equal(1, recorder.Recorded);
+            Assert.True(history.CanUndo);
+            Assert.NotNull(Fdp.Toolkit.Replication.Edits.EditJournal.Of(_world).Find(req.RequestId));
+        }
+
         /// <summary>🔴 <c>G2</c> / acceptance ⑨ — the resolver's string reaches the request's EntityInfo (it used to be dropped).</summary>
         [Fact]
         public void CE259ax_TheNameResolver_ReachesTheRequestsEntityInfo()
@@ -1268,6 +1300,34 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Single(events);
             Assert.Equal(passenger, events[0].Passenger);
             Assert.Equal(vehicle,   events[0].Vehicle);
+        }
+
+        /// <summary>⭐ <c>CE-6698</c> — a UNIT dropped on a vehicle boards its members, not the bodiless unit.
+        /// 🔴 Red-proof: <c>BoardAll</c>'s roster walk removed ⇒ one command, for the unit.</summary>
+        [Fact]
+        public void CE6698_AUnitDroppedOnAVehicle_BoardsItsMembers()
+        {
+            _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+            _world.CreateEntity(); // burn index 0
+            var unit    = _world.CreateEntity();
+            var first   = _world.CreateEntity();
+            var second  = _world.CreateEntity();
+            var vehicle = _world.CreateEntity();
+            var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
+            roster.SubordinateEntities[roster.Count++] = first;
+            roster.SubordinateEntities[roster.Count++] = second;
+            _world.AddComponent(unit, roster);
+            foreach (var (e, name) in new[] { (unit, "Squad"), (first, "One"), (second, "Two"), (vehicle, "Truck") })
+                _world.AddComponent(e, new EntityInfo { Name = new Fdp.Core.FixedString64(name) });
+
+            var adapter = CreateAdapter();
+            adapter.GetVisibleNodes("", new HashSet<int>());
+            adapter.RequestEmbark(unit.Index, vehicle.Index);
+
+            _bus.SwapBuffers();
+            var events = _bus.Read<EmbarkEntityCommand>().ToArray();
+            Assert.Equal(new[] { first, second }, events.Select(e => e.Passenger).ToArray());
+            Assert.All(events, e => Assert.Equal(vehicle, e.Vehicle));
         }
 
         [Fact]

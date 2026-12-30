@@ -1,0 +1,56 @@
+{
+ "$doc": "CE-13348 \u2014 hospital admission. \u26a0 THE OBSERVABLE IS THE AMBULANCE'S PassengerBuffer, not the man: AdmitFrom DESTROYS him (he is in the hospital's care), and once he is gone the `aboard` cue resolves ZERO units \u2014 Quantified returns false for an empty set \u2014 so it can express neither 'aboard' nor 'not aboard'; `exists` and `health` never saw a passenger either. \ud83d\udcd0 MEASURED 2026-12-30 with a probe in the admission block: before=3 admitted=1 after=2 \u2014 she carries the casualty AND TWO CREW, exactly the casualty is admitted, and the crew stay aboard. \u21d2 the row asserts 2, not 0: a first version asserted 0 and was wrong about the fixture, not the code.",
+ "runFor": 180,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) the casualty is really aboard the ambulance at the start",
+   "on": "aboard",
+   "who": "Casualty P2",
+   "of": "Ambulance 1",
+   "is": true,
+   "before": 3
+  },
+  {
+   "name": "(R) the ambulance runs the one shared EmergencyRun",
+   "on": "task",
+   "who": "Ambulance 1",
+   "is": "EmergencyRun"
+  },
+  {
+   "name": "(R) the hospital ADMITS HIM AND ONLY HIM: the ambulance keeps its CREW, and carries one fewer man away",
+   "on": "field",
+   "who": "Ambulance 1",
+   "path": "PassengerBuffer.Count",
+   "op": "==",
+   "value": 2,
+   "atEnd": true
+  },
+  {
+   "name": "(R) DIAG does the ambulance actually REACH the hospital? (within AtHospitalM 25 m of it)",
+   "on": "close",
+   "who": "Ambulance 1",
+   "point": [
+    55,
+    55,
+    0
+   ],
+   "m": 25,
+   "atEnd": true
+  },
+  {
+   "name": "(R) DIAG does it even LEAVE the incident?",
+   "never": {
+    "on": "close",
+    "who": "Ambulance 1",
+    "point": [
+     150,
+     150,
+     0
+    ],
+    "m": 5
+   },
+   "after": 30
+  }
+ ]
+}

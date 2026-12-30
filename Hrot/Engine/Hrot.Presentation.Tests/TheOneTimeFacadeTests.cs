@@ -1602,6 +1602,19 @@ public sealed class TheOneTimeFacadeTests
         new Hrot.UI.Common.Panels.LoadingScreen(none.Choice).Cancel();               // a host with no slave: nothing happens, nothing throws
     }
 
+    /// <summary>⭐ CE-6636 — a failed load returns to Idle, which clears the error; the reason stays on the broadcast and the status section says it in one line
+    /// (the first problem). 🔴 Red-proof (compiles): <c>TextNow</c> without the <c>LastLoadFailureLine</c> arm ⇒ red.</summary>
+    [Fact]
+    public void CE6636_AFailedLoadIsSaid_AfterTheClusterIsBackInIdle()
+    {
+        var rig = With(ClusterState.OperatingLive);
+        var section = new Hrot.UI.Common.Panels.ClusterErrorStatusBarSection(rig.Choice);
+        HearGate(rig, ClusterState.Idle, lastLoadError: "[LoadPhase/Scenario] 'x' has 2 behaviour problem(s) — the load is refused:\n - Entities/7 Behavior 'Trigger': when is required\n - more");
+        Assert.Equal("Load failed: 'x' has 2 behaviour problem(s) — the load is refused: Behavior 'Trigger': when is required", section.TextNow());
+        HearGate(rig, ClusterState.Idle);
+        Assert.Null(section.TextNow());
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-1445</c> (R-1044, DESIGN_Cluster_Load_Phase §11.8 ③) S3 — <b>the player's waiting screen</b>: with the Player policy it is up whenever the gate is closed (the lobby: closed and NOT loading, with the gate's reason in its text;
     /// loading: <i>Loading — progress</i>), hidden once the node is play-ready, and it offers NO Cancel (a player does not own the load — <see cref="Hrot.UI.Common.Panels.LoadingScreen.CanCancel"/>, and <c>Cancel()</c> reaches no slave).
@@ -1823,9 +1836,7 @@ public sealed class TheOneTimeFacadeTests
     [Fact]
     public void CE1449_NoEcsHostBuildsItsRunControlsByHand_StrideIncluded()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "HROT.sln"))) dir = dir.Parent;
-        Assert.NotNull(dir);
+        var dir = new DirectoryInfo(Fdp.Testing.TestRepo.Root);   // CE-3343: the ONE test-side walk-up
         var allowed = new[] { "NodeRunControls.cs", "OrchestratorSubsystem.cs", "ClusterPanelRunControls.cs" };
         var offenders = new List<string>();
         foreach (var top in new[] { "Hrot", "FDP" })

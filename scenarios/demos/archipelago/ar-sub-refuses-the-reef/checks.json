@@ -1,0 +1,70 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - ar-sub-refuses-the-reef.",
+ "runFor": 420,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the plan goes round the reef's north end",
+   "on": "route",
+   "who": "Submarine",
+   "after": 2,
+   "before": 10,
+   "planned": true,
+   "ends": [
+    1300,
+    2150
+   ],
+   "passes": [
+    975,
+    2380
+   ],
+   "within": 140
+  },
+  {
+   "name": "(F2) it reaches the far side of the pool",
+   "on": "near",
+   "who": "Submarine",
+   "point": [
+    1300,
+    2150
+   ],
+   "within": 60,
+   "before": 410
+  },
+  {
+   "name": "(R1) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Submarine",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Submarine",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) it never comes onto the reef",
+   "never": {
+    "on": "near",
+    "who": "Submarine",
+    "point": [
+     975,
+     2060
+    ],
+    "within": 100
+   }
+  }
+ ]
+}

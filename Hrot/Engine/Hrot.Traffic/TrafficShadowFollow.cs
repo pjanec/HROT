@@ -24,4 +24,9 @@ public struct TrafficShadowFollow
     /// <summary>⭐ CE-9019 — the <c>NavigationIntent.IntentId</c> this follow serves (0 = none known). A NEW Traffic intent is a new shadow: the old one is
     /// taken back and the new one spawns a step later, so a follow of another intent starts over (a hold), never reads that gap as "the shadow is gone".</summary>
     public uint IntentId;
+    /// <summary>⭐ CE-2633 — where the shadow last made headway, and when (the sim time it has stood about since): a PRIORITY drive standing in SUMO's
+    /// queue leaves the traffic (<c>TrafficShadowFollowSystem.PriorityStallSeconds</c>).</summary>
+    public float StillX;
+    public float StillY;
+    public double StillSince;
 }

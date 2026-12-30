@@ -285,11 +285,11 @@ public sealed class SaveSlotTests
         endDlg.Choice.Stop();
         closeDlg.Choice.Stop();
         Assert.Equal("End the exercise?", endDlg.Choice.Pending!.Title);
-        Assert.Equal("Close the live session?", closeDlg.Choice.Pending!.Title);
+        Assert.Equal("Close the live session", closeDlg.Choice.Pending!.Title);   // ⭐ CE-4330 ③ — a RECORDED run asks what becomes of its recording
         var endButtons = endDlg.Choice.Pending!.Buttons.Select(b => b.Label).ToArray();
         var closeButtons = closeDlg.Choice.Pending!.Buttons.Select(b => b.Label).ToArray();
         Assert.Equal(new[] { "End the exercise", "Keep running" }, endButtons);           // ⑤ — the picture's buttons
-        Assert.Equal(new[] { "Close the session", "Cancel" }, closeButtons);              // ⑦
+        Assert.Equal(new[] { "Close session", "Cancel" }, closeButtons);              // ⑦
         var editItems = edit.Bar.ModeMenu()!.Items;
         Assert.All(editItems.Take(3), i => Assert.NotNull(i.Glyph));                                        // ② Edit pen · Live ● · AAR ▶ each wear their glyph
         Assert.Equal(Fdp.Presentation.Fonts.IconsFontAwesome6.Pen, editItems[0].Glyph);

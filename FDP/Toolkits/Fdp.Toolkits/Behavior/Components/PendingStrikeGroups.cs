@@ -22,6 +22,12 @@ namespace Fdp.Toolkit.Behavior.Components
         public IReadOnlyList<string> DroneNames { get; init; } = System.Array.Empty<string>();
         public IReadOnlyList<long> DroneTypes { get; init; } = System.Array.Empty<long>();
         public string Play { get; init; } = "";
+
+        /// <summary>⭐ <c>CE-13316</c> (drone, 2026-12-30) — the behaviour each launched VEHICLE takes, as distinct from <see cref="Play"/>, which is the
+        /// GROUP's. ⚠ They are not interchangeable: 📐 measured, giving a group a per-vehicle behaviour (<c>CityPatrol</c>) CRASHED the sim —
+        /// <c>InvalidOperationException: Entity … missing NavigationIntent</c> — because a unit is not a thing that drives. Empty = none.</summary>
+        public string PlayEach { get; init; } = "";
+
         public string ParamsJson { get; init; } = "";
         public SimInstant AskedAt { get; init; }
 

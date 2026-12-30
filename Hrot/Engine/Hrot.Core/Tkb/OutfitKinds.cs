@@ -12,7 +12,7 @@ namespace Hrot.Core.Tkb
     public enum OutfitLegs : byte { Trousers, Shorts, Skirt, LongSkirt, Hidden, Breechcloth, Tunban }
 
     /// <summary>⭐ OF-4 — a garment worn OVER the top (an ammunition vest).</summary>
-    public enum OutfitOver : byte { None, ChestRig, BeadedYoke, HairPipe, YokeHairPipe }
+    public enum OutfitOver : byte { None, ChestRig, BeadedYoke, HairPipe, YokeHairPipe, HiVisVest }
 
     /// <summary>⭐ OF-4 — headwear. A scarf-type covering (Shemagh, Hijab, Niqab, ShemaghFaceWrap) hides the hair (OF-5).</summary>
     public enum OutfitHead : byte { None, Cap, PoliceCap, RiotHelmet, Helmet, Shemagh, Skullcap, Hijab, Niqab, ShemaghFaceWrap, Headband, Pakol, Turban }

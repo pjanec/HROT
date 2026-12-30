@@ -42,10 +42,12 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Animals.AnimalState>();                 // ⭐ CE-4649 part D (AN-21g) — a hunter asks whether a contact is game (Animals.MayEngage); every animal writes its own state in the phase ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.UnderFireKnowledge>();         // ⭐ CE-2466 R4 — Firm() asks the side's UnderFire table (records written only by the SERIAL UnderFireWriter, never in this phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Ambient.Ambience>();                    // ⭐ CE-11034 — SetAmbience asks whether the layer sounds (written only serially: the creation path, the action's follow-up, the expiry system)
+            ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.LaneClosure>();          // ⭐ CE-13364 — an officer reads whose turn it is from his group (its own brain writes it)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Common.TraineeOf>();                           // ⭐ CE-4743 MT-1 — MemberEvaluation {members: trainees} asks who the trainees are (written only by the deploy server at creation)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.EntityGuid>();                 // MemberEvaluation — a member's guid
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.MacroExpansionStatus>();       // InsertMacro — the expansion's state
-            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.RefKey>();                     // MemberEvaluation.Names — a member's key
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.RefKey>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>();   // ⭐ CE-13314 — a Trigger's TaskFinished reads another unit's plan outcomes (PredicateCompiler.CompileTaskFinished); 📐 ir-ram-then-blast threw under HROT_READ_CHECK=1 — the last-tick view is the right answer for 'did his task finish'                     // MemberEvaluation.Names — a member's key
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Minefield>();               // ⭐ CE-4624 MS-B2 — a recon reads the field's parameters (nobody writes them in the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Lean>();                     // ⭐ CE-2601 ① (behaviors) + CE-6606 (ui, tutorial T9) — a drone scores a target's lean (DroneTargets.Score) and a diving FPV aims at it (AirAttackNodes.Dive → AimPoint.Middle → Leans.Of); each man writes his own in the phase ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationIntent>();     // ⭐ CE-2601 ② — a stick reads its carrier's drop leg (AirborneDrill.DropLeg); the carrier writes its own ⇒ a tick-start read
@@ -65,6 +67,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-3470 — a gunner's DeployWeapon reads the weapon system's deploy state; written only outside the phase (WeaponDeploySystem, and the
             //   gunner's own deploy as a follow-up) ⇒ a declared read, served from the tick-start view
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.WeaponSystemState>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.DroneStock>();   // ⭐ CE-13315 — the dispatch HQ asks which station holds a vehicle (written only by DroneStrikeGroupSystem and the launch follow-up, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.CargoRig>();   // ⭐ CE-13164 — AssembleAfterDrop waits until its dropped vehicles are de-rigged (written only by CargoRigSystem and the cargo descent, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.FightingPositionOccupant>();   // ⭐ CE-13017 — a march sends its men out of their fighting positions (written by FightingPositionOccupancySystem, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Traffic.TrafficDemand>();   // ⭐ CE-9010 — a convoy lead asks whether SUMO traffic runs (nobody writes it in the phase)

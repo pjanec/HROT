@@ -53,7 +53,10 @@ namespace Fdp.Toolkit.Navigation.Executors
         /// <see cref="OnEnter"/> uses it, and so does behaviors' under-fire reflex (AQ96) when it re-paces the move, sends him a side step or
         /// a crawl, or resumes the move — so the intent is never built twice. Returns the new intent id.
         /// </summary>
-        public static uint WriteIntent(EntityRepository world, Entity entity, in MoveToParams p)
+        public static uint WriteIntent(EntityRepository world, Entity entity, in MoveToParams p) => WriteIntent(world, entity, in p, driveOn: true);
+
+        /// <param name="driveOn">⭐ <c>CE-13309</c> (G1) — false when the move is already past its access leg (or is being driven on after its traffic leg).</param>
+        private static uint WriteIntent(EntityRepository world, Entity entity, in MoveToParams p, bool driveOn)
         {
             // ── Read current IntentId (default 0 if new) then increment ──────────────────────
             var intent = world.GetComponent<NavigationIntent>(entity);
@@ -82,8 +85,37 @@ namespace Fdp.Toolkit.Navigation.Executors
             //   replicated, so on a split cluster the planner (SimHost) never saw it — 📐 lt-trench-climb-out: FailedUnreachable at 2.5 s. On the intent it travels to whoever plans.
             intent.BackendForce     = indoors || landing || dropping ? (byte)0 : p.BackendForce;
             intent.ReplanTimeBudget = 0f;  // no time limit by default; set post-enter if needed
+            // ⭐⭐ CE-13309 (G1) — in traffic, but standing OFF the road net (a bay, a garage): our own path to the road point first, then SUMO (§8.1.1)
+            if (driveOn && intent.Mode == NavigationMode.Traffic && TryRoadStart(world, entity, p.Destination, out var road, out float snap))
+            {
+                intent.Mode             = NavigationMode.PathToPoint;
+                intent.FinalDestination = new System.Numerics.Vector3(road, 0f);
+                intent.ArrivalRadius    = p.ArrivalRadius > 0f ? MathF.Min(p.ArrivalRadius, snap * 0.5f) : snap * 0.5f;   // near enough a lane to be taken
+            }
             world.SetComponent(entity, intent);
             return intent.IntentId;
+        }
+
+        /// <summary>⭐ <c>CE-13309</c> — the terrain's answer: is the body off the road net, and where does it get onto it.</summary>
+        private static bool TryRoadStart(EntityRepository world, Entity entity, System.Numerics.Vector3 destination, out System.Numerics.Vector2 road, out float snap)
+        {
+            road = default; snap = 0f;
+            if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()?.RoadNet is not { } net) return false;
+            if (!world.IsComponentTypeRegistered<SimTransform>() || !world.HasComponent<SimTransform>(entity)) return false;
+            var at = world.GetComponentRO<SimTransform>(entity).Position;
+            return net.TryRoadStart(new System.Numerics.Vector2(at.X, at.Y), new System.Numerics.Vector2(destination.X, destination.Y), out road, out snap);
+        }
+
+        /// <summary>⭐ <c>CE-13309</c> — the access leg (an in-traffic move whose intent does not aim at its destination) is over: hand the body to the traffic where it now stands.</summary>
+        private static unsafe bool TryHandOver(Entity entity, ref LocomotionChannel channel, EntityRepository world, in NavigationIntent intent)
+        {
+            if (intent.Mode != NavigationMode.PathToPoint) return false;
+            MoveToParams p;
+            fixed (byte* src = channel.Params)
+                p = *(MoveToParams*)src;
+            if (NavigationConstants.RoadUseOf(p.Flags) is not (RoadUse.InTraffic or RoadUse.InTrafficPriority) || p.Destination == intent.FinalDestination) return false;
+            WriteIntent(world, entity, in p, driveOn: false);
+            return true;
         }
 
         /// <summary>⭐ <c>CE-3814</c> — the one rule for <see cref="NavigationIntent.OrderedOffDeck"/>: 1 when the running behaviour is a superior's or an operator's order.</summary>
@@ -184,6 +216,7 @@ namespace Fdp.Toolkit.Navigation.Executors
                     //   sent the nearest road point to a destination off its net, or would not take the move at all): the same move goes on,
                     //   planned by our own planner with the road use stepped down — one route planner for every mover. Arrived only there.
                     if (intent.Mode == NavigationMode.Traffic && TryDriveOn(entity, ref channel, world, in intent)) break;
+                    if (TryHandOver(entity, ref channel, world, in intent)) break;
                     channel.Status = NodeStatus.Success;
                     world.Bus.Publish(new MoveCompletedEvent
                     {
@@ -198,6 +231,7 @@ namespace Fdp.Toolkit.Navigation.Executors
                 case NavigationResult.NoPath:
                 case NavigationResult.FailedNoLayer:
                 case NavigationResult.FailedInvalidHandle:
+                    if (TryHandOver(entity, ref channel, world, in intent)) break;   // ⭐ CE-13309 — no path to the road: hand over where it stands (the old behaviour)
                     channel.Status = NodeStatus.Failure;
                     world.Bus.Publish(new MoveCompletedEvent
                     {
@@ -217,7 +251,8 @@ namespace Fdp.Toolkit.Navigation.Executors
 
         /// <summary>⭐ CE-9020 — the traffic leg of <paramref name="intent"/> has ended; when the body is still farther from the destination than
         /// a traffic arrival may end (<see cref="NavigationConstants.TrafficArrivalSlackMetres"/>), the move is written again as our own path
-        /// (in-traffic → <see cref="RoadUse.Prefer"/>, priority → <see cref="RoadUse.StronglyPrefer"/>, the escort keeping to the roads) and
+        /// (in-traffic → <see cref="RoadUse.Prefer"/>; priority keeps <see cref="RoadUse.InTrafficPriority"/> on a PathToPoint leg, so the beacon and
+        /// siren stay on (⭐ CE-3918), and the planner drives it like <see cref="RoadUse.StronglyPrefer"/>, the escort keeping to the roads) and
         /// the channel keeps Running. False ⇒ it has arrived.</summary>
         private static unsafe bool TryDriveOn(Entity entity, ref LocomotionChannel channel, EntityRepository world, in NavigationIntent intent)
         {
@@ -229,9 +264,15 @@ namespace Fdp.Toolkit.Navigation.Executors
             MoveToParams p;
             fixed (byte* src = channel.Params)
                 p = *(MoveToParams*)src;
-            var use = NavigationConstants.RoadUseOf(p.Flags) == RoadUse.InTrafficPriority ? RoadUse.StronglyPrefer : RoadUse.Prefer;
-            p.Flags = NavigationConstants.WithRoadUse(p.Flags, use);
-            WriteIntent(world, entity, in p);
+            bool priority = NavigationConstants.RoadUseOf(p.Flags) == RoadUse.InTrafficPriority;
+            if (!priority) p.Flags = NavigationConstants.WithRoadUse(p.Flags, RoadUse.Prefer);
+            WriteIntent(world, entity, in p, driveOn: false);
+            if (priority)   // ⭐ CE-3918 — our own path (not Traffic again), still a priority drive
+            {
+                var own = world.GetComponent<NavigationIntent>(entity);
+                own.Mode = NavigationMode.PathToPoint;
+                world.SetComponent(entity, own);
+            }
             return true;
         }
 

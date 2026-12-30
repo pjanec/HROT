@@ -12,6 +12,7 @@ namespace Hrot.Map.Definitions.Behavior
     /// <see cref="EntityRef"/> (its network id), so the editor offers an entity pick.
     /// </summary>
     [ParamsDto]
+    [PointFields]   // ⭐ CE-18090: the form offers Pick point on map
     public struct SuppressParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.Suppress;

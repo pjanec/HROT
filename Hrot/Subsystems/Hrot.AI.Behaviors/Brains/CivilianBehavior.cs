@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Behavior.Components;
 using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -5,6 +6,8 @@ using Fbt;
 using Fbt.Kernel;
 using FDP.Eqs;
 using Fdp.Core;
+using Fdp.Toolkit.ScenarioRules.Actions;
+using Fdp.Toolkit.Squad.Command;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Civilians;
 using Fdp.Toolkit.Creatures;
@@ -57,6 +60,21 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ShelterWaitSeconds = 3f;
         /// <summary>The site his shelter query lives under (one EQS child sensor per site).</summary>
         public const int ShelterSite = 0x22360001;
+        /// <summary>⭐ <c>CE-13313</c> — the collection-point ask's child-sensor site.</summary>
+        public const int CollectionSite = 0x13313001;
+        /// <summary>⭐ <c>CE-13313</c> (SD-5 / SD-3) — a walking wounded's pace (m/s), the collection point's search radius and the clear-of-blast distance (m).</summary>
+        public const float DefaultWoundedWalkSpeed = 0.8f, DefaultCollectionSearchMetres = 300f, DefaultClearOfBlastMetres = 60f;
+        /// <summary>⭐ <c>CE-13312</c> (SD-1 / SD-2) — the freeze share and the drop after a blast (s).</summary>
+        public const float DefaultFreezeShare = 0.2f, DefaultDropMinSeconds = 2f, DefaultDropMaxSeconds = 4f;
+
+        /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the witness call: he must have heard the blast from within 150 m, and he phones after his own 20–90 s of shock.</summary>
+        public const float DefaultWitnessHeardWithinM = 150f, DefaultCallAfterMinSeconds = 20f, DefaultCallAfterMaxSeconds = 90f;
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-4) — how long he STANDS THERE TALKING (s). ⚠ Not cosmetic: the call was one tick long, so no map or IG ever saw the phone
+        /// — 📐 measured on `pl-witness`, the gesture row could not hold.</summary>
+        public const float CallSecondsDefault = 8f;
+        /// <summary>⭐ <c>CE-13312</c> — a heard blast is fresh this long (s): the drop's entry window.</summary>
+        public const double BlastFreshSeconds = 0.5;
         public const float CrouchSeconds = 0.4f;
         public const float FallSeconds = 0.8f;
         // ⭐ CE-2240 — the protest (§5g)
@@ -106,6 +124,37 @@ namespace Hrot.AI.Behaviors.Brains
             public float Attitude;
             /// <summary>⭐ <c>CE-7030</c> / <c>CE-7031</c> — 0 = watching off.</summary>
             public float WatchMaxMetres, FilmShare, BoldShare;
+            /// <summary>⭐ <c>CE-13313</c> (SD-3 / SD-5) — the walking wounded: his pace, how far a collection point is looked for, and how far from the
+            /// fright he walks when there is none.</summary>
+            public float WoundedWalkSpeed, CollectionSearchMetres, ClearOfBlastMetres;
+            /// <summary>⭐ <c>CE-13312</c> (SD-1 / SD-2) — the share of civilians who freeze instead of fleeing, and how long a man lies flat after a blast.</summary>
+            public float FreezeShare, DropMinSeconds, DropMaxSeconds;
+
+            /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1 / WC-2; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — the WITNESS CALL: how near the blast he must have
+            /// been to call it in (m; 0 ⇒ he never calls), and the shock before he does (s, a seeded span per man).</summary>
+            public float WitnessHeardWithinM;
+            public SimDuration CallAfterMinSeconds, CallAfterMaxSeconds;
+        }
+
+        /// <summary>⭐ <c>CE-13312</c> — the drop after a blast: when he gets up again (0 = not dropping).</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct DropState
+        {
+            public SimInstant Until;
+            /// <summary>The highest fear he reached while down — what he gets up with (fear fades while he lies flat; the blast's fright does not).</summary>
+            public float Peak;
+        }
+
+        /// <summary>⭐ <c>CE-13313</c> (§21.2) — the walking wounded's memory: the collection-point ask (made once), its answer and the walk to it.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct WoundedState
+        {
+            public EqsSensorHandle Sensor;
+            public SimInstant Since;
+            public byte Asked, Answered, Moving, Arrived;
+            public Vector3 Goal;
+            /// <summary>⭐ <c>CE-13361</c> — 1 once a medic has sent him to the collection point (he asks again once, never on every call).</summary>
+            public byte Told;
         }
 
         /// <summary>⭐ <c>CE-2238</c> — the rioter's working memory: the forces person he goes for, the point he last ran at, his blow's clock.</summary>
@@ -149,6 +198,17 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant NextMillAt, NextGestureAt;
         }
 
+        /// <summary>⭐ <c>CE-13320</c> — the dispersal a policeman's WARNING started: where he was told to go away from, and when.</summary>
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        public struct DisperseState
+        {
+            /// <summary>Where the warning came from; valid when <see cref="Has"/> is 1.</summary>
+            public System.Numerics.Vector3 From;
+            public byte Has;
+            /// <summary>When he was last warned — a fresh warning restarts the clock.</summary>
+            public SimInstant Since;
+        }
+
         /// <summary>⭐ <c>CE-2237</c> — the onlooker's working memory: the ring point he walks to round <see cref="FocusAt"/>.</summary>
         [StructLayout(LayoutKind.Sequential)]
         public struct GatherState
@@ -168,15 +228,28 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         [StructLayout(LayoutKind.Sequential)]
+        /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the witness call: when this man's shock is over (0 = he is not due to call), and whether he has called.</summary>
+        public struct CallState
+        {
+            public SimInstant Due;
+            public byte Called;
+            /// <summary>⭐ WC-4 — when he puts the phone down (0 = he has not picked it up).</summary>
+            public SimInstant Until;
+        }
+
         public struct CivilianBlackboard
         {
             public CivilianParams Params;
+            public CallState Call;   // ⭐ CE-13333
             public RoutineState Routine;
             public PanicState Panic;   // ⭐ CE-2236
             public GatherState Gather;   // ⭐ CE-2237
+            public DisperseState Disperse;   // ⭐ CE-13320
             public ProtestState Protest;   // ⭐ CE-2240
             public RiotState Riot;   // ⭐ CE-2238
             public SurrenderState Surrender;   // ⭐ CE-2241
+            public WoundedState Wounded;   // ⭐ CE-13313
+            public DropState Drop;   // ⭐ CE-13312
         }
 
         public static CivilianParams Defaults() => new CivilianParams
@@ -187,6 +260,10 @@ namespace Hrot.AI.Behaviors.Brains
             PanicAt = DefaultPanicAt, PanicSpeed = DefaultPanicSpeed, ShelterSearchRadius = DefaultShelterSearchRadius,
             FleeMetres = DefaultFleeMetres, HideMinSeconds = DefaultHideMinSeconds, HideMaxSeconds = DefaultHideMaxSeconds,
             RiotAt = DefaultRiotAt,
+            WoundedWalkSpeed = DefaultWoundedWalkSpeed, CollectionSearchMetres = DefaultCollectionSearchMetres, ClearOfBlastMetres = DefaultClearOfBlastMetres,
+            FreezeShare = DefaultFreezeShare, DropMinSeconds = DefaultDropMinSeconds, DropMaxSeconds = DefaultDropMaxSeconds,
+            WitnessHeardWithinM = DefaultWitnessHeardWithinM,   // ⭐ CE-13333
+            CallAfterMinSeconds = (SimDuration)DefaultCallAfterMinSeconds, CallAfterMaxSeconds = (SimDuration)DefaultCallAfterMaxSeconds,
         };
 
         /// <summary>⭐ The defaults, then the authored values — a zero field keeps its default (a TKB-started civilian authors nothing).</summary>
@@ -214,6 +291,11 @@ namespace Hrot.AI.Behaviors.Brains
             p.WatchMaxMetres = Math.Max(0f, authored.WatchMaxMetres);                                       // ⭐ CE-7030
             p.FilmShare = authored.FilmShare > 0f ? Math.Clamp(authored.FilmShare, 0f, 1f) : DefaultFilmShare;
             p.BoldShare = Math.Clamp(authored.BoldShare, 0f, 1f);                                           // ⭐ CE-7031
+            // ⭐ CE-13333 (WC-1) — the witness call's three numbers, authorable like the rest; a NEGATIVE radius switches it off
+            if (authored.WitnessHeardWithinM != 0f) p.WitnessHeardWithinM = MathF.Max(0f, authored.WitnessHeardWithinM);
+            if (authored.CallAfterMinSeconds > 0f) p.CallAfterMinSeconds = (SimDuration)authored.CallAfterMinSeconds;
+            if (authored.CallAfterMaxSeconds > 0f) p.CallAfterMaxSeconds = (SimDuration)authored.CallAfterMaxSeconds;
+            if ((double)p.CallAfterMaxSeconds < (double)p.CallAfterMinSeconds) p.CallAfterMaxSeconds = p.CallAfterMinSeconds;
             block = new CivilianBlackboard { Params = p };
         }
 
@@ -234,12 +316,12 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Panic);
             var shelter = builder.State("Shelter")
                 .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Shelter);
-            builder.State("Inside")
+            var inside = builder.State("Inside")
                 .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Inside);
             var cower = builder.State("Cower")
                 .Activity<CivilianBlackboard, CivilianParams>(bb => bb.Params, Cower);
             builder.State("Casualty")
-                .Activity<CivilianBlackboard, CivilianParams>(bb => bb.Params, Casualty);
+                .Activity<CivilianBlackboard, CivilianParams, WoundedState>(bb => bb.Params, bb => bb.Wounded, Casualty);
             var watch = builder.State("Watch")   // ⭐ CE-7030
                 .Activity<CivilianBlackboard, CivilianParams>(bb => bb.Params, Watch);
             var gather = builder.State("Gather")
@@ -250,13 +332,40 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, RiotState>(bb => bb.Params, bb => bb.Riot, Riot);   // ⭐ CE-2238
             var surrender = builder.State("Surrender")
                 .Activity<CivilianBlackboard, CivilianParams, SurrenderState>(bb => bb.Params, bb => bb.Surrender, Surrender);   // ⭐ CE-2241
+            var calling = builder.State("Calling")   // ⭐ CE-13333 (PL-8, WC-1)
+                .Activity<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, Calling);
+            var dispersing = builder.State("Dispersing")   // ⭐ CE-13320
+                .Activity<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, Dispersing);
+            var drop = builder.State("Drop")   // ⭐ CE-13312
+                .Activity<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, Drop);
 
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch })
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop })
+            {
                 s.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
+                // ⭐⭐ CE-13333 (PL-8, WC-1) — WHEREVER HE IS, when his call is due he makes it. 📐 Measured on living-town (CE-15037): per-STATE
+                //   edges never fire, because a man leaves every state that carries one long before his 20–90 s of shock is over. Casualty keeps
+                //   Priority(2), so a man who is DOWN still never phones; `Calling` is not in this list, so the call never restarts on itself.
+                s.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
+            }
+            // ⭐ CE-15049 — hidden in a building he phones from in there too (📐 pl-witness: he never called and was then taken out of the world); after it he is alarmed, no longer hiding
+            inside.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
             // ⭐ CE-2241 ① (§5h.3) — a man who committed a hostile act raises his hands while the forces cover him: ahead of every other
             //    way out (a wound still wins, priority 2)
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot })
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Covered).Polled().Priority(1);
+            // ⭐ CE-13312 (SD-2) — a fresh blast drops him flat from wherever fear would have alarmed him; after it: freeze, flee or alarm
+            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot })   // ⭐ a blast ends a protest too
+                s.On(0).GoTo("Drop").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, BlastFright).Polled().Priority(1);
+            drop.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedFrozen).Polled();
+            drop.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedPanicked).Polled();
+            drop.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedAlarmed).Polled();
+            // ⭐ CE-13333 (PL-8, WC-1) — a witness phones it in from wherever the blast left him: his alarm, his cower, or still watching.
+            //   ⭐ The states where he is NOT running: Routine (he calmed down and walked on — 📐 measured on pl-witness: a civilian 10 m from a
+            //   blast is calm again by ~120 s and back in his routine, so WITHOUT this edge nobody ever phones), Alarmed, Cower, Watch and
+            //   Shelter (the cover he ran to — a man 20 m from a blast panics and runs first).
+            //   ⛔ Never from Panic (he is running), Casualty (he is down), Surrender or Riot.
+            calling.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, Called).Polled();
+
             surrender.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, SurrenderState>(bb => bb.Params, bb => bb.Surrender, Uncovered).Polled();
             routine.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             routine.On(0).GoTo("Watch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Curious).Polled();       // ⭐ CE-7030
@@ -268,9 +377,16 @@ namespace Hrot.AI.Behaviors.Brains
             riot.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, FearBeatsAnger).Polled();   // ⭐ CE-2241 ② — §2.2 "fear beats anger"
             riot.On(0).GoTo("Protest").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Calmed).Polled();
             routine.On(0).GoTo("Gather").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Attracted).Polled();   // ⭐ CE-2237
+            // ⭐⭐ CE-13320 — A POLICEMAN'S WARNING MOVES THE ONLOOKERS ON, from the modes a man is in while he stands about an incident.
+            //   ⛔ NOT from Panic, Shelter, Cower, Casualty, Surrender or Riot: a man already running, hiding, hurt or fighting is not an
+            //   onlooker to be moved on, and a shout would not reach him anyway.
+            foreach (var s2 in new[] { routine, watch, gather, protest })
+                s2.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, WarnedOff).Polled();
+            dispersing.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, Dispersed).Polled();
             gather.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             gather.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, NotAttracted).Polled();
-            alarmed.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Panicked).Polled();
+            alarmed.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFlees).Polled();
+            alarmed.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFrozen).Polled();   // ⭐ CE-13312 (SD-1)
             alarmed.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Calm).Polled();
             panic.On(0).GoTo("Shelter").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFound).Polled();
             panic.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, NoShelter).Polled();
@@ -288,6 +404,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             public CivilianParams Params;
             public PanicState Panic;
+            public WoundedState Wounded;   // ⭐ CE-13313
+            public DropState Drop;   // ⭐ CE-13312
         }
 
         [BehaviorResolver(BehaviorNames.CivilianReact)]
@@ -317,12 +435,19 @@ namespace Hrot.AI.Behaviors.Brains
             var cower = builder.State("Cower")
                 .Activity<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, Cower);
             builder.State("Casualty")
-                .Activity<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, Casualty);
+                .Activity<CivilianReactBlackboard, CivilianParams, WoundedState>(bb => bb.Params, bb => bb.Wounded, Casualty);
+            var drop = builder.State("Drop")   // ⭐ CE-13312
+                .Activity<CivilianReactBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, Drop);
             builder.State("Done").Final();
 
-            foreach (var s in new[] { alarmed, panic, shelter, cower })
+            foreach (var s in new[] { alarmed, panic, shelter, cower, drop })
                 s.On(0).GoTo("Casualty").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
-            alarmed.On(0).GoTo("Panic").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, Panicked).Polled();
+            alarmed.On(0).GoTo("Drop").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, BlastFright).Polled().Priority(1);   // ⭐ CE-13312
+            drop.On(0).GoTo("Cower").Guard<CivilianReactBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedFrozen).Polled();
+            drop.On(0).GoTo("Panic").Guard<CivilianReactBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedPanicked).Polled();
+            drop.On(0).GoTo("Alarmed").Guard<CivilianReactBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedAlarmed).Polled();
+            alarmed.On(0).GoTo("Panic").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFlees).Polled();
+            alarmed.On(0).GoTo("Cower").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFrozen).Polled();
             alarmed.On(0).GoTo("Done").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, Calm).Polled();
             panic.On(0).GoTo("Shelter").Guard<CivilianReactBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFound).Polled();
             panic.On(0).GoTo("Cower").Guard<CivilianReactBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, NoShelter).Polled();
@@ -354,6 +479,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Routine(ref CivilianParams p, ref RoutineState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Routine);
+            if (HeardACrash(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13364 — a crash alarms nobody: he notices it from his routine
             double now = world.SimulationTime;
             if (ws.Walking != 0)
             {
@@ -414,14 +540,152 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Deactivate_Alarmed(ref CivilianParams p, Entity self, EntityRepository world)
             => StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
 
-        /// <summary>A casualty: he lies where he fell and does nothing else. Running.</summary>
+        /// <summary>⭐ <c>CE-13312</c> (SD-2) — a blast: he drops flat where he is for his own 2–4 s, counted from the blast. Running; the machine's
+        /// guards take him on when it is over.</summary>
         [SharedAiAction]
-        public static NodeStatus Casualty(ref CivilianParams p, Entity self, EntityRepository world)
+        public static NodeStatus Drop(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
         {
-            CivilianMind.SetMode(world, self, CivilianMode.Casualty);
+            RememberBlast(in p, self, world);   // ⭐ CE-13333 (WC-1) — the blast that put him here is the one he will report
+            CivilianMind.SetMode(world, self, CivilianMode.Alarmed);
             LocomotionMoveTo.Stop(world, self);
             StanceRequest.Set(world, self, StanceId.Prone, FallSeconds);
+            ws.Peak = MathF.Max(ws.Peak, CivilianMind.FearOf(world, self));
+            if (ws.Until == 0)
+            {
+                double from = world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).HeardAt > 0
+                    ? (double)world.GetComponentRO<Fear>(self).HeardAt : world.SimulationTime;
+                var rng = SimRng.FromSim((int)self.Index, 0x13312D, 0f);
+                ws.Until = (SimInstant)(from + p.DropMinSeconds + rng.NextSingle() * (p.DropMaxSeconds - p.DropMinSeconds));
+            }
             return NodeStatus.Running;
+        }
+
+        /// <summary>Getting up: he stands (what comes next sets its own stance).</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Drop")]
+        public static void Deactivate_Drop(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
+        {
+            StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
+            ws = default;
+        }
+
+        /// <summary>A casualty. ⭐ <c>CE-13313</c> (§21.2, SD-5): a WOUNDED one walks, standing, to the nearest collection point (<see cref="FindCollectionPoint"/>,
+        /// asked once) — none, clear of the blast (<see cref="CivilianParams.ClearOfBlastMetres"/> from the fright) — and waits there crouched. An
+        /// incapacitated or dead one lies where he is, also if he gets worse on the way. Running.</summary>
+        [SharedAiAction]
+        public static NodeStatus Casualty(ref CivilianParams p, ref WoundedState ws, Entity self, EntityRepository world)
+        {
+            CivilianMind.SetMode(world, self, CivilianMode.Casualty);
+            if (Injury.StateOf(world, self) != InjuryState.Wounded)
+            {
+                DropAsk(world, ref ws);
+                ws.Moving = 0;
+                LocomotionMoveTo.Stop(world, self);
+                StanceRequest.Set(world, self, StanceId.Prone, FallSeconds);
+                return NodeStatus.Running;
+            }
+            // ⭐⭐ CE-13361 (C4, IR-14) — a medic TOLD him to go to the collection point (CmdMove addressed to him): he asks for one again, ONCE — the
+            //   incident has published its CCS by now (IncidentScene.PublishCcs) — and walks there; ⛔ never a walk to a medic
+            if (ws.Told == 0 && (ws.Arrived != 0 || ws.Moving != 0)
+                && Utterances.Addressed(world, self, world.SimulationTime, out _, out var heard) && heard == UtteranceKind.CmdMove)
+            {
+                ws.Told = 1;
+                DropAsk(world, ref ws);
+                LocomotionMoveTo.Stop(world, self);
+                ws.Arrived = 0; ws.Moving = 0; ws.Answered = 0; ws.Asked = 0;
+            }
+            if (ws.Arrived != 0) return Wait(world, self);
+            if (ws.Moving != 0)
+            {
+                if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
+                ws.Moving = 0;
+                ws.Arrived = 1;   // there — or the way failed: he waits where he is
+                return Wait(world, self);
+            }
+            if (ws.Answered == 0 && !AskCollectionPoint(in p, ref ws, self, world)) return NodeStatus.Running;
+            if (ws.Moving == 0 && ws.Arrived == 0)
+            {
+                StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
+                // ⭐ CE-13361 — he is AT the collection point within CollectionArriveMetres: 📐 a CCS is a crowded spot (the lying, a medic, the bodies); with 1 m he
+                //   never "arrived", kept shuffling round it, and the medic shuffled after him and never treated him (ir-incident-medics)
+                if (LocomotionMoveTo.Issue(world, self, ws.Goal, p.WoundedWalkSpeed, CollectionArriveMetres, MoveGait.Upright, onSurface: true, source: MoveSource.Wander)) ws.Moving = 1;
+                else ws.Arrived = 1;   // nothing to walk with
+            }
+            return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13361</c> — how near the collection point a walking casualty has arrived (m).</summary>
+        public const float CollectionArriveMetres = 3f;
+
+        /// <summary>Leaving the casualty (his behaviour replaced): the walk and the ask are dropped.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Casualty")]
+        public static void Deactivate_Casualty(ref CivilianParams p, ref WoundedState ws, Entity self, EntityRepository world)
+        {
+            LocomotionMoveTo.Stop(world, self);
+            DropAsk(world, ref ws);
+            ws = default;
+        }
+
+        private static NodeStatus Wait(EntityRepository world, Entity self)
+        {
+            LocomotionMoveTo.Stop(world, self);
+            StanceRequest.Set(world, self, StanceId.Crouched, CrouchSeconds);
+            return NodeStatus.Running;
+        }
+
+        private static void DropAsk(EntityRepository world, ref WoundedState ws)
+        {
+            PostureNodes.Drop(world, ws.Sensor);
+            ws.Sensor = default;
+        }
+
+        /// <summary>Asks once for a collection point; true when answered (or not in time) with <see cref="WoundedState.Goal"/> set, or
+        /// <see cref="WoundedState.Arrived"/> when there is nowhere to go.</summary>
+        private static bool AskCollectionPoint(in CivilianParams p, ref WoundedState ws, Entity self, EntityRepository world)
+        {
+            double now = world.SimulationTime;
+            if (ws.Asked == 0)
+            {
+                ws.Asked = 1;
+                ws.Since = (SimInstant)now;
+                LocomotionMoveTo.Stop(world, self);
+            }
+            var cfg = new PostureSensorsParams { SearchRadius = p.CollectionSearchMetres, ScoreDeltaThreshold = 0.05f };
+            ws.Sensor = PostureNodes.Keep(ws.Sensor, world, self, CollectionSite, FindCollectionPoint.BlueprintId, in cfg,
+                                          new ThreatAim(Entity.Null, 0, default), retarget: false);
+            bool found = false, ready = false;
+            if (ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId) && world.HasComponent<EqsCognitiveBuffer>(ws.Sensor.ChildId))
+            {
+                ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(ws.Sensor.ChildId);
+                ready = buffer.IsReady;
+                if (ready && buffer.Count > 0)
+                {
+                    var r = buffer.GetSpanRO()[0];
+                    ws.Goal = new Vector3(r.PositionX, r.PositionY, r.PositionZ);
+                    found = true;
+                }
+            }
+            if (!ready && now - ws.Since < ShelterWaitSeconds) return false;
+            ws.Answered = 1;
+            DropAsk(world, ref ws);
+            if (!found && !ClearOfBlast(in p, self, world, out ws.Goal)) ws.Arrived = 1;
+            return true;
+        }
+
+        /// <summary>⭐ SD-3 — the point <see cref="CivilianParams.ClearOfBlastMetres"/> from the fright, straight away from it past him; false with no fright,
+        /// or when he is already that far.</summary>
+        private static bool ClearOfBlast(in CivilianParams p, Entity self, EntityRepository world, out Vector3 goal)
+        {
+            goal = default;
+            if (!world.HasComponent<SimTransform>(self) || !world.HasComponent<Fear>(self)) return false;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            if (fear.HasFrightFrom == 0) return false;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            var away = new Vector2(me.X - fear.FrightFrom.X, me.Y - fear.FrightFrom.Y);
+            float d = away.Length();
+            if (d < 1e-2f || d >= p.ClearOfBlastMetres) return false;
+            away *= p.ClearOfBlastMetres / d;
+            goal = new Vector3(fear.FrightFrom.X + away.X, fear.FrightFrom.Y + away.Y, me.Z);
+            return true;
         }
 
         /// <summary>⭐ <c>CE-2236</c> — Panic: he runs <see cref="CivilianParams.FleeMetres"/> away from where the fright came from and asks
@@ -431,6 +695,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Panic(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Panic);
+            RememberBlast(in p, self, world);   // ⭐ CE-15049 — a man the blast HIT panics before he "hears" it: he never drops, and must still remember what he will report
             double now = world.SimulationTime;
             if (ws.Since == 0)
             {
@@ -444,12 +709,18 @@ namespace Hrot.AI.Behaviors.Brains
                 //   then deleted himself before the squad reached him.
                 if (IsIndoors(world, self)) { ws.Answered = 1; ws.Occupant = 1; return NodeStatus.Running; }
                 StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
-                Flee(in p, self, world);
+                if (Flee(in p, self, world)) Gestures.Set(world, self, GestureKind.PanicRun);   // ⭐ CE-13312 — every map sees him run
             }
             if (ws.Occupant != 0) return NodeStatus.Running;
+            if (Gestures.Of(world, self) == GestureKind.PanicRun && LocomotionMoveTo.Status(world, self) != NodeStatus.Running)
+                Gestures.Set(world, self, GestureKind.None);   // he got there
             var cfg = new PostureSensorsParams { SearchRadius = p.ShelterSearchRadius, ScoreDeltaThreshold = 0.05f };
-            ws.Sensor = PostureNodes.Keep(ws.Sensor, world, self, ShelterSite, FindEnterableShelter.BlueprintId, in cfg,
-                                          new ThreatAim(Entity.Null, 0, default), retarget: false);
+            // ⭐ CE-13312 (SD-4; backend's CE-13310 NOTE) — after a blast the shelter query is asked AWAY from it: the blast is the query's point
+            //   (context slot 1), and a new blast that moves it re-asks
+            var aim = BlastAim(self, world);
+            bool moved = ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId) && world.HasComponent<EqsSensor>(ws.Sensor.ChildId)
+                      && !EqsTacticsNodes.PointsAt(world.GetComponentRO<EqsSensor>(ws.Sensor.ChildId), in aim);
+            ws.Sensor = PostureNodes.Keep(ws.Sensor, world, self, ShelterSite, FindEnterableShelter.BlueprintId, in cfg, in aim, retarget: moved);
             if (ws.Answered == 0 && ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId) && world.HasComponent<EqsCognitiveBuffer>(ws.Sensor.ChildId))
             {
                 ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(ws.Sensor.ChildId);
@@ -472,6 +743,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Panic")]
         public static void Deactivate_Panic(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
         {
+            if (Gestures.Of(world, self) == GestureKind.PanicRun) Gestures.Set(world, self, GestureKind.None);
             PostureNodes.Drop(world, ws.Sensor);
             ws.Sensor = default;
             ws.Since = (SimInstant)0;
@@ -518,7 +790,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var rng = SimRng.FromSim((int)self.Index, 0x22361, (float)now);
                 ws.HideUntil = (SimInstant)(now + p.HideMinSeconds + rng.NextSingle() * (p.HideMaxSeconds - p.HideMinSeconds));
             }
-            if (ws.Deleted == 0 && now >= ws.HideUntil && world.HasComponent<NetworkIdentity>(self))
+            if (ws.Deleted == 0 && now >= ws.HideUntil && !OwesACall(world, self) && world.HasComponent<NetworkIdentity>(self))
             {
                 world.Bus.PublishManaged(new DestroyEntityCommand
                 {
@@ -536,6 +808,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Cower(ref CivilianParams p, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Cower);
+            RememberBlast(in p, self, world);   // ⭐ CE-15049
             LocomotionMoveTo.Stop(world, self);
             StanceRequest.Set(world, self, StanceId.Crouched, CrouchSeconds);
             Effects.SetCowering(world, self, true);
@@ -550,12 +823,81 @@ namespace Hrot.AI.Behaviors.Brains
             StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
         }
 
+        // ───────────────────────── CE-13320 — the cordon's explicit warning ─────────────────────────
+
+        /// <summary>⛔ How far a policeman's warning carries (m) — the same ear as every other shout.</summary>
+        public const float WarningEarshotM = 25f;
+
+        /// <summary>⭐ How far he walks away before he is satisfied he has complied (m).</summary>
+        public const float DisperseMetres = 35f;
+
+        /// <summary>⛔ He stops dispersing this long after the LAST warning, even if he has not made the distance (a wall, a crowd).</summary>
+        public const float DisperseSeconds = 20f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13320</c> (Living City S4; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.3) — DISPERSING: he was
+        /// told to move away by a policeman, and he does — ⭐ straight away from the man who warned him, not to a shelter and not in panic.
+        /// He is not afraid; he is COMPLYING, which is why this is its own mode and not <c>Panic</c>.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus Dispersing(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            CivilianMind.SetMode(world, self, CivilianMode.Dispersing);
+            if (!world.HasComponent<SimTransform>(self) || ws.Has == 0) return NodeStatus.Running;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            var away = new Vector3(me.X - ws.From.X, me.Y - ws.From.Y, 0f);
+            float len = away.Length();
+            away = len > 0.01f ? away / len : new Vector3(1f, 0f, 0f);   // ⛔ standing ON him: any way out beats none
+            if (LocomotionMoveTo.Status(world, self) != NodeStatus.Running)
+                LocomotionMoveTo.Issue(world, self, me + away * DisperseMetres, p.WalkSpeed > 0f ? p.WalkSpeed : 1.4f, 1.5f);
+            return NodeStatus.Running;
+        }
+
+        /// <summary>Leaving the dispersal: the walk stops and the mark is cleared.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Dispersing")]
+        public static void Deactivate_Dispersing(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            LocomotionMoveTo.Stop(world, self);
+            ws = default;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13320</c> — WAS HE JUST WARNED OFF? A policeman within earshot is saying <c>UtteranceKind.Warning</c>.
+        /// ⭐ The guard also STAMPS where it came from, so the dispersal knows which way is away and a fresh warning restarts the clock.
+        /// ⛔ Hearing is SHARED (<c>Utterances.HeardWithin</c>), never a civilian-only copy.
+        /// </summary>
+        public static bool WarnedOff(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            double now = world.SimulationTime;
+            if (!Utterances.HeardWithin(world, self, UtteranceKind.Warning, WarningEarshotM, now, out var speaker)) return false;
+            if (!world.HasComponent<SimTransform>(speaker)) return false;
+            ws.From = world.GetComponentRO<SimTransform>(speaker).Position;
+            ws.Has = 1;
+            ws.Since = (SimInstant)now;
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13320</c> — HAS HE COMPLIED? He is <see cref="DisperseMetres"/> from where he was warned, or <see cref="DisperseSeconds"/>
+        /// have passed since the last warning — a wall or a crowd can stop a man making the distance, and he does not walk for ever.
+        /// </summary>
+        public static bool Dispersed(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Has == 0) return true;
+            if (world.SimulationTime - (double)ws.Since > DisperseSeconds) return true;
+            if (!world.HasComponent<SimTransform>(self)) return false;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            float dx = me.X - ws.From.X, dy = me.Y - ws.From.Y;
+            return dx * dx + dy * dy >= DisperseMetres * DisperseMetres;
+        }
+
         /// <summary>⭐ <c>CE-2237</c> — Gather: he walks to a spot on a ring round the incident (his own bearing from it, the ring
         /// <see cref="CrowdRules.RingMetres"/> plus a jitter that is his) and stands there looking on. A focus that moved sends him again. Running.</summary>
         [SharedAiAction]
         public static NodeStatus Gather(ref CivilianParams p, ref GatherState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Gather);
+            if (HeardACrash(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13364
             if (!world.HasComponent<CivilianState>(self) || !world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
             ref readonly var mind = ref world.GetComponentRO<CivilianState>(self);
             if (mind.HasFocus == 0) return NodeStatus.Running;
@@ -844,17 +1186,23 @@ namespace Hrot.AI.Behaviors.Brains
             return new Vector3(focus.X + r * MathF.Cos(bearing), focus.Y + r * MathF.Sin(bearing), focus.Z);
         }
 
-        /// <summary>One leg away from where the fright came from (or straight on when it is unknown), upright, at panic speed.</summary>
-        private static void Flee(in CivilianParams p, Entity self, EntityRepository world)
+        /// <summary>One leg away from where the fright came from (or straight on when it is unknown), upright, at panic speed. ⭐ <c>CE-13312</c> (SD-3):
+        /// after a blast, to the point clear of it (<see cref="ClearOfBlast"/>). True when he set off.</summary>
+        private static bool Flee(in CivilianParams p, Entity self, EntityRepository world)
         {
-            if (p.FleeMetres <= 0f || !world.HasComponent<SimTransform>(self) || !world.HasComponent<Fear>(self)) return;
+            if (!world.HasComponent<SimTransform>(self) || !world.HasComponent<Fear>(self)) return false;
             ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-            if (fear.HasFrightFrom == 0) return;
-            var me = world.GetComponentRO<SimTransform>(self).Position;
-            var away = new Vector2(me.X - fear.FrightFrom.X, me.Y - fear.FrightFrom.Y);
-            if (away.LengthSquared() < 1e-4f) return;
-            away = Vector2.Normalize(away) * p.FleeMetres;
-            LocomotionMoveTo.Issue(world, self, new Vector3(me.X + away.X, me.Y + away.Y, me.Z), p.PanicSpeed, 2f, MoveGait.Upright, onSurface: true, source: MoveSource.Flee);
+            if (fear.HasFrightFrom == 0) return false;
+            if (fear.LastClass != (byte)SoundSourceClass.Explosion || !ClearOfBlast(in p, self, world, out var goal))
+            {
+                if (p.FleeMetres <= 0f) return false;
+                var me = world.GetComponentRO<SimTransform>(self).Position;
+                var away = new Vector2(me.X - fear.FrightFrom.X, me.Y - fear.FrightFrom.Y);
+                if (away.LengthSquared() < 1e-4f) return false;
+                away = Vector2.Normalize(away) * p.FleeMetres;
+                goal = new Vector3(me.X + away.X, me.Y + away.Y, me.Z);
+            }
+            return LocomotionMoveTo.Issue(world, self, goal, p.PanicSpeed, 2f, MoveGait.Upright, onSurface: true, source: MoveSource.Flee);
         }
 
         /// <summary>He stands inside a building he could hide in (the shelter query's <see cref="InsideTest"/> question).</summary>
@@ -900,6 +1248,177 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiCondition]
         public static bool Calm(ref CivilianParams p, Entity self, EntityRepository world)
             => CivilianMind.FearOf(world, self) < p.CalmBelow;
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-2) — he has just HEARD an explosion (<see cref="BlastFreshSeconds"/>).</summary>
+        [SharedAiCondition]
+        public static bool BlastFright(ref CivilianParams p, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<Fear>(self)) return false;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            return fear.LastClass == (byte)SoundSourceClass.Explosion && fear.HeardAt > 0 && world.SimulationTime - (double)fear.HeardAt <= BlastFreshSeconds;
+        }
+
+        /// <summary>⭐ <c>CE-15049</c> — he remembers a blast or a crash he has not phoned in yet.</summary>
+        private static bool OwesACall(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>() && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)
+               && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Called == 0;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-1; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — IS HE A WITNESS WITH A CALL DUE? He heard an
+        /// Explosion-class sound from within <see cref="CivilianParams.WitnessHeardWithinM"/>, he is not incapacitated, he has not called yet, and his own
+        /// seeded shock (<see cref="CivilianParams.CallAfterMinSeconds"/>…<see cref="CivilianParams.CallAfterMaxSeconds"/>) is over.
+        /// <para>⭐ The delay is seeded from the MAN, never the time (as <see cref="Frozen"/> is), so the same scenario calls at the same moments.</para>
+        /// </summary>
+        [SharedAiCondition]
+        public static bool WitnessDue(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
+        {
+            if (p.WitnessHeardWithinM <= 0f) return false;
+            if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()
+                || !world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return false;   // he remembers no blast
+            if (Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, self)) return false;                  // ⛔ WC-1 — a man who is down never calls
+            ref readonly var call = ref world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self);
+            return call.Called == 0 && world.SimulationTime >= (double)call.Due;
+        }
+
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-1) — this man's own shock before he phones (s), drawn from WHO HE IS: the same every run.</summary>
+        public static float CallDelayOf(in CivilianParams p, Entity self)
+        {
+            float lo = (float)(double)p.CallAfterMinSeconds, hi = (float)(double)p.CallAfterMaxSeconds;
+            if (hi < lo) hi = lo;
+            return lo + SimRng.FromSim((int)self.Index, 0x13333, 0f).NextSingle() * (hi - lo);
+        }
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-1) — he has made his call: the machine takes him back to his alarm.</summary>
+        [SharedAiCondition]
+        public static bool Called(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
+            => world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>() && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)
+               && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Called != 0
+               && world.SimulationTime >= (double)world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Until;   // ⭐ WC-4 — he has hung up
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-2 / WC-4) — THE CALL: he stands still with the phone to his ear and reports what HE knows to the dispatch HQ —
+        /// the place is the sound's source (<see cref="Fear.FrightFrom"/>), not the true blast point. ⭐ Sent through the ONE report path
+        /// (<c>ReportInjection.InjectTo</c>), the same one <c>RaiseRequest</c> uses, so it lands in the HQ's picture and crosses the wire as any request does.
+        /// <para>⭐ Parallel (R-4212): he writes his own gesture and his own call state; the report goes in the serial follow-up.</para>
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus Calling(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
+        {
+            CivilianMind.SetMode(world, self, CivilianMode.Alarmed);
+            LocomotionMoveTo.Stop(world, self);                       // WC-4 — he stands still while he calls
+            Gestures.Set(world, self, GestureKind.PhoneCall);
+            if (ws.Called != 0) return world.SimulationTime >= (double)ws.Until ? NodeStatus.Success : NodeStatus.Running;
+            ws.Called = 1;
+            ws.Until = (SimInstant)(world.SimulationTime + CallSecondsDefault);   // ⭐ WC-4 — he is on the phone long enough to be seen on it
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self))
+            {
+                ref var mem = ref world.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(self);
+                mem.Called = 1;                                                     // ⭐ he calls ONCE (an activity's write persists)
+                mem.Until = (SimInstant)(world.SimulationTime + CallSecondsDefault);   // ⭐ WC-4 — and he stays on the phone
+            }
+            var hq = EmergencyDispatch.HqFor(world, self);
+            if (hq.IsNull) return NodeStatus.Success;                  // nobody to call: he still stood and tried (a city with no HQ)
+            var from = world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>() && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)
+                     ? world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).From      // ⭐ the place HE remembers
+                     : world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
+            byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, from, p.WitnessHeardWithinM);
+            // ⭐ CE-13364 (Everyday Calls §9) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Crash != 0)
+            {
+                var accident = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.TrafficAccident, At = from, Count = 1,
+                                                   Wia = EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM) };
+                Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w => ReportInjection.InjectTo(w, self, hq, accident));
+                return NodeStatus.Success;
+            }
+            // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
+            //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
+            var police = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Police, At = from, Count = 1 };
+            var casevac = wia > 0
+                ? new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Casevac, At = from, Count = 1, Wia = wia }
+                : default;
+            bool hurt = wia > 0;
+            Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w =>
+            {
+                ReportInjection.InjectTo(w, self, hq, police);
+                if (hurt) ReportInjection.InjectTo(w, self, hq, casevac);
+            });
+            return NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — a crash is no bomb: nobody has to get over a shock first, he calls after this share of his delay.</summary>
+        public const float CrashCallDelayShare = 0.25f;
+
+        private static bool HeardACrash(EntityRepository world, Entity self)
+            => world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).LastClass == (byte)SoundSourceClass.Crash;
+
+        /// <summary>⭐ <c>CE-13364</c> — how near the crash a hurt person belongs to it (m).</summary>
+        public const float AccidentSightM = 15f;
+
+        /// <summary>He hangs up: the phone goes away.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Calling")]
+        public static void Deactivate_Calling(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
+        {
+            if (Gestures.Of(world, self) == GestureKind.PhoneCall) Gestures.Set(world, self, GestureKind.None);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-1) — REMEMBER a blast he has just heard, so he can report it once his shock is over. ⚠ Called from the
+        /// ACTIVITIES, never from a guard: 📐 measured (CE-15037) an HSM guard is handed its state BY VALUE and a component it adds is dropped, so a
+        /// witness can remember nothing from inside one. ⛔ And his live <c>Fear</c> cannot be re-read later — <c>LastClass</c> falls back to 0 as he
+        /// calms, long before 20–90 s of shock are over.
+        /// </summary>
+        public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
+        {
+            if (p.WitnessHeardWithinM <= 0f) return;
+            if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()) return;
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return;   // he remembers the FIRST one
+            if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §9)
+            if ((fear.LastClass != (byte)SoundSourceClass.Explosion && !crash) || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return;
+            var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            var from = (Vector3)fear.FrightFrom;
+            if (new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) return;
+            // ⭐ added WITH its final value (the parallel rule, D-31): an add inside the brain phase lands next tick
+            world.AddComponent(self, new Hrot.Map.Common.Components.WitnessCall
+            {
+                From = from, HasFrom = 1, Called = 0, Crash = crash ? (byte)1 : (byte)0,
+                Due = (SimInstant)((double)fear.HeardAt + CallDelayOf(in p, self) * (crash ? CrashCallDelayShare : 1f)),
+            });
+        }
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-1) — he is one who freezes: drawn from who he is, the same every time (no time in the seed).</summary>
+        public static bool Frozen(in CivilianParams p, Entity self) => SimRng.FromSim((int)self.Index, 0x13312, 0f).NextSingle() < p.FreezeShare;
+
+        [SharedAiCondition]
+        public static bool PanickedAndFlees(ref CivilianParams p, Entity self, EntityRepository world)
+            => Panicked(ref p, self, world) && !Frozen(in p, self);
+
+        [SharedAiCondition]
+        public static bool PanickedAndFrozen(ref CivilianParams p, Entity self, EntityRepository world)
+            => Panicked(ref p, self, world) && Frozen(in p, self);
+
+        /// <summary>⭐ <c>CE-13312</c> — his drop is over.</summary>
+        private static bool Dropped(in DropState ws, EntityRepository world) => ws.Until != 0 && world.SimulationTime >= (double)ws.Until;
+
+        [SharedAiCondition]
+        public static bool DroppedFrozen(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
+            => Dropped(in ws, world) && Frozen(in p, self);
+
+        [SharedAiCondition]
+        public static bool DroppedPanicked(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
+            => Dropped(in ws, world) && !Frozen(in p, self) && PanickedWhileDown(in p, in ws, self, world);
+
+        [SharedAiCondition]
+        public static bool DroppedAlarmed(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
+            => Dropped(in ws, world) && !Frozen(in p, self) && !PanickedWhileDown(in p, in ws, self, world);
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-1 / SD-3) — he gets up panicked when his fear reached panic while he lay flat, not only when it still
+        /// stands there: the 2–4 s drop fades a blast's 0.66 at 35 m below 0.6. 🔴 Before: most men 30–36 m from the bomb got up Alarmed and
+        /// stayed crouched beside it (ir-blast-civilians).</summary>
+        private static bool PanickedWhileDown(in CivilianParams p, in DropState ws, Entity self, EntityRepository world)
+            => MathF.Max(ws.Peak, CivilianMind.FearOf(world, self)) >= p.PanicAt;
 
         /// <summary>⭐ <c>CE-2236</c> — his fear has reached <see cref="CivilianParams.PanicAt"/>.</summary>
         [SharedAiCondition]
@@ -956,15 +1475,41 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool NotAttracted(ref CivilianParams p, Entity self, EntityRepository world)
             => !Attracted(ref p, self, world);
 
-        /// <summary>⭐ <c>CE-2236</c> — the shelter query found a building he can enter.</summary>
+        /// <summary>⭐ <c>CE-13312</c> (SD-3) — how much short of <see cref="CivilianParams.ClearOfBlastMetres"/> still counts as clear (m).</summary>
+        public const float ClearToleranceMetres = 1f;
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-4) — the shelter query's aim: the blast he heard (a point, context slot 1), else none.</summary>
+        private static ThreatAim BlastAim(Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<Fear>(self)) return default;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            return fear.LastClass == (byte)SoundSourceClass.Explosion && fear.HasFrightFrom != 0
+                ? new ThreatAim(Entity.Null, 1, fear.FrightFrom) : default;
+        }
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-3, §21.1) — after a blast he runs until clear of it before the panic ends in a shelter or a cower. True also when the
+        /// fright was no blast, when he has nowhere to run from, when he is indoors (an occupant never runs), and when his run has ended — there, or the way
+        /// failed: a man who cannot get clear is never held running.</summary>
+        private static bool ClearOfTheBlastOrNotRunning(in CivilianParams p, in PanicState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Occupant != 0 || !world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return true;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HasFrightFrom == 0) return true;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            var from = new Vector2(fear.FrightFrom.X, fear.FrightFrom.Y);
+            if (Vector2.Distance(new Vector2(me.X, me.Y), from) >= p.ClearOfBlastMetres - ClearToleranceMetres) return true;
+            return LocomotionMoveTo.Status(world, self) != NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-2236</c> — the shelter query found a building he can enter (and he is clear of a blast).</summary>
         [SharedAiCondition]
         public static bool ShelterFound(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
-            => ws.Answered != 0 && ws.Found != 0;
+            => ws.Answered != 0 && ws.Found != 0 && ClearOfTheBlastOrNotRunning(in p, in ws, self, world);
 
         /// <summary>⭐ <c>CE-2236</c> — the shelter query answered none (or not in time).</summary>
         [SharedAiCondition]
         public static bool NoShelter(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
-            => ws.Answered != 0 && ws.Found == 0;
+            => ws.Answered != 0 && ws.Found == 0 && ClearOfTheBlastOrNotRunning(in p, in ws, self, world);
 
         /// <summary>⭐ <c>CE-2236</c> — he is in.</summary>
         [SharedAiCondition]

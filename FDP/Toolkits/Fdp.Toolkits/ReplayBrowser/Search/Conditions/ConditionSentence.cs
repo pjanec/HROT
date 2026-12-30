@@ -19,9 +19,10 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
         public static string Of(SearchPredicateDto? dto, LiveRefScope? refs = null)
         {
             if (dto is null) return "(none)";
-            var (rows, op) = RowProjection.FromDto(dto);
+            if (FiredTrigger(dto) is { } trigger) return $"{NameOf(trigger, refs)} has fired";   // ⭐ CE-13289 — a phase / rule a plan waits for (PlanConditionCache.PhaseBegins)
+            var (rows, op) = RowProjection.FromDto(dto, bareIsThisUnit: true);   // ⭐ CE-13289 — a bare unit fact reads "this unit …", never "Input above"
             bool anyFriendly = false;
-            for (int i = 0; i < rows.Count; i++) anyFriendly |= !rows[i].IsCustom;
+            for (int i = 0; i < rows.Count; i++) anyFriendly |= !rows[i].IsCustom || NamedTask(rows[i].Custom) != null;
             if (!anyFriendly) return Technical(dto);
             var sb = new StringBuilder();
             if (op == LogicalOperator.None) sb.Append("none of: ");
@@ -36,12 +37,17 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
         /// <summary>One row: WHO + the fact's words (<i>at least 3 of Red side are destroyed</i>).</summary>
         public static string Of(ConditionRow row, LiveRefScope? refs = null)
         {
+            // ⭐ CE-15010 (found walking tutorial T55) — a plan's own "when a unit finishes a task" names its unit in the leaf (no WHO row): said in the same words as the fact, not "A task finished"
+            if (NamedTask(row.Custom) is { } tf)
+                return $"{NameOf(tf.Unit, refs)} {FactCatalogue.Find("task-done")!.Words(new FactValues(Number: tf.Task), false)}";
             if (row.IsCustom) return Technical(row.Custom);
             var fact = FactCatalogue.Find(row.Fact);
             if (fact == null) return row.Fact;
             string words = fact.Words(row.Values, row.Negated);
             var who = row.Who;
             if (who.Kind == SubjectKind.World) return Capital(words);
+            if (who.Kind == SubjectKind.This)
+                return words.StartsWith("is ", StringComparison.Ordinal) || words.StartsWith("has ", StringComparison.Ordinal) ? $"this unit {words}" : $"this unit's {words}";
             if (who.Kind == SubjectKind.One) return $"{NameOf(who.One, refs)} {words}";
             string set = who.Set == SetKind.Side ? FactCatalogue.SideName(who.Side) + " side" : NameOf(who.Unit, refs) + "'s men";
             string quantity = who.Kind switch
@@ -53,6 +59,13 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
             };
             return Capital(quantity) + set + " " + (who.Kind is SubjectKind.All or SubjectKind.AtLeast ? Plural(words) : words);
         }
+
+        private static EntityLink? FiredTrigger(SearchPredicateDto d)
+            => d is OnEntityPredicateDto { Predicate: PropertyMatchDto { Operator: SearchOperator.GreaterThan, ComponentType: { } t, PropertyPath: nameof(Fdp.Toolkit.ScenarioRules.ObjectiveStatus.FireCount) } } o
+               && t == typeof(Fdp.Toolkit.ScenarioRules.ObjectiveStatus) ? o.Ref : null;
+
+        private static TaskFinishedPredicateDto? NamedTask(SearchPredicateDto? d)
+            => d is TaskFinishedPredicateDto { Task: > 0 } t && !t.Unit.Equals(EntityLink.None) ? t : null;
 
         /// <summary>A thing as a person names it: the scope's chip text (<i>Objective: Hold the bridge</i>), else its key (<c>@Bridge</c>), else <c>#id</c>.</summary>
         public static string NameOf(EntityLink link, LiveRefScope? refs)

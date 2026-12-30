@@ -50,6 +50,7 @@ class UHrotMissileKind;
 class UHrotAnimalKind;
 class AHrotAnimal;
 class AHrotGroundFire;
+class AHrotLiquidStream;
 class ADecalActor;
 class UHrotFlamethrower;
 class USkeletalMesh;
@@ -84,6 +85,9 @@ public:
 	 *  rule, OutfitCatalog OF-11: an irregular's top is never a Uniform — the insurgent, the Middle-East and Afghan fighters, …) gets one by
 	 *  its id; empty = PersonKit */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TArray<TSoftObjectPtr<UHrotPersonKit>> IrregularKits;
+	/** U-62: a person TYPE with its own body (TKB id -> kit), before the civilian / irregular / soldier choice: 1117 the firefighter (CE-3902) - a civilian by DIS,
+	 *  so without this he got a crowd body */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotPersonKit>> PersonKitsByType;
 	/** rounds in flight (U-18e): a munition type (Round.MunitionTypeId) → its missile kind; a round with a motor or a smoke trail and no
 	 *  entry gets DefaultMissileKind; every other round is a small body of its MunitionLook size */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotMissileKind>> MissileKindsByType;
@@ -189,6 +193,12 @@ public:
 	/** U-18l — for a camera: the entity's pose for THIS frame (the same rule its actor is placed by — HROT's BeforeDraw, CE-1352), in
 	 *  the contract's frame (metres, ENU), and its domain; false when there is none */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") bool PoseNow(int32 EntityId, FVector& PositionM, FQuat& Rotation, int32& Domain) const;
+	/** U-57 — the scenario's saved camera (HROT's Map Camera entity, TKB 7201: "the view the scenario opens in", R-260; NOTE_Ui_To_UnrealIg_Scenario_Initial_Camera):
+	 *  its eye (metres, ENU) and view (body +X looks, +Z up), false while none has arrived */
+	bool MapCameraNow(FVector& PositionM, FQuat& Rotation) const;
+	/** seconds since the first entity arrived (-1 = none yet) - how long a camera waits for the scenario's saved camera */
+	double SecondsSinceFirstEntity() const { return FirstEntityReal < 0.0 ? -1.0 : FPlatformTime::Seconds() - FirstEntityReal; }
+	static constexpr int64 MapCameraType = 7201;   // HROT TkbEntityTypes.MapCamera
 	/** the entity an actor draws (0 = none) — a pick under the cursor */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") int32 EntityOfActor(const AActor* Actor) const;
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") FVector EnuMToUnreal(FVector PositionM) const { return FVector(PositionM.X, -PositionM.Y, PositionM.Z) * 100.0 + OriginCm; }
@@ -298,6 +308,9 @@ private:
 		FHrotDpsTrackPoint Track;
 		float Bank = 0, MeshYaw = 0, MeshZ = 0;
 		bool bGunSaid = false;   // GunOnCarrier logged its numbers once
+		TArray<TWeakObjectPtr<class UStaticMeshComponent>> RackShells; int32 RackShown = -1; TSet<int32> RackDropped; int32 PutDownOtherId = 0;
+		double NextMoanAt = 0; double ScreamedFor = 0;   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
 		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
 		float StepPhase = 0;   // U-18n: the stride, a footstep at each whole number
@@ -312,6 +325,7 @@ private:
 		double TiltLoggedAt = -1e9;   // the "arrives tilted" diagnostic: last log (real s)
 		HrotDpsPeople::FIn Person;
 		HrotDpsPeople::EGait LastGait = HrotDpsPeople::EGait::Idle;
+		double LastYawDeg = 1e9; float YawRate = 0.f; bool bTurning = false;   // U-76: his drawn heading's rate (deg/s, Unreal: + = to his right), smoothed
 		int32 AimTargetId = 0;
 		FVector3d AimPoint = FVector3d::ZeroVector;
 		double AimTwist = 0, AimPitchNow = 0;   // eased, degrees
@@ -343,14 +357,21 @@ private:
 		// U-46: a climb OUT of a trench drawn at the trench wall, not along HROT's straight line - the actor's offset from HROT's pose (world cm),
 		// and the lip measured once per crossing (keyed by its LinkStart): the anchor where he stands facing the wall, the lip, the drawn heights
 		FVector CrossShift = FVector::ZeroVector;
+		bool bLieShift = false;   // U-69: CrossShift holds a lying man's pelvis over HROT's point (cleared when he is no longer lying)
 		double LipFor = -1.0; FVector LipAnchor = FVector::ZeroVector; FVector LipDir = FVector::ForwardVector; double LipTopZ = 0.0;
 		FVector LastTrenchAt = FVector::ZeroVector;   // U-46: where the climb last drew his feet - held while the clip's pose still shows (the anim lags the actor)
 		double LipEnd = -1.0;   // U-46: when the measured climb ends (sim s) - the 1.5 s after it are logged (live: "teleports few meters above and then falls")
 		// U-46 c (user 2026-12-22: "there is not smooth transition but unnatural switch - can you blend the poses?"): the climb-out's blend IN (from where he
 		// was drawn before the crossing) and OUT (from the crouch where the climb left him) - the actor glides with the pose crossfade, same alpha
+		bool bLadderShift = false; double LadderShiftZ = 0.0;   // U-72: the ladder body lowered onto HROT feet (CrossShift.Z)
 		bool bClimbBlendIn = false, bClimbBlendOut = false, bClimbDrawn = false; FVector ClimbBlendFrom = FVector::ZeroVector; float ClimbBlendAlpha = 0.f; double ClimbBlendStart = 0.0;
 		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
+		// U-68: EVERY opening by HROT's OpeningId (the ambulance's two rear doors) - a kit part turns by its own (FHrotVehiclePart.Opening)
+		struct FOpenIn { float Target = 0.f, Seconds = 0.f, Shown = -1.f; double ChangedAt = 0; };
+		TMap<int32, FOpenIn> Opens;
+		bool bSiren = false, bSirenShown = false, bBeacon = false; TWeakObjectPtr<class UAudioComponent> SirenAudio;   // U-73: DD-051 VehicleLook.Siren / EmergencyBeacon
+		uint32 LightMask = 0, LightMaskShown = 0xFFFFFFFFu;   // U-68: VehicleLook.LightMask (bit i = the type's light group i)
 		bool bLadderLinked = false;
 		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
 		// U-18h — an animal: Animal's state, its flock's birds
@@ -365,6 +386,9 @@ private:
 		int32 JetTarget = 0;
 		float JetRange = 0, JetIntensity = 0;
 		TWeakObjectPtr<UHrotFlamethrower> JetComp;
+		// U-66: a flame STREAM's landing (LiquidStream Kind Flame, active) - the jet ends there
+		bool bFlameStream = false;
+		FVector3d FlameStreamLanding = FVector3d::ZeroVector;   // contract m
 		// U-18i — the body's kit (a soldier's or a civilian's), and a seat on a mount it RIDES (PersonState.SeatVehicleId / SeatIndex)
 		TWeakObjectPtr<UHrotPersonKit> Kit;
 		int32 SeatVehicleId = 0;
@@ -527,6 +551,22 @@ private:
 	// U-18h — fires and scorches by their holder (FireSpots / GroundMarks keyed by EntityId; the holder need not be drawn)
 	struct FSpot { FVector3d P; float Radius = 0, Intensity = 0, Seconds = 0; double Since = 0; TWeakObjectPtr<AHrotGroundFire> Fire; float ShownStrength = -1; };
 	TMap<int32, TArray<FSpot>> Spots;
+	void FireDetail();   // U-71: the fires' detail by distance, within FireBudget emitters
+	static constexpr int32 FireBudget = 500;
+	double NextFireDetail = 0;
+	TArray<TPair<double, class AHrotGroundFire*>> FireOrder;
+	// U-71 (CE-13336, HrotDpsNight.cpp): street lamps along HROT's roads, windows lit by the hour - by the sun HROT sends
+	void TickNight();
+	void BuildLamps();
+	static float LitShare(float SunElDeg, float SunAzDeg);
+	TWeakObjectPtr<AActor> LampHolder; TWeakObjectPtr<class UMaterialInstanceDynamic> LampGlow;
+	TArray<FVector> LampHeads; TArray<TWeakObjectPtr<class UPointLightComponent>> LampPool; TArray<TPair<double, int32>> NearLamps;
+	FString LampsTerrain; int32 LampTries = 0; double NextNight = 0; bool bHaveSun = false, bLampsOn = false; float NightSunEl = 45.f, NightSunAz = 180.f;
+	// U-66 (CE-11139, DD-050) — a hose's water / a flamethrower's fuel: ONE arc per thrower (LiquidStream keyed by EntityId), as HROT traced it.
+	// Water is drawn as the arc (AHrotLiquidStream); flame by the thrower's flamethrower look aimed at the stream's landing (drawn once)
+	struct FLiquid { bool bActive = false, bWater = false, bSteam = false, bDirty = true; FVector3d Origin, Velocity, Landing; float Flight = 0, Half = 0, Splash = 0;
+		uint8 LandedOn = 0; TWeakObjectPtr<AHrotLiquidStream> Arc; double NextSpray = 0; };
+	TMap<int32, FLiquid> Liquids;
 	TMap<int32, TArray<TWeakObjectPtr<ADecalActor>>> Scorches;
 	// T-083 (DD-035): a laid bridge per span entity, its deck and ramps from Deck (ground-relative corners laid on OUR terrain)
 	TMap<int32, TWeakObjectPtr<AActor>> Decks;
@@ -542,6 +582,7 @@ private:
 	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
+	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
 	 *  kit (feet at its origin) is drawn at position + rotate(orientation, (0, 0, drop)). HROT note Dragon_Height_Answer (ui 1d35c4fcb) */
 	TMap<int64, float> RestDropCm;
@@ -549,7 +590,8 @@ private:
 	TSet<int64> IrregularTypes;
 	/** U-30 live (CE-13041) — DPS_TerrainPart by label (HROT's PartsOf, the list the offline look level draws: hrot_parts_mesh.py); drawn as ONE
 	 *  procedural mesh, rebuilt a moment after the last change. A part with no material (a house: the level has it) or ground-relative is not drawn */
-	struct FPartIn { uint8 Kind = 0; TArray<FVector3d> Points; float Height = 0.f, BaseZ = 0.f; FString Material, Template; };
+	/** U-67: bGroundRel = a bridge's slab / ramp (DD-036 "as Deck"): each point's Z is its height ABOVE THE GROUND under it; Structure = the bridge it belongs to */
+	struct FPartIn { uint8 Kind = 0; TArray<FVector3d> Points; float Height = 0.f, BaseZ = 0.f; FString Material, Template, Structure; bool bGroundRel = false; };
 	/** U-34 — a BUNKER (backend CE-13045): its room part (template "bunker"), with its roof "dugout-roof/<key>" and approach "<key>/boards/approach",
 	 *  dressed with the Megascans trench kit on the parts actor (a log-earth roof's logs, the corrugated tunnel at the door, sandbags) */
 	void DressBunker(AActor* A, const FString& Key, const FPartIn& Room);
@@ -607,6 +649,8 @@ private:
 	void OnTkbType(const struct FHrotDpsSample& S);
 	void OnAnimal(const struct FHrotDpsSample& S);
 	void OnFlameJet(const struct FHrotDpsSample& S);
+	void OnLiquidStream(const struct FHrotDpsSample& S);
+	void TickLiquids();
 	void OnFireSpots(const struct FHrotDpsSample& S);
 	void OnGroundMarks(const struct FHrotDpsSample& S);
 	void OnDeck(const struct FHrotDpsSample& S);
@@ -645,6 +689,11 @@ private:
 	void UpdateCrews();
 	TSet<int32> CrewScratch;   // reused: no allocation in the steady state
 	void ApplyDamage(FEnt& E);
+	void ShowRack(FEnt& E);   // U-75: a bomber drone's grenades left on its rack (EntityStatus.AmmoShare)
+	void VoiceWounded(FEnt& E, double SimNow);   // U-76: a wounded man's moans (HROT: incapacitated), the IG's own schedule
+	void ApplyLights(FEnt& E);   // U-68: VehicleLook.LightMask -> the kit's light kinds (the beacon)
+	/** U-68: per type, light group i's kind ("Beacon" ...) - filled from DPS_TkbType once the gateway sends a type's groups (⏳ not on the wire yet) */
+	TMap<int64, TArray<FName>> LightGroupKinds;
 	bool HoldsTube(const FEnt& E, double Real) const;
 	AActor* SpawnPerson(FEnt& E, const FTransform& At);
 	void ApplyPerson(FEnt& E, double SimNow, double Dt);
@@ -654,6 +703,7 @@ private:
 	void SpawnIfReady(int32 Id, FEnt& E);
 	UHrotVehicleKit* KitFor(int32 Id, const FEnt& E) const;
 	void Place(FEnt& E, double Real);
+	double FirstEntityReal = -1.0;   // U-57: when the first entity arrived
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;
 	void GunOnCarrier(FEnt& E, FTransform& T);
 	void OnBuildingDamage(const FHrotDpsSample& S);

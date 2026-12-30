@@ -29,6 +29,19 @@ namespace Hrot.Editor.UiFrameRail;
 public static class UiFrameHarness
 {
     /// <summary>
+    /// ⭐ <c>CE-3208</c> / <c>CE-6678</c> — the LEAST of three allocation measurements: <paramref name="window"/> runs once per window and returns the bytes it saw.
+    /// 📐 One window alone flakes: a single runtime event (a tier-up / JIT, ~4–12 KB, once, not per frame) lands in it and reads as a per-frame allocation. A real
+    /// hot-path allocation happens in every window, so it still fails here.
+    /// </summary>
+    public static long LeastOfThreeWindows(Func<long> window)
+    {
+        if (window is null) throw new ArgumentNullException(nameof(window));
+        long least = long.MaxValue;
+        for (int w = 0; w < 3; w++) least = Math.Min(least, window());
+        return least;
+    }
+
+    /// <summary>
     /// ⛔⛔ <b>Raylib is NOT re-entrant — one window per PROCESS.</b> ⚠ Two concurrent sessions crash the
     /// test host, so <see cref="Begin"/> takes this and <see cref="UiFrameSession.Dispose"/> releases it.
     /// ⭐ xUnit callers must ALSO serialise with a collection: this lock turns a crash into a hang-free
@@ -135,8 +148,9 @@ public static class UiFrameHarness
             if (!GlxContext.Bind(kept))
                 throw new InvalidOperationException("the kept window's GL context could not be bound on this thread");
             if (width == _windowWidth && height == _windowHeight) return;
+            if (ResizeKeptWindow) { Resize(width, height); return; }
             Fdp.Presentation.Raylib.HiddenWindow.Release();
-            Raylib_cs.Raylib.CloseWindow();   // another size: a new window (rare — the rails all ask for the default)
+            Raylib_cs.Raylib.CloseWindow();   // another size: a new window
             _keptWindow = null;
         }
 
@@ -155,6 +169,35 @@ public static class UiFrameHarness
         _windowWidth = width;
         _windowHeight = height;
         if (OperatingSystem.IsLinux()) _keptWindow = GlxContext.Current();
+    }
+
+    /// <summary>A test project whose rails hold process-wide GL caches sets this: another size then resizes the kept window. ⛔ Off by default: a resized window keeps the pointer and input
+    /// state of the rail before, which pointer-driving rails (the blackboard's drop target) do not survive.</summary>
+    public static bool ResizeKeptWindow { get; set; }
+
+    /// <summary>⭐ CE-6680 — with <see cref="ResizeKeptWindow"/>, another size RESIZES the kept window, never a new one: a new window is a new GL context, and every texture, shader and mesh a process-wide cache holds (the map's frame
+    /// caches, the lit shader, the fonts) then draws nothing — six rails were red in the full run and green alone for that.</summary>
+    private static void Resize(int width, int height)
+    {
+        Fdp.Presentation.Raylib.HiddenWindow.Release();
+        Raylib_cs.Raylib.SetWindowSize(width, height);
+        for (int i = 0; i < 100 && (i < 4 || Raylib_cs.Raylib.GetScreenWidth() != width || Raylib_cs.Raylib.GetScreenHeight() != height); i++)   // a few frames even once the size is in: the new back buffers
+        {
+            Raylib_cs.Raylib.BeginDrawing();   // the size arrives with the frame's event poll
+            Raylib_cs.Raylib.EndDrawing();
+            System.Threading.Thread.Sleep(5);
+        }
+        if (Raylib_cs.Raylib.GetScreenWidth() != width || Raylib_cs.Raylib.GetScreenHeight() != height)
+            throw new InvalidOperationException($"the kept window did not resize to {width} × {height}");
+        // ⭐ CE-6689 — raylib's resize does not tell rlgl its framebuffer size (only InitWindow and BeginTextureMode write it, and EndTextureMode keeps what Begin wrote):
+        //   the screen-size bands read the stale height. A render texture of the window's size, begun and ended, writes it.
+        var round = Raylib_cs.Raylib.LoadRenderTexture(width, height);
+        Raylib_cs.Raylib.BeginTextureMode(round);
+        Raylib_cs.Raylib.EndTextureMode();
+        Raylib_cs.Raylib.UnloadRenderTexture(round);
+        Fdp.Presentation.Raylib.HiddenWindow.AfterInit();
+        _windowWidth = width;
+        _windowHeight = height;
     }
 
     /// <summary>Ends a session's use of the window: releases the kept one's context, or closes the window.

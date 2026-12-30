@@ -45,8 +45,8 @@
         { "id": 3, "kind": "Hatch", "roles": ["Gunner"], "openSeconds": 1.5, "socket": "hatch_gunner" }
       ],
       "zones": [
-        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0 },
-        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
+        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 60, "stages": [{ "effect": "Catastrophic", "at": 110 }] },
+        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 90, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
         { "zone": "Gun",         "parts": [2],    "multiplier": 0.2, "effect": "Firepower", "woundedAt": 32 },
         { "zone": "RunningGear", "parts": [3, 4], "multiplier": 0.3, "effect": "Mobility",  "woundedAt": 32 },
         { "zone": "Engine",      "parts": [5],    "multiplier": 0.8, "effect": "Mobility",  "woundedAt": 96 }
@@ -75,8 +75,8 @@
         { "id": 4, "kind": "Hatch", "roles": ["Gunner"], "openSeconds": 1.5, "socket": "hatch_gunner" }
       ],
       "zones": [
-        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0 },
-        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
+        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 60, "stages": [{ "effect": "Catastrophic", "at": 110 }] },
+        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 90, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
         { "zone": "Gun",         "parts": [2],    "multiplier": 0.2, "effect": "Firepower", "woundedAt": 32 },
         { "zone": "RunningGear", "parts": [3, 4], "multiplier": 0.3, "effect": "Mobility",  "woundedAt": 32 },
         { "zone": "Engine",      "parts": [5],    "multiplier": 0.8, "effect": "Mobility",  "woundedAt": 96 }
@@ -484,6 +484,32 @@
       ],
       "openings": [
         { "id": 1, "kind": "Hatch", "roles": ["Driver", "Commander", "Gunner"], "openSeconds": 3, "socket": "canopy" }
+      ],
+      "zones": [
+        { "zone": "Fuselage", "parts": [0], "multiplier": 1.0 },
+        { "zone": "Cockpit",  "parts": [1], "multiplier": 1.5, "effect": "Catastrophic", "woundedAt": 160 },
+        { "zone": "Wing",     "parts": [2], "multiplier": 0.6, "effect": "Catastrophic", "woundedAt": 192 },
+        { "zone": "Engine",   "parts": [3], "multiplier": 1.0, "effect": "Catastrophic", "woundedAt": 96 },
+        { "zone": "Tail",     "parts": [4], "multiplier": 0.7, "effect": "Catastrophic", "woundedAt": 128 },
+        { "zone": "Turret",   "parts": [5], "multiplier": 1.0, "effect": "Firepower",    "woundedAt": 64 },
+        { "zone": "Gun",      "parts": [6], "multiplier": 0.3, "effect": "Firepower",    "woundedAt": 32 },
+        { "zone": "Stores",   "parts": [7], "multiplier": 0.5, "stages": [{ "effect": "Catastrophic", "at": 160 }] }
+      ]
+    },
+    {
+      "$comment": "CE-3916 (ui's NOTE_Ui_To_Backend_Orion_Uav_Has_No_Hit_Boxes, CE-6680) - a FIXED-WING UAV (the Orion-E 1.2.222.50.200, TKB 420; the Chaklun 1.2.260.50.203, TKB 421) is drawn in the Jet family (VisualFamilies: a Uav that flies fixed-wing stays a jet), sized to its TKB box, so it is hit as the Jet kit with Jet's zones; its Cockpit part is the nose's avionics bay (still Catastrophic: without it the UAV falls); no canopy, nobody is aboard. Exact codes, never 1.2.*.50: that would also match the quadcopters (1.2.0.50.20x, the Drone family, no body).",
+      "name": "FixedWingUav",
+      "plan": "FixedWing",
+      "dis": ["1.2.222.50.200", "1.2.260.50.203"],
+      "ammoStowage": [7],
+      "fuelStowage": [2],
+      "smoulderSeconds": 600,
+      "kit": "Jet",
+      "inheritArmour": true,
+      "lights": [
+        { "id": 1, "kind": "Nav", "socket": "light_nav" },
+        { "id": 2, "kind": "AntiCollision", "socket": "light_beacon" },
+        { "id": 3, "kind": "Landing", "socket": "light_landing" }
       ],
       "zones": [
         { "zone": "Fuselage", "parts": [0], "multiplier": 1.0 },

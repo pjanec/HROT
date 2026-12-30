@@ -1,302 +1,364 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
-current-answer: CE-2061 (a REAL event-loss race in NativeEventStream - the biggest open item), CE-518 (the test suite's thread count: measured, 11.5 -> 6.5 GiB), CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) CE-9011 (a junction node's place in an imported road graph) and the trainee ids of a second run are OPEN; the box truck is decided
-stale-below: nothing
+updated: 2026-12-29
+current-answer: §1 — the open decision
 related-designs:
-  - NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md — the measured models this question comes from
-  - ../../designs/naval/DESIGN_Vehicles_With_Decks.md §3b — the box truck's layout (CE-3756)
+  - ../../designs/urban-incident/DESIGN_Urban_Incident_Response.md — §16b, the FireResponse play this blocks a scenario for
+  - HANDOFF_Coordinator_To_Ship_Living_City_S4_Fire_Response.md — the dispatch
 -->
-# DECISIONS — ship
+# DECISIONS — ship lane
 
-## `CE-518` — **the thread count stops the ABORT but does not give a usable suite.** Measured; my first lean was wrong · `2026-12-23` · ⏳ OPEN, needs a decision
+## 1. ✅ RESOLVED `2026-12-29` by `CE-13349` — ~~`ir-fire-rescue` cannot be staged~~ *(kept: the measurement is the reason the device exists)*
 
-**The row's own named next step** was *"set `MaxParallelThreads` 2 as a measured experiment (cost vs. OOM count over ≥ 3 runs)"*. It had never been run. It has now — three runs, RSS sampled every 5 s.
+⭐ **`CE-13332`'s CODE IS BUILT AND RAIL-PROVED** (`FireResponseTests`, 3 rails, 2 of 3 red under compiling mutants). ⛔ **Only its SCENARIO is blocked**,
+and the block is in the content, not in the feature.
 
-| run | setting | peak RSS (clean) | outcome |
-|---|---|---|---|
-| baseline | `= 4` (today, `AssemblyInfo.cs:8`) | 🔴 **11.5 GiB** | **`Test Run Aborted`** after **426 tests** (24 failed / 399 passed / 3 skipped) in **38 m 37 s** |
-| experiment 1 | `= 2` | **6.5 GiB** | no abort; cut off by a 45-minute budget |
-| experiment 2 | `= 2` | **9.0 GiB** | no abort; **ran the full 100-minute budget and still had not finished** |
+### What was measured
 
-⇒ ⭐ **Two findings, and the second one kills the obvious fix.**
-1. ✅ **The abort is memory, and the thread count does prevent it.** At 4 threads the suite reaches 11.5 of the shell's 14.3 GB cgroup limit and dies — twice tonight, at **158** tests with a worker building alongside and at **426** with the box free. At 2 threads it did not abort in either run.
-2. ⛔ **But at 2 threads the suite does not FINISH either** — 100 minutes was not enough, against 38 for the aborting run. ⇒ **option A below trades a suite that dies at 38 minutes for one that is still going at 100.** That is not the win the first version of this entry claimed.
-
-| option | cost | what it gives |
+| # | measurement | consequence |
 |---|---|---|
-| ⛔ **A — `MaxParallelThreads = 2`** (one line) | 🔴 **> 100 min and still unfinished**, measured | stops the abort; ⛔ does not give a suite anyone will run |
-| **B — more memory for the host that runs it** | an environment change, not a repo one | the suite as fast as it is today, IF the host can carry ~12 GiB |
-| ⭐ **C — find what holds the memory** | the real work. The row already has per-class peaks (`TimeControl` 1.5 GiB · `SimTimeSync` 1.3) and says the 9 GB hog is **not** among them alone ⇒ it is accumulation ACROSS tests, not one fixture | a suite that both finishes and fits |
+| ① | **`FireState` is `[DataPolicy(NoScenario)]`** (`HeatSource.cs:92`) | ⛔ a fire can **never** be authored in a scenario — it must be LIT by something |
+| ② | **Exactly one thing lights a room:** a warhead with `IgnitesWithinM > 0` (`AreaEffectSystem.cs:80`), and the only one is the **8 kg explosive charge** (`MunitionTkbCatalog.cs:169`, `ChargeIgnitesWithinM = 10`) | ⛔ there is no gentler ignition source in the catalogue |
+| ③ | **That charge kills the man it is meant to trap** — measured FOUR ways on `ir-blast-fire` / `ir-fire-rescue`: 2.8 m and 16 m on the ground, and **upstairs at z 4**, at both 15 hp and **100 hp**. Dead every time | ⛔ and **the dead are not casualties**, so there is nobody to rescue |
 
-⭐⭐ **Revised lean: C, with B as the stop-gap.** ⚠ **I previously leaned A and the third run refuted it** — A was reasoned from "the abort stops" without measuring whether anything useful happens instead. ⭐ The strongest clue for C is already in the data: one of the baseline's 24 reds is **`TheHarnessReleasesEveryWorldTests.A_full_harness_round_trip_leaves_no_world_behind`** — a *worlds-not-released* rail, red in the very run that exhausts memory. ⇒ **start there.**
+⇒ 🔒 **A LIVING casualty beside a scenario-started fire is not stageable today.** ⚠ The three rows that need one (*"a crew goes in before Working"*,
+*"carried out by firefighters"*, *"no medic enters the danger"*) therefore cannot be written against a real run — ⛔ not because the play is wrong, but
+because the scenario cannot make the situation.
 
-⛔ **Limits of this measurement, said plainly:** one clean run at 4 threads and two at 2; the row asked for ≥ 3 per setting. ⚠ And a method error of mine: the third run's *first* reported peak, 12.0 GiB, was **contamination** — its sampler shows it flat at 9.0 for 32 minutes, then climbing from 05:49 when this lane started building `Hrot.ClusterRunner.Tests` on the same box. The clean figure is 9.0. ⭐ **That is `CE-518`'s own disease in miniature**: the suite's memory and its abort point move with whatever else is running, so the measurement needs the box to itself — and briefly did not.
+### ⭐ My lean — **a small incendiary in the catalogue**, not an engine change
 
-## Should a second run in one process see the same trainee ids as the first? · `2026-12-23` · ⏳ OPEN, needs a decision (the training lane's owner)
+⭐ Add a munition/charge variant with the **same `IgnitesWithinM`** and a **tiny blast injury radius** — a molotov or a smouldering source. ⭐ It is
+**catalogue content**, not engine work, and it makes every future fire-rescue scenario possible, not just this one.
+⛔ **Rejected:** authoring `FireState` (its `NoScenario` policy is deliberate — a fire is derived state, and `CE-16029` already records what a
+non-saveable component does when a scenario tries to carry one) · ⛔ placing the man outside the blast (he is then outside the fire's 15 m danger too,
+so there is no rescue to make) · ⛔ a Trigger that wounds him after the burst (he is already dead by then).
 
-📐 `DeployProcessorSystem.cs:708-710` counts deploys per check-in in `_checkInDeploys` and derives the trainee man's id from it
-(`"trainee-man:<check-in>:<n>"`, CE-4792). `ForgetWorld` does not clear the counter, so after a load in the SAME process the same check-in gets
-`n = 2`: different ids from the first run. From reading, not reproduced. ⚠ Not filed as a defect: it may be intended.
+⚠ **Whose:** the catalogue is **backend's**. ⛔ Adding it here would be outside this batch's frozen scope. ⇒ **Noted for the coordinator to route.**
 
-| option | cost | gives |
+### What I did instead, rather than wait
+
+⭐ `ir-blast-fire` carries the **response** half and **passes 9 / 9** (backend's six rows untouched) — the commander runs the play, the engine is **not**
+set to work before the house is alight, and **is** once it is. ⭐ `ir-fire-rescue` is committed with its rows as the specification they are, and is
+**expected red until a fire source exists**; its description says so in its own words.
+
+## 2. ✅ RESOLVED `2026-12-30` — ~~`CE-13348`'s scenario is not green~~ · **`ir-hospital-admission` is 5 / 5.** ⭐ The blocker was the OBSERVABLE, and a real defect it hid: the admission was hospitalising the ambulance's CREW. 📄 See the report. *(the account below is kept — it is how the cue traps were found)*
+
+⭐ **Built and proved:** `HospitalAdmissionTests` **6 / 6**, three compiling mutations **3 / 6 red**, parallel checks clean. ⭐ Both carrier paths, the
+full-hospital case and the dead case are rail-proved. ⛔ **`ir-hospital-admission` is NOT green** — committed expected-red with its reason.
+
+### ⭐⭐ The finding worth more than the row — **`exists` and `health` DO NOT SEE A PASSENGER**
+
+📐 Measured, and it made two of my rows **vacuous green**:
+
+| row | what it did | why |
 |---|---|---|
-| **A — clear it in `ForgetWorld`** | one line and a rail; ⚠ if anything outlives the world and keys on the old man's id (records kept across a course), two men share it | a second Play behaves exactly as the first (CE-3565's aim), and matches a fresh process (CE-4792's) |
-| **B — keep it, say so in a comment and classify the field session state** | runs in one process differ in the trainee's ids; a replay or comparison across runs cannot match him | ids stay unique for the life of the process |
+| *"he leaves the scene entirely"* (`never exists`) | ✅ **passed even with NO hospital in the scenario at all** | a man aboard a vehicle is not an `exists` unit |
+| *"he is still alive as it drives"* (`health is alive`) | ⛔ **failed while he was perfectly well** | the `health` cue does not find a passenger either |
+| *"aboard"* | ✅ the only cue that sees him | — |
 
-**Ship's lean: A** — CE-4792 derives the id so that two runs agree, and a load ends the world the old id belonged to.
-**What would flip it:** an engagement or debrief record that survives a load and refers to the trainee by that id (not checked).
+⇒ 🔒 **An admission's honest observable is `aboard` → NOT `aboard`.** ⚠ This will bite **aero** (`ir-triage-transport`) and **drone** (the air ambulance):
+their rows end with a casualty aboard too. ⭐ **Noted to both.**
 
+### ⚠ What is still unknown
 
-## ⭐⭐ `CE-2061` — **the race is REAL but unreachable in production; the defect is the CONTRACT** · `2026-12-23` · ✅ **DECIDED (user) AND DONE**
+⛔ With the honest row in place, the casualty is **still aboard at the end** — so the ambulance does not appear to reach its Home leg's goal in this
+scenario. ⭐ **Next measurement** (one run): report the run's leg at the end, or assert the ambulance's own arrival near the hospital, to tell *"it never
+arrived"* from *"it arrived and the admission did not fire"*. ⛔ I did not guess between those two.
 
-> 🔒 **User, verbatim:** *"Keep the interlocked, fix the comment and the test"*
+### ⭐ What I fixed on the way, and kept
 
-⭐ **Built in `8f7…`:** the `Interlocked` reservation KEPT (removing it changes nothing in production and makes a future violation worse on the orchestration bus); the class and `Write` comments now say the type is **not safe across growth**, give the measurement (74 / 20 000 at 16 writers, capacity 4), call the reservation *insurance, not a promise*, and cite §14.1 *"one writer per world"* + `WorldGuard` + the five compiler-verified call sites. ⭐ Four tests fixed: `Publish_ConcurrentExpansion_NoDataLoss` → `Publish_ExpandsWithoutLoss_FromOneWriter`; `Publish_StressTest_NoMemoryCorruption` → one writer, whole-struct (its *"not all zeros"* assert WAS the lost-event symptom); `Publish_MultiThreaded_AllEventsRecorded` deleted as a duplicate; the benchmark annotated as not an endorsement. ⛔ The in-phase deferral invariant is NOT re-pinned — `PerEntityRuleTests.N10_…AreDeferred_AndLandInBatchOrder` owns it.
+📐 A hospital is a STATION, so it already carries a `DroneStock` — **its ambulances** (slot 0 held 4). The first build only seeded beds when the entity
+had **no** stock, so the bed keys were never in it and `TryTake` could never succeed. ⭐ The beds are now **seeded into the stock it has**, beside the
+vehicles, under negative keys — which is the user's model: one stock per station, two kinds of resource, different keys.
 
-⚠ **The reasoning below is kept** because it is the measured record (the call graph, the orchestration-bus residual, the three leans of mine it overturned) — ⛔ but the DECISION is made; do not re-open it from the text below.
+## 3. 🟡 `CE-13332` / `CE-13349` — **the incendiary WORKS; one row of `ir-fire-rescue` is still red** *(`2026-12-29`)*
 
-🔒 **User:** *"Every my question raises a new revealment. Could you please measure it thoroughly and give a suggestion which is based in the reality, not just assumptions?"* ⇒ the archaeology below replaces three earlier leans of mine (A overflow blocks, D per-thread, D per-batch), **all of which were answers to a question I had not measured.**
+⭐⭐ **`CE-13349` did what it was built for**, and §1's blocker is gone: 📐 the room is **alight at t 3.25 s** and **the man 6.5 m away LIVES** — both impossible
+with the 8 kg charge, which killed him at every placement measured.
 
-### ⭐⭐⭐ THE FINDING: option D IS ALREADY BUILT
-
-`FdpEventBus.cs:99-105` — a publish inside a per-entity phase **already** rides the batch:
-```csharp
-if (ParallelReadCheck.DefersBus(this)) {
-    …
-    ParallelReadCheck.CurrentBatch!.Commands.PublishEvent(in evt);  // "a publish in a phase rides the batch, in batch order"
-    return;
-}
-… stream.Write(evt);   // only when NOT in a phase
-```
-⇒ **the design I spent the night working toward is what the code has done since N-10 / F-2.** `stream.Write` — the racy path — is reached only OUTSIDE a phase.
-
-### The claim table — can two threads be in `Write` on one stream?
-
-| the route | verdict |
+| `ir-fire-rescue` | |
 |---|---|
-| in a phase, publishing to the phase's own bus | ❌ closed — **deferred** to the batch (`FdpEventBus.cs:99-105`) |
-| a BACKGROUND module publishing to the live bus | ❌ closed — `ExecutionPolicy.cs:154-157` **throws**: *"Direct strategy only valid for Synchronous mode (background threads need snapshot)"*; `:148-151` forces the converse. A background module gets a snapshot world ⇒ its own bus |
-| a synchronous module | ❌ closed — main thread, serial |
-| network ingress on a DDS callback thread | ❌ closed — ingress is `reader.Take()` **polled inside systems** (`ClusterCapabilityIngestSystem.cs:61,75`); ⛔ searched `Hrot.Network.NED` and `FDP/Network`, **no listener/callback registration found** |
-| the editor UI thread | ❌ closed — two worlds; the UI publishes to **A's** bus, and A↔S forwarding runs *"while no tick runs"* (`EditorSubsystem.cs:3170-3177`) |
-| a parallel job publishing to a FOREIGN bus (what `DefersBus`'s `ReferenceEquals(t_batchRepo?.Bus, bus)` would miss) | ⛔ **searched, none found** — all 11 job files hold their OWN phase repo (`_phaseRepo`, `Repo`); the 4 that publish use `repo.Bus` / `world.Bus` |
-| **the race itself** | ✅ **REAL** — `Write :94-99` against `Resize :290-299`, unchanged and reproduced |
+| ✅ the man SURVIVES the burst | ⭐ the fixture is honest at last |
+| ✅ the room he is in is alight | ⭐ the incendiary's whole purpose |
+| ✅ the fire commander runs the one shared `FireResponse` | |
+| ✅ **the engine is NOT set to work while he is in the fire** | ⭐⭐ **`FR-2`'s core realism row** — and it only passes because `CasualtyInDanger` genuinely FINDS him |
+| ⛔ a FIREFIGHTER is sent in to carry him out | 🔴 **the one still red** |
 
-⭐ **`CE-2061`'s test is a bare `Parallel.For`, 16 threads on a naked bus** (`EventBusTests.cs:398-425`) — it exercises the API's advertised contract (`NativeEventStream.cs:88`, *"Thread-safe: multiple threads can write concurrently"*), **not a shape production produces**.
+### ⚠ Where the last row stands — measured, not guessed
 
-### 📐 THE NUMBER, RE-MEASURED BY THIS LANE (not relayed) — and what it does and does NOT say
+⭐ The play **does** find the casualty (the engine is held back, which only happens on that branch). ⭐ The order goes out through `CommandOrders.Assign`,
+the same seam `FirefightBehavior:131` uses for `Disembark`. ⛔ The crewman does not take it up.
 
-🔒 **User:** *"it looks like there isn't any problem actually, any real one, but you came with that the problem is measured… 70 duplications or losses. So what is it?"* ⇒ three claims had been blurred into one. Separated:
+| ruled OUT by measurement | |
+|---|---|
+| his CLASS | ⭐ he is `Infantry_Rifleman` (200), and `CarryCasualty` allows `Infantry` |
+| the ORDER JSON | ⛔ **was** wrong — I hand-wrote `"casualty": <int>` where the field is an `EntityLink`. ⭐ Now serialised from the real DTO exactly as `SquadManeuverRunner:793` does it. ⚠ **Fixing it did not turn the row green**, so it was necessary and not sufficient |
+
+⇒ ⭐ **The next measurement, for whoever takes it:** whether a man needs more than a `UnitRoster` entry to accept a commander's order — a command
+relationship the scenario does not author. ⛔ I did not guess at it.
+
+## 4. 🔴 `CE-13350` — the house does NOT go out, and **my change is not the reason** *(`2026-12-30`)*
+
+⭐ Nine of `ir-blast-fire`'s ten rows pass, the engine included (*"once it IS alight, the engine is set to work"*, t 5 s). ⛔ The tenth — **the house goes
+out**, which is what `R-4460` is actually for — fails.
+
+### ⭐⭐ The measurement that matters: it is NOT the half strength
+
+| run | the house at 380 s of 420 s |
+|---|---|
+| `ExteriorShare = 0.5` (as built) | ⛔ **still burning** |
+| ⭐⭐ `ExteriorShare = 1.0` (**probe**, full strength, reverted) | ⛔ **still burning** |
+
+⇒ 🔒 **Doubling every drop of water changes nothing**, so the factor `CE-13350` ① introduced is not the limiter. ⛔ Tuning it would be chasing the wrong
+number. ⚠ The design's own arithmetic predicts *a few minutes* (≈ 300 L a room, the monitor 30 L/s), so the gap is large, not marginal.
+
+### ⭐⭐⭐ MEASURED NEXT (`2026-12-30`): **THE WATER PATH WORKS.** The feature's own canaries pass
+
+| the water path's own scenarios (T-1 — run BEFORE writing any new rail) | |
+|---|---|
+| `fw-fire-engine-monitor` | ✅ **PASS**, including ⭐⭐ *"the monitor puts the hosed house out WITHIN SECONDS of catching"* and *"the engine spends water"* |
+| `fw-hose-douses-house` | ✅ **PASS** |
+
+⇒ 🔒 **A monitor demonstrably puts a house out in seconds.** ⛔ So the dousing law, the monitor's water and `FireDouseSystem` are all fine, and
+`CE-13350` ① did not break them. ⇒ ⭐⭐ **the failure is SITUATIONAL to `ir-blast-fire`: the engine is ORDERED to fight (its row is green at t 5 s) and
+then does not get into a position from which its water lands.**
+
+### ⭐ The refined lean, and what would settle it
+
+⭐ **Lean: the engine never reaches a stand it can douse from** — either the stand is outside the monitor's reach (⚠ **the reach constraint PLAN SP-3
+names and I deliberately did not build**, see its as-built note), or **it never arrives at all**. ⚠ The second has a NAMED existing suspect:
+**`CE-2633`** *(a priority drive to an off-road point stalls at the road's end — backend's, open, which the coordinator marks critical path for this
+programme)*. ⛔ I did not measure which.
+
+⭐ **What settles it in one run:** report the engine's POSITION and its distance to the fire at the end of `ir-blast-fire` — *"it is 8 m away and not
+dousing"* and *"it is still in its bay"* are different defects with different owners.
+
+### ⛔ SUPERSEDED lean (`2026-12-29`), kept because it was wrong in a useful way
+
+⭐ ~~**My lean: the engine's water never reaches the burning spots at all**~~ — the engine has the ORDER (the row proves it) but nothing proves a
+`FireDouseEvent` ever lands on a spot. ⇒ ⭐ **The next measurement is one rail on the water path**: does the monitor publish `FireDouseEvent`s, and does
+`FireDouseSystem` cool anything? That separates *"it never fires"* from *"it fires and misses"* — ⛔ I did not guess between them.
+
+⚠ Candidates, untested: the stand is out of the monitor's reach (⇒ the reach filter PLAN SP-3 names and I deliberately did not build — see its as-built
+note); the monitor's turret never bears; the crews never reach their rooms; or the spread outruns any dousing.
+
+⭐ The row is kept in `ir-blast-fire` as the SPECIFICATION, expected red. ⛔ The other nine, backend's six included, are green.
+
+## 4a. ⭐⭐⭐ `CE-13350` — **THE ENGINE NEVER SPENDS A DROP.** Five causes eliminated by measurement *(`2026-12-30`)*
+
+⭐ Each row below is a measured fact, not a lean. ⛔ The last one is the defect.
+
+| # | measured | verdict |
+|---|---|---|
+| ① | the fire commander runs `FireResponse` (t 0.25 s), the engine is **set to work** (t 5 s) | ✅ the ORDER lands |
+| ② | the engine **ends within 60 m of the fire** — inside the monitor's ≈ 60 m reach | ✅ ⛔ **rules out `CE-2633`** (never arrived) **and the reach filter** SP-3 names |
+| ③ | `Roe = FireAtWill` + `TargetMemory` copied from `fw-fire-engine-monitor`'s own engine | ⛔ **no change** — rules out the ROE |
+| ④ | `ExteriorShare` probed to **1.0** (full strength) | ⛔ **no change** — rules out `CE-13350` ① and any tuning of it |
+| ⑤ | the water path itself: `fw-fire-engine-monitor` ✅, *"the monitor puts the hosed house out WITHIN SECONDS"*, *"the engine spends water"* | ✅ the dousing law, the monitor and `FireDouseSystem` all work |
+| ⑥ | 🔴 **`WeaponAmmo.Ammo0` never falls** in `ir-blast-fire` — `fw`'s own water-spend row, asked of my engine | ⛔⛔ **IT NEVER FIRES THE MONITOR** |
+
+### ⭐⭐ The one difference left, and it is MINE
+
+⭐ In `fw-fire-engine-monitor` the engine carries **`Behavior: FireAtPoint`** directly. In `ir-blast-fire` a commander orders it **`Firefight`**, which should
+reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `FirefightBehavior`'s monitor branch not reaching its fire code under an ORDERED
+`Firefight`** — note it returns `Success` and RELEASES the monitor when `PrioritySpot` finds no spot, which looks identical to "done" from outside.
+
+⚠ **That is `CE-13331`'s wiring (mine), not `CE-13350`'s dousing.** ⭐ **Next measurement:** assert `PrioritySpot` finds a spot for the engine's own
+`p.Target` / `SearchMetres` — a unit rail, seconds, ⛔ not another 9-minute scenario run.
+
+## 5. ⭐ `CE-16039` — **explained, and the fix needs the USER: which gate owns a man 16 m out?** *(`2026-12-30`)*
+
+⭐ **The cause is settled** (📄 [DESIGN_Piracy_And_Ship_Defence](../../designs/naval/DESIGN_Piracy_And_Ship_Defence.md) §CE-16039): two routes to a deck
+race, and their gates are **opposite** — the walking climb needs him **within 0.6 m**, the seated one fires when he is **beyond 1.0 m** and is not
+reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and is flown to his seat.
+
+### ✅⭐⭐⭐ DECIDED BY THE USER `2026-12-30`, **AND BUILT** (user: *"So are you going to fix it?"*) — side-distance, water vessels only
+
+| as built | |
+|---|---|
+| ⭐ **`Embarkation.SideDistance(repo, vehicle, at, out metres)`** | the nearest point of her **frame box, clamped in HER frame** (so her heading counts; ⛔ a world AABB would not), in the XY plane. ⭐ Returns **false** for anything that is not a water vessel with a frame ⇒ the caller keeps the old centre test, untouched |
+| ⭐ **`EmbarkNodes.Embark`** | `far = SideDistance(...) ? side > BoardingSlack : Distance(at, centre) > range` ⇒ ⭐ **water vessels are judged by their SIDE, everything else exactly as before** |
+| ✅ **regression** | `pc-side-climb` **4 / 4** — my own acceptance condition (*"it changes nothing where nothing is wrong"*) holds |
+| ⛔⛔ **NOT YET PROVEN TO FIX THE SYMPTOM** | ⚠ a live probe of `pc-side-climb` shows the last crossing is `From [250,988] → To [234,989.2]` — **vessel → water, a DISEMBARK** — and the man ends **16 m away still tagged `IsEmbarkedTag`**. ⇒ that scenario cannot show the boarding approach, and its *"ends up ABOARD her"* row is satisfied by a TAG that does not match his position |
+| ⭐ **the measurement that would settle it** | probe the BOARDING crossing's `From`/`To` (not the end state) on a swimmer approaching from well off her side — i.e. a fixture whose run ENDS while he is aboard, not after he has left |
+
+> 🔒 **User, verbatim:** *"When swimming, even the seat route should make the swimmer first go to the side of the ship, then climb up to the board and
+> only then the seated flow ramp (if there is no walkable surface) should fly him to his seat."* · *"yes, record to do it side-distance, water vessels
+> only, do not build yet."*
+
+| the change, as decided | |
+|---|---|
+| ⭐⭐⭐ **`EmbarkNodes.Embark`'s "am I close enough?" test becomes SIDE-DISTANCE** — the nearest point on her hull — ⛔ not `Distance(me, her CENTRE) > BoardingRange` as today | 📐 `BoardingRange = HullRadius + DismountClearance 1.5 + BoardingSlack 1.0`, a **circle round her middle**: on a long hull it swallows the water off her side, so the brain never swims him in. 📌 The live numbers say it: *to-origin 4.98 m* (inside) while *to-seat 16.17 m* |
+| ⭐⭐ **WATER VESSELS ONLY** | ⛔ land vehicles keep today's centre test untouched |
+| ⭐ **then the sequence the user asked for falls out** | ① he SWIMS to her side (`LocomotionMoveTo` + `BoardingWaterMask` already swim) → ② the reach-gated climb takes him over (`TryBeginSideClimb`) → ③ the seated hop runs ONLY where there is no walkable deck |
+| ⛔⛔ **why NOT a single point** — the `2026-12-28` attempt that "stopped boarding entirely" | 📐 it gated on `BoardingPoint`, ONE spot amidships; a swimmer at her bow can never reach it. ⇒ 🔒 **a circle round her centre is too LOOSE, one point too STRICT — her SIDE is the answer** |
+| ⚠ **the frame box is the existing representation of her extent** | `TryBeginSideClimb` already uses `BoxHolds` per frame ⇒ nearest-point-on-box needs no new geometry (ruling 9) |
+| ⚠ **proof when it is built** | `pc-side-climb` (a walkable-deck ferry — TKB 158 is `Ship_CarFerryLct`, despite the scenario's name) + a ladder case for a high freeboard. ⛔ Blast radius is every man boarding every vessel, incl. other lanes' ferry/carrier scenarios |
+
+### ⛔ SUPERSEDED — my lean before the user decided
+
+
+
+| | |
+|---|---|
+| ⭐ **the change** | a man whose target is aboard a vessel with a walkable deck swims to her **side** (into the walking climb's 0.6 m), then climbs and WALKS to his seat. ⇒ the seated route's job shrinks to vessels with **no** walkable deck, where there is nowhere to walk |
+| ⭐ **why this one** | it is what a real boarder does; it needs **no new crossing** (`TryBeginSideClimb` already lands men walking); and it explains both reverted `2026-12-28` fixes — they re-aimed the crossing instead of changing which route runs |
+| ⚠ **the blast radius, and why this is YOUR call** | it changes how **every** man boards **every** vessel, including the ferry and carrier scenarios other lanes own. ⛔ Not a thing to build unattended |
+| ⭐ **the cheap alternative, if you want it smaller** | leave the routes alone and only CAP the seated crossing's length — ⚠ cosmetic: he would still be seated by teleport, just over a shorter hop |
+
+⚠ **Not yet done:** a live log of both gates at the deciding tick. ⭐ The route that fires was measured `2026-12-28`; the WHY above is read from the two
+conditions and their constants.
+
+## 6. ⛔⛔ `CE-16039` clause ②→③ (*"climb up to the board, THEN the seat"*) — **I BUILT IT FOUR WAYS AND NONE CHANGED THE BEHAVIOUR. Reverted.** *(`2026-12-30`)*
+
+⭐ The user asked for the walk to the seat. ⛔ **I could not deliver it, and I am not leaving speculative behaviour code in a shared branch to look busy.**
+
+| what I tried | measured result |
+|---|---|
+| ① aim his approach at her **deck** so the muscle's climb fires | ⛔ crossing unchanged: `From [250,988] → To [234,989.2]` |
+| ② drop `byGangway` from the *"he stands aboard → take his seat"* branch | ⛔ unchanged |
+| ③ **hold the embark** while he is in the water beside a walkable-deck vessel, and `WalkAboard` to her deck instead | ⛔ unchanged — ⭐ but a probe showed the branch DOES fire: `water=True standsIn=False walks=1,2,3 side=True sd=0.98 deck=True` |
+| ④ tighten the side gate so he stops INSIDE the climb's `StartReachM` 0.6 m (he was parking at **0.97 m**, 0.37 m too far) | ⛔ he swims one step closer and **still** becomes a seated passenger and flies to the seat |
+
+### ⭐ What IS established, and what is left
+
+| | |
+|---|---|
+| ✅ **kept** | `Embarkation.SideDistance` + the `EmbarkNodes` side gate — the user's DECIDED change, narrow, regression-free (`pc-side-climb` 4/4) |
+| ⛔ **reverted** | ①②③ — four lines of hypothesis each, none with a measured effect. ⚠ They change how EVERY man boards EVERY vessel; unproven is not shippable |
+| ⭐⭐ **the measured chain, for whoever takes it next** | the hold-branch fires · he reaches 0.96–0.98 m · tightening to 0.3 m did NOT make `TryBeginSideClimb` fire ⇒ 🔒 **proximity is NOT the only thing it wants** — its other conditions (`deck < NoDeck` — *"the BRAIN did not send him aboard"* — and the `rise`/`reach` pair) are where the next measurement belongs |
+| ⚠ **and the fixture cannot see any of it** | `pc-side-climb`'s rows pass in all five variants, because *"ends up ABOARD her"* reads the TAG. ⭐ **A row on the crossing's own `To` is the first thing to build** — ⛔ without it this row cannot be worked on honestly |
+
+### ⭐⭐ `2026-12-30` — **and the row I promised cannot be written: the CROSSING IS NOT OBSERVABLE from the checks grammar**
+
+⭐ I said *"a row on the crossing's own `To` is the first thing to build"*. 📐 Measured: `{"on":"field","who":…,"path":"LinkTraversal.To.X","op":"<","value":240}`
+is **ACCEPTED by the grammar gate** (it is not refused) and then **FAILS** — while a live probe at the same moment shows `To = [234, 989.2, 0.85]`,
+which satisfies it. ⇒ 🔒 **the `field` cue does not resolve a path into a TRANSIENT component** (the crossing lives ~3 s), so it reads as absent and the
+row is red whatever the simulation does. ⛔ **That is a fifth vacuous-row shape, and the worst kind: it fails rather than passes, so it would be chased
+as a defect.**
+
+| ⇒ what this means for `CE-16039` | |
+|---|---|
+| ⛔ **it cannot be scenario-proved today** | every row available reads the EMBARK TAG or a POSITION, and both are satisfied by the defect |
+| ⭐⭐ **so the next attempt starts with a RAIL, not a scenario** | a unit rail that calls the boarding path and asserts WHERE `StartOverSide` aims — ⭐ that is directly testable, needs no cue, and would have caught all four of my failed attempts in seconds instead of ~20 minutes a run |
+| ⚠ **do not take another swing at the behaviour first** | 📌 four attempts, four scenario runs, zero signal — because the fixture could not see the thing being changed |
+
+## ✅ `CE-16039` / `CE-16038` — **DECIDED `2026-12-30` by the user: the water route is swim-to-the-side then the seat crossing; the deck walk is PARKED**
+
+> 🔒 **User, verbatim:** *"regarding the boarding from the water to the seat. i lean to the following: 1. swim to the side, then use the existing seat
+> crossing which flies the map like on an invisible ramp directly to his seat. 2. Park the deck walk as a later polish for big ships with walkable
+> decks. In real life, boarding from the water is mostly small boats, where the hop is short and looks fine."*
+
+| | |
+|---|---|
+| ⭐⭐ **①, the accepted route, IS ALREADY BUILT** | `Embarkation.SideDistance` (`Embarkation.cs:631`) measures to the HULL, not the centre, and `EmbarkNodes.cs:193` gates the approach on it ⇒ he swims to the SIDE; the existing seat crossing then carries him to his seat. ⇒ **nothing to build; the row closes** |
+| ⭐ **②, the deck walk, is PARKED — not abandoned** | the climb-then-walk clause (`CE-16039` ②→③) was attempted four times and reverted every time; the user's reasoning retires the need: boarding from the water is small boats, where the hop is short and reads fine. ⭐ It returns as polish **for big ships with walkable decks** |
+| ⚠ **what this means for `CE-16038`** | the freeboard question (a man onto a 2.13 m deck) is part of the same parked polish — ⛔ it is NOT a live defect to chase |
+
+⭐ **The honest note:** I spent four attempts on ②→③ and reported each failure. The decision that retired it took one sentence of the user's domain
+knowledge — ⚠ a reminder to surface a *"is this worth doing at all?"* question earlier, instead of trying harder.
+
+## 🔴 `CE-13359` — **the realism row is RED on the DECK GUNNER: the order's gait reaches ONE of its moves, not all of them** *(ship, `2026-12-30`)*
+
+⭐ The row the user asked for (`usv-harbour-attack` `(R1)`) **works and found a case the live probe missed.** 📐 Measured:
+
+| | |
+|---|---|
+| ⭐ **West / East Gunner** | ✅ Standing throughout; the row passes for them |
+| 🔴 **Deck Gunner** | ⛔ flickers ⇒ `(R1)` FAILS at t 58.75 s |
+| 📐 **his journal** | `t 59.42 move action 1 to (1525,822) **(Embark)**` — the ordered dash, carrying the authored `Upright` · then `t 86.39 move action **11** to (1525,816)` and `t 91.22 move action 11 to (1537,813)` — **no source tag, and not the order's gait** · `t 115.98 SetUpWeapon ended: Success` |
+
+⇒ ⭐⭐ **The gait rides the EMBARK move only.** The order makes other moves and they take the default `Tactical`, so the reflex keeps them and he bounds.
+⚠ **That is a gap in the design as built, not a one-off** — 🔒 the user's words were *"the order itself contains the parameters of how it should be executed"*,
+which means EVERY move the order makes, until its objective is reached.
+
+| ⛔ what I could NOT name, and did not guess | |
+|---|---|
+| **who issues action 11** | ⛔ `WeaponSystemNodes.DeployWeapon` issues NO move at all; the deck walk (`DeckNodes.cs:254`) and the cabin moves (`CabinNodes.cs:79,143`) all pass `source: MoveSource.Embark`, which would print `(Embark)` — these do not. **Unidentified; the next step is to find it, not to patch around it** |
+
+⭐ **(F7) "the missile boat turns away after the strike" fails at the base too** — pre-existing, not from this change (measured: same FAIL with the row stashed).
+
+### 📐 `CE-13359` — **the Deck Gunner's run-drop-run is REAL, and my `WalkAboard` fix was WRONG (reverted)** *(ship, `2026-12-30`)*
+
+| what I found | |
+|---|---|
+| ⭐ **who issues the untagged move — ANSWERED** | only `LocomotionMoveTo.Issue` ever calls `NoteMoveSource`, so an untagged journal line is a move that did NOT go through `Issue`. The Deck Gunner's is **`LocomotionMoveTo.WalkAboard`** (`CE-16000`), reached from `EmbarkNodes.cs:169` — *"on her deck … a gun on it is walked to over the deck"* (`CE-19039`). It writes the channel directly, bumps `ActionInstanceId` and notes no source |
+| ⛔⛔ **and fixing THAT did not fix the behaviour** | I gave `WalkAboard` the order's gait and had an upright order release the reflex. 📐 Re-measured live with a freshly built runner: he STILL cycles `Crouched/Moving → Prone/Down → Crouched/Moving` through the dash. ⇒ **reverted** — an unproven edit to shared code is exactly what four reverts today were about |
+| ⭐⭐ **so the defect is REAL and UNFIXED for him**, while the two quay gunners ARE fixed (Standing throughout, gun reached in 43 s instead of 75) | ⇒ the row stays 🔴 RED and honest. ⛔ Narrowing its `who` to the gunners that pass would be gaming it |
+| ⭐ **what the row's RED actually proves** | `UnderFireMove` is PRESENT on him with `Gait: 0` (`Tactical`) ⇒ **something still stamps him with a kept gait during the order**, and it is not the Embark move (gait `Upright`, measured: reflex ABSENT at first) nor the deck walk (never stamps at all). ⭐ THAT is the next thing to find |
+| ⚠ **a cue trap worth keeping** | `flicker`'s `over` is a **TRAILING** window, so `after: 62` still saw the t 58.5 missile drop. The row is anchored at **70**. ⭐ And a man at his post who drops as a missile lands is **CORRECT** — the realism claim is only about the man RUNNING TO HIS WEAPON |
+
+### 📐 `CE-13359` — **the real cause found and PARTLY fixed; the row stays RED, and here is exactly why** *(ship, `2026-12-30`)*
+
+| ⭐ the cause, and it is a genuine bug | |
+|---|---|
+| **`UnderFireMoveSystem.cs:183`** | the branch fires for THREE different things — *"arrived, failed, **another action**"* — and `CE-6595`'s bound-on-arrival fired for all of them ⇒ ⛔ **a man whose move was SUPERSEDED was bounded as if he had arrived** |
+| **why it hit the Deck Gunner and not the quay** | his gun is ON the ship, so `SetUpWeapon` hands him to a DECK WALK (`WalkAboard`, `ActionIdMoveAboard` — `EmbarkNodes.cs:169` / `CE-19039`). The reflex let the move go and then dropped him anyway, over and over. ⛔ **No gait on the order could ever have reached it** — the drop came AFTER the release |
+| ⭐ **the fix** | `bool arrived = ch.ActiveAction == ActionIdMoveTo && ch.Status == Success;` — which is what `CE-6595`'s own words already said (*"down ON ARRIVAL"*, *"a 13 m formation move ENDED"*) |
+| ✅ **measured** | deep in the dash: **before** `Prone/Down ↔ Crouched/Moving` cycling · **after** 16 of 16 samples `Crouched`, `Moving`, **no `Prone` at all**. Rails `UnderFire\|Bound\|Embark` **121/121** on a freshly built TEST project |
+
+| 🔴 **and it is NOT the whole fix — the row still fails** | |
+|---|---|
+| 📐 **the tell** | the row fails at **exactly its anchor**, every time: anchored 62 ⇒ FAIL t 62 · 70 ⇒ t 70 · 75 ⇒ t 75. ⇒ ⭐⭐ **`after` does not restrict what the cue SEES, only when it is JUDGED**: `flicker`'s track accumulates from the start of the run, so at the anchor its trailing `over` window already holds earlier changes |
+| ⇒ **what that proves** | there ARE stance changes in t 65–75, i.e. **he still flickers EARLY in the dash**. ⭐ My probe that showed him steady was at t ≈ 130 — late. ⇒ **the fix cures the late dash, not the early one** |
+| ⛔ **what I did NOT do** | push the anchor further until it went green. That would be tuning the test to the defect |
+
+⭐ **Next:** measure t 60–90 directly and find what drops him there; it is a different site from the bound-on-arrival.
+⚠ **Also worth knowing:** `(F7) the missile boat turns away` is RED at the base — pre-existing, so this scenario does not gate green either way.
+
+### 📐 `CE-13359` — **the early flicker MEASURED: the reflex is on his EMBARK move, so the authored `Upright` did not reach it** *(ship, `2026-12-30`)*
+
+📐 Sampled every 2 s through the Deck Gunner's dash (`act` = the locomotion channel's `ActiveAction`):
 
 ```
-rounds=20000 threads=16 perThread=200 initialCapacity=4
-rounds with a LOST event (a zeroed slot or a short span) = 74
-total lost events                                        = 74
-rounds with a genuine DUPLICATE value                    = 0
-```
-(ship's own probe against `NativeEventStream<E>.Write` directly; the worker's earlier, deleted probe got 76.)
-
-⭐ **It sharpens the symptom: ONE event lost per affected round, and ZERO genuine duplicates** — the *"Duplicate detected: 0"* the suite's test reports is the **zeroed slot** colliding with 0, not a real duplicate.
-
-| claim | status |
-|---|---|
-| ① the DATA STRUCTURE is broken across a resize | ✅ **certain**, measured above and visible in the code |
-| ② PRODUCTION drives it that way | ⛔ **no route found** — five publisher categories enumerated, each closed. ⚠ **That is "searched, none found", NOT proof**, and an earlier version of this entry said "unreachable", which was stronger than the evidence |
-| ③ therefore there is no real problem | ❌ **wrong** — see below |
-
-### ⭐ So what IS the problem? Three, and none of them is "the sim loses events today"
-
-1. ⚠ **A flaky red in the suite** — that is literally what `CE-2061` is (failed once under load). It will recur, cost a morning, and teach people to shrug at a red.
-2. ⛔⛔ **Safety by ACCIDENT**: five unrelated mechanisms must all keep holding — a deferral, a policy that throws, a polling design, a world split, a convention that jobs touch only their own bus. **None is checked.** Nothing says when one stops holding.
-3. ⛔ **A FALSE CONTRACT**: `NativeEventStream.cs:88` promises *"Thread-safe: multiple threads can write concurrently"*. It is not, across a resize. The next person who reads that line and adds a concurrent publisher gets **silent** loss — a zeroed slot, the right count, no exception.
-
-⭐ **Why it hides:** the probe uses capacity **4** (a resize every few writes); production starts at **1024** and resizes ~twice a run. So even WITH concurrent publishers the window is microseconds, twice — which is why it surfaced once under load in a test and never in the simulation.
-
-⇒ **the code is wrong; the system is safe by luck, not design; and what it costs TODAY is a flaky test and a trap for the next person.**
-
-### ✅ THE PROOF — every concurrency origin enumerated *(user, `2026-12-23`)*
-
-🔒 **User:** *"if the architecture prevents using it in multi-thread environment, and this is what you should prove, by finding all the use cases, all callers, then we can safely proceed to removing the interlocked stuff. And we will be honest about that this is not a thread-safe stuff, but it must be used properly by the architecture and must be commented like that."*
-🔒 **And:** *"Have you tried to look in the design documentation for this?"* ⇒ ⛔ **the design states it, and I had reconstructed it from code all night instead. R-129 names this exact failure.**
-
-#### ⭐⭐⭐ THE DESIGN BASIS — `docs/DESIGN_Threaded_Simulation_Presentation.md` §14.1 *"The anti-race strategy — one writer per world"*
-
-| the design's own words | |
-|---|---|
-| **"S has one writer: the sim thread"** | *"the pool writes only inside the tick, through per-batch buffers merged by the sim thread; ⛔ **a write to S from any other thread is a defect — a Debug guard throws**"* |
-| **"every UI write to simulated state is a COMMAND"** | *"a thread-safe queue drained by the sim thread at the tick's start … **UI bus publishes become commands**"* |
-
-⭐⭐ **And the guard EXISTS and names publishing explicitly** — `WorldGuard.cs:78-81`:
-```csharp
-if (kind == TraceKind.BusPublish) {
-    if (!onSim && repo == s_simBus) violation = "S's bus published off the sim thread";
-    else if (onSim && repo == s_presBus) violation = "A's bus published by the sim thread";
-}
-```
-⇒ **the constraint is not an accident of build order: it is a NAMED ARCHITECTURAL RULE (CE-4439, P-7) with an opt-in machine check** (`HROT_WORLD_GUARD=throw`).
-
-#### The enumeration — **66 files create concurrency in production; 22 of those also publish or write**
-
-| route to a concurrent **native** `Write` | verdict | evidence |
-|---|---|---|
-| inside a parallel per-entity phase | ✅ closed — **deferred to the batch** | `FdpEventBus.cs:99-105` (N-10 / F-2) |
-| a BACKGROUND module | ✅ closed — **cannot see the live world; THROWS** | `ExecutionPolicy.cs:154-157` |
-| network / DDS ingress | ✅ closed — `reader.Take()` **polled inside systems**; no listener callbacks found | `ClusterCapabilityIngestSystem.cs:61,75` |
-| the editor UI, threaded mode | ✅ closed — `ThreadedEditorLogic` publishes to **A's** bus: *"⛔ never a publish on a sim-side bus"* | `ThreadedEditorLogic.cs:15-25, :59-67` |
-| the HTTP debug API | ✅ closed — every publishing route is `RunMainResult` → `_jobQueue.RunOnMainThread(() => fn(Service()))`, drained by the sim thread at `StagedPresentation.Step` (`:253`) | `DebugApiHost.cs:2963-2964` |
-| `ClusterSlave` (`CacheRunner = Task.Run`) | ✅ closed — the runner executes only the **cache pruner**; the publishes are on the tick path | `ClusterSlave.cs:115-126` |
-| `MindRunner`, `DdsCommandClient`, `DdsFileTransferProvider`, `AsyncRecorder`, `FdpWorkerPool`, `StagedPresentation` | ✅ closed — **no native publish at all** (their `.Write` hits are file / DDS writers) | — |
-| 13 peripheral files (terrain, OSM, orchestrator, replay browser, tools, examples) | ✅ 11 clear, **2 publish off-thread but MANAGED ONLY** | — |
-| a parallel job holding a FOREIGN bus | ⛔ searched, none found — all 11 job files hold their own phase repo | — |
-
-⭐ **Corroboration:** `UntypedNativeEventStream.WriteRaw` (`:41-63`) has **NO synchronisation at all** and frees the old buffer immediately (`:59`) — under concurrent writers that is use-after-free, not a lost event. **The sibling implementation of the same concept already assumes one writer and does not crash in production.**
-
-#### ✅✅ THE COMPILER-VERIFIED CALL GRAPH *(user: "First, please try to use Roslyn", `2026-12-23`)*
-
-⭐ **Roslyn was NOT installed** (`/opt/roslynmcp` absent); installed per `scripts/cloud-bootstrap.sh`'s `install_roslynmcp` (.NET 10 runtime + `madq.roslynmcp 0.8.1-beta`) and driven over stdio (CLAUDE.md ②a — the MCP is not connected this session). ✅ `roslyn_get_project_info` → **`is_msbuild_workspace: true`** (check ③ passed).
-
-⛔⛔ **IT FALSIFIED A CLAIM THIS ROW RESTED ON.** I had asserted *"`Write` is only reached from `FdpEventBus.Publish`"* — ⭐ **`roslyn_find_references` on `NativeEventStream<T>.Write` returns SIX, `has_more:false`**, and **four were call sites I never opened**:
-
-| call site | status — compiler-verified |
-|---|---|
-| `NativeEventStream.cs:83` | the declaration |
-| `FdpEventBus.cs:116` | behind `DefersBus` (`:99`) ⇒ in a phase it rides the batch |
-| `EntityRepository.cs:514` — `CreateEntity` | behind `ParallelReadCheck.Defers` (`:503`) ⇒ **deferred to the batch** |
-| `EntityRepository.cs:738` — `DestroyEntity` | behind `Defers` (`:721`, N-10 / F-6) ⇒ **deferred** |
-| `EntityRepository.cs:611` — `RestoreEntity` | ⛔ **no `Defers` guard** — but `roslyn_find_callers`: **1 caller**, `PlaybackSystem.RepairEntityRange` ← `RepairEntityIndex` / `RepairEntityIndexPartial` (`PlaybackSystem.cs:722,744-749`), the replay system |
-| `EntityRepository.cs:485` — `HydrateEntity` | ⛔ **no `Defers` guard** — but **4 callers, ALL TESTS** (`EntityRepositoryIdTests`, `RecorderFilteringTests`); **no production caller at all** |
-
-⭐ **Also closed, both `has_more:false`:**
-- `UntypedNativeEventStream.WriteRaw` — **2 references**, both inside `FdpEventBus.cs` (`:254`, `:403`).
-- `PublishCurrentOf` (the limit the sweep could not close) — **11 callers**: `StagingWorlds.Publish` / `TakeUplinks` / `Pull` (the A↔S crossing) and `ModuleHostKernel.ResumeAfterRestore` / `UpdateInternalCore` — **all serial crossing points** — plus tests.
-
-| ⭐ what Roslyn bought that grep could not | |
-|---|---|
-| ⭐⭐⭐ **the set, not the sample** | 6 references, exhaustive. ⛔ my grep-and-read sweep had **one** of the five call sites and did not know it was missing four |
-| ⭐⭐ **two genuine latent holes named** | `HydrateEntity` and `RestoreEntity` write `_lifecycleStream` with **no deferral guard** — they would be live defects the moment a production caller ran them off the sim thread. ⭐ Today: none and one-in-the-replay-system respectively |
-| ⭐⭐ **the proof changed SHAPE** | from *"I enumerated the publishers and classified their threads"* (an absence claim) to *"there are exactly five call sites, and each is either behind a deferral guard or has a verified serial caller"* (a closed set) |
-
-⚠ **Still not proved by this:** that no second thread calls `CreateEntity` / `DestroyEntity` **outside** a phase concurrently with the sim thread — the `Defers` guards answer the in-phase case only. ⭐ That is what §14.1 + `WorldGuard` cover (`TraceKind.EntityCreate` is one of the kinds it checks, `WorldGuard.cs:57`).
-
-#### ⚠ THE ONE RESIDUAL — the ORCHESTRATION bus is NOT a world bus, so §14.1 does NOT cover it
-
-📌 `AssetPrefetchProcessManager.cs:195` (inside a `ContinueWith` on `TaskScheduler.Default`) and `DiagnosticLogMergeWorker.cs:123` (inside `Task.Factory.StartNew`) **genuinely publish off-thread**, to the orchestration `FdpEventBus` (`new FdpEventBus()`, `OrchestratorSubsystem.cs:192`), while the frame thread publishes to it too.
-
-⭐ **Safe today for ONE reason only: every event on that bus is MANAGED**, and `ManagedEventStream.Write` is `lock (_lock) { _back.Add(evt); }`. 📐 Verified: **zero** unmanaged `Publish(` anywhere in `Hrot.Orchestrator/`.
-
-⛔⛔ **Nothing enforces that.** The day an unmanaged event type is published there from a prefetch continuation, it lands on the racy native path. ⇒ ⭐⭐ **this is where the Debug single-writer guard genuinely earns its keep — it is the enforcement of a real, currently-unguarded precondition, not a substitute for a fix.**
-
-#### ⚠ Coverage limits, stated
-
-⛔ `check_index_coverage` is **not available through the CLI**, so this is grep + targeted reads + the design, **not a compiler-verified call graph**. ⚠ Two things not closed: `PublishCurrentOf` (it writes native streams) reached through the replay browser's drive path, whose host threading was not checked; and any publisher in a tool or harness outside these trees.
-
-⇒ ⭐⭐⭐ **The proof holds for production. PROCEED with F2** — drop the `Interlocked`, state the precondition in the type's own comment citing §14.1 and `WorldGuard`, and add the Debug guard.
-
-### ⛔ AN ASSERTION IS NOT A FIX — the two REAL repairs *(user, `2026-12-23`)*
-
-🔒 **User:** *"If the code is broken, how a debug assertion will solve it… If there is the issue and you prove it, then there must be some way how to solve it. Why? It works by accident."* ⇒ **the earlier "add a Debug re-entrancy check" answer was INCOHERENT** — an assertion cannot repair a data structure; it is at most the enforcement of a contract change whose CODE half was never stated.
-
-📐 **One more measurement that bears on the choice:** `UntypedNativeEventStream.WriteRaw` (`:41-63`) has **ZERO** synchronisation — plain `_currentCount + 1` — and **frees the old buffer immediately** (`:59`). Under concurrent writers that is use-after-free, not a lost event. ⇒ ⭐ **the sibling implementation of the same concept already assumes single-writer-per-stream and does not crash in production** (the CLAUDE.md "check the sibling implementation" rule: the other class is the cheapest available spec).
-
-#### ⭐⭐⭐ F1 — make it genuinely thread-safe: a SEGMENTED buffer **(the lean)**
-
-Stop resizing. The write buffer becomes a FIXED table of FIXED-SIZE blocks; `index` → `blocks[index >> 10][index & 1023]`. A writer whose block is missing allocates it and CASes it into the table. ⭐⭐ **Existing data never moves and no buffer is ever retired — which is exactly what the bug is made of.** `ResizeAndWrite`, `_lock`, the double-check, the graveyard and the copy-on-resize all DELETE.
-
-⭐ **It also answers the user's earlier question — *"what if the blocks are not big enough?"*** — the DATA grows block by block without bound; only the TABLE is fixed (1024 × 1024 = ~1M events per stream per frame), and exceeding it is a genuine runaway that fails LOUDLY rather than silently.
-
-⚠ `Read()` / `GetRawBytes()` / `GetPendingBytes()` must stay contiguous for replication and recording ⇒ **the swap concatenates the blocks into the read buffer.** Free: ⭐ **the swap is already SERIAL** (kernel frame step 3, `ModuleHostKernel.cs:748-750`), so one sequential copy per frame, ordering unchanged, every reader API byte-identical.
-
-**Cost:** an indirection + 2 bit-ops per write, on top of the `Interlocked.Increment` already paid.
-
-#### ⭐ F2 — make it honestly SINGLE-WRITER
-
-Drop the `Interlocked`, plain `Count++`, grow inline, no lock — **cheaper than today**. The Debug re-entrancy check is then the ENFORCEMENT of the precondition, not the fix. Concurrent publishers use the batch path that already exists (`FdpEventBus.cs:99-105`).
-
-⛔ **But in Release a future violation would be WORSE than today**: two writers could claim the same slot and overwrite outright, where today one event is lost.
-
-#### ⭐⭐ Lean: **F1**
-
-⭐ The user's objection decides it: *"it works by accident"* is a property of the DESIGN, and **F2 does not remove that property — it writes the accident down as a precondition to be honoured forever, guarded only in Debug.** ⭐⭐ **F1 removes the property: there is no in-flight writer to lose, because nothing is ever retired.** It also deletes code rather than adding it.
-
-⚠ **To measure before building:** the per-write cost of the indirection against the current fast path, on a frame with real event volume. Expected to be in the noise beside the atomic already paid — ⛔ but this row has had enough wrong expectations; get the number.
-
-⛔ **HISTORY — superseded `2026-12-23`:** this section previously recommended "A + B: a Debug-only re-entrancy check plus an honest comment", treating a guard as a remedy for a correctness defect. ⚠ It also listed "fix the race" as option C and dismissed it as *"correctness nobody needs today"* — which mistook *"no route found today"* for *"no need for correctness"*.
-
-## `CE-4018` (the SUMO blob topics are fixed 64 KB arrays) — only the BANDWIDTH half is left, and its cost was never measured · `2026-12-23` · ⏳ OPEN, needs a decision
-
-**Half the row is already closed by its own record.** The ddsmonitor half was fixed upstream and PUBLISHED (`ddsmonitor 1.2.20` on nuget.org, `2026-10-28`): a live 1000-car run records every `sumo/*` blob topic. ⚠ The tool is not installed on THIS VM (`which ddsmonitor` → nothing), so this lane could not re-verify that half; the row's own measurement stands.
-
-**What is left:** an IDL `octet Payload[65536]` serialises WHOLE, so every vehicle / TL / pedestrian / geometry sample ships 64 KB however few bytes `ByteCount` says. The row's two options were *"sequence payload upstream vs fix the tool"* — **the tool was fixed**, so the only question left is whether to pay for the upstream change.
-
-| option | cost | what it gives |
-|---|---|---|
-| **A — MEASURE first, then decide** | one instrumented run of the existing rig (the row's own 1000-car `demo-city`, 3 min) reading actual bytes on the wire against `ByteCount` | ⭐ the row's own text says the bandwidth effect is *"⛔ NOT measured"*; every option below is priced off a number nobody has |
-| **B — sequence the payload upstream** (`octet Payload[65536]` → a bounded sequence) | a WIRE-FORMAT change in a VENDORED upstream (`FDP/ExtDeps/SumoSharp`, synced by `scripts/sync-sumosharp.sh`, not edited here) ⇒ an upstream PR, a re-vendor, and every node must move together | the bandwidth goes away for good |
-| **C — close it** | none | ⛔ only honest if A says the cost is negligible |
-
-⭐ **My lean: A, then almost certainly C.** 📐 The row's own published run saw ~670 blob samples in 3 minutes (`sumo/vehicles` 304 · `sumo/tl` 151 · `sumo/ped-activity` 162 · `sumo/ped-crowd` 48 · `sumo/geometry` 3) at 1000 cars — about **44 MB in 3 minutes, ≈ 240 KB/s**, which is unremarkable on a LAN. ⚠ **What would flip it:** a deployment where those topics cross a constrained link, or a sample rate far above the measured one. ⛔ A wire-format change to a vendored upstream is not worth making on an unmeasured number.
-
-
-## `CE-3509` (the ReplayBrowser harness sits on production component ids 296–299) — the test-only id range is FULL · `2026-12-23` · ⏳ OPEN, needs a decision
-
-**STILL VALID, and the row names its own blocker.** ⇒ this lane skips it (PROTOCOL §3).
-
-📐 Re-measured `2026-12-23`: `FDP/Toolkits/Fdp.Toolkits.Tests/ReplayBrowser/Support/FdpRecordingHarness.cs:11-29` still declares `HarnessPosition` 296, `HarnessVelocity` 297, `HarnessTransform` 298, `HarnessEntityInfo` 299 — and `FDP/Engine/Fdp.Core/GlobalComponentIds.cs:1082/1085/1088/1090` now gives exactly those four to PRODUCTION `DeviceParams` / `DeviceInputBinding` / `CabinOf` / `CabinPosition`. `ComponentTypeRegistry` is process-global and throws on a second type for one id, so any `Fdp.Toolkits.Tests` rail that registers one of those production types passes or fails **by test order**.
-
-⛔ **Why it cannot simply be moved:** the harness needs FOUR ids free in production AND in `Fdp.Toolkits.Tests`. Measured in that project, the ids in use are `8 200 210 213 220 221 230 239-249 292 294-299 457 481-483 492 494-511` — **the whole 500–511 test-only range (R-44) is taken**, and the production-free ids the row names (318 / 319 / 324) are parked for other lanes. The mask is **512 bits**, so there is no room above 511 without growing it.
-
-| option | cost | what it gives |
-|---|---|---|
-| **A — release one parked block of four** (e.g. 318/319/324 + one more) to the test-only range | a lane loses parked ids; a one-line note in `GlobalComponentIds.cs` and R-44 | the harness moves today, nothing else changes |
-| **B — grow the mask past 512 bits** | `BitMask512` → a wider mask: every component mask, every saved layout and anything that assumes 512 (R-44's own note *"after that the mask must grow"*) | room for every lane for a long time; ⛔ far the largest blast radius, and a wire/layout concern |
-| **C — give `Fdp.Toolkits.Tests` a per-process registry** so test ids need not be globally unique | the per-world registry work (`Architect_Question_92`) | removes the whole class of collision; ⛔ not a bug fix, a programme |
-
-⭐ **My lean: A**, as the smallest change that ends a live, order-dependent hazard — and the ids that are parked are parked, not used. ⚠ **What would flip it:** if the lanes holding 318 / 319 / 324 have them spoken for in work already in flight (not measured — I did not ask them). ⛔ B is the right answer eventually and the wrong answer to this row.
-
-⚠ **A separate finding, NOT this row:** five `Fdp.Toolkits.Tests` ReplayBrowser **Federation** rails are red, and they are red **run alone** (`TransientMasterBuilderTests` RBF_P3T5 ×3 + V6, `BinaryMergerTests.Oracle_…`), e.g. `System.InvalidOperationException : No entity with NetworkIdentity.Value=200` at `TransientMasterBuilderTests.cs:93`. Deterministic ⇒ **not** the id-order hazard above. Filed as its own row (see the status file).
-
-
-## `CE-9011` (the SUMO-imported road graphs kink at every junction) — where should a junction's node SIT? · `2026-12-22` · ⏳ OPEN, needs a decision
-
-**The row is STILL VALID and I have the exact mechanism**, but the fix is a format-level choice that is terrain's to make, so this lane skips it (PROTOCOL §3) rather than guess.
-
-📐 Measured, `Hrot/Engine/Hrot.Terrain.Import/NetRoadNetwork.cs:71-74`: the chain of each SUMO edge is built as
-
-```csharp
-var chain = new List<(string Key, double X, double Y)> { ("j" + e.From, a.X, a.Y) };          // :71 — the junction's CENTRE
-for (int i = 1; i < e.Shape.Count - 1; i++) chain.Add(( … , e.Shape[i].X, e.Shape[i].Y));     // :72 — lane 0's INTERIOR points only
-chain.Add(("j" + e.To, b.X, b.Y));                                                            // :73 — the junction's CENTRE
+Standing   reflex=-        act=0  inst=0  st=Failure      <- before the order
+Prone      reflex=Down     act=1  inst=1  st=Running      <- act 1 = ActionIdMoveTo: THE EMBARK MOVE
+Crouched   reflex=Moving   act=1  inst=1  st=Running         and THE REFLEX IS ON IT, cycling
+Prone      reflex=Down     act=1  inst=1  st=Running
+Crouched   reflex=Moving   act=11 inst=2  st=Running      <- act 11 = the deck walk: STEADY (the CE-6595 fix)
+Crouched   reflex=Moving   act=11 inst=3  st=Running
 ```
 
-where `a` / `b` come from the `<junction x= y=>` attributes (`:28-29`). ⇒ **lane 0's own two END points, `e.Shape[0]` and `e.Shape[^1]`, are discarded and replaced by the junction centre.** Lane 0 is offset from the road's centreline by half the carriageway, so every chain jumps sideways by that offset at each junction — the row's "node 332 at (300, 553.8), 12 m across the oncoming lanes of a road whose lane 0 is y 541.8". The convoy lane's lean was right.
+| ⭐ what it proves | |
+|---|---|
+| ⭐⭐⭐ **the reflex HAS his Embark move** | `Stamp` only creates `UnderFireMove` for a gait it KEEPS ⇒ **his Embark move was issued `Tactical`, not the authored `Upright`** — unlike the quay gunners, whose reflex measured ABSENT on the same move |
+| ⭐⭐ **the deck-walk half is genuinely fixed** | `act 11` is steady Crouched/Moving the whole way ⇒ the bound-on-arrival fix holds |
+| ⛔ **so the remaining bug is: the order's gait reaches the quay gunners' Embark move and NOT his** | ⭐ the difference is his PATH — he is already aboard the ship (`EmbarkNodes` `byGangway && StandsIn == ship`, `CE-19039`), the quay gunners are not. ⚠ `TakeSeatFromDeck` (`:248`) rebuilds a fresh `EmbarkParams { VehicleEntity, MaxBoardingRange, Role }` — **carrying no gait** — which is the first place to look |
+| ⛔ **NOT yet measured** | which call actually issues his `act 1`, and with what gait. ⭐ The decisive probe is a log of `EmbarkNodeParams.Gait` at `EmbarkNodes.cs:224` for him |
 
-**Why one node per junction exists at all:** it is what makes edges CONNECT (`Node(key…)` is keyed by `"j"+id`, so two edges meeting at a junction share one node), and `DESIGN_Terrain_Authoring.md` §18k snaps bridge ends to those road NODES.
+### ✅ `CE-13359` — **COMPLETE: the gangway walk was the missing half, and it was the user's SECOND report all along** *(ship, `2026-12-30`)*
 
-| option | cost | what it gives |
-|---|---|---|
-| **A — a junction node per connecting lane end, joined inside the junction** (what SUMO itself models: internal links) | the graph grows a node and a short internal segment per connection; §18k's bridge snapping must pick ONE of a junction's nodes | geometrically right: a vehicle never leaves its lane |
-| **B — keep one junction node, but put lane 0's end points into the chain** (centre → lane-0 end → interior → lane-0 end → centre) | 2 extra nodes per edge; the swerve becomes a short approach instead of a full-width jump | cheap, keeps §18k untouched; ⚠ still routes THROUGH the centre |
-| **C — place the one junction node at the mean of its connected lane-0 ends** | smallest diff | ⛔ wrong for any junction whose arms are asymmetric; it only moves the error |
+📐 **The last measurement that found it:** his early dash ran on `act 1` = `ActionIdMoveTo`, source `Embark`, **with the reflex ON it**. `EmbarkNodes` has
+exactly ONE `Issue` (`:224`, which carries the gait) but calls `DeckNodes` **nine** times ⇒ the move came from **`DeckNodes.GoAboard`** — *going aboard by the
+GANGWAY* — which took no gait and so issued `Tactical`, which the reflex keeps.
 
-⭐ **My lean: A**, with B as the stop-gap if §18k's snapping turns out to be load-bearing — A is the only one that is right rather than less wrong, and the graph is a DRIVING graph, so its geometry should be lane geometry. ⚠ **What would flip it:** if `roadNetworks` consumers assume one node per junction anywhere beyond §18k (not measured — I did not sweep the CarKinem readers).
+⇒ 🔒 **That is the user's second report** — *"the guy was running on the board of a ship from the land using the gangway"* — **the same site**. One parameter
+serves both cases.
 
-⛔ **Either way this lane cannot verify a fix here:** `city-battle-ground.roads.json` is a CHECKED-IN asset, and regenerating it needs SUMO's `netconvert`, which is not installed on this VM (`which netconvert` → nothing). The same blocks **`CE-9006`** (the hedge cutting `city-battle`'s road net), whose fix is in the asset.
+| the three defects, all measured, all fixed | |
+|---|---|
+| ⭐ **the order's gait did not exist** | `SetUpWeaponParamsJsonDto.Gait` + `EmbarkParamsJsonDto.Gait`; `MoveGait` moved beside `SeatRole` so `Hrot.Core` can see it |
+| ⭐ **`CE-6595` bounded a SUPERSEDED move as if it had ARRIVED** | `bool arrived = ActiveAction == MoveTo && Status == Success` — what its own words said |
+| ⭐ **the gangway walk took no gait** | `DeckNodes.GoAboard(..., gait)` and `Stand`'s own `p.Gait` |
 
+| ✅ proof | |
+|---|---|
+| **Deck Gunner, early dash** | before `Prone/Down ↔ Crouched/Moving` cycling · **after `Standing`, reflex ABSENT**, `act 1` → `act 11` → his gun |
+| **quay gunners** | Standing throughout; gun reached **t 43 s instead of 75 s** |
+| **the row** | ✅ **`(R4)` PASSES** |
+| **rails** | `UnderFire\|Bound\|Embark\|Deck` **129/129**; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) **89/89** |
+| ⚠ **the scenario still FAILS overall** | on `(F7) the missile boat turns away` — **pre-existing**, measured red at the base before any of this |
 
-## The box truck (1053) has no model in Unreal: what should it be? · `2026-12-22` · ✅ DECIDED (user): a real box truck with rear doors, and an open-bed lorry
+## 📐 `CE-13365` — **CAUSE NAMED: a man who goes OVER THE RAIL is never unseated, so the "aboard" tag survives** *(ship, `2026-12-30`; coordinator steer)*
 
-🔒 User, `2026-12-22`, to unreal-ig: *"we need a box truck with rear doors and a lorry with open bed"* (`NOTE_UnrealIg_To_Ship_Truck_Info.md`). ✅ 1053 is fitted to the new model (CE-16006); the lorry waits for its model (CE-16007). What follows is the question as it stood.
+| | |
+|---|---|
+| ⭐⭐ **the owner of the tag** | `EmbarkedStateSystem` — its own words: *"listed and not tagged ⇒ `Board`; **tagged and no longer listed by its vehicle ⇒ `Leave`**"*, and only `Embarkation.Leave` (`:855`) removes `IsEmbarkedTag` |
+| 🔴 **the cause** | `CarrySystem.cs:251-255` (`CE-16001`, over the rail) does: `repo.RemoveComponent<Aboard>(e); Embarkation.StartOverSide(repo, e, pos, sea);` ⇒ ⛔ it drops the frame-riding component **but never unseats him from the vehicle**. He is still LISTED, so `EmbarkedStateSystem`'s rule never fires and the tag rides with him into the water |
+| ⇒ **why `pc-side-climb`'s row is a false PASS** | its *"ends up ABOARD her"* row reads that TAG, which is true of a man 16 m away in the sea |
 
-📐 HROT's 1053 is an 8.0 × 2.5 × 3.4 m truck with a closed cargo box; Unreal draws it as an open **pickup** (5.55 m) or a **minivan**. A man in the box would stand in the air beside or inside another shape.
-
-| option | cost | gives |
-|---|---|---|
-| **A — HROT follows the picture: 1053 becomes the pickup** (open bed, floor 0.79 m, low sides, a tailgate) | the type's size, ui's 3-D kit and the layout change; HROT loses its closed cargo truck | men in the bed as the picture shows them |
-| **B — unreal-ig makes a box body on the pickup's chassis** | a model to make | the closed truck stays (a hiding place, a smuggler's truck) |
-| **C — nothing now** | none | wrong picture whenever somebody uses the box |
-
-⚠ **unreal-ig leans A** (its note §2), ship leans B. ⏳ The user asked for the full truck information first (`NOTE_Ship_To_UnrealIg_Truck_Info_Request.md`); the decision waits for the answer.
-
-**Ship's lean: B** — HROT already has pickups; a closed cargo truck is the thing it would lose, and nothing uses the box yet, so it can wait for the model.
-Until then no scenario puts men in it. (The bus is not affected: it is refitted to Unreal's numbers.)
+| ⛔ the fix is NOT a one-liner, and here is the decision it needs | |
+|---|---|
+| ⚠ **`Embarkation.Disembark` also MOVES him** (`StepOut` ⇒ *"beside the hull"*) and `Leave` writes his position too (`Leave(repo, p, StandAt(...))`) — ⛔ both would fight the over-side crossing, which is already carrying him from the rail into the sea | ⇒ 🔒 **the question is who owns his position while a crossing is playing** |
+| ⭐ **my lean** | unseat him from the vehicle's list at the rail and let `EmbarkedStateSystem` do the rest — ⭐ its designed job, no second path (ruling 9) — **but `Leave` must not move a man whose `LinkTraversal` is in flight**: the crossing owns his position until it ends. ⚠ That is a real change to `Leave`, so it gets a rail that red-proves on the old behaviour |
+| ⛔ **not built** — I named the cause (the steer's row 1) and stopped at the point where it needs that decision rather than guessing it at the end of a long run | |

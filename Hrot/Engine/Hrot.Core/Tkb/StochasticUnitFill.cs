@@ -122,6 +122,74 @@ namespace Hrot.Core.Tkb
             return dropped;
         }
 
+        // ── ⭐ CE-18087 (tutorial T73) — the ammunition an authored unit STARTS with ─────────────────────────────────────────────────
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ITkbDatabase, System.Collections.Concurrent.ConcurrentDictionary<long, long>> FullLoads = new();
+
+        /// <summary>The rounds a unit of <paramref name="type"/> is filled with (men and holdings; 0 = no composite). Built once per TKB and type.</summary>
+        private static long FullLoad(ITkbDatabase db, TkbTypeId type)
+        {
+            var table = FullLoads.GetValue(db, static _ => new());
+            if (table.TryGetValue(type.Value, out long n)) return n;
+            Build(db, type, out var slots, out var holdings);
+            table[type.Value] = n = Rounds(in slots, in holdings);
+            return n;
+        }
+
+        private static long Rounds(in UnitSlotTable slots, in UnitHoldings holdings)
+        {
+            long n = 0;
+            for (int i = 0; i < slots.Count; i++) n += slots.Slots[i].Ammo;
+            for (int i = 0; i < holdings.Count; i++) if (holdings.Items[i].Kind != HoldingKind.Sensor) n += holdings.Items[i].Ammo;
+            return n;
+        }
+
+        private static bool Authorable(EntityRepository repo, Entity unit, out ITkbDatabase db, out TkbTypeId type)
+        {
+            db = null!; type = default;
+            if (!repo.IsComponentTypeRegistered<UnitSlotTable>() || !repo.IsComponentTypeRegistered<UnitHoldings>() || !repo.HasSingletonManaged<ITkbDatabase>()
+                || !repo.HasComponent<AggregateUnit>(unit) || !repo.HasComponent<TkbIdentity>(unit)
+                || repo.GetComponentRO<AggregateUnit>(unit).Effective != AggregateResolution.Stochastic) return false;
+            db = repo.GetSingletonManaged<ITkbDatabase>()!; type = repo.GetComponentRO<TkbIdentity>(unit).TkbType;
+            return db != null && FullLoad(db, type) > 0;
+        }
+
+        /// <summary>The part (0 … 1) of its full load a stochastic unit has: a unit not filled yet starts full. False for anything else, and for a unit whose load is unknown.</summary>
+        public static bool TryAmmunition(EntityRepository repo, Entity unit, out float share)
+        {
+            share = 0f;
+            if (!Authorable(repo, unit, out var db, out var type)) return false;
+            if (!repo.HasComponent<UnitSlotTable>(unit) || repo.GetComponentRO<UnitSlotTable>(unit).Count == 0) { share = 1f; return true; }
+            if (UnitAmmunition.TryShare(repo, unit, out share)) return true;   // the men in the fight only: the SITREP's number
+            share = Math.Clamp((float)Rounds(in repo.GetComponentRO<UnitSlotTable>(unit), repo.HasComponent<UnitHoldings>(unit) ? repo.GetComponentRO<UnitHoldings>(unit) : default) / FullLoad(db, type), 0f, 1f);
+            return true;
+        }
+
+        /// <summary>Gives every man and every holding <paramref name="share"/> of his full load. A unit not filled yet is filled here (the fill system leaves an authored table alone).</summary>
+        public static bool SetAmmunition(EntityRepository repo, Entity unit, float share)
+        {
+            if (!Authorable(repo, unit, out var db, out var type)) return false;
+            share = Math.Clamp(share, 0f, 1f);
+            Build(db, type, out var fullSlots, out var fullHoldings);
+            if (!repo.HasComponent<UnitSlotTable>(unit)) repo.AddComponent(unit, fullSlots);
+            else if (repo.GetComponentRO<UnitSlotTable>(unit).Count == 0) repo.GetComponentRW<UnitSlotTable>(unit) = fullSlots;
+            if (!repo.HasComponent<UnitHoldings>(unit)) repo.AddComponent(unit, fullHoldings);
+            else if (repo.GetComponentRO<UnitHoldings>(unit).Count == 0) repo.GetComponentRW<UnitHoldings>(unit) = fullHoldings;
+
+            if (repo.GetComponentRO<AggregateUnit>(unit).Echelon == 0 && db.TryGetByType(type, out var t) && t?.GetDescriptor<TkbCompositionDef>() is { } comp && EchelonOf(comp.Echelon) != 0)
+                repo.GetComponentRW<AggregateUnit>(unit).Echelon = EchelonOf(comp.Echelon);   // the fill system sets it only on a unit it fills itself
+
+            ref var slots = ref repo.GetComponentRW<UnitSlotTable>(unit);
+            for (int i = 0; i < slots.Count; i++)
+                for (int k = 0; k < fullSlots.Count; k++)
+                    if (fullSlots.Slots[k].CompositeSlot == slots.Slots[i].CompositeSlot) { slots.Slots[i].Ammo = (ushort)MathF.Round(fullSlots.Slots[k].Ammo * share); break; }
+            ref var holdings = ref repo.GetComponentRW<UnitHoldings>(unit);
+            for (int i = 0; i < holdings.Count; i++)
+                for (int k = 0; k < fullHoldings.Count; k++)
+                    if (fullHoldings.Items[k].Type == holdings.Items[i].Type) { holdings.Items[i].Ammo = (uint)Math.Round(fullHoldings.Items[k].Ammo * (double)share); break; }
+            return true;
+        }
+
         private static void AddHolding(ITkbDatabase db, ref UnitHoldings h, TkbTypeId type)
         {
             int basic = UnitAmmunition.BasicLoad(db, type);
@@ -274,10 +342,17 @@ namespace Hrot.Core.Tkb
                 // ⭐ CE-8021 (agg-behaviors' F-11) — the unit's own contact pool (N-2): a memberless unit gets none from
                 // SquadStateProvisioning (it provisions commanders WITH subordinates), so its sensing reported into nothing
                 if (squadState && !repo.HasComponent<Fdp.Toolkit.Squad.SquadCognitiveState>(e)) repo.AddComponent(e, new Fdp.Toolkit.Squad.SquadCognitiveState());
-                if (repo.HasComponent<UnitSlotTable>(e) && repo.GetComponentRO<UnitSlotTable>(e).Count > 0) continue;
+                bool authored = repo.HasComponent<UnitSlotTable>(e) && repo.GetComponentRO<UnitSlotTable>(e).Count > 0;
+                if (authored && KillerVictimTkb.PersonalSoldiers != null) continue;   // the steady state: one read, nothing built
                 db ??= repo.GetSingletonManaged<ITkbDatabase>();
                 if (db == null) return;
                 var type = repo.GetComponentRO<TkbIdentity>(e).TkbType;
+                if (authored)   // ⭐ CE-18087 — a unit saved with its own slots still feeds the role → soldier map (⛔ a scenario with only such units had none: their ammunition was "unknown")
+                {
+                    StochasticUnitFill.Build(db, type, out _, out _, _roles);
+                    if (_roles.Count > 0) KillerVictimTkb.PersonalSoldiers = new Dictionary<SlotRole, TkbTypeId>(_roles);
+                    continue;
+                }
                 StochasticUnitFill.Build(db, type, out var slots, out var holdings, _roles);
                 if (slots.Count == 0 && holdings.Count == 0) continue;   // no composite: nothing to fill (said by the empty table)
                 if (repo.HasComponent<UnitSlotTable>(e)) repo.GetComponentRW<UnitSlotTable>(e) = slots; else repo.AddComponent(e, slots);

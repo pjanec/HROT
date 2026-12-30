@@ -79,14 +79,25 @@ def one_run(a, threads, k):
                 _t.sleep(0.05)
                 if data(s.get("/world/hash", timeout=600)).get("tick", 0) >= t0 + 2: break
 
+        done = [0]   # steps asked so far
+        lo, hi = (int(x) for x in a.probe_window.split(":")) if a.probe_window else (0, 1 << 30)
+
         def step(n):   # --probe K: the same steps in pieces of K, the world hashed by type after each (where a run first parts)
             if not a.probe:
                 s.post("/sim/step", {"count": n}, timeout=600); return
-            for _ in range(n // a.probe):
-                s.post("/sim/step", {"count": a.probe}, timeout=600)
+            left = n
+            while left > 0:
+                # ⭐ CE-2630 — outside --probe-window the steps go in one call (a hash per piece costs seconds)
+                if done[0] < lo: piece = min(left, lo - done[0])
+                elif done[0] >= hi: piece = left
+                else: piece = min(left, a.probe)
+                s.post("/sim/step", {"count": piece}, timeout=600)
+                inside = lo <= done[0] < hi
+                done[0] += piece; left -= piece
+                if not inside: continue
                 _settle()
                 d = data(s.get("/world/hash?byType=1&rows=" + a.rows + ("&bytes=1" if a.bytes else ""), timeout=600))
-                probes.append({"types": d.get("types") or {}, "rows": d.get("rows") or {}})
+                probes.append({"step": done[0], "types": d.get("types") or {}, "rows": d.get("rows") or {}})
 
         step(a.chunk)
         s.post(f"/entities/{men[3]}/order", {"kind": "move", "x": 150, "y": 150})   # the same edit at the same step
@@ -145,6 +156,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(__import__("tempfile").gettempdir(), "hrot-stepped-hash"), help="the runs' logs (outside the repository)")
     ap.add_argument("--save", help="write every run's result to this JSON file")
     ap.add_argument("--probe", type=int, default=0, help="step in pieces of K steps (K divides --chunk) and hash after each: names the first piece where a run parts from run 0")
+    ap.add_argument("--probe-window", help="⭐ CE-2630: with --probe, hash only between these steps, e.g. 1360:1520 (the rest is stepped in one call)")
     ap.add_argument("--verify", help="⭐ CE-4746 B-5: a scenario (with a checks.json) run through the VERIFIER once per --threads entry; the compared hash is the worldHash its result records at runFor")
     ap.add_argument("--timeout", type=int, default=30, help="with --verify: a run's wall-clock limit in minutes")
     ap.add_argument("--dll", default=None, help="the runner (default: the Release build; with --verify the Debug build first — what scenario-regression.sh builds)")
@@ -192,7 +204,7 @@ def main():
             if first:
                 moved = sorted((n for n in set(pb["rows"]) | set(pr["rows"])
                                 if pb["rows"].get(n, "").split("@")[0] != pr["rows"].get(n, "").split("@")[0]), key=int)
-                print(f"run 0 vs {k}: first parts after step {(i + 1) * a.probe}: {first} · {a.rows} rows: "
+                print(f"run 0 vs {k}: first parts after step {pb['step']}: {first} · {a.rows} rows: "
                       + " ".join(f"#{n}" for n in moved[:30]), flush=True); break
         print(f"run 0 vs {k} ({t} threads): {len(types)} type(s) differ {types[:40]} · {a.rows} rows differ: {len(rows)} "
               + " ".join(f"#{n}" for n in rows[:30]), flush=True)

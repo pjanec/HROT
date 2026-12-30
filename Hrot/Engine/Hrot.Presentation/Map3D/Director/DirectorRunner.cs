@@ -559,7 +559,7 @@ namespace Hrot.UI.Common.Map3D.Director
         {
             _item = index;
             _take = null; _book = null; _timeline = null; _clock = null; _probe = null; _shot = null; _inGap = true; _loadAsked = false;
-            _exitedForLoad = false; _enterFrames = 0; _issued = 0; _retiredSeen = 0; _pendingCapture = null; _liveCount = 0;
+            _exitedForLoad = false; _enterFrames = 0; _issued = 0; _retiredSeen = 0; _behindSince = null; _pendingCapture = null; _liveCount = 0;
             _capFrom = 0d;
             _startAt = index == 0 && _request!.Mode is DirectorMode.Live or DirectorMode.Capture ? Math.Max(0d, _request.StartAt) : 0d;
             _loopRefused = false;
@@ -705,6 +705,7 @@ namespace Hrot.UI.Common.Map3D.Director
             Report.UsedBake = fresh;
             // ⭐ CE-1303 D3 — a seekable source's sim clock IS the run's (a recording of it), so a take's times mean the same there as in the editor
             _t0 = _host.CanSeek ? 0d : _host.SimTime;
+            WatchLoads();
             _book = NewBook(take, fresh ? baked!.Times : null);
             _book.ObserveEvents(_units);   // ⭐ CR-5 — a recording's index already holds the run: the plan below places every event anchor it names
             // ⭐ CE-4117 (§11s-1 N2) — on a recording, the `near` cues are answered ahead of play: the coarse window from the position track, refined by seeking
@@ -791,6 +792,7 @@ namespace Hrot.UI.Common.Map3D.Director
             _take = start.Take;
             Report.TickHz = start.Take.TickHz;
             _t0 = start.T0;
+            WatchLoads();
             _book = NewBook(start.Take, null);
             _roundsAtStart = _host.World is { } w0 ? Fdp.Toolkit.Combat.ShotLog.Peek(w0)?.Count ?? 0 : 0;
             Replan();
@@ -968,8 +970,44 @@ namespace Hrot.UI.Common.Map3D.Director
             }
         }
 
+        // ⭐ CE-6655 (DESIGN_Scenario_Regression §3) — a mid-run world load (a training course's CommitLoad) resets the sim clock; the run's time stays
+        //   monotonic: once the host has counted the load, the first frame whose clock is below the highest seen moves t0 back by the drop. A review's jump
+        //   back counts no load, so it is left to the verifier's own clamp (CE-6513). Non-seeking hosts only (a recording's times are the source's own).
+        private long _loadsSeen;
+        private bool _loadPending;
+        private double _highSim;
+
+        private void WatchLoads()
+        {
+            _loadsSeen = _host.WorldLoads;
+            _loadPending = false;
+            _highSim = _host.SimTime;
+        }
+
+        private void RebaseAfterLoad()
+        {
+            if (_host.CanSeek) return;
+            double sim = _host.SimTime;
+            long loads = _host.WorldLoads;
+            if (loads != _loadsSeen) { _loadsSeen = loads; _loadPending = true; }
+            if (_loadPending && sim < _highSim - 1e-9)
+            {
+                double shift = _highSim - sim;
+                _t0 -= shift;
+                _ext?.ClockRebased(shift);
+                _loadPending = false;
+                _highSim = sim;
+            }
+            else if (sim > _highSim)
+            {
+                if (_loadPending && sim > _highSim + 1d) _loadPending = false;   // the load went FORWARD: nothing to shift
+                _highSim = sim;
+            }
+        }
+
         private void TickPlaying()
         {
+            RebaseAfterLoad();
             if (AwaitingSeek()) return;   // ⭐ CE-11091 — no step, no frame, no judgement while a seek is in flight
             // ⭐ CE-4127 — on a SEEKING host the step of the last frame is taken HERE, at the start of the next one: a recording moves at once
             //   when stepped, and the map draws AFTER this tick — stepped at the end, every picture showed the world one step past the moment its
@@ -1065,8 +1103,15 @@ namespace Hrot.UI.Common.Map3D.Director
             // ⭐ CE-1305 TE-11 (§11v A2) — the scene is heard at the film's rate: request × shot × segment; paused silent; a fast-forward far past 2×
             if (!plan) _sound?.SetRate(_paused ? 0d : fastForward ? double.PositiveInfinity : Rate);
 
-            if (_paused) return;
-            if (masterBehind) { Report.WaitFrames++; return; }
+            if (_paused) { _behindSince = null; return; }
+            if (masterBehind)
+            {
+                Report.WaitFrames++;
+                if (StepsStalled(retired))   // ⭐ CE-6686 — a master that never takes the asked steps fails the item by name, never a hang
+                    Fail($"the master took no step for {StepStallSeconds:0} s: {_issued} steps asked, {retired} taken, sim time {rel:0.###} s");
+                return;
+            }
+            _behindSince = null;
 
             // a film frame is paced in a shot — ⭐ P2b: and anywhere inside a segment of a take that has them
             bool paced = !fastForward && (shot != null || Segment != null);
@@ -1086,6 +1131,17 @@ namespace Hrot.UI.Common.Map3D.Director
             if (plan) _ext!.BeforeStep(rel);   // ⭐ CE-4061 — e.g. R1's checkpoint, an action due on this exact step
             if (_host.CanSeek) { _seekStepDue = true; _seekStepPaced = paced; _seekStepFrom = rel; }   // ⭐ CE-4127 — taken at the next tick's start, after this frame is drawn
             else StepOnce(paced);
+        }
+
+        /// <summary>⭐ CE-6686 (DESIGN_Scenario_Regression §24) — how long (wall seconds) asked steps may stay untaken, with none retired, before the item fails.</summary>
+        public const double StepStallSeconds = 60d;
+        private double? _behindSince;
+        private long _behindRetired;
+
+        private bool StepsStalled(long retired)
+        {
+            if (_behindSince is not { } since || retired != _behindRetired) { _behindSince = _host.WallNow; _behindRetired = retired; return false; }
+            return _host.WallNow - since >= StepStallSeconds;
         }
 
         /// <summary>⭐ <c>CE-4127</c> — a seeking host's step of this frame, owed to the next tick (taken there, before anything is framed).</summary>

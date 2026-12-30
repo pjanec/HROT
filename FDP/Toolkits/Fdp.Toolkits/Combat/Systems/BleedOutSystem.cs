@@ -37,6 +37,10 @@ namespace Fdp.Toolkit.Combat.Systems
                 ref readonly var health = ref repo.GetComponentRO<Health>(e);
                 float rate = repo.GetComponentRO<InjuryThresholds>(e).BleedPerSecond;
                 bleeding &= rate > 0f && Injury.StateOf(repo, e, in health) == InjuryState.Incapacitated;
+                // ⭐⭐ CE-13328 (MD-1, §20.1a) — a man a medic has STABILISED stops bleeding toward death. He is still Incapacitated and still
+                //   needs a stretcher: this is the ONE thing the bleed model learns from treatment.
+                bleeding &= !(repo.IsComponentTypeRegistered<EffectState>() && repo.HasComponent<EffectState>(e)
+                              && repo.GetComponentRO<EffectState>(e).Stabilised != 0);
                 if (!bleeding)
                 {
                     if (repo.HasComponent<BleedOut>(e)) repo.RemoveComponent<BleedOut>(e);

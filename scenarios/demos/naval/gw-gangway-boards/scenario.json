@@ -187,6 +187,222 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "51f23dd4-edc8-580a-ab25-2d4a6b78b877": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 1 embarks",
+      "subject": "ce190381-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000002",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "f42171a2-78c8-5fd0-bf1e-79d18b43bb9f": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 2 embarks",
+      "subject": "ce190381-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000003",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "d62c7fb6-f2dc-5b88-9fa0-c40395882bfc": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 3 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 3 embarks",
+      "subject": "ce190381-0000-4000-8000-000000000004"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000004",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "b11149c5-8f19-5998-8f2d-357e88c892c9": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 4 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 4 embarks",
+      "subject": "ce190381-0000-4000-8000-000000000005"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000005",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "ac288f3b-6616-52ca-b1b8-75bc2879372b": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 5 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 5 embarks",
+      "subject": "ce190381-0000-4000-8000-000000000006"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000006",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "6615fc49-2403-5323-aac4-26841cfc4529": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 6 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 6 embarks",
+      "subject": "ce190381-0000-4000-8000-000000000007"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000007",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

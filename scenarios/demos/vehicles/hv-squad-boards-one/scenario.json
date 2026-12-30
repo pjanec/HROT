@@ -1,0 +1,520 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "indirect-fire-range",
+    "description": "What: Two parked HMMWVs. A section of five boards the one that has no crew, a section of three boards the one that has its gunner; then both drive 150 m east. Judge: (F1) all five sit in the empty one within 45 s and (F2) ride off in it, (F5) one of them at the wheel and (F6) one at the roof gun; (F3, F4) the three ride in the crewed one, and (R1) none of them takes its crew's seats."
+  },
+  "entities": {
+    "fb180621-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          600,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "Empty HMMWV",
+        "ForceId": "Friend"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          586,
+          144,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Empty Section",
+        "ForceId": "Friend"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          586.0,
+          144,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Empty Soldier 1",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000002",
+        "Designation": "SquadLeader"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          584.5,
+          144,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Empty Soldier 2",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          583.0,
+          144,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Empty Soldier 3",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          581.5,
+          144,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Empty Soldier 4",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          580.0,
+          144,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Empty Soldier 5",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000008": {
+      "SimTransform": {
+        "Position": [
+          600,
+          210,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 102
+      },
+      "EntityInfo": {
+        "Name": "Crewed HMMWV",
+        "ForceId": "Friend"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000009": {
+      "SimTransform": {
+        "Position": [
+          586,
+          204,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Crewed Section",
+        "ForceId": "Friend"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          586.0,
+          204,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Crewed Soldier 1",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000009",
+        "Designation": "SquadLeader"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          584.5,
+          204,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Crewed Soldier 2",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000009",
+        "Designation": "Wingman"
+      }
+    },
+    "fb180621-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          583.0,
+          204,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Crewed Soldier 3",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "fb180621-0000-4000-8000-000000000009",
+        "Designation": "Wingman"
+      }
+    },
+    "3b8b5fdf-94eb-52ee-80f8-9fd240dd132e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "empty: board",
+            "subject": "fb180621-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000002",
+                "behavior": "SquadEmbark",
+                "params": {
+                  "vehicle": "fb180621-0000-4000-8000-000000000001",
+                  "timeoutSeconds": 60
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "cedb8a11-a0b6-5da2-8b54-efd98947b106": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 50 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "empty: drive off",
+            "subject": "fb180621-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 50
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    750,
+                    150,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 8
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "c7ca6e93-af7d-5bc9-b33c-d8b9b50332dc": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 3 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "crewed: board",
+            "subject": "fb180621-0000-4000-8000-000000000009"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000009",
+                "behavior": "SquadEmbark",
+                "params": {
+                  "vehicle": "fb180621-0000-4000-8000-000000000008",
+                  "timeoutSeconds": 60
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "7ca68753-733d-5103-91d7-249bff9c49d9": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 4 (t = 50 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "crewed: drive off",
+            "subject": "fb180621-0000-4000-8000-000000000008"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 50
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000008",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    750,
+                    210,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 8
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

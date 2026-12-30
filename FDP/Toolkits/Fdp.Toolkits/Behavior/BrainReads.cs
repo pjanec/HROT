@@ -49,6 +49,7 @@ namespace Fdp.Toolkit.Behavior
             // ⭐ CH-2 (CE-4803 CH2-3) — a course's "Course over" trigger reads its controller's Done (OnEntity / PropertyMatch): written ONLY by the serial CourseSystem (the brain's Simulation, before the brain phase — CE-3533), never in the brain phase ⇒ a stable read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.CourseProgress>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CombatProficiency>(); // CE-2278 — a squad leader asks whether a man is Regular+ (nobody writes it in the phase)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Signatures.FireState>();   // ⭐ CE-2615 — a firefighter's brain finds the burning room (FireZones.CollectSpots); the fire and douse systems write it, outside the phase
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.LethalitySettings>();   // ⭐ CE-6016 (devices §3.13h LS-6) — the weapon brain's estimate of a hit (AmmoChoice) reads the armour scale; nobody writes it in the phase
             // ⭐ CE-7035 (X-1) — measured by the drills under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 (78 of 244 red): a squad play reads its MEMBERS.
             //   ⛔ WeaponState was declared only by the weapon dispatcher (another phase) — the brain phase read it undeclared wherever that phase
@@ -111,6 +112,12 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponAmmo>();               // CE-4610 — the SITREP ammo colour (StaffComposerSystem.AmmoOf): a man's rounds, a tick old
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();      // a member aboard
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();    // SquadEmbarkPlay.Outcome — the carrier's seats
+            // ⭐⭐ CE-13320 (aero, 2026-12-30; found by BACKEND under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 — ir-police-cordon threw in 30 s:
+            //   "a read of Utterance on entity 1 while processing 33") — HEARING A SHOUT IS A CROSS-ENTITY READ: Utterances.HeardWithin scans
+            //   the speakers round a listener (CivilianBehavior.WarnedOff — a cordon sentry's Warning). ⛔ A SPEAKER WRITES HIS OWN Utterance
+            //   IN THIS PHASE (HoldTheLineBehavior.WarnAnyoneTooClose), so this is a LAST-TICK read, not a stable one — ⭐ which is also right
+            //   in the world: a man hears a shout a moment after it is made, never the instant it leaves the mouth.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Civilians.Utterance>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.EngagementArea>();     // EngagementAreas.HasSuperiorSet — the superior's sector
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.RecentSenses>();       // SquadDefendPlay.RoundAtAMan — a round at a member
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.Locomotion>();                      // Locomotions.Of — a member's locomotion
@@ -167,6 +174,8 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.MapGraphic>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Core.CommandHierarchy.UnitEntity>();
+            // ⭐ CE-19052 (ship lane) — AmphibiousAssaultBehavior and CombatEffective ask whether a squad is still stowed aboard its ship; only the serial ShipToShoreSystem removes it
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Squad.Components.StowedAboard>();
         }
     }
 }

@@ -1308,8 +1308,59 @@ sequenceDiagram
 | `AirborneJump` only waits (B2); a give-up after its time (0 ⇒ 900 s) | the manifest on the aircraft is the one source of who jumps |
 | AssembleAfterDrop `Vehicles`: man i rallies round vehicle i mod n (4 m ring), sent there once he and it are both down; done when everyone holds his spot AND no vehicle is still rigged | B6: the de-rig is the vehicle's own step; the squad only has to stand beside it |
 | SquadEmbark `Vehicles`: the roster split in contiguous groups, one per vehicle (a composed squad's order is leader, A team, B team ⇒ by fire team, A3); in each group the first man who is not the leader takes the driver's seat, the next the gunner's | A3; the leader never drives. Done when every man is aboard ONE of them; the existing time limit is the give-up |
+| ⭐ **CE-18062** (`ship`, `2026-12-26`): the crew seats are handed out by ONE rule, for one vehicle as for several (`SquadEmbarkBehavior.SeatOf` / `NeedsCrew`) — a vehicle that declares crew seats, none of them held by somebody outside the squad, gets the squad's driver and gunner (only for a seat it has); a vehicle with any crew of its own, or a craft with a ramp, takes passengers only. SUPERSEDES "one vehicle keeps a plain boarding". Scenario `hv-squad-boards-one`, rail `CE18062_…` | one empty HMMWV was asked for five passenger seats and has three: two men stood beside it and `PlatoonConvoy` remounted for ever |
 | the scenario drives a ROUTE (a route entity DZ → dismount point) | the built `PlatoonConvoy` reads only a route (§11.8 R-1 withdrew a new mounted move) |
 | `PlatoonConvoy` orders every vehicle a squad rides | one squad in two HMMWVs; ⛔ before, only the first was recorded and the second stayed |
 | ⛔ the new `vehicles` fields carry NO `[JsonIgnore]` | 📌 first live run: a `WhenWritingNull` ignore (to keep old JSON byte-identical) hid them from the scenario load's reference walk (`EntityRefRemap` skips an ignored member) — the GUIDs stayed unresolved, Alpha found no vehicle, rallied at its own centre and failed the boarding at once. Rail `CE13165_TheNamedVehicles_…` |
 | F4 judged on the ground, not on `Descent.Phase == Landed` | that phase lasts the 2 s after each landing, so all nine are never in it at once over a minute of landings (checks.json, cross-lane) |
 | measured live (probe, `2026-12-23`): `AirborneJump` ends at ~205 s with all nine down within 60 m of the point; the pass-down reaches Alpha with the HQ's params | the men leave ≥ 8 s after the platforms (~540 m on) and their canopies fly back to the ring |
+
+### 11.15 CE-18061 — loading the hold in the editor *(`tutorial`, `2026-12-26`; build-state: BUILT, rails `CargoHoldTests`)*
+
+📌 Found walking tutorial T10b: nothing in the editor could make a vehicle this aircraft drops. *Put aboard…* refuses a vehicle (a hold is no seat), and `CargoRig` was on no form.
+
+⭐ INVENTORY *(grep, `2026-12-26`; the graph was indexing)*: `CargoRig` → 11 files, all simulation, wire or drawing, no editor · the hold's shape → `VehicleCabins.Of` / `FramePieces.Local` · one-step edits → `WorldUndoRecorder` (same label within 1 s joins)
+· a component an author may add → any that an attribute targets (`ComponentEdits.Editable`).
+
+![The Cargo hold list and the Time to free it row](../../blueprints/img/cargo-hold.svg)
+
+```mermaid
+classDiagram
+  class HrotForms_CrewAndCargo { <<existing, grows>> Seats · Cargo hold · Device stations }
+  class CargoHoldOps { <<NEW>> HasHold · Fill · FreeText · Load · Unload }
+  class VehicleCabins { <<existing>> Of }
+  class CargoRig { <<existing>> DeRigSeconds }
+  class Edits { <<existing>> Submit }
+  class AirDropBehavior { <<existing>> drops what stands in the hold and is rigged }
+  HrotForms_CrewAndCargo --> CargoHoldOps
+  CargoHoldOps --> VehicleCabins : the floor, up to the first stair
+  CargoHoldOps --> Edits : add the rig, then the place - one label, one undo step
+  Edits --> CargoRig
+  AirDropBehavior ..> CargoRig : reads
+```
+
+```mermaid
+sequenceDiagram
+  participant A as Author
+  participant F as Cargo hold list
+  participant O as CargoHoldOps
+  participant E as Edits
+  A->>F: Load a vehicle... and click it
+  F->>O: Load(aircraft, vehicle)
+  O->>O: room on the floor? width? a ground vehicle?
+  alt refused
+    O-->>F: the reason, nothing changed
+  else
+    O->>E: AddComponent CargoRig
+    O->>E: Write position and heading in the hold
+  end
+```
+
+*What the picture shows that prose hides:* the list keeps NO state. What is loaded is read from where the rigged vehicles stand, which is also what the drop reads.
+
+| decision | why |
+|---|---|
+| ramp first, then forward | the drop's order is the manifest's; a vehicle nearer the ramp has a clear way out |
+| the floor ends at the first stair up | the C-130's flight deck: the hold's own data, not a number for this type |
+| ⚠ moving the aircraft in Edit mode leaves its loads behind | they stand in the world, they are not passengers (§11.8 A4). Load last; the list then shows it empty |
+

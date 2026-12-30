@@ -5,6 +5,8 @@ build-state: READY-TO-BUILD (all decisions made 2026-12-24: R-5076, R-5077; D3 o
 current-answer: ⭐ §19 the SPIKES on branch `zones` — all eight done, §19.9 the summary · §17 build plan · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
 related-designs:
+  - ../../DESIGN_Terrain_From_OSM.md — §15 OWNS producing this format from OSM: the wizard's coarse area + 1 m insets, the live checks (the same InputSetChecks constants) and the estimate (R-5082…R-5084)
+  - DESIGN_Archipelago_Showcase.md — OWNS the 20 km archipelago showcase built on this model (its parts, depth bands, the sand surface kind)
   - ../../DESIGN_Terrain_World.md — §9 / §9a–§9d OWN the decisions (R-4051, R-5073…R-5075) and the measurements; THIS file is their build plan
   - ../naval/DESIGN_Open_Sea_Navigation.md — open-sea ships; its CE-5085 / CE-5086 / CE-5089 are FOLDED into this file's CE-5092 / CE-5098 (one concept, one item)
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — backend's: the shore band, OpenWaterSteer, VesselBoxes, MaySwim; its S-5 open-sea legs ask B1's water route
@@ -259,6 +261,12 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 | `opensea` (CE-5090) | 40 km — the SCALE re-check after B4; `--preset opensea --sparse`: 20 m outer, three 2 × 2 km insets at 1 m (generated, 71 MB, not committed) | ⚠ measured `2026-12-25` (§20): imports, peak 6 GB; does not load |
 
 ⭐ Roads need SUMO's `netconvert`: `scripts/install-sumo.sh` (installed on this VM `2026-12-24`); a bridge reaches the importer as a road edge flagged `bridge` in the net.
+
+📌 **As built (`CE-5133`, terrain `2026-12-29`) — a missing netconvert is LOUD at the IMPORTER, the one place every source passes.** A set with road PLAIN files
+(`roads/roads.nod.xml` / `.edg.xml`) and no `roads.net.xml` gets one sentence, `Netconvert.NoRoadNetWarning` (also in the generator's warning): the import report,
+a `warnings` row in the written `terrain.json` (`TerrainDefinition.Warnings`, empty when absent) and a log `Warn`. ⛔ Never a throw (a machine without SUMO imports
+these sets). An OSM import cannot leave plain files without a net (`NetconvertRoadBuilder` writes the net itself and the pipeline removes `roads/` on failure — it
+warns itself); `ArchipelagoSynth` builds through that builder too and keeps its own line. The scenario suite's VOID reason is still open.
 
 ## 7. The feature scenarios *(written first per stage; every row in the existing grammar, DESIGN_Scenario_Regression §3 — rows the grammar cannot say are rails, §8)*
 

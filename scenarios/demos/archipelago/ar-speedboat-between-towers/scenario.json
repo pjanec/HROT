@@ -1,0 +1,76 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-phawt",
+  "description": "What: On arch-phawt (the real Ko Phawt group of the Mergui Archipelago, islands from OSM, Copernicus and WorldCover), a speedboat south of the islands is ordered 3.2 km north-north-east, through the channels: between the long south island and the east island, then between the east island and the two-lobed middle island. Judge: (F1) the plan is whole and takes the channel between the south and east islands; (F2) it arrives; (R1) it never runs aground; (R2) its move never fails; (R3) it never goes over an island. Fail: no plan, a plan round the outside, or a hull on a beach. CE-5504, moved to Ko Phawt CE-5510."
+ },
+ "entities": {
+  "a5504000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     3700,
+     1200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Speedboat",
+    "ForceId": "Friend"
+   }
+  },
+  "55ced7a1-3337-5701-b79d-a56471b118e2": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "go",
+      "subject": "a5504000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 20,
+         "target": [
+          4500,
+          4300,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

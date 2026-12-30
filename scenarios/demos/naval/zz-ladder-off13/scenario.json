@@ -1,0 +1,120 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "PROBE (aero, M1 offset sweep): the ladder 13 m seaward of the LSV's centre line at y=978.94, the boarder 4 m beyond it. zz-ladder-on-a-hull used 7.94 m - ONE guess at her half-beam - and no crossing formed; this asks whether ANY offset lands the ladder on her hull. L1 PASS at any offset => a placed ladder DOES serve a hull and my first probe simply missed. L1 FAIL at all of them => it does not, and the control (zz-ladder-control, which boards by her gangway) says the setup is sound."
+ },
+ "entities": {
+  "ce190381-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     250,
+     991.94,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190381-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.0,
+     974.94,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-00000000009a": {
+   "SimTransform": {
+    "Position": [
+     250.0,
+     978.94,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8827
+   },
+   "EntityInfo": {
+    "Name": "Ladder",
+    "ForceId": "Neutral"
+   }
+  },
+  "dddbb641-8b7b-5e56-8b4e-b8c8d6f9d2cf": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "he boards her",
+      "subject": "ce190381-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000002",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -242,6 +242,8 @@ namespace Hrot.NED.Messages
     public partial struct LightsRequestInteractionPayload
     {
         public byte Discipline;
+        /// <summary>⭐ CE-13297 — 0 a discipline switch · 1 beacon on · 2 beacon off (the discipline ignored). Appended.</summary>
+        public byte Beacon;
     }
 
     /// <summary>⭐ CE-19001 — the <see cref="EInteractionKind.DisplaySmoke"/> case: on or off, and the colour (0xRRGGBBAA; 0 = the entity's own).</summary>

@@ -1,0 +1,76 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-phawt",
+  "description": "What: On arch-phawt, a surfaced submarine (draught 5.5 m) in the deep pool is ordered east across it. A reef 3 m deep stands across the straight line, open only at its north end. Judge: (F1) the plan goes round the reef's north end, not over it; (F2) it arrives; (R1) it never runs aground; (R2) its move never fails; (R3) it never comes onto the reef. Fail: a straight line over the reef. CE-5504; the pool lies in the open water west of Ko Phawt, CE-5510."
+ },
+ "entities": {
+  "a5504000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     650,
+     2150,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 167
+   },
+   "EntityInfo": {
+    "Name": "Submarine",
+    "ForceId": "Friend"
+   }
+  },
+  "dc3496ee-6e85-5251-b2f1-6d0047e1b648": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "go",
+      "subject": "a5504000-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 20,
+         "target": [
+          1300,
+          2150,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

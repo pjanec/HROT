@@ -45,7 +45,7 @@ public sealed class TerrainSaveAsModel
     public TerrainSaveOutcome? Outcome { get; private set; }
 
     /// <summary>The folder the terrain goes to, as the mockup says it: <c>assets/terrain/&lt;name&gt;/</c>.</summary>
-    public string PathLine => $"assets/terrain/{Name}/  (with its source inside)";
+    public string PathLine => $"{Fdp.Toolkit.Orchestration.ContentLayout.AssetsDirectoryName}/{Fdp.Toolkit.Orchestration.ContentLayout.TerrainDirectoryName}/{Name}/  (with its source inside)";
 
     /// <summary>Why the name cannot be used, or null: a terrain name is one plain word of letters, digits, <c>-</c> and <c>_</c>.</summary>
     public string? NameProblem

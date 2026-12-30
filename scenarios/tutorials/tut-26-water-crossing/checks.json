@@ -1,0 +1,73 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T26_Water_Crossing.md - the answer key of tutorial T26 (CE-13194), built in the editor UI only on coast. What: one river, two vehicles, one order each (Move to location). The HMMWV's order has Ford ticked and it drives through the shallow ford; the AAV7 starts on the beach by the river mouth, 200 m from the ford, and swims round to the far beach. Judge: both reach the east bank (F1, S1); the HMMWV goes THROUGH the water and does not stick in it (F2, R1); the AAV7 swims and never drives the river bed (S2, R2, R3). Rows from the models vf-truck-ford-ordered and am-river-swim.",
+  "runFor": 200,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "F1 the HMMWV reaches the east bank within 15 m before 120 s",
+      "on": "near",
+      "who": "HMMWV (M2, crewed) 1",
+      "point": [
+        547,
+        895
+      ],
+      "within": 15,
+      "before": 120
+    },
+    {
+      "name": "F2 it goes through the water: the ford it was ordered to take",
+      "on": "land",
+      "who": "HMMWV (M2, crewed) 1",
+      "is": "water"
+    },
+    {
+      "name": "R1 it never stands in the water 40 s on end",
+      "never": {
+        "on": "land",
+        "who": "HMMWV (M2, crewed) 1",
+        "is": "water",
+        "for": 40
+      }
+    },
+    {
+      "name": "S1 the AAV7 comes ashore on the far side within 15 m before 190 s",
+      "on": "near",
+      "who": "AAV7A1 amphibious assault vehicle 3",
+      "point": [
+        525,
+        700
+      ],
+      "within": 15,
+      "before": 190
+    },
+    {
+      "name": "S2 it swims: in the water 10 s on end",
+      "on": "land",
+      "who": "AAV7A1 amphibious assault vehicle 3",
+      "is": "water",
+      "for": 10
+    },
+    {
+      "name": "R2 it never drives the deep bed (z < -1.3; afloat it rides at the level - 1.1)",
+      "never": {
+        "on": "field",
+        "who": "AAV7A1 amphibious assault vehicle 3",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -1.3
+      },
+      "after": 2
+    },
+    {
+      "name": "R3 it is never stuck in the water 120 s on end",
+      "never": {
+        "on": "land",
+        "who": "AAV7A1 amphibious assault vehicle 3",
+        "is": "water",
+        "for": 120
+      }
+    }
+  ]
+}

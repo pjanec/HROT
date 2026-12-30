@@ -30,6 +30,10 @@ namespace Hrot.SimHost.Tests
     /// </summary>
     public partial class EqsModuleTests : IDisposable
     {
+        /// <summary>⭐ CE-2620 — the lost window in this clockless world's steps (the memory stage reads them at the nominal rate).</summary>
+        private static int LostSteps => (int)MathF.Round(Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostSeconds
+                                                         * Fdp.Toolkit.Perception.Systems.ContactHysteresis.NominalStepsPerSecond);
+
         private readonly EntityRepository _world;
         private SpatialHashGrid _grid;
 
@@ -829,7 +833,7 @@ namespace Hrot.SimHost.Tests
 
             // The other loses it too ⇒ ONE Lost, after the hysteresis window.
             UnitSensors.Configure(_world, far, TestRadar(10f));
-            for (int i = 0; i < (int)Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostThresholdTicks; i++) Step();
+            for (int i = 0; i < LostSteps; i++) Step();
             Assert.Empty(lost);                                      // not before the window
             for (int i = 0; i < 3; i++) Step();
             var gone = Assert.Single(lost);
@@ -897,7 +901,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(SensorModality.Radar | SensorModality.Thermal, acquired[1].Modality);
 
             UnitSensors.Configure(_world, radar, TestRadar(10f));                    // the radar drops it; thermal keeps it
-            for (int i = 0; i < (int)Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostThresholdTicks + 3; i++) Step();
+            for (int i = 0; i < LostSteps + 3; i++) Step();
             Assert.Empty(lost);
             Assert.Equal(3, acquired.Count);
             Assert.Equal(SensorModality.Thermal, acquired[2].Modality);

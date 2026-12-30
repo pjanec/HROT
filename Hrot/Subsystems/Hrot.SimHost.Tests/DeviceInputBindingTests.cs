@@ -90,6 +90,64 @@ namespace Hrot.SimHost.Tests
             r.Frame();
             Assert.False(r.W.HasComponent<DeviceInputBinding>(plain));
         }
+        // ── ⭐ CE-3907 — a review does not move the device clock ────────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// ⭐ CE-3907 — the clock HOLDS while the world shows a recording and, after a review, until the sim time stands at the live point again (📌 measured: the first
+        /// frame after a return carries L, the next ones the review's clock); it resumes from the held value and never reports going back. A load afterwards still does.
+        /// 🔴 Mutations: <c>Holds</c> returning false ⇒ the clock goes back in the review; releasing without the gate ⇒ it goes back after the first frame at L.
+        /// </summary>
+        [Fact]
+        public void CE3907_TheDeviceClock_HoldsThroughAReviewAndItsReturn_AndALoadStillReportsGoingBack()
+        {
+            using var w = new EntityRepository();
+            var c = DeviceClock.Of(w);
+            c.Wall = () => 100;
+            var owner = new object();   // the verify driver's path: an owned advance
+            Time(w, 10.0, 0.1f); Assert.False(c.Advance(w, owner)); Assert.Equal(10.0, c.Now, 9);
+
+            Fdp.Toolkit.Replay.ReplayState.Enter(w);
+            Time(w, 3.0, 0f); Assert.False(c.Advance(w, owner)); Assert.Equal(10.0, c.Now, 9);
+            Fdp.Toolkit.Replay.ReplayState.ExpectReturn(w, 10.0);
+            Fdp.Toolkit.Replay.ReplayState.Leave(w);
+            Time(w, 10.0, 0f); Assert.False(c.Advance(w, owner));                              // the restored singleton: L, once
+            Time(w, 3.0, 0f);  Assert.False(c.Advance(w, owner)); Assert.Equal(10.0, c.Now, 9); // the review's clock again, flag already off
+            Time(w, 10.0, 0f);                                                                  // the master's SnapTo(L) landed
+            for (int i = 0; i < Fdp.Toolkit.Replay.LivePointGate.FramesAtLivePoint; i++) Assert.False(c.Advance(w, owner));
+            Time(w, 10.5, 0.1f); Assert.False(c.Advance(w, owner)); Assert.Equal(10.5, c.Now, 9);
+
+            Time(w, 1.0, 0.1f); Assert.True(c.Advance(w, owner));   // a real load / seek
+        }
+
+        /// <summary>
+        /// ⭐ CE-3907 — the hearing state survives a review's return: the binding stays <c>Script</c>, heard, with no heal from the source in between.
+        /// 🔴 Mutation: <c>Holds</c> returning false ⇒ the clock goes back ⇒ <c>Merge.ForgetAll</c> ⇒ the binding reads not heard.
+        /// </summary>
+        [Fact]
+        public void CE3907_ADevicesHearingState_SurvivesAReviewsReturn()
+        {
+            using var r = new Rig(ownClock: false);
+            var clock = DeviceClock.Of(r.W);
+            clock.Wall = () => 100;
+            r.W.AddComponent(r.D, new ReplicaOf { ReplicaId = new FixedString32("R-0417") });
+            DeviceInputBinding B() => r.W.GetComponentRO<DeviceInputBinding>(r.D);
+            var script = new DeviceInputEncoder(DeviceInputSource.Script) { Clock = () => clock.Now };
+            Time(r.W, 10.0, 0.016f);
+            script.SetAxis(r.D, 0, 0.5f); r.Flush(script); r.Frame();
+            Assert.Equal(DeviceInputSource.Script, B().Source); Assert.Equal(1, B().Heard);
+
+            void Frames(double total, int n)
+            {
+                Time(r.W, total, 0f);
+                for (int i = 0; i < n; i++) { r.Frame(); Assert.Equal(1, B().Heard); Assert.Equal(DeviceInputSource.Script, B().Source); }
+            }
+            Fdp.Toolkit.Replay.ReplayState.Enter(r.W);
+            Frames(3.0, 5);
+            Fdp.Toolkit.Replay.ReplayState.ExpectReturn(r.W, 10.0);
+            Fdp.Toolkit.Replay.ReplayState.Leave(r.W);
+            Frames(10.0, 1); Frames(3.0, 3); Frames(10.0, 5);
+        }
+
         // ── ⭐ R-3120 DCP-S2 — the DEVICE CLOCK (docs/designs/devices/DESIGN_Device_Clock_And_Pause.md) ──────────────────────────────────────────────
 
         private static void Time(EntityRepository w, double total, float dt, float scale = 1f)

@@ -83,6 +83,9 @@ public sealed class OrchestratorCore : IDisposable
     private readonly DiagnosticLogMergeWorker      _mergeWorker;
 
     public ClusterMaster           Master           => _master;
+    /// <summary>⭐ CE-6655 — how many scenario / context loads have committed (each one resets the clock).</summary>
+    public long ScenarioLoads => System.Threading.Interlocked.Read(ref _scenarioLoads);
+    private long _scenarioLoads;
     /// <summary>⭐ CE-3561 — the inventory's holder count source, as wired here (the forwarding rail reads it).</summary>
     internal Func<Guid, int>? InventoryHoldersOf => _inventory.HoldersOf;
     /// <summary>⭐ CE-3329 P3 — the review's clock (the live point L, whether a review is open).</summary>
@@ -139,6 +142,7 @@ public sealed class OrchestratorCore : IDisposable
         var time = o.TimeCommands;
         contextHandler.OnContextLoaded += (startTicks, simTimeSeconds) =>
         {
+            System.Threading.Interlocked.Increment(ref _scenarioLoads);   // ⭐ CE-6655 — a verify run keeps its time monotonic across the clock reset
             // ⭐ CE-122 / CE-3093 — a scenario load JUMPS the clock to the loaded time and holds it while the world
             //   is rebuilt. Whether it then runs is the load's property — GlobalContextProcessManager resumes at
             //   OperatingLive unless it asked to start paused (Q86 §4-G).
@@ -205,7 +209,13 @@ public sealed class OrchestratorCore : IDisposable
 
         // ⭐ CE-3299 B2 / D5 — a cluster dry run puts the clock back with the world (the editor's own Play/Stop already does, CE-3156).
         _previewClock = new PreviewClockProcessManager(bus, timeReads, time);
-        _master.DryRunExitAccepted = _previewClock.OnExitAccepted;   // ⭐ CE-3565 — the clock goes back when the exit is accepted, before any node rewinds
+        _master.DryRunExitAccepted = () =>
+        {
+            // ⭐ CE-6686 — a dry run's exit rewinds every node's world, like a load: it is COUNTED, so a verify run rebases its time over the
+            //   put-back (CE-6655, DESIGN_Scenario_Regression §24). Uncounted, the director saw ~60 issued steps unanswered and waited forever.
+            System.Threading.Interlocked.Increment(ref _scenarioLoads);
+            _previewClock.OnExitAccepted();   // ⭐ CE-3565 — the clock goes back when the exit is accepted, before any node rewinds
+        };
 
         // TASK-P002 — the prefetch. Must tick BEFORE ClusterMaster so PrefetchStagingCompletedEvent is ready.
         _prefetch = new AssetPrefetchProcessManager(bus, storageGateway, nas, tkbName: config.TkbName)   // ⭐ R-4018

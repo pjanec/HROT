@@ -69,6 +69,86 @@
     "Params": {},
     "Origin": "Superior"
    }
+  },
+  "fe80b15b-acfa-58a3-b6ca-576458ef5ebd": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "fifteen rounds into the pilot house",
+      "subject": "c3752000-0000-4000-8000-000000000701"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3752000-0000-4000-8000-000000000701",
+        "behavior": "FireAtPoint",
+        "params": {
+         "x": 303.0,
+         "y": 650.0,
+         "z": 1.6,
+         "mount": 0,
+         "rounds": 15,
+         "cooldownSeconds": 0.2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "3f3df74d-d9eb-5856-978f-879c5560b58d": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 15 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the gunner fires at the magazine",
+      "subject": "c3752000-0000-4000-8000-000000000701"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3752000-0000-4000-8000-000000000701",
+        "behavior": "FireAtPoint",
+        "params": {
+         "x": 302.4,
+         "y": 650.0,
+         "z": 0.1,
+         "mount": 0,
+         "rounds": 150,
+         "cooldownSeconds": 0.2
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

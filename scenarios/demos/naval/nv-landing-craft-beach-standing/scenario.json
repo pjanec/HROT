@@ -434,6 +434,654 @@
         "Current": 100,
         "Max": 100
       }
+    },
+    "de2b4d0a-2777-521f-8c64-7139c3003f5e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 1 out (lowers the ramp)",
+            "subject": "fe374901-0000-4000-8000-000000000501"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000501",
+                "behavior": "Disembark",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "6b142280-aa08-5c87-8f68-cff70011799e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 1 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000501"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000501",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "b59ea6b0-e86b-5685-b40a-3243b58bb5c1": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 3 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 2 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000502"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000502",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "7a2abf09-e988-5dce-be5e-46f1232467a9": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 4 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 3 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000503"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000503",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "51e4b26a-cc68-5f8a-b2dc-ccc8847e0d3a": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 5 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 4 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000504"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000504",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "c8ba71a0-284e-5979-be5d-e75ef8d45ce1": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 6 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 5 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000505"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000505",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "81929a0f-13da-5c18-b65a-09edfaf3b312": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 7 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 6 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000506"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000506",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "3134d2cc-5eb7-59e4-81f1-99bc52c0af04": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 8 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 7 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000507"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000507",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "9d44a052-a202-55ca-b46a-7c9174d2634f": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 9 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 8 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000508"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000508",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "75d489f4-9bd2-5739-93cf-5f943c40d6ee": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 10 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 9 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000509"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000509",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "f5ef4886-47e3-55f7-8bb2-d33514a3ec62": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 11 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 10 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000510"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000510",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "e11eef8f-be3c-512d-8923-a6725eae0a1f": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 12 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 11 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000511"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000511",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "6f3c4926-fefe-516a-8ab9-ae9849d0c33c": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 13 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 12 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000512"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000512",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "fa7ead9f-6ba2-5b5c-8d7b-ae6b9b37bf4b": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 14 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 13 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000513"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000513",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "7b6420ec-0c4b-57cd-87ad-25e0a4e462ea": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 15 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 14 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000514"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000514",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "6a7dbeb5-61bd-5dc8-976d-dbed64f06f16": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 16 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 15 up the beach",
+            "subject": "fe374901-0000-4000-8000-000000000515"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374901-0000-4000-8000-000000000515",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 3,
+                  "target": [
+                    300,
+                    740,
+                    1.4
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

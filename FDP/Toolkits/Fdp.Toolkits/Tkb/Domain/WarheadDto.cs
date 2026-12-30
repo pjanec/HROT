@@ -28,6 +28,9 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <see cref="WarheadDto.FlameHalfAngleDeg"/>) or a napalm bomb (its burning ellipse: <see cref="WarheadDto.AreaLengthM"/> × <see cref="WarheadDto.AreaWidthM"/>);
         /// both burn for <see cref="WarheadDto.BurnSeconds"/>. Appended.</summary>
         Incendiary = 8,
+        /// <summary>⭐ <c>CE-3901</c> (flame §9 W-1) — WATER: a fire hose's or a monitor's stream — it arcs (<see cref="WarheadDto.StreamSpeedMps"/>) and cools the fire
+        /// it lands on (<see cref="WarheadDto.StreamFlowLps"/> over <see cref="WarheadDto.SplashRadiusM"/>). Harms nobody. Appended.</summary>
+        Water = 9,
     }
 
     /// <summary>When a warhead detonates. v1: impact and time (W-4); airburst is later.</summary>
@@ -130,6 +133,19 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("How long a non-lethal effect lasts (s): a blunt round's knock-down, a stun burst's stun, an irritant's irritation.")]
         public float EffectSeconds { get; init; }
 
+        /// <summary>⭐ <c>CE-3930</c> (unreal-ig's note; 🔒 user 2026-12-30: <i>"a blast pushes the men near it down for a few seconds"</i>) — how far a LETHAL burst
+        /// throws a man it does not kill to the ground (m). 0 ⇒ the burst's near-miss ring, 2 × <see cref="BlastInjuryRadiusM"/> (the ring at which a burst is fire to
+        /// every person, CE-4584).</summary>
+        [EditUnit("m")]
+        [Description("How far a lethal burst throws a man to the ground (m); 0 = twice the blast injury radius.")]
+        public float KnockdownRadiusM { get; init; }
+
+        /// <summary>⭐ <c>CE-3930</c> — how long he is down at the burst (s), falling off with distance to <see cref="Fdp.Toolkit.Combat.Systems.AreaEffectSystem.ShockRiseSeconds"/>
+        /// at the ring's edge — ⛔ never shorter: the knockdown INCLUDES the shocked rise (the IG's "Getting Up — shocked", on his feet at 5.0 s). 0 ⇒ 9 s.</summary>
+        [EditUnit("s")]
+        [Description("How long a lethal burst keeps a man down at its centre (s); 0 = 9 s. Never less than the 5 s shocked rise.")]
+        public float KnockdownSeconds { get; init; }
+
         /// <summary>True when the warhead has any area effect.</summary>
         [EditUnit("m")]
         [Description("⭐ CE-3219 — the cloud an Irritant or Smoke burst leaves: its radius (0 = no cloud).")]
@@ -154,8 +170,7 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("The shot makes no sound the AI hears and no muzzle flash (an arrow or a bolt).")]
         public bool Silent { get; init; }
 
-        [JsonIgnore]
-        /// <summary>⭐ CE-4635 (flame weapons F-6) — an incendiary jet's reach (m); 0 = not a jet (a napalm bomb).</summary>
+        /// <summary>⭐ CE-4635 (flame weapons F-6) — an incendiary jet's reach (m); 0 = not a jet (a napalm bomb). ⭐ CE-3926 — saved again: a stray [JsonIgnore] meant for HasAreaEffect sat above it.</summary>
         public float FlameRangeM { get; init; }
         /// <summary>⭐ CE-4635 — the jet cone's half-angle (degrees).</summary>
         public float FlameHalfAngleDeg { get; init; }
@@ -167,7 +182,21 @@ namespace Fdp.Toolkit.Tkb.Domain
         public float AreaWidthM { get; init; }
         /// <summary>⭐ CE-4635 / CE-4637 — how long what it lights burns (s): a napalm spot, the burning fuel where a jet ends.</summary>
         public float BurnSeconds { get; init; }
+        /// <summary>⭐ <c>CE-3901</c> (flame §9 W-3 / W-4) — a STREAM's speed at the nozzle (m/s): the stream falls on a gravity arc (<c>StreamArc</c>); 0 = a flame's
+        /// straight cone (every flame munition built before §9).</summary>
+        public float StreamSpeedMps { get; init; }
+        /// <summary>⭐ <c>CE-3901</c> (W-5) — a water stream's flow (litres per second): the water that lands each tick (<c>FireDouseEvent.Litres</c>).</summary>
+        public float StreamFlowLps { get; init; }
+        /// <summary>⭐ <c>CE-3901</c> (W-5) — the radius the stream wets where it lands (m).</summary>
+        public float SplashRadiusM { get; init; }
 
+        /// <summary>⭐ <c>CE-13311</c> (Urban Incident §20.4, IR-6) — the burst IGNITES every burnable room whose volume lies within this reach (m), through the
+        /// one house-fire model (<c>BuildingFires</c>); 0 = it lights no room (a grenade). Appended.</summary>
+        [EditUnit("m")]
+        [Description("The burst sets alight every burnable room within this distance (0 = none).")]
+        public float IgnitesWithinM { get; init; }
+
+        [JsonIgnore]   // ⭐ CE-3926 — derived, never saved (it had lost this attribute to FlameRangeM)
         public bool HasAreaEffect => BlastInjuryRadiusM > 0f || FragmentRadiusM > 0f;
 
         /// <summary>⭐ <c>CE-11057</c> — the burst lays a burning AREA (a napalm bomb: an incendiary with <see cref="AreaLengthM"/> × <see cref="AreaWidthM"/>).

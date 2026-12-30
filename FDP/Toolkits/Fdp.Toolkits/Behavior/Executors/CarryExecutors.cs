@@ -47,7 +47,16 @@ namespace Fdp.Toolkit.Behavior.Executors
         {
             public float SinceSent;
             public byte Sent;
+            public float Lifting;   // ⭐ CE-3932 — seconds since he is in the carrier's arms
         }
+
+        /// <summary>⭐ <c>CE-3932</c> (unreal-ig's carry note A) — how long the LIFT takes once the roles have switched (s): the carrier stands still, kneeling at
+        /// him and standing up with him (the IG's Tender Placement pair played backwards, 6.4 → 2.0 s). Only a man carried in the ARMS; a drag starts at once.</summary>
+        public const float PickUpSeconds = 4.4f;
+
+        /// <summary>⭐ <c>CE-3932</c> (note B) — the reach for a carry in the arms (m): he stops with the casualty's pelvis 1.2 m ahead and 0.55 m right (1.32 m),
+        /// and the walk's arrival tolerance on top.</summary>
+        public const float CarriedReach = 1.8f;
 
         /// <inheritdoc/>
         public unsafe void OnEnter(Entity entity, ref InteractionChannel channel, EntityRepository world)
@@ -61,14 +70,22 @@ namespace Fdp.Toolkit.Behavior.Executors
         {
             ref readonly var p = ref Unsafe.As<byte, PickUpParams>(ref channel.Params[0]);
             if (!world.IsAlive(p.Casualty) || !Embarkation.IsPersonCarrier(world, entity)) { channel.Status = NodeStatus.Failure; return; }
+            PickUpState s;
+            fixed (byte* sp = channel.State) s = *(PickUpState*)sp;
             if (world.HasComponent<IsEmbarkedTag>(p.Casualty))
             {
-                channel.Status = world.GetComponentRO<IsEmbarkedTag>(p.Casualty).VehicleEntity == entity ? NodeStatus.Success : NodeStatus.Failure;
+                if (world.GetComponentRO<IsEmbarkedTag>(p.Casualty).VehicleEntity != entity) { channel.Status = NodeStatus.Failure; return; }
+                // ⭐ CE-3932 — in his arms: the lift runs PickUpSeconds, standing still, before he may walk off with him
+                if (p.Mode == CarryMode.Carried && !Fdp.Toolkit.Combat.Items.IsMountable(world, p.Casualty) && (s.Lifting += dt) < PickUpSeconds)   // ⛔ not a weapon
+                {
+                    channel.Status = NodeStatus.Running;
+                    fixed (byte* sp = channel.State) *(PickUpState*)sp = s;
+                    return;
+                }
+                channel.Status = NodeStatus.Success;
                 return;
             }
 
-            PickUpState s;
-            fixed (byte* sp = channel.State) s = *(PickUpState*)sp;
             if (s.Sent != 0)
             {
                 channel.Status = (s.SinceSent += dt) > ResultTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
@@ -107,7 +124,12 @@ namespace Fdp.Toolkit.Behavior.Executors
         {
             public float SinceSent;
             public byte Sent;
+            public byte Laying;   // ⭐ CE-3932 — a man carried in the arms: hold PutDownSeconds after the roles end
         }
+
+        /// <summary>⭐ <c>CE-3932</c> (unreal-ig's carry note D) — how long laying a man carried in the ARMS down takes (s): the roles end at its START, he lies still
+        /// at 4.6 s, the carrier is back on his feet at 6.6 s and may walk on (the IG's Tender Placement pair). A drag, a stretcher, a weapon: at once.</summary>
+        public const float PutDownSeconds = 6.6f;
 
         /// <inheritdoc/>
         public unsafe void OnEnter(Entity entity, ref InteractionChannel channel, EntityRepository world)
@@ -122,12 +144,24 @@ namespace Fdp.Toolkit.Behavior.Executors
             // ⭐ CE-1207 (§8m PK-5, PK-6) — the named load (a dropped weapon), else the BODY he carries; a weapon in his hands is not "the load"
             ref readonly var named = ref Unsafe.As<byte, PutDownParams>(ref channel.Params[0]);
             var load = !named.Load.IsNull ? named.Load : Possession.OperatorUseActions.CarriedBody(world, entity);
-            if (load.IsNull || !world.IsAlive(load) || !world.HasComponent<IsEmbarkedTag>(load)
-                || world.GetComponentRO<IsEmbarkedTag>(load).VehicleEntity != entity) { channel.Status = NodeStatus.Success; return; }
             PutDownState s;
             fixed (byte* p = channel.State) s = *(PutDownState*)p;
+            if (load.IsNull || !world.IsAlive(load) || !world.HasComponent<IsEmbarkedTag>(load)
+                || world.GetComponentRO<IsEmbarkedTag>(load).VehicleEntity != entity)
+            {
+                // ⭐ CE-3932 — he is down: a man carried in the arms is LAID down over PutDownSeconds, the carrier standing still
+                if (s.Laying != 0 && (s.SinceSent += dt) < PutDownSeconds)
+                {
+                    channel.Status = NodeStatus.Running;
+                    fixed (byte* p = channel.State) *(PutDownState*)p = s;
+                    return;
+                }
+                channel.Status = NodeStatus.Success;
+                return;
+            }
             if (s.Sent == 0)
             {
+                s.Laying = world.GetComponentRO<IsEmbarkedTag>(load).Mode == CarryMode.Carried && !Fdp.Toolkit.Combat.Items.IsMountable(world, load) ? (byte)1 : (byte)0;
                 world.Bus.Publish(new Events.DisembarkEntityCommand { Passenger = load, Vehicle = entity });
                 s.Sent = 1;
                 channel.Status = NodeStatus.Running;

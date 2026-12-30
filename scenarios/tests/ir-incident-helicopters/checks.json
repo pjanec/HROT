@@ -1,0 +1,120 @@
+{
+  "$doc": "ir-incident-helicopters (CE-13357). Names follow the stock request (ir-dispatch): the n-th launch of a station is '<station> strike n #1'. The police station launches its CAR first (the road call, '#1' of strike 1) and its helicopter after (strike 2) - one launch at a time, never overwriting (SupportCommandBehavior.Launch).",
+  "runFor": 300,
+  "golden": false,
+  "later": [
+    "Dispatch",
+    "Police station strike 2 #1",
+    "News station strike 1 #1",
+    "Police station strike 1",
+    "News station strike 1",
+    "Police station strike 1 #1",
+    "Police station strike 2",
+    "Hospital strike 1",
+    "Hospital strike 1 #1"
+  ],
+  "expect": [
+    {
+      "name": "the bomb bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "the call reaches the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Dispatch",
+      "is": "Request",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "the police helicopter leaves its station",
+      "on": "exists",
+      "who": "Police station strike 2 #1",
+      "after": "the call reaches the HQ"
+    },
+    {
+      "name": "a news helicopter leaves the news station",
+      "on": "exists",
+      "who": "News station strike 1 #1",
+      "after": "the call reaches the HQ"
+    },
+    {
+      "name": "the police helicopter watches the incident: within its 400 m ring (PD-1) for a minute",
+      "on": "close",
+      "who": "Police station strike 2 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "m": 450,
+      "for": 60,
+      "after": 90
+    },
+    {
+      "name": "REALISM: it watches from the ring, never hovering over the scene itself",
+      "on": "far",
+      "who": "Police station strike 2 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "m": 250,
+      "for": 60,
+      "after": 90
+    },
+    {
+      "name": "REALISM: it never comes down into the street - watching is all it does",
+      "on": "field",
+      "who": "Police station strike 2 #1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 100,
+      "after": 90,
+      "before": 300
+    },
+    {
+      "name": "the news machine flies higher, out of the police airspace (PD-1)",
+      "on": "field",
+      "who": "News station strike 1 #1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 250,
+      "after": 90,
+      "before": 300
+    },
+    {
+      "name": "REALISM: the two machines never share a circle",
+      "on": "far",
+      "who": "News station strike 1 #1",
+      "from": "Police station strike 2 #1",
+      "m": 100,
+      "for": 60,
+      "after": 90
+    },
+    {
+      "name": "the road call still takes the police CAR to the blast point (within 20 m) - the helicopter is no scene commander",
+      "on": "near",
+      "who": "Police station strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 20
+    },
+    {
+      "name": "and the ambulance is called in once the police secure the scene (within 25 m of the blast)",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 25
+    }
+  ]
+}

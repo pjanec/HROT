@@ -69,6 +69,24 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6697</c> — a commander holding more launches than it used to remember relays each ONCE (and asks once), however long it
+        /// holds them. 🔴 Red-proof: <c>RelayedElementList.Capacity</c> 4 ⇒ the six go up again every frame.
+        /// </summary>
+        [Fact]
+        public void CE6697_SixHeldLaunches_AreRelayedOnce_NotEveryFrame()
+        {
+            var (p, hq, composer) = UnitsUnderHq();
+            for (int i = 0; i < 6; i++)
+                p.Report(i % 2 == 0 ? p.Alpha : p.Bravo, new CommandReport
+                {
+                    Kind = ReportKind.Spot, At = new Vector3(i * 700f, 2000f, 0f), Count = 1, Size = ElementSize.Individual, Equipment = ElementEquipment.IndirectFire,
+                }, 1f);
+            Run(p, composer, 3); p.S.Pause(3.1); Run(p, composer, 20);
+            var outbox = p.S.Repo.GetComponentRO<ReportOutbox>(p.S.Commander);
+            Assert.InRange(outbox.NextSeq, 7u, 9u);                          // 6 relays + 1 FireSupport request (and at most a ground group or two)
+        }
+
+        /// <summary>
         /// ⭐ A superior's FULL picture: a relayed ground element evicts the oldest GROUND element, never an IndirectFire / AirDefence one; with only
         /// support elements left, the ground report is dropped.
         /// 🔴 Red-proof: the eviction's support guard dropped ⇒ the oldest support element goes.

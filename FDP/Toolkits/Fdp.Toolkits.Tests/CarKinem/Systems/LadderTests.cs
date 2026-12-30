@@ -204,5 +204,50 @@ namespace CarKinem.Tests.Systems
             if (stands) Assert.True(LinkTraversalTests.At(w).Z > 5.7f, $"he is up on the roof: {LinkTraversalTests.At(w)}");
             else Assert.True(LinkTraversalTests.At(w).Z < 0.3f, $"he stays on the ground: {LinkTraversalTests.At(w)}");
         }
+    
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16031</c> (📄 docs/designs/naval/DESIGN_Piracy_And_Ship_Defence.md §5.6 — route ①, the user's) — DOES A LADDER BAKE INTO A MOVING FRAME'S OWN
+        /// MESH? The piracy question: a ship carries her interior as a <see cref="FramedBuilding"/>, so a ladder authored into THAT building should bake into the
+        /// frame's own navmesh and be CARRIED with her — unlike a world-placed ladder beside her hull, which cannot form a link at any offset (§5.5).
+        /// 📐 Measures the chain: <see cref="FramePieces.NavWorld"/> (the template on a scratch world) → <see cref="LadderLinks.For"/>, the same call the world bake
+        /// makes (<c>RecastNavmeshFactory</c>). 🔴 Red-proof: ask for a template with no ladder (<c>house-2f</c>) ⇒ no ladder link.
+        /// </summary>
+        [Fact]
+        public void CE16031_ALaddersLink_BakesIntoAMovingFramesOwnMesh()
+        {
+            var assets = TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"));
+
+            var pieces = FramePieces.Of(assets, "ladder-house");
+            var links  = LadderLinks.For(pieces.NavWorld);
+
+            Assert.True(links.Count >= 1,
+                $"a ladder authored into a FRAME's template must bake a ladder link into the frame's own world; got {links.Count}");
+
+            var l = links[0];
+            // ⭐ the geometry, PINNED (Y is up in a Link, as CE3721 above asserts): ladder-house's ladder runs from the
+            //   scratch GROUND at the frame's own base to its ROOF at 6 m. ⚠ This is what decides the SHIP case: the foot
+            //   stands on the frame's BASE PLANE, so a ship whose inner building STARTS at her deck has nothing below the
+            //   deck for a ladder's foot — the inner building must reach DOWN TO THE WATERLINE for a boarding ladder.
+            // ⭐ THE CAPABILITY — the TOP lands on the template's own roof, exactly where the WORLD bake puts it (CE3721 above
+            //   asserts the same 7.4 / 6.0 / 3.0 for the same ladder). ⇒ a ladder authored into a ship's inner building
+            //   gives a real, carried ladder link in her own mesh.
+            Assert.Equal(7.4f, l.X1, 2); Assert.Equal(3f, l.Z1, 2); Assert.Equal(6f, l.Y1, 1);
+
+            // ⛔⛔ THE CONSTRAINT, and it decides how a ship's inner building must be AUTHORED — measured 2026-12-27.
+            //   The foot binds to the SCRATCH WORLD'S GROUND, which Expand() sets at -GroundDepth so the template's own
+            //   floors are the only walkable surfaces (FramedBuildings.Expand: "groundZ": -GroundDepth). It is NOT the
+            //   frame's base plane. ⇒ a ladder's foot has NOTHING TO STAND ON unless the TEMPLATE provides a floor there.
+            //   📌 For piracy (DESIGN_Piracy_And_Ship_Defence §5.6 route ①): damen-lsv-deck is frameZ 3.7, ONE storey,
+            //   roof "none" — it begins AT the deck, so a boarding ladder down her side would foot at -50. The inner
+            //   building must reach DOWN TO THE WATERLINE for a boarding ladder to have a foot.
+            Assert.True(l.Y0 < -10f,
+                $"the foot binds to the scratch ground, not the frame's base — foot z {l.Y0:0.00} (expected ≈ -GroundDepth)");
+            Assert.True(MathF.Abs(l.Y1 - l.Y0) >= LadderLinks.MinRiseM,
+                $"the baked link must rise at least MinRiseM ({LadderLinks.MinRiseM} m) — foot z {l.Y0:0.00}, top z {l.Y1:0.00}");
+
+            // ⭐ the control: a frame template with NO ladder bakes none (so the row above is about the ladder, not about frames)
+            Assert.Empty(LadderLinks.For(FramePieces.Of(assets, "house-2f").NavWorld));
+        }
+
     }
 }

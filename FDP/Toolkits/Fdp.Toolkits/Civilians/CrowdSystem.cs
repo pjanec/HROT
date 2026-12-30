@@ -480,6 +480,10 @@ namespace Fdp.Toolkit.Civilians
                     {
                         fear.FrightFrom = src.FrightFrom;
                         fear.HasFrightFrom = 1;
+                        // ⭐ CE-13312 — caught, not heard: the place comes WITH its class (the source's fright describes exactly that point).
+                        //   🔴 It was zeroed: a man who heard the blast himself caught his neighbour's copy of the same blast a second later
+                        //   and forgot it was one — he stopped short of SD-3's 60 m and sheltered beside the blast (ir-blast-civilians).
+                        fear.LastClass = src.LastClass;
                     }
                 }
             }

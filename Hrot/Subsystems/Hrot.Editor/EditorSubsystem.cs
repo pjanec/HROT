@@ -279,6 +279,8 @@ namespace Hrot.Editor
         private StructEdit.Core.IComponentEditService? _runSetupEditService;   // ⭐ AQ108 D24 — built on first use by the scenario picker's Run setup
         private readonly Hrot.Editor.Scenario.HeaderParamsSchemaSource _headerParams;   // ⭐ CE-4210 P2 (MA-5)
         private Hrot.Editor.Scenario.ParametersDrawer? _parametersDrawer;
+        private Hrot.Editor.Scenario.TrainingCourseSection? _trainingCourse;   // ⭐ CE-6647 — the Scenario tab's Training course section
+        internal Hrot.Editor.Scenario.TrainingCourseSection? TrainingCourseSectionForTest => _trainingCourse;
         private Hrot.Editor.Scenario.SaveSelectionAsMacroWindow? _saveSelectionWindow;   // ⭐ CE-4210 MA-9
         private Hrot.Presentation.Windows.ProblemsWindow? _problemsWindow;   // ⭐ CE-4318 (L-6)
         /// <summary>⭐ CE-4318 — the Problems count sits right after the time control group (0) and its separator (10).</summary>
@@ -571,6 +573,10 @@ namespace Hrot.Editor
         /// <summary>⭐⭐⭐ CE-3329 row 21 — <b>THE time facade</b>, the one every host uses (user: *"One facade."*): built ONCE, read each
         /// frame beside the cluster cache, handed to the status bar, the toolbar, the timeline, the debug API and the director.</summary>
         private Hrot.UI.Common.Adapters.ClusterTimeTransportAdapter? _timeTransport;
+
+        /// <summary>⭐ CE-13289 (found walking tutorial T113) — the editor's <i>the sim is up</i>: a Preview <b>or a Live run</b> (as CGF's). ⛔ Preview alone made the run state read
+        /// Planning in Live, so the Orders tab offered no <i>Jump</i> there (CE-4958) and the variables showed authored defaults.</summary>
+        internal static bool SimIsUp(bool inPreview, Hrot.UI.Common.Facades.TransportMode? mode) => inPreview || mode == Hrot.UI.Common.Facades.TransportMode.Live;
         /// <summary>⭐ CE-4316 — Run to … (Preview); ticked once per frame in <see cref="Update"/>.</summary>
         private Hrot.UI.Common.RunMode.RunToController? _runTo;
         /// <summary>⭐ CE-4316 — Run to …, for the debug API and the mode menu.</summary>
@@ -936,6 +942,8 @@ namespace Hrot.Editor
         // FlushNow()s the regeneration scheduler then calls SaveAllAiDocumentsCommand.Execute.
         private Action? _saveAllCallback;
         private string _saveAllStatus = string.Empty;
+        /// <summary>⭐ CE-6668 — the status bar's "N rules are incomplete" after a Save (rails).</summary>
+        internal Hrot.Editor.AiShared.Scenarios.SaveWarningStatusBarSection? SaveWarning { get; private set; }
 
         // App-exit "unsaved changes" prompt: state machine (headless-testable) + one-shot popup latch.
         // When the window [X] is clicked with dirty documents open, IAppExitGuard.OnExitRequested opens
@@ -1597,7 +1605,7 @@ namespace Hrot.Editor
         // ctor for unit tests
         public EditorSubsystem()
         {
-            _headerParams = new Hrot.Editor.Scenario.HeaderParamsSchemaSource(() => _world, EditHistory);   // ⭐ CE-4218 — the ONE undo history, the rule editor pushes to it too
+            _headerParams = new Hrot.Editor.Scenario.HeaderParamsSchemaSource(() => _world, EditHistory, write: WriteScenarioWorld);   // ⭐ CE-4218 — the ONE undo history, the rule editor pushes to it too
             // ⭐⭐⭐ Batch 95 (95b) — EVERY selection store this editor holds reads ONE entity cell.
             // 🔴🔴 The bridge connects exactly one store (_aiEditorSelectionStore), and the three
             //    PERSPECTIVE stores were connected to nothing ⇒ their SelectedEntity was null for
@@ -1875,8 +1883,12 @@ namespace Hrot.Editor
                     // ⭐ CE-11090 (ST-4) — the director's host seeks exactly when the event timeline's cursor does (Review / Replay, through the ONE time facade; MarksCursor is that
                     //   cursor, built below) — and not while a verify run holds the director (its look-back drives review itself)
                     canSeek: () => MarksCursor?.CanSeek ?? false,
-                    seekOutcome: id => _orchestratorCore?.UiCache.View.OutcomeOf(id),   // ⭐ CE-11092 — a seek has landed when the master's round COMPLETED (the cluster view's outcome ring, folded every frame — a one-frame event is not missed)
-                    verifyRunning: () => _directorPack?.Runner is { Busy: true, Request.Mode: Hrot.UI.Common.Map3D.Director.DirectorMode.Plan });
+                    seekOutcome: id => _orchestratorCore?.UiCache.View.OutcomeOf(id),
+                    worldLoads: () => _orchestratorCore?.ScenarioLoads ?? 0,   // ⭐ CE-6655   // ⭐ CE-11092 — a seek has landed when the master's round COMPLETED (the cluster view's outcome ring, folded every frame — a one-frame event is not missed)
+                    verifyRunning: () => _directorPack?.Runner is { Busy: true, Request.Mode: Hrot.UI.Common.Map3D.Director.DirectorMode.Plan })
+                {   // ⭐ CE-3887 (CE-15005) — the verify report names what the load ignored (the node's ONE serializer)
+                    LoadDropped = () => _bootstrapper?.ScenarioSerializer.LastDropped,
+                };
                 // ⭐ CE-1303 P1 (§11j) — the film director is ONE pack (Hrot.Presentation); the editor contributes its host, the verifier
                 //   (CE-4061: the runner's one extension seam — CE-4042: late-bound to the debug service 8b builds below) and the Verify tab
                 _directorPack = Hrot.UI.Common.Map3D.Director.DirectorPack.Attach(new Hrot.UI.Common.Map3D.Director.DirectorPackHost(
@@ -1894,7 +1906,7 @@ namespace Hrot.Editor
                             () => _trainingCore?.Seats.Reset(),
                             () => ClusterMasterControl,
                             () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },   // ⭐ U-4: flow(n).review — the SAME facade mode the station reads
-                            n => TrainingCore.StationOf(n)?.Debrief, trajectories: () => _bootstrapper?.TrajectoryPool)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
+                            n => TrainingCore.StationOf(n)?.Debrief, trajectories: () => _bootstrapper?.TrajectoryPool, closedEdges: () => _trafficPack?.Runtime?.ClosedEdges)),   // ⭐ U-2: flow(n).debrief — the controller seat 1's adapter holds (the one the screen draws)
                             //   ⭐ CE-4767 (§18 ED-1) — the episode do-row's issuer: this editor's own cluster master   // ⭐ CE-4726a (SE-4) — …and with no training seat: each is disposed at the run's start and end
                     WindowTabs: new Hrot.UI.Common.Map3D.Director.IDirectorWindowTab[] { new Hrot.Editor.Director.VerifyTab() },
                     EventAt:   EventAnchorAt,
@@ -2026,7 +2038,9 @@ namespace Hrot.Editor
                             _wm?.MessageLogRegistry),
                         // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
                         training: () => TrainingCore.Host,
-                        trainingSeats: () => TrainingCore.Seats);
+                        trainingSeats: () => TrainingCore.Seats,
+                        // ⭐ CE-5517 — the OSM wizard, for GET /ui/osm-wizard (the walk, PLAN_Build_OSM_Coarse_Insets 9a)
+                        osmWizard: () => _osmWizard);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there
@@ -2053,7 +2067,8 @@ namespace Hrot.Editor
                         () => _trainingSlot, () => _trainingCore?.Seats.Reset(), () => ClusterMasterControl,
                         () => _timeTransport is { Mode: Hrot.UI.Common.Facades.TransportMode.Review },
                         n => TrainingCore.StationOf(n)?.Debrief,
-                        features: () => _node?.Features, trajectories: () => _bootstrapper?.TrajectoryPool);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
+                        features: () => _node?.Features, trajectories: () => _bootstrapper?.TrajectoryPool,
+                        closedEdges: () => _trafficPack?.Runtime?.ClosedEdges);   // the host's own feature reader: pause-on-end is held off for a run HERE too (one behaviour by construction)
                     debugService.GizmoLeaseProvider = () => _gizmoLease;   // ⭐ CE-11045 — read lazily: the map pack (and so the lease) is built after the service
                     _debugApiHost.AttachService(debugService);
                     // ⭐ CE-4038 B5/B10 — /director/* and /map/layers reach the same runner and layer control the panel does
@@ -2102,6 +2117,7 @@ namespace Hrot.Editor
                     geoTransform:       geoTransform,
                     areaGizmo:          (onPicked, onRemove) => new Hrot.Editor.Gizmos.ModalBoxSelectionGizmo(onPicked, onRemove: onRemove));
                 // ⭐ CE-3169 — the map menu's Move Here / Engage follow-up picks.
+                _editorMapInteraction!.MenuOrders.Missions = () => _missionService;   // ⭐ CE-13289 — Add to the plan commits through the Orders tab's facade
                 _editorMapInteraction!.MenuOrders.PickService = () => _mapPickAdapter;   // built above (the lines below assume it too)
 
                 // ⭐ CE-1017 — THE shared spawn adapter, built by the map pack (EntityAuthoring) over this host's
@@ -3013,6 +3029,13 @@ namespace Hrot.Editor
 
         /// <summary>⭐ The threaded editor without the world lock: mode 3.</summary>
         private static bool Staged => Fdp.ModuleHost.ThreadedKernelGate.ComposedWorlds;
+        /// <summary>⭐ CE-6649 — applies a scenario-document edit (the resident header, an authored component) to the world a save reads: in mode 3 a job on the sim
+        /// thread over S — a write to the presentation's A is overwritten by the next sync, so it was silently lost.</summary>
+        private void WriteScenarioWorld(string label, Action<EntityRepository> edit)
+        {
+            if (Staged) { var s = _nodeWorld!; PostToSim(label, () => edit(s)); }
+            else if (_world is { } w) edit(w);
+        }
         /// <summary>Posts a named action to the sim thread (the decorators' entry).</summary>
         private void PostToSim(string label, Action a) => _simJobs!.Post(_ => a(), label);
 
@@ -3899,7 +3922,7 @@ namespace Hrot.Editor
             //     programme three sessions over exactly that.
             //   ⚠ Behaviour is unchanged for the AI perspectives: these ARE the lambdas that were
             //     inline in the call below, moved out verbatim.
-            Func<bool> isSimUpSignal  = () => _previewController?.IsInPreviewMode ?? false;
+            Func<bool> isSimUpSignal  = () => SimIsUp(_previewController?.IsInPreviewMode ?? false, _timeTransport?.Mode);
             Func<bool> isFrozenSignal = () => (_bpManager?.IsPaused ?? false)
                                            || (_bpTimeAdapter?.IsPausedByDebugger ?? false)
                                            || ClockIsHalted();
@@ -4092,11 +4115,12 @@ namespace Hrot.Editor
                 EventFocus:     _eventFocus,           // ⭐ CE-4263 — Details ▸ Event for a clicked timeline event
                 SelectNetworkEntity: n => SelectNetworkEntity(n),
                 Rules:          () => _rulesWindow,     // ⭐ U-18 / RX2 — the rule's detail in Details, through the one window
-                ScenarioFooter: () => _parametersDrawer?.DrawHeader(),   // ⭐ CE-4346 — the Parameters header under the ONE Scenario tab (the form)
+                ScenarioFooter: () => { _trainingCourse?.DrawHeader(); _parametersDrawer?.DrawHeader(); },   // ⭐ CE-4346 — the Parameters header under the ONE Scenario tab (the form); ⭐ CE-6647 the Training course above it
                 Pick:           () => FormsPick,   // ⭐ P-7 7d — + the CE-1059 entity list the retired Mission panel had   // ⭐ U-23 / D4 — Put aboard… picks on the map
                 Missions:       () => _missionService,   // ⭐ P-7 / 7a — the Orders tab over the one mission facade
                 ParamsTypeOf:   name => Hrot.Presentation.Behavior.BehaviorParamsForm.ParamsTypeOf(name, _behaviorRegistry),   // ⭐ P-7 7b — a task's fields
                 RowTrailer:     () => _watchKit?.Eye,
+                ScenarioOpenings: () => EditHistory.Clears,   // ⭐ CE-18091
                 Pickers:        () => _shellPickers));   // ⭐ CE-4359 — + Add task opens the task picker in the shell's registry   // ⭐ §6.13 — the replica watch's eye on the Details forms (the merged view only)
             _scenarioWorkspace = _scenarioDetailsBundle.Workspace;
             ScenarioDetails    = _scenarioDetailsBundle.Window;
@@ -4105,11 +4129,12 @@ namespace Hrot.Editor
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.EntityPlayableViewDescriptor.For(() => _world));
             // ⭐ Terrain authoring U-3 — the BLOCK tab of Details for a placed terrain block (recipe, seed, fit to the site, contents)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.TerrainBlockDetailsViewDescriptor.For(() => _world, Hrot.UI.Common.AddEntity.TerrainPickCatalog.Shipped));
-            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AnimalAreaDetailsViewDescriptor.For(() => _world));   // ⭐ CE-4623 AU-7 — the animal area's form (species, count, seed, Enclosed)
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.StationDetailsViewDescriptor.For(() => _world));   // ⭐ CE-13305 — a station's service, stock and beds
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AnimalAreaDetailsViewDescriptor.For(() => _world, () => _behaviorRegistry));   // ⭐ CE-4623 AU-7 — the animal area's form (species, count, seed, Enclosed)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MinefieldDetailsViewDescriptor.For(() => _world, field => { if (_world is { } w) _spawnAdapter?.StartLaneAuthoringMode(w, field); }));   // ⭐ CE-4624 MS-U3 — the minefield's form (type, spacing, orientation, seed, anti-handling, known at start, the derived counts, the lanes + Add lane = the area tool in line mode)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AirArenaDetailsViewDescriptor.For(() => _world));
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.HomeRunwayDetailsViewDescriptor.For(() => _world));   // ⭐ CE-13144 — a plane's home runway
-            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MalfunctionsDetailsViewDescriptor.For(() => _world));   // ⭐ CE-2507 (MF-5) — the instructor's Malfunctions tab   // ⭐ CE-4647 AC-15 — the air arena's form (centre, radius, floor, ceiling, shot range, stalemate, lapses off), beside the minefield's
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MalfunctionsDetailsViewDescriptor.For(() => _world, () => _tkbDatabase));   // ⭐ CE-2507 (MF-5) — the instructor's Malfunctions tab   // ⭐ CE-4647 AC-15 — the air arena's form (centre, radius, floor, ceiling, shot range, stalemate, lapses off), beside the minefield's
             // ⭐ CE-4592 / CE-4593 (P-5 2b, P-6) — the GROUND / DITCH tab of Details for a placed ground shape (mode, value, the derived skirt, the Effect read-out)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.GroundFeatureDetailsViewDescriptor.For(() => _world, GhostContext.Get));
             // ⭐ CE-5010 (TE-8, mockup E) — the ONE TERRAIN tab of Details for every non-ground feature (a wall's kind · material · height, a wood's density, a row's spacing, a group's count, a scatter's recipe …)
@@ -4133,6 +4158,7 @@ namespace Hrot.Editor
             // ⭐⭐ CE-4346 — the MAP-BACKGROUND views: the ONE Scenario tab is the Scenario FORM (EntityDetailsBundle, every host) with this editor's Parameters
             //   header under it (ScenarioFooter); ⛔ SUPERSEDED (CE-1161): a second raw "Scenario" view (ScenarioEnvironmentView) beside it — retired. The Zones view stays.
             _parametersDrawer ??= WireParametersDrawer(new Hrot.Editor.Scenario.ParametersDrawer(_headerParams, () => macroArgsEditService));   // ⭐ CE-4253 — the parameter editor
+            _trainingCourse ??= new Hrot.Editor.Scenario.TrainingCourseSection(new Hrot.Editor.Scenario.TrainingCourseAuthoring(() => _world, EditHistory, () => _tkbDatabase, WriteScenarioWorld));   // ⭐ CE-6647 (training §51)
             _scenarioWorkspace.DetailsViews.Add(
                 Hrot.Editor.AiShared.Shell.ZonesDetailsViewDescriptor.For(
                     rows:     () => Hrot.Presentation.Zones.ZoneStatusReader.Read(_world!),
@@ -4376,7 +4402,9 @@ namespace Hrot.Editor
             string osmCache = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-terrain-osm-cache");
             var osmHttp = Hrot.Terrain.Osm.HttpRetry.CreateClient();
             var osmServices = new Hrot.UI.Common.TerrainOsm.OsmWizardServices(
-                Pipeline: Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
+                // ⭐ CE-5517 — HROT_OSM_FILE: the map data from a file (offline, and the cloud VM where Overpass is unreachable); the DEM and netconvert stay live
+                Pipeline: EnvVars.Read(EnvVars.HrotOsmFile) is { Length: > 0 } osmFile ? Hrot.Terrain.Osm.OsmPipelines.FromFile(osmFile, osmCache, osmHttp)
+                                                                                        : Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
                 Tiles: new Hrot.Terrain.Osm.OsmTileSource(osmHttp, System.IO.Path.Combine(osmCache, "map-tiles"),
                                                           EnvVars.Read(EnvVars.HrotOsmTileUrl) ?? Hrot.Terrain.Osm.OsmTileSource.DefaultUrl),
                 Search: new Hrot.Terrain.Osm.NominatimPlaceSearch(osmHttp),
@@ -4917,7 +4945,8 @@ namespace Hrot.Editor
                     macroPaths:   Hrot.Editor.AiShared.Browser.MacroPickerEntries.Paths,
                     macrosRoot:   Hrot.Editor.AiShared.Browser.MacroPickerEntries.Root,
                     // ⭐ AQ108 D24 — the run setup's typed scenario-param rows (the same one-field form as MA-8's args)
-                    paramEditService: () => _runSetupEditService ??= Hrot.Editor.AiShared.Inspector.ActionBinding.AiFacetEditService.Build())
+                    paramEditService: () => _runSetupEditService ??= Hrot.Editor.AiShared.Inspector.ActionBinding.AiFacetEditService.Build(),
+                    currentAsset: () => Hrot.Editor.AiShared.Browser.CurrentPickerAsset.For(windowManager.CurrentPerspective, _aiDocumentManager, _editorLogic?.LoadedScenarioName, catalog))   // ⭐ CE-6694
                 : null;
 
             // ⭐⭐ CE-049 (Axis-C E2) — both helpers now live in the shared
@@ -5832,7 +5861,8 @@ namespace Hrot.Editor
             var scenarioTools = new ScenarioToolsWindow(
                 () => _editorMapInteraction is { } mi && Hrot.Common.Interactions.HostActions.For(mi.InteractionBus) is { } host ? host.Actions : null,
                 () => _world, () => _editorToolController?.ActiveModal?.Id);
-            IReadOnlyList<Hrot.UI.Common.AddEntity.TerrainPick> terrainPicks = Hrot.UI.Common.AddEntity.TerrainPickCatalog.FeaturePicks();
+            IReadOnlyList<Hrot.UI.Common.AddEntity.TerrainPick> terrainPicks = Hrot.UI.Common.AddEntity.TerrainPickCatalog.FeaturePicks()
+                .Concat(Hrot.UI.Common.AddEntity.TerrainPickCatalog.Houses(Hrot.UI.Common.AddEntity.TerrainPickCatalog.Shipped())).ToList();   // ⭐ CE-6592 — the strip's house rows
             IReadOnlyList<(string Id, string Name, float Density)> scatterRecipes = Array.Empty<(string, string, float)>();
             try { scatterRecipes = Hrot.UI.Common.AddEntity.TerrainPickCatalog.ScatterRecipes(new[] { Fdp.Toolkit.Orchestration.ContentLayout.TerrainRecipeAssets(Fdp.Toolkit.Orchestration.ContentLayout.NasRoot) }); }
             catch (Exception e) when (e is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException) { }
@@ -6096,6 +6126,10 @@ namespace Hrot.Editor
                     new NodeEditor.Core.Action.KeyBinding(NodeEditor.Primitives.EditorKey.B, NodeEditor.Primitives.KeyModifiers.None), () => marks.MarkDisabledReason == null),
                     _ => marks.Mark());
             }
+
+            // ⭐ CE-6668 (R-1071) — a Save with half-built rules says so (CGF registers the same section)
+            if (_editorApp?.ScenarioSession is Hrot.Editor.AiShared.Scenarios.EditorScenarioSession saved && _world != null && _behaviorRegistry != null)
+                SaveWarning = Hrot.Editor.AiShared.Scenarios.SaveWarningStatusBarSection.Register(windowManager.StatusBar, saved, _world, _behaviorRegistry, "Scenario");
 
             if (_headless) return;
 
@@ -6366,6 +6400,10 @@ namespace Hrot.Editor
             //    it is never registered on the kernel (only `new` + Initialize(_world) at :998), so its
             //    position relative to the kernel is immaterial — what matters is that it still precedes
             //    the world's disposal, and it does.
+            // ⭐ CE-6690 — before the world goes: the world's recorder entry roots this whole editor through a disposed snapshot repository a thread's pool slot still holds (📐 229 MB an editor)
+            if (_world != null) Fdp.Toolkit.Replication.Edits.EditSteps.Uninstall(_world);
+            if (_nodeWorld != null) Fdp.Toolkit.Replication.Edits.EditSteps.Uninstall(_nodeWorld);
+            UndoRecorder = null;
             _physicsModule?.Dispose();
             _trafficPack?.Dispose();   // ⭐ AQ93 — stops SUMO (its session is not the kernel's to release)
             _physicsModule = null;
@@ -6781,30 +6819,10 @@ namespace Hrot.Editor
             Fdp.Presentation.WindowManager.WindowManager windowManager,
             Hrot.Editor.AiShared.Documents.AiDocumentManager? docManager)
         {
-            if (docManager == null) return null;
-
-            // Map the current perspective name back to an AssetKind.
-            // ⭐ "Scenario" is handled by the scenario branch and has no arm below — return null here.
-            var perspectiveName = windowManager.CurrentPerspective;
-            Hrot.Editor.AiShared.AssetKind? targetKind = perspectiveName switch
-            {
-                "Blueprint" => Hrot.Editor.AiShared.AssetKind.Blueprint,
-                "BTree"     => Hrot.Editor.AiShared.AssetKind.BTree,
-                "HSM"       => Hrot.Editor.AiShared.AssetKind.Hsm,
-                _           => (Hrot.Editor.AiShared.AssetKind?)null,
-            };
-
-            if (targetKind == null) return null;
-
-            // Return the last open document whose kind matches the current perspective
-            // (mirrors the logic in WindowManagerPerspectiveSwitcher.OnPerspectiveChanged).
-            Hrot.Editor.AiShared.Documents.AiDocument? match = null;
-            foreach (var doc in docManager.OpenDocuments)
-            {
-                if (doc.Kind == targetKind.Value)
-                    match = doc; // take the last match
-            }
-            return match;
+            // ⭐ CE-6694 — the ONE rule (the active document of the perspective's kind, else its last open one); "Scenario" has no document
+            return Hrot.Editor.AiShared.Browser.CurrentPickerAsset.KindOf(windowManager.CurrentPerspective) is { } kind && kind != Hrot.Editor.AiShared.AssetKind.Scenario
+                ? Hrot.Editor.AiShared.Browser.CurrentPickerAsset.DocumentOf(kind, docManager)
+                : null;
         }
 
         // IEcsModule wrapper for Simulation-phase systems in the offline Editor.

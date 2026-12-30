@@ -1,0 +1,50 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3899 the jet ski (NOTE_UnrealIg_To_Backend_Jet_Ski). R-3130: the realism rows are strict.",
+ "runFor": 220,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the rider is aboard the jet ski",
+   "on": "aboard",
+   "who": "Blue Rider",
+   "of": "Blue Jet Ski",
+   "how": "any",
+   "before": 40
+  },
+  {
+   "name": "(F2) the jet ski reaches (10000, 17700) within 20 m",
+   "on": "near",
+   "who": "Blue Jet Ski",
+   "point": [
+    10000,
+    17700
+   ],
+   "within": 20,
+   "before": 200
+  },
+  {
+   "name": "(R1) once aboard he never swims again",
+   "never": {
+    "on": "field",
+    "who": "Blue Rider",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   },
+   "after": 40
+  },
+  {
+   "name": "(R2) the jet ski's move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

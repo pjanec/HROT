@@ -1,0 +1,139 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - the runway take-off.",
+ "runFor": 240,
+ "golden": false,
+ "anchors": {
+  "rolling": {
+   "on": "field",
+   "who": "A-10",
+   "path": "SimVelocity.Linear.0",
+   "op": ">",
+   "value": 25
+  },
+  "up150": {
+   "on": "field",
+   "who": "A-10",
+   "path": "FieldProcedure.Stage",
+   "op": "==",
+   "value": "None",
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">",
+     "value": 145
+    }
+   ]
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) it lifts off on the runway",
+   "before": 150,
+   "on": "field",
+   "who": "A-10",
+   "path": "RunwayLog.LiftOffs",
+   "op": ">=",
+   "value": 1,
+   "also": [
+    {
+     "path": "RunwayLog.LiftOffPoint.0",
+     "op": "<",
+     "value": 2986.67
+    },
+    {
+     "path": "RunwayLog.LiftOffPoint.0",
+     "op": ">",
+     "value": 1656.09
+    }
+   ]
+  },
+  {
+   "name": "(R) the lift-off speed is at least Vr",
+   "never": {
+    "on": "field",
+    "who": "A-10",
+    "path": "RunwayLog.LiftOffs",
+    "op": ">=",
+    "value": 1,
+    "also": [
+     {
+      "path": "RunwayLog.LiftOffSpeed",
+      "op": "<",
+      "value": 69
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R) the heading holds the runway's until 150 m",
+   "never": {
+    "on": "heading",
+    "who": "A-10",
+    "since": "rolling",
+    "op": ">",
+    "value": 5
+   },
+   "after": "rolling",
+   "before": "up150"
+  },
+  {
+   "name": "(F2) it reaches the ordered point",
+   "on": "near",
+   "who": "A-10",
+   "point": [
+    5912,
+    5153
+   ],
+   "within": 1500,
+   "before": 235
+  },
+  {
+   "name": "(R) the A-10 is never lost",
+   "never": {
+    "on": "field",
+    "who": "A-10",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R) never on the ground past the far threshold",
+   "never": {
+    "on": "field",
+    "who": "A-10",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 2996.67
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R) never on the ground short of the near threshold",
+   "never": {
+    "on": "field",
+    "who": "A-10",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 1646.09
+     }
+    ]
+   }
+  }
+ ],
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ }
+}

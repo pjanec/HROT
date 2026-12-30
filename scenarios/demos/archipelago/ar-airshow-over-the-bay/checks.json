@@ -1,0 +1,420 @@
+{
+ "$doc": "ar-airshow-over-the-bay (aero) \u2014 COMMITTED RED, and honestly: four attempts, three causes found and fixed, still failing. Fixed: (1) I scaled the figure sizes the rows measure; (2) I rotated the display line 90 degrees when the rows name compass headings; (3) the rows carry hard-coded X windows inside their 'also' lists, not in 'point' fields, so my remap never touched them - 20 of them. What still fails is every FIGURE row while every REALISM row passes (never too low, too slow, lost, or smoking early). BEST REMAINING EXPLANATION, NOT VERIFIED: the solo programme needs its full 9.5 km of display line and arch-phawt is 5.4 km wide, so scaling to 0.55 leaves 880 m between waypoints for figures that are 600-1300 m across - the jet may never complete a figure before the next waypoint pulls it on. If that is right the fix is NOT more scaling: the display belongs on a wider terrain, or on a diagonal/offshore line. DO NOT try another scale factor without first measuring what the jet actually flies.",
+ "runFor": 330,
+ "golden": false,
+ "expect": [
+  {
+   "name": "F the LOOP: upside down 1 000 m above its entry, over the crowd, in white smoke",
+   "on": "field",
+   "who": "Solo",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1480,
+   "also": [
+    {
+     "path": "SimTransform.Rotation.2",
+     "op": ">",
+     "value": -0.12
+    },
+    {
+     "path": "SimTransform.Rotation.2",
+     "op": "<",
+     "value": 0.12
+    },
+    {
+     "path": "SimTransform.Rotation.3",
+     "op": ">",
+     "value": -0.12
+    },
+    {
+     "path": "SimTransform.Rotation.3",
+     "op": "<",
+     "value": 0.12
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 2938
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3102
+    },
+    {
+     "path": "DisplaySmoke.On",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "path": "DisplaySmoke.Rgba",
+     "op": "==",
+     "value": 4294967295
+    }
+   ],
+   "before": 105
+  },
+  {
+   "name": "F the aileron roll in red",
+   "on": "field",
+   "who": "Solo",
+   "path": "DisplaySmoke.Rgba",
+   "op": "==",
+   "value": 3491769087,
+   "also": [
+    {
+     "path": "DisplaySmoke.On",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 3900
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 4230
+    }
+   ],
+   "before": 125
+  },
+  {
+   "name": "F the half Cuban eight in green, high",
+   "on": "field",
+   "who": "Solo",
+   "path": "DisplaySmoke.Rgba",
+   "op": "==",
+   "value": 9586431,
+   "also": [
+    {
+     "path": "DisplaySmoke.On",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 3900
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 5605
+    },
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">",
+     "value": 1300
+    }
+   ],
+   "before": 155
+  },
+  {
+   "name": "F smoke off for the knife edge",
+   "on": "field",
+   "who": "Solo",
+   "path": "DisplaySmoke.On",
+   "op": "==",
+   "value": 0,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 2800
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3185
+    },
+    {
+     "path": "SimVelocity.Linear.0",
+     "op": "<",
+     "value": -100
+    }
+   ],
+   "before": 185
+  },
+  {
+   "name": "F on EDGE: a wing straight up, level flight",
+   "on": "field",
+   "who": "Solo",
+   "path": "SimVelocity.Linear.2",
+   "op": "<",
+   "value": 5,
+   "also": [
+    {
+     "path": "SimVelocity.Linear.2",
+     "op": ">",
+     "value": -5
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 2800
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3185
+    },
+    {
+     "path": "SimVelocity.Linear.0",
+     "op": "<",
+     "value": -100
+    },
+    {
+     "path": "SimTransform.Rotation.0",
+     "op": ">",
+     "value": -0.12
+    },
+    {
+     "path": "SimTransform.Rotation.0",
+     "op": "<",
+     "value": 0.12
+    },
+    {
+     "path": "SimTransform.Rotation.3",
+     "op": ">",
+     "value": -0.12
+    },
+    {
+     "path": "SimTransform.Rotation.3",
+     "op": "<",
+     "value": 0.12
+    },
+    {
+     "path": "SimTransform.Rotation.2",
+     "op": ">",
+     "value": -0.8
+    },
+    {
+     "path": "SimTransform.Rotation.2",
+     "op": "<",
+     "value": 0.8
+    }
+   ],
+   "before": 185
+  },
+  {
+   "name": "F the half loop with a roll out on top, in red, away to the east",
+   "on": "field",
+   "who": "Solo",
+   "path": "DisplaySmoke.Rgba",
+   "op": "==",
+   "value": 3491769087,
+   "also": [
+    {
+     "path": "DisplaySmoke.On",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 765
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 2030
+    },
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">",
+     "value": 1450
+    },
+    {
+     "path": "SimVelocity.Linear.0",
+     "op": ">",
+     "value": 40
+    }
+   ],
+   "before": 215
+  },
+  {
+   "name": "F INVERTED level flight over the crowd",
+   "on": "field",
+   "who": "Solo",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1880,
+   "also": [
+    {
+     "path": "SimTransform.Rotation.2",
+     "op": ">",
+     "value": -0.12
+    },
+    {
+     "path": "SimTransform.Rotation.2",
+     "op": "<",
+     "value": 0.12
+    },
+    {
+     "path": "SimTransform.Rotation.3",
+     "op": ">",
+     "value": -0.12
+    },
+    {
+     "path": "SimTransform.Rotation.3",
+     "op": "<",
+     "value": 0.12
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 2800
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3295
+    }
+   ],
+   "before": 245
+  },
+  {
+   "name": "F the split-S down to 500 m over the field, in white, heading west",
+   "on": "field",
+   "who": "Solo",
+   "path": "DisplaySmoke.Rgba",
+   "op": "==",
+   "value": 4294967295,
+   "also": [
+    {
+     "path": "DisplaySmoke.On",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 3020
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 4450
+    },
+    {
+     "path": "SimTransform.Position.2",
+     "op": "<",
+     "value": 620
+    },
+    {
+     "path": "SimVelocity.Linear.0",
+     "op": "<",
+     "value": -100
+    }
+   ],
+   "before": 280
+  },
+  {
+   "name": "F the barrel roll in green",
+   "on": "field",
+   "who": "Solo",
+   "path": "DisplaySmoke.Rgba",
+   "op": "==",
+   "value": 9586431,
+   "also": [
+    {
+     "path": "DisplaySmoke.On",
+     "op": "==",
+     "value": 1
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 2250
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3240
+    },
+    {
+     "path": "SimVelocity.Linear.0",
+     "op": "<",
+     "value": -80
+    }
+   ],
+   "before": 295
+  },
+  {
+   "name": "F the smoke is off at the end",
+   "on": "field",
+   "who": "Solo",
+   "path": "DisplaySmoke.On",
+   "op": "==",
+   "value": 0,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 1150
+    },
+    {
+     "path": "SimVelocity.Linear.0",
+     "op": "<",
+     "value": -80
+    }
+   ],
+   "after": "F the barrel roll in green",
+   "before": 330
+  },
+  {
+   "name": "R no smoke before the show",
+   "never": {
+    "on": "field",
+    "who": "Solo",
+    "path": "DisplaySmoke.On",
+    "op": "==",
+    "value": 1,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 545
+     },
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "R it never flies slower than it can",
+   "never": {
+    "on": "field",
+    "who": "Solo",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0
+   }
+  },
+  {
+   "name": "R Solo is never lost",
+   "never": {
+    "on": "field",
+    "who": "Solo",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "R Solo is never lower than 100 m over the field",
+   "never": {
+    "on": "field",
+    "who": "Solo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 200
+   }
+  }
+ ]
+}

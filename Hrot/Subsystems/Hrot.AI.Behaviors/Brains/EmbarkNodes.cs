@@ -20,6 +20,11 @@ namespace Hrot.AI.Behaviors.Brains
         public Entity Vehicle;
         /// <summary>Walking speed (m/s); 0 ⇒ <see cref="EmbarkNodes.DefaultSpeed"/>.</summary>
         public float Speed;
+
+        /// <summary>⭐⭐ <c>CE-13359</c> (R-4465) — HOW he goes, carried from the authored order (🔒 user: <i>"it's part of the order"</i>).
+        /// <c>Upright</c> is the ordered dash — the under-fire reflex does not keep an upright move, so he does not bound on the way to the gun.
+        /// Default <c>Tactical</c>: an order that does not say behaves as before, and the setting ends when the order does.</summary>
+        public Fdp.Toolkit.Behavior.Components.MoveGait Gait;
         /// <summary>Runtime: 1 while this node's walk to the boarding point is on the locomotion channel — never authored.</summary>
         [JsonIgnore] public byte Walking;
         /// <summary>Runtime: where that walk goes (re-issued when the vehicle moved) — never authored.</summary>
@@ -48,6 +53,9 @@ namespace Hrot.AI.Behaviors.Brains
         public byte AnchorIndex;
         /// <summary>⭐ H-1 — a jumper's landing point (zero = none): his <c>Descent.Target</c>. Appended.</summary>
         public Vector3 Landing;
+        /// <summary>⭐ CE-15033 — runtime: the place clear of the door he steps to once he is out of a cabin (<see cref="CabinNodes.StepClear"/>), and whether it waits (1) or he walks (2). Never authored. Appended.</summary>
+        [JsonIgnore] public Vector3 ClearTo;
+        [JsonIgnore] public byte Clear;
     }
 
     /// <summary>Log category of the embark nodes.</summary>
@@ -110,7 +118,7 @@ namespace Hrot.AI.Behaviors.Brains
             bool byGangway = !ship.IsNull && Fdp.Toolkit.Motion.Gangways.Of(world, ship, out _, out _);
             if (byGangway && p.Started == 0 && DeckNodes.ByTheGangway(world, self, ship, out int gwSlot, out var gangway))
             {
-                var over = DeckNodes.GoAboard(self, world, ship, gwSlot, gangway, p.Speed > 0f ? p.Speed : DefaultSpeed);
+                var over = DeckNodes.GoAboard(self, world, ship, gwSlot, gangway, p.Speed > 0f ? p.Speed : DefaultSpeed, p.Gait);   // ⭐ CE-13359 — the gangway walk is part of the order
                 if (over != NodeStatus.Success) return over;
             }
 
@@ -132,7 +140,13 @@ namespace Hrot.AI.Behaviors.Brains
                 return DeckNodes.Stand(ref p, self, world, vehicle, rampSlot, deckRamp);
 
             // ⭐⭐ CE-5132 (Open_Sea_Navigation §7 OS-R5a) — a deep ship at its berth: over the ramp onto its deck, then to his seat; not at a quay ⇒ refused, he holds
-            if (p.Role == SeatRole.Passenger && DeckNodes.OverTheRamp(world, vehicle, out int berthSlot, out var berthRamp))
+            // ⭐⭐⭐ CE-16037 (ship, 2026-12-28; user approved) — ⛔ BUT NOT FOR A MAN IN THE WATER: he takes no ramp route at all, he CLIMBS OVER HER SIDE
+            //   (the muscle's CE-16032 side climb, or CE-3801's climb onto a lowered ramp's lip). 🔒 This is CE-19039 / DESIGN_Gangway G-6's existing ruling —
+            //   "a MAN ashore goes aboard a ship over her gangway first; ⛔ not one in the water (he climbs over the side)" — which CgfNodes already applies to
+            //   the GANGWAY branch (CgfNodes.cs:329) and which this sibling branch never got. ⇒ before, a swimmer beside a ship whose ramp's foot is over water
+            //   was REFUSED and held, with no water-side route tried at all.
+            //   ⭐ Swimming is the muscle's own flag on his StanceStatus, not a terrain read (R-2037: the brain reads no water) — the same test CgfNodes makes.
+            if (p.Role == SeatRole.Passenger && !InTheWater(world, self) && DeckNodes.OverTheRamp(world, vehicle, out int berthSlot, out var berthRamp))
             {
                 if (VehicleCabins.StandsIn(world, self) != vehicle && !DeckNodes.FootAshore(world, vehicle, berthRamp))
                 {
@@ -170,7 +184,19 @@ namespace Hrot.AI.Behaviors.Brains
             float range = Embarkation.BoardingRange(world, vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position;
             var centre = world.GetComponentRO<SimTransform>(vehicle).Position;
-            if (Vector3.Distance(at, centre) > range)
+            // ⭐⭐⭐ CE-16039 / CE-16038 (🔒 user, 2026-12-30: "even the seat route should make the swimmer first go to the side of the ship, then climb
+            //   up to the board"; decided "side-distance, water vessels only") — A WATER VESSEL IS JUDGED BY HER SIDE, not by her middle.
+            //   ⛔ BoardingRange is a circle round her CENTRE; on a long hull it swallows the water off her side, so the brain thought he had arrived
+            //   while he was still swimming, and the un-gated seated climb then flew him to a seat 16 m away (CE-16039) or up a 2.13 m side above his
+            //   1.8 m reach (CE-16038). ⭐ Swimming to her SIDE first puts him inside TryBeginSideClimb's 0.6 m, so the reach-gated climb takes him and
+            //   the order of the three movements holds BY CONSTRUCTION. ⛔ Land vehicles keep the centre test, untouched.
+            bool far = Embarkation.SideDistance(world, vehicle, at.AsVector3, out float side)
+                     // ⭐⭐⭐ MEASURED `2026-12-30`: the two thresholds MUST MEET. A first build stopped him at `BoardingSlack` (1.0 m) and a probe
+                     //   showed him sitting at **sd 0.97 m** while the muscle's side climb needs `StartReachM` **0.6 m** — 0.37 m too far, every
+                     //   tick, so the climb NEVER fired and he fell through to the seated flight. ⇒ he swims INSIDE the climb's own window.
+                     ? side > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM * 0.5f
+                     : Vector3.Distance(at, centre) > range;     // ⭐ everything else: exactly as before
+            if (far)
             {
                 var point = Embarkation.BoardingPoint(world, vehicle);
                 // ⭐⭐ CE-3866 (DESIGN_Swimmers_On_The_Navmesh §8.2 ⑦) — a swimmer meets a moving vessel at the intercept; a faster one is not chased
@@ -191,7 +217,12 @@ namespace Hrot.AI.Behaviors.Brains
                     if (p.Walks >= MaxWalks) { p.Walks = 0; return NodeStatus.Failure; }   // walked MaxWalks times, still out of reach
                     // ⭐ WS-6 — the walk ended (arrived short, or failed) and the unit is out of reach: walk again (below)
                 }
-                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f, source: MoveSource.Embark,
+                // ⭐⭐⭐ CE-13359 (R-4465) — the gait comes from the ORDER (🔒 user: "it's part of the order"), not inferred here. `Upright` is the
+                //   ordered dash: the under-fire reflex does not keep an upright move, so a man sent to the gun RUNS instead of bounding. Unauthored
+                //   ⇒ Tactical, i.e. today's behaviour. ⛔ An earlier attempt inferred it from the SEAT ROLE inside the engine; the user ruled that
+                //   out — the author says how the order is executed, and the setting ends with the order.
+                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f,
+                                            gait: p.Gait, source: MoveSource.Embark,
                                             layerMask: Embarkation.BoardingWaterMask(world, vehicle)))   // ⭐ CE-3824 (R3 ②) — a vessel in the water: the walk may swim to it
                 {
                     Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: the entity has no LocomotionChannel. (entity {self.Index})");
@@ -240,7 +271,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-3759 — out of a cabin he leaves by its door: up from his seat, to the door, out
             if (p.Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && CabinNodes.Inside(world, self) is var bus && !bus.IsNull && CabinNodes.HasDoors(world, bus, out var cabin))
                 return CabinNodes.Leave(ref p, self, world, bus, cabin, default);
-            if (!world.HasComponent<IsEmbarkedTag>(self)) return NodeStatus.Success;   // not aboard: nothing to leave
+            if (!world.HasComponent<IsEmbarkedTag>(self)) return CabinNodes.StepClear(ref p, self, world);   // not aboard: nothing to leave — but out of the next man's way
             if (!world.HasComponent<InteractionChannel>(self))
             {
                 Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Disembark: the entity has no InteractionChannel. (entity {self.Index})");
@@ -282,5 +313,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Walking != 0) LocomotionMoveTo.Stop(world, self);
             p.Walking = 0;
         }
+
+        /// <summary>⭐ <c>CE-16037</c> — is he AFLOAT? The muscle's own <c>StanceStatus.Swimming</c>, never a terrain read (<c>R-2037</c>: the brain reads no
+        /// water). ⚠ A man WADING is not swimming, so he still takes the ramp route — which is right: he can walk up it.</summary>
+        private static bool InTheWater(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>()
+               && world.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self)
+               && world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self).Swimming != 0;
     }
 }

@@ -1,0 +1,58 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T70_Animals_In_The_Field.md - the answer key of tutorial T70's second scene (CE-13240), built in the editor UI only on farm. What: three men walk into an orchard to lie in ambush; a flock sits there; a patrol comes along the road. Judge: the birds go up before any shot (A2, R1) and the patrol hears them (A4). Rows from the model ua-animal-flock-flush.",
+  "runFor": 150,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "A1 the flock sits in the orchard",
+      "on": "field",
+      "who": "BirdFlock 1",
+      "path": "FlockState.Mode",
+      "op": "==",
+      "value": "Perched",
+      "before": 3
+    },
+    {
+      "name": "A2 the flock lifts off",
+      "on": "field",
+      "who": "BirdFlock 1",
+      "path": "FlockState.Mode",
+      "op": "!=",
+      "value": "Perched"
+    },
+    {
+      "name": "A3 the birds are frightened",
+      "on": "field",
+      "who": "BirdFlock 1",
+      "path": "AnimalState.FearBand",
+      "op": ">=",
+      "value": 2,
+      "after": "A2 the flock lifts off"
+    },
+    {
+      "name": "A4 the patrol's point man hears it before a shot is fired",
+      "on": "field",
+      "who": "InfantrySoldier 4",
+      "path": "HeardTraces.Count",
+      "op": ">",
+      "value": 0,
+      "after": "A2 the flock lifts off",
+      "before": "A5 the first shot"
+    },
+    {
+      "name": "A5 the first shot",
+      "on": "shot",
+      "by": "*"
+    },
+    {
+      "name": "R1 nobody has fired before the birds go up",
+      "never": {
+        "on": "shot",
+        "by": "*"
+      },
+      "before": "A2 the flock lifts off"
+    }
+  ]
+}

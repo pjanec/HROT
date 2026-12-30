@@ -19,6 +19,9 @@ public interface IAssetCatalogContributor
     /// </remarks>
     string? BaseFolder => null;
 
+    /// <summary>⭐ CE-15026 — look at the source again and raise <see cref="ContributorChanged"/> when it differs. Default: nothing (a contributor that raises it by itself).</summary>
+    void Refresh() { }
+
     // Fires when this contributor's asset list changes.
     event Action? ContributorChanged;
 }

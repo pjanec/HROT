@@ -156,6 +156,7 @@ namespace Hrot.Core.Tkb
             yield return C("FeatureObstacle", "Obstacle", "5.1.*.5");
             yield return C("PlacedLadder", "Placed Ladder (HROT)", "5.1.*.5.201");   // ⭐ CE-3723 ui half (a cross-lane one-line edit) — TKB 8827, a ladder entity on a wall line; the 3-D map and the 2-D map draw it as a ladder
             yield return C("TemporaryBuilding", "Temporary Building Structure", "5.1.*.30");
+            yield return C("StationPost", "Station Post (HROT)", "5.1.*.30.210-213");   // ⭐ CE-13294 (a cross-lane one-line edit) — TKB 660–663, a hospital / fire / police / news station post
             yield return C("DroneTeamPost", "Drone Team Post (HROT)", "5.1.*.30.201");   // ⭐ CE-3781 (ui; a cross-lane one-line edit) — TKB 8828: a bunker with antennas; the 3-D map's family keys on it
             yield return C("Supply", "Supply", "6");
             yield return C("Radio", "Radio", "7");
@@ -184,6 +185,8 @@ namespace Hrot.Core.Tkb
             yield return C("PassengerVessel", "Passenger Vessel", "1.3.*.80");        // ⭐ CE-5121 — the ferries (SISO Group 1 Merchant)
             yield return C("Ferry", "Ferry", "1.3.*.80.4");                            // ⭐ CE-5121 — the LCT car ferry
             yield return C("CruiseFerry", "Cruise Ferry", "1.3.*.80.2");               // ⭐ CE-5121 — Cinderella
+            yield return C("DryCargoShip", "Dry Cargo Ship", "1.3.*.81");              // ⭐ CE-3908 — the container feeder (SISO Group 1 Merchant)
+            yield return C("Tanker", "Tanker", "1.3.*.82");                            // ⭐ CE-3908 — the two crude tankers
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");

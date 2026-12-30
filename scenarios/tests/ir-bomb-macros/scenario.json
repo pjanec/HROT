@@ -1,0 +1,374 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: Living City S3 row 3 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3; CE-13314) - the LC-2 macros inject/incident-bomb and inject/incident-car-bomb on living-town, with the dispatch HQ ('Emergency dispatch', keyed @Dispatch; row 4's LC-1 macro replaces it). The bomber starts at x 120 in the Square, walks 25 m east into four civilians and sets his vest off; the parked car at (200, 118) on the street, with four people round it, goes off by its fuse at 20 s. Each macro then calls the HQ: Casevac x4 and Police. Judge: two blasts, one in the Square, one at the car; people hurt in both places; four requests reach the HQ. (The civilians' blast reaction is row 1's, CE-13312.)"
+  },
+  "entities": {
+    "13314400-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Emergency dispatch",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "Dispatch"
+      },
+      "Behavior": {
+        "Name": "SupportCommand",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          120,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Bomb attack"
+      },
+      "MacroInstance": {
+        "Macro": "inject/incident-bomb",
+        "Args": {}
+      }
+    },
+    "13314400-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          200,
+          118,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Car bomb attack"
+      },
+      "MacroInstance": {
+        "Macro": "inject/incident-car-bomb",
+        "Args": {}
+      }
+    },
+    "13314400-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          143,
+          148,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          147,
+          152,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          150,
+          149,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          144,
+          154,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          203,
+          121,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Street civilian 5",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          197,
+          115,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Street civilian 6",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000016": {
+      "SimTransform": {
+        "Position": [
+          205,
+          114,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Street civilian 7",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314400-0000-4000-8000-000000000017": {
+      "SimTransform": {
+        "Position": [
+          196,
+          122,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Street civilian 8",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

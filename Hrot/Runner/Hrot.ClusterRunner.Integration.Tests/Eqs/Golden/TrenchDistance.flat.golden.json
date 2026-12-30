@@ -1,0 +1,16 @@
+{
+  "Name": "TrenchDistance",
+  "BlueprintId": 3222784475,
+  "Count": 1,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": -15,
+      "PositionY": 0,
+      "Score": 45,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 1.5
+}

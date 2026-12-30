@@ -64,7 +64,73 @@ namespace Hrot.Core.Tkb
             Security(tkb, "SecurityShield",   TkbEntityTypes.Security_Shield,   StunGrenades());
             Security(tkb, "SecurityBaton",    TkbEntityTypes.Security_Baton,    StunGrenades());
             Security(tkb, "SecurityLauncher", TkbEntityTypes.Security_Launcher, BatonLauncher(), StunGrenades(), TearGasGrenades());   // ⭐ CE-3219 part 3 — and gas
+            // ⭐ CE-13351 (§19.1) — the PATROL POLICEMAN, a police car's crew: the same template (non-lethal ROE, self-defence lifts it, he holds the line when
+            //   given nothing) with the soldier's sidearm and the patrol dress (the uniform without the riot kit — Outfits keys the riot look on the shield man)
+            Security(tkb, "SecurityPatrol",   TkbEntityTypes.Security_Patrol,   UrbanCombatTkbCatalog.Pistol());
+
+            Firefighter(tkb);   // ⭐ CE-3902 (flame §9 W-7)
+            Paramedic(tkb);     // ⭐ CE-3924 (unreal-ig's city models ②D)
         }
+
+        /// <summary>Water shots a second (a stream spends its water as "rounds", as the flamethrower spends fuel): 10.</summary>
+        public const float HoseShotsPerMinute = 600f;
+        /// <summary>A hand line's water, in shots: 10 minutes of flow (a hydrant / the engine's tank — never the limit in a fire scene).</summary>
+        public const int HoseShots = 6000;
+
+        /// <summary>
+        /// ⭐ <c>CE-3902</c> (📄 docs/designs/weapons/DESIGN_Flame_Weapons.md §9 W-7) — a FIREFIGHTER (1117): a civilian adult man (helmet and coat: the class template's)
+        /// with ONE mount, a hand line — a <see cref="WeaponCategory.WaterCannon"/> on <see cref="TkbEntityTypes.Munition_HoseWater"/> — fired by the ordinary
+        /// <c>FireAtPoint</c> order at a fire (mount 0). A tactical brain (BTree), as the police, so he takes that order; no ROE force (water harms nobody).
+        /// </summary>
+        private static void Firefighter(ITkbDatabase tkb)
+        {
+            var t = new TkbTemplate("Firefighter", TkbEntityTypes.Civilian_Firefighter);
+            UrbanCombatTkbCatalog.Master(t, "Firefighter");
+            Person(t, height: 1.80f, radius: 0.30f, runSpeed: 5.0f);
+            t.AddDescriptor(new PersonDto { Age = AgeBand.Adult, Sex = PersonSex.Male });
+            t.AddDescriptor(OutfitCatalog.Firefighter);   // ⭐ CE-3902 look (flame §9.7 V-6)
+            t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree,
+                                                    CanMove = true, CanShoot = true, CanInteract = true });
+            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = UrbanCombatTkbCatalog.CivilianVisionRange,
+                                                        HearingRange = UrbanCombatTkbCatalog.CivilianHearingRange, FieldOfViewDegrees = 360f });
+            t.AddDescriptor(new WeaponSuiteDto { Mounts =
+            {
+                new WeaponMountDto { Category = WeaponCategory.WaterCannon, AmmoGuid = TkbEntityTypes.Munition_HoseWater, InitialAmmunition = HoseShots,
+                                     RateOfFire = HoseShotsPerMinute, Range = MunitionTkbCatalog.HoseStreamMps * MunitionTkbCatalog.HoseStreamMps / 9.81f,
+                                     MuzzleVelocity = MunitionTkbCatalog.HoseStreamMps,
+                                     // ⭐ CE-3908 (ui's NOTE_Ui_To_Backend_Water_Stream_Drawn) — the nozzle at his hands, not his eye: the stream (sim and drawn) leaves it
+                                     MuzzleOffsetX = 0.6f, MuzzleOffsetZ = 1.05f },
+            } });
+            tkb.Register(t);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3924</c> (unreal-ig's NOTE_UnrealIg_To_Backend_City_Models ②D) — a PARAMEDIC (1118), built as the firefighter is: a civilian adult man with a
+        /// tactical brain (BTree), so he takes orders; unarmed, and no helmet or armour.
+        /// </summary>
+        private static void Paramedic(ITkbDatabase tkb)
+        {
+            var t = new TkbTemplate("Paramedic", TkbEntityTypes.Civilian_Paramedic);
+            UrbanCombatTkbCatalog.Master(t, "Paramedic");
+            Person(t, height: 1.78f, radius: 0.30f, runSpeed: 5.5f);
+            t.AddDescriptor(new PersonDto { Age = AgeBand.Adult, Sex = PersonSex.Male });
+            t.AddDescriptor(OutfitCatalog.Paramedic);
+            t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree,
+                                                    CanMove = true, CanInteract = true,
+                                                    CanShoot = true });   // his hands throw through the weapon channel (CE-2238), no weapon
+            NoArmour(t);
+            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = UrbanCombatTkbCatalog.CivilianVisionRange,
+                                                        HearingRange = UrbanCombatTkbCatalog.CivilianHearingRange, FieldOfViewDegrees = 360f });
+            tkb.Register(t);
+        }
+
+        /// <summary>The class template (bodies.json "Soldier") gives a helmet and a vest; a civilian wears neither.</summary>
+        private static void NoArmour(TkbTemplate t)
+            => t.AddDescriptor(new BodyZonesDto { Zones =
+            {
+                new BodyZoneDto { Zone = "Head",  ArmourSide = 0, ArmourRear = 0, ArmourTop = 0 },
+                new BodyZoneDto { Zone = "Torso", ArmourFront = 0, ArmourRear = 0 },
+            } });
 
         private static void Civilian(ITkbDatabase tkb, string name, long type, float height, float radius, float runSpeed, AgeBand age, PersonSex sex,
                                       OutfitDto? outfit = null)
@@ -85,12 +151,7 @@ namespace Hrot.Core.Tkb
                                                     // ⭐ CE-2322 (AQ97 D2, R-2062) — and his SOP: his fear reacts on ANY task (ordered somewhere, he still
                                                     //   shelters); while his routine runs, the HSM keeps his fear itself and the SOP stands aside
                                                     DefaultSop = CivilianSop });
-            // the class template (bodies.json "Soldier") gives a helmet and a vest; a civilian wears neither
-            t.AddDescriptor(new BodyZonesDto { Zones =
-            {
-                new BodyZoneDto { Zone = "Head",  ArmourSide = 0, ArmourRear = 0, ArmourTop = 0 },
-                new BodyZoneDto { Zone = "Torso", ArmourFront = 0, ArmourRear = 0 },
-            } });
+            NoArmour(t);
             t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = UrbanCombatTkbCatalog.CivilianVisionRange,
                                                         HearingRange = UrbanCombatTkbCatalog.CivilianHearingRange, FieldOfViewDegrees = 360f });
             tkb.Register(t);

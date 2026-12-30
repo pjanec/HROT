@@ -1,12 +1,14 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24 (§3c brooks — streams as reaches with drivable banks, CE-5105: DESIGN, terrain) · 2026-12-22 (§9g boats find their way — paths, draught classes, beaching: DESIGN, terrain) · 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
+updated: 2026-12-26 (§10.12 a landing force authored in the editor, CE-13114) · 2026-12-24 (§3c brooks — streams as reaches with drivable banks, CE-5105: DESIGN, terrain) · 2026-12-22 (§9g boats find their way — paths, draught classes, beaching: DESIGN, terrain) · 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
 build-state: §3c BUILT (CE-5105 + CE-5106 + CE-5108, terrain — §3c.1 / §3c.2 / §3c.3 as built) · §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 accepted · the RAID scale is built first: DESIGN_Small_Boat_Raids.md · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — §16 creates emergency vehicles with their crew aboard in one request, as NV-15 creates boats with squads
+  - ../IG/DESIGN_Unreal_Ig_Models_To_Types.md — §3: the five IG ships (two tankers, a feeder, two patrol boats, CE-3908) registered on this hull model
   - DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — OWNS crewless boats and the attack on `coast`'s quay (DESIGN, 2026-12-24)
   - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS attack boats without a crew, and a net that stops a hull (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS what is BELOW the surface: diving, the dry hull (the exception to §9f "a man under the surface swims"), sonar, torpedoes, sea mines (DESIGN, 2026-12-24)
@@ -1338,3 +1340,48 @@ here); the boats' motion is the SimHost's, as for every boat.*
 - ⭐ **OFF THE BEACH (R-4, first slice)**: 📐 the first run of `sr-ship-raid-quiet` — F1 F2 R1 F4 passed, but every man got out and STOOD IN THE SHALLOWS at the
   waterline, his brain doing nothing. ⇒ `AmphibiousAssault` sends each squad that is out of its boat to its BEACH EXIT — 40 m past the lane along the run-in (ship →
   lane), the squads 15 m apart — and is done when every squad is there.
+
+### 10.12 CE-13114 — a landing force authored in the editor *(drone, `2026-12-26`, found walking tutorial T65, R-4436; the squad half BUILT, the landing-table form ⏳ ui)*
+
+```mermaid
+classDiagram
+  class LandingForce { <<NEW static, Hrot.Presentation/Forms>> CarriesBoats · IsSquad · ShipOf · Fill · Stow · TakeOff }
+  class HrotForms { <<existing>> Unit lists: + Stowed aboard }
+  class UnitFacts { <<existing, extended>> TakesMembers : a unit, or a ship that CarriesBoats }
+  class StowedAboard { <<existing, CE-13110>> Ship }
+  class DroneStock { <<existing>> the ship's boats }
+  class EditSteps { <<existing>> one undo step, on the owning world }
+  class ShipToShore { <<existing>> reads the marker, launches, removes it }
+  HrotForms ..> LandingForce
+  UnitFacts ..> LandingForce : may this ship command
+  LandingForce ..> DroneStock : a stock that holds a type moving on the water
+  LandingForce ..> EditSteps : Stow, TakeOff
+  EditSteps ..> StowedAboard : writes, removes
+  ShipToShore ..> StowedAboard
+```
+*What it shows: nothing new reaches the simulation — the editor writes the marker CE-13110 already reads.*
+
+```mermaid
+sequenceDiagram
+  participant A as author
+  participant F as Unit form of the squad
+  participant L as LandingForce
+  A->>F: Stow aboard... picks the ship
+  F->>L: Stow(squad, ship)
+  alt no landing boats · other side · its men already on the map
+    L-->>F: the reason, nothing written
+  else
+    L->>L: StowedAboard on the owning world, one undo step
+    F-->>A: Ship - Submarine · its men appear when the ship launches its boats
+  end
+```
+
+| decided | why |
+|---|---|
+| the row is one more `FormList` of the Unit form, beside *Commander* | the same shape as *Commander…* / *Carried by…*; no new widget, so no mockup of its own ([details forms](../../UX/DESIGN_Details_Forms.md)) |
+| "a ship that can" = its stock holds a type with `LocomotionClass.Surface` | a drone carrier has a stock too, of drones |
+| a squad with men on the map is refused | the wave CREATES its men: they would exist twice |
+| `UnitFacts.TakesMembers` says yes to such a ship | D-1 puts the force's top unit under its ship; the ORBAT drop and *Commander…* ask this one test. ⛔ Before, both refused a ship |
+
+Rails: `LandingForceTests.CE13114_*`.
+

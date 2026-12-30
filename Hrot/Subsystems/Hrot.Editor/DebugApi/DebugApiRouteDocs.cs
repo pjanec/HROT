@@ -3114,6 +3114,17 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{}",
             ExampleGist: "check that an injected key landed"),
 
+        [("GET", "/ui/probe")] = new RouteDoc(
+            Tool:    "get_ui_probe",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The kit's published clickables by name (CE-18012) with their rectangles and the frame each was drawn, and ImGui's own view of the pointer (CE-18016).",
+            Returns: "{ slots:[{slot, name, frame, ageFrames, x, y, x2, y2, centreX, centreY}], imgui:{mouseX, mouseY, mouseDown0, wantSetMousePos, wantCaptureMouse, …} }; 501 headless. An ageFrames above a few means the widget is not on screen now.",
+            Hint:    "Example: get_ui_probe({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Click a slot with POST /ui/input at its centre; do not click a stale slot." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "find a widget's centre before clicking it"),
+
         [("POST", "/ui/input")] = new RouteDoc(
             Tool:    "send_ui_input",
             Group:   "U — Simulated user input (the real UI path, CE-1994)",
@@ -3217,6 +3228,32 @@ namespace Hrot.Editor.DebugApi
             Notes: new[] { "Drives the REAL UI path exactly as a person; the window may be hidden. The answer means QUEUED — poll the state you expect. 501 headless.", "Then GET /ui/map/menu lists the items and POST /ui/map/menu/choose clicks one — e.g. 'Possess (FPS)' possesses as a person does (⚠ POST /entities/{id}/possess marks the unit HTTP-controlled, and the station then sends no device input — CE-1464)." },
             ExampleArgsJson: "{\"unit\":1000}",
             ExampleGist: "open the map menu on a unit"),
+
+        [("GET", "/ui/osm-wizard")] = new RouteDoc(
+            Tool:    "get_osm_wizard",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The OSM import wizard as last drawn (CE-5517, DESIGN_Terrain_From_OSM §15): its step, area, 1 m insets, findings, estimate, preview/import state, and every control's rectangle.",
+            Returns: "{ open, step, tool, primaryRefusal, box{south,west,north,east}, outerCellM, insets:[{name, box}], selectedInset, findings:[{severity, who, text}], estimate{fineKm2, coarseKm2, diskMb, importSeconds, importPeakGb, loadGb, loadSeconds, loadOverLimit}, name, previewState, verdict, importState, overallFraction, failure, terrainFolder, inputSetFolder, searchResults, canvas{x,y,w,h}, rects{key:{x,y,x2,y2,cx,cy}} }; 501 headless or without the wizard.",
+            Hint:    "Example: get_osm_wizard({}) — then click a rect's centre through /ui/input.",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Read-only: every ACTION stays /ui/input and /ui/imgui. Rectangles are window pixels from the last frame." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "read the OSM wizard's state and its controls"),
+
+        [("GET", "/ui/osm-wizard/screen")] = new RouteDoc(
+            Tool:    "get_osm_wizard_screen",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "Where a place lies on the OSM wizard's map as last drawn (CE-5517): the screen point of lat/lon and whether it is inside the map canvas.",
+            Returns: "{ x, y, insideCanvas }; 400 without lat/lon; 501 headless or without the wizard.",
+            Hint:    "Example: get_osm_wizard_screen({\"lat\": 49.85, \"lon\": 14.405}) — aim a /ui/input drag at it.",
+            Params: new[]
+            {
+                new RouteParam("lat", "number", true, "latitude, decimal degrees (a dot as the decimal point)"),
+                new RouteParam("lon", "number", true, "longitude, decimal degrees"),
+            },
+            Notes: new[] { "Read-only; the projection is the one the last frame drew with (zoom or pan changes it — read it again after each)." },
+            ExampleArgsJson: "{\"lat\": 49.85, \"lon\": 14.405}",
+            ExampleGist: "a place's screen point on the wizard's map"),
 
         [("GET", "/ui/map/menu")] = new RouteDoc(
             Tool:    "get_map_menu",

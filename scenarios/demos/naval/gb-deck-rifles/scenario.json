@@ -327,6 +327,88 @@
         "Current": 100000,
         "Max": 100000
       }
+    },
+    "bd610b6a-ecf0-5a72-85f5-9d918b3c9f82": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Blue Swift east at 8 m/s",
+            "subject": "fb131482-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131482-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    1300,
+                    300,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "1e461c73-9964-573a-82bf-7910c48d5b9b": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Red Boat east at 8 m/s",
+            "subject": "fb131482-0000-4000-8000-000000000011"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131482-0000-4000-8000-000000000011",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    1300,
+                    560,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

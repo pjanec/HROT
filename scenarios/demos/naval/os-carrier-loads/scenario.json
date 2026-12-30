@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "harbour-yard",
-    "description": "What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s the marines are ordered to embark, at 125 s, when they are in, the jeep to a place in her garage: the stern ramp comes down and they go aboard over it. Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123."
+    "description": "What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s, all at once, the marines are ordered to embark and the jeep to a place in her garage: the men wait at the ramp's foot, the jeep stands off behind them, and when the stern ramp is down the men go aboard first, then the jeep (CE-16032). Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123."
   },
   "entities": {
     "c5084003-0000-4000-8000-000000000001": {
@@ -196,6 +196,228 @@
       "EntityInfo": {
         "Name": "Blue Jeep",
         "ForceId": "Friend"
+      }
+    },
+    "c4160f5c-2f61-51c3-925e-b1371ed2e5ac": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "start",
+            "subject": "c5084003-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084003-0000-4000-8000-000000000001",
+                "behavior": "FollowRoute",
+                "params": {
+                  "routeEntityId": "c5084003-0000-4000-8000-000000000002",
+                  "speed": 6
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "7ae35339-6df0-5661-b905-dedf6e4a51ca": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 65 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 1 embarks",
+            "subject": "c5084003-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084003-0000-4000-8000-000000000003",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084003-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "820148ea-77fa-592c-bdae-96a0ee0819ea": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 3 (t = 65 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 2 embarks",
+            "subject": "c5084003-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084003-0000-4000-8000-000000000004",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084003-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ab64cdc1-fb3c-522b-a7fb-aa205c24fd62": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 4 (t = 65 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 3 embarks",
+            "subject": "c5084003-0000-4000-8000-000000000005"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084003-0000-4000-8000-000000000005",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084003-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "d92aff17-86be-51ce-872f-b35093b9fbf7": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 5 (t = 65 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 4 embarks",
+            "subject": "c5084003-0000-4000-8000-000000000006"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084003-0000-4000-8000-000000000006",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084003-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "e20c949e-3ece-5208-a800-c82bab1a6646": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 6 (t = 65 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the jeep into the garage",
+            "subject": "c5084003-0000-4000-8000-000000000007"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084003-0000-4000-8000-000000000007",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c5084003-0000-4000-8000-000000000001",
+                  "target": [
+                    -50,
+                    0,
+                    2.13
+                  ],
+                  "speed": 4,
+                  "arrivalRadius": 1.5
+                }
+              }
+            }
+          ]
+        }
       }
     }
   }

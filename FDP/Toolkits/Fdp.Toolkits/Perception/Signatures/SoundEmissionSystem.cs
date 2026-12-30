@@ -106,7 +106,7 @@ namespace Fdp.Toolkit.Perception.Signatures
                     a.ShotTimeLeft = SoundLingerSeconds;
                     a.ShotX = p.X; a.ShotY = p.Y; a.ShotZ = p.Z;
                     // ⭐ CE-4635 (ui NOTE flamethrower sound) — a fuel shot is part of one ROAR: heard once a second while the burst lasts
-                    if (Fdp.Toolkit.Combat.CombatTkb.MountOf(repo, shot.Shooter, shot.WeaponIndex) is { Category: Fdp.Toolkit.Tkb.Domain.WeaponCategory.Flamethrower })
+                    if (Fdp.Toolkit.Combat.CombatTkb.MountOf(repo, shot.Shooter, shot.WeaponIndex) is { } streamMount && Fdp.Toolkit.Tkb.Domain.WeaponCategories.IsStream(streamMount.Category))   // ⭐ CE-3901 — a hose's hiss is one sound too
                     {
                         if (a.RoarTimeLeft > 0f) continue;
                         a.RoarTimeLeft = FlameRoarSeconds;
@@ -118,17 +118,34 @@ namespace Fdp.Toolkit.Perception.Signatures
             if (repo.Bus.IsRegistered<DetonationNotification>())
                 foreach (ref readonly var det in view.ReadEvents<DetonationNotification>())
                 {
-                    if (det.IsInnerPart || !repo.IsAlive(det.Shooter) || !repo.HasComponent<AcousticEmitter>(det.Shooter)) continue;   // ⭐ CE-3802
+                    if (det.IsInnerPart) continue;   // ⭐ CE-3802
+                    var burstAt = new System.Numerics.Vector3(det.HitX, det.HitY, det.HitZ);
+                    bool stamped = repo.IsAlive(det.Shooter) && repo.HasComponent<AcousticEmitter>(det.Shooter)
+                                && repo.GetComponentRO<AcousticEmitter>(det.Shooter).DetonationAudibleRange > 0f;
+                    // ⭐ CE-2628 (Living City SD-2/SD-3) — a munition that bursts with no launcher's report (a CHARGE: its "shooter" is whoever
+                    //   set it off or carries it, a man with no burst) states its own carry in its type's signature (Q95 A: a burst's
+                    //   signature is its munition). 🔴 Before: every charge burst was silent — no civilian, no soldier heard a bomb.
+                    if (!stamped)
+                    {
+                        float own = MunitionBurstCarry(repo, det.Ammo);
+                        if (own > 0f)
+                            ring.Append(repo.IsAlive(det.Shooter)
+                                ? Emission(repo, det.Shooter, SoundKind.Detonation, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion, burstAt, own, ring.Now, det.Ammo, 0)
+                                : new SoundEmission { Kind = (byte)SoundKind.Detonation, Class = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion,
+                                                      At = burstAt, Carry = own, Time = (SimInstant)ring.Now, Signature = det.Ammo });
+                    }
+                    if (!repo.IsAlive(det.Shooter) || !repo.HasComponent<AcousticEmitter>(det.Shooter)) continue;
                     ref var a = ref repo.GetComponentRW<AcousticEmitter>(det.Shooter);
                     a.DetonationTimeLeft = SoundLingerSeconds;
                     a.DetonationX = det.HitX; a.DetonationY = det.HitY; a.DetonationZ = det.HitZ;
-                    if (a.DetonationAudibleRange > 0f)
+                    if (a.DetonationAudibleRange > 0f && !NoBlast(repo, det.Ammo))
                         ring.Append(Emission(repo, det.Shooter, SoundKind.Detonation, a.DetonationClass, new System.Numerics.Vector3(det.HitX, det.HitY, det.HitZ),
                                              a.DetonationAudibleRange, ring.Now, det.Ammo, a.Family));   // a burst's signature is its munition (Q95 A)
                 }
 
             HearDoors(repo, ring);
             HearBreaks(repo, ring);   // ⭐ CE-4600 (B-3b, V-17) — a vehicle breaking a barrier is heard
+            HearCrashes(repo, ring);  // ⭐ CE-13364 — two hulls running into each other are heard
             HearGlass(repo, ring);    // ⭐ CE-5033 (glass windows D-8) — a pane shattering is heard
 
             // ⭐ CE-3315/CE-3316 — the world's count of this timeline's sounds and the newest of them, kept beside the ring (a checkpoint
@@ -174,6 +191,25 @@ namespace Fdp.Toolkit.Perception.Signatures
                 var e = Emission(repo, actor.IsNull ? d : actor, SoundKind.Movement, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps, at, carry, ring.Now, 0L, 0);
                 if (actor.IsNull) e.Force = 0;
                 ring.Append(e);
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — how far a crash of two hulls is heard (m).</summary>
+        public const float CrashAudibleMetres = 200f;
+
+        /// <summary>⭐ <c>CE-13364</c> — a hull-to-hull contact (<see cref="Fdp.Toolkit.Combat.HitEffect.Collision"/>) is one sound: each hull is hit once, the one of the lower
+        /// index speaks for both. The people aboard are hit by the same effect and make none.</summary>
+        private static void HearCrashes(EntityRepository repo, SoundEmissionRing ring)
+        {
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) return;
+            foreach (ref readonly var hit in repo.ReadEvents<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>())
+            {
+                if (hit.Effect != Fdp.Toolkit.Combat.HitEffect.Collision || hit.IsRemote || !repo.IsAlive(hit.HitEntity) || !repo.HasComponent<SimTransform>(hit.HitEntity)) continue;
+                if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(hit.HitEntity)) continue;
+                if (repo.IsAlive(hit.Source) && hit.Source.Index < hit.HitEntity.Index) continue;
+                var p = repo.GetComponentRO<SimTransform>(hit.HitEntity).Position;
+                ring.Append(Emission(repo, hit.HitEntity, SoundKind.Movement, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Crash, new System.Numerics.Vector3(p.X, p.Y, p.Z),
+                                     CrashAudibleMetres, ring.Now, TypeOf(repo, hit.HitEntity), 0));
             }
         }
 
@@ -242,6 +278,21 @@ namespace Fdp.Toolkit.Perception.Signatures
                 Force  = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(source) ? (byte)repo.GetComponentRO<EntityInfo>(source).ForceId : (byte)0,
                 Kind   = (byte)kind, Class = cls, At = at, Carry = carry, Time = (SimInstant)time, Signature = signature, Family = family,
             };
+
+        /// <summary>⭐ CE-2631 — a burst that is NO BLAST: a baton round, tear gas, smoke, water (its warhead's kind). The launcher's emitter states one
+        /// burst for all its rounds (CE-3278), so without this a gas canister landing was heard as an Explosion — 📌 since the blast DROP (CE-13312) a
+        /// rioter fell flat at it and never picked the canister up (ua-armed-gas-throwback). The pop is too small to be heard as anything.</summary>
+        public static bool NoBlast(EntityRepository repo, long ammo)
+            => Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(Fdp.Toolkit.Combat.Munitions.DbOf(repo), ammo)?.Kind
+                is Fdp.Toolkit.Tkb.Domain.WarheadKind.Blunt or Fdp.Toolkit.Tkb.Domain.WarheadKind.Irritant
+                or Fdp.Toolkit.Tkb.Domain.WarheadKind.Smoke or Fdp.Toolkit.Tkb.Domain.WarheadKind.Water;
+
+        /// <summary>⭐ CE-2628 — how far a munition's OWN burst carries (its type's <c>SignaturesDto.Acoustic.DetonationAudibleRange</c>); 0 when it
+        /// states none (every launched round: its launcher's emitter carries the burst, CE-3278).</summary>
+        public static float MunitionBurstCarry(EntityRepository repo, long ammo)
+            => ammo != 0 && Fdp.Toolkit.Combat.Munitions.DbOf(repo) is { } db && db.TryGetByType(ammo, out var t) && t != null
+               && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.SignaturesDto>()?.Acoustic is { DetonationAudibleRange: > 0f } ac
+                ? ac.DetonationAudibleRange : 0f;
 
         // ⭐ Q95 A — a shot's signature is the weapon's TKB type (a crewed weapon's round names the weapon, WS-3)
         private static long TypeOf(EntityRepository repo, Entity e)

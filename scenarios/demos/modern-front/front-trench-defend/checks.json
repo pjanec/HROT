@@ -1,0 +1,52 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13358 TrenchDefend (Trench Fighting \u00a75 / \u00a75a; HANDOFF_Coordinator_To_Behaviors_TrenchDefend row 2). R-4402: red until it lands.",
+  "runFor": 300,
+  "golden": false,
+  "anchors": {},
+  "expect": [
+    {
+      "name": "(D1) realism: a defender never climbs out of the trench - his feet never above 1.4 m once in a fighting position (the ground 2.0, the boards 0.5)",
+      "never": {
+        "on": "field",
+        "who": "*Squad 1 ",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 1.4,
+        "sinceEach": {
+          "on": "field",
+          "who": "*Squad 1 ",
+          "path": "FightingPositionOccupant.Depth",
+          "op": ">",
+          "value": 0.5
+        }
+      }
+    },
+    {
+      "name": "(D2) realism: a defender's grenade bursts within 6 m of an attacker (the corner he is at)",
+      "on": "blast",
+      "by": "*Squad 1 ",
+      "victims": {
+        "who": "*Squad 2 ",
+        "within": 6
+      }
+    },
+    {
+      "name": "(D3) realism: the next section comes along the trench to help - a defender reaches the first bend (605,110)",
+      "on": "near",
+      "who": "*Squad 1 ",
+      "point": [
+        605,
+        110
+      ],
+      "within": 3
+    },
+    {
+      "name": "(O) OUTCOME: an attacker is down",
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0
+    }
+  ]
+}

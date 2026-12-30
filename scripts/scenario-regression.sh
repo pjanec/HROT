@@ -3,6 +3,7 @@
 #
 #   ALL=1 scripts/scenario-regression.sh              # every scenario with a checks.json (⛔ overnight only — R-4443; no names = the tiers, below)
 #   scripts/scenario-regression.sh --smoke            # one canary per feature · --group <FEATURE>… every scenario of a feature
+#   scripts/scenario-regression.sh --macro <name>…    # every scenario that uses a macro (after editing it)
 #   scripts/scenario-regression.sh ua-tank-ammo       # one (or a,b,c)
 #   OUT=artifacts/regression NO_BUILD=1 scripts/scenario-regression.sh test-move
 #   TIER=cluster scripts/scenario-regression.sh farm-under-fire   # ⭐ RT-5: the CLUSTER tier (--mode all, no golden, replication sanity)
@@ -26,12 +27,14 @@ cd "$(dirname "$0")/.."
 #     scripts/scenario-regression.sh <a> [b …]          # the scenarios you ADDED or CHANGED (the R-4277 DONE proof)
 #     scripts/scenario-regression.sh --smoke            # once before handing back / merging: one canary per feature (docs/smoke.json, ~47 min)
 #     scripts/scenario-regression.sh --group <FEATURE>… # a red canary's feature, every scenario of it (docs/capabilities.json)
+#     scripts/scenario-regression.sh --macro <name>…    # after editing a macro: every scenario that uses it (ML-G5, CE-13301)
 #     ALL=1 JOBS=2 scripts/scenario-regression.sh       # the FULL set — overnight / weekly only, never after a change
 usage() { cat <<'U'
 the tiers (R-4443):
   scripts/scenario-regression.sh <a> [b …]          # the scenarios you ADDED or CHANGED (the R-4277 DONE proof)
   scripts/scenario-regression.sh --smoke            # once before handing back / merging: one canary per feature (~47 min)
   scripts/scenario-regression.sh --group <FEATURE>… # a red canary's feature: every scenario of it
+  scripts/scenario-regression.sh --macro <name>…    # after editing a macro: every scenario that uses it
   ALL=1 JOBS=2 scripts/scenario-regression.sh       # the FULL set: overnight / weekly only
 U
 }
@@ -42,6 +45,9 @@ elif [[ "$1" == "--smoke" ]]; then
 elif [[ "$1" == "--group" ]]; then
   shift; [[ $# -ge 1 ]] || { echo "⛔ --group needs a feature id (docs/CAPABILITY_CATALOGUE.md)"; exit 2; }
   WHAT="$(python3 "$(dirname "$0")/regression-select.py" --group "$@")" || exit 2
+elif [[ "$1" == "--macro" ]]; then
+  shift; [[ $# -ge 1 ]] || { echo "⛔ --macro needs a macro name (a folder under macros/, e.g. forces/red-qrf)"; exit 2; }
+  WHAT="$(python3 "$(dirname "$0")/regression-select.py" --macro "$@")" || exit 2
 elif [[ $# -gt 1 ]]; then WHAT="$(IFS=,; echo "$*")"
 elif [[ -z "$1" ]]; then echo "scenario regression: an empty list — nothing to run"; exit 0   # a CI shard with nothing assigned
 elif [[ "$1" == "all" && "${ALL:-0}" != "1" ]]; then echo "⛔ 'all' needs ALL=1 — the full set is overnight / weekly only (R-4443)"; exit 2
@@ -130,5 +136,21 @@ PY
 fi
 code=$?
 set -e
+# ⭐⭐ CE-15041 (drone, 2026-12-30) — A DISABLED BEHAVIOUR SLOT FAILS THE RUN.
+#   The engine already says it precisely at load: an EDIT load (what this harness uses) admits a slot whose params do not
+#   validate as DISABLED and WARNs — by design, so an author mid-edit is not blocked (CE-6668 / R-1071). ⛔ In a REGRESSION run
+#   that is never what we want: the scenario runs with, say, a Trigger that does nothing, and can still PASS while proving less
+#   than it claims. 📐 Measured cost of that warning being one nobody greps: ~5 hours and five wrong framings on one scenario.
+#   ⇒ the gate reads the engine's own line and fails the run, quoting it verbatim.
+if ls "$OUT"/*.log >/dev/null 2>&1 || ls "$OUT"/shard-*/*.log >/dev/null 2>&1; then
+  disabled=$( { grep -h -A20 "behaviour problem(s) - admitted disabled" "$OUT"/*.log "$OUT"/shard-*/*.log 2>/dev/null || true; } \
+             | { grep -E "^ - " || true; } | sed 's/^ - //' | sort -u )
+  if [[ -n "$disabled" ]]; then
+    echo "[Gate] FAILED — a behaviour slot was DISABLED at load, so it never ran (CE-15041):"
+    echo "$disabled" | sed 's/^/  - /'
+    echo "[Gate] fix the scenario: a target is \"@Key\", \"^param\" or an entity GUID — never a display name."
+    code=1
+  fi
+fi
 echo "junit: $OUT/junit.xml · summary: $OUT/summary.json · exit $code"
 exit $code

@@ -95,7 +95,7 @@ namespace CarKinem.Systems
                 var at = space.Local(repo.GetComponentRO<SimTransform>(e).Position);
                 if (DoorToPass(traj, nav.ProgressS, in space, new Vector2(at.X, at.Y), out _) is not int doorIndex) continue;
                 float d = Vector2.Distance(new Vector2(at.X, at.Y), space.World.Doors[doorIndex].Center);
-                if (d > DoorRules.ReachMetres) continue;
+                if (d > ReachOf(repo, e)) continue;
                 var key = (space.NetworkId(repo), doorIndex);
                 if (!_turn.TryGetValue(key, out var first) || d < first.Distance
                     || (d == first.Distance && e.Index < first.Who.Index))
@@ -126,7 +126,7 @@ namespace CarKinem.Systems
                     : repo.IsComponentTypeRegistered<DoorState>() ? FrameDoors.Find(repo, frameId, doorIndex) : Entity.Null;
                 var state = door.IsNull ? def.Initial : repo.GetComponentRO<DoorState>(door).State;
                 var pos = space.Local(repo.GetComponentRO<SimTransform>(e).Position);
-                bool inReach = Vector2.Distance(new Vector2(pos.X, pos.Y), def.Center) <= DoorRules.ReachMetres;
+                bool inReach = Vector2.Distance(new Vector2(pos.X, pos.Y), def.Center) <= ReachOf(repo, e);   // ⭐ CE-13292 — a vehicle's reach is from its centre
 
                 switch (state)
                 {
@@ -269,6 +269,21 @@ namespace CarKinem.Systems
             if (cameFrom is { } f) from = f;
             return cameFrom is { } g && DoorApproach.Through(terrain, door, g, at) ? null : door;
         }
+
+        /// <summary>⭐ <c>CE-13292</c> (Living City S1, D-7) — how near a door's centre a mover is "at the door": a person <see cref="DoorRules.ReachMetres"/>; a VEHICLE
+        /// half its length + 2.5 m (its position is its centre — its nose reaches the door first; 📐 a car is ~4.5 m, a fire engine ~10 m).</summary>
+        public static float ReachOf(EntityRepository repo, Entity e)
+        {
+            var cls = Fdp.Toolkit.Motion.Locomotions.Of(repo, e);
+            if (cls is not (Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked or Fdp.Toolkit.Tkb.Domain.LocomotionClass.Amphibious))
+                return DoorRules.ReachMetres;
+            Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(repo, e, out float length, out _);
+            return System.MathF.Max(DoorRules.ReachMetres, length * 0.5f + VehicleReachMarginMetres);
+        }
+
+        /// <summary>⭐ CE-13292 (D-7) — a vehicle's door reach beyond its half length (m). ⭐ CE-13295: was 1 m — 📐 lc-station-launch, the ambulance (5.9 m)
+        /// braked to a stop 4.23 m from its closed bay door, outside the 3.95 m reach, and waited for good. 2.5 m covers a vehicle stopping short of a shut leaf.</summary>
+        public const float VehicleReachMarginMetres = 2.5f;
 
         private void CannotPass(EntityRepository repo, Entity e, ref DoorPassage p)
         {

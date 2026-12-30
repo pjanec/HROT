@@ -1,0 +1,90 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T73_Units_That_Fight_As_One.md - the answer key of tutorial T73 (CE-13243), built in the editor UI only on basic-desert. What: a platoon of 27 and a squad of 9, each placed as one unit, defend 300 m apart and fire on each other. Judge: both are hit and suppressed (A1 - A4), the weaker one breaks (A5, R1). Rows from the model agg-platoon-duel.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the platoon is hit too: a man is hurt",
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 24.9,
+      "before": 30,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      }
+    },
+    {
+      "name": "A2 most of the squad is down",
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "before": 30,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 8
+    },
+    {
+      "name": "A3 the platoon is suppressed",
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "AggregateUnit.SuppressedShare",
+      "op": ">",
+      "value": 0,
+      "before": 30
+    },
+    {
+      "name": "A4 the squad is suppressed hard",
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "AggregateUnit.SuppressedShare",
+      "op": ">",
+      "value": 0.5,
+      "before": 30
+    },
+    {
+      "name": "A5 the weaker side breaks: its men reach the breaking point",
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "UnitSlotTable.Slots.*.Stress",
+      "op": ">=",
+      "value": 0.75,
+      "before": 30,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 4
+    },
+    {
+      "name": "R1 the stronger side does not break before it",
+      "never": {
+        "on": "field",
+        "who": "Infantry Platoon 1",
+        "path": "UnitSlotTable.Slots.*.Stress",
+        "op": ">=",
+        "value": 0.75,
+        "where": {
+          "CompositeSlot": [
+            ">",
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

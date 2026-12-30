@@ -1,26 +1,7 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats \u00a79g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
  "runFor": 300,
  "golden": false,
- "do": [
-  {
-   "name": "into the lagoon",
-   "at": 2,
-   "order": {
-    "who": "Blue Landing craft",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 12,
-     "target": [
-      725,
-      770,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the landing craft reaches the lagoon (725, 770) within 15 m",

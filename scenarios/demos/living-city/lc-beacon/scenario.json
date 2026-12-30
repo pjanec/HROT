@@ -1,0 +1,94 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: the emergency beacon and siren (CE-13297; docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6g) on living-town. 'Police 1' stands on the cross street and the operator switches its beacon on at 2 s. 'Police 2' drives by its mission plan along the south loop road with right of way (RoadUse InTrafficPriority). Judge: Police 1's beacon bit is set by the operator and it never sounds a siren (it stands); Police 2 lights its beacon and sounds its siren while it drives with priority, never drives without it, and the siren is off once it has stopped. The scenario authors a small TrafficDemand (25 cars), so SUMO runs and takes Police 2's drive with the emergency class (CE-5524; without one the drive goes on our own path). Check: scripts/scenario-regression.sh lc-beacon"
+ },
+ "entities": {
+  "aa0f1aed-5bb5-403a-9eda-ce2bf0f6cbc6": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   }
+  },
+  "1c000005-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     120,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 166
+   },
+   "EntityInfo": {
+    "Name": "Police 1",
+    "ForceId": "Neutral"
+   }
+  },
+  "1c000005-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     65,
+     55,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 166
+   },
+   "EntityInfo": {
+    "Name": "Police 2",
+    "ForceId": "Neutral"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "1c000000-0000-4000-8000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         135,
+         55,
+         0
+        ],
+        "Speed": 6.0,
+        "ArrivalRadius": 0,
+        "RoadUse": "InTrafficPriority",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

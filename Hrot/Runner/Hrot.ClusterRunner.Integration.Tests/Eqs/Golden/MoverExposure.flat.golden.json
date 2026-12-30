@@ -1,0 +1,16 @@
+{
+  "Name": "MoverExposure",
+  "BlueprintId": 1559164474,
+  "Count": 1,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 0,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

@@ -65,6 +65,7 @@ class S(Scn):
         """Moves everything written in world metres (bodies, orders, points, position rows) by (dx, dy); places in a vehicle's frame stay."""
         for e in self.ents.values(): p = e["SimTransform"]["Position"]; p[0] = round(p[0] + dx, 3); p[1] = round(p[1] + dy, 3)
         for d in self.do:
+            if "order" not in d: continue   # a component set at a time: nothing in metres
             o = d["order"]["params"]
             if isinstance(o.get("target"), list) and "on" not in o: o["target"][0] += dx; o["target"][1] += dy
             if "x" in o: o["x"] = round(o["x"] + dx, 3); o["y"] = round(o["y"] + dy, 3)
@@ -330,13 +331,13 @@ def os_carrier_loads(sid):
     s = harbour(sid, "c5084003")
     marines(s, 4)
     s.vehicle("Blue Jeep", "Friend", 111, [270, 1050, 2], 270)
-    s.order("the jeep into the garage", 125, "Blue Jeep", "MoveToLocation", on="unit:Cinderella", target=[-50, 0, 2.13], speed=4, arrivalRadius=1.5)
+    s.order("the jeep into the garage", s.moored_by + 5, "Blue Jeep", "MoveToLocation", on="unit:Cinderella", target=[-50, 0, 2.13], speed=4, arrivalRadius=1.5)
     s.row("(F5) all four marines are aboard, in their seats", ALL_ABOARD, before=250)
     s.row("(F6) the jeep stands in the garage, at its place", {"on": "near", "in": "Cinderella", "who": "Blue Jeep", "point": [-50, 0, 2.13], "within": 2.5, "dz": 0.3}, before=250)
     s.row("(R5) the jeep never goes through her side", {"on": "throughwall", "who": "Blue Jeep", "of": "Cinderella"}, never=True)
     s.row("(R6) the jeep is never in the water", {"on": "field", "who": "Blue Jeep", "path": "SimTransform.Position.2", "op": "<", "value": 1.5}, never=True)
     s.row("(R7) she never moves while moored", {"on": "far", "who": "Cinderella", "point": BERTH, "m": 0.6}, never=True, after=s.moored_by)
-    s.save("What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s the marines are ordered to embark, at 125 s, when they are in, the jeep to a place in her garage: the stern ramp comes down and they go aboard over it. Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123.", 260)
+    s.save("What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s, all at once, the marines are ordered to embark and the jeep to a place in her garage: the men wait at the ramp's foot, the jeep stands off behind them, and when the stern ramp is down the men go aboard first, then the jeep (CE-16032). Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123.", 260)
 
 
 @scenario
@@ -448,6 +449,44 @@ def bus_firefight_moving(sid):
     s.row("(R2) nobody is outside the bus while it moves", {"on": "far", "who": "*Trooper", "from": "Blue Bus", "m": 8}, never=True, after="the bus drives off", **moving)
     s.row("(O) the bus gets through, or stops, within 140 s", {"on": "still", "who": "Blue Bus", "m": 2, "for": 5}, after="the bus drives off")
     s.save("What: Eight Blue soldiers wait at a stop. A city bus pulls in, they board through its doors, and it drives off at 10 m/s; after 260 m a Red fire team 35 m from the road opens fire on it. Judge: (F1) all eight are aboard before it leaves; (F2) men in the bus fire out of it while it moves; (F3) Red rounds hit the moving bus, (F4) break its windows and (F5) one comes through a window and hits a man inside. (R1) nobody passes a wall; (R2) nobody is left outside while it moves. (O) whether it gets through is an outcome. Fail: men who sit through the ambush without firing, rounds that never reach anybody, windows that never break. FA-1 / B5: CE-3754 ... CE-3761.", 150)
+
+
+@scenario
+def hv_squad_boards_one(sid):
+    """CE-18062 - one empty HMMWV seats five: its driver's and its gunner's seats are taken by the squad; a crewed one keeps its gunner."""
+    s = S(sid, "fb180621", RANGE, "vehicles")
+    for name, tkb, y, men in (("Empty", 111, 0, 5), ("Crewed", 102, 60, 3)):
+        v = s.vehicle(f"{name} HMMWV", "Friend", tkb, [0, y, 0], 90)
+        squad = s.squad(f"{name} Section", "Friend", [-14, y - 6, 0], 0)
+        for i in range(men):
+            s.man(f"{name} Soldier {i + 1}", "Friend", [-14 - 1.5 * i, y - 6, 0], 90, tkb=MAN, commander=squad, designation="SquadLeader" if i == 0 else "Wingman")
+        s.order(f"{name.lower()}: board", 2, f"{name} Section", "SquadEmbark", vehicle=f"unit:{name} HMMWV", timeoutSeconds=60)
+        s.row(f"(F{1 + 2 * (men == 3)}) every man of the {name.lower()} one's squad is seated in it", {"on": "aboard", "who": f"*{name} Soldier", "of": f"{name} HMMWV", "how": "seated", "quantifier": "all"}, before=45)
+        s.order(f"{name.lower()}: drive off", 50, f"{name} HMMWV", "MoveToLocation", target=[150, y, 0], speed=8, arrivalRadius=8)
+        s.row(f"(F{2 + 2 * (men == 3)}) the {name.lower()} one drives off with all of them", at_end({"on": "aboard", "who": f"*{name} Soldier", "of": f"{name} HMMWV", "how": "seated", "quantifier": "all"}))
+        s.row(f"... and is 150 m on ({name.lower()})", at_end({"on": "near", "who": f"{name} HMMWV", "point": [150, y], "within": 15}))
+    s.row("(F5) a man of the squad drives the empty one", at_end({"on": "field", "who": "Empty Soldier 2", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 5}))
+    s.row("(F6) the next stands at its roof gun", at_end({"on": "field", "who": "Empty Soldier 3", "path": "IsEmbarkedTag.Seat", "op": "==", "value": 3}))
+    s.row("(R1) nobody of the crewed one's squad takes its gun or its wheel", {"on": "field", "who": "*Crewed Soldier", "path": "IsEmbarkedTag.Seat", "op": ">=", "value": 3}, never=True)
+    s.save("What: Two parked HMMWVs. A section of five boards the one that has no crew, a section of three boards the one that has its gunner; then both drive 150 m east. Judge: (F1) all five sit in the empty one within 45 s and (F2) ride off in it, (F5) one of them at the wheel and (F6) one at the roof gun; (F3, F4) the three ride in the crewed one, and (R1) none of them takes its crew's seats.", 80)
+
+
+@scenario
+def gb_gunner_holds_fire(sid):
+    """CE-18054 (R-4447) - Hold fire set on a boat holds her gunners; a gunner's own order still wins. A boat, not a truck: an HMMWV's own brain fires its roof gun."""
+    s = S(sid, "fb180541", "beach-yard", "naval")
+    hold = {"Fire": "HoldFire", "Reactions": "React", "SetBy": "Superior", "ForceLevel": "Lethal"}
+    for name, x in (("Held", 80), ("Own", 320)):
+        s.ents[swift(s, f"{name} Swift", "Friend", [x, 250, 0], 0)]["Roe"] = dict(hold)
+        g = s.man(f"{name} Target", "Hostile", [x, 500, 3], 180, tkb=RED, health=100000)
+        s.ents[g]["Roe"] = dict(hold, Reactions="StayOnTask")
+    next(e for e in s.ents.values() if e["EntityInfo"]["Name"] == "Own Tub Gunner")["Roe"] = dict(hold, Fire="FireAtWill")
+    s.do.append({"name": "released", "at": 25, "set": {"who": "Held Swift", "component": "Roe", "patch": {"Fire": "FireAtWill"}}})
+    s.row("(F1) the gunner whose own order is to fire at will fires, though his boat holds", {"on": "shot", "by": "Own Tub Gun"}, before=20)
+    s.row("(R1) no gun of the boat told to hold fire fires", {"on": "shot", "by": "*Held"}, never=True, before="released")
+    s.row("(R2) nor does the other gunner of the second boat, who has no order of his own", {"on": "shot", "by": "Own Aft Gun"}, never=True)
+    s.row("(F2) told to fire at will, the first boat's gunner opens fire", {"on": "shot", "by": "Held Tub Gun"}, after="released", before=45)
+    s.save("What: Two Swift boats lie 200 m off a beach, their gunners at their guns, an enemy standing on the sand ahead of each. Both boats are set to Hold fire; the second one's tub gunner has an order of his own to fire at will. At 25 s the first boat is set to Fire at will. Judge: (F1) that tub gunner fires - his own order wins; (R1) nobody on the first boat fires while she holds, (R2) nor does the second boat's aft gunner; (F2) the first boat's tub gunner opens fire once she is released.", 50)
 
 
 if __name__ == "__main__":

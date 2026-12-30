@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Fdp.Core;
 using Fdp.Presentation.Editing;
 using Fdp.Toolkit.Replication;
 using Hrot.Map.Definitions.Behavior;
@@ -164,6 +165,77 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Equal("300°→30°", SectorPickRow.FormatReadout(-60f, 390f, 0f));   // normalised, no range when none
         }
 
+        private sealed class PointContext : IMapPickContext
+        {
+            public PointLink? Picked;
+            public bool IsPickPendingFor(string path) => false;
+            public bool TryConsumeEntityPick(string path, out EntityRef picked) { picked = default; return false; }
+            public bool TryConsumeLocationPick(string path, out PointLink location)
+            {
+                location = Picked ?? default;
+                if (path != PointPickRow.PickPath || Picked is null) return false;
+                Picked = null; return true;
+            }
+            public void RequestEntityPick(string path, string[]? filterPresets) { }
+            public void RequestLocationPick(string path) { }
+        }
+
+        /// <summary>⭐ <c>CE-18077</c> (tutorial T60) — Fire at point keeps its place as three numbers: a pick writes x and y, and the height only when the pick has one.
+        /// 🔴 Red-proof: drop <c>[PointFields]</c> from <c>FireAtPointParamsJsonDto</c> ⇒ the pick is never consumed ⇒ red.</summary>
+        [Fact]
+        public void CE18077_FireAtPoint_TakesItsPlaceFromTheMap()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(FireAtPointParamsJsonDto), "{\"z\":2.5}");
+            var picks = new PointContext { Picked = new PointLink(new Fdp.Core.WorldPoint(340f, 300f, 0f)) };
+            DrawOneFrame(session, picks);
+            var dto = (FireAtPointParamsJsonDto)session.Commit();
+            Assert.Equal((340f, 300f, 2.5f), (dto.X, dto.Y, dto.Z));   // a 2-D click: the typed height stays
+            session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(FireAtPointParamsJsonDto), "{}");
+            picks.Picked = new PointLink(new Fdp.Core.WorldPoint(10f, 20f, 6f));
+            DrawOneFrame(session, picks);
+            dto = (FireAtPointParamsJsonDto)session.Commit();
+            Assert.Equal((10f, 20f, 6f), (dto.X, dto.Y, dto.Z));
+            Assert.Null(PointPickRow.For(typeof(SquadDefendParamsJsonDto)));   // its place is a PointLink, with its own pick
+
+            session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(CarryCasualtyParamsJsonDto), "{}");   // no height field: the row follows y
+            picks.Picked = new PointLink(new Fdp.Core.WorldPoint(7f, 8f, 3f));
+            DrawOneFrame(session, picks);
+            var carry = (CarryCasualtyParamsJsonDto)session.Commit();
+            Assert.Equal((7f, 8f), (carry.X, carry.Y));
+        }
+
+        /// <summary>⭐ <c>CE-18094</c> (tutorial T87) — an order's place is a point field (Pick Map), never a bare <c>Vector3</c> typed as three numbers; the saved array reads as before.
+        /// ⚠ Named here: the landing's lanes (a flotilla's play sends them to its boats) and the drone team's (left alone, R-4445).</summary>
+        [Fact]
+        public void CE18094_AnOrdersPlace_IsAPointField()
+        {
+            var bare = typeof(SupportByFireParamsJsonDto).Assembly.GetTypes().Where(t => t.IsDefined(typeof(ParamsDtoAttribute), false))
+                .SelectMany(t => t.GetFields().Where(f => f.FieldType == typeof(System.Numerics.Vector3)).Select(f => t.Name + "." + f.Name)).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            Assert.Equal(new[] { /* the landing's two Lanes became map points with drone's CE-15011 (merge 2026-12-27) */ "BoatWaveParamsJsonDto.Home", "BoatWaveParamsJsonDto.Lane", "DroneTeamParamsJsonDto.Strike", "DroneTeamParamsJsonDto.Watch" }, bare);
+            var dto = System.Text.Json.JsonSerializer.Deserialize<SupportByFireParamsJsonDto>("{\"Position\":[1,2,3],\"Post1\":[4,5,6]}", Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.Equal((new System.Numerics.Vector3(1, 2, 3), new System.Numerics.Vector3(4, 5, 6)), ((System.Numerics.Vector3)dto.Position, (System.Numerics.Vector3)dto.Post1));
+        }
+
+        /// <summary>⭐ <c>CE-18093</c> (tutorial T85) — Fire at target names its target "Target"; the saved key stays. 🔴 Red-proof: the suffix rule dropped ⇒ no label.</summary>
+        [Fact]
+        public void CE18093_ALinkField_IsNamedForTheUnit_NotForItsNetworkId()
+        {
+            var notes = new ParamFieldNotes();
+            Assert.Equal("Target", notes.Label(typeof(FireAtTargetParamsJsonDto), nameof(FireAtTargetParamsJsonDto.TargetNetworkId)));
+            Assert.Null(notes.Label(typeof(SuppressParamsJsonDto), nameof(SuppressParamsJsonDto.Target)));   // named well already
+        }
+
+        /// <summary>⭐ <c>CE-18090</c> (tutorial T84) — every params DTO that keeps a place as bare X / Y offers the map pick, so a new one cannot forget it.
+        /// ⚠ <c>StopAtSignal</c> is a reaction a checkpoint sends; nobody authors it.</summary>
+        [Fact]
+        public void CE18090_EveryPlaceKeptAsNumbers_OffersTheMapPick()
+        {
+            var bare = typeof(FireAtPointParamsJsonDto).Assembly.GetTypes().Where(t => t.IsDefined(typeof(ParamsDtoAttribute), false)
+                && t.GetField("X")?.FieldType == typeof(float) && t.GetField("Y")?.FieldType == typeof(float)).ToArray();
+            Assert.Contains(typeof(BatonChargeParamsJsonDto), bare);
+            Assert.Equal(new[] { nameof(StopAtSignalParamsJsonDto) }, bare.Where(t => PointPickRow.For(t) is null).Select(t => t.Name).ToArray());
+        }
+
         /// <summary>⭐ <c>CE-4979</c> (the squad half, walk 6 S-1) — a squad's Defend form writes the picked arc and its range (behaviors reads <c>MaxRange</c>, 0 = no limit).
         /// 🔴 Red-proof: drop <c>[SectorFields]</c> from <c>SquadDefendParamsJsonDto</c> ⇒ no row ⇒ red.</summary>
         [Fact]
@@ -207,6 +279,26 @@ namespace Hrot.Presentation.Tests.Behavior
                 var el = Assert.Single(FieldOf(s2, "NoFire").Children);
                 Assert.Equal(new[] { "tactical_graphics" }, Assert.Single(el.Metadata.CustomAttributes.OfType<Fdp.Toolkit.Behavior.Attributes.MapPickableEntityAttribute>()).FilterPresets);   // what the element's chip filters by (🔴 red before: the custom-editor path dropped it)
             }
+        }
+
+        /// <summary>⭐ <c>CE-15024</c> (T80) / <c>CE-13273</c> — an order whose place is bare X / Y (/ Z) numbers takes it from the map through the ONE point row, in one edit,
+        /// rounded to 0.1 m; the height is written because the pick has one. 🔴 Red-proof: <c>drawer.AfterField = point.AfterField</c> not set ⇒ the pick is never consumed ⇒ 0 stays ⇒ red.</summary>
+        [Fact]
+        public void CE15024_BareXYNumbers_ArePickedOnTheMap_InOneEdit()
+        {
+            var bare = new[] { typeof(FireAtPointParamsJsonDto), typeof(SuppressParamsJsonDto), typeof(BatonChargeParamsJsonDto), typeof(CarryCasualtyParamsJsonDto), typeof(DoorLocksmithParamsJsonDto) };
+            foreach (var type in bare)
+            {
+                var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), type, "{}");
+                var picks = new PickingContext { Location = new PointLink(new Fdp.Core.WorldPoint(299.04f, 252.06f, 0.43f)) };
+                DrawOneFrame(session, picks);
+                Assert.Contains(PointPickRow.PickPath, picks.AskedPaths);
+                var dto = session.Commit();
+                Assert.Equal(299.0f, (float)type.GetField("X")!.GetValue(dto)!, 0.001f);   // a click is not finer than 0.1 m
+                Assert.Equal(252.1f, (float)type.GetField("Y")!.GetValue(dto)!, 0.001f);
+                if (type.GetField("Z") is { } z) Assert.Equal(0.4f, (float)z.GetValue(dto)!, 0.001f);
+            }
+            Assert.Null(PointPickRow.For(typeof(FireAtTargetParamsJsonDto)));
         }
 
         /// <summary>⭐ P-7 7d — the pick scope of a task's form (what the retired <c>Task0</c> answered): a field <c>X</c> picks at <c>$.tasks[0].X</c>.</summary>
@@ -430,6 +522,14 @@ namespace Hrot.Presentation.Tests.Behavior
             public int Lights;
         }
 
+        /// <summary>⭐ CE-6676 — a tooltip carries no design citation: the MoveToLocation doc leaked "(rules §9.8.0, )".</summary>
+        [Fact]
+        public void CE6676_TheHelpCitesNoDesign()
+        {
+            var help = ParamFieldNotes.FirstSentence("\u2B50 S0 item 5 (DESIGN_Scenario_Rules §9.8.0, SR-135) — WHERE to go: one place. More.");
+            Assert.Equal("WHERE to go: one place.", help);
+        }
+
         /// <summary>⭐ CE-4955 — what the notes say: the unit (from the doc, else the name), the first sentence as the help, a documented "0 =" reads <i>default</i> (a plain count does not), a
         /// <c>[RequiredAnyOf]</c> pair is labelled as "or", and <i>Lights</i> is hidden for a man (DIS kind 3) but not for a vehicle or when no unit is known.
         /// 🔴 Red-proof (compiles): <c>ZeroReadsDefault</c> returning false ⇒ the "default" assert fails.</summary>
@@ -504,6 +604,28 @@ namespace Hrot.Presentation.Tests.Behavior
             var (_, hMan) = DrawAt(man, picks, 600f, new Fdp.Core.DISEntityType { Kind = 3, Domain = 1, Category = 1 });
             var (_, hVehicle) = DrawAt(vehicle, picks, 600f, new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Category = 1 });
             Assert.True(hMan < hVehicle, $"man {hMan} should be shorter than vehicle {hVehicle}");
+        }
+
+        /// <summary>⭐ CE-18034 (tutorial) — a task's own fields say where they are, by the label a person reads, ONLY while a host asked for the layout; clearing forgets them, so no other form inherits a stale
+        /// rectangle. 🔴 Red-proof (compiles): <c>ClearLastFieldRects</c> doing nothing ⇒ the second half is red.</summary>
+        [Fact]
+        public void CE18034_ATasksFields_PublishTheirRectangles_OnlyWhenAsked_AndAreForgottenWhenCleared()
+        {
+            var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), typeof(SquadDefendParamsJsonDto), "{}");
+            bool was = BehaviorParamsForm.CaptureLayout;
+            try
+            {
+                BehaviorParamsForm.CaptureLayout = true;
+                DrawOneFrame(session, null);
+                Assert.Contains(BehaviorParamsForm.LastFieldRects, r => r.Label == "Position");
+                Assert.All(BehaviorParamsForm.LastFieldRects, r => Assert.True(r.Label.Length > 0 && r.Max.X > r.Min.X && r.Max.Y > r.Min.Y, $"{r}"));
+                BehaviorParamsForm.ClearLastFieldRects();
+                Assert.Empty(BehaviorParamsForm.LastFieldRects);
+                BehaviorParamsForm.CaptureLayout = false;
+                DrawOneFrame(session, null);
+                Assert.Empty(BehaviorParamsForm.LastFieldRects);
+            }
+            finally { BehaviorParamsForm.CaptureLayout = was; BehaviorParamsForm.ClearLastFieldRects(); }
         }
     }
 }

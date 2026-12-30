@@ -39,6 +39,10 @@ namespace Fdp.Toolkit.Combat
             var def = obj.Deserialize<CourseDefinition>() ?? new CourseDefinition();
             repo.RegisterManagedComponent<CourseDefinition>();   // idempotent — a staging repo may not have it yet
             repo.SetManagedComponent(entity, def);
+            // ⭐⭐ CE-3895 — the DEFINITION brings its progress: CourseSystem runs every entity holding a CourseProgress, and that is RUNTIME state a scenario does not keep
+            //   (CE-168 ignores it on load). ⛔ Before: the course macros authored an empty "CourseProgress": {} as the marker — dropped since CE-168, so no course ran
+            //   (mk-qualification / mk-positions never shot). A fresh one, built by CourseSystem on its first step.
+            if (repo.IsComponentTypeRegistered<CourseProgress>() && !repo.HasComponent<CourseProgress>(entity)) repo.AddComponent(entity, new CourseProgress());
         }
 
         public IEnumerable<string> GetOutputDomKeys() => new[] { Key };

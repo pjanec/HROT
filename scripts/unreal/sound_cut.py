@@ -19,7 +19,7 @@ Reads WAVs (PCM 16/24/32, float 32; mono, stereo, ambisonic AmbiX or surround), 
   bed     - a whole recording (one file, matched by its EXACT name) kept whole, stereo, RMS-levelled (a loud one is held at a -0.4 dBFS peak):
             the war ambience layers (U-19d); the output index is the recipe's count field (amb/<set>_NN)
 
-Usage: python sound_cut.py <raw root> <out root> [--set gdc|gdc23|pro|vox|burst|amb] [--only <name substring>]
+Usage: python sound_cut.py <raw root> <out root> [--set gdc|gdc23|pro|vox|burst|amb|siren|dog|farm|wounded] [--only <name substring>]
 The recipes are below; a recipe's `src` is a substring of the file's path under the raw root. Nothing here reads the network.
 """
 import math, os, struct, sys
@@ -154,7 +154,11 @@ R_PRO = [
     ("veh/tank_turret", "Tank turret moving or turning", "shots", 3, 1, 6, -6, 1.5),
     ("veh/heli_idle", "Military helicopter idle engine loop", "loopfile", 0, 1, 0, -16),
     ("veh/heli", "Military helicopter flying forward loop", "loopfile", 0, 1, 0, -14),
-    ("veh/jet_idle", "Military aircraft idle engine loop", "loopfile", 0, 1, 0, -16),
+    # U-71 (user 2026-12-30: "jet aircraft keep the propeller sound"): the pack's "aircraft idle engine loop" sits in its HELICOPTERS folder and is
+    # a prop / rotor drone (a 59 Hz beat, peak/median 266 in its spectrum) - the jet's loop is now the steady 3 s before the peak of a jet pass
+    ("veh/jet_idle", "Military aircraft fast pass by 5", "loop", 3, 1, 0, -16),
+    # U-71 (user: "quadrocopter drone does no sounds in unreal"): the drone's buzz - the steady flight before the blast (1 .. 10 s, a ~450 Hz whine)
+    ("veh/drone", "Military drone flight and explosion 2", "loop", 6, 1, 0, -18),
     ("veh/jet_pass", "Military aircraft fast pass by", "shots", 6, 1, 5, -1, 4),
     ("veh/truck_horn", "Military truck horn honk", "shots", 2.5, 1, 2, -3),
     # people
@@ -272,6 +276,54 @@ R_GDC23 = [
     ("animal/horse_walk", "Draft Horse Walk On On Grass", "loop", 4, 1, 0, -16),
     ("animal/horse_trot", "Draft Horse Trot On Concrete", "loop", 4, 1, 0, -16),
     ("amb/crickets", "Crickets.wav", "loop", 30, 2, 0, -27),
+]
+
+# ---- U-74: the vehicle siren (DD-051 P-2) - freesound pack 3714 "Police and Emergency Vehicle Sirens" by guitarguy1985, CC0 (public domain;
+# raw WAVs in D:\Work\Unreal\sounds\sirens_cc0). `--set siren`. A siren sweeps its pitch, so the loop is whole sweeps (`cycle`): its
+# length is the pitch track's period (searched within 0.6 .. 1.5 x the recipe's seconds), started at a pitch minimum, crossfaded 60 ms.
+R_SIREN = [
+    ("veh/siren", "guitarguy1985__wail", "cycle", 8, 1, 0, -14),
+    ("veh/siren_yelp", "guitarguy1985__yelp", "cycle", 0.33, 1, 0, -14),
+    ("veh/siren_hilo", "guitarguy1985__hilo", "cycle", 1.0, 1, 0, -14),
+]
+
+# ---- U-75: the dogs (freesound pack 34609 by abhisheky948, CC0; pack 23626 by crazymonke9, CC-BY 4.0 - credit "crazymonke9 (freesound.org)";
+# raw WAVs in D:\\Work\\Unreal\\sounds\\dogs_cc). `--set dog`. Whole recordings, trimmed and levelled (`whole`: the count field is the variant index).
+_D1, _D2 = "__abhisheky948__animal-dog-", "__crazymonke9__"
+R_DOG = [
+    ("animal/dog_bark", "625498" + _D1 + "bark-01", "whole", 0, 1, 1, -3),
+    ("animal/dog_bark", "625497" + _D1 + "bark-08", "whole", 0, 1, 2, -3),
+    ("animal/dog_bark", "625496" + _D1 + "bark-21", "whole", 0, 1, 3, -3),
+    ("animal/dog_bark", "418107" + _D2 + "single-dog-bark-1", "whole", 0, 1, 4, -3),
+    ("animal/dog_bark", "418106" + _D2 + "single-dog-bark-2", "whole", 0, 1, 5, -3),
+    ("animal/dog_bark", "418105" + _D2 + "single-dog-bark-3", "whole", 0, 1, 6, -3),
+    ("animal/dog_barks", "418108" + _D2 + "dog-tripple-bark", "whole", 0, 1, 1, -3),
+    ("animal/dog_attack", "625501" + _D1 + "bark-and-growl-01", "whole", 0, 1, 1, -3),
+    ("animal/dog_attack", "625500" + _D1 + "growl-01", "whole", 0, 1, 2, -3),
+    ("animal/dog_howl", "625499" + _D1 + "hound-howl-01", "whole", 0, 1, 1, -3),
+]
+
+# ---- U-75: the farm (raw WAVs in D:\\Work\\Unreal\\sounds\\farm_cc): cows - freesound pack 28868 by spurioustransients, CC0; hens - pack 7533 by
+# dobroide, CC-BY 4.0 (credit "dobroide (freesound.org)"); pigs - 467572 / 467573 by SamuelGremaud, CC0, and 174614 by yottasounds, CC-BY 3.0
+# (credit "yottasounds (freesound.org)"). `--set farm`. Shots: each call from its onset until it decays, at most the recipe's seconds.
+R_FARM = [
+    ("animal/cow", "spurioustransients__cow-moo", "shots", 4, 1, 10, -3, 1.0),
+    ("animal/cow_alarm", "cows-lowing-and-snorting", "shots", 3, 1, 5, -3, 0.6),
+    ("animal/hen", "dobroide__20110503_clucking", "shots", 2.5, 1, 10, -3, 0.4),
+    ("animal/pig_b", "samuelgremaud__pigs", "shots", 3, 1, 8, -3, 0.5),
+    ("animal/pig_c", "yottasounds__pig004", "shots", 1, 1, 1, -3),
+]
+
+# ---- U-76: the WOUNDED (raw WAVs in D:\\Work\\Unreal\\sounds\\wounded_cc0, converted from the user's freesound downloads 2026-12-30): all CC0 -
+# 592988 JalynCatbtg, 867172 Lord_Bennelengtone, 166943 qubodup (credit asked on his profile: "qubodup (freesound.org)"), 556006 Morshuman,
+# 811265 M0nsterHD. `--set wounded`. The takes are SEQUENCES (user: "might need cutting out the single moans"): shots, each from its onset until it
+# decays, at most the recipe's seconds - a moan while he lies, a scream as he goes down, a cough now and then
+R_WOUNDED = [
+    ("pain/moan", "lord_bennelengtone__man-pain-moans", "shots", 3.0, 1, 4, -6, 0.8),
+    ("pain/moan_b", "jalyncatbtg__moaning-and-groaning", "shots", 3.0, 1, 6, -6, 0.6),
+    ("pain/moan_c", "m0nsterhd__hurt-sound-man-moaning", "shots", 1.2, 1, 1, -6),
+    ("pain/scream", "qubodup__moans-and-screams", "shots", 4.6, 1, 2, -3, 2.0),
+    ("pain/cough", "morshuman__wounded-coughing", "shots", 2.0, 1, 6, -8, 0.2),
 ]
 
 OUT_RATE = 48000
@@ -432,6 +484,31 @@ def cut_shots(w, path, seconds, want, count, target, min_s=0.0):
     return outs, OUT_RATE if w.rate % OUT_RATE == 0 else w.rate, "%d onsets, kept %d" % (len(onsets), len(outs))
 
 
+def cut_cycle(w, path, seconds, want, target):
+    """whole pitch sweeps of a periodic sound (a siren): the period from the pitch track's autocorrelation, cut from a pitch minimum
+    over as many whole periods as fit (at least one), the tail crossfaded 60 ms into the audio before the start"""
+    x = to_channels(w.read(0, w.frames), path, 1)[:, 0]
+    hop, n = w.rate // 100, 4096
+    p = np.array([np.argmax(np.abs(np.fft.rfft(x[i:i + n] * np.hanning(n)))[20:800]) + 20 for i in range(0, len(x) - n, hop)], float)
+    q = p - p.mean(); ac = np.correlate(q, q, "full")[len(q) - 1:]; ac /= ac[0] + 1e-12
+    a, b = max(2, int(seconds * 60)), min(len(ac) - 1, int(seconds * 150) + 1)
+    lag = int(np.argmax(ac[a:b]) + a)
+    fade = int(0.06 * w.rate)
+    first = int(math.ceil((fade + n // 2) / hop))           # a start with the crossfade's audio before it
+    cycles = max(1, (len(p) - first) // lag)
+    while cycles > 1 and first + cycles * lag >= len(p): cycles -= 1
+    starts = range(first, max(first + 1, len(p) - cycles * lag))
+    s0 = min(starts, key=lambda i: p[i] + 0.5 * abs(p[i] - p[min(i + cycles * lag, len(p) - 1)]))   # a low pitch, the same at both ends
+    start, length = s0 * hop + n // 2, cycles * lag * hop
+    seg = to_channels(w.read(start - fade, length + fade), path, want)
+    head, body = seg[:fade], seg[fade:].copy()
+    t = np.linspace(0, 1, fade, dtype=np.float32)[:, None]
+    body[-fade:] = body[-fade:] * np.cos(t * math.pi / 2) + head * np.sin(t * math.pi / 2)
+    body, rate = resample(body, w.rate)
+    rms = float(np.sqrt(np.mean(body ** 2)))
+    return [body * (10 ** ((target - db(rms)) / 20))], rate, "%d sweep(s) of %.2f s (ac %.2f) from %.2f s" % (cycles, lag / 100, ac[lag], start / w.rate)
+
+
 def cut_whole(w, path, want, target):
     """a whole spoken line: trim the silence at both ends (below -50 dB of the peak, 30 ms margin), mono, 48 kHz, peak at `target`"""
     x = to_channels(w.read(0, w.frames), path, want)
@@ -539,7 +616,7 @@ def main():
         for f in fs:
             if f.lower().endswith(".wav"): files.append(os.path.join(d, f))
     total = 0
-    recipes = {"gdc": R, "pro": R_PRO, "gdc23": R_GDC23, "vox": R_VOX, "burst": R_BURST, "amb": R_AMB}[sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "gdc"]
+    recipes = {"gdc": R, "pro": R_PRO, "gdc23": R_GDC23, "vox": R_VOX, "burst": R_BURST, "amb": R_AMB, "siren": R_SIREN, "dog": R_DOG, "farm": R_FARM, "wounded": R_WOUNDED}[sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "gdc"]
     for rec in recipes:
         name, src, mode, seconds, want, count, target = rec[:7]
         min_s = rec[7] if len(rec) > 7 else 0.0
@@ -592,6 +669,8 @@ def main():
                 x, rate = resample(x, w.rate)
                 rms = float(np.sqrt(np.mean(x ** 2)))
                 outs, why = [x * (10 ** ((target - db(rms)) / 20))], "whole file"
+            elif mode == "cycle":
+                outs, rate, why = cut_cycle(Wav(hits[0]), hits[0], seconds, want, target)
             elif mode.startswith("loop"):
                 w = Wav(hits[0])
                 outs, rate, why = cut_loop(w, hits[0], seconds, want, target, mode)

@@ -839,6 +839,43 @@ Built as specified except where marked ⚠. Classes and sequence: the diagram-fi
 | the Level row | new generic `FieldKind.ListChoice` (`FormField.ListChoices` / `ListChoiceApply`; items read only while the combo is open); `LevelFacts` (Unit form, State section, after Posture): shown only where `SurfacesAt` stacks > 1 level at his feet, text *"1st floor above ground  3.2 m"*, top first, a pick = `FloorOps.MoveTo` = the same command; 0 B steady (cached per man / 5 cm) |
 | rails | `EntityPlacementGizmoTests.CE4961_*` (3-D choice, wording) · `TheFloorMoveTests` (move + undo + refusal, multi-selection one step, the Level row facts) · `EditOutcomeOwnerTests.CE4961_*` (non-owner asks the owner, bystander silent) · `MenuOrdersTests.CE4961_*` (the keys) · `PlacementFloorFrameRail` (real 3-D frame: the hint text, the green marker) · `TheUnitFormDrawsTests.CE4961_*` (the Level row in a frame) |
 
+### ⭐ D16 in a location pick — design + as built *(ui, `2026-12-26`, CE-6592, user-approved lean)*
+
+```mermaid
+classDiagram
+    class LevelChoice { +Level +LevelCount +Below +Chosen +LevelZ +Hover(world,cursor) +Key(k) bool +Hint() }
+    class PlacementSession { «existing: now composes LevelChoice» }
+    class FdpLocationPickerGizmo { «existing: WithHeight composes LevelChoice» }
+    class FloorMarker { «moved from EntityPlacementGizmo» +Draw(draw, floor) }
+    class EntityPlacementGizmo
+    PlacementSession *-- LevelChoice
+    FdpLocationPickerGizmo *-- LevelChoice
+    EntityPlacementGizmo ..> FloorMarker
+    FdpLocationPickerGizmo ..> FloorMarker
+```
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant G as FdpLocationPickerGizmo
+    participant L as LevelChoice
+    U->>G: move (worldPos)
+    G->>L: Hover(world, worldPos)
+    U->>G: PgUp / PgDn
+    G->>L: Key(code)
+    G-->>U: hint "1st floor above ground (1 of 3)   PgUp / PgDn"
+    U->>G: click
+    G->>G: Chosen ? (x, y, LevelZ) : the clicked point as before
+```
+
+*What the picture shows that prose hid:* one level model and one marker, two tools. The pick returns a height, so no caller changes: the muscle already honours a goal's height (CE-3731).
+
+| | |
+|---|---|
+| scope | the point pick that returns a height (`PickLocalAsync`: a Move point, a parameter's map point). ⚠ segment / sector / area picks and the geodetic pick are unchanged (no height in their results) |
+| 3-D | the clicked hit's own height until a key chooses a level; the chosen level wins, the click still gives x, y |
+| nothing under the cursor | no hint, no key effect — as placement |
+
 ### ⭐ AS BUILT — walk 5: a squad drags and deletes WITH its men; the band takes units *(ui, `2026-12-15`, CE-4977 · CE-4976 · CE-4978)*
 
 INVENTORY *(⚠ graph index unavailable this session — `index_repository` aborted; grep-only, coverage not checked)*: grep `SubordinateEntities\[` (22 readers, none a shared recursive walk) ·
@@ -882,6 +919,7 @@ sequenceDiagram
 | ① a squad drag (CE-4977) | `GroupTransform.ForGrab(…, withMembers: true)` from `EntityDragGizmo` (the rotator unchanged): the group is the selection **plus every member under a selected commander, recursively**; a squad alone selected now forms a group with its men — ONE step, Undo restores all. ⭐ A press on an UNSELECTED unit (CE-1954) roots the group at THAT unit (with its men), never at the stale selection. Live: tut-2's squad dragged 109 px ⇒ squad and men +50.05 m, one Ctrl+Z put all back | the squad's position is the centroid of its men (derived) ⇒ moving it alone snapped back |
 | ② the band (CE-4977) | `InBand(e)` — both bands (2-D and 3-D): live · has `NetworkIdentity` · ⛔ **not a terrain object** (`TerrainObjectKey`: a lamp, a door, a fence post — 507 of tut-1's 515 entities). A CLICK still picks one (an order may target a door) | ⚠ no design record named scenery band-selectable (searched `docs/` for `TerrainObjectKey` + select); TE-17 already refuses PLACED terrain the same way |
 | ③ the delete question (CE-4976) | a delete taking a commander with live men under it (not themselves being deleted) asks **"Delete ‹name› and its N men"** (default) / **"Only ‹name› (the men stay)"**; either answer is ONE `EditSteps` step. The menu's per-entity fan-out is gathered and asked **once** (next Tick). No asker (a bare host, a rail, HTTP's `DELETE`) ⇒ as before: the unit alone | one path for the key and the menu (CE-4410); one confirmation slot (CE-4101) |
+| ③a the same for a vehicle (CE-15030, drone `2026-12-27`, T82) | what a deleted unit CARRIES goes by the same rule (`CollectWith` over `PassengerBuffer`): a mounted or carried weapon always goes with it, the men ABOARD are asked about (*"has 1 man aboard"*). Before, a deleted gun truck left its gunner and its cannon hanging in the air |
 | ④ the injected drag (CE-4978) | `InputFrame.Drag(…, holdFrames = DefaultDragHoldFrames = 2)`: the press is HELD at `from` before the first move; `POST /ui/input {drag:{…, holdFrames?}}` | 📐 **measured live (tut-2, `2026-12-15`): the hold was NOT the walk's cause** — a man, selected or not, moves with `holdFrames: 0` (CE-1954: the press selects him and the same drag moves him). What failed was the SQUAD: grabbed unselected, `ForGrab` built the group from the (empty) selection ⇒ the squad moved alone and snapped back to its men's centroid, at ANY hold (0 … 50 frames tried). ⇒ fixed in ①: a grabbed unit outside the selection is the root. The default 2 is a margin for a slow frame, not a measured need. ⚠ *"the map ignored hover and the wheel after a drag + a context menu"*: not reproduced (drag → right-click menu → Esc → wheel zooms) |
 
 Rails: `GroupTransformTests.CE4977_DraggingASquadAlone_MovesItsMenByTheSameOffset_AsOneStep` · `SelectionInteractionSystemTests.CE4977_ABand_TakesTheUnits_NotTheLampsInsideIt` ·

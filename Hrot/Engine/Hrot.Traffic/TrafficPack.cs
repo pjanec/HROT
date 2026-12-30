@@ -100,9 +100,19 @@ public sealed class TrafficPack : INodeCapability, IDisposable
         }
         if (!context.World.IsComponentTypeRegistered<TrafficShadowFollow>())
             context.World.RegisterComponent<TrafficShadowFollow>();   // ⭐ R-3039 S1 — the follow's memory, on the body
-        simulation.Add(new BridgeClosureSystem(Runtime, () => TrajectoryPool));   // ⭐ T-7b (CE-4423) — a fallen bridge stops being road: the vehicles' net, SUMO's, and the vehicles on their way
-        simulation.Add(new TrafficShadowFollowSystem());   // ⭐ AQ93 §14 — a handed-over body follows its SUMO shadow where it is moved
+        if (!context.World.IsComponentTypeRegistered<Hrot.Map.Common.Components.LaneClosure>())
+            context.World.RegisterComponent<Hrot.Map.Common.Components.LaneClosure>();   // ⭐ CE-13364 — the lane the police closed
+        if (!context.World.IsComponentTypeRegistered<Hrot.Map.Common.Components.CordonState>())
+            context.World.RegisterComponent<Hrot.Map.Common.Components.CordonState>();   // ⭐ CE-13320 — the cordon the closure source reads
+        // ⭐⭐ CE-13320 (PD-5, §22.2) — NO TRAFFIC INSIDE A POLICE CORDON: the cordon source joins the writer's list. ⛔ Never a second
+        //   closure writer (CE-13298): BridgeClosureSystem stays the one that publishes the set, and the cordon only ADDS its edges.
+        simulation.Add(new CordonRefreshSystem(_cordons));   // ⭐ CE-13320 — BEFORE the writer: its Version must be this frame's when the writer compares it
+        simulation.Add(new BridgeClosureSystem(Runtime, () => TrajectoryPool, new IRoadClosureSource[] { _cordons }));   // ⭐ T-7b (CE-4423) — a fallen bridge stops being road: the vehicles' net, SUMO's, and the vehicles on their way
+        simulation.Add(new TrafficShadowFollowSystem(Runtime));   // ⭐ AQ93 §14 — a handed-over body follows its SUMO shadow where it is moved
     }
+
+    /// <summary>⭐ <c>CE-13320</c> — the police cordons' road closure, asked by <see cref="BridgeClosureSystem"/> each frame.</summary>
+    private readonly CordonClosureSource _cordons = new();
 
     /// <summary>⭐ T-7b (CE-4423) — the node's trajectory pool, set by the role table where the node has vehicles (<c>RoleCapabilityTable.Plan</c>); the <see cref="BridgeClosureSystem"/> reads a vehicle's baked route from it. Null = no vehicle here to re-plan.</summary>
     public CarKinem.Trajectory.TrajectoryPoolManager? TrajectoryPool { get; set; }

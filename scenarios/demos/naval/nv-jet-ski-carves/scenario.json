@@ -1,0 +1,118 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: CE-3899 follow-up (aero) - HOW TIGHT does a jet ski carve at speed? On sparse-sea-mini's basin a jet ski (TKB 168) is ordered 600 m SOUTH, reaching its 30 m/s top speed, then at 30 s is ordered back NORTH to its start. Its registered TurnRateDeg is 60, which at 30 m/s is a 28.6 m radius = 3.2 g lateral - three times any other hull afloat (speedboat 0.96 g). Judge: the W rows bracket how far it swings off the line while reversing; 2x the radius. W40 passing means the carve is as tight as 60 deg/s implies; W40 failing and W140 passing would mean it behaves nearer a physical 1 g. MEASUREMENT scenario - the W rows report, they do not grade."
+ },
+ "entities": {
+  "c3899000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     18120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 168
+   },
+   "EntityInfo": {
+    "Name": "Blue Jet Ski",
+    "ForceId": "Friend"
+   }
+  },
+  "6964b181-6ac7-57c3-82c0-60ed576f2003": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "run south, up to top speed",
+      "subject": "c3899000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          10000,
+          17520,
+          0
+         ],
+         "speed": 30
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "12f15438-e5ab-5e04-ade0-b89ae6b14148": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 30 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "reverse: back north",
+      "subject": "c3899000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 30
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          10000,
+          18120,
+          0
+         ],
+         "speed": 30
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

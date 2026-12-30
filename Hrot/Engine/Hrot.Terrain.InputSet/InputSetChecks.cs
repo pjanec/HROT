@@ -61,7 +61,7 @@ public static class InputSetChecks
         }
         foreach (var o in set.ReadUnassigned())
             if (o.Type != "door" && o.Type != "window") { problems.Add($"unassigned: type '{o.Type}'"); break; }
-        foreach (var rel in new[] { InputSetLayout.Water, InputSetLayout.Scrub, InputSetLayout.Woods })
+        foreach (var rel in new[] { InputSetLayout.Water, InputSetLayout.Scrub, InputSetLayout.Woods, InputSetLayout.Sand })
             foreach (var a in set.ReadAreas(rel))
             {
                 Ring(problems, rel, a.Ring);
@@ -127,10 +127,17 @@ public static class InputSetChecks
             var a = l.Insets[i];
             string who = $"layout inset '{a.Name}'";
             if (string.IsNullOrEmpty(a.Name)) problems.Add("layout: an inset has no name");
-            else if (!names.Add(a.Name)) problems.Add($"{who}: duplicate name");
+            else
+            {
+                if (!TerrainName.IsValid(a.Name)) problems.Add($"{who}: {TerrainName.InsetRefusal}");   // it is the folder insets/<name>/
+                if (!names.Add(a.Name)) problems.Add($"{who}: duplicate name");
+            }
             if (!(a.MinX < a.MaxX && a.MinY < a.MaxY)) problems.Add($"{who}: bounds are empty or inverted");
             if (a.MinX < l.Outer.MinX || a.MinY < l.Outer.MinY || a.MaxX > l.Outer.MaxX || a.MaxY > l.Outer.MaxY)
                 problems.Add($"{who}: not inside the outer");
+            // ⭐ CE-5519 (DESIGN_Terrain_From_OSM §15.4) — its RING too: the ring's posts are written into the OUTER store, so a ring past the outer's edge has nowhere to go
+            else if (a.MinX - l.RingM < l.Outer.MinX - Eps || a.MinY - l.RingM < l.Outer.MinY - Eps || a.MaxX + l.RingM > l.Outer.MaxX + Eps || a.MaxY + l.RingM > l.Outer.MaxY + Eps)
+                problems.Add($"{who}: its {InputSetReader.F(l.RingM)} m ring is not inside the outer");
             for (int j = 0; j < i; j++)
             {
                 var b = l.Insets[j];

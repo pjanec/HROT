@@ -75,7 +75,11 @@ namespace Fdp.Toolkit.Motion
                     ref var fol = ref AirFollowers.Of(ref f);
                     var at = AirRoute.Sample(path, fol.Progress);
                     float floor = Gcas.FloorFor(at.Point.Z - f.Ground(at.Point.X, at.Point.Y));
-                    if (GcasHolds(ref f, in p, ref pilot, floor, dt)) { pilot.Rejoin = 1; return; }
+                    // ⭐⭐ CE-6705 — the ROUTE is checked ahead, exactly as a POINT order already was (PointOrderSafe): GCAS takes the stick
+                    //   BEFORE the ground is a surprise, not once the recovery is already marginal. ⛔ Without this a route order reacted
+                    //   late and by a step-size-dependent margin — the jet flew into the hill.
+                    if ((pilot.GcasActive != 0 || !RouteOrderSafe(in f, path, fol.Progress, in p, floor))
+                        && GcasHolds(ref f, in p, ref pilot, floor, dt)) { pilot.Rejoin = 1; return; }
                     // ⭐ CE-10001 — after a recovery the plane REJOINS its path (it flies at a point 1 km ahead of the nearest path point until
                     //   within RejoinM of it) — ⛔ never a snap: measured, the kinematic follower jumped hundreds of metres back onto the path and
                     //   its velocity (position difference ÷ dt) read 7 km/s for a frame
@@ -148,6 +152,37 @@ namespace Fdp.Toolkit.Motion
                 z += Math.Clamp(intent.FinalDestination.Z - z, -p.ClimbMps * step, p.ClimbMps * step);
                 float x = pos.X + hv.X * v * t, y = pos.Y + hv.Y * v * t;
                 if (z - f.Ground(x, y) < floor) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-6705</c> (aero, 2026-12-29; ui's NOTE, found walking tutorial T115) — <see cref="PointOrderSafe"/>'S TWIN FOR A ROUTE:
+        /// would the ROUTE AS ORDERED fly within <paramref name="floor"/> of the ground inside the GCAS horizon?
+        ///
+        /// <para>⛔⛔ WHY IT HAD TO EXIST: the point branch asked this and the route branch did not. A route order therefore woke GCAS only
+        /// when the RECOVERY from the present state was already marginal — and at 220 m/s into rising ground that is too late, by a margin
+        /// that depends on the step size. 📌 Measured by ui on `air-range`: an F-16 on a 50 m route went 942 → 859 → 819 m and hit the hill,
+        /// while the SAME low crossing ordered as a direct POINT (`ac-gcas-ridge`) passes, and the same scene in a variable-step live run
+        /// survives with avoidance firing about a dozen times.</para>
+        ///
+        /// <para>⭐ It walks the PATH, not the present heading: the plane's place along the route advances at its own ground speed, its height
+        /// follows the leg's ordered height at no more than its climb rate, and the ground is sampled UNDER THE PATH. ⇒ a ridge between two
+        /// waypoints is seen even while the nose still points at open sky.</para>
+        /// </summary>
+        private static bool RouteOrderSafe(in MotionFrame f, AirPath path, float progress, in FlightParams p, float floor)
+        {
+            var pos = f.Transform.Position;
+            float v = new Vector2(f.Velocity.Linear.X, f.Velocity.Linear.Y).Length();
+            if (v < 1f || path.Points.Length == 0) return true;
+            float z = pos.Z, step = 0.25f, s = progress, len = path.Length;
+            for (float t = step; t <= Gcas.HorizonS; t += step)
+            {
+                s = MathF.Min(len, s + v * step);
+                var at = AirRoute.Sample(path, s);
+                z += Math.Clamp(at.Point.Z - z, -p.ClimbMps * step, p.ClimbMps * step);
+                if (z - f.Ground(at.Point.X, at.Point.Y) < floor) return false;
+                if (s >= len) break;   // ⭐ past the end there is no more route to judge
             }
             return true;
         }

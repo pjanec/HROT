@@ -69,6 +69,46 @@
     "Params": {},
     "Origin": "Superior"
    }
+  },
+  "ba2dac92-941d-50af-912a-1aa88dc74257": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the gunner fires at the engine house",
+      "subject": "fe375101-0000-4000-8000-000000000701"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe375101-0000-4000-8000-000000000701",
+        "behavior": "FireAtPoint",
+        "params": {
+         "x": 293.6,
+         "y": 650.0,
+         "z": 0.9,
+         "mount": 0,
+         "rounds": 30,
+         "cooldownSeconds": 0.1
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

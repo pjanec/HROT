@@ -1,0 +1,31 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T46_The_Trainees_Check_In.md - the check-in steps as tr-checkin-point-taken / replica-busy / authored-role / tr-checkout-despawn (training design 4.2). Live; no golden.",
+  "runFor": 16,
+  "live": true,
+  "do": [
+    { "name": "open 1", "at": 0, "training": { "station": { "n": 1, "id": "desk-01" } } },
+    { "name": "open 2", "at": 0, "training": { "deploy": { "station": 2, "stationId": "desk-02" } } },
+    { "name": "A", "at": 1, "training": { "checkIn": { "station": "desk-01", "trainee": { "militaryId": "DEV-001" }, "replicas": [ "B-V01" ] } } },
+    { "name": "busy", "at": 2, "training": { "checkIn": { "station": "desk-02", "trainee": { "militaryId": "DEV-002" }, "replicas": [ "B-V01" ] } } },
+    { "name": "B", "at": 3, "training": { "checkIn": { "station": "desk-02", "trainee": { "militaryId": "DEV-002" }, "replicas": [ "B-V02" ] } } },
+    { "name": "no kit", "at": 6, "training": { "deploy": { "station": 2, "role": "Trainee", "point": "@SpawnArea1", "kit": 2, "trainee": "dev-trainee-2", "checkIn": "B" } } },
+    { "name": "taken", "at": 7.5, "training": { "deploy": { "station": 2, "role": "Trainee", "point": "@SpawnArea1", "kit": 0, "trainee": "dev-trainee-2", "checkIn": "B" } } },
+    { "name": "out", "at": 9, "training": { "checkOut": "A" } },
+    { "name": "kit", "at": 12, "training": { "deploy": { "station": 2, "role": "Trainee", "point": "@SpawnArea1", "kit": 1, "trainee": "dev-trainee-2", "checkIn": "B" } } }
+  ],
+  "expect": [
+    { "name": "A is accepted", "on": "training", "path": "refusal(A).code", "op": "==", "value": null, "after": "A", "atEnd": true },
+    { "name": "the busy binoculars are refused to the second trainee", "on": "training", "path": "refusal(busy).code", "op": "==", "value": "replicaBusy", "after": "busy", "atEnd": true },
+    { "name": "the same trainee checks in with free binoculars", "on": "training", "path": "refusal(B).code", "op": "==", "value": null, "after": "B", "atEnd": true },
+    { "name": "A's man is made and his", "on": "field", "who": "trainee:A", "path": "TraineeOf.TraineeKey", "op": "==", "value": "dev-trainee-1", "after": "A+3", "before": "out" },
+    { "name": "he is the role's own person, on the check-in's automatic spawn", "on": "field", "who": "trainee:A", "path": "TkbIdentity.TkbType", "op": "==", "value": 2017, "after": "A+3", "before": "out" },
+    { "name": "he stands on the spawn point", "on": "near", "who": "trainee:A", "point": [ 100, 100 ], "within": 1, "after": "A+3", "before": "out" },
+    { "name": "a kit the role does not offer is refused NoSuchKit", "on": "training", "path": "deploy(2).refusal", "op": "contains", "value": "NoSuchKit", "after": "no kit", "before": "taken" },
+    { "name": "the taken point refuses the second man", "on": "training", "path": "deploy(2).refusal", "op": "contains", "value": "SpawnTaken", "after": "taken" },
+    { "name": "no man is made for trainee 2 while the point is taken", "never": { "on": "field", "who": "trainee:B", "path": "TraineeOf.TraineeKey", "op": "==", "value": "dev-trainee-2" }, "before": "out" },
+    { "name": "once the point is free, kit 1 makes the grenadier", "on": "field", "who": "trainee:B", "path": "TkbIdentity.TkbType", "op": "==", "value": 216, "after": "kit" },
+    { "name": "and he stands on the point", "on": "near", "who": "trainee:B", "point": [ 100, 100 ], "within": 1, "after": "kit" },
+    { "name": "check-out removes the man made for him", "never": { "on": "field", "who": "trainee:A", "path": "TraineeOf.TraineeKey", "op": "==", "value": "dev-trainee-1" }, "after": "out+4" },
+    { "name": "and frees his binoculars", "on": "training", "path": "replica(B-V01).heldBy", "op": "==", "value": null, "after": "out", "atEnd": true }
+  ]
+}

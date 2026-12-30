@@ -35,4 +35,14 @@ public static class UgvKits
 
     /// <summary>⭐ CE-3781 — the drone team's post: a mound with a roof and three antenna masts.</summary>
     public static readonly ShapeKit DroneTeamPost = new(PostParts(), default);
+
+    private static KitPart[] StationParts() => new[]
+    {
+        ShapeKits.Cyl(PartAxis.Z, 0f, 0f, 0.35f, 0.15f, 0.15f, 0.70f, ColourRole.Metal),          // the pole
+        ShapeKits.Box(0f, 0f, 0.84f, 0.30f, 1.00f, 0.32f, ColourRole.Body),                     // the sign board
+        ShapeKits.Box(0f, 0f, 0.02f, 0.80f, 0.80f, 0.04f, ColourRole.Dark),                     // the base plate
+    };
+
+    /// <summary>⭐ CE-13294 — a station's post: a sign board on a pole.</summary>
+    public static readonly ShapeKit StationPost = new(StationParts(), default);
 }

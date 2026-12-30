@@ -68,6 +68,47 @@
         "Current": 2000,
         "Max": 2000
       }
+    },
+    "d2e2b439-4091-53f0-b116-074b36aaac3c": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 3 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "it is sent to the deck",
+            "subject": "c1314004-0000-4000-8000-000000000010"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 3
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1314004-0000-4000-8000-000000000010",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    1290.0,
+                    230.0,
+                    19.54
+                  ],
+                  "speed": 30,
+                  "arrivalRadius": 5
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

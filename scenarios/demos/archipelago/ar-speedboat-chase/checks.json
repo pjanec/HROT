@@ -1,0 +1,51 @@
+{
+ "$doc": "ar-speedboat-chase (aero) \u2014 COMMITTED RED, and the red IS the finding. \u26d4 BoatDuel does NOT pursue a FLEEING boat. Measured four times: Red ordered to BoatDuel a quarry that runs away never closes into its band, from 500 m, 1.0 km or 1.4 km astern, with the quarry at 13 m/s or 9 m/s. The quarry runs (F2 passes), neither grounds (R1, R2 pass), and the pursuer simply does not come. \u21d2 \u26d4 THIS CORRECTS MY OWN EARLIER CLAIM (DESIGN_Fast_Craft_And_Low_Flying_Motion section 8.1) that 'a chase is authorable TODAY: BoatDuel on the pursuer, FollowRoute on the quarry'. It is not. BoatDuel fights a boat that fights back - 'it closes with him 50 degrees off' is about an ENGAGEMENT, not a pursuit of something running. \u2b50 So the missing piece named in DESIGN_Fast_Craft_Racing_And_Pursuit R2 (overtaking / pursuit) is REAL and this scenario is its red proof. \u2705 ANSWERED 2026-12-28: DX1 passes at 4.75 s - Red DOES perceive Blue, from the first seconds and for the whole run. So contact acquisition is NOT the explanation and the gap is the behaviour itself. This red proof now has the obvious alternative ruled out. \u2b50 DX1 added 2026-12-28: it asks whether the pursuer ever acquires the quarry as a contact. DX1 PASSING means Red SEES her and still does not pursue, so the gap is the BEHAVIOUR. DX1 FAILING means it never saw her, and contact acquisition is the whole explanation - a different fix entirely.",
+ "runFor": 260,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) [KNOWN RED] Red closes into BoatDuel's band - it does NOT: see the doc",
+   "on": "close",
+   "who": "Red Swift",
+   "from": "Blue Swift",
+   "m": 900
+  },
+  {
+   "name": "(F2) Blue really runs - 1.5 km east of her start",
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 2400.0
+  },
+  {
+   "name": "(R1) Blue NEVER runs aground",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) Red NEVER runs aground",
+   "never": {
+    "on": "field",
+    "who": "Red Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "DX1 does Red ever PERCEIVE Blue at all? (the first thing to check)",
+   "on": "perceives",
+   "who": "Red Swift",
+   "truth": "Blue Swift",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1
+  }
+ ]
+}

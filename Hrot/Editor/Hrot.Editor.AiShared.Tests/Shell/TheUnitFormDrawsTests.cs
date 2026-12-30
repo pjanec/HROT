@@ -183,6 +183,69 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("that would close a loop of cars", Hrot.Presentation.Forms.TrackCars.CoupleBehind(world, front, car));
     }
 
+    /// <summary>⭐ CE-6662 (ui; found walking tutorial T46) — a spawn area's <i>Spawn at</i> row makes it a one-man spawn POINT through the edit path (a drawn area defaults to anywhere
+    /// inside). 🔴 Red-proof: the installer's handler removed ⇒ the mode stays Area ⇒ red.</summary>
+    [Fact]
+    public void CE6662_ASpawnArea_IsMadeAOneManPoint()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<Hrot.Common.SpawnArea>(); world.RegisterComponent<NetworkIdentity>();
+        var spawn = world.CreateEntity();
+        world.AddComponent(spawn, new NetworkIdentity(23));
+        world.AddComponent(spawn, new Hrot.Common.SpawnArea { Side = ForceId.Friend });
+        world.SetAuthority<Hrot.Common.SpawnArea>(spawn, true);
+        HrotForms.EnsureRegistered();
+        var row = Assert.Single(HrotForms.Shape.Fields, f => f.Label == "Spawn at");
+        Assert.NotNull(row.Definition);
+        Assert.Equal(0, row.TryReadNumber(world, spawn, out var mode) ? (int)mode : -1);
+
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Write(spawn,
+            new Fdp.Toolkit.Replication.Patching.EntityAttributeChange { AttributeId = Fdp.Toolkit.Replication.Patching.AttributeIds.SpawnAreaMode, Value = row.ChoiceValue!(1) }, "Set the spawn mode"));
+        Assert.Equal(Hrot.Common.SpawnAreaMode.Point, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Mode);
+    }
+
+    /// <summary>⭐ CE-6657 (ui; found walking tutorial T40) — a spawn area's <i>Training site</i> row offers the named places (areas and points, never a man), writes
+    /// <c>SpawnArea.Site</c> through the edit path, names the chosen one and clears on <i>none</i>. 🔴 Red-proof (compiles): <c>SetSite</c> not submitting ⇒ the site stays 0 ⇒ red.</summary>
+    [Fact]
+    public void CE6657_ASpawnArea_IsGivenATrainingSite()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Hrot.Common.SpawnArea>(); world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>(); world.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
+        var laneGuid = System.Guid.NewGuid();
+        var lane = world.CreateEntity();
+        world.AddComponent(lane, new Fdp.Toolkit.Scenario.EntityGuid(laneGuid));
+        world.AddComponent(lane, new EntityInfo { Name = new FixedString64("Lane1") });
+        world.AddComponent(lane, new NetworkIdentity(21));
+        world.AddComponent(lane, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)8803 });
+        var man = world.CreateEntity();
+        world.AddComponent(man, new NetworkIdentity(22));
+        world.AddComponent(man, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)2017 });
+        var spawn = world.CreateEntity();
+        world.AddComponent(spawn, new NetworkIdentity(23));
+        world.AddComponent(spawn, new Hrot.Common.SpawnArea { Side = ForceId.Friend });
+        world.SetAuthority<Hrot.Common.SpawnArea>(spawn, true);
+        HrotForms.EnsureRegistered();
+        var row = Assert.Single(HrotForms.Shape.Fields, f => f.Label == "Training site");
+        Assert.NotNull(row.Definition);
+
+        Span<Entity> into = stackalloc Entity[8];
+        int n = row.EntityChoices!(world, spawn, into);
+        Assert.Equal(1, n); Assert.Equal(lane, into[0]);
+
+        Assert.Null(row.EntityChoiceApply!(world, spawn, lane));
+        Assert.Equal(21, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Ref.NetworkId);
+        Assert.Contains(laneGuid.ToString(), world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Spec.ToString());   // saved by GUID, not by network id
+        Assert.Equal("Lane1", row.ReadText!(world, spawn).ToString());
+        Assert.Equal("Lane1", world.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(lane).Value.ToString());   // an episode names the place by key
+
+        Assert.Null(row.EntityChoiceApply!(world, spawn, Entity.Null));
+        Assert.Equal(0, world.GetComponentRO<Hrot.Common.SpawnArea>(spawn).Site.Ref.NetworkId);
+    }
+
     /// <summary>⭐ U-23 / D5 — the <b>Shape</b> form is offered for a spawn area (a weather region's weather is the Weather tab since CE-6602), and a spawn area's rows read the world.
     /// 🔴 Red-proof (compiles): <c>FormDecl.OffersFor</c> ignoring <c>Offers</c> ⇒ not offered (no Requires) ⇒ red.</summary>
     [Fact]
@@ -295,6 +358,9 @@ public sealed class TheUnitFormDrawsTests
         var sent = world.Bus.Read<Fdp.Toolkit.Perception.Events.SeedTargetCommand>();
         Assert.Equal(1, sent.Length);
         Assert.Equal(man, sent[0].Perceiver); Assert.Equal(enemy, sent[0].Target);
+        // CE-6675 — the seed must outlast a fight, not be forgotten in 5 s: how long it stays above the forget floor
+        Assert.True((sent[0].ScoreBoost - Fdp.Toolkit.Perception.PerceptionConstants.ForgetThreatScore)
+                    / Fdp.Toolkit.Perception.PerceptionConstants.ThreatScoreDecayPerSecond >= 600f);
         Draw(man);
         Assert.Equal(new[] { "Pending", "Enemy 1" }, view.ListRows.Skip(view.ListRows.Count - 2).ToArray());   // sent, unanswered
         var seeds = Hrot.Common.Orders.KnowledgeOrders.SeedsOf(world);
@@ -361,9 +427,12 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("Health.Current", HrotForms.Unit.Fields.First(f => f.Label == "Strength").Attribute);   // reads over a max, writes the current value
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form.png"));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 3; i++) frame.Step(draw);
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);   // a static unit: nothing is rebuilt, nothing allocated
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 3; i++) frame.Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));   // a static unit: nothing is rebuilt, nothing allocated
         world.SetComponent(e, new SimTransform { Position = new System.Numerics.Vector3(12.36f, 5f, 0f), Rotation = System.Numerics.Quaternion.Identity });   // moved 2 cm: the text stays
         frame.Step(draw);
         Assert.Contains("Position = 12.3, 5.0, 0.0 m", view.Rows);
@@ -475,9 +544,12 @@ public sealed class TheUnitFormDrawsTests
         world.SetComponent(dead, new Health { Current = 0, Max = 100 });
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form-revive.png"));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 3; i++) frame.Step(draw);
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);   // the button costs nothing per frame
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 3; i++) frame.Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));   // the button costs nothing per frame
 
         view.RunActionForTest(strength, world, sel);
         var op = Assert.Single(ops);
@@ -537,6 +609,25 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal(1, sent.Length);
         Assert.Equal(Fdp.Toolkit.Behavior.Components.CarryMode.Dragged, sent[0].Mode);   // the order carries how he rides
         Assert.Equal(other, sent[0].Passenger); Assert.Equal(soldier, sent[0].Vehicle);
+    }
+
+    /// <summary>⭐ CE-6667 — boarding a crew-served weapon asks for the GUNNER's seat (else the man sits as loader and cannot operate the sight); a vehicle
+    /// still asks for a passenger seat. 🔴 Red-proof: <c>Embark</c> not setting the role ⇒ red.</summary>
+    [Fact]
+    public void CE6667_BoardingACrewedWeapon_AsksForTheGunnersSeat_AVehicleDoesNot()
+    {
+        using var world = new EntityRepository();
+        Hrot.Map.Common.HrotSharedComponentRegistry.RegisterAll(world);
+        world.RegisterEvent<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
+        Entity Of(long type) { var e = world.CreateEntity(); world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type }); return e; }
+        var man = Of(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        Assert.True(Hrot.Common.Orders.EmbarkOrders.Embark(world, man, Of(Hrot.Map.Common.TkbEntityTypes.WeaponSystem_LockLauncher)));
+        Assert.True(Hrot.Common.Orders.EmbarkOrders.Embark(world, man, Of(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_Observer)));
+        world.Bus.SwapBuffers();
+        var sent = world.Bus.Read<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
+        Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, sent[0].Role);
+        Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, sent[1].Role);
     }
 
     /// <summary>⭐ U-24 / S5 (DESIGN_Initial_State §3) — the Unit form's <b>Carries</b> list in a real frame: a man with a rifle in his hands reads <c>["Hands", "Rifle"]</c>, a stowed one <i>Back</i>; <i>Add…</i> of something that is no weapon is refused with the reason
@@ -603,6 +694,20 @@ public sealed class TheUnitFormDrawsTests
         var sent = world.Bus.Read<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
         Assert.Equal(1, sent.Length);
         Assert.Equal(launcher, sent[0].Passenger); Assert.Equal(man, sent[0].Vehicle);
+
+        // ⭐ CE-6673 — Stowed in: the rifle in his back station is asked into his hands (CarryStationSystem applies it). 🔴 Red-proof (compiles): Stow not calling Ask ⇒ the seat stays ⇒ red
+        var stow = HrotForms.Unit.Fields.First(f => f.Label == "Stowed in");
+        Assert.True(stow.Has!(world, rifle));
+        Assert.False(stow.Has!(world, man));
+        Assert.Equal(1, (int)stow.ReadNumber!(world, rifle));
+        world.RegisterEvent<Fdp.Toolkit.Behavior.RestationEvent>();
+        Assert.Null(stow.Apply!(world, rifle, 0, default));
+        world.Bus.SwapBuffers();
+        new Fdp.Toolkit.Behavior.CarryStationSystem().Execute(world, 0f);
+        world.Bus.SwapBuffers();
+        Assert.Equal(0, world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(rifle).Seat);
+        Assert.Equal(0, (int)stow.ReadNumber!(world, rifle));
+        Assert.Equal("he has no such station", stow.Apply!(world, rifle, 2, default));   // no concealed station on this man
     }
 
     /// <summary>⭐ U-24 / S6 (DESIGN_Initial_State §4.2) — the Unit form's <b>Character</b> section in a real frame: Skill and Bravery / Obedience / Nerve / Resolve read the EFFECTIVE values; an authored value that differs from the type's
@@ -655,6 +760,30 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal(Fdp.Toolkit.Replication.Patching.AttributeIds.TemperamentRiskAcceptance, change.AttributeId);
         Assert.Equal(-1.0, change.Value.DoubleValue);
         Assert.Null(HrotForms.Unit.Fields[bravery].RangeProblem(0.5));   // a typed value is range-checked; the reset is not a typed value
+    }
+
+    /// <summary>⭐ CE-6687 — a freshly placed man (a brain, no temperament or proficiency component yet) already shows the Character rows at their defaults, without a type mark.
+    /// 🔴 Red-proof (compiles): <c>HasCharacter</c> asking only for the component ⇒ no rows ⇒ red.</summary>
+    [Fact]
+    public void CE6687_AManWithNoCharacterComponents_ShowsTheCharacterRowsAtTheirDefaults()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>();
+        var e = world.CreateEntity();
+        world.AddComponent(e, new EntityInfo { Name = new FixedString64("Alpha 1-1"), ForceId = ForceId.Friend });
+        world.AddComponent(e, default(Fdp.Toolkit.Behavior.Components.BehaviorState));
+        HrotForms.EnsureRegistered();
+        foreach (var (label, expected) in new[] { ("Skill", 0.6f), ("Bravery", 0.5f), ("Obedience", 0.8f), ("Nerve", 0.5f), ("Resolve", 0.5f) })
+        {
+            var f = HrotForms.Unit.Fields.Single(x => x.Label == label);
+            Assert.True(f.Has!(world, e), label);
+            Assert.Equal(expected, (float)f.ReadNumber!(world, e), 3);
+            Assert.Null(f.TypeValue!(world, e));
+        }
+        world.RemoveComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(e);
+        Assert.False(HrotForms.Unit.Fields.Single(x => x.Label == "Nerve").Has!(world, e));   // a thing with no brain has no character
     }
 
     /// <summary>⭐ U-23 part 5 — the Unit form's <b>Playable</b> toggle is the ONE make-playable op (it replaced the Playable tab where the form is offered):
@@ -961,10 +1090,71 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(2, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows);
         Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnCloudRows);
-        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());
+        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Gameplay", "Traffic", "Traffic", "Global weather", "Sea" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());   // ⭐ CE-18040 — Traffic: the tick, or the line saying why there is none; never both
         var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
         System.IO.Directory.CreateDirectory(dir);
         frame.Screenshot(System.IO.Path.Combine(dir, "ce4346-scenario-tab.png"));
+    }
+
+    /// <summary>
+    /// ⭐ CE-18107 (mockup <c>designs/weather/weather-preset-and-sea.svg</c>, R-4138) — the Scenario form on a terrain WITH water: the <b>Preset</b> combo is the first row of <i>Global weather</i> (it reads the
+    /// matching preset), the <b>Sea</b> section's three rows follow the weather rows, every control starts at one x and the rows keep one pitch; on a landlocked terrain no sea row is drawn.
+    /// 🔴 Red-proof (compiles): the sea rows' <c>Has</c> answering true ⇒ the landlocked frame draws them ⇒ red. Renders: <c>ce18107-weather-preset-sea.png</c>.
+    /// </summary>
+    [SkippableFact]
+    public void CE18107_ThePresetAndTheSea_AreDrawnAsTheMockup()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        ComponentTypeRegistry.Clear();
+        HrotForms.EnsureRegistered();
+        var withWater = WorldWithWeather(water: true, out var env);
+        var view = new FormView { CaptureLayout = true };
+        using var frame = UiFrameHarness.Begin();
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Draw(EntityRepository w, Entity e, FormView v) => frame.StepN(3, () =>
+        {
+            ImGui.SetNextWindowPos(new System.Numerics.Vector2(10, 10)); ImGui.SetNextWindowSize(new System.Numerics.Vector2(600, 760));
+            ImGui.Begin("Details##preset-sea");
+            v.Draw(HrotForms.Scenario, w, new[] { e }, editable: true);
+            ImGui.End();
+        });
+        Draw(withWater, env, view);
+        int At(string label) { for (int i = 0; i < HrotForms.Scenario.Fields.Count; i++) if (HrotForms.Scenario.Fields[i].Label == label) return i; return -1; }
+        (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) Rect(string label) { var r = view.ItemRects.First(x => x.Field == At(label)); return (r.Min, r.Max); }
+        Assert.Contains("Preset = Fresh breeze", view.Rows);
+        Assert.Contains("Wave height = 1.25", view.Rows.Select(r => r.Replace(" m", "")));
+        var labels = new[] { "Preset", "Temperature", "Pressure", "Edge fade", "Wave height", "Wave period", "Waves from" };
+        float x = Rect("Preset").Min.X;
+        foreach (var l in labels) Assert.Equal(x, Rect(l).Min.X);
+        float pitch = Rect("Pressure").Min.Y - Rect("Temperature").Min.Y;
+        Assert.Equal(pitch, Rect("Temperature").Min.Y - Rect("Preset").Min.Y, 0.5f);   // the preset is the row above Temperature
+        Assert.Equal(pitch, Rect("Wave period").Min.Y - Rect("Wave height").Min.Y, 0.5f);
+        Assert.Equal(pitch, Rect("Waves from").Min.Y - Rect("Wave period").Min.Y, 0.5f);
+        Assert.True(Rect("Wave height").Min.Y > Rect("Edge fade").Max.Y + pitch * 0.5f, "the Sea heading separates it from the weather rows");
+        Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows - 1);   // context: the preset's two wind levels are drawn, unchanged
+        var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
+        System.IO.Directory.CreateDirectory(dir);
+        frame.Screenshot(System.IO.Path.Combine(dir, "ce18107-weather-preset-sea.png"));
+
+        var dry = WorldWithWeather(water: false, out var dryEnv);
+        var dryView = new FormView { CaptureLayout = true };
+        Draw(dry, dryEnv, dryView);
+        Assert.DoesNotContain(dryView.Rows, r => r.StartsWith("Wave", StringComparison.Ordinal));
+        Assert.Contains(dryView.Rows, r => r.StartsWith("Preset", StringComparison.Ordinal));
+        withWater.Dispose(); dry.Dispose();
+    }
+
+    private static EntityRepository WorldWithWeather(bool water, out Entity env)
+    {
+        var world = new EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>(); world.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();
+        env = world.CreateEntity();
+        world.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = new DateTime(2026, 6, 1, 6, 0, 0, DateTimeKind.Utc).Ticks, DisplayUtcOffsetMinutes = 120 });
+        world.AddComponent(env, Hrot.UI.Common.Weather.WeatherPresets.Build(Hrot.UI.Common.Weather.WeatherPresets.All[2]));   // Fresh breeze, the mockup's
+        var lake = """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,40],[-40,40],[-40,-40]]]}}""";
+        world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+            "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-60,-60,60,60],\"groundZ\":0},\"features\":[" + (water ? lake : "") + "]}", "preset-sea"));
+        return world;
     }
 
     /// <summary>⭐ U-23 / D5 — the <b>Scenario</b> form is the WORLD form: its target is the World Environment (the clock + the global weather); the start reads as a
@@ -1391,9 +1581,12 @@ public sealed class TheUnitFormDrawsTests
 
         // a steady read allocates nothing (the texts are cached until the numbers change)
         UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int k = 0; k < 10; k++) { UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad); }
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int k = 0; k < 10; k++) { UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad); }
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));
     }
 
     /// <summary>⭐ CE-8606 (UI-10, mockup ①) — the Vehicles gauge of a unit that HOLDS vehicles (a stochastic unit's <c>UnitHoldings</c>): one icon per vehicle,
@@ -1440,6 +1633,92 @@ public sealed class TheUnitFormDrawsTests
         return e;
     }
 
+    /// <summary>⭐ CE-6639 — the Lights row: a tank (light groups) reads Normal before the light rule has judged it, writes <c>Lights.Discipline</c> (the component is
+    /// added with it), then reads Blackout; a rifleman has no such row. 🔴 Red-proof (compiles): the handler's <c>AddComponent</c> removed ⇒ nothing is written ⇒ red.</summary>
+    [Fact]
+    public void CE6639_TheLightsRow_IsOnAVehicleWithLights_AndWritesTheDiscipline()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var tank = Named(world, "Tank 1", Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams);
+        var man = Named(world, "Rifleman 1", Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+        HrotForms.EnsureRegistered();
+        var lights = HrotForms.Unit.Fields[FieldIdx("Lights")];
+        Assert.False(lights.Has!(world, man));
+        Assert.True(lights.Has!(world, tank));
+        Assert.Equal("Normal", lights.Choices![(int)Num(lights, world, tank)]);
+
+        var ticket = Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Write(tank,
+            new[] { new Fdp.Toolkit.Replication.Patching.EntityAttributeChange { AttributeId = Fdp.Toolkit.Replication.Patching.AttributeIds.LightsDiscipline, Value = lights.ChoiceValue!(2) } }, "Set the lights"));
+
+        Assert.NotEqual(Fdp.Toolkit.Replication.Patching.EntityWriteRoute.Refused, ticket.Route);
+        Assert.Equal(Fdp.Toolkit.Behavior.Components.LightDiscipline.Blackout, world.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(tank).Discipline);
+        Assert.Equal("Blackout", lights.Choices![(int)Num(lights, world, tank)]);
+    }
+
+    /// <summary>⭐ <c>CE-6703</c> — the Beacon row: an emergency vehicle has it (a tank and a man do not) and it publishes the ONE crew request.
+    /// 🔴 Red-proof: the row removed ⇒ no field "Beacon".</summary>
+    [Fact]
+    public void CE6703_TheBeaconRow_IsOnAnEmergencyVehicle_AndSendsTheSwitch()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();
+        world.Bus.Register<Fdp.Toolkit.Behavior.LightsRequestEvent>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var police = Named(world, "Police 1", Hrot.Map.Common.TkbEntityTypes.Car_DefenderPolice);
+        var tank = Named(world, "Tank 2", Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams);
+        HrotForms.EnsureRegistered();
+        var beacon = HrotForms.Unit.Fields[FieldIdx("Beacon")];
+        Assert.False(beacon.Has!(world, tank));
+        Assert.True(beacon.Has!(world, police));
+
+        Assert.Null(beacon.Apply!(world, police, 1, null));
+        world.Bus.SwapBuffers();
+        var sent = Assert.Single(world.Bus.Read<Fdp.Toolkit.Behavior.LightsRequestEvent>().ToArray());
+        Assert.Equal((police, Fdp.Toolkit.Behavior.BeaconSwitch.On), (sent.Vehicle, sent.Beacon));
+    }
+
+    /// <summary>⭐ <c>CE-6706</c> — a plane's start dive, inversion and speed: 60 deg down, inverted, 400 m/s is exactly what <c>ac-gcas-inverted</c> writes by hand;
+    /// a tank has no such rows. 🔴 Red-proof: the roll left out of the rotation ⇒ not inverted.</summary>
+    [Fact]
+    public void CE6706_APlanesStart_DiveInvertedAndSpeed_AreAuthored()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<SimTransform>();
+        world.RegisterComponent<SimVelocity>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var jet = Named(world, "Viper", Hrot.Map.Common.TkbEntityTypes.Jet_F16);
+        world.AddComponent(jet, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+        world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        world.AddComponent(jet, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing });
+        var tank = Named(world, "Tank 3", Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams);
+        world.AddComponent(tank, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+        HrotForms.EnsureRegistered();
+        var speed = HrotForms.Unit.Fields[FieldIdx("Start speed")];
+        var dive = HrotForms.Unit.Fields[FieldIdx("Dive angle")];
+        var inverted = HrotForms.Unit.Fields[FieldIdx("Inverted")];
+        Assert.False(speed.Has!(world, tank));
+        Assert.True(speed.Has!(world, jet));
+
+        Assert.Null(dive.Apply!(world, jet, 60, null));
+        Assert.Null(inverted.Apply!(world, jet, 1, null));
+        Assert.Null(speed.Apply!(world, jet, 400, null));
+
+        var v = world.GetComponentRO<SimVelocity>(jet).Linear;
+        Assert.InRange(v.X, 199.9f, 200.1f);
+        Assert.InRange(v.Z, -346.5f, -346.3f);
+        var up = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitZ, world.GetComponentRO<SimTransform>(jet).Rotation);
+        Assert.InRange(up.Z, -0.51f, -0.49f);
+        Assert.Equal((60.0, 1.0), (Num(dive, world, jet), Num(inverted, world, jet)));
+    }
+
     /// <summary>⭐ CE-4951 — the Role row: absent for a man with no commander, there once he has one; reads <i>Rifleman (no special role)</i> for Undefined; a change goes through the ONE op — it re-sends the SAME commander with the new role (the
     /// published assignment carries it, never a hard-coded Undefined); a man with no commander refuses. 🔴 Red-proof (compiles): <c>Edits.WriteCommander</c> publishing <c>Designation = Undefined</c> again ⇒ the event's role is 0 ⇒ red.</summary>
     [Fact]
@@ -1464,6 +1743,50 @@ public sealed class TheUnitFormDrawsTests
         world.Bus.SwapBuffers();
         var sent = Assert.Single(world.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
         Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (sent.Subordinate, sent.Commander, sent.Designation));
+    }
+
+    /// <summary>⭐ CE-18051 (tutorial T34) — what an aircraft has left to fly on is on its form, by its own name: <i>Battery (%)</i> on a drone, <i>Fuel (%)</i> on a plane, neither on a man; one state, one attribute.
+    /// 🔴 Red-proof (compiles): the Battery row's unmanned test dropped ⇒ the plane shows both ⇒ red.</summary>
+    [Fact]
+    public void CE18051_ADroneShowsItsBattery_APlaneItsFuel_AManNeither()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Motion.DroneBattery>();
+        HrotForms.EnsureRegistered();
+        var battery = HrotForms.Unit.Fields[FieldIdx("Battery (%)")]; var fuel = HrotForms.Unit.Fields[FieldIdx("Fuel (%)")];
+        Entity Air(byte category)
+        {
+            var e = Named(world, "Aircraft"); world.AddComponent(e, new Fdp.Toolkit.Motion.DroneBattery { Remaining01 = 0.03f });
+            world.SetDisType(e, new DISEntityType { Kind = DisCodes.Kind.Platform, Domain = DisCodes.Domain.Air, Category = category }); return e;
+        }
+        Entity drone = Air(DisCodes.AirCategory.Unmanned), plane = Air(2), man = Named(world, "Rifleman 3");
+        Assert.Equal((true, false), (battery.Has!(world, drone), fuel.Has!(world, drone)));
+        Assert.Equal((false, true), (battery.Has!(world, plane), fuel.Has!(world, plane)));
+        Assert.Equal((false, false), (battery.Has!(world, man), fuel.Has!(world, man)));
+        Assert.Equal(("Energy.Left", "Energy.Left"), (battery.Attribute, fuel.Attribute));
+    }
+
+    /// <summary>⭐ CE-18048 — the Fire team row under the Role: absent for a man with no commander and for a squad in a platoon; reads his team's word; a change re-sends the same commander and ROLE with the new team.
+    /// 🔴 Red-proof (compiles): <c>MemberRoles.SetTeam</c> passing no role ⇒ his role is lost ⇒ red.</summary>
+    [Fact]
+    public void CE18048_TheFireTeamRow_ShowsForAManInAUnit_AndKeepsHisRole()
+    {
+        using var world = RoleWorld();
+        var squad = Named(world, "Alpha 1"); world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var man = Named(world, "Rifleman 3");
+        HrotForms.EnsureRegistered();
+        int at = FieldIdx("Fire team");
+        Assert.Equal(FieldIdx("Role") + 1, at);
+        var team = HrotForms.Unit.Fields[at];
+        Assert.Equal(("Commander", FieldKind.Choice), (team.AfterList, team.Kind));
+        Assert.False(team.Has!(world, man));
+        world.AddComponent(man, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad, Designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, FireTeam = Fdp.Core.CommandHierarchy.FireTeam.B });
+        Assert.True(team.Has!(world, man));
+        Assert.Equal("B", team.Choices![(int)Num(team, world, man)]);
+        Assert.Null(team.Apply!(world, man, 1, null));
+        world.Bus.SwapBuffers();
+        var sent = Assert.Single(world.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, Fdp.Core.CommandHierarchy.FireTeam.A), (sent.Subordinate, sent.Commander, sent.Designation, sent.FireTeam));
     }
 
     /// <summary>⭐ CE-4951 — the menu is the mockup's: three groups (Leads · Fights as · a rule, then Medic and Wingman), every entry a glyph in its own colour (the <c>role/…</c> keys), every word the squad plays read; Support (nothing reads it) is not offered,

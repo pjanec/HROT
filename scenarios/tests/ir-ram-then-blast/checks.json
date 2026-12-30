@@ -1,0 +1,73 @@
+{
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3 (CE-13314) - the LC-2 ram-then-blast macro and its emergency call \u00b7 KNOWN GAP: the driver, wearing the charge inside the car, survives it: an enclosed passenger is not in the hit grid (CE-3110 I-2c) - NOTE to backend (CE-2625) \u00b7 the crowd hears the blast (CE-2628/CE-2629). Every civilian here is hurt by it (the charge bursts in the crowd), so \u00a721.1's drop / run-clear rows live in ir-blast-civilians; hurt-but-standing men not dropping is CE-2632",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the charge bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "the car reaches the crowd before the blast",
+      "on": "near",
+      "who": "Ram car",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 8,
+      "before": "the charge bursts"
+    },
+    {
+      "name": "a civilian is hurt",
+      "on": "field",
+      "who": "*Civilian",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 100,
+      "after": "the charge bursts"
+    },
+    {
+      "name": "the call reaches the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Emergency dispatch",
+      "is": "Request",
+      "after": "the charge bursts"
+    },
+    {
+      "name": "both calls reach the HQ (Casevac, then Police)",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Emergency dispatch",
+      "is": "Request",
+      "n": 2,
+      "after": "the charge bursts"
+    },
+    {
+      "name": "no blast before the car is at the crowd",
+      "never": {
+        "on": "blast",
+        "where": {
+          "burst.0": [
+            "<",
+            120
+          ]
+        }
+      }
+    },
+    {
+      "name": "the crowd hears the blast (an explosion, whoever set it off)",
+      "on": "field",
+      "who": "*Civilian",
+      "path": "Fear.LastClass",
+      "op": "==",
+      "value": 6,
+      "quantifier": "atLeast:4",
+      "after": "the charge bursts",
+      "before": "the charge bursts+1"
+    }
+  ]
+}

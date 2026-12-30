@@ -238,6 +238,72 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Equal(0f, w.GetComponentRO<AcousticEmitter>(e).ShotTimeLeft);
         }
 
+        /// <summary>⭐ <c>CE-2628</c> (Living City SD-2) — a CHARGE's burst: its "shooter" (the man who carries it or set it off) states no burst,
+        /// so the munition's own carry is heard, an Explosion where it burst; a munition that states none stays silent, and a shooter that
+        /// states a burst keeps it (CE-3278, no second sound). 🔴 Red-proof: drop the munition fallback ⇒ the ring stays empty.</summary>
+        [Fact]
+        public void CE2628_AChargeBurst_IsHeard_FromItsMunition_WhenNoLauncherCarriesIt()
+        {
+            var (w, e) = World();
+            w.GetComponentRW<AcousticEmitter>(e).DetonationAudibleRange = 0f;   // a man: footsteps, no burst
+            const long Charge = 6043, Ball = 1;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var charge = new Fdp.Interfaces.TkbTemplate("charge", Charge);
+            charge.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.SignaturesDto { Acoustic = new Fdp.Toolkit.Tkb.Domain.AcousticSignatureDto { DetonationAudibleRange = 6000f } });
+            db.Register(charge);
+            db.Register(new Fdp.Interfaces.TkbTemplate("ball", Ball));
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var s = new SoundEmissionSystem();
+            var ring = SoundEmissionRing.Of(w);
+
+            w.Bus.Publish(new DetonationNotification { Shooter = e, HitX = 300f, HitY = 40f, Ammo = Ball });
+            w.Bus.SwapBuffers();
+            Step(w, s);
+            Assert.Equal(0, ring.Places);                                        // a round with no burst of its own: silent
+
+            w.Bus.Publish(new DetonationNotification { Shooter = e, HitX = 300f, HitY = 40f, Ammo = Charge });
+            w.Bus.SwapBuffers();
+            Step(w, s);
+            Assert.Equal(1, ring.Places);
+            Assert.True(ring.TryGetAtPlace(1, out var heard));
+            Assert.Equal((byte)SoundKind.Detonation, heard.Kind);
+            Assert.Equal((byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion, heard.Class);
+            Assert.Equal(6000f, heard.Carry);
+            Assert.Equal(new Vector3(300f, 40f, 0f), heard.At);
+
+            w.GetComponentRW<AcousticEmitter>(e).DetonationAudibleRange = 1000f;   // a launcher that states its burst keeps it
+            w.Bus.Publish(new DetonationNotification { Shooter = e, HitX = 300f, HitY = 40f, Ammo = Charge });
+            w.Bus.SwapBuffers();
+            Step(w, s);
+            Assert.Equal(2, ring.Places);
+            Assert.True(ring.TryGetAtPlace(2, out var launcher));
+            Assert.Equal(1000f, launcher.Carry);
+        }
+
+        /// <summary>⭐ <c>CE-2631</c> — a burst that is no blast (tear gas, smoke, a baton round, water) makes no Explosion in the ring, though its launcher
+        /// states a burst for its rounds; a high-explosive round from the same launcher still does. 🔴 Red-proof: drop <c>NoBlast</c> ⇒ the gas canister
+        /// is an Explosion (📌 ua-armed-gas-throwback: the rioter dropped flat at it).</summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.Irritant, 0)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.Smoke, 0)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.Blunt, 0)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.HighExplosive, 1)]
+        public void CE2631_ABurstThatIsNoBlast_IsNoExplosion(Fdp.Toolkit.Tkb.Domain.WarheadKind kind, int heard)
+        {
+            var (w, e) = World();
+            const long Round = 9001;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var round = new Fdp.Interfaces.TkbTemplate("round", Round);
+            round.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = kind });
+            db.Register(round);
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var s = new SoundEmissionSystem();
+            w.Bus.Publish(new DetonationNotification { Shooter = e, HitX = 30f, Ammo = Round });
+            w.Bus.SwapBuffers();
+            Step(w, s);
+            Assert.Equal(heard, SoundEmissionRing.Of(w).Places);
+        }
+
         [Fact]
         public void ADetonation_IsHeardWhereItBurst()
         {

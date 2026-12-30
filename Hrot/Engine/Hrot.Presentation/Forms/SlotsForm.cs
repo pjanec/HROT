@@ -126,8 +126,9 @@ public static class SlotsForm
     }
 
     /// <summary>The table, after the gauges (the form's <see cref="FormDecl.After"/>): read-only whatever <paramref name="editable"/> says.</summary>
-    public static void DrawTable(EntityRepository w, Entity e, bool editable)
+    public static void DrawTable(EntityRepository w, Entity e, FormAccess access)
     {
+        bool editable = access != FormAccess.ReadOnly;
         if (!IsStochastic(w, e)) return;
         ref readonly var t = ref w.GetComponentRO<UnitSlotTable>(e);
         var personal = KillerVictimTkb.PersonalSoldiers;

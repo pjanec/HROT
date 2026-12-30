@@ -6,6 +6,8 @@ current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — §8: underground garages (D-3) and car-park lifts; cars created and removed on hidden levels
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — §17: a station is a placed entity wearing its building template, as TR-1's lift car does
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a moving building under water: dry inside, a ladder climbed while it moves (DESIGN, 2026-12-24)
   - ../../blueprints/Architect_Question_103_Idle_Life.md — OWNS idle life (the restless step); it holds the step while a man is Aboard a frame (CE-2605)
   - ../../DESIGN_Add_Entity_Picker.md — OWNS the picker's groups and Map Graphics; §7.13 here adds the two cars to it and drops the cabin templates from Buildings
@@ -888,6 +890,7 @@ nothing moves it twice; the links are made where the ladders' are.*
 | **TR-4** | calls | `TrackCallEvent` (any node, a command); the car's owner serves them FIFO, a stop already queued is not queued twice | writing the car's state (another entity — the parallel rule) |
 | **TR-5** | doors | the car's frame door 0 and the landing door nearest the landing (a terrain door within 1.5 m) by `DoorCommandEvent`; a door closes only when its doorway is clear of bodies; the car moves only with both shut and its swept box clear | doors driven by their own timers (no interlock) |
 | **TR-6** | the ride | `LinkTraversal` Kind `Lift`, phases Wait → Enter → Ride → Exit in the walker's step (`StepLift`); Enter adds `Aboard` with its value; Ride lets the carry move him (the step writes nothing); Exit removes `Aboard` | a separate lift-ride system (two writers of one body) |
+| ↳ **TR-6 velocity** (`CE-3929`, `2026-12-30`, as built) | the ride's velocity | riding (`LiftRide.Ride`, `Aboard`), his `SimVelocity` is the CAR's — the carry's own move of him per tick (`CarrySystem.LiftVelocity`; a car type may carry no `SimVelocity`); 📐 before: his last walk's 6.8 m/s sideways, 0 up, the whole ride ⇒ the IG dead-reckoned him sideways and snapped (unreal-ig, `mb-lift-ride` live). ⛔ only a lift ride — a deck walker writes his own motion | |
 | **TR-7** | who may take a Lift link | every man (as a ladder: `LadderModifier`'s owners) and a vehicle that fits the cabin (⏳ later — no vehicle lift in stage D's scenarios) | closed by default (an order would have to open it) |
 
 ⚠ **What stage D does not do:** a car stopping between floors on a fault, a car carrying a vehicle (TR-7 later), a cable cut (a destroyed car = §7.7's
@@ -905,7 +908,46 @@ destroyed frame, CE-3610).
 | the train | coupled floors MEET on 0.3 m gangway plates (the template), so a man walking between cars passes his `Aboard` from one to the other by the walker's own floor rule — no new code |
 | scenarios | `mb-lift-ride` ✅ · `mb-lift-safety` ✅ (the Stander steps in once the Rider is inside — standing in the only way in, he was pushed aside) · `mb-train` ✅ (stations are open pits with platforms; the men leave by a side DOOR first — ⚠ CE-5074) |
 | a destroyed car | ⭐ **R-5070** — held where it is as a standable wreck; a train with one destroyed car stops whole (rails `TrackMotionTests.CE5075_*`) |
-| ⏳ not built | ⚠ **CE-5074** — a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls (leaving by a door is E4's sibling, CE-3622). ⭐ Until it is built, an idle man's restless step is HELD while he is `Aboard` (CE-2605, behaviors, [AQ103](../../blueprints/Architect_Question_103_Idle_Life.md) row B) — 📐 T17: the step led a rider with no order out through a stopped car's open door. ⚠ **CE-3610** (C6) — depenetration and items aboard open; the destroyed frame decided (R-5070, CE-5075 built) |
+| ⏳ not built | ⭐ **CE-5074 BUILT `2026-12-29` — §7.6c** (⛔ was: a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls). ⭐ Until it is built, an idle man's restless step is HELD while he is `Aboard` (CE-2605, behaviors, [AQ103](../../blueprints/Architect_Question_103_Idle_Life.md) row B) — 📐 T17: the step led a rider with no order out through a stopped car's open door. ⚠ **CE-3610** (C6) — depenetration and items aboard open; the destroyed frame decided (R-5070, CE-5075 built) |
+
+⭐ **CE-15027** *(drone, `2026-12-27`, tutorial T80)* — two ways a car stood open for good with its rider inside: a door reopened for a man while the car was already leaving (the call is off the queue; the open car now looks at its `Target`
+too), and a landing door that refused to shut while a man stood in its leaf (told again after `CloseAgainSeconds`).
+
+#### 7.6c AS BUILT — leaving a moving building for a goal outside it *(terrain, `2026-12-29`; CE-5074, R-5087 — user: "Yes, I'm approving lean B.")*
+
+```mermaid
+sequenceDiagram
+  participant M as a man's move (world goal)
+  participant S as PathfindingSolverSystem
+  participant F as the frame's mesh (IFrameNavmeshes)
+  participant W as the world's mesh
+  M->>S: request (start on a frame's floor, end outside its box)
+  S->>S: SolveOnFrame — both ends aboard? no
+  S->>S: TryLeaveFrame — a man, not KeepAboard, a pathsAboard template WITH doors
+  alt the frame moves (> 0.1 m/s) or every door is shut
+    S-->>M: unreachable — he stays
+  else stopped
+    loop each OPEN door that leads OUT (one side on the deck's mesh, the other outside the box)
+      S->>F: start → the doorway's inner point (0.8 m in)
+      S->>S: the outer point (0.8 m out) + round the box (grown 1 m) until the goal is in view
+      S->>W: the last corner → the goal
+    end
+    S-->>M: ONE world path (the frame leg posed once — the frame is still), the cheapest door
+  end
+```
+*What the picture shows that prose hid: the world's mesh does not know the building, so the way ROUND it is the solver's own step — without it the world leg from the
+back door ran straight back through the house (measured on the first build).*
+
+| piece | as built |
+|---|---|
+| the routing | `PathfindingSolverSystem.TryLeaveFrame`, right after `SolveOnFrame` — the sibling of CE-3874's `TryDeckExit` |
+| stopped | `FramePose.Velocity` below `FrameStoppedMps` 0.1 m/s |
+| a way out | a template DOOR (`Pieces.Local.Doors`, its state from `FramePose.Doors`, else as authored) or a wall GAP (a doorway with no door, always open — 📐 the train car's sides: its "doors" are only `TrackMotionSystem`'s phases), whose two points `DoorwayStepM` 0.8 m either side of the doorway lie one ON the deck's mesh and one OUTSIDE the box (an inner door between rooms is not one) |
+| round the building | `AroundBox`: the box grown by `AroundBoxMarginM` 1 m; the shorter of the two ways past its corners until the line to the goal clears it |
+| ⛔ left as before | a move that keeps him aboard (`KeepAboard`); a template that is not a closed hull (no `pathsAboard`: the LCM's open well keeps its bank and ramp routes — 📐 the first build broke `CE3812`'s "ordered into the water"); ways out that are open but none of which plans ⇒ the old routes; a vehicle. ⭐ Every way out SHUT ⇒ unreachable |
+| the train car | `train-car.building.json` opts in (`pathsAboard`: a closed hull) — 📐 without it `mb-train-leave` left all four men aboard and the train carried them back |
+| ⚠ not covered | the frame starting to move while he walks out (the path was planned on a still frame); a building whose outline is not near its box (a long L-shaped one) |
+| proof | rails `PathfindingSolverSystemTests.CE5074_*` (out by the open back door past the shut front, round the house — red-proved: no exit step; a moving building ⇒ unreachable — red-proved: no stopped check) · scenario `mb-train-leave` ✅ (the four men ordered straight from inside the stopped cars to the platform; walls never crossed) · `mb-train`, `mb-lift-ride`, `mb-lift-safety` ✅ |
 
 ### 7.7 Across nodes, save, and a destroyed frame (R10)
 

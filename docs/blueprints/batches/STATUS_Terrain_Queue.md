@@ -1,6 +1,7 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-24 · current-answer: §1 (the 2026-12-24 overnight block first)
+state: LIVE · updated: 2026-12-28 · current-answer: §1 (the 2026-12-28 Living City S1 block first)
 related-designs:
+  - HANDOFF_Coordinator_To_Terrain_Living_City_S1.md — the batch worked overnight 2026-12-28 (rows CE-13304, CE-13303, CE-13302)
   - HANDOFF_Coordinator_To_Terrain_Bug_Queue.md — the queue (11 rows)
   - PROTOCOL_Autonomous_Lanes.md — how this lane works it
   - NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite.md — the handoff worked overnight 2026-12-24 (items 1 and 2)
@@ -9,6 +10,51 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
+### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
+| # | row | state |
+|---|---|---|
+| 1 | CE-5523 vehicles cannot take Štěchovice old town's south main road | ✅ `a1f7d1010f` + `ea3923d644` — flat junction plates squeezed an 11° road into 21°; G-21b / R-5086 (user: "Agreed") a junction is a tilted plane, capped 8°; Revision 17; rails CE5523 ×3 (red-proved); `osm-old-town-drive` 6/6 (new) · `osm-two-insets-drive` PASS |
+| 2 | CE-5038 / CE-5037 | ✅ ticked — both already closed by ship's bug sweep (`636fb9c313`), rows never ticked |
+| 3 | CE-5059 an authored bridge on a base building gives no warning | ✅ `7f42c6fe55` — warns, naming the house and the Remove base edit; rails ×3 |
+| 4 | CE-5023 the mine trigger's zero-allocation rails flake | ✅ the runtime's per-thread counter books rare one-offs (fixed sizes, any section, no work, no GC) — `SteadyAllocation` (FDP/TestShared): warm once, smallest of 3 windows; class 0 / 30 red (was 2 / 20); red-proved. ⭐ Other zero-allocation rails can adopt it |
+| 5 | CE-5074 leaving a moving building for a world goal | ✅ R-5087 (user approved lean B) — the solver's exit step; `mb-train-leave` 4/4 neighbours PASS; §7.6c |
+| ⭐ | `--smoke` (R-4443) on `44e9edabd2` (after CE-5023 and CE-5074) | ✅ **78 / 78 PASS**, 0 VOID, ~78 min (20:53 → 22:12) |
+| 6 | remaining own rows | ⏸ CE-5002 (a once-per-session ~21 ms cold path: a profiler first) · the sparse-terrain programme rows · rows owned by other lanes — **idle — waiting for a handoff** |
+| ⭐ | `--smoke` (R-4443) on `e09360e7d8` (Revision 17: every imported terrain re-imports) | ✅ **78 / 78 PASS**, 0 VOID, ~98 min (17:26 → 19:04, resumable runner) |
+
+### ✅ CLOSED `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Living_City_S5_Night (CE-13326 / CE-13327, dispatched `cc86b933b8`) — WITHDRAWN
+⛔ Not built — user: *"Yes, Unreal can render it itself, HROT doesn't need to."* Nothing in the sim reads a local light ⇒ visual only ⇒ Unreal's (R-5085,
+DECISIONS_Terrain, NOTE_Terrain_To_UnrealIg_Night_Lights_Are_Yours). The draft design is parked on `terrain-wip-night-lights`.
+
+### ✅ DONE `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Living_Town_Sumo_Net (CE-13307, dispatched `2d0c04fa94`; started after merging coordinator)
+| # | step | state |
+|---|---|---|
+| 1–2 | the net from the generator, committed, referenced | ✅ `7ae24889c6` — netconvert on the same road graph, `sumoNet { file, anchor 1000,1000 }`; world / roads byte-identical; preview unchanged |
+| 3 | every bay and apron within SUMO's snap radius, a rail | ✅ `1b53a8e01a` (worker): `CE13307_EveryBayAndApronOfLivingTown_IsWithinSumosSnapRadius`, red-proved. Was: 🔨 worker (`TrafficRoadPoint.Near` on the committed net); measured: doors 9.8 m, aprons 1.8 m |
+| 4 | the nine `lc-*` scenarios; `lc-beacon` on SUMO | ⚠ 9 / 9 PASS on the netted town — but `lc-beacon` is NOT handed to SUMO (no take / refuse logged, the 8 s hold, GOLDEN same) ⇒ CE-5524 → backend, NOTE_Terrain_To_Backend_Lc_Beacon_Never_Handed_To_Sumo (`751ef1a53f`) |
+| ⭐ | **`--smoke` (R-4443)** on `7d502c4b2e` | ✅ **77 / 77 PASS** (76 + 2 second-try), 0 VOID, ~73 min (06:35 → 07:48) |
+
+### ✅ DONE `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Own_Reds_After_S1 (dispatched `c4304237d9`; started `2c1e104dd4`, merged coordinator)
+| # | row | state |
+|---|---|---|
+| 1 | **CE-5522** prefill rail | ✅ `dff8fc7f17` — the RAIL's claim moved (bisect: `ef23e8b475` CE-5120 counts a stamped load as Reused); both routes pinned, red-proved; UTM §14.5. Was: IN PROGRESS — red at line 102: the first-use import writes NO `navtiles` folder (the prefill never writes). Bisecting in a worktree (scratchpad/bisect5522, script bisect5522.sh) from `6dbda709fa` (2026-12-24) to `4fea83ea33` |
+| 2 | **CE-5513** height-store rail vs levelled roads | ✅ `c439003053` (worker; reviewed) — worker: skip posts on a road corridor (the row's own fix) |
+| 3 | **CE-5133** a synth terrain without its road net, silently | ✅ `268479da16` (worker; reviewed) — the importer warns (report, terrain.json `warnings`, log) — lean: the IMPORTER (the one place every source passes) detects road plain files without `roads.net.xml` ⇒ an ImportReport WARNING, a `terrain.json` `warnings` entry, a logged warning |
+| 4 | **CE-5521** Štěchovice's old town cut off | ✅ merged from `terrain-wip-ce5521`: the deck at a chain's end starts on the bank road; scenario PASS; importer revision 16; CE-5523 filed (vehicles on the south road). Was: 🔍 Opus measuring (no builds while the worker builds): deck `osm-bridge/26476508` spans y 706–829, its south end one corner 1.0 m over the ground | |
+| 5 | **CE-5520** the filtered coarse fetch | ✅ `5d4f494eaf` (worker; reviewed) + `place` in both queries; Osm.Tests 170 / 1 skip. SMOKE 77 / 77, 0 VOID, 80 min (03:34 → 04:54) on `618ffecf18`. Was: 🔨 next — worker; + the Overpass query gains amenity / shop / public_transport (CE-13304's POIs never asked for) |
+
+### ✅ DONE `2026-12-28` overnight — HANDOFF_Coordinator_To_Terrain_Living_City_S1 (R-4453; user: *"take the living city handoff. work autonomously overnight. use warm sonnet"*)
+started at `4fea83ea33` (merged coordinator@e9006dd662+). Self-wake-up `trig_01C7Z88EDQAkap49YKGFdCCM` RE-ENABLED (hourly at :37). Warm worker `a6bd27dece358ddfb`.
+| # | row | state |
+|---|---|---|
+| 1 | **CE-13304** OSM POIs + garages | ✅ `0bfb0acd1d` (worker; reviewed) — Osm 166/1 skip · InputSet 36 · Import 162 / 2 red PRE-EXISTING at 4fea83ea33 (TheHeightStore_AtAFewPosts, AFirstUseImport_Prefills) · Toolkits Terrain 1035 / 1 red = my gabled roof, fixed. Was: — design `DESIGN_Terrain_From_OSM.md` §16 READY-TO-BUILD (`4fea83ea33`); worker building PoiRules → pois.geojson → world `poi` → TerrainWorldParser; garage Garage door |
+| 2 | **CE-13303** the templates | ✅ `e0ecfbe5e6` (worker; reviewed): 7 templates expand with D-6 Garage doors · a vehicle drives up the car park's vehicleRamps · every bay floor on the vehicle mesh · the `underground-garage` ground feature, a vehicle drives down it · 15 rails, one red-proof per part · NOTE_Terrain_To_Ui_Underground_Garage_In_The_Picker (`3786ea3008`). Was: IN PROGRESS (worker, from `110bb719d4`): templates as data done (`c3c92def76`, roof fix, vehicleRamps on since merging behaviors); worker writes the bake / vehicle-reach rails + `UndergroundGarage` feature. Was: design `docs/designs/city-life/DESIGN_Living_Town.md` §1–§2 READY-TO-BUILD; next for the worker after row 1. Backend's doorKind/vehicleRamps parser NOT yet pushed (origin/backend a8a0ca0cba = design only) ⇒ ramps as width-5 stairs first (D-12) |
+| 3 | **CE-13302** living-town | ✅ `b1f3075725`: loads in 0.07 s (1.45 s with every navmesh layer); a vehicle routes square → every station's apron; preview.jpg. ⏳ behaviors' `lc-*` scenarios on it when they exist. Was: generator `scripts/gen-living-town.py` committed (`35ed71ebf3`); the terrain files wait for row 1's `poi` parse (+ a `.gitignore` whitelist line) |
+| ✅ | **STEER_Coordinator_To_Terrain_Living_City_Format_Is_Backends** taken: merged `origin/coordinator` (`bf291c6432`) — NO conflicts; `terrain` now differs from `coordinator` only by this lane's own files (backend's doorKind / vehicleRamps is the one implementation). rails after the merge: Toolkits (LivingCityTemplates, Tunnel, CE4662, RecastNavmeshFactoryTests, CE13292) 79 / 79 on a fresh build (`45a50428fc` re-pointed the template rails at backend's `DoorKind`) · Osm 166 / 1 skip · InputSet 36 · Import 162 / 2 red PRE-EXISTING (CE-5513, CE-5522) |
+| ⚠ | **`--smoke` (R-4443)** on `277c762871`: **72 / 77** (75 + 2), 0 VOID, ~68 min (00:45 → 01:53); the 5 reds are ALL ships / decks (gb-man-overboard, gw-gangway-boards, mb-c130-board, nv-carrier-heli-ride, nv-ship-smoke) = exactly CE-2621's (`d4821a1066`, coordinator: CE-3425's empty-frame fast path blinded worlds to their ships) — not this lane's. `terrain` fast-forwarded to coordinator `a1d8213400`; the five re-run there: **5 / 5 PASS** ⇒ SMOKE 77 / 77 with CE-2621 |
+| ✅ | NOTE_Ui_To_Terrain_Underground_Garage_In_The_Picker — ui put `underground-garage` in Add Entity ▸ Earthworks, Details and the birth name |
+| ✅ | merged `behaviors` (`110bb719d4`) — — the S1 format (doorKind, vehicleRamps) is on BEHAVIORS, not backend (NOTE_Behaviors_To_Terrain_UnrealIg_Living_City_Format_On_Behaviors) | after the worker commits row 1; then the car park writes `--vehicle-ramps` |
+
 ### ⭐ `2026-12-24` overnight (user: *"work on that autonomously overnight"*) — NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite
 | # | row | state |
 |---|---|---|
@@ -24,6 +70,7 @@ related-designs:
 | ✅ | merged `backend` (importer revision 15 — every terrain re-imports once) | `85026fca09`; Fdp.Toolkits nav / bake / mesh / water 625 / 625 (test-town digest re-pinned by backend) |
 | ✅ | **CE-5500 — the `bigland` preset** (HANDOFF_Zones_To_Terrain_Big_Land_Preset): squares westford (−6000, 0) · midtown (0, 0) · eastvale (5000, 3500); import 190 s / 1 078 MB / 44 394 tiles with the SUMO net and the bridge | `6c5e21b41d` · `d66f4c45c5` · NOTE_Terrain_To_Zones_Big_Land_Preset_Built |
 | ✅ | **SUMO 1.20.0 installed on this VM** (user: *"install the sumo whatever you need"*; `scripts/install-sumo.sh` → `.local/sumo/1.20.0`, gitignored; ⚠ per VM — re-run on a fresh one) ⇒ `SparseTerrainFixtureTests` 16 / 16 | — |
+| ✅ | **CE-5507 — the invented band only round a small terrain's land edge** (RESUME_Terrain_Apron_Scope, ruling R-5081) | ✅ built `ebced61800` + rail fix `3f3bb57d58`: no band past a coarse outer (drawn, queried, exported `"beyond": "edge-held"`); a sea edge KEEPS its apron (measured: empty sky without it); CE-5508 → ui (the sea apron drawn as grass). Gates: Fdp.Toolkits Terrain 1021/1021 (parallel + read check) · sparse export 4/4 · IgExport 9/10 (the known pre-existing red) · Map3D frame rails: 0 new reds (CE4388 red at base; CE4865 / CE4582 order-only; E2b_V = CE-5020, shows now SUMO is installed) · scenarios ar-loads, sp-two-insets-stand, ar-speedboat-between-towers PASS · **SMOKE 77 / 77 (75 + 2 windowed), 0 void, 49 min** |
 | — | brooks CE-5105 / CE-5106 | ✅ done (DESIGN_Water_And_Boats §3c.1 / §3c.2); the real Štěchovice brook run needs Overpass (blocked here) |
 
 Self-wake-up: `terrain self-wake-up` (`trig_01C7Z88EDQAkap49YKGFdCCM`, hourly at :37, into this session) — created `2026-12-24` with the user's approval; the older `trig_01MWxGq2irAJ7jQwQQZ4eRUR` no longer exists. ⭐ Kept when the queue empties (R-4292).

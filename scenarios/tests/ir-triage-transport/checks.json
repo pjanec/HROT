@@ -1,0 +1,90 @@
+{
+ "$doc": "ir-triage-transport (CE-13330, MD-4) - the stretcher and the ambulance. \u2b50 The REALISM row is the wait: an ambulance does not drive off and leave its casualty behind, and it is released by the PASSENGER being aboard, never by a timer (EmergencyRunBehavior, Working leg, WaitsForCasualty). The bearer's order comes from a Trigger ENTITY authored in the scenario, not from a checks 'do' row (CE-2618). \u26a0 MEASURED 2026-12-29: an 'embark' cue is only 'has IsEmbarkedTag' and CANNOT name the vehicle (AnchorBook.EmbarkHolds), so it is TRUE the moment a bearer lifts the man onto his own back - a person carrier is an embark too. \u26d4 So 'he is in the ambulance' must name the vehicle. \u2b50 The RIGHT cue is 'aboard' ({on:aboard, who, of:<vehicle>, how:seated}) - ship's NOTE_Ship_To_Aero_Drone_Passenger_Cues taught me it exists; before that I used a 3 m 'close' cue, which a bearer STANDING beside the ambulance would also satisfy. \u26a0 Ship also measured that a man aboard a vehicle reads as GONE to an 'exists' cue and has no 'health', so a 'he was delivered' row written on 'exists' is vacuous and green. The embark row is kept only as 'he is off his feet', which is what it really says.",
+ "runFor": 240,
+ "golden": {
+  "every": 30
+ },
+ "anchors": {
+  "inAmbulance": {
+   "on": "aboard",
+   "who": "Casualty",
+   "of": "Ambulance",
+   "how": "seated"
+  },
+  "atStand": {
+   "on": "near",
+   "who": "Ambulance",
+   "point": [
+    268.0,
+    268.0
+   ],
+   "within": 15
+  }
+ },
+ "expect": [
+  {
+   "name": "the ambulance reaches its stand beside the scene",
+   "on": "near",
+   "who": "Ambulance",
+   "point": [
+    268.0,
+    268.0
+   ],
+   "within": 15
+  },
+  {
+   "name": "REALISM: the casualty is not aboard the ambulance before it has reached its stand",
+   "never": {
+    "on": "aboard",
+    "who": "Casualty",
+    "of": "Ambulance",
+    "how": "seated"
+   },
+   "before": "atStand"
+  },
+  {
+   "name": "the casualty is taken off his feet by the bearer (carried or seated)",
+   "on": "embark",
+   "who": "Casualty",
+   "is": true
+  },
+  {
+   "name": "the casualty ends up SEATED IN the ambulance",
+   "on": "aboard",
+   "who": "Casualty",
+   "of": "Ambulance",
+   "how": "seated"
+  },
+  {
+   "name": "the ambulance then reaches the hospital",
+   "on": "near",
+   "who": "Ambulance",
+   "point": [
+    150.0,
+    55.0
+   ],
+   "within": 25,
+   "after": "inAmbulance"
+  },
+  {
+   "name": "REALISM: the casualty arrives at the hospital too \u2014 he rode there",
+   "on": "near",
+   "who": "Casualty",
+   "point": [
+    150.0,
+    55.0
+   ],
+   "within": 25
+  },
+  {
+   "name": "the hospital ADMITS him \u2014 after it reaches the hospital (96 s) he is never aboard the ambulance again (CE-13348/CE-13354). Was 'he is still aboard at the end', true only while admission did nothing; R-3130 rewords to the realism rather than reverting the behaviour",
+   "never": {
+    "on": "aboard",
+    "who": "Casualty",
+    "of": "Ambulance",
+    "how": "seated"
+   },
+   "after": 110
+  }
+ ]
+}

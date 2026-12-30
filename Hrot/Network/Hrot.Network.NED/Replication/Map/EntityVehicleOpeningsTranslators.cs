@@ -127,7 +127,7 @@ namespace Hrot.Map.Common.Replication.Egress
 
         /// <summary>The wire form (the test seam).</summary>
         internal static EntityVehicleLights ToSample(int netId, in VehicleLights c)
-            => new() { EntityId = netId, OnMask = c.OnMask, Discipline = (byte)c.Discipline, Since = c.Since, SearchAz = c.SearchAz, SearchEl = c.SearchEl };
+            => new() { EntityId = netId, OnMask = c.OnMask, Discipline = (byte)c.Discipline, Since = c.Since, SearchAz = c.SearchAz, SearchEl = c.SearchEl, Emergency = c.Emergency };
 
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);
         public void ReleaseInstance(int networkEntityId, long instanceId) => _instances.Release(networkEntityId);
@@ -261,7 +261,7 @@ namespace Hrot.Map.Common.Replication.Ingress
 
         /// <summary>The component a sample carries (the test seam).</summary>
         internal static VehicleLights FromSample(in EntityVehicleLights d)
-            => new() { OnMask = d.OnMask, Discipline = (LightDiscipline)d.Discipline, Since = d.Since, SearchAz = d.SearchAz, SearchEl = d.SearchEl };
+            => new() { OnMask = d.OnMask, Discipline = (LightDiscipline)d.Discipline, Since = d.Since, SearchAz = d.SearchAz, SearchEl = d.SearchEl, Emergency = d.Emergency };
 
         public void ScanAndPublish(ISimulationView view) { }
 

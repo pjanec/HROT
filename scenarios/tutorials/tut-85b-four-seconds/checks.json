@@ -1,0 +1,53 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T85_Killing_Armour.md - the answer key of tutorial T85's second scene (CE-13255), built in the editor UI only on test-town. What: a Javelin needs four seconds of sight to lock. One tank stands in the open before a team; the other waits behind a house and attacks the second team. Judge: the tank in the open is hit (A1, A2); the one that comes out of cover fires first and is never hit (A3, A4, R). Rows from the model ua-javelin-lock.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the missile hits the tank in the open",
+      "on": "shot",
+      "by": "JavelinTeam 2",
+      "hit": "M1 Abrams 2"
+    },
+    {
+      "name": "A2 it is hurt",
+      "on": "field",
+      "who": "M1 Abrams 2",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 3000
+    },
+    {
+      "name": "A3 the tank behind the house comes out and fires",
+      "on": "shot",
+      "by": "M1 Abrams 1"
+    },
+    {
+      "name": "A4 its target is out of the fight",
+      "on": "field",
+      "who": "JavelinTeam 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "name": "R1 it is never hit itself",
+      "never": {
+        "on": "shot",
+        "by": "JavelinTeam 1",
+        "hit": "M1 Abrams 1"
+      }
+    },
+    {
+      "name": "R2 it has not a scratch",
+      "on": "field",
+      "who": "M1 Abrams 1",
+      "path": "Health.Current",
+      "op": ">=",
+      "value": 3000,
+      "atEnd": true
+    }
+  ]
+}

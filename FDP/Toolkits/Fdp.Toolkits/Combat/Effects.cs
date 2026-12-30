@@ -39,6 +39,12 @@ namespace Fdp.Toolkit.Combat
         /// (never floored); the Health owner marks the vehicle it kills <see cref="DestructionKind.Crushed"/>. Appended: rides the wire as a byte.
         /// </summary>
         Crush = 7,
+
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — two hulls ran into each other (<c>FrameContacts</c>): damage only, as
+        /// <see cref="Kinetic"/>, but EVERYONE aboard is hurt with the hull (<c>EmbarkedStateSystem</c>), where a bullet meets one man at most. Appended (a wire byte).
+        /// </summary>
+        Collision = 8,
     }
 
     /// <summary>
@@ -60,6 +66,12 @@ namespace Fdp.Toolkit.Combat
         /// <summary>⭐ <c>CE-4635</c> (R-3111, flame weapons F-4) — until when the person is ON FIRE (a flame or napalm set him alight); the renderer
         /// draws flames on the body while <see cref="Effects.IsBurning(ISimulationView, Entity, double)"/>. Appended (the layout and the wire grow at the end).</summary>
         public SimInstant BurningUntil;
+        /// <summary>⭐⭐ <c>CE-13328</c> (MD-1; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §20.1a) — 1 once a medic has
+        /// STABILISED him: he is still Incapacitated and still needs a stretcher, but he no longer bleeds toward death
+        /// (<c>BleedOutSystem</c> honours it). ⛔ NOT a heal — <see cref="CombatLife.Revive"/> is the heal, and it clears this with the rest of
+        /// the state. Written only by the node that applies his Health (the <c>$stabilise</c> patch, the <c>$revive</c> path). Appended (the
+        /// layout and the wire grow at the end, the <see cref="BurningUntil"/> precedent).</summary>
+        public byte Stabilised;
     }
 
     /// <summary>⭐ <c>CE-3219</c> — the one reader and the one writer rule of <see cref="EffectState"/>.</summary>

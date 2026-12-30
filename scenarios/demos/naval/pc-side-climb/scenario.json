@@ -1,0 +1,98 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "What: a man in the water beside a landing craft that has NO lowered ramp to offer him. Her deck stands 0.85 m over her water line - higher than a step, so he cannot wade up, but within a man's own reach - so he climbs OVER HER SIDE by the one water-to-craft crossing and ends up WALKING her deck, never seated. Judge: he is swimming first; he takes an OverSide crossing; he is aboard at the end. CE-16032 (the climb, MUSCLE) + CE-16037 (the BRAIN no longer refuses a man in the water at a ship whose ramp's foot is over water). NOT PROVEN HERE - the FREEBOARD refusal: see CE-16038, a measured DEFECT in the gate itself."
+ },
+ "entities": {
+  "f3fa34c0-7d7a-4160-a25f-b494aeb850aa": {
+   "SimTransform": {
+    "Position": [
+     250,
+     992.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 158
+   },
+   "EntityInfo": {
+    "Name": "Low Craft",
+    "ForceId": "Friend"
+   }
+  },
+  "b6ea8cee-a471-4edf-9712-f7e7f825c24a": {
+   "SimTransform": {
+    "Position": [
+     250,
+     984.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Swimmer Low",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "677fd75e-743f-5652-a45d-dd8be8ab1c91": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the low man is ordered aboard",
+      "subject": "b6ea8cee-a471-4edf-9712-f7e7f825c24a"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "b6ea8cee-a471-4edf-9712-f7e7f825c24a",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "f3fa34c0-7d7a-4160-a25f-b494aeb850aa",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

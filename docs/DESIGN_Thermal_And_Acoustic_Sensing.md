@@ -649,6 +649,26 @@ round bursts must state `DetonationAudibleRange` — BR-14 had left it 0 (fixed,
 intermittently on a 541-entity scene (`CE-3279`); a sound that lingers 0.5 s is lost with a skipped solve — §6 B's *"last serial it
 heard"* (not built) is the robust form.
 
+⭐ **`2026-12-29` — a CHARGE's burst was silent (`CE-2628`, behaviors; found by Living City's `ir-blast-civilians`).** A charge never fires, so
+`Charges.Detonate` names its carrier (or whoever set it off) as the shooter — a man whose emitter states no burst — and the charge type
+itself carries no report (BR-14). ⇒ no listener ever heard a bomb. ⭐ **As built:** a munition that bursts with no launcher's report states its
+OWN carry in its type's `SignaturesDto.Acoustic.DetonationAudibleRange` (`MunitionTkbCatalog.OwnBurstCarries`: the 8 kg charge 6 km, the
+250 kg sea-drone charge 10 km — STARTER values); `SoundEmissionSystem` falls back to it (`MunitionBurstCarry`) only when the shooter's emitter
+states no burst, as an Explosion where it burst. ⛔ A shooter that states a burst keeps it (CE-3278) — never a second sound.
+
+⭐ **`2026-12-29` — and the crowd still heard nothing (`CE-2629`, behaviors).** The ring's own-side rule (*"not his own side's sound"*) dropped
+the blast for every Neutral civilian, because the bomber is Neutral too. ⭐ **As built:** ONE rule, `AcousticPerception.HisOwnSide` — the sensor's
+ring read and `HearingExplain` both call it (they had a copy each): a sound of the listener's force is no contact, except to an ANIMAL (every
+force, CE-4623 AR-4) and, for a BLAST, to a CIVILIAN — a bomb frightens him whoever set it off. ⛔ A soldier still drops his own side's blast; a
+civilian still drops his own side's steps AND shots. ⚠ **Narrowed the same day** (first built as every `IsLoud` class): backend's smoke run found
+`ua-armed-celebration` red — the guests heard the Celebrant's shots into the air, panicked, and their fear reached him through the crowd. A Neutral
+man shooting AT people still frightens them through the near misses and hits (`CivilianFearSystem`).
+
+⭐ **`2026-12-29` — a burst that is NO BLAST (`CE-2631`, behaviors; found by backend's smoke run, `ua-armed-gas-throwback`).** A launcher's emitter
+states one burst for all its rounds (CE-3278), so a tear-gas canister landing was an Explosion in the ring; since the blast DROP (CE-13312) the rioter
+fell flat at it and never picked the canister up. ⭐ **As built:** `SoundEmissionSystem.NoBlast` — a round whose warhead is Blunt, Irritant, Smoke or
+Water puts no Explosion in the ring (the emitter's linger is still stamped).
+
 ### 8.3 `CE-3282` — the LOSSLESS RING: a short sound is never missed *(backend, `2026-10-20`; Q95 C, approved; build-state: BUILT)*
 
 🔒 **User, `2026-10-20`:** *"Short loud sounds might need different hear sensor machinery (hearing module might need to buffer sound related
@@ -736,6 +756,8 @@ serials onto the world's places — so a cursor and a seed mean the same in the 
 | ⭐ **`CE-3316`: the world also carries the 64 NEWEST sounds**; a restore re-appends them at their own places (`Resume`) | 📐 R1 run down step by step: on the first step after 3 s the straight run's Policeman heard a sound made before the checkpoint that his sensor had not read yet; restored, he did not, and his threat freshness kept the gap (decaying). A sensor reads at least every solver slot, so an unread sound is among the last few; ~4 KB | ⛔ *(the first version, `CE-3315`)* accept it as in flight (R-3041) — R1 showed it changes behaviour · carry the whole ring — 256 KB |
 
 ### 8.4 `CE-3283` — a SIGNATURE per weapon, and what the ear can tell *(backend, `2026-10-20`; Q95 A, approved; build-state: BUILT)*
+
+⭐ **CE-15044 (drone, `2026-12-30`)** — an answer's class now has FOUR bits (10–12 and 6): three cut an animal, a flame, a roar and a car crash down to another class (`AcousticPerception.ClassBits` / `ClassOf`).
 
 🔒 **User, `2026-10-20`:** *"Basically each gun type could have its own sound signature, not just artillery."* — the class stays (R-207);
 a heard sound ALSO carries what made it, as far as the listener's ear can tell.

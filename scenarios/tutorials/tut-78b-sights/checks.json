@@ -1,0 +1,108 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T78_Sights_And_HUDs.md - the models dv-rifle-sight-view and dv-cockpit-view. No golden.",
+  "runFor": 6,
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Shooter",
+        "station": 1
+      }
+    },
+    {
+      "name": "flying",
+      "at": 0.7,
+      "possess": {
+        "who": "Viper",
+        "station": 2
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the M4A1 publishes its sight run",
+      "on": "hud",
+      "source": "Shooter",
+      "count": [
+        ">=",
+        8
+      ],
+      "after": "possessed+0.5"
+    },
+    {
+      "name": "the run names the weapon's IRON sight",
+      "on": "hud",
+      "source": "Shooter",
+      "text": [
+        "contains",
+        "IRON"
+      ],
+      "after": "possessed+0.5"
+    },
+    {
+      "name": "the run carries RDS",
+      "on": "hud",
+      "source": "Shooter",
+      "text": [
+        "==",
+        "RDS"
+      ],
+      "after": "possessed+0.5"
+    },
+    {
+      "name": "the run carries MODE",
+      "on": "hud",
+      "source": "Shooter",
+      "text": [
+        "==",
+        "MODE"
+      ],
+      "after": "possessed+0.5"
+    },
+    {
+      "name": "never a SCOPE label on an iron rifle",
+      "never": {
+        "on": "hud",
+        "source": "Shooter",
+        "text": [
+          "contains",
+          "SCOPE"
+        ]
+      },
+      "after": "possessed"
+    },
+    {
+      "name": "the station view (no view bound) shows no sight text",
+      "never": {
+        "on": "hud",
+        "source": "station:1",
+        "text": [
+          "contains",
+          "IRON"
+        ]
+      },
+      "after": "possessed"
+    },
+    {
+      "name": "the Viper publishes its cockpit run",
+      "on": "hud",
+      "source": "Viper",
+      "count": [
+        ">=",
+        3
+      ],
+      "after": "flying+0.5"
+    },
+    {
+      "name": "the run carries the g read-out",
+      "on": "hud",
+      "source": "Viper",
+      "text": [
+        "contains",
+        "G  "
+      ],
+      "after": "flying+0.5"
+    }
+  ]
+}

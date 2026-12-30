@@ -413,12 +413,19 @@ namespace Fdp.Toolkit.Behavior
                 at = hull.Position + System.Numerics.Vector3.Transform(VehicleOpeningsCatalog.RampFootLocal(ramp, slot, buffer.Count), hull.Rotation);
             }
             bool overSide = !overRamp && exit == ExitKind.StepOut && IsBoat(repo, vehicle) && Has<SimTransform>(repo, passenger);
+            bool fromArms = exit == ExitKind.StepOut && LaidFromArms(repo, vehicle, passenger, slot) && Has<SimTransform>(repo, vehicle);
             Vector3 seat = overSide ? repo.GetComponentRO<SimTransform>(passenger).Position : default;
             if (overSide) at = WaterSide(repo, vehicle, slot, buffer.Count, target);
             buffer.Passengers[slot] = Entity.Null;   // ⭐ CE-2151 B-b — the seat empties in place (no compaction: a slot IS a seat)
             buffer.SetMode(slot, CarryMode.Seated);
             buffer.Count--;
             Leave(repo, passenger, overSide ? seat : at);
+            // ⭐ CE-3932 (note E) — laid ACROSS the carrier's path, his head to the carrier's right: his forward (UnitX) points from pelvis to head
+            if (fromArms && OwnsPosition(repo, passenger))
+            {
+                var (_, right) = Frame(repo.GetComponentRO<SimTransform>(vehicle).Rotation);
+                repo.GetComponentRW<SimTransform>(passenger).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(right.Y, right.X));
+            }
             if (overSide) StartOverSide(repo, passenger, seat, at);
             if (exit != ExitKind.StepOut) ExitIntoDescent(repo, passenger, vehicle, exit, anchorIndex, target);
             if (IsPersonCarrier(repo, vehicle)) DropAssistant(repo, vehicle);   // ⭐ T-a — a person carries one load: the team ends with it
@@ -498,9 +505,52 @@ namespace Fdp.Toolkit.Behavior
         /// dragged man sideways to the carrier's right.
         /// </summary>
         public static Vector3 LeavePoint(EntityRepository repo, Entity vehicle, Entity passenger, int index, int count)
-            => IsPersonCarrier(repo, vehicle) && Has<SimTransform>(repo, passenger)
-                ? repo.GetComponentRO<SimTransform>(passenger).Position
-                : DismountPoint(repo, vehicle, index, count);
+        {
+            if (!IsPersonCarrier(repo, vehicle) || !Has<SimTransform>(repo, passenger)) return DismountPoint(repo, vehicle, index, count);
+            if (LaidFromArms(repo, vehicle, passenger, index) && Has<SimTransform>(repo, vehicle))
+            {
+                ref readonly var carrier = ref repo.GetComponentRO<SimTransform>(vehicle);
+                var (forward, right) = Frame(carrier.Rotation);
+                var flat = new Vector2(carrier.Position.X, carrier.Position.Y) + forward * ArmsAheadMetres + right * ArmsRightMetres;
+                return new Vector3(flat.X, flat.Y, repo.GetComponentRO<SimTransform>(passenger).Position.Z);
+            }
+            return repo.GetComponentRO<SimTransform>(passenger).Position;
+        }
+
+        /// <summary>⭐ <c>CE-3932</c> (unreal-ig's carry note B / E) — where a man carried in the ARMS lies relative to his carrier, at the pick-up and the put-down:
+        /// his pelvis this far ahead (m) …</summary>
+        public const float ArmsAheadMetres = 1.2f;
+
+        /// <summary>… and this far to the carrier's right (m), lying across the carrier's path with his head to the carrier's right.</summary>
+        public const float ArmsRightMetres = 0.55f;
+
+        /// <summary>True when <paramref name="passenger"/> leaves seat <paramref name="slot"/> of a PERSON carrier as a man carried in the arms (not dragged, not a stretcher, not a weapon).</summary>
+        internal static bool LaidFromArms(EntityRepository repo, Entity carrier, Entity passenger, int slot)
+            => IsPersonCarrier(repo, carrier) && Has<PassengerBuffer>(repo, carrier)
+               && repo.GetComponentRO<PassengerBuffer>(carrier).ModeOf(slot) == CarryMode.Carried
+               && !Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger);
+
+        /// <summary>⭐ <c>CE-3932</c> — where a carrier at <paramref name="at"/> stops to take the man at <paramref name="him"/> in his arms: on the way to him, at the
+        /// clip's distance from his pelvis (√(1.2² + 0.55²) ≈ 1.32 m). ⭐ A FIXED point: asked again from that stop it answers the same stop (so the walk does not chase
+        /// it). ⚠ He arrives FACING the man's pelvis, ~25° left of the clip's frame (the man 1.2 m ahead, 0.55 m right) — the IG turns him that much in the lift.</summary>
+        public static Vector3 ArmsCarryStop(Vector3 at, Vector3 him)
+        {
+            var d = new Vector2(him.X - at.X, him.Y - at.Y);
+            d = d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX;
+            var s = new Vector2(him.X, him.Y) - d * ArmsStopMetres;
+            return new Vector3(s.X, s.Y, at.Z);
+        }
+
+        /// <summary>⭐ <c>CE-3932</c> — the carrier's distance from the pelvis of a man he lifts into / lays from his arms (m).</summary>
+        public static readonly float ArmsStopMetres = MathF.Sqrt(ArmsAheadMetres * ArmsAheadMetres + ArmsRightMetres * ArmsRightMetres);
+
+        private static (Vector2 Forward, Vector2 Right) Frame(Quaternion rotation)
+        {
+            var f3 = Vector3.Transform(Vector3.UnitX, rotation);
+            var f = new Vector2(f3.X, f3.Y);
+            f = f.LengthSquared() > 1e-6f ? Vector2.Normalize(f) : Vector2.UnitX;
+            return (f, new Vector2(f.Y, -f.X));
+        }
 
         /// <summary>⭐ <c>CE-2152</c> C-b — the first person <paramref name="carrier"/> carries, or <see cref="Entity.Null"/>.</summary>
         public static Entity LoadOf(EntityRepository repo, Entity carrier)
@@ -541,6 +591,30 @@ namespace Fdp.Toolkit.Behavior
         /// ground. ⛔ Never the vehicle's centre: inside the hull, off the navmesh, a move there fails for ever.
         /// </summary>
         public static Vector3 BoardingPoint(EntityRepository repo, Entity vehicle) => DismountPoint(repo, vehicle, 0, 1);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16039</c> (user, <c>2026-12-28</c>, watching the Unreal render) — WHERE A SWIMMER AIMS when he means to board a BOAT: beside the seat he
+        /// is actually going to take, NOT beside the hull's middle.
+        /// <para>🔴 The defect this fixes, measured in a live run: <see cref="BoardingPoint"/> is a point beside the vehicle's COLLIDER — amidships on a long
+        /// hull — while his seat may be far along her. On a 130 m ferry a man swam to her side, was seated, and the over-the-side crossing then carried him
+        /// <b>80 m</b> through the air to his seat (a second man, <b>16 m</b>). ⭐ On a small boat the two points coincide, which is why it was never seen.</para>
+        /// <para>⭐ The aim point is his seat's place pushed OUT to the hull's side, so he swims to the right part of her and the climb is the climb alone.
+        /// ⛔ Falls back to <see cref="BoardingPoint"/> whenever a seat cannot be resolved — never a worse answer than before.</para>
+        /// </summary>
+        public static Vector3 BoardingPointForSeat(EntityRepository repo, Entity vehicle, SeatRole role)
+        {
+            var hull = BoardingPoint(repo, vehicle);
+            int seat = FreeSeat(repo, vehicle, role);
+            if (seat < 0 || !Has<SimTransform>(repo, vehicle)) return hull;
+            ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
+            var tag = new Components.IsEmbarkedTag { VehicleEntity = vehicle, Seat = (byte)seat };
+            Systems.EmbarkedStateSystem.SeatPose(repo, vehicle, in tag, in v, IsPersonCarrier(repo, vehicle), out var seatPos, out _);
+            if (seatPos == Vector3.Zero) return hull;
+            // ⭐ the hull point's OFFSET from the vehicle's centre is how far out her side is; carry that offset to the seat's place,
+            //   so he aims beside HIS seat rather than beside her middle. ⛔ No allocation (R-2084).
+            var outboard = hull - v.Position.AsVector3;
+            return new Vector3(seatPos.X + outboard.X, seatPos.Y + outboard.Y, hull.Z);
+        }
 
         /// <summary>
         /// ⭐⭐ <c>CE-3866</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §8.2 ⑦) — WHERE A SWIMMER AIMS to meet a moving vessel: <paramref name="point"/> (its boarding
@@ -591,6 +665,30 @@ namespace Fdp.Toolkit.Behavior
         /// shorter than the boarding point of any hull over 0.5 m).
         /// </summary>
         public static float BoardingRange(EntityRepository repo, Entity vehicle) => HullRadius(repo, vehicle) + DismountClearance + BoardingSlack;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16039</c> / <c>CE-16038</c> (R-4462 era; 🔒 user, <c>2026-12-30</c>: <i>"even the seat route should make the swimmer first go to
+        /// the side of the ship, then climb up to the board"</i>, decided <i>"side-distance, water vessels only"</i>) — HOW FAR HE IS FROM HER SIDE,
+        /// not from her middle.
+        /// <para>⛔⛔ <see cref="BoardingRange"/> is a CIRCLE ROUND HER CENTRE (<c>HullRadius + 1.5 + 1.0</c>). On a long hull that circle swallows the
+        /// water well off her side, so the brain decides he has arrived while he is still swimming — and the un-gated seated climb then lifts him from
+        /// open water to a seat tens of metres away (<c>CE-16039</c>), or up a side far above his reach (<c>CE-16038</c>). 📌 Live numbers:
+        /// <c>to-origin 4.98 m</c> (inside the circle) while <c>to-seat 16.17 m</c>.</para>
+        /// ⭐ WATER VESSELS WITH A FRAME ONLY: her frame box is the existing description of her extent (<see cref="FramePieces"/>, what
+        /// <c>TryBeginSideClimb</c> already tests with <c>BoxHolds</c>) ⇒ ⛔ no new geometry. Everything else keeps the centre test, unchanged.
+        /// ⚠ The answer is a DISTANCE IN THE XY PLANE: he swims to her side, he does not swim to her deck.
+        /// </summary>
+        public static bool SideDistance(EntityRepository repo, Entity vehicle, Vector3 at, out float metres)
+        {
+            metres = 0f;
+            if (!IsBoat(repo, vehicle) || VehicleCabins.Of(repo, vehicle) is not { } pieces) return false;   // ⭐ water vessels with a frame only
+            var local = VehicleCabins.ToLocal(repo, vehicle, at);
+            // ⭐ the nearest point of her box, in HER frame: clamp, so her heading is respected (⛔ a world AABB would not)
+            float dx = MathF.Max(0f, MathF.Max(pieces.Min.X - local.X, local.X - pieces.Max.X));
+            float dy = MathF.Max(0f, MathF.Max(pieces.Min.Y - local.Y, local.Y - pieces.Max.Y));
+            metres = MathF.Sqrt(dx * dx + dy * dy);
+            return true;
+        }
 
         /// <summary>The margin <see cref="BoardingRange"/> adds beyond the boarding point (m).</summary>
         public const float BoardingSlack = 1f;

@@ -1,0 +1,89 @@
+{
+ "$doc": "lc-underground.",
+ "runFor": 100,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "the car starts under the ground",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -3.0,
+   "before": 1
+  },
+  {
+   "name": "the car climbs the ramp out of the garage",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -3.0,
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": "<",
+     "value": -1.0
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 262
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 268
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 92
+    }
+   ],
+   "before": 90
+  },
+  {
+   "name": "the car is near the street point within 90 s",
+   "on": "near",
+   "who": "Car",
+   "point": [
+    246,
+    130
+   ],
+   "within": 4,
+   "before": 90
+  },
+  {
+   "name": "the car is back at ground level",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -0.5,
+   "after": 2,
+   "before": 90
+  },
+  {
+   "name": "the car is at ground level at the end",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -0.5,
+   "atEnd": true
+  },
+  {
+   "name": "the car never drops through the deck",
+   "never": {
+    "on": "field",
+    "who": "Car",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -4.6
+   }
+  }
+ ]
+}

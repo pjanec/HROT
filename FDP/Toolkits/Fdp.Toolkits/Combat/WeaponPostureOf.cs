@@ -156,7 +156,12 @@ namespace Fdp.Toolkit.Combat
         public static unsafe bool FaceHeard(EntityRepository world, Entity unit)
         {
             if (!world.IsComponentTypeRegistered<WeaponPosture>() || !world.HasComponent<WeaponPosture>(unit)) return false;
-            if (Fighting(world, unit) || !HeardClose(world, unit, out var at)) return false;
+            // ⭐⭐ CE-13358 (Trench Fighting §9.3a) — ⛔ TRENCH ONLY (user, 2026-12-30): a man holding a TRENCH fighting position turns on a man who lands
+            //   within BesideMetres EVEN IN A FIGHT (the man behind him beats the one in front), and aims at the corner an enemy will come round
+            //   (TrenchAlert's round-a-corner contact) out to its reach. Anyone else — every man in a building — runs exactly the rule above.
+            bool trench = InTrenchPosition(world, unit);
+            Vector3 at;
+            if (!(trench && HeardBeside(world, unit, out at)) && (Fighting(world, unit) || !HeardClose(world, unit, out at, trench))) return false;
             ref var p = ref world.GetComponentRW<WeaponPosture>(unit);
             p.Kind = WeaponPostureKind.Aimed;
             p.Target = Entity.Null;
@@ -184,8 +189,27 @@ namespace Fdp.Toolkit.Combat
             return false;
         }
 
+        /// <summary>⭐ CE-13358 — within this (m) a man in a trench turns on a clearly heard man even while he fights (TrenchAlert's B).</summary>
+        public const float BesideMetres = 4f;
+
+        /// <summary>⭐ CE-13358 — <paramref name="unit"/> holds a TRENCH fighting position (the replicated <see cref="Fdp.Toolkit.Terrain.FightingPositionOccupant"/>).</summary>
+        public static bool InTrenchPosition(EntityRepository world, Entity unit)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>() && world.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(unit)
+               && world.GetComponentRO<Fdp.Toolkit.Terrain.FightingPositionOccupant>(unit).Kind == Fdp.Toolkit.Terrain.FightingPositionKind.Trench;
+
+        /// <summary>⭐ CE-13358 — a clear, fresh, STRAIGHT heard contact within <see cref="BesideMetres"/> (the man who landed beside him).</summary>
+        public static bool HeardBeside(EntityRepository world, Entity unit, out Vector3 at)
+            => Nearest(world, unit, BesideMetres, aroundCorners: 0f, out at);
+
         /// <summary>⭐ CE-2583 — the nearest clear, close, fresh heard contact of <paramref name="unit"/> (<see cref="FaceHeard"/>'s test).</summary>
-        public static unsafe bool HeardClose(EntityRepository world, Entity unit, out Vector3 at)
+        public static bool HeardClose(EntityRepository world, Entity unit, out Vector3 at) => HeardClose(world, unit, out at, trench: false);
+
+        /// <summary>⭐ CE-13358 — the same; <paramref name="trench"/> (he holds a trench position) also takes a contact heard ROUND A CORNER out to
+        /// <see cref="Fdp.Toolkit.Perception.Sensors.TrenchAlert.ReachMetres"/>: the corner an enemy will come round (TrenchAlert's A).</summary>
+        public static bool HeardClose(EntityRepository world, Entity unit, out Vector3 at, bool trench)
+            => Nearest(world, unit, HeardCloseMetres, trench ? Fdp.Toolkit.Perception.Sensors.TrenchAlert.ReachMetres : 0f, out at);
+
+        private static unsafe bool Nearest(EntityRepository world, Entity unit, float straightMetres, float aroundCorners, out Vector3 at)
         {
             at = default;
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>()
@@ -199,19 +223,21 @@ namespace Fdp.Toolkit.Combat
                 var t = world.GetSingleton<GlobalTime>();
                 if (t.FrameNumber > 0 && t.TotalTime > 0) spf = t.TotalTime / t.FrameNumber;
             }
-            float best = HeardCloseMetres * HeardCloseMetres;
+            float best = float.MaxValue;
             int found = -1;
             for (int i = 0; i < mem.Count; i++)
             {
+                bool viaCorner = Fdp.Toolkit.Perception.Components.TargetMemory.IsHeardThroughAnOpening(in mem, i);
                 if (!Fdp.Toolkit.Perception.Components.TargetMemory.IsAnonymous(in mem, i)
-                    || Fdp.Toolkit.Perception.Components.TargetMemory.IsHeardThroughAnOpening(in mem, i)
+                    || (viaCorner && aroundCorners <= 0f)
                     || Fdp.Toolkit.Perception.Components.TargetMemory.IsBurst(in mem, i)
                     || mem.Radius[i] > HeardCloseRadius) continue;
                 uint seen = mem.LastSeenTick[i];
                 if (seen < now && (now - seen) * spf > HeardCloseSeconds) continue;
                 var pos = new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]);
                 float d2 = Vector3.DistanceSquared(pos, me);
-                if (d2 > best) continue;
+                float reach = viaCorner ? aroundCorners : straightMetres;
+                if (d2 > reach * reach || d2 > best) continue;
                 best = d2; found = i; at = pos;
             }
             return found >= 0;

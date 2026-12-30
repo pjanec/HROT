@@ -656,6 +656,70 @@ public class SelectionInteractionSystemTests
         Assert.Contains("1 unit and 2 men under it", q.Text);
     }
 
+    /// <summary>
+    /// ⭐ CE-15030 (found walking tutorial T82) — a gun truck goes with its cannon; its gunner is asked about ("1 man aboard") and goes too, or stays. 📐 Before, Delete took the truck alone
+    /// and left the gunner and the cannon hanging in the air. 🔴 Red-proof: CollectWith returns before the seats ⇒ no question, the truck goes alone ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CE15030_DeletingAGunTruck_TakesItsCannon_AndAsksAboutTheManAboard(bool withMen)
+    {
+        if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+        if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.WeaponSystemParams>()) _world.RegisterComponent<Fdp.Toolkit.Combat.WeaponSystemParams>();
+        var truck = CreateSelectableEntity(); var gunner = CreateSelectableEntity(); var cannon = CreateSelectableEntity();
+        _world.AddComponent(cannon, new Fdp.Toolkit.Combat.WeaponSystemParams());
+        var seats = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 2 };
+        seats.Passengers[1] = gunner; seats.Passengers[4] = cannon;
+        _world.AddComponent(truck, seats);
+        var asked = new List<SelectionInteractionSystem.DeleteQuestion>();
+        _system.AskDelete = asked.Add;
+
+        Assert.False(_system.Delete(new[] { truck }));
+        _system.Tick(0f);
+        var q = Assert.Single(asked);
+        Assert.Contains("1 man aboard", q.Text);
+        q.Answer(withMen);
+        var gone = DestroyedNetIds();
+        Assert.Contains(Net(truck), gone); Assert.Contains(Net(cannon), gone);
+        Assert.Equal(withMen, gone.Contains(Net(gunner)));
+    }
+
+    /// <summary>⭐ <c>CE-18058</c> (found walking tutorial T45) — deleting a vehicle deletes the driver and the gun its placement brought, in the same step; a man put aboard by hand, and a driver who belongs to a squad, stay.
+    /// 🔴 The driver and the gun were left standing on the ground. Red-proof: <c>DeleteUnits</c> without <c>CameWith</c> ⇒ the vehicle goes alone ⇒ red.</summary>
+    [Fact]
+    public void CE18058_DeletingAVehicle_TakesWhatItsPlacementBrought_AndNobodyElse()
+    {
+        const long Apc = 990001, Man = 990002, Gun = 990003;
+        foreach (var register in new Action[] { () => _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(), () => _world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(),
+                                                () => _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>() }) register();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var type = new Fdp.Interfaces.TkbTemplate("Apc", Apc);
+        var seats = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(1);
+        seats.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, StartWith = Man });
+        seats.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, StartWith = Gun });
+        type.AddDescriptor(seats); db.Register(type);
+        _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        Entity Typed(long t) { var e = CreateSelectableEntity(); _world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)t }); return e; }
+        (Entity Apc, Entity Rider, Entity Driver, Entity Gun) Crewed()
+        {
+            Entity a = Typed(Apc), rider = Typed(Man), driver = Typed(Man), gun = Typed(Gun);
+            var buf = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            buf.Passengers[0] = rider; buf.Passengers[1] = driver; buf.Passengers[2] = gun;
+            _world.AddComponent(a, buf);
+            return (a, rider, driver, gun);
+        }
+
+        var one = Crewed();
+        SelectionInteractionSystem.DeleteUnits(_world, new[] { one.Apc }, withMembers: false);
+        Assert.Equal(new[] { Net(one.Driver), Net(one.Gun), Net(one.Apc) }, DestroyedNetIds());       // the rider stays
+
+        var two = Crewed();
+        _world.AddComponent(two.Driver, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = CreateSelectableEntity() });
+        SelectionInteractionSystem.DeleteUnits(_world, new[] { two.Apc }, withMembers: false);
+        Assert.Equal(new[] { Net(two.Gun), Net(two.Apc) }, DestroyedNetIds());                          // … and so does a squad's man at the wheel
+    }
+
     private sealed class StepLog : Fdp.Toolkit.Replication.Edits.IEditStepRecorder
     {
         public readonly List<string> Log = new();

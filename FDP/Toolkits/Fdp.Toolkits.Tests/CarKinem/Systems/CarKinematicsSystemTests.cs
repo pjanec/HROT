@@ -554,6 +554,125 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-18079</c> (DESIGN_Motion_Domains §5m) — at a SPEED-UP a body keeps its line and its speed: a tank (10 m/s) and a man (6 m/s) starting 3 m
+        /// off a straight path, stepped at 0.4 s and 0.8 s (8× at 20 and 10 frames a second), close onto it and run at the requested speed, never weaving.
+        /// 📌 tutorial T62: at 8× a tank made 5.3 m/s with ±3 m/s sideways, a man 3.4. 📐 Measured before the fix: the tank 5.49 m/s at 0.4 s, 4.57 at 0.8 s
+        /// (3.5 m off its path); the man 5.43 and 2.24. 🔴 Red-proof: <see cref="CarKinematicsSystem.MaxMotionStepSeconds"/> past the step (no substeps) ⇒ every row red.
+        /// ⭐ (tutorial, 2026-12-28) — and the REPORTED SimVelocity stays at the requested speed (≤ 3 % over): tutorial read 16.5 m/s on a 10 m/s tank at 8× in
+        /// <c>tut-62-the-big-map</c>; on a straight path the substeps do not produce it (measured green) — the lead is elsewhere (turns, another writer).
+        /// </summary>
+        [Theory]
+        [InlineData(VehicleClass.Tank, 10f, 0.4f)]
+        [InlineData(VehicleClass.Tank, 10f, 0.8f)]
+        [InlineData(VehicleClass.Pedestrian, 6f, 0.4f)]
+        [InlineData(VehicleClass.Pedestrian, 6f, 0.8f)]
+        public void CE18079_AtASpeedUp_ABodyOffItsPath_ClosesOntoIt_AndKeepsItsSpeed(VehicleClass cls, float speed, float dt)
+        {
+            var (repo, e, pool) = SpeedUpWorld(cls, speed, dt);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            float t = 0f, x0 = 0f, t0 = -1f, maxLat = 0f, maxOff = 0f, maxSpd = 0f;
+            while (t < 60f)
+            {
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); t += dt;
+                var tf = repo.GetComponent<SimTransform>(e);
+                if (t < 20f) continue;
+                if (t0 < 0f) { t0 = t; x0 = tf.Position.X; }
+                maxLat = MathF.Max(maxLat, MathF.Abs(repo.GetComponent<SimVelocity>(e).Linear.Y));
+                maxOff = MathF.Max(maxOff, MathF.Abs(tf.Position.Y));
+                maxSpd = MathF.Max(maxSpd, repo.GetComponent<SimVelocity>(e).Linear.Length());
+            }
+            Assert.True(maxSpd <= 1.03f * speed, $"{cls} at {dt} s steps reports SimVelocity {maxSpd:0.00} m/s of {speed}");
+            float mean = (repo.GetComponent<SimTransform>(e).Position.X - x0) / (t - t0);
+            Assert.True(mean >= 0.97f * speed, $"{cls} at {dt} s steps made {mean:0.00} m/s of {speed}");
+            Assert.True(maxLat < 0.1f, $"{cls} at {dt} s steps weaves: sideways {maxLat:0.00} m/s");
+            Assert.True(maxOff < 0.1f, $"{cls} at {dt} s steps runs {maxOff:0.00} m off its path");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3913</c> (tutorial: at 8× a 10 m/s tank's SimVelocity read 16.5, max 19.6, while it covered ground at 10.2) — on a TURNING path (a zig-zag, a
+        /// corner every 60 m) the REPORTED SimVelocity stays near the requested speed at 1×-sized and 8×-sized steps (1/60, 0.133, 0.4 s).
+        /// </summary>
+        [Theory]
+        [InlineData(1f / 60f)]
+        [InlineData(0.1333f)]
+        [InlineData(0.4f)]
+        public void CE3913_OnATurningPath_TheReportedSpeedStaysNearTheRequested(float dt)
+        {
+            var path = new Vector3[25];
+            for (int i = 0; i < path.Length; i++) path[i] = new Vector3(i * 60f, (i % 2 == 0) ? 0f : 25f, 0f);
+            var (repo, e, pool) = SpeedUpWorld(VehicleClass.Tank, 10f, dt, off: 0f, path: path);
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float t = 0f, maxSpd = 0f, maxZ = 0f;
+            while (t < 90f)
+            {
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); t += dt;
+                if (t < 5f) continue;
+                var v = repo.GetComponent<SimVelocity>(e).Linear;
+                maxSpd = MathF.Max(maxSpd, v.Length());
+                maxZ = MathF.Max(maxZ, MathF.Abs(v.Z));
+            }
+            pool.Dispose(); repo.Dispose();
+            Assert.True(maxSpd <= 1.1f * 10f, $"at {dt} s steps the reported speed reached {maxSpd:0.00} m/s of 10 (|vz| max {maxZ:0.00})");
+        }
+
+        /// <summary>⭐ <c>CE-18079</c> — the substeps: none at a normal frame, equal ones of at most 0.1 s, never more than 8 (a longer tick takes longer substeps).</summary>
+        [Theory]
+        [InlineData(1f / 60f, 1)]
+        [InlineData(0.1f, 1)]
+        [InlineData(0.1001f, 2)]
+        [InlineData(0.4f, 4)]
+        [InlineData(0.8f, 8)]
+        [InlineData(3f, 8)]
+        public void CE18079_ATick_IsCutIntoSubstepsOfAtMostATenth_AndAtMostEight(float dt, int n)
+            => Assert.Equal(n, CarKinematicsSystem.MotionSubsteps(dt));
+
+        /// <summary>⭐ <c>CE-18079</c> (R-2084) — the substeps cost no allocation: a steady move at 0.4 s steps allocates no more per frame than at 1/60 s.</summary>
+        [Fact]
+        public void CE18079_TheSubsteps_AllocateNothing()
+        {
+            long PerFrame(float dt)
+            {
+                var (repo, e, pool) = SpeedUpWorld(VehicleClass.Tank, 10f, dt, off: 0f);
+                var spatial = new SpatialHashSystem();
+                var kin = new CarKinematicsSystem(pool) { ForceSerial = true };
+                for (int i = 0; i < 40; i++) { spatial.Execute(repo, dt); kin.Execute(repo, dt); }
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 40; i++) kin.Execute(repo, dt);
+                long per = (GC.GetAllocatedBytesForCurrentThread() - before) / 40;
+                pool.Dispose(); repo.Dispose();
+                return per;
+            }
+            long plain = PerFrame(1f / 60f), sub = PerFrame(0.4f);
+            Assert.True(sub <= plain, $"4 substeps allocate {sub} B per frame vs {plain} B in one step");
+        }
+
+        private static (EntityRepository Repo, Entity E, TrajectoryPoolManager Pool) SpeedUpWorld(VehicleClass cls, float speed, float dt, float off = 3f, Vector3[]? path = null)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = dt, TimeScale = 1f });
+            var pool = new TrajectoryPoolManager();
+            path ??= new[] { new Vector3(0f, 0f, 0f), new Vector3(3000f, 0f, 0f) };
+            pool.RegisterTrajectoryWithKey(path, 7);
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new VehicleState { Speed = speed });
+            repo.AddComponent(e, new SimTransform { Position = new Vector3(0f, off, 0f), Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(e, true);
+            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+            repo.AddComponent(e, VehiclePresets.GetPreset(cls));
+            repo.AddComponent(e, new NavState
+            {
+                Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 7, TargetSpeed = speed, ArrivalRadius = 5f, FinalDestination = path[^1],
+            });
+            return (repo, e, pool);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4369</c> (L-7, R-4190 Q-T2) — a TRACKED hull in a wood crawls at ≈ 10 km/h; outside the wood it drives the path's
         /// 10 m/s, and a wheeled one is not capped (it never plans into a wood — the navmesh refuses it).
         /// </summary>
@@ -1112,6 +1231,47 @@ namespace CarKinem.Tests.Systems
             var end = repo.GetComponent<SimTransform>(e).Position;
             Assert.True(arrivedAt >= 0, $"never arrived in 60 s — at ({end.X:F1}, {end.Y:F1}), recoveries {repo.GetComponent<FrustrationTicks>(e).Recoveries}");
             Assert.True(holds <= 1, $"held at the wall {holds} times — it drove back into the same situation");
+            Assert.True(deepest <= 0.05f, $"a corner stood {deepest:F2} m inside the block");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18116</c> (user, `2026-12-30`: <i>"maybe the car stuck recovery code is too dumb?"</i>) — a car whose PATH runs too close round a building's corner is held there, backs
+        /// out, SWINGS WIDE past the corner and arrives. 📌 lc-showcase-square: a police car drove into one shop corner five times in 40 s, in a street 21.6 m wide; these six stood for good.
+        /// 🔴 Red-proofs: <c>WideAt</c> = 0 · the progress not taken back (<c>Rewound</c>) · the try held at once counted ⇒ rows red.
+        /// </summary>
+        [Theory]
+        [InlineData(1.2f, 0f, 5f)]
+        [InlineData(1.2f, 1f, 5f)]
+        [InlineData(1.2f, 1f, 10f)]
+        [InlineData(1.5f, 1f, 5f)]
+        [InlineData(1.5f, 1f, 10f)]
+        [InlineData(1.8f, 1f, 5f)]
+        public void CE18116_ACarOnAPathTooCloseRoundACorner_SwingsWide_AndArrives(float offTheWall, float turnsEarly, float speed)
+        {
+            var south = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 4.6f; car.Width = 2.04f;   // the police Defender's hull
+            var (repo, e, pool) = HullWorld(new Vector2(-offTheWall, 34f), south,
+                new[] { new Vector3(-offTheWall, 34f, 0f), new Vector3(-offTheWall, 10f + turnsEarly, 0f), new Vector3(30f, -20f, 0f) }, startSpeed: 5f);
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = speed; repo.SetComponent(e, nav);
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float deepest = 0f;
+            bool held = false;
+            int arrivedAt = -1;
+            for (int i = 0; i < 30 * 60 && arrivedAt < 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                deepest = MathF.Max(deepest, CornerDepth(repo, e));
+                held |= repo.GetComponent<FrustrationTicks>(e).WallHeldSeconds > 0f;
+                if (repo.GetComponent<NavState>(e).HasArrived == 1) arrivedAt = i;
+            }
+            var end = repo.GetComponent<SimTransform>(e).Position;
+            Assert.True(held, "the corner never held it — the case proves nothing");
+            Assert.True(arrivedAt >= 0, $"never arrived in 30 s — at ({end.X:F1}, {end.Y:F1}), recoveries {repo.GetComponent<FrustrationTicks>(e).Recoveries}");
             Assert.True(deepest <= 0.05f, $"a corner stood {deepest:F2} m inside the block");
             pool.Dispose();
             repo.Dispose();
@@ -2578,6 +2738,41 @@ namespace CarKinem.Tests.Systems
             Assert.True(openEast > 1.5f, $"without the house the men only slow him ({openEast:F2} m in 10 s) — else this proves nothing");
             Assert.True(north < 0.5f, $"pushed {north:F2} m north, through the wall at 0.5 m");
             Assert.True(houseEast > 0.6f * openEast, $"he stood at the wall: {houseEast:F2} m along his path in 10 s (in the open: {openEast:F2} m)");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-18078</c> (tutorial: a man on foot stops at a parked car and gives up) — a walker whose path runs at a parked car walks ROUND it, whether
+        /// the car stands dead on his line or a little to one side, and never through it. 📌 fl-napalm-strike on the 1 m terrain: his path ran exactly through the
+        /// car's centre, his avoidance (scaled by his own speed) went slack as he slowed, nothing chose a side, and he stood at the car for 90 s (0.3 m off his line —
+        /// the old 10 m grid's snap — he slid past). 🔴 Red-proof: avoidance by his own speed only ⇒ the centred case stalls ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(0.3f)]
+        [InlineData(-0.3f)]
+        public void CE18078_AWalkerWalksRoundAParkedCar_EvenDeadOnHisLine(float carY)
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var car = repo.CreateEntity();
+            repo.AddComponent(car, new VehicleState());
+            repo.AddComponent(car, new SimTransform { Position = new Vector3(40f, carY, 0f), Rotation = SimMath.FromYaw(MathF.PI / 2f) });   // across his path, as fl-napalm-strike's
+            repo.AddComponent(car, new SimVelocity());
+            repo.AddComponent(car, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(car, VehiclePresets.GetPreset(VehicleClass.PersonalCar));
+            repo.AddComponent(car, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 2.4f, CollisionLayer = 1 });
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float closest = float.MaxValue;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                closest = MathF.Min(closest, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(40f, carY)));
+            }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(at.X > 60f, System.FormattableString.Invariant($"he stood at the car (x 40): at ({at.X:F2}, {at.Y:F2})"));
+            Assert.True(closest > 0.9f, System.FormattableString.Invariant($"he walked through the car: {closest:F2} m from its centre"));
         }
 
         /// <summary>A NARROW walkable strip (|y| ≤ 0.2, a stair's walkable mesh once a body radius is eroded off it); an off-strip point projects
@@ -4373,6 +4568,46 @@ namespace CarKinem.Tests.Systems
             var moved = repo.GetComponent<SimTransform>(cow); moved.Position = new Vector3(40f, 15f, 0f); repo.SetComponent(cow, moved);   // the cow wanders off
             for (int i = 0; i < 8 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
             Assert.True(repo.GetComponent<SimTransform>(e).Position.X > 55f, $"it drove on: x={repo.GetComponent<SimTransform>(e).Position.X:F1}");
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-18059</c> (decided by the coordinator, `2026-12-26`) — A COW THAT NEVER LEAVES: the car yields (stands short of it) for <c>NudgeAfterSeconds</c>, then NUDGES on at a
+        /// walk (≤ 1 m/s, whatever its avoidance asks); it steers round the cow or <see cref="Fdp.Toolkit.Motion.VehicleImpactSystem"/> pushes it aside — never over it, no strike, no crush — and drives on past it.
+        /// 🔴 Red-proof: the nudge removed ⇒ it stands for ever (x stays short of the cow).
+        /// </summary>
+        [Fact]
+        public void CE18059_ACarYieldingToACowThatNeverLeaves_NudgesOnAtAWalk_AndPushesItAsideUnhurt()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 8f, startSpeed: 8f, vehicle: car);
+            repo.RegisterComponent<FrustrationTicks>();
+            repo.AddComponent(e, new FrustrationTicks());
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            var cow = Cow(repo, new Vector3(40f, 0f, 0f));
+            repo.AddComponent(cow, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            repo.SetAuthority<SimTransform>(cow, true);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool); var impact = new Fdp.Toolkit.Motion.VehicleImpactSystem();
+            float fastestNudging = 0f; int hits = 0, overlapped = 0; float standAt7 = -1f;
+            for (int i = 0; i < 30 * 60; i++)
+            {
+                var gt = repo.GetSingletonUnmanaged<GlobalTime>(); gt.TotalTime = i / 60.0; gt.DeltaTime = 1f / 60f; repo.SetSingletonUnmanaged(gt);
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); impact.Execute(repo, 1f / 60f);
+                repo.Bus.SwapBuffers(); foreach (var _ in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) hits++;
+                var ft = repo.GetComponent<FrustrationTicks>(e);
+                if (i == 7 * 60) standAt7 = MathF.Abs(repo.GetComponent<VehicleState>(e).Speed);
+                if (ft.YieldingToAnimal != 0 && (float)ft.YieldingSeconds >= CarKinematicsSystem.NudgeAfterSeconds) fastestNudging = MathF.Max(fastestNudging, MathF.Abs(repo.GetComponent<VehicleState>(e).Speed));
+                var ct = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, (Quaternion)ct.Rotation); var fw = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                var rel = new Vector2(repo.GetComponent<SimTransform>(cow).Position.X - ct.Position.X, repo.GetComponent<SimTransform>(cow).Position.Y - ct.Position.Y);
+                if (MathF.Abs(Vector2.Dot(rel, fw)) < car.Length * 0.5f && MathF.Abs(rel.X * fw.Y - rel.Y * fw.X) < car.Width * 0.5f) overlapped++;
+            }
+            Assert.True(standAt7 >= 0f && standAt7 < 0.3f, $"it first stands for the cow: {standAt7:F2} m/s at 7 s");
+            Assert.True(fastestNudging > 0.3f && fastestNudging <= CarKinematicsSystem.NudgeMps + 0.05f, $"then nudges at a walk: {fastestNudging:F2} m/s");
+            Assert.True(repo.GetComponent<SimTransform>(e).Position.X > 46f, $"and drives on past it: x={repo.GetComponent<SimTransform>(e).Position.X:F1}");
+            Assert.Equal(0, overlapped);   // never over the cow: pushed aside or steered round
+            Assert.Equal(0, hits);         // no strike, no crush
+            Assert.Equal(100f, repo.GetComponent<Fdp.Toolkit.Combat.Components.Health>(cow).Current);
             repo.Dispose();
         }
 

@@ -173,7 +173,7 @@ namespace Fdp.Toolkit.Physics.Tests
             _world.Bus.SwapBuffers();
             new DamageCalculationSystem().Execute(_world, 0.016f);
             _world.Bus.SwapBuffers();
-            var assessed = Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray());
+            var assessed = Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray(), e => !(e.Effect == HitEffect.Stun && e.TotalDamage == 0f));
             Assert.Equal(part == PersonPart.None ? 0 : 1, assessed.HasBodyPart);
             if (part != PersonPart.None) Assert.Equal(part, assessed.BodyPart);
             return assessed.TotalDamage;
@@ -199,7 +199,11 @@ namespace Fdp.Toolkit.Physics.Tests
 
         // ── ⭐⭐ CE-2571 — the HIT SHOCK (docs/DESIGN_Injury_States.md §10, HS-1…HS-6) ─────────────────────────────────────────────
 
+        /// <summary>The hit's DAMAGE event (⭐ CE-3931: a hit that throws him down also publishes its unsteady stun — <see cref="Shots"/> has both).</summary>
         private DamageAssessedEvent Shot(Entity target, byte part, Facing face, float penetration, float hitX = 1f)
+            => Assert.Single(Shots(target, part, face, penetration, hitX), e => !(e.Effect == HitEffect.Stun && e.TotalDamage == 0f));
+
+        private DamageAssessedEvent[] Shots(Entity target, byte part, Facing face, float penetration, float hitX = 1f)
         {
             _world.Bus.Publish(new DetonationNotification
             {
@@ -208,7 +212,35 @@ namespace Fdp.Toolkit.Physics.Tests
             _world.Bus.SwapBuffers();
             new DamageCalculationSystem().Execute(_world, 0.016f);
             _world.Bus.SwapBuffers();
-            return Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray());
+            return _world.Bus.Read<DamageAssessedEvent>().ToArray();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3931</c> (🔒 user 2026-12-30: <i>"yes, floor head torso leg, keep arm"</i>) — a hit that THROWS the man down (head, torso, leg: a zone shock of 3 s or
+        /// more) keeps him down at least the shocked rise (5 s) and then leaves him unsteady (stunned) 2.6 s past it; an ARM hit stays a stagger — its own seconds, no
+        /// stun. 🔴 Red-proofs (compiling): the floor dropped ⇒ the leg / the stopped head under 5 s · the throws-down test dropped ⇒ the arm floored to 5 s.
+        /// </summary>
+        [Fact]
+        public void CE3931_AHitThatThrowsHimDown_KeepsHimDownTheShockedRise_ThenUnsteady_AnArmHitStaysAStagger()
+        {
+            var civilian = Body(Civilian);
+            var soldier = Body(Soldier);
+            for (int i = 0; i < 6; i++)   // across the ±30 % spread
+            {
+                float x = 1f + i * 0.37f;
+                var leg = Shots(civilian, PersonPart.ThighL, Facing.Front, 30f, hitX: x);
+                var legDown = leg.Single(e => e.Effect == HitEffect.Impact);
+                Assert.True((float)legDown.EffectSeconds >= 5f - 1e-3f, $"leg {(float)legDown.EffectSeconds} s");
+                Assert.Equal((double)legDown.EffectSeconds + 2.6, (double)leg.Single(e => e.Effect == HitEffect.Stun).EffectSeconds, 3);
+
+                var stoppedTorso = Shot(soldier, PersonPart.Torso, Facing.Front, 1f, hitX: x);   // the vest takes it: 5 s ± 30 %, floored
+                Assert.True((float)stoppedTorso.EffectSeconds >= 5f - 1e-3f, $"stopped torso {(float)stoppedTorso.EffectSeconds} s");
+
+                var arm = Shots(civilian, PersonPart.UpperArmL, Facing.Front, 30f, hitX: x);
+                var armDown = arm.Single(e => e.Effect == HitEffect.Impact);
+                Assert.InRange((float)armDown.EffectSeconds, 2f * 0.7f, 2f * 1.3f);   // ⭐ kept: a stagger
+                Assert.DoesNotContain(arm, e => e.Effect == HitEffect.Stun);
+            }
         }
 
         /// <summary>
@@ -413,9 +445,9 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.Equal(wholeSide * 0.2f, Assess(tank, VehiclePart.Gun, Facing.Side, penetration: 300f, damage: 100f), 3);
         }
 
-        private Entity Armed(long type)
+        private Entity Armed(long type, float health = 1000f)
         {
-            var e = Body(type, health: 1000f);
+            var e = Body(type, health: health);
             _world.AddComponent(e, new ActorCapabilityState { Capabilities = ActorCapabilities.CanMove | ActorCapabilities.CanShoot });
             return e;
         }
@@ -441,8 +473,10 @@ namespace Fdp.Toolkit.Physics.Tests
             Apply(b, VehiclePart.Gun, 150f);
             Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(b).Capabilities);
             var c = Armed(Tank);
-            Apply(c, VehiclePart.Hull, 400f);             // the hull has no effect: health only
+            Apply(c, VehiclePart.Hull, 200f);             // level 51, under the hull's 60: health only
             Assert.Equal(ActorCapabilities.CanMove | ActorCapabilities.CanShoot, _world.GetComponentRO<ActorCapabilityState>(c).Capabilities);
+            Apply(c, VehiclePart.Hull, 100f);             // ⭐ CE-13340 (R-263) — level 77: the crew compartment struck ⇒ it can no longer fight (firepower), it still drives
+            Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(c).Capabilities);
         }
 
         // ── ⭐⭐ CE-4670 (vehicle appearance VA-S1, VA-7) — the kill KIND, decided once on the hit that kills ─────────────────────────────
@@ -652,11 +686,62 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.Equal(0f, _world.GetComponentRO<Health>(tank).Current);
             Assert.Equal(DestructionKind.Catastrophic, _world.GetComponentRO<Health>(tank).Destruction);
 
+            // ⭐ CE-13340 (R-263) — ⛔ SUPERSEDED "the same damage on the HULL ⇒ alive": the hull is the crew compartment — 650 (level 166, past its 110) destroys
+            //   the tank, KNOCKED OUT (its ammunition is in the turret, so no brew-up)
             var hull = Armed(Tank);
             Apply(hull, VehiclePart.Hull, 650f);
-            Apply(hull, VehiclePart.Hull, 200f);
-            Assert.Equal(150f, _world.GetComponentRO<Health>(hull).Current, 3);
-            Assert.Equal(DestructionKind.None, _world.GetComponentRO<Health>(hull).Destruction);
+            Assert.Equal(0f, _world.GetComponentRO<Health>(hull).Current);
+            Assert.Equal(DestructionKind.KnockedOut, _world.GetComponentRO<Health>(hull).Destruction);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13340</c> (R-263, 🔒 user: <i>"it takes 3 shots to kill the T-72"</i> · <i>"after the first shock, T72 still is healthy enough to aim at the Abrams and
+        /// fire back"</i> · <i>"including the damage model, which counts with compartments"</i>) — the T-72 (2500 health, its carousel in the HULL — NedTkbCatalog's stowage): ONE
+        /// M1 APFSDS penetration (1200 ⇒ level 123) through the HULL destroys it, Catastrophic; through the TURRET it can no longer fire but still drives; on a track it is
+        /// the mobility kill (as before). 🔴 Red-proof: the Tank profile's hull stage removed ⇒ the T-72 survives the hull hit with 1300 health.
+        /// </summary>
+        [Fact]
+        public void CE13340_OneM1RoundThroughAT72sHull_DestroysIt_ThroughItsTurret_ItCannotFire()
+        {
+            const long T72Like = 61;
+            var t = Type(T72Like, new DISEntityType { Kind = 1, Domain = 1, Category = 1 });
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 2500f, ArmorFront = 500f, ArmorSide = 250f, ArmorRear = 150f, ArmorTop = 40f,
+                                                       AmmoStowage = new() { VehiclePart.Hull, VehiclePart.Turret } });
+            _db.Register(t);
+
+            var hull = Armed(T72Like, 2500f);
+            Apply(hull, VehiclePart.Hull, 1200f);
+            Assert.Equal(0f, _world.GetComponentRO<Health>(hull).Current);
+            Assert.Equal(DestructionKind.Catastrophic, _world.GetComponentRO<Health>(hull).Destruction);
+
+            var turret = Armed(T72Like, 2500f);
+            Apply(turret, VehiclePart.Turret, 1200f);
+            Assert.True(_world.GetComponentRO<Health>(turret).Current > 0f);
+            Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(turret).Capabilities);
+
+            var track = Armed(T72Like, 2500f);
+            Apply(track, VehiclePart.RunningGearL, 1200f);
+            Assert.Equal(ActorCapabilities.CanShoot, _world.GetComponentRO<ActorCapabilityState>(track).Capabilities);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13340</c> — a type with NO ammunition in the hull (the class Tank: the M1's bustle): a T-72 round through its hull (1100 of 3000 ⇒ level 94) is a crew hit —
+        /// it can no longer fight, alive; a second one knocks it out (KnockedOut, never a brew-up). 🔴 Red-proof: the hull's first stage removed ⇒ it still shoots.
+        /// </summary>
+        [Fact]
+        public void CE13340_AHullHitOnATankWithoutHullAmmunition_IsACrewHit_ThenKnockedOut()
+        {
+            const long M1Like = 62;
+            var t = Type(M1Like, new DISEntityType { Kind = 1, Domain = 1, Category = 1 });
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 3000f, ArmorFront = 600f, ArmorSide = 300f, ArmorRear = 150f, ArmorTop = 50f });
+            _db.Register(t);
+            var m1 = Armed(M1Like, 3000f);
+            Apply(m1, VehiclePart.Hull, 1100f);
+            Assert.True(_world.GetComponentRO<Health>(m1).Current > 0f);
+            Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(m1).Capabilities);
+            Apply(m1, VehiclePart.Hull, 1100f);
+            Assert.Equal(0f, _world.GetComponentRO<Health>(m1).Current);
+            Assert.Equal(DestructionKind.KnockedOut, _world.GetComponentRO<Health>(m1).Destruction);
         }
 
         /// <summary>

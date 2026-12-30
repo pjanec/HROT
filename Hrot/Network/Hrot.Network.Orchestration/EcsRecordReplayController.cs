@@ -391,10 +391,18 @@ namespace Hrot.SimHost.Modules.Orchestration
             var filePath = GetRecordingFilePath(exerciseId, storageDirectory);
             ActiveReplayFilePath = filePath;
             _activeReplayModule = new ReplayModule(filePath, _repo, _kernel.GetTimeController(), _afterSeek);
-            await _kernel.InstallModuleAsync(_activeReplayModule);
             // ⭐⭐ CE-3329 P2 (DESIGN_Replay_Time_Axis_And_Review §12l) — the world says it is a replay: every system that writes world
             //   state reads it and stands down. Set HERE, by the controller every ECS host builds, so no host has to wire it.
+            // ⭐ CE-3907 — BEFORE the install: the module's playback may restore a frame as soon as it is in, and that frame's (past) clock must
+            //   already be seen as a recording's (the device clock holds on this flag).
+            bool wasReplay = Fdp.Toolkit.Replay.ReplayState.IsActive(_repo);
             Fdp.Toolkit.Replay.ReplayState.Enter(_repo);
+            try { await _kernel.InstallModuleAsync(_activeReplayModule); }
+            catch
+            {
+                if (!wasReplay) Fdp.Toolkit.Replay.ReplayState.Leave(_repo);
+                throw;
+            }
 
             // ⭐⭐ R-4012 (Q91 §4-P P6) — while this node restores its own recording it takes in no world state (the
             //   recording holds everything). Wired HERE, by the controller every ECS host builds, so no host can miss it;

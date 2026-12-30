@@ -1,0 +1,80 @@
+{
+ "$doc": "lc-carpark-ramp.",
+ "runFor": 75,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "the car starts below the deck",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 0.5,
+   "before": 1
+  },
+  {
+   "name": "the car climbs on the ramp along the east wall",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1.0,
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": "<",
+     "value": 2.0
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 88.5
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 93.6
+    }
+   ],
+   "before": 60
+  },
+  {
+   "name": "the car is near the bay within 60 s",
+   "on": "near",
+   "who": "Car",
+   "point": [
+    72,
+    276.5
+   ],
+   "within": 3,
+   "before": 60
+  },
+  {
+   "name": "the car is on the upper deck at the bay",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 2.5,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 80
+    }
+   ],
+   "before": 60
+  },
+  {
+   "name": "the car stays up there",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 2.5,
+   "atEnd": true
+  }
+ ]
+}

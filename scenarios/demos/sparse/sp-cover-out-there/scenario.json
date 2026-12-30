@@ -92,6 +92,39 @@
     "Params": {},
     "Origin": "Superior"
    }
+  },
+  "f375c649-e19e-5d56-b0fb-23318d2ed0bb": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 5 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "take cover",
+      "subject": "5bb30000-0000-4000-8000-000000000301"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 5
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "5bb30000-0000-4000-8000-000000000301",
+        "behavior": "TakeCover",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

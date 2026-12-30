@@ -131,6 +131,7 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Effect_MissileLaunchFlash] = ("Missile launch flash", V(EffectKind.MuzzleFlash, 0.6f, 2.0f, "#FFC470", 0.3f)),   // ⭐ CE-4618 — the booster's flash, bigger than a tank gun's
                 [TkbEntityTypes.Effect_MissileLaunchSmoke] = ("Missile launch smoke", V(EffectKind.Smoke, 5f, 1.1f, "#D4D2CCB8", 2f)),          // ⭐ CE-4618 — the puff left at the mouth
                 [TkbEntityTypes.Effect_FlameJet]          = ("Flame jet",           V(EffectKind.FlameJet, 0.25f, 1.0f, "#FF8A2A", 0f)),         // ⭐ CE-4635 — state-driven: Duration is the jet's lit window, Size its muzzle-end width
+                [TkbEntityTypes.Effect_WaterStream]       = ("Water stream",        V(EffectKind.WaterStream, 0.25f, 0.18f, "#E6F2FFB0", 0f)),   // ⭐ §9.7 — state-driven; Size: the stream's width at the nozzle
                 [TkbEntityTypes.Effect_ChaffCloud]        = ("Chaff cloud",         V(EffectKind.Chaff, 8f, 15f, "#8A8A84C8", 3f)),
             };
 

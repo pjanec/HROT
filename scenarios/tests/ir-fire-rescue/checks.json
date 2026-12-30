@@ -1,0 +1,49 @@
+{
+ "$doc": "CE-13332 + CE-13349 \u2014 rescue first (FR-2) and the carry from danger (FR-3), on the small incendiary. Realism rows (R-3130). 5/5. \u26a0 THE COMMAND HIERARCHY IS AUTHORED AS `UnitSubordinate: {CommanderGuid, Designation}` ON EACH SUBORDINATE \u2014 never as a UnitRoster on the commander, which the engine BUILDS (UnitHierarchySystem) and which is silently dropped if authored. \u26d4 And the field is CommanderGuid, not the C# struct's `Commander`: a wrong field name makes the whole component fail to load, so the commander simply has no crew and orders nobody. \ud83d\udcd0 Measured over the debug API: /entities/1004 UnitRoster=null, /entities/1003 UnitSubordinate absent, the crewman Idle with memberOrders []. ",
+ "runFor": 180,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) the man SURVIVES \u2014 he never drops to death's door, so there is someone to rescue",
+   "never": {
+    "on": "health",
+    "who": "Trapped Man",
+    "below": 0.05
+   }
+  },
+  {
+   "name": "(R) and the room he is in is alight",
+   "on": "fire",
+   "point": [
+    237.5,
+    260.5,
+    1
+   ],
+   "within": 2,
+   "before": 20
+  },
+  {
+   "name": "(R) the fire commander runs the one shared FireResponse",
+   "on": "task",
+   "who": "Fire Commander",
+   "is": "FireResponse"
+  },
+  {
+   "name": "(R) a FIREFIGHTER is sent in to carry him out",
+   "on": "task",
+   "who": "Crew 1",
+   "is": "CarryCasualty",
+   "after": 5
+  },
+  {
+   "name": "(R) and the engine is NOT set to work while he is still in the fire",
+   "never": {
+    "on": "task",
+    "who": "Engine 1",
+    "is": "Firefight"
+   },
+   "after": 5,
+   "before": 60
+  }
+ ]
+}

@@ -5,6 +5,89 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-3928 — a dispatched police car never secures the scene, so a staged ambulance waits for the standoff · `2026-12-30` · ⛔ **OPEN — `ir-dispatch` stays red on it**
+
+📐 Measured on `backend@e9787feb56` (coordinator merged), `ir-dispatch` (probe rows, then restored): the incident goes Dispatched → **Securing at 38.75 s and never Working** inside the
+150 s run; the ambulance is staged at its RVP (263.6, 150.1 — 118 m off, `EmergencyRun` `AtRvp`, IR-13: correct) and is never called in; the police car reaches the blast at 63 s, but
+**no police entity ever runs `SecureScene`** (no posts, nothing held, no secure). Securing ends only by the 120 s standoff (158.75 s, after the run). ⛔ Ruled out by revert-and-run:
+drone's `7ef2acb2` (nearest free car) and aero's `6c971d73c4` (CE-13320, the cordon's warning) — red with each reverted.
+
+⭐ **No commit broke it — two pieces were built the same afternoon on different branches and never met:** CE-2633 (backend, 18:07) added *"the ambulance reaches the blast point"*
+for a straight-in drive; CE-13315 slice C (18:54) made the HQ stage ambulances until **Working** and send the police an `EmergencyRun`, whose stand says *"Working is another row's"* —
+⛔ and **nothing in production orders `SecureScene`** (grep: only the behaviour itself). The design's sequence has it (`DESIGN_Urban_Incident_Response` §16: *"HQ->>Pol: SecureScene"*).
+⚠ And even ordered, aero's `SecureScene` (CE-13319, `ir-police-cordon` 10/10 with an infantry SQUAD) is secure only when EVERY post is held — its plan there was 8 posts; a patrol car
+brings 2 men ⇒ never secure.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | who starts the cordon? | **the HQ**, as the design's sequence says: when the police lead's run reaches its stand (`EmergencyRun` Working), the HQ orders that police GROUP `SecureScene` at the incident's scene point — one place (`IncidentScene`, beside `Run` / `CallIn`), behaviors' file | the police group starting it itself from its run (then `EmergencyRun` owns it — a second place that knows the incident) |
+| ② | how does a 2-man crew report secure? | **an initial cordon a crew can hold**: `SecureScene` takes the posts nearest the scene up to the men it has (the rest left for later units), and is secure when every post it TOOK is held — how a first patrol sets an inner perimeter; aero's behaviour | if a scene must not count as secure until every road is closed ⇒ then the HQ must send enough police, and a lone patrol leaves the incident in Securing until the standoff (today's behaviour — then `ir-dispatch` is reworded / runs past 160 s) |
+| ③ | `ir-dispatch` until then | ⭐ keep the row strict (realism: the ambulance must go in once called in); ⛔ not reworded to "stays staged" | — |
+
+⛔ Not built here: ① is behaviors' file (CE-13315), ② aero's (CE-13319) — and ② changes what "secure" means for every incident. ⭐ `ir-blast-fire` (ship's NOTE) is NOT this defect: it has no
+dispatch HQ (a `FireResponse` commander alone) — waiting for ship's engine-position measurement.
+
+## CE-2630 — a blast breaks stepped repeatability: not reproducible often enough to fix · `2026-12-29` · ⛔ **OPEN — the row is stopped on the lean below**
+
+📐 `ir-blast-civilians`, this container, Debug, `stepped-hash.py --chunk 320`, 1 thread vs 1 thread, `HROT_PARALLEL_SIM=1`:
+
+| run shape | equal pairs | differing pairs |
+|---|---|---|
+| editor drawing (Xvfb), `--probe 40` / `--probe 4` (steps 1392–1640) / none | 6 | **1** — first seen at the probe after step 1600, 18 types, eight `NavigationStatus` rows (#3 #6 #9 #12 #15 #21 #48 #60) |
+| editor `--headless` (no drawing), with and without probes, and with all 4 cores busy | 23 | 0 |
+| the verifier (`--verify`, 120 s) | 2 | 0 |
+
+- ⛔ **The source is not found.** The one differing pair was hashed every 40 steps, which is too coarse to name the first field.
+- ⛔ **Refuted by these runs:** that the number of paused frames alone does it (paused frames ranged 9 900–15 800 between equal runs).
+- ✅ **Read, deterministic on a stepped frame:** the path solver has no wall budget (`PathfindingSolverSystem.cs:197`, `ModuleRunContext` gives 0); a background run is waited for at the next step (`ModuleHostKernel.cs` harvest phase, `WaitForRun`).
+- ⚠ **Unproven suspect:** the EQS solver runs in the background and reads the LIVE terrain, TKB and road graph (`EqsModule.ForTerrainHost`), while the step that dispatched it goes on mutating the world.
+
+| # | question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | how to get the source? | a permanent, env-gated per-step hash trace in the kernel (per type AND entity, each advancing frame), so the next differing run names the step, type and entity without another run. 📐 Built as a throw-away here: about 100 KB a step, cheap headless | behaviors reproducing it every time on their machine ⇒ they run the trace there instead |
+| ② | fix a suspect without a reproduction? | **no** — a change could not be shown to have helped | a reading that PROVES a race (a live structure written during a step and read by the solver) |
+
+Tooling kept: `stepped-hash.py --probe-window A:B`; `HROT_SESSION_ARGS=--headless` (a stepped run takes about 1 min headless, 10–18 min drawing).
+
+## CE-18059 (K-10) — the vehicle that yields to an animal that never leaves: its way out · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator): ① ② as leaned** ([NOTE](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md))
+
+📐 Reproduced 3 / 3 (`tut-45` as first committed, `b06ded2ce0`, 12 cattle in a 30 × 15 m area, two MilitaryAPCs at 6 m/s): **APC 1 still stopped and yielding at 180 s**
+(`FrustrationTicks.YieldingToAnimal` 1, speed < 0.2), APC 2 queued behind it; neither reaches the far side. The yield (`CarKinematicsSystem.AnimalYieldSpeed`, CE-3457) waits as
+long as an animal stands in the hull's lane, and the watchdog exempts it — so **nothing ends the wait**. ⚠ Why the cow never leaves is behaviors' half (its flee move restarts every 2.05 s,
+tutorial's journal); read, not proven: it flees AWAY FROM WHAT FRIGHTENED IT (the fire), which can be toward the hull that then blocks it — two correct rules in a deadlock.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | how does a yielding vehicle get out? | **it NUDGES**: after 8 s yielding to an animal that has not moved, it edges on at a walk (≤ 1 m/s) — how drivers move livestock; its approach is the fright that turns the animal away from it (the animal side reads a near vehicle as a threat) | if it should back off and drive round instead (a re-plan round the herd) |
+| ② | may the nudge touch the animal? | **no harm**: under 1 m/s the hull's contact is the PUSH a moving building gives a man (no damage), never `VehicleImpactSystem`'s strike | if a nudge should also knock the animal down |
+| ③ | the row | split: backend = the yield's way out (①②); behaviors = the flee that never moves (its NOTE) | — |
+
+## CE-3763 ② — a man leaving a moving frame keeps its speed: where it goes and how it is fenced · `2026-12-26` · ✅ **DECIDED `2026-12-26` (user, R-4446): all four leans** ([NOTE](NOTE_Coordinator_To_Backend_CE3763_Part2_Approved.md)) (Vehicles_With_Decks §5o)
+
+📐 Measured: a man is unmarked `Aboard` inside the walker's OWN step (`CarKinematicsSystem.MarkAboard` → `AboardMarking.Mark`, `CarKinematicsSystem.cs:2039`), a per-entity
+PARALLEL phase; ⛔ reading the frame's `SimVelocity` there is an undeclared cross-entity read. The frame snapshot the step already uses (`FramePoses`, filled before the phase from
+`SimTransform`) has a pose but no velocity. The step resolves his ground height from `pos2D` BEFORE `MarkAboard` — a drift added after it would put him at the wrong ground.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | where does the frame's speed come from? | **`FramePose.Velocity`**, filled in `FramePoses.Fill` from the frame's `SimVelocity` (the cache also keyed on `SimVelocity`) — the same legal snapshot as its pose | if the phase should declare the read instead |
+| ② | what carries it after he leaves? | a new unmanaged `FrameMomentum { Velocity, Until }` (`[DataPolicy(NoScenario)]`), ADDED WITH ITS VALUE through the batch's command buffer when the mark comes off a frame moving > 0.5 m/s | — |
+| ③ | how is it applied? | in the person step, added to `pos2D` BEFORE his ground is resolved, fading linearly to 0 over 1 s; ⛔ never through a wall: the drift is cut where `TerrainWorld.SegmentBlocked` (waist height) stops it, and a manual man keeps `ManualMotion.KeepOnNavmesh`'s rule | if a drift off a ledge should be allowed to drop him (today the step's slot / ground rules decide) |
+| ④ | above ~3 m/s he lands knocked down? | **yes**, published as a follow-up (`BatchContext.Later`) on the ordinary knock-down event | if it should be a separate item |
+
+⚠ Blast radius: every walker leaving every moving frame (boats beaching, ferries, carriers) — the MOVING-PLATFORMS and BOAT-BOARDING groups gate it, run under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
+
+## CE-3889 — a PLAYER-driven soldier in a V-trench (unreal-ig's board note, addendum; coordinator's K-7) · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator, [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md)): ① measure first — approved; ② the premise was wrong, already built (CE-3726)** · ⭐ **① MEASURED: he walks back onto the boards unaided ⇒ nothing to build** (rail `LinkTraversalTests.CE3889_*`)
+
+📐 Verified at HEAD: the boards are unchanged since CE-13056 (12-18) and stay as ruled (user: *"No widening of the boards, no decreasing the steepness of the walls"*).
+`ManualMotion.KeepOnNavmesh` (`FDP/Toolkits/Fdp.Toolkits/CarKinem/Controllers/ManualMotion.cs:63-76`) is unchanged: a manual person's step is projected onto the WALKABLE
+mesh; ⚠ **a body already off it moves free (`:66`)**, and a manual step never takes a climb LINK (links are not polygons).
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | a possessed man put INTO the slot under the boards (a spawn, a blast push, a replica correction) — must the controls bring him back? | **measure first** — a rail: a possessed man placed in the slot, W toward the board: does he come back onto it (the ground follows him, the walls are not colliders) or is he held? Only if he is held: **off the mesh, a step is allowed when it brings him NEARER the mesh** (never "free", never refused) | if the rail shows he walks out unaided — nothing to build |
+| ② | ~~can a possessed soldier CLIMB OUT of a trench (W at the wall)? Today: no — a manual step never starts a climb link~~ ⛔ **WRONG — I missed CE-3726 (`2026-12-22`): Space at a link is the one climb (`ClimbReach.TryFindUp`), `front-player-trench` passes both ways** | **yes, the AI's own crossing**: pressing into the wall where a climb link starts (within ~0.5 m, facing it) starts that link's traversal (the same `TraversalKind.Climb`, the IG already draws it) — one rule in `ManualMotion`, written into `DESIGN_Entity_Control` §6 | if the player should only leave by the trench's ramps / exits |
+
 ## CE-3839 — vehicles in water V-0: the river banks are 1 : 1 cliffs to a vehicle · `2026-12-24` · ⛔ **OPEN — V-2…V-4 HELD until answered** ([DESIGN_Vehicles_In_Water](../../designs/naval/DESIGN_Vehicles_In_Water.md) §12)
 
 📐 Measured (V-0): with VW-2's bed in the vehicle mesh, coast's river bed IS drivable — but no bank joins it to the land: the importer cuts every bank above the
@@ -430,3 +513,33 @@ Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamp
 | D77-TC Pelican | nothing technical: it is a fictional game vehicle | **no type**, unless you want it as a show piece (it would be a rotorcraft copy, data only) |
 
 **What would change the lean:** your US decisions for the subsurface three. If you want a show piece, the Pelican.
+
+## CE-13300 (`2026-12-29`) — the population area's params `Preset` has nothing to name
+
+| | |
+|---|---|
+| premise | §19.7 gives a civilian area a `Behavior` **and a params preset** |
+| measured | no behaviour params preset exists: `search_graph(".*Preset.*", Class)` = 23 (scenario run presets, seat presets, gizmo / dock / vehicle presets), grep for "params preset" finds only §19.7 itself |
+| built | the `Preset` field is stored and saved; a named one is logged and ignored; the behaviour runs on its defaults. Everything else of CE-13300 is built |
+| lean | keep it defaults-only until a scenario needs other params; then give the area a params JSON (a managed, authored-only companion component) rather than invent a preset catalogue |
+
+## 2026-12-29 — CE-5524: `lc-beacon`'s priority drive never reaches SUMO — the cause is a DESIGN rule, not a bug
+
+| | |
+|---|---|
+| measured | `lc-beacon.log` (editor `--verify`, `living-town` with its net): the net loads, `TrafficBodyFeedSystem` tells SUMO the bodies, but the session NEVER STEPS — no `SUMO holds … lane obstacles` line (the first step always logs it, `TrafficSession.cs:~300`), so `ApplyHandovers` (`:228`, run only inside `StepTo`) never runs ⇒ neither "took" nor "refused" |
+| why | `TrafficModules.cs:192` requests a session only `if (TryServedDemand(world, …))` — a world with no `TrafficDemand` (TKB 8850) gets `_runtime.Request(null)`. `lc-beacon` has none; `cv-red-lights` / `cv-mode-1-to-2` (the scenarios that DO prove a priority drive on SUMO) each carry one |
+| the design | AQ93 §12.1: *"SUMO starts only when the node holds the settings AND the terrain's net"* — a scenario with no traffic demand leaves traffic idle, by design |
+| ⭐ lean | keep the rule (it keeps SUMO's cost off every scenario that does not ask for traffic). ⇒ **the scenario authors its traffic**: `lc-beacon` gains a `TrafficDemand` (a living city has traffic — and cars pulling aside is what a beacon is for). ⭐ Plus one cold diagnostic: a `Traffic`-mode intent on a net with no session logs ONCE *"no traffic session (no TrafficDemand): the drive goes on our own path"* — so the next scenario author is not left reading an 8 s hold |
+| ⛔ rejected | a handover alone starting SUMO with zero cars — it changes AQ93's rule for every scenario that orders `InTraffic*` on a net, a design call for the user, not for this handoff |
+| status | step 2 of the handoff (the engine fix) STOPPED here; steps 3–4 (the scenario on SUMO, a machine row, the other `lc-*`, smoke) go ahead on the lean |
+
+## CE-13322 (`2026-12-29`) — the engine's stand: SP-4's 15 m fire margin and the monitor's reach leave no place on living-town
+
+| | |
+|---|---|
+| premise | SP-3 / SP-4: `FindEngineStand` = a vehicle stand (outside the hazard, 15 m clear of every fire) + the monitor's stream landing inside the room |
+| measured | a burning room's fire spots on living-town are r = 6.9 m, so the margin keeps the engine >= 21.9 m away; with the hazard test off the template answers two places, (93,150) and (112,150), 17-19 m from the fire at (106,166); with it on, none. The monitor (32 m/s, flat arc) passes through a ground-floor window only from about that close; from 45-75 m the arc hits the wall above it |
+| built | the template AS SPECIFIED (margin 15 m); the scenario's engine rows are LEFT OUT (the skipped part); the flat golden proves the template answers where the margin allows |
+| lean | the engine stand alone uses the pipeline's own fire keep-out (2 m, `FireZones.KeepOutM`) instead of 15 m: it is the one vehicle that goes to the fire. One property on one line (`new HazardTest { FireMarginMetres = 0f }` in `FindEngineStand`); the blast / secondary radius still applies |
+| rejected | a longer monitor or a higher arc: weapon data, not a query default |

@@ -349,6 +349,7 @@ public sealed class RuleEditorR5bTests : IDisposable
         Assert.Equal("Bring in red-qrf at @Drop", ActionSentence.Of(Step("InsertMacro", """{"macro":"forces/red-qrf","at":"@Drop"}"""), null));
         Assert.Equal("End the exercise — Friend wins", ActionSentence.Of(Step("EndExercise", """{"reason":"held","winner":"Friend"}"""), null));
         Assert.Equal("End the exercise — a draw", ActionSentence.Of(Step("EndExercise", """{"winner":"Draw"}"""), null));
+        Assert.Equal("Raise a Casevac call ×4 to (nobody)", ActionSentence.Of(Step("RaiseRequest", """{"kind":"Casevac","count":4}"""), null));
         Assert.Equal("Take 1 from @Blue_tickets", ActionSentence.Of(Step("AddToCounter", """{"target":"@Blue_tickets","amount":-1}"""), null));
         Assert.Equal("Order @Alpha to (no order yet)", ActionSentence.Of(Step("Order", """{"target":"@Alpha"}"""), null));
         var segs = ActionSentence.Parts(Step("Message", """{"Text":"go"}"""), null);
@@ -433,6 +434,64 @@ public sealed class RuleEditorR5bTests : IDisposable
         Assert.IsType<MacroPathFieldDrawer>(((Fdp.Presentation.Editing.Types.IDrawerSource)editor).DrawerFor(macro));
         Assert.Equal("forces/red-qrf", MacroPathFieldDrawer.ValueOf("forces/red-qrf"));
         Assert.Null(MacroPathFieldDrawer.ValueOf(new string('x', 64)));
+    }
+
+    /// <summary>⭐ CE-15008 (found walking tutorial T55) — what the step form writes for ANY action is made of keys that action's own check knows: a computed property of the params
+    /// type (<c>SetAmbienceParams.Positioned</c>) is left out. ⛔ Before: giving an ambience a place refused the step — <i>unknown property 'Positioned'</i>. 🔴 Red-proof (compiles):
+    /// <c>FieldsOnly</c> returning its input ⇒ red.</summary>
+    [Fact]
+    public void CE15008_WhatTheStepFormWrites_HasOnlyKeysTheActionKnows_ForEveryAction()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        var service = ComponentEditServices.CreateBuilder().Build();
+        int computed = 0, swept = 0;
+        foreach (var e in ActionCatalogue.All.Where(a => a.Refusal == null))
+        {
+            using var session = BehaviorParamsForm.Open(service, e.ParamsType, "{}");
+            string raw;
+            try { raw = BehaviorParamsForm.CommitToJson(session, e.ParamsType); }
+            catch (System.Text.Json.JsonException) { continue; }   // an enum with no zero value: its EMPTY form says nothing until a kind is chosen
+            swept++;
+            string kept = ActionListEdit.FieldsOnly(raw, e.ParamsType);
+            var known = e.ParamsType.GetFields().Select(f => f.Name.ToLowerInvariant()).ToHashSet();
+            Assert.All((JsonNode.Parse(kept) as JsonObject)!, kv => Assert.Contains(kv.Key.ToLowerInvariant(), known));
+            if (((JsonObject)JsonNode.Parse(raw)!).Count != ((JsonObject)JsonNode.Parse(kept)!).Count) computed++;
+        }
+        Assert.True(swept > 20, $"the sweep covered {swept} actions");
+        Assert.True(computed > 0, "no action's params have a computed property any more: the sweep proves nothing");
+
+        var ambience = ActionListEdit.EntryOf("SetAmbience")!;
+        using var placed = BehaviorParamsForm.Open(service, ambience.ParamsType, """{"Kind":"alarm.airraid","Place":[1525,850,0],"Radius":900}""");
+        var args = ActionListEdit.MergeArgs(null, ActionListEdit.FieldsOnly(BehaviorParamsForm.CommitToJson(placed, ambience.ParamsType), ambience.ParamsType));
+        ActionCatalogue.RunnerFor("SetAmbience").CheckArgs(args.ToJsonString());   // what the scenario LOAD runs
+        Assert.Contains("1525", args.ToJsonString());
+    }
+
+    /// <summary>⭐ CE-15009 (found walking tutorial T55) — a SetAmbience step's <c>Kind</c> is a pick over <c>AmbienceKinds.All</c>, not a text box. 🔴 Red-proof (compiles): the rule not
+    /// added ⇒ the type's own editor ⇒ red.</summary>
+    [Fact]
+    public void CE15009_AnAmbienceStepsKind_IsAPickOverTheKnownKinds()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        var service = ComponentEditServices.CreateBuilder().Build();
+        var drawer = new ActionListFieldDrawer(service, new ActionListContext());
+        using var session = BehaviorParamsForm.Open(service, ActionListEdit.EntryOf("SetAmbience")!.ParamsType, "{}");
+        var kind = session.Document.Root.Children.Single(c => c.Name == "Kind");
+        Assert.True(drawer.Types.TryGetFor(kind, out var editor));
+        Assert.IsType<MacroPathFieldDrawer>(((Fdp.Presentation.Editing.Types.IDrawerSource)editor).DrawerFor(kind));
+        Assert.All(Hrot.Core.Ambience.AmbienceKinds.All, k => Assert.Equal(k, MacroPathFieldDrawer.ValueOf(k)));
+    }
+
+    /// <summary>⭐ CE-18098 (tutorial T88) — an Order step WITH its settings, and a Bring-in with its macro's arguments, are fine: the nested <c>params</c> is what the load lifts out before its check.
+    /// An action that takes none still refuses it. 🔴 Red-proof: <c>params</c> left in ⇒ "unknown property 'params'" ⇒ the rule cannot be applied.</summary>
+    [Fact]
+    public void CE18098_AStepWithNestedParams_CanBeApplied()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        Assert.Null(ActionListFieldDrawer.ArgsProblemOf("Order", """{"Target":"@RedQRF","Behavior":"Order.Attack","params":{"Position":[150,170,0]}}"""));
+        Assert.Null(ActionListFieldDrawer.ArgsProblemOf("InsertMacro", """{"Macro":"forces/red-qrf","At":[150,60,0],"params":{"side":"Hostile"}}"""));
+        Assert.Contains("unknown property 'params'", ActionListFieldDrawer.ArgsProblemOf("EndExercise", """{"reason":"held","params":{}}"""));
+        Assert.Contains("unknown property 'nonsense'", ActionListFieldDrawer.ArgsProblemOf("Order", """{"nonsense":1,"params":{}}"""));
     }
 
     /// <summary>⭐ CE-6638 (found walking tutorial T21) — a step whose args its action refuses (the check the scenario LOAD runs) says why under the row and blocks

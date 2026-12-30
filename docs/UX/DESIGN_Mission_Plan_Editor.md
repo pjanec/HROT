@@ -385,6 +385,7 @@ fresh world (new network ids) and still points at the same three entities — an
 | **D3 / D4** then and give-up are conditions | `PlanConditionCache` (new, beside the director): per entity and slot, compiled once from a `Then` / `GiveUp` entry (`ConditionCache.Get`) or from the old type (`PlanConditionCache.Translate`); the director asks give-up first (⇒ Failed), then *then*. Entry types `Then` / `GiveUp` accepted by `ResolveTrigger` (one then, at most one give-up, each a parseable condition; the slot kind `MissionTrigger.Condition`) |
 | **D6** the `TaskFinished` leaf | `TaskFinishedPredicateDto { Unit, Task }` + its compiler arm (no Unit = the asked entity; Task 0 = its current task) — built here because *when done* needs it (deviation ①) |
 | **D6** ⚠ a chain that can wait forever *(ui, `2026-12-26`, CE-6644)* | `TaskFinished` holds only when the task ENDS: a unit lost first (the sapper killed by his own charge, T32) never ends it, so *when X finishes task N* never fires. ⭐ The *then* row shows an amber ⚠ while the task has no *give up after* — hover: *"Waits until that unit's task ends. If the unit is lost first … this never fires"* (`OrdersTab.WarnsWaitsForever`, rail `TheOrdersTabEditsTests.CE6644_*`). 📐 The other half of CE-6644 (*fired in one run, not in another*) was NOT the leaf: the bridge was never open in a Preview run-to at 1/60 — [Time Architecture §20.1](../blueprints/DESIGN_Time_Architecture.md) |
+| **D6** the row says whom it waits for *(drone, `2026-12-26`, CE-15010, tutorial T55)* | *"Idle, then Drone Boat has finished task 3"* — `ConditionSentence` says a named `TaskFinished` in the fact's words, `OrdersPlanModel.RowsOf` takes the world's `LiveRefScope` for the name (without one: `#1016`). ⛔ Was *"then A task finished"* on every waiting row. ⚠ the rows are cached on the plan: renaming the waited-for unit shows after the next edit or selection |
 | the ONE compiled-condition cache | `Fdp.Toolkit.ReplayBrowser.Search.ConditionCache` — moved down from `Hrot.AI.Behaviors.TriggerWhen`, which now delegates (a rule's `when` and a task's *then* share one compiler and one cache) |
 | rails | `MissionAdapterSystemTests.CE4298_*` (three bare tasks one by one, each started once by name; a Wait-first plan; then + give-up; 0 B per steady frame) · `CgfBehaviorSetupTests.CE4298_AnOrderTasksParams_…` · `EntityMissionIngressTranslatorTests` (flipped) |
 
@@ -448,6 +449,7 @@ keeps the draft and offers *Reload* (drop it, re-read) / *Overwrite* (re-send ov
 `MissionControlExecutionSystem.VersionOf` (the one definition); (2) the snapshot mapped every task's triggers to an EMPTY list — the Orders tab
 showed every task as *when done* and an Apply WIPED the *then* / *give up* conditions. ⚠ Not closed in ui: the version is not on the wire, so a
 REPLICA (the editor in Live over CGF's units) still sends base 0 — asked of backend in `NOTE_Ui_To_Backend_Mission_Plan_Version_On_The_Wire.md`.
+⭐ **An UNEDITED draft follows the plan** *(tutorial, `2026-12-26`, CE-18041)*: when the version moves elsewhere (*Paste plan*, another station, an undo) the tab re-reads it (`OrdersTab.FollowPlan`); only an edited draft waits for its conflict. ⛔ Before, a paste on the unit being shown left the tab saying *No plan*.
 Rails: `EditorMissionServiceTests.P7c_*` (2), `TheOrdersTabEditsTests.P7c_AConflict_*`, both red-proved.
 
 **7d as built (ui, `2026-11-07`) — DONE (the two stopped claims were built the same day, below):** ⭐ **Deleted:** `ScenarioMissionView` (`details.mission`), `MissionPanelWindow`, the ids
@@ -727,6 +729,7 @@ surrender 2 · Reactions 3 — the re-filing list is part of the build (each cur
 | model | `TaskPicker.Entries` / `Request` / `PickOf` · `TaskNames.Words` / `OrderWords` (ONE helper: `MoveToLocation` → *Move to location*; `ObserveFire` → *Observe and fire*) · the preview text (title, `Folder · CodeName` grey line, description, parameter defaults, *Fits*) is built once at open | `Hrot/Engine/Hrot.Presentation/Orders/TaskPicker.cs` |
 | the Orders tab | `OrdersTab(… pickers)`: the list's [+ Add task] opens the picker, the pick is taken on the next frame and joins the draft through `OrdersPlanEdits.NewWait / NewOrder / NewBehaviour` | `Hrot.Editor.AiShared/Shell/OrdersTab.cs` (`OpenTaskPicker`, `AddPicked`) |
 | folders | fixed order *Orders — the unit's own* · Movement · Combat · Weapons and vehicles · Casualties and engineering · Crowd and surrender · Reactions · My behaviours; the Orders folder = the order resolver's answer (`OrderMenu.OfferedFor`) in the fixed order Move · Hold · Attack · Observe and fire; every other folder = the curated behaviour's `Group` with `Library/` stripped (ONE field); an authored asset's own group sits under *My behaviours*; a non-library group that is not tests / demos / samples likewise | `TaskPicker.FolderOf` |
+| an order's grey line, stochastic unit (CE-6592, `2026-12-26`) | a unit simulated as ONE stochastic unit runs a generic play, so the line names the order the author chose (*Orders — the unit's own · Hold*), not the split unit's physical behaviour (*PlatoonHold*) | `TaskPicker.Entries(…, stochastic)` |
 | description | `[Behavior(… Description = "…")]` — ONE sentence on the behaviour, read through `BehaviorDeclaration.Description`; filled for the 44 tasks a Rifleman is offered | `BehaviorAttribute.cs`, `ParamsDtoRegistry.cs`, `Brains/*.cs` |
 | picker features (generic, `NodeEditor.UI`) | `PickerRequest.FolderOrder` · `KeepEntryOrder` · `HideToggle` (a tick that reveals hidden entries, label + count) · `InitiallyOpenFolders`; rail accessors on `PickerRegistry` (`TreeRows`, `ExpandFolder`, `SelectEntry`, `ShowHidden`, `ListedCount`) | `Picker/PickerRequest.cs`, `PickerState.cs`, `PickerTreeBuilder.cs`, `PickerWindow.cs`, `PickerRegistry.cs` |
 | 0 B draw (R-2084) | the Tree layout builds its model once per refilter (was: every frame), the Recent list, the render context, the window title, the action labels and the pane context are cached; a drawn idle frame allocates 0 B (railed) | `PickerState.cs`, `Layouts/TreeLayout.cs`, `PickerWindow.cs` |
@@ -757,6 +760,22 @@ surrender 2 · Reactions 3 — the re-filing list is part of the build (each cur
 - ⚠ the harness `UiFrameHarness.OpenOrBind` now retries a window that is not ready (the first window of a process failed about one run in two).
 
 
+⭐ **Two corrections from the tutorial walks *(drone, `2026-12-26`)*.** `CE-15013`: another class's WAY of an order this unit has is not listed (a helicopter was offered
+*Platform move*, the ground vehicle's way of its own *Move*; picked, it did nothing). `CE-15018` (the shared picker): while searching, an item whose OWN name matches
+stands above one found through its folder's name, recents included.
+
 ### 5.13a AS BUILT — the Brain tab reuses the picker *(ui, `2026-12-13`, CE-4954 / LC-26, `15485c00b4`)*
 
 The Brain tab's *Assign* section (*What he does* ▸ *Choose…*) calls `TaskPicker.OpenFor(registry, world, entity, missionService, onPick)` — the one entry *+ Add task* also calls. An *Order* pick is resolved to the unit's behaviour (`OrderMenu.Resolve`); *Wait* is a plan step and is refused there. Hosts with no picker registry keep the plain folder tree. No mockup of the Brain tab exists (only `unit-intent-mockup.svg`, the Intent section): the existing look is kept.
+
+### 5.14 AS BUILT — found walking tutorial T113 *(ui, `2026-12-28`, CE-13289)*
+
+| what | as built | superseded |
+|---|---|---|
+| a row's *then* words | the picker's own words (*after 1 min*, *when under fire*, *when strength below 50 %*, *when Phase 1 begins*, *when <rule> fires*, *when this unit's …* for an advanced one) — `OrdersPlanModel.ThenWords` | the condition summary's technical text |
+| E5 *this unit* | a plan's condition editor reads a bare unit fact as WHO = *this unit* (`SubjectKind.This`, `RowProjection.FromDto(bareIsThisUnit)`); a rule's editor is unchanged | a *Custom* row |
+| a *then* naming no rule / unit | a problem on the row; Apply refuses it | stored, never fired |
+| Jump in Live | the editor counts a Live run as a running sim (`EditorSubsystem.SimIsUp`) | only a Preview |
+| **E7** *Add to the plan* | unit menu submenu, for a unit with a plan on a station with a mission service (`IOrderForm.AddsToPlans`): the order's own gesture, a task appended at the END and committed with the plan's version through the host's one `IMissionEditorService` (`MenuOrders.Missions`); a finished plan runs the new task | not built |
+| Q7 wording | a map order **holds** the plan (CE-3494, R-3115), it no longer replaces it | §2.1 / §4 Q7 *"replaces the plan"* |
+

@@ -1,0 +1,244 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T117_Doors_Garages_And_Ramps.md - built in the editor UI only on living-town.",
+  "runFor": 100,
+  "$doOrdersAreOperatorInputs": "an operator opening and closing a door is what the door part tests",
+  "golden": false,
+  "do": [
+    {
+      "name": "open-Single",
+      "at": 2,
+      "door": {
+        "building": "house-garage-1",
+        "door": "front",
+        "verb": "Open"
+      }
+    },
+    {
+      "name": "close-Single",
+      "at": 8,
+      "door": {
+        "building": "house-garage-1",
+        "door": "front",
+        "verb": "Close"
+      }
+    },
+    {
+      "name": "open-Double",
+      "at": 3,
+      "door": {
+        "building": "hospital",
+        "door": "main",
+        "verb": "Open"
+      }
+    },
+    {
+      "name": "close-Double",
+      "at": 9,
+      "door": {
+        "building": "hospital",
+        "door": "main",
+        "verb": "Close"
+      }
+    },
+    {
+      "name": "open-Garage",
+      "at": 4,
+      "door": {
+        "building": "house-garage-1",
+        "door": "bay",
+        "verb": "Open"
+      }
+    },
+    {
+      "name": "close-Garage",
+      "at": 10,
+      "door": {
+        "building": "house-garage-1",
+        "door": "bay",
+        "verb": "Close"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the Single door starts closed",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "front",
+      "is": "Closed",
+      "before": 1.5
+    },
+    {
+      "name": "the Single door opens on the command",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "front",
+      "is": "Open",
+      "after": "open-Single",
+      "before": "close-Single"
+    },
+    {
+      "name": "the Single door closes on the second command",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "front",
+      "is": "Closed",
+      "after": "close-Single"
+    },
+    {
+      "name": "the Double door starts closed",
+      "on": "door",
+      "building": "hospital",
+      "door": "main",
+      "is": "Closed",
+      "before": 1.5
+    },
+    {
+      "name": "the Double door opens on the command",
+      "on": "door",
+      "building": "hospital",
+      "door": "main",
+      "is": "Open",
+      "after": "open-Double",
+      "before": "close-Double"
+    },
+    {
+      "name": "the Double door closes on the second command",
+      "on": "door",
+      "building": "hospital",
+      "door": "main",
+      "is": "Closed",
+      "after": "close-Double"
+    },
+    {
+      "name": "the Garage door starts closed",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "before": 1.5
+    },
+    {
+      "name": "the Garage door opens on the command",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Open",
+      "after": "open-Garage",
+      "before": "close-Garage"
+    },
+    {
+      "name": "the Garage door closes on the second command",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "after": "close-Garage"
+    },
+    {
+      "name": "the car in the garage starts under the ground",
+      "on": "field",
+      "who": "Police car (Defender 110) 1",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": -3.0,
+      "before": 1
+    },
+    {
+      "name": "it climbs the ramp out of the garage",
+      "on": "field",
+      "who": "Police car (Defender 110) 1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": -3.0,
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": -1.0
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 92
+        }
+      ],
+      "before": 90
+    },
+    {
+      "name": "it reaches the street point",
+      "on": "near",
+      "who": "Police car (Defender 110) 1",
+      "point": [
+        246,
+        130
+      ],
+      "within": 5,
+      "before": 90
+    },
+    {
+      "name": "it is back at ground level",
+      "on": "field",
+      "who": "Police car (Defender 110) 1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": -0.5,
+      "atEnd": true
+    },
+    {
+      "name": "it never drops through the deck",
+      "never": {
+        "on": "field",
+        "who": "Police car (Defender 110) 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -4.6
+      }
+    },
+    {
+      "name": "the car at the car park starts below the deck",
+      "on": "field",
+      "who": "Police car (Defender 110) 2",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 0.5,
+      "before": 1
+    },
+    {
+      "name": "it is near the bay within 60 s",
+      "on": "near",
+      "who": "Police car (Defender 110) 2",
+      "point": [
+        72,
+        276.5
+      ],
+      "within": 4,
+      "before": 60
+    },
+    {
+      "name": "it is on the upper deck at the bay",
+      "on": "field",
+      "who": "Police car (Defender 110) 2",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 2.5,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 80
+        }
+      ],
+      "before": 60
+    },
+    {
+      "name": "it stays up there",
+      "on": "field",
+      "who": "Police car (Defender 110) 2",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 2.5,
+      "atEnd": true
+    }
+  ]
+}

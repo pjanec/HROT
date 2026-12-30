@@ -13,7 +13,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The point to support with fire (world m).</summary>
         [JsonPropertyName("Target")]
-        public Vector3 Target;
+        public Fdp.Toolkit.Replication.PointLink Target;   // ⭐ CE-18094 (tutorial) / CE-15011 (drone): Pick Map; [x, y, z] as before
 
         /// <summary>How long it supports (s); 0 ⇒ 120.</summary>
         [JsonPropertyName("Seconds")]
@@ -26,7 +26,7 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13122</c> (§7b, SR-9) — LANDING FIRES: the lane's beach point (zero = no landing) and the wave whose boats run in (a network id). When one of its
         /// boats is within <see cref="ShiftMetres"/> (0 ⇒ 200) of the lane, the fire shifts off a circle of <see cref="ShiftRadius"/> (0 ⇒ 250) round it.</summary>
         [JsonPropertyName("Lane")]
-        public Vector3 Lane;
+        public WorldPoint Lane;   // ⭐ CE-15011
 
         [JsonPropertyName("Wave")]
         public int Wave;

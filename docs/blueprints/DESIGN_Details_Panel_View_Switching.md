@@ -1224,3 +1224,14 @@ stores is still an editor-side copy; the World is what all four were trying to a
 | `Q-ii` publish a multi-selection before a view consumes it | ✅ **approved** — the grey line makes it safe; the alternative is a context that lies |
 | `Q-iii` `RuntimeInspectorWindow` | ✅ **approved: dissolve** — routed, then removed *(`R-13`)* |
 | `Q-iv` two instances of an editing view | ✅ dissolved by `R-120` |
+
+
+## ⭐⭐ As-built `2026-12-29` — **a view that publishes NOTHING is indistinguishable from one that does not apply** *(CE-18105)*
+
+📌 Found walking tutorial T89. With an aircraft genuinely selected (`GET /selection` → `primary 1003`; the panel's own `entityCount` 1), the five views offered reported: ⭐ `details.form.unit` **26 fields** · `details.brain` **2** · `details.orders` **2** — ⛔ **`details.homerunway` NULL** · ⛔ `details.components` **NULL**.
+
+⇒ ⛔⛔ **`details.homerunway` is where an aircraft's return-to-base is authored**, so a reader could neither see the aircraft's home nor tell *"this unit has none"* from *"this view published nothing"*.
+
+✅ **BUILT:** `HomeRunwayDetailsView` publishes every frame it draws — **including when it does not apply** (`applies: false`) — carrying the closed pick's `preview`, `isSet`, `open`, the pick's rect, and, while open, **each row with its own rectangle and `chosen`**.
+⭐⭐ **The row rects matter beyond this view:** they are how a walk picks a `FieldKind.Choice` value **without driving the ImGui popup** — the general recipe now recorded on `CE-18109`, and applied a second time to the tool strips (`CE-18110`).
+⚠ **Still NULL and unfixed:** `details.components`, and the other views counted in `CE-18105`.

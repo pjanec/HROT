@@ -231,6 +231,9 @@ namespace Hrot.Core.Tkb
             //   soldier's parts (stance, stress, look, under-fire move) — they walked to their posts and never fired. A scenario gives him the role
             //   ("Designation": "MachineGunner"); the post plan puts him on the longest view (D-2h), FireBursts fires his bursts (R-2167).
             Soldier(tkb, "InfantryMachineGunner", TkbEntityTypes.Urban_InfantryMachineGunner, MachineGun(), Pistol());
+            // ⭐ CE-3890 (K-5) — InfantrySoldierHumanEyes (2029): the SAME soldier with a 200° field of view (LD-1's human eyes, before LD-4 narrows 2002 itself).
+            //   📐 ld-sentry-surprise authored 200° as a PerceptionReceptor block, ignored on load since CE-168 — its sentry saw all round, the same as its 360° control.
+            SoldierCore(tkb, "InfantrySoldierHumanEyes", TkbEntityTypes.Urban_InfantrySoldierHumanEyes, HumanFieldOfViewDegrees, Rifle(), Pistol());
 
             // ⭐ CE-3510 (training §22 RW-1 / RW-5) — TraineeBody (2017): the InfantrySoldier with NO WeaponSuiteDto. His weapon channel comes from his brain
             //   tier (BehaviorTkbTranslator), so he fires the weapon in his hands (WeaponSystems.PrimaryMount: no own mount 0 ⇒ his first controlled,
@@ -251,11 +254,12 @@ namespace Hrot.Core.Tkb
             }
 
             // ⭐ CE-3220 part 2 (Civilians §7.2b) — UnarmedFighter (2008): the retired 1001's body (no weapon, no brain, a civilian's senses and
-            //   footsteps, health from the scenario) under the Infantry class, so a soldier judges him on STATUS (AW-21) — a Civilian-class person
+            //   footsteps, a soldier's health) under the Infantry class, so a soldier judges him on STATUS (AW-21) — a Civilian-class person
             //   who has done nothing hostile is no target, whatever his side. The scenarios' unarmed hostiles and decoys are these.
             {
                 var t = new TkbTemplate("UnarmedFighter", TkbEntityTypes.Urban_UnarmedFighter);
                 Master(t, "UnarmedFighter");
+                t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = SoldierMaxHealth });   // ⭐ CE-18076 — placed in the editor he had NO health: nothing could hurt him (a scenario's own Health still wins)
                 t.AddDescriptor(new CollisionShapeDto { ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.7f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });
                 t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = 0, CanMove = true, CanInteract = true });
@@ -377,7 +381,12 @@ namespace Hrot.Core.Tkb
 
         /// <summary>⭐ <c>CE-2562</c> — THE regular infantry soldier's template (the InfantrySoldier 2002, extracted unchanged): his body, gait, brain
         /// tier, health, injury, carrier, senses, sounds and animation, with <paramref name="mounts"/> as his weapons.</summary>
-        private static void Soldier(ITkbDatabase tkb, string name, long type, params WeaponMountDto[] mounts)
+        private static void Soldier(ITkbDatabase tkb, string name, long type, params WeaponMountDto[] mounts) => SoldierCore(tkb, name, type, 360f, mounts);
+
+        /// <summary>⭐ CE-3890 — a human's field of view (DESIGN_Look_Direction_And_FOV, the decision: "narrow humans to ~200°").</summary>
+        public const float HumanFieldOfViewDegrees = 200f;
+
+        private static void SoldierCore(ITkbDatabase tkb, string name, long type, float fieldOfViewDegrees, params WeaponMountDto[] mounts)
         {
             var t = new TkbTemplate(name, type);
             Master(t, name);
@@ -390,7 +399,7 @@ namespace Hrot.Core.Tkb
             var suite = new WeaponSuiteDto();
             foreach (var m in mounts) suite.Mounts.Add(m);
             t.AddDescriptor(suite);
-            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
+            t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = fieldOfViewDegrees });
             t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, RifleShotRange, SoundSourceClass.SmallArms));
             t.AddDescriptor(BuildMannequinAnimationDef());  // ST-011
             tkb.Register(t);
@@ -569,7 +578,7 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ <c>CE-3231</c> (civilians B-9, AW-4; docs/DESIGN_Civilians_And_Crowd_Control.md §7.12) — the soldier's PISTOL, a built-in
         /// mount AFTER his others (PI-2: every authored mount index stays): 3 magazines of 15, 50 m, a 9 mm round a vest stops. The weapon brain
         /// ranks it (PI-4): the rifle wins while it has ammo; the rifle empty, the pistol fires inside its range. Looks like a pistol (B-7).</summary>
-        private static WeaponMountDto Pistol() => new()
+        internal static WeaponMountDto Pistol() => new()   // ⭐ CE-13351 — internal: the patrol policeman carries the same sidearm (one mount, not a copy)
         {
             InitialAmmunition = PistolMagazine * 3, MagazineSize = PistolMagazine, ReloadSeconds = PistolReloadSeconds,
             MuzzleVelocity = PistolMuzzleVelocity, Range = PistolRange, Penetration = MunitionTkbCatalog.Pistol9mmPenetrationMm,

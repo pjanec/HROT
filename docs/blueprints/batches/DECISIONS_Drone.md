@@ -11,6 +11,174 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
+## 9. `CE-13334` (WC-5) — ⭐ **THE SWITCH WORKS. My "it does not disarm" was WRONG, and here is the proof.**
+
+**Status: ⏳ IN PROGRESS (drone, `2026-12-30`) — mechanism CONFIRMED by the objective state; the scenario is being built.**
+
+🔒 User: *"go with the starts active switch on the trigger"* (R-4463).
+
+⚠⚠ **RETRACTED, same morning:** I wrote here that a LITERAL `startActive: false` did not stop the macro's call. ⛔ **That was wrong — I had not controlled for
+the SECOND macro.** 📐 `GET /objectives` in the headless editor, at 50 s:
+
+| trigger | macro | `startActive` | state |
+|---|---|---|---|
+| `1058` | `inject/incident-bomb` — the one I edited | **`false`** | ⭐⭐ **`Inactive`** |
+| `1062` | `inject/incident-car-bomb` — **untouched** | (default) | `Active` |
+
+⇒ ⭐ **the switch disarms the trigger exactly as the user expected.** The call that kept reaching the HQ came from the OTHER macro's trigger — and, in my
+smaller probe, most likely from the WITNESSES (`CE-13333`: eight civilians who now phone it in themselves), because a `never` row's `by:` filter is not the
+discriminator I assumed it was.
+
+| ⭐ what is already measured and holds | |
+|---|---|
+| **binding a BOOL macro param onto a non-link slot** | ⛔ `"startActive": "^call"` is refused LOUDLY — *"only link slots bind a '^' value … bind it with ParamBindings"*. ⭐ The engine named its own remedy; `ParamBindings: {"Behavior.Params.common.startActive": "call"}` is the form |
+| **existing macro users unchanged** | `ir-bomb-macros` **6/6** with the param declared (`call`, default `true`) and the binding in place — its four calls still reach the HQ |
+| ⚠ **the leaf must EXIST for the binder to fill it** | `common.startActive: true` is authored as the literal default; the binding overwrites it |
+
+⏭ **What remains:** a test scenario whose "no call" row cannot be confused with a witness's call (no `CivilianHsm` bystanders, or a row keyed on the macro's own
+trigger proven to discriminate), then the three macros ship together with the Scenario Macros design updated.
+
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
+## 9. `CE-13334` (WC-5) — the user chose the "starts active" switch; ⛔ **MEASURED: IT DOES NOT DISARM THIS TRIGGER**
+
+**Status: ⏳ OPEN — built up to the point where one measurement stopped it (drone, `2026-12-30`). Nothing committed; the macros are back as they were.**
+
+🔒 User, `2026-12-30`: *"go with the starts active switch on the trigger"* (R-4463).
+
+| ⭐ what WORKS, measured | |
+|---|---|
+| ⭐⭐ **binding a BOOL macro param onto a non-link slot** — and the engine told me how | ⛔ `"startActive": "^call"` is refused LOUDLY at load: *"holds '^call' in a Boolean slot — only link slots bind a '^' value … bind it with ParamBindings (\"Behavior.Params.common.startActive\": \"call\")"*. ⭐ Done exactly that |
+| ⭐⭐ **existing macro users are unchanged** | `ir-bomb-macros` **6/6** with the param declared (`call`, default `true`) and the binding in place — its four calls still reach the HQ |
+
+| ⛔ what STOPS it | |
+|---|---|
+| ⭐⭐⭐ **`startActive: false` does not stop the macro's Emergency-call trigger from firing** | 📐 **measured with a LITERAL `false` in the macro — no parameter in play, one variable** — and the call still reached the HQ (a `never` row on `by: "Emergency call", target: "Emergency dispatch"` went red) |
+
+⇒ ⛔ **The chosen mechanism's premise is unverified at the point it matters.** ⚠ Candidates, none measured: the macro EXPANDER drops `common.startActive`;
+the objective host RE-ARMS a disarmed trigger; or `startActive` is honoured only on some objective kinds. ⭐ **The next step is one query, not a guess:** load the
+scenario in the headless editor and read the trigger's own objective state (`GET /entities/{id}/brain`) — the instrument that settled `CE-15038`…`CE-15041`.
+
+⚠ **I did not build around it** (e.g. a second mechanism to switch the call off): the user chose this one, and a workaround would be exactly the duplicate the
+ruling against two implementations forbids.
+
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
+## 9. `CE-13334` (WC-5) — `call: auto | none` — ⛔⛔ **OPTION A IS REFUTED BY MEASUREMENT. BACK TO YOU.**
+
+**Status: ⏳ OPEN — coordinator APPROVED option A (`2026-12-29`); drone MEASURED it on `2026-12-30` and it does not work. Nothing built.**
+
+🔒 Coordinator approved: *"the Emergency call Trigger's `when.Unit` becomes an `EntityLink` param — `auto` binds the bomber, `none` leaves it unbound so the trigger never fires."*
+⛔⛔ **An unbound ref does not disable the trigger — it FAILS THE WHOLE MACRO EXPANSION, and the scenario does not load.**
+
+```
+ERROR | MacroExpansionSystem | [Macros] instance #1001 'inject/incident-bomb' failed:
+        macro 'inject/incident-bomb': no entity with GUID 0000…0000 here (this scenario)
+⇒ ir-bomb-macros: VOID — 0 steps, sim 0 s
+```
+
+| 📐 what I measured, `2026-12-30` | result |
+|---|---|
+| **A** — the ref left unbound *(the approved option)* | ⛔ **VOID**: the expansion fails, the scenario never loads |
+| **D (new)** — keep the unit BOUND, make the condition unsatisfiable (`when.Task` = a task the bomber never finishes) | ⭐⭐ **exactly right**: loads, the bomb bursts, every other row passes, and **no call reaches the HQ** |
+| **D as a PARAM** — `{"Name":"callTask","TypeId":"float","Default":3}` into `when.Task` | ⚠ **loads, but the default did NOT restore today's behaviour** (the calls stayed away) ⇒ a `float` param does not cleanly fill that numeric field |
+
+⇒ ⭐ **The SHAPE is settled and measured (D): disable by an unsatisfiable condition, never by an unbound link.** ⛔ **What is NOT settled is how to carry it as a parameter**, and that is a macro-system question, not a bomb-macro one:
+a string param into a string field · a first-class *"this trigger is off"* flag · or parameterising `when.$type`.
+
+⚠ **I am not guessing it**, because it changes the macro system three lanes author against — and because the last approved answer here was refuted by one 12-second run.
+⭐ **Cheapest next step for whoever takes it:** make `when.Task` accept a string param, or add the flag; then `call: auto|none` is a one-line mapping inside the macro and every existing user keeps today's behaviour by default.
+
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
+## 9. `CE-13334` (WC-5) — HOW `call: auto | none` SWITCHES THE MACRO'S OWN CALL OFF
+
+**Status: ⏳ OPEN — a decision about a SHARED macro's authoring surface, so drone will not pick it silently. Measured `2026-12-29`.**
+
+⭐ **What WC-5 asks:** the LC-2 attack macros gain `call: auto | none` (default `auto`, as built); `none` leaves the call to the witnesses — ⛔ *"never a second macro"*.
+
+📐 **The mechanism problem, measured:** a macro parameter **substitutes a VALUE** (`header.Params` + `"^name"`, types `string` · `EntityLink` · `ForceId` · `float`).
+⛔ **It cannot delete or disable an entity**, and the call is an ENTITY: `inject/incident-bomb` carries an *"Emergency call"* Trigger that raises `Casevac ×4` and `Police`
+15 s after the bomber's task ends.
+
+| the options drone measured | |
+|---|---|
+| ⭐ **A (drone's lean)** — make the trigger's `when.Unit` an `EntityLink` param: `auto` binds the bomber (today's behaviour, byte-for-byte), `none` leaves it unbound so the condition names nobody and the trigger never fires | ⭐ uses only existing machinery, no new concept, default unchanged. ⚠ `call` then reads as a LINK rather than the word *"none"* |
+| **B** — parameterise the `to:` of the two `RaiseRequest` rows: `none` binds nothing, so the addressee does not resolve | ⛔ the actions then FAIL every run (`"the addressee was not found"` → an `ActionFailure`); a normal run that logs a failure is a bad habit to teach |
+| **C** — a `startActive` / `enabled` flag on the trigger driven by the param | ⛔ `ObjectiveCommon.startActive` is a `bool?` and macro params have no bool; it would need a new param TYPE — a change to the macro system, not to one macro |
+
+⇒ ⭐ **Lean: A.** ⛔ Drone will not build it unasked: it changes the authoring surface of a macro three lanes use, and the handoff that asked for WC-5 (witness calls) is
+a different one from the macro's owner. ⭐ One word from the user or coordinator and it is a small change.
+
+## 8. `CE-13317` — IR-21's premise measured FALSE for a rotorcraft: `AirFollower`'s orbit is FIXED-WING only
+
+**Status: ⭐ PROCEEDING on the measured correction (not blocked) — recorded here so coordinator can object. Measured `2026-12-29`.**
+
+📐 **The design says** (§18 M5, revising IR-21): *"the watch orbit is a thin behaviour over the EXISTING `AirFollower` orbit — no new orbit code"*.
+⛔ **Measured false for a helicopter:** `AirFollower.OrbitCenter` is written by **`FixedWingModel` alone** (`FixedWingModel.cs`, `FixedWingModel.Display.cs` — the only two producers); a helicopter runs **`RotorcraftModel`**, which never reads or writes it. ⚠ **The precedent the design names does not support it either** — `DroneReconBehavior:149` does **not** use `AirFollower`'s orbit; it flies `AirAttackNodes.SearchCircle` points.
+
+⭐ **The lean drone is building on, because it keeps the design's INTENT exactly:** the watch orbit issues `LocomotionMoveTo` at **`AirAttackNodes.SearchCircle`** — *"the ONE search circle"*, already used by `DroneRecon`, `DroneFpvHunt` and `DroneBomberRaid`. ⇒ still **no new orbit code** (ruling 9), and it works for **any** locomotion, which `AirFollower`'s does not.
+
+⚠ **Why drone did NOT skip the row** (the handoff says a false premise ⇒ DECISIONS + skip): the premise that failed is **which existing piece to reuse**, not whether the row is buildable — and the alternative is itself an existing shared seam, so skipping would stall the batch on a detail the measurement already settles. ⛔ If coordinator disagrees, this is the one line to overturn, and the design section (§23.2) names it in the same words.
+
 ## 7. `CE-18033` — a fire TEAM is not an entity, so *From the ORBAT…* cannot name one. Offer a team ROW, or change the tutorial?
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`; the cause is verified, so this is only about which fix.**

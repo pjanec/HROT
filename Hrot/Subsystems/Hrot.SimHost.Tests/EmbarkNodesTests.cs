@@ -70,6 +70,31 @@ namespace Hrot.SimHost.Tests
             Assert.False(In(0.2f, -1.9f), "along the outside of the wall");
         }
 
+        /// <summary>
+        /// ⭐ CE-15033 (found walking tutorial T83) — out of a bus a man walks clear of its door: eight men's places are all 2.4 m or more from it, no two the same, and the leaving is done only when he is
+        /// there. 🔴 Red-proof: Disembark answers Success once he is outside ⇒ no walk ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE15033_OutOfABus_HeWalksClearOfTheDoor()
+        {
+            var door = new CabinDoor(1, new Vector3(-1.97f, -0.45f, 0.37f), new Vector3(-1.97f, -2.25f, 0f));
+            var spots = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < 8; i++)
+            {
+                double f = (30 + i) * 0.6180339887498949; var spot = CabinNodes.ClearSpot(in door, (float)(f - Math.Floor(f)));
+                Assert.True(Vector3.Distance(spot, door.Outside + new Vector3(0f, 1f, 0f)) > 2.4f, $"{spot} is in the doorway's way");
+                foreach (var other in spots) Assert.True(Vector3.Distance(spot, other) > 0.8f, $"{spot} on {other}");
+                spots.Add(spot);
+            }
+            var man = Soldier(new Vector3(0f, -3f, 0f));   // just out
+            var p = new DisembarkNodeParams { Clear = 1, ClearTo = spots[0] };
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Disembark(ref p, man, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Disembark(ref p, man, _w));
+            _w.GetComponentRW<LocomotionChannel>(man).Status = NodeStatus.Success;
+            Assert.Equal(NodeStatus.Success, EmbarkNodes.Disembark(ref p, man, _w));
+        }
+
         /// <summary>⭐ <c>CE-3759</c> — a man who reached his place aboard and was shoved off it walks to it again; one who stands at it (as near as the crowd let him) does not. 📌 bus-under-fire: three men
         /// stood 1.5 m from the door they had once reached, "arrived". 🔴 Red-proof: the shove test dropped ⇒ the last row.</summary>
         [Fact]
@@ -275,6 +300,35 @@ namespace Hrot.SimHost.Tests
             CgfNodes.Action_WriteMoveToChannel(ref p, man, _w);
             Assert.Equal(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
 
+            // ⭐ CE-16032 — a man on foot waits at the ramp's foot: the next jeep, in line at the far point, stands off (never in among the men); he gone, it goes on; he stays, it goes on after its three minutes.
+            //   🔴 Red-proof: the lane not looked at ⇒ it drives up behind him at once
+            void Reg<T>() where T : unmanaged { if (!_w.IsComponentTypeRegistered<T>()) _w.RegisterComponent<T>(); }
+            Reg<EntityInfo>(); Reg<Fdp.Toolkit.Combat.Components.Health>(); Reg<Fdp.Toolkit.Motion.Locomotion>();
+            var waiting = Soldier(new Vector3(34.5f, 0.5f, 0f));
+            _w.AddComponent(waiting, new EntityInfo());
+            _w.AddComponent(waiting, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            _w.AddComponent(waiting, new Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.Pedestrian });
+            void At(double t) { _w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.1f, TimeScale = 1f }); _w.Tick(); }
+            bool GoesNear(double leaves, double until)
+            {
+                var second = Soldier(far); _w.AddComponent(second, hull);
+                _w.SetComponent(second, new SimTransform { Position = far, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+                var r = new CgfNodes.MoveToLocationParams { OnVehicle = 5123, X = 4f, Y = 0f, Z = 0.85f, Speed = 4f, ArrivalRadius = 1f };
+                bool went = false;
+                for (double t = 200; t <= until; t += 5)
+                {
+                    At(t);
+                    _w.SetComponent(waiting, new SimTransform { Position = new Vector3(34.5f, t >= leaves ? 20f : 0.5f, 0f), Rotation = Quaternion.Identity });
+                    Assert.Equal(NodeStatus.Running, CgfNodes.Action_WriteMoveToChannel(ref r, second, _w));
+                    went = _w.GetComponentRO<LocomotionChannel>(second).ActiveAction == NavigationConstants.ActionIdMoveTo;
+                    if (t < leaves && t < 370) Assert.False(went, $"t {t}: it drove in among the men");
+                }
+                _w.DestroyEntity(second);
+                return went;
+            }
+            Assert.True(GoesNear(leaves: 230, until: 240), "the lane is clear and it still stands");
+            Assert.True(GoesNear(leaves: 9999, until: 390), "it waits for a man who never leaves for ever");
+
             OpeningRequestEvent[] Asked() { _w.Bus.SwapBuffers(); return _w.Bus.Read<OpeningRequestEvent>().ToArray(); }
         }
 
@@ -334,7 +388,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>What the interaction dispatcher does for the action the node just put on the channel: enter, execute, let the
         /// owner apply the raised command next frame, execute again.</summary>
-        private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor)
+        /// <param name="seconds">⭐ CE-3932 — then keep the executor running this long (0.1 s steps) while it holds (the lift / the lay of a man in the arms).</param>
+        private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor, float seconds = 0f)
         {
             ref var ch = ref _w.GetComponentRW<InteractionChannel>(soldier);
             executor.OnEnter(soldier, ref ch, _w);
@@ -343,6 +398,8 @@ namespace Hrot.SimHost.Tests
             _owner.Execute(_w, 0f);
             ref var ch2 = ref _w.GetComponentRW<InteractionChannel>(soldier);
             if (ch2.Status == NodeStatus.Running) executor.Execute(soldier, ref ch2, _w, 0f);
+            for (float t = 0f; t < seconds + 0.2f && _w.GetComponentRO<InteractionChannel>(soldier).Status == NodeStatus.Running; t += 0.1f)
+                executor.Execute(soldier, ref _w.GetComponentRW<InteractionChannel>(soldier), _w, 0.1f);
         }
 
         [Fact]
@@ -528,6 +585,16 @@ namespace Hrot.SimHost.Tests
             var p2 = new DisembarkNodeParams();
             Assert.Equal(NodeStatus.Success, EmbarkNodes.Disembark(ref p2, soldier, _w));                   // not aboard: nothing to do
             Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(soldier).ActiveAction);
+        }
+
+        /// <summary>⭐ <c>CE-15023</c> (tutorial T69) — <i>Disembark</i>'s way out is a NAMED value (the order form lists an enum by name), and an order saved with the old bare number still means the same.</summary>
+        [Fact]
+        public void CE15023_TheWayOut_IsNamed_AndAStoredNumberStillReads()
+        {
+            var o = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            Assert.True(typeof(Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto).GetField("Exit")!.FieldType.IsEnum);
+            Assert.Equal(Fdp.Toolkit.Motion.ExitKind.JumpOut, System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto>("{\"exit\":2}", o).Exit);
+            Assert.Equal(Fdp.Toolkit.Motion.ExitKind.JumpOut, System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.DisembarkParamsJsonDto>("{\"exit\":\"JumpOut\"}", o).Exit);
         }
 
         /// <summary>⭐ CE-1118 H-1 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §6.5 D-18) — the node carries HOW he leaves: a jump
@@ -778,7 +845,7 @@ namespace Hrot.SimHost.Tests
             _w.GetComponentRW<SimTransform>(carrier).Position = Embarkation.BoardingPoint(_w, vehicle);       // the walk arrives
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Assert.Equal(BehaviorConstants.ActionIdPutDown, _w.GetComponentRO<InteractionChannel>(carrier).ActiveAction);   // first: down
-            Dispatch(carrier, new PutDownExecutor());
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);   // ⭐ CE-3932 — laid down over 6.6 s
             Assert.True(Embarkation.LoadOf(_w, carrier).IsNull);
             // ⭐ CE-2225 — he lies a body-length from his carrier, on the far side from the vehicle: OUTSIDE the boarding range himself
             //   (live ua-air-rescue). The loader is in range, so the loading goes on.
@@ -800,6 +867,69 @@ namespace Hrot.SimHost.Tests
 
             var none = new LoadCasualtyNodeParams { Vehicle = vehicle };
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref none, Man(Vector3.Zero, 100f), _w));  // carrying nobody: done
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13308</c> (Urban Incident §20.1, SD-7) — loading a casualty into the catalogue's AMBULANCE opens its two rear leaves (0, 1) before he goes in,
+        /// they stay open while it stands, and driving away shuts them. 🔴 Red-proofs: no ask from <c>LoadCasualty</c> ⇒ shut when he arrives ⇒ red; no
+        /// close on driving off ⇒ still open under way ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_AndDrivingOffShutsThem()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var type = db.GetByType(Hrot.Map.Common.TkbEntityTypes.Truck_Ambulance)!;
+            var ambulance = _w.CreateEntity();
+            foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(_w, ambulance, type);
+            if (!_w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(ambulance))
+                _w.AddComponent(ambulance, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type.TkbType });
+            _w.AddComponent(ambulance, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            var carrier = Man(new Vector3(9f, 0f, 0f), 100f);
+            var down = Man(new Vector3(10f, 0f, 0f), 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+
+            var arbiter = new Fdp.Toolkit.Behavior.Systems.VehicleOpeningsSystem();
+            double now = 0;
+            void Run(double seconds)
+            {
+                for (double until = now + seconds; now < until;)
+                {
+                    now += 0.25;
+                    _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = now });
+                    _w.Bus.SwapBuffers();
+                    arbiter.Execute(_w, 0.25f);
+                }
+            }
+            float Open(int id)
+            {
+                var openings = VehicleOpeningsCatalog.Of(type);
+                int slot = System.Array.FindIndex(openings, o => o.Id == id);
+                return _w.GetComponentRO<VehicleOpenings>(ambulance).ProgressAt(slot, openings[slot].OpenSeconds, now);
+            }
+            Run(0.5);   // the arbiter sees it: every leaf shut
+            var p = new LoadCasualtyNodeParams { Vehicle = ambulance };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // still walking to it
+            Run(2);
+            Assert.Equal((0f, 0f), (Open(0), Open(1)));
+
+            _w.GetComponentRW<SimTransform>(carrier).Position = Embarkation.BoardingPoint(_w, ambulance);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // there: asks, and puts him down
+            Run(2);
+            Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // open before he is in
+            Assert.Equal((0f, 0f), (Open(2), Open(4)));                                        // the cab's doors are not asked for
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);   // ⭐ CE-3932 — laid down over 6.6 s
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Dispatch(carrier, new EmbarkExecutor());
+            Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(ambulance, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+            Run(10);
+            Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // held while it stands
+
+            _w.SetComponent(ambulance, new SimVelocity { Linear = new Vector3(3f, 0f, 0f) });
+            Run(3);
+            Assert.Equal((0f, 0f), (Open(0), Open(1)));                                        // driven away: shut
         }
 
         // ── CE-1154 (docs/DESIGN_Entity_Control.md §8h U-1, U-2, U-6, U-7, §8h.6) — the operator's USE key on the brain ───────────────

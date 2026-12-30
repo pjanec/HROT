@@ -82,6 +82,28 @@ public sealed class TheWriteRoutesAskTheOwnerTests
 
     private static string? Route(JsonNode? result) => result?["write"]?["route"]?.GetValue<string>();
 
+    /// <summary>⭐ CE-6592 — a rename through the debug API carries to the members still named after the unit, as the ORBAT tree's does.
+    /// ✅ Red-proof: the RenameFollow.Apply call removed from PatchEntityAttribute ⇒ the man keeps the old name.</summary>
+    [Fact]
+    public void CE6592_RenamingASquadOverTheDebugApi_RenamesItsMen()
+    {
+        using var node = new Node(ownsSimTransform: true, simTransformIsNetworked: true);
+        node.World.AddComponent(node.Entity, new EntityInfo { Name = new FixedString64("Squad 1") });
+        node.World.SetAuthority<EntityInfo>(node.Entity, true);
+        var man = node.World.CreateEntity();
+        node.World.AddComponent(man, new EntityInfo { Name = new FixedString64("Squad 1 Leader") });
+        node.World.SetAuthority<EntityInfo>(man, true);
+        node.World.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+        var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
+        Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, man);
+        node.World.AddComponent(node.Entity, roster);
+
+        Assert.Null(node.Service.PatchEntityAttribute(NetworkId, "{\"Name\":\"Red\"}").error);
+
+        Assert.Equal("Red", node.World.GetComponent<EntityInfo>(node.Entity).Name.ToString());
+        Assert.Equal("Red Leader", node.World.GetComponent<EntityInfo>(man).Name.ToString());
+    }
+
     // ── POST /entities/{id}/attribute ───────────────────────────────────────────────────────
 
     [Fact]

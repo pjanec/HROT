@@ -51,6 +51,8 @@ namespace Fdp.Toolkit.Tkb.Domain
         DragonRoar,
         /// <summary>⭐ CE-4634 — a DRAGON dying: a long roar falling away. Appended.</summary>
         DragonDeathRoar,
+        /// <summary>⭐ CE-13297 — an emergency vehicle's two-tone SIREN, a seamless loop held while <c>VehicleLights</c> says it sounds. Appended.</summary>
+        Siren,
     }
 
     /// <summary>

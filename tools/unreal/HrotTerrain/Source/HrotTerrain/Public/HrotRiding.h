@@ -38,7 +38,12 @@ public:
 	/** ⭐ `Rider` (a person) sits in seat `Seat` of `Mount`: attached (it follows the mount, and the seat's bone), its person state plays
 	 *  the seat's pose. False when the mount has no such seat. */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Riding")
-	static bool SitOn(AActor* Rider, AActor* Mount, int32 Seat);
+	/** U-75: BodyYawDeg / BodyZCm - how this rider's body differs from the body the seats were fitted on (the US soldier: its kit's YawOffset /
+	 *  ZOffset); 0 for that body. A body turned or offset otherwise on its actor sat turned 90 degrees and high (user, war-party) */
+	static bool SitOn(AActor* Rider, AActor* Mount, int32 Seat, float BodyYawDeg = 0.f, float BodyZCm = 0.f);
+	/** U-71 — the rider's OWN copy of a clip retargeted for another body (a kit's seat pose is the USSoldier's RTG_Driving): the same name in his
+	 *  body's Anims_<body> folder (beside its mesh's folder); the clip itself when it already fits his skeleton or no copy exists */
+	static class UAnimSequence* OwnClip(AActor* Rider, class UAnimSequence* Clip);
 
 	/** ⭐ EMBARKED (U-17m: troops INSIDE an APC — unlike a rider, not seen): attached to the vehicle (it travels with it) and HIDDEN,
 	 *  its animation stopped — an embarked soldier costs nothing to draw. How HROT describes embarkation is still to come; this is

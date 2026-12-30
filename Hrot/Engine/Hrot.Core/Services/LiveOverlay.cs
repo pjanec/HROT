@@ -142,6 +142,7 @@ public sealed class LiveOverlay
                 ref readonly var t = ref world.GetComponentRO<SimTransform>(e);
                 ref readonly var f = ref world.GetComponentRO<TerrainFeature>(e);
                 Mix(2); Mix(GuidHash(world, e)); Mix(f.Kind); Mix(f.Template.GetHashCode()); MixF(f.HeadingDeg); MixF(f.Pad); Mix(f.Seed); MixF(t.Position.X); MixF(t.Position.Y);
+                Mix(f.Target.GetHashCode());   // ⭐ CE-13305 — a house's label (and an edit's building) is part of what it expands to
                 // ⭐ T-2 — a line / area feature's shape (a managed immutable record, read by index: no enumerator, no allocation)
                 if (world.HasManagedComponent<EditablePolyline>(e) && view.GetManagedComponentRO<EditablePolyline>(e) is { } poly)
                 {

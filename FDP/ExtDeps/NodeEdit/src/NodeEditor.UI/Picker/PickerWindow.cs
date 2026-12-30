@@ -140,6 +140,7 @@ public sealed class PickerWindow
                                       PickerState.MinTileWidth, PickerState.MaxTileWidth);
         _state.AllEntries = _requestEntries;
         _state.FolderOrder = request.FolderOrder;
+        foreach (var f in View.GetOpenFolders(request.ContextKey)) _state.FolderOpen[f] = true;   // ⭐ CE-6694 — the path the user left open
         if (request.InitiallyOpenFolders is { } open) foreach (var f in open) _state.FolderOpen[f] = true;
         _state.KeepEntryOrder = request.KeepEntryOrder;
         _state.HideToggle = request.HideToggle;
@@ -150,7 +151,11 @@ public sealed class PickerWindow
             _state.HideToggleText = ht.Label + " (" + hidden + ")"; _state.HideToggleLabel = _state.HideToggleText + "##picker_hidden";
         }
         _state.Refilter();
-        _state.ApplyInitialSelection(request.InitialSelectionId);
+        if (!_state.ApplyInitialSelection(request.InitialSelectionId) && request.RecentFallback is { } fallback)   // ⭐ CE-6694
+        {
+            foreach (int i in _state.RecentFilteredIndices())
+                if (fallback(_state.Filtered[i].Entry) && _state.ApplyInitialSelection(_state.Filtered[i].Entry.Id)) break;
+        }
 
         _isOpen = true;
     }
@@ -969,6 +974,7 @@ public sealed class PickerWindow
 
         // Update recent store (⭐ CE-4098: each entry's own kind list).
         _state.RecordPick(selected);
+        RememberFolders();
 
         if (_onPickResult is not null)
         {
@@ -992,9 +998,19 @@ public sealed class PickerWindow
         }
     }
 
+    /// <summary>⭐ CE-6694 — a Tree picker remembers its open folders when it closes.</summary>
+    private void RememberFolders()
+    {
+        if (_layout != PickerLayout.Tree) return;
+        var open = new List<string>();
+        foreach (var kv in _state.FolderOpen) if (kv.Value) open.Add(kv.Key);
+        View.SetOpenFolders(_state.ContextKey, open);
+    }
+
     private void Cancel()
     {
         if (!_isOpen) return;
+        RememberFolders();
         _isOpen = false;
         _onCancel?.Invoke();
         _onPickResult?.Invoke(new PickerResult(Array.Empty<PickerEntry>()));

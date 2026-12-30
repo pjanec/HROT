@@ -161,9 +161,6 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(312.0f, p.Home.Y, 1);
             var holding = Boat(ship, p.Home, p.Home);
             Assert.False(ShipToShore.TryRecover(_w, holding));
-            // each boat its own spot, 15 m apart across the run-in — never two hulls on one point
-            Assert.Equal(15f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 0), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1)), 1);
-            Assert.Equal(30f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 2)), 1);
             var near = new Vector3(300f, 400f, 0f);
             Assert.Equal(near, ShipToShore.HoldingPoint(Lane, near));
         }
@@ -262,6 +259,47 @@ namespace Hrot.SimHost.Tests
             foreach (var b in boats) UnitRoster.Add(ref roster, b);
             _w.AddComponent(g, roster);
             return g;
+        }
+
+        private (Vector2 At, Entity Boat)[] BoatOrders()
+        {
+            _w.Bus.SwapBuffers();
+            return _w.Bus.ReadManaged<AssignTacticalIntentEvent>().ToArray().Where(e => e.IntentId == BehaviorNames.MoveToLocation).Select(e =>
+            {
+                var t = System.Text.Json.JsonDocument.Parse(e.JsonParams).RootElement.GetProperty("target");
+                return (new Vector2(t[0].GetSingle(), t[1].GetSingle()), e.Entity);
+            }).ToArray();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-19052</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7e) — every boat of a wave runs in on its OWN strip, in the order the boats lie in across the run-in (no two tracks
+        /// cross), and goes back to the holding point on the SAME strip, also when another boat has been lost since. ⛔ Before: one beach point for all, and the second boat rammed the first.
+        /// 🔴 Red-proofs: the lane given to every boat · the strip by roster slot (the tracks cross) · the way back ranked anew (a lost boat shifts the strips).
+        /// </summary>
+        [Fact]
+        public void CE19052_AWavesBoats_RunInAndBack_EachOnItsOwnStrip_InTheOrderTheyLie()
+        {
+            var ship = Ship();
+            // the roster's order is NOT the order they lie in: slot 0 in the middle, 1 to the right, 2 to the left
+            var mid = Boat(ship, new Vector3(300f, 190f, 0f), Lane);
+            var right = Boat(ship, new Vector3(315f, 190f, 0f), Lane);
+            var left = Boat(ship, new Vector3(285f, 190f, 0f), Lane);
+            var wave = Wave(8300, mid, right, left);
+            var p = new BoatWaveParams { Lane = Lane, Home = new Vector3(300f, 312f, 0f) };
+            var s = default(BoatWaveState);
+            BoatWaveBehavior.Run(ref p, ref s, wave, _w);
+            var run = BoatOrders();
+            Vector2 Of((Vector2 At, Entity Boat)[] orders, Entity b) => orders.Single(o => o.Boat.Equals(b)).At;
+            Assert.Equal(new Vector2(275f, 712f), Of(run, left));
+            Assert.Equal(new Vector2(300f, 712f), Of(run, mid));
+            Assert.Equal(new Vector2(325f, 712f), Of(run, right));
+
+            _w.DestroyEntity(left);   // lost on the beach
+            foreach (var b in new[] { mid, right }) _w.GetComponentRW<NavigationStatus>(b).Phase = NavigationPhase.Unloading;
+            BoatWaveBehavior.Run(ref p, ref s, wave, _w);
+            var back = BoatOrders();
+            Assert.Equal(new Vector2(300f, 312f), Of(back, mid));
+            Assert.Equal(new Vector2(325f, 312f), Of(back, right));
         }
 
         /// <summary>
@@ -386,6 +424,177 @@ namespace Hrot.SimHost.Tests
             Assert.False(ShipToShore.TryRecover(_w, hurt));
             Assert.True(ShipToShore.TryRecover(_w, back));
             Assert.Equal(3, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(ship), TkbEntityTypes.Boat_AssaultRhib));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3921</c> (Urban Incident §19.2) — a station's AIRCRAFT is home LANDED AT ITS PAD: taken back (stock + 1, no door command); one landed at the bay,
+        /// or still airborne over the pad, is not. 🔴 Red-proof (compiles): home = the bay for an aircraft too ⇒ the one on the pad stays.
+        /// </summary>
+        [Fact]
+        public void CE3921_AStationsAircraftLandedOnItsPad_GoesIntoTheStock()
+        {
+            const long StationType = 7603, HeliType = 7604;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+            var stationTkb = new Fdp.Interfaces.TkbTemplate("TestPadStation", StationType);
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f, Pad = new() { ForwardM = 0f, LeftM = -10f, HeightM = 10f } });
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(stationTkb);
+            db.Register(new Fdp.Interfaces.TkbTemplate("TestHeli", HeliType));
+            if (!_w.IsComponentTypeRegistered<FlightState>()) _w.RegisterComponent<FlightState>();
+            if (!_w.Bus.IsRegistered<Fdp.Toolkit.Terrain.DoorCommandEvent>()) _w.Bus.Register<Fdp.Toolkit.Terrain.DoorCommandEvent>();
+
+            var station = _w.CreateEntity();
+            _w.AddComponent(station, new SimTransform { Position = new Vector3(106f, 108f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(station, new TkbIdentity { TkbType = new TkbTypeId(StationType) });
+            _w.AddComponent(station, new NetworkIdentity { Value = 8301 });
+            _w.AddComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = HeliType, Count = 1 } } }));
+            var pad = new Vector3(106f, 98f, 10f);    // 10 m to its right, on the roof
+            var bay = new Vector3(109.5f, 108f, 0f);
+
+            Entity Heli(Vector3 at, byte airborne)
+            {
+                var h = _w.CreateEntity();
+                _w.AddComponent(h, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                _w.AddComponent(h, new TkbIdentity { TkbType = new TkbTypeId(HeliType) });
+                _w.AddComponent(h, new Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+                _w.AddComponent(h, new FlightState { Airborne = airborne });
+                _w.AddComponent(h, new DroneHqLink { Hq = new EntityLink(new EntityRef(8301)) });
+                _w.AddComponent(h, new NavigationIntent { FinalDestination = at });
+                _w.AddComponent(h, new NavigationStatus());
+                return h;
+            }
+            var atBay = Heli(bay, 0);
+            var hovering = Heli(pad, 1);
+            var back = Heli(pad, 0);
+            Assert.False(ShipToShore.TryRecover(_w, atBay));
+            Assert.False(ShipToShore.TryRecover(_w, hovering));
+            Assert.True(ShipToShore.TryRecover(_w, back));
+            Assert.Equal(2, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(station), HeliType));
+            _w.Bus.SwapBuffers();
+            Assert.Empty(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13295</c> (Urban Incident §19.3) — a STATION's ambulance back at its bay (destination there, at rest, only its seat-preset crew — the paramedic in a
+        /// passenger seat) goes into the stock, is removed with its crew, and the bay's Garage door is told to close. Not: 10 m out, still moving, or with a
+        /// patient in the back. 🔴 Red-proof (compiles): <c>StationRecoverMetres</c> = the boats' 60 m ⇒ the one 10 m out is taken back.
+        /// </summary>
+        [Fact]
+        public void CE13295_AStationsVehicleBackAtItsBay_GoesIntoTheStock_WithItsCrew_AndTheBayShuts()
+        {
+            const long StationType = 7601, VanType = 7602;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+            var stationTkb = new Fdp.Interfaces.TkbTemplate("TestStation", StationType);
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f });
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(stationTkb);
+            var vanTkb = new Fdp.Interfaces.TkbTemplate("TestVan", VanType);
+            var carrier = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto();
+            carrier.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = SeatRole.Driver, StartWith = Man });
+            carrier.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = SeatRole.Passenger, StartWith = Man });
+            carrier.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = SeatRole.Passenger });
+            vanTkb.AddDescriptor(carrier);
+            db.Register(vanTkb);
+
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                { "type": "FeatureCollection", "features": [ { "type": "Feature", "properties": { "kind": "building", "label": "hospital",
+                  "building": { "footprint": [[0,0],[12,0],[12,10],[0,10]], "storeys": [ { "height": 3, "walls": [
+                    { "from": [0,0], "to": [12,0], "thickness": 0.3, "material": "brick", "openings": [
+                      { "kind": "door", "at": 1, "width": 1, "doorId": "main" },
+                      { "kind": "door", "at": 4, "width": 4.8, "headZ": 2.4, "doorId": "bay", "doorKind": "Garage" } ] },
+                    { "from": [12,0], "to": [12,10], "thickness": 0.3, "material": "brick" },
+                    { "from": [12,10], "to": [0,10], "thickness": 0.3, "material": "brick" },
+                    { "from": [0,10], "to": [0,0], "thickness": 0.3, "material": "brick" } ] } ] } },
+                  "geometry": { "type": "Point", "coordinates": [100, 100] } } ] }
+                """, "town");
+            _w.SetSingletonManaged(terrain);
+            _w.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _w.Bus.Register<Fdp.Toolkit.Terrain.DoorCommandEvent>();
+            foreach (var reg in new System.Action[] {   // ⭐ CE-2624 — the bay-door ask is an EQS child sensor
+                () => _w.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>(), () => _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorOwnedPart>(),
+                () => _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(), () => _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>() })
+                try { reg(); } catch (System.InvalidOperationException) { }   // already registered by the fixture
+            var doors = terrain.Doors.Select(def =>
+            {
+                var d = _w.CreateEntity();
+                _w.AddComponent(d, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Open });
+                _w.AddComponent(d, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = def.Key });
+                return d;
+            }).ToArray();
+            var bayDoor = doors[Enumerable.Range(0, doors.Length).Single(i => terrain.Doors[i].Key.EndsWith("/bay"))];
+
+            var station = _w.CreateEntity();
+            _w.AddComponent(station, new SimTransform { Position = new Vector3(106f, 108f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f) });
+            _w.AddComponent(station, new TkbIdentity { TkbType = new TkbTypeId(StationType) });
+            _w.AddComponent(station, new Fdp.Toolkit.Scenario.RefKey { Value = "hospital" });
+            _w.AddComponent(station, new Health { Current = 500f, Max = 500f });
+            _w.AddComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = VanType, Count = 1 } } }));
+            var bay = new Vector3(106f, 104.5f, 0f);   // 3.5 m ahead of the post
+
+            Entity Van(Vector3 at, float speed, bool patient, out Entity[] aboard)
+            {
+                var v = _w.CreateEntity();
+                _w.AddComponent(v, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                _w.AddComponent(v, new SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+                _w.AddComponent(v, new TkbIdentity { TkbType = new TkbTypeId(VanType) });
+                _w.AddComponent(v, new Health { Current = 320f, Max = 320f });
+                _w.AddComponent(v, new DroneHqLink { Hq = new EntityLink(new EntityRef(8300)) });
+                _w.AddComponent(v, new NavigationIntent { FinalDestination = bay });
+                _w.AddComponent(v, new NavigationStatus());
+                aboard = new Entity[patient ? 3 : 2];
+                var seats = new PassengerBuffer();
+                for (int i = 0; i < aboard.Length; i++)
+                {
+                    aboard[i] = _w.CreateEntity();
+                    seats.Passengers[i] = aboard[i];
+                }
+                _w.AddComponent(v, seats);
+                return v;
+            }
+            _w.AddComponent(station, new NetworkIdentity { Value = 8300 });
+
+            var far = Van(bay + new Vector3(0f, -10f, 0f), 0f, false, out _);
+            var moving = Van(bay, 2f, false, out _);
+            var loaded = Van(bay, 0f, true, out _);
+            var back = Van(bay, 0f, false, out var crew);
+            Assert.False(ShipToShore.TryRecover(_w, far));
+            Assert.False(ShipToShore.TryRecover(_w, moving));
+            Assert.False(ShipToShore.TryRecover(_w, loaded));
+            Assert.True(ShipToShore.TryRecover(_w, back));
+
+            Assert.Equal(2, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(station), VanType));
+            Assert.All(crew.Append(back), e => Assert.True(!_w.IsAlive(e) || _w.GetLifecycleState(e) == EntityLifecycle.TearDown));
+            // ⭐ CE-2624 (R-2037) — the recovery ASKS which door shuts the bay; it never walks the brain's terrain
+            _w.Bus.SwapBuffers();
+            Assert.Empty(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+            var ask = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, ShipToShore.BayDoorSite);
+            Assert.False(ask.IsNull);
+            var sensor = _w.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(ask);
+            Assert.Equal((Fdp.Toolkit.Spatial.Eqs.FindBayDoor.BlueprintId, station), (sensor.BlueprintId, sensor.ContextSlot0));
+            ShipToShore.AskBayDoor(_w, station);   // pending ⇒ not asked twice
+            Assert.Equal(ask, Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, ShipToShore.BayDoorSite));
+
+            // the solver's side, here on the same world: the Garage door of the station's building nearest the bay — ⛔ not the main door
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> answer = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[1];
+            Assert.Equal(1, new Fdp.Toolkit.Spatial.Eqs.BayDoorGenerator().Generate(ask, ref sensor, _w, answer));
+            Assert.Equal((long)bayDoor.PackedValue, answer[0].EntityId);
+
+            // not answered yet ⇒ nothing; answered ⇒ Close to that door, the ask removed
+            ShipToShore.ShutBayDoorWhenAnswered(_w, station);
+            _w.Bus.SwapBuffers();
+            Assert.Empty(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+            ref var buffer = ref _w.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(ask);
+            buffer.GetSpanRW()[0] = answer[0];
+            buffer.Count = 1;
+            buffer.LastUpdateTick = 1;
+            ShipToShore.ShutBayDoorWhenAnswered(_w, station);
+            _w.Bus.SwapBuffers();
+            var close = Assert.Single(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+            Assert.Equal((bayDoor, Fdp.Toolkit.Terrain.DoorVerb.Close), (close.Door, close.Verb));
+            ((EntityCommandBuffer)((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetCommandBuffer()).Playback(_w);   // the ask's removal is deferred, as every child sensor's
+            Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, ShipToShore.BayDoorSite).IsNull);
         }
 
         /// <summary>

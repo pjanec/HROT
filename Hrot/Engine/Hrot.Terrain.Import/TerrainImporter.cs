@@ -28,7 +28,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 15;   // ⭐ CE-5108 (bumped by backend, CE-3854) — 15: a stream's bed and banks are 1 : 5; an existing import (1 : 3 brooks) must re-import
+    public const int Revision = 17;   // ⭐ CE-5523 (terrain) — 17: a junction on a slope is a tilted plane (G-21b); an existing import must re-import · was 16: ⭐ CE-5521 (terrain) — 16: a deck at a bridged chain's end starts on the bank road beyond its line (Štěchovice's old town cut off); an existing import must re-import · was 15: ⭐ CE-5108 (bumped by backend, CE-3854) — 15: a stream's bed and banks are 1 : 5; an existing import (1 : 3 brooks) must re-import
     // ⭐ CE-5098 — 14: a sparse terrain writes hrot.outer.seaLevel (the sea round the insets)
     // ⭐ CE-5104 — 13: a sea keeps its islands and bathymetry (only the surface posts are carved; an island is cut out of the polygon)
     // 12: ⭐ CE-5095 — 12: a sparse terrain's steepest-slope store (<name>.outer.steep, hrot.outer.steep)
@@ -103,6 +103,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
 
             // the net is copied UNCHANGED (D1) and placed by an anchor: terrain local = net − anchor, anchor = sumoAnchor + the corner (I-a)
             string? netFile = null, roadsFile = null;
+            var terrainWarnings = new List<string>();   // written into terrain.json (CE-5133)
             double ax = m.AnchorX + swX, ay = m.AnchorY + swY;
             List<TerrainWoods.RoadSegment> roads = new();
             var segmentsOfEdge = new Dictionary<string, List<int>>(StringComparer.Ordinal);   // ⭐ CE-11075 — each SUMO edge's road-graph segments
@@ -114,6 +115,13 @@ public sealed partial class TerrainImporter : ITerrainImporter
                 // ⭐ CE-6001 (§18k) — and the VEHICLES' road network from the same net, so a bridge (T-7a) has road nodes to snap to
                 roadsFile = name + ".roads.json";
                 File.WriteAllText(Path.Combine(tmp, roadsFile), NetRoadNetwork.Read(net, ax, ay, segmentsOfEdge).ToJsonString(), new System.Text.UTF8Encoding(false));
+            }
+            // ⭐ CE-5133 — the plain files without a net: the generator's netconvert was missing (or failed). ⛔ Never a throw (a machine without SUMO imports these sets)
+            else if (set.Has(InputSetLayout.RoadsEdges) || set.Has(InputSetLayout.RoadsNodes))
+            {
+                rep.Warnings.Add(Netconvert.NoRoadNetWarning);
+                terrainWarnings.Add("no road net: " + Netconvert.NoRoadNetWarning);
+                Fdp.Core.Logging.FdpLog<TerrainImporter>.Warn($"[Terrain import] '{name}': {Netconvert.NoRoadNetWarning}");
             }
             else rep.Warnings.Add("the input set has no roads/roads.net.xml — the terrain has no SUMO net");
             progress?.Report(new ImportProgress("roads", 1));
@@ -204,13 +212,26 @@ public sealed partial class TerrainImporter : ITerrainImporter
             // ⭐ CE-12020 — the authored earthworks, terrain-local (input − the south-west corner, as every other feature)
             var earthworks = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList() }).ToList();
             rep.GroundFeatures = earthworks.Count;
+            // ⭐ CE-5503 — sand areas (beaches), terrain-local
+            List<IReadOnlyList<(double X, double Y)>>? Local(string layer) => set.Has(layer)
+                ? set.ReadAreas(layer).Select(a => (IReadOnlyList<(double X, double Y)>)a.Ring.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList()).ToList()
+                : null;
+            var sand = Local(InputSetLayout.Sand);
+            var scrub = Local(InputSetLayout.Scrub);   // ⭐ CE-5502
             progress?.Report(new ImportProgress("vegetation", 1));
             Stage("vegetation");
             ct.ThrowIfCancellationRequested();
 
+            // ⭐ CE-13304 (§16) — the points of interest, terrain-local (input − the south-west corner, as the piers)
+            var pois = set.ReadPois().Select(p => p with
+            {
+                X = Math.Round(p.X - swX, 3), Y = Math.Round(p.Y - swY, 3),
+                Entrance = p.Entrance is { } e ? (Math.Round(e.X - swX, 3), Math.Round(e.Y - swY, 3)) : null,
+            }).ToList();
+
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp);
-            TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp, sand, scrub, pois);
+            TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows, terrainWarnings);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");
             ct.ThrowIfCancellationRequested();
@@ -218,6 +239,9 @@ public sealed partial class TerrainImporter : ITerrainImporter
             // ⭐ CE-4393 — the whole navmesh into tmp/navtiles, BEFORE the swap: a cancelled or failed bake leaves no half-baked folder
             if (NavmeshPrefill != null)
             {
+                // ⭐ CE-5502 — the committed preview goes in BEFORE the bake: the bake's stamp holds the folder's content hash, which reads it; carried only after
+                //   the swap (CE-14019) the hash never matched again, and the first load gathered and hashed every tile (📐 arch-lipe: 87 s against 3 s)
+                CarryCommittedPreview(target, tmp, rep);
                 var navProgress = progress == null ? null : new Progress1(f => progress.Report(new ImportProgress("navmesh", f)));
                 var nav = NavmeshPrefill.Bake(tmp, navProgress, ct);
                 rep.NavmeshTiles = nav.Tiles; rep.NavmeshBaked = nav.Baked; rep.NavmeshFiles = nav.Files; rep.NavmeshBytes = nav.Bytes;

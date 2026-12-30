@@ -4,7 +4,7 @@ updated: 2026-10-28
 build-state: BUILDING — slice 1 (SUMO embedded in the networkless editor, R-4047) BUILT 2026-10-17: §3.0 is its as-built;
   slice 2 (the networked pack + the traffic node, §12) BUILT 2026-10-17: §12.1 is its as-built; the rest of §6 is DESIGN. Cars: decisions RULED (§0, R-4020…R-4031). Pedestrians (§8): P1–P8 ACCEPTED (R-4032); civilians
   moved to docs/DESIGN_Civilians_And_Crowd_Control.md (R-4033).
-current-answer: §15.8 (SUMO people and cars drawn as ours, CE-4031) · §15.9 (demo-city houses, CE-4028) · §15.7 (slice 5a/5b AS BUILT — pedestrians, panic, conversion) · §14.6 (slice 4) · §13.7 (slice 3) · §12.1 (slice 2 AS BUILT — the networked pack, who serves, the deviations table) · §12 (the dedicated node built alongside — R-4053; N1–N3 approved R-4054; any number of traffic nodes R-4055, N4–N8 / T1–T3 / S1–S3 approved R-4056) · §3.0 (slice 1 AS BUILT — classes, modules, the deviations table) · §11 (how SumoSharp enters HROT — vendored sources, an optional build switch, the first slice and when it runs; R-4046/R-4047) · §9 (how SUMO and HROT entities treat each other — the summary) · §10 (SUMO embedded in any host, the networkless editor included — R-4044, leans EM-1…EM-5) · §0 (the approved decisions) over §3 (the diagrams); §4 the sub-decisions; §5 the known limits; §8 pedestrians and panic.
+current-answer: §16 (civilian traffic in the Scenario form, CE-18040) · §15.8 (SUMO people and cars drawn as ours, CE-4031) · §15.9 (demo-city houses, CE-4028) · §15.7 (slice 5a/5b AS BUILT — pedestrians, panic, conversion) · §14.6 (slice 4) · §13.7 (slice 3) · §12.1 (slice 2 AS BUILT — the networked pack, who serves, the deviations table) · §12 (the dedicated node built alongside — R-4053; N1–N3 approved R-4054; any number of traffic nodes R-4055, N4–N8 / T1–T3 / S1–S3 approved R-4056) · §3.0 (slice 1 AS BUILT — classes, modules, the deviations table) · §11 (how SumoSharp enters HROT — vendored sources, an optional build switch, the first slice and when it runs; R-4046/R-4047) · §9 (how SUMO and HROT entities treat each other — the summary) · §10 (SUMO embedded in any host, the networkless editor included — R-4044, leans EM-1…EM-5) · §0 (the approved decisions) over §3 (the diagrams); §4 the sub-decisions; §5 the known limits; §8 pedestrians and panic.
 stale-below: nothing. ⚠ The first chat draft (2026-10-16) published SUMO cars through NED as Lightweight entities and
   carried traffic lights as door-like entities — both SUPERSEDED the same day by R-4020; recorded in §7 HISTORY only.
 known-rot: §3.0's red "not composed in slice 1" box is slice 1's state — SimHost, CGF and IG compose the mirror since slice 2 (§12.1);
@@ -15,6 +15,8 @@ known-rot: §3.0's red "not composed in slice 1" box is slice 1's state — SimH
 known-conflict: none. ⚠ Relation to §2.1e ① of DESIGN_Terrain_Zones_And_Assets.md (the scenario names only a terrain) —
   CONSISTENT: the SUMO net is a terrain asset (R-4021); only the traffic DEMAND is a scenario entity.
 related-designs:
+  - ../designs/city-life/DESIGN_City_Pattern_Of_Life.md — time-of-day demand, buses / parking from SumoSharp POIs, the calm civilian handed back to SUMO
+  - ../designs/urban-incident/DESIGN_Urban_Incident_Response.md — an incident cordon closing SUMO car and walking edges; emergency vehicles driving with priority to the scene
   - ../designs/vehicle-tactics/DESIGN_Road_Convoy.md — OWNS the road convoy: a priority-handed lead (§14 grows Priority + a speed cap, upstream H14) and the column's gaps as bodies (§13 grows)
   - docs/DESIGN_Terrain_From_OSM.md §5.4 — OWNS the OSM importer's road step, which now writes our heights into the net after netconvert (E2b)
   - docs/DESIGN_Uniform_Gizmo_Membership.md §8.5b/§8.7 — OWNS which hosts draw and PUBLISH the map gizmos; the road layer rides that seam (§12.4)
@@ -937,6 +939,8 @@ node's grant falls back to the Brain, which only mirrors, so its traffic stops u
   (`HrotRunnerConfiguration.Validate` — a launch hosting the orchestrator, SimHost and CGF waits for nobody; players join later). ⛔ SUPERSEDED
   below: *"NOT in `all`"*. A scenario with no traffic demand leaves the node idle (SUMO starts only when the node holds the settings AND the terrain's
   net, §12.1); the editor still serves traffic embedded, and `editor` is never combined with `all`/`server`.
+  ⭐ **CE-5524 (`2026-12-29`):** a scenario that orders `InTraffic*` drives authors a `TrafficDemand` (TKB 8850); without one the drive goes on our own path after
+  the hold, and the serving node says so once (`[Traffic] no traffic session (no TrafficDemand): …`, `TrafficMirrorSystem.NoteNoSession`).
 - `Hrot/Subsystems/Hrot.TrafficNode/` — `TrafficSubsystem` (`--mode traffic`, node id base + 800, ~~NOT in `all`: the editor serves
   traffic embedded~~ *(superseded above)*) over `TrafficNodeBootstrapper : SharedApplicationBootstrapper`, role `Traffic`. Its plan is the shared head
   (`CoreInfrastructureCapabilities.LiveSimulationPlan`, i.e. `HealthApplication` — the node will own car replicas that take damage)
@@ -1108,6 +1112,9 @@ node), so the feed reads the same `SimTransform` there as the embedded editor re
 
 ### 13.7 As built *(SumoSharp H12 = `f91c0f4`, vendored; HROT `TrafficBodyFeedSystem` → `TrafficRuntime.SetBodies` → `TrafficSession.ApplyBodies` → `LiveCitySim.SetExternalBodies`)*
 
+⭐ **CE-13364 (drone, `2026-12-30`) — a lane the police closed (`LaneClosure`).** Our bodies standing in the closed stretch are not told; a GATE body holds the side without its turn; a car of the closed lane that
+passes is drawn one lane to its left (`LaneDetour`, applied in `TrafficMirror`). ⛔ SumoSharp's `lcOpposite` needs `bidi` lanes, no net of ours has them. 📄 `docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md` §9.
+
 | decision | as built | ⛔ deviation from §13.2, and why |
 |---|---|---|
 | F1 | `Sim.Ingest.LaneSpatialIndex` (`LanesNear(x, y, r, out)`, every lane within r, ascending handle, 10 m min cell) + `Sim.Core.Bridge.ExternalBodyFeed : ICrowdFootprintSource` (owns the obstacle handles and the discs) + `LiveCitySim.SetExternalBodies(span)` / `.ExternalBodies` | the feed sits in `Sim.Core.Bridge`, not `Sim.LiveCity` — it needs only the engine, and takes the engine's own loaded net so lane handles always match · the index is a new class: `SumoRouteGraphNav`'s grid is private, over pedestrian route nodes, and `Sim.Ingest` cannot reference `Sim.Pedestrians` |
@@ -1222,6 +1229,7 @@ spawn); ownership never moves.
 | G1 trigger | ✅ the operator's way in: a MOVE order with `roadUse: "InTraffic"` (`RoadUse.InTraffic` = 5, in the intent's road-use flag bits) — `MoveToExecutor` asks `NavigationMode.Traffic` instead of a path; the order completes on `Arrived` like any move. Rail `MoveToExecutor_InTraffic_AsksTrafficMode_OtherRoadUsesPlan` |
 | ⭐ **off-net destination — mode 1 → 2** (CE-9020, `2026-11-17`, convoy lane, as the user asked of it) | ① `TrafficHandoverSystem.Gather` sends SUMO `TrafficRoadPoint.Near(destination)` — the destination itself when a drivable lane is within H13's snap radius (10 m), else the nearest point on one (rings to 2 km; the lane grid built once per parsed net). ⛔ Before: H13 refused a destination with no lane near it and the body held for ever. ② `TrafficShadowFollowSystem` calls the SAME function, so a shadow gone near that road point is the traffic leg's ARRIVAL (`HasArrived`). ③ a hand-over SUMO will not spawn holds only `RefusedHoldSeconds` = 8 s (refusals are retried every 2 s), then also ends as arrived where the body stands. ④ `MoveToExecutor`, seeing `Arrived` on a `Traffic` intent farther than `NavigationConstants.TrafficArrivalSlackMetres` from the destination, writes the SAME move again as `PathToPoint` (in-traffic → `Prefer`, priority → `StronglyPrefer`) and keeps Running — one route planner for every mover; the open question of the frame (`NOTE_Convoy_To_Traffic_Mode_1_To_2.md`) resolved on its lean. ⚠ "Arrived" on the wire now means "the traffic leg ended", read by the one executor that asked for it. Rails: `AVehicleHandedToSumoArrivesTests.CE9020_*`, `AHandedOverVehicleFollowsItsShadowTests.CE9020_*`, `MoveToExecutorTests.CE9020_*`; scenario `cv-mode-1-to-2` |
 | ⭐ **a waiting shadow is never lost** (CE-9019, `2026-11-17`, traced on `cv-blocked-road`) | ① `NavigationExecutionSystem`'s stall watchdog skips a body in `KinematicsMode.Traffic`, as it skips a deliberate hold: standing in SUMO's queue (a red light, a breakdown ahead) is SUMO's to resolve. ⛔ Before: `FailedBlocked` 6 s behind a broken truck while the shadow still drove. ② `TrafficShadowFollow` carries the `IntentId` it serves; a follow of another intent starts over (a hold). ⛔ Before: a NEW Traffic intent's shadow swap (the old taken back, the new spawned a step later) read as "the shadow is gone" ⇒ mode `None` ⇒ every re-issue lost its shadow. A shadow genuinely gone still ends the mode (the G5 path). Rails: `NavigationExecutionSystemTests.CE9019_*`, `AHandedOverVehicleFollowsItsShadowTests.CE9019_*` |
+| ⭐ **a priority vehicle never stays in SUMO's queue** (CE-2633, backend `2026-12-29`) | 📐 `ir-dispatch`: an ambulance and a police car stood for ever 79 m / 41 m short, MoveTo Running — behind SUMO cars queued behind the cars **abandoned at the burst** (lane obstacles, `TrafficBodies`; one lane each way, SUMO never passes them; H17 priority ignores a red at the front only). ⛔ Not an off-road stretch. ① `TrafficShadowFollowSystem`: a `InTrafficPriority` body whose shadow makes no headway (< `StallProgressMetres` 3 m) for `PriorityStallSeconds` = 10 s ends the traffic leg where it stands (`HasArrived`), the CE-9020 ④ path: `MoveToExecutor.TryDriveOn` writes the move as `PathToPoint`, priority kept (CE-3918), and `TrafficHandoverSystem` takes the shadow back on the new intent. ⛔ Not a civilian's (it waits), not a column's lead waiting for its column (the C-6 cap test). ② `TrafficShadowFollow` gains `StillX/StillY/StillSince` (recorded). Rail: `AHandedOverVehicleFollowsItsShadowTests.CE2633_*`; scenario `ir-dispatch` (both vehicles reach the blast point, 83 s / 88 s) |
 | G5 slack | ⭐ `ArrivalSlackMetres` = 25 m, measured: a shadow that arrived is last seen ~14 m short (H13 ends it ≤ one step before the point, the mirror resolves one step behind the clock) — the first 15 m was too tight |
 
 Rails: `AHandedOverVehicleFollowsItsShadowTests` (hold, follow + speed, arrived near / not far, a body this node does not move is untouched, a shadow is no replica) · `AVehicleHandedToSumoArrivesTests` (demo-city: the shadow drives a route a SUMO car drove and vanishes at the destination; revoking it takes it back) · upstream `HrotExternalVehicleTests` (4).
@@ -1541,6 +1549,63 @@ every lane and data building, so every sidewalk point is within 70 m of a front 
 procedural buildings). Rail `EnterableShelterTests.CE4028_DemoCity_EverySidewalkPoint_HasAnEnterableHouseWithinTheShelterRadius`.
 **Live (cluster, domain 89, `2026-10-18`): slice 5 17/17, and every converted civilian SHELTERS** — the two converted pedestrians born
 in `Shelter`, then `Inside` (at ~(429, 380), a house beside their street); the hit car's driver `Shelter` → `Inside`. ⛔ Before: `Cower` → calm (CE-4028).
+
+## 16. Civilian traffic in the Scenario form *(tutorial, `2026-12-26`, CE-18040 — build-state: BUILT)*
+
+🖼 **[`img/traffic-form.svg`](img/traffic-form.svg)** (`scripts/gen-traffic-form-mockup.py`). It specifies the three states of the *Traffic* section; the expert rows (panic radii, fill rate, conversion cap, step) go in the form's own *Details for experts*, not drawn.
+
+**INVENTORY** (`2026-12-26`): `search_graph .*TrafficDemand.*` → 42 results · `search_code TrafficDemand` → 77 · grep. The component, its wire, its TKB template (8850), and one New Scenario **recipe** (`demo-city`: 200 cars, 160 pedestrians). In those results nothing under `Hrot.Presentation`, `Hrot.Editor` or `Hrot.Editor.AiShared` reads or writes it ⇒ a scenario begun from the recipe has traffic nobody can see or change; a blank one cannot get any. ⚠ Coverage cannot be checked through the CLI. Precedent followed end to end: `World.FibreOpticShare` (CE-13022).
+
+```mermaid
+classDiagram
+  class HrotForms { <<existing>> Scenario form + section Traffic }
+  class TrafficSettings { <<NEW, Hrot.Common>> HasNet · Find · Set(on) · Write(attribute, value) }
+  class TrafficDemand { <<existing, 451>> the ONE settings entity (R-4021) }
+  class Edits { <<existing>> Create · Delete · Write }
+  class FormAttributes { <<existing, grows>> SetTraffic, the ONE clamp }
+  class AttributeVocabulary { <<existing, grows>> Traffic.* ids 504-511 }
+  class TerrainDefinition { <<existing>> SumoNet }
+  HrotForms --> TrafficSettings
+  TrafficSettings ..> TerrainDefinition : offered only with a net (R-4047)
+  TrafficSettings --> Edits
+  Edits --> FormAttributes : on the owner
+  FormAttributes --> TrafficDemand
+  AttributeVocabulary ..> FormAttributes
+```
+*What the picture shows that prose hid:* the form belongs to the World Environment, but these rows act on ANOTHER entity — so they go through one helper, never through the form's own selected-entity write.
+
+```mermaid
+sequenceDiagram
+  participant U as person, nothing selected
+  participant F as Scenario form
+  participant T as TrafficSettings
+  participant E as Edits
+  participant O as the owner of the settings
+  U->>F: tick Civilian traffic
+  F->>T: Set(on)
+  T->>E: Create(type 8850, TrafficDemand.Default)
+  E->>O: the entity
+  U->>F: Cars 60
+  F->>T: Write(Traffic.Cars, 60)
+  T->>E: Write(the settings entity)
+  E->>O: SetTraffic, clamped
+```
+*What it shows:* the add, the removal and each value are ordinary edits — undo, the owner's apply and the read-only replay come with them.
+
+```mermaid
+graph TD
+  DW["Details window, each frame"] -->|nothing selected| SF["Scenario form"]
+  SF --> TS["TrafficSettings.Find / HasNet, 0 B"]
+  TP["TrafficPack (editor or traffic node)"] -->|each step, settings present| SUMO["the SUMO engine"]
+```
+*Who calls it each frame:* the form only reads; the traffic pack is unchanged and picks the values up from the entity as it does today.
+
+⭐ **As built, seen live `2026-12-26`:** the tick adds the entity with its defaults, the rows appear under it at the form's control column, *Cars 300* is written, the tick takes it out again. The eight values are one vocabulary block (`Traffic.*`, 504–511) and one clamp (`FormAttributes.SetTraffic`). Rails: `ScenarioClockEditTests.CE18040_*` · `TheFourRoutingTablesAgreeTests` 397 / 397. ⚠ A networked cluster (the settings granted to a traffic node) was not tried.
+
+| decision | why | rejected |
+|---|---|---|
+| a section of the Scenario form | R-4021: traffic belongs to the scenario; it has no place on the map | an *Add Entity ▸ Traffic* item: a click position that means nothing, and a second one could be placed |
+| the tick says why it is missing on a terrain without a net | the Device form's *"controls nothing"* precedent | hiding the section: a person would look for it |
 
 ## 7. ⛔ HISTORY
 

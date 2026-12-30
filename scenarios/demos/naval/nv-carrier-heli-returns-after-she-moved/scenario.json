@@ -85,6 +85,119 @@
     "Params": {},
     "Origin": "Superior"
    }
+  },
+  "91fb7c8f-c328-58b1-b59f-e456376e4b93": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "she gets under way, by ORDER (ui's walk used Order.Move, not a named behaviour)",
+      "subject": "c1303818-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1303818-0000-4000-8000-000000000001",
+        "behavior": "Order.Move",
+        "params": {
+         "Location": [
+          1600.0,
+          220.0
+         ],
+         "Speed": 4
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "4f0905d6-ebeb-5cfe-b290-445bec3c4b6a": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 20 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the helo launches off her deck and flies east",
+      "subject": "c1314004-0000-4000-8000-000000000010"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 20
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1314004-0000-4000-8000-000000000010",
+        "behavior": "AirPlatformMove",
+        "params": {
+         "Location": [
+          1900.0,
+          220.0,
+          150.0
+         ],
+         "Speed": 30,
+         "ArrivalRadius": 40
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "d997e1e5-d3b1-502b-a070-a1fc4ce09709": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 3 (t = 60 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "and is told to go home, while she is still under way",
+      "subject": "c1314004-0000-4000-8000-000000000010"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 60
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1314004-0000-4000-8000-000000000010",
+        "behavior": "ReturnToBase",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
   }
  },
  "name": "nv-carrier-heli-returns-after-she-moved"

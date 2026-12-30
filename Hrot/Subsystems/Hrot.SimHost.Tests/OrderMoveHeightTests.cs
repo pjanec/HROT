@@ -100,6 +100,38 @@ namespace Hrot.SimHost.Tests
             Assert.True(OnSurface(b));
             Assert.Equal(0f, b.Destination.Z);
         }
+
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18071</c> — <i>Move to location</i> on a FIXED-WING flies at the order's height (given ≥ 30 m above the ground), else at the cruise height — never to
+        /// the surface (📐 tut-52b: an F-16 sent home that way broke "never below 30 m"; MiGs at 2 100 m sank to 643 m). A HELICOPTER keeps landing by it (2-D, on the
+        /// surface — nv-carrier-heli-land). 🔴 Red-proof: the fixed-wing branch removed ⇒ the plane's move is 2-D at height 0.
+        /// </summary>
+        [Theory]
+        [InlineData(2100f, false)]                      // the order's height, kept
+        [InlineData(WorldPoint.HeightNotGiven, true)]   // a 2-D point ⇒ cruise above the ground there
+        [InlineData(10f, true)]                         // too low to be meant ⇒ cruise, never the ground
+        public void CE18071_MoveToLocation_FlysAFixedWingAtItsHeight_AHelicopterStillLands(float orderZ, bool cruise)
+        {
+            var repo = WorldWithDeck();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var plane = repo.CreateEntity();
+            repo.AddComponent(plane, new LocomotionChannel());
+            repo.AddComponent(plane, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing });
+            var go = new CgfNodes.MoveToLocationParams { X = 500f, Y = 500f, Z = orderZ, Speed = 200f, ArrivalRadius = 100f };
+            Assert.Equal(Fbt.NodeStatus.Running, CgfNodes.Action_WriteMoveToChannel(ref go, plane, repo));
+            var issued = Issued(repo, plane);
+            Assert.False(OnSurface(issued));
+            float ground = Fdp.Toolkit.World.WorldQuery.Of(repo)!.GroundHeightAt(500f, 500f);
+            Assert.Equal(cruise ? ground + AirOrderNodes.DefaultCruiseHeightAgl : orderZ, issued.Destination.Z, 1);
+
+            var heli = repo.CreateEntity();
+            repo.AddComponent(heli, new LocomotionChannel());
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            var land = new CgfNodes.MoveToLocationParams { X = 500f, Y = 500f, Z = orderZ, Speed = 30f, ArrivalRadius = 5f };
+            CgfNodes.Action_WriteMoveToChannel(ref land, heli, repo);
+            Assert.True(OnSurface(Issued(repo, heli)));
+        }
     
         /// <summary>
         /// ⭐⭐ <c>CE-3713</c> (R-3150 — "zero height is a real height") — the SAFETY NET for the "height not given" sentinel. A 2-D point

@@ -87,7 +87,7 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
         Raylib.BeginBlendMode(BlendMode.CustomSeparate);
         content(ctx, camera);
         Raylib.EndBlendMode();
-        Raylib.EndTextureMode();
+        Fdp.Presentation.Raylib.TextureModes.End();   // ⭐ CE-6693 — the framebuffer size is the window's again
         // ⭐ above 2× a bilinear tap cannot average the texels under a screen pixel: build the mip chain once per re-render, so the blit samples level log2(Supersample) — an exact box average
         if (Factor > 2) { Raylib.GenTextureMipmaps(ref _texture.Texture); Raylib.SetTextureFilter(_texture.Texture, TextureFilter.Trilinear); }   // ⚠ raylib applies the mipmap filter only to a texture that HAS mipmaps: set it after they exist
         Rlgl.SetMatrixProjection(projection);

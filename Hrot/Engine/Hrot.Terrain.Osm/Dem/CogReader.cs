@@ -5,7 +5,7 @@ using System.Text;
 namespace Hrot.Terrain.Osm.Dem;
 
 /// <summary>
-/// ⭐ A minimal reader of a single-band float32 cloud-optimised GeoTIFF — exactly what Copernicus GLO-30 publishes (measured, §14.1:
+/// ⭐ A minimal reader of a single-band float32 (or, ⭐ CE-5502, unsigned byte: a land-cover class map) cloud-optimised GeoTIFF — exactly what Copernicus GLO-30 publishes (measured, §14.1:
 /// tiled 1 024², deflate, predictor 3, little-endian). Reads the first IFD (full resolution) and only the internal tiles asked for, by range.
 /// ⛔ Not a general TIFF reader: strips, other sample types, BigTIFF and other compressions are refused with a message.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class CogReader
     public double StepLat { get; private set; }
     public float? NoData { get; private set; }
 
-    private int _compression, _predictor;
+    private int _compression, _predictor, _bytesPerSample = 4;
     private long[] _tileOffsets = Array.Empty<long>();
     private long[] _tileBytes = Array.Empty<long>();
     private readonly Dictionary<int, float[]> _tiles = new();
@@ -96,10 +96,12 @@ public sealed class CogReader
                                                System.Globalization.CultureInfo.InvariantCulture, out var nd)) NoData = nd; break;
             }
         }
-        if (bits != 32 || format != 3 || spp != 1) throw Bad($"only single-band float32 is supported (bits {bits}, format {format}, samples {spp})");
+        bool classes = bits == 8 && format == 1;   // ⭐ CE-5502 — ESA WorldCover
+        if ((!classes && (bits != 32 || format != 3)) || spp != 1) throw Bad($"only single-band float32 or uint8 is supported (bits {bits}, format {format}, samples {spp})");
+        _bytesPerSample = classes ? 1 : 4;
         if (TileWidth <= 0 || TileHeight <= 0 || _tileOffsets.Length == 0) throw Bad("only TILED TIFF is supported");
         if (_compression is not (1 or 8 or 32946)) throw Bad($"compression {_compression} is not supported (none or deflate)");
-        if (_predictor is not (0 or 1 or 3)) throw Bad($"predictor {_predictor} is not supported (none or floating point)");
+        if (_predictor is not (0 or 1) && !(_predictor == 3 && !classes)) throw Bad($"predictor {_predictor} is not supported (none or floating point)");
         if (scale == null || tie == null) throw Bad("no georeference (ModelPixelScale / ModelTiepoint)");
         StepLon = scale[0]; StepLat = scale[1];
         // GTRasterTypeGeoKey (1025): 1 = PixelIsArea (the tie point is the pixel's CORNER), 2 = PixelIsPoint (its CENTRE)
@@ -144,7 +146,7 @@ public sealed class CogReader
 
     internal float[] Decode(byte[] raw)
     {
-        int rowBytes = TileWidth * 4;
+        int rowBytes = TileWidth * _bytesPerSample;
         byte[] data;
         if (_compression == 1) data = raw;
         else
@@ -154,6 +156,11 @@ public sealed class CogReader
             z.ReadExactly(data);
         }
         var result = new float[TileWidth * TileHeight];
+        if (_bytesPerSample == 1)
+        {
+            for (int i = 0; i < result.Length; i++) result[i] = data[i];
+            return result;
+        }
         var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(result.AsSpan());
         if (_predictor == 3)
         {

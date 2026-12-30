@@ -45,6 +45,8 @@ namespace Hrot.Core.Tkb
         public const string ExplosiveChargeName = "8 kg demolition charge";
         /// <summary>⭐ <c>CE-19037</c> — a sea drone's charge (its library entry's name).</summary>
         public const string SeaDroneChargeName = "250 kg sea drone charge";
+        /// <summary>⭐ <c>CE-13349</c> — the incendiary device (arson / molotov size).</summary>
+        public const string IncendiaryDeviceName = "small incendiary charge";   // ⚠ distinct from the DEVICE template "Incendiary device": template names collide case-insensitively (the sea-drone pair differs the same way)
         /// <summary>⭐ <c>CE-19040</c> — the Flak 88's, the M-10's and the Fennek's rounds (their library entries' names).</summary>
         public const string He88Name = "88mm HE", Ap88Name = "88mm AP", Howitzer152HeName = "152mm howitzer HE", Hedp40Name = "40mm HEDP";
         public static readonly float[] Howitzer152RangesKm = { 3.5f, 5.0f, 6.5f, 8.0f, 9.7f, 11.2f, 12.4f };
@@ -61,9 +63,21 @@ namespace Hrot.Core.Tkb
         public const float MineApInjuryRadiusM = 5f, MineAtInjuryRadiusM = 12f, LineChargeInjuryRadiusM = 15f;
         public const string Mortar60mmSmokeName = "60mm mortar smoke", Mortar81mmSmokeName = "81mm mortar smoke", Mortar120mmSmokeName = "120mm mortar smoke";
         public const string VehicleSmokeGrenadeName = "vehicle smoke grenade";
+        /// <summary>⭐ <c>CE-3909</c> (R-3136: <i>"flamethrower is no straight line either, it is pretty much the same as water stream"</i>) — the nozzle speed whose 45° arc reaches
+        /// <paramref name="reachM"/> on level ground (√(reach·g)): a burning-fuel stream falls on the same arc as a hose's water (DESIGN_Flame_Weapons §9.8).</summary>
+        public static float StreamSpeedFor(float reachM) => MathF.Sqrt(reachM * 9.81f);
         public const string FlameFuelName = "flamethrower fuel";
         /// <summary>The man-portable jet's reach (m) — LPO-50 / M2 class (20–70 m).</summary>
         public const float FlameReachM = 40f;
+        /// <summary>⭐ CE-3901 (flame §9 W-7) — a fire hose's water: ~8 L/s (≈ 500 L/min), wets 1.5 m. ⭐ CE-3915 (user: "shorten the water reach to realistic distances") —
+        /// 15.7 m/s at the nozzle, so the drag-free arc's best reach (45°, v²/g) is ≈ 25 m, a real hand line's (⛔ was 20 m/s ⇒ 41 m). The SPEED carries the
+        /// realism, not a drag term: StreamArc stays drag-free because that formula is what the IG draws (LiquidStream, R-3136).</summary>
+        public const string HoseWaterName = "fire hose water";
+        public const float HoseStreamMps = 15.7f, HoseFlowLps = 8f, HoseSplashM = 1.5f;
+        /// <summary>⭐ CE-3901 — a fire engine's roof monitor: ~30 L/s (≈ 1 800 L/min), wets 2.5 m. ⭐ CE-3915 — 24.3 m/s, best reach ≈ 60 m, a real monitor's
+        /// (⛔ was 32 m/s ⇒ 104 m); the speed carries it, as for the hose.</summary>
+        public const string MonitorWaterName = "monitor water";
+        public const float MonitorStreamMps = 24.3f, MonitorFlowLps = 30f, MonitorSplashM = 2.5f;
         public const string TankFlameFuelName = "flame tank fuel";
         /// <summary>⭐ CE-3486 — how far a flame tank's jet reaches (m).</summary>
         public const float TankFlameReachM = 60f;
@@ -132,6 +146,20 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ M5 — the reference-library entries the new warheads are copied from (the nearest real one; the template's numbers win).</summary>
         public const string TankHeatLibraryName = "120mm HEAT", TankHeLibraryName = "125mm HE-frag";
 
+        /// <summary>⭐ <c>CE-13311</c> (Urban Incident §20.4, IR-6) — the explosive charge's ignition reach (m): a starter value, tuning starts here.</summary>
+        public const float ChargeIgnitesWithinM = 10f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13349</c> (ship, <c>2026-12-29</c>) — the INCENDIARY DEVICE's numbers. 🔒 It exists because the 8 kg charge was the ONLY thing that
+        /// lit a room, and it kills the man a fire-rescue scenario means to trap: measured on <c>ir-blast-fire</c> / <c>ir-fire-rescue</c> at 2.8 m, at
+        /// 16 m, and UPSTAIRS at z 4, at both 15 hp and 100 hp — dead every time, and the dead are not casualties (DECISIONS_Ship §1).
+        /// <para>⭐ <see cref="IncendiaryIgnitesWithinM"/> is a FEW METRES, not the charge's ten: it sets the room it is in alight, not the house.
+        /// ⭐ <see cref="IncendiaryBlastInjuryRadiusM"/> is under a man's arm span, so someone 3 m away is untouched — ⛔ which is the whole point: a
+        /// casualty must be able to lie beside the fire and LIVE to be rescued.</para>
+        /// ⚠ Starter values, as <see cref="ChargeIgnitesWithinM"/> is: tuning starts here.
+        /// </summary>
+        public const float IncendiaryIgnitesWithinM = 3f, IncendiaryBlastInjuryRadiusM = 0.5f, IncendiaryBlastLethalRadiusM = 0.2f;
+
         /// <summary>Registers the munition types. ⚠ Once per database (<c>TkbDatabase.Register</c> throws on a duplicate).</summary>
         public static void RegisterAll(ITkbDatabase tkb)
         {
@@ -150,15 +178,29 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-3231 (B-9, §7.12 PI-3) — the pistol round: anti-personnel, ballistic; its calibre fields stay 0 (R-3011: never invented)
             Register(tkb, Pistol9mmName, TkbEntityTypes.Munition_Pistol9mm, BuiltInDisTypes.Of(TkbEntityTypes.Munition_Pistol9mm), penetrationMm: Pistol9mmPenetrationMm, damage: Pistol9mmDamage);
             // ⭐ CE-3233 (B-11b, §7.13 ST-8) — the charge: anti-personnel, its numbers the library's by name (calibre fields 0, R-3011)
-            Register(tkb, ExplosiveChargeName, TkbEntityTypes.Munition_ExplosiveCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ExplosiveCharge));   // no entry: a demolition charge — battlefield support, no calibre
-            Register(tkb, SeaDroneChargeName, TkbEntityTypes.Munition_SeaDroneCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SeaDroneCharge));   // ⭐ CE-19037 — as the charge: its warhead is the library's by name
+            Register(tkb, ExplosiveChargeName, TkbEntityTypes.Munition_ExplosiveCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ExplosiveCharge),   // no entry: a demolition charge — battlefield support, no calibre
+                     LibraryWarhead(ExplosiveChargeName) is { } charge ? charge with { IgnitesWithinM = ChargeIgnitesWithinM } : null);   // ⭐ CE-13311 (IR-6) — the vest / IED / car-bomb load lights rooms
+            Register(tkb, SeaDroneChargeName, TkbEntityTypes.Munition_SeaDroneCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SeaDroneCharge));
+            // ⭐ CE-13349 — the incendiary: the CHARGE's warhead with a small ignition reach and almost no blast. ⛔ No new warhead KIND and no engine
+            //   code: CE-13311's ignition path already reads IgnitesWithinM, and the blast path already reads the two radii.
+            Register(tkb, IncendiaryDeviceName, TkbEntityTypes.Munition_IncendiaryDevice, BuiltInDisTypes.Of(TkbEntityTypes.Munition_IncendiaryDevice),   // ⭐ ITS OWN DIS row (R-1067): a first build passed the CHARGE's and two types shared one
+                     LibraryWarhead(ExplosiveChargeName) is { } incendiary
+                         ? incendiary with { IgnitesWithinM = IncendiaryIgnitesWithinM,
+                                             BlastInjuryRadiusM = IncendiaryBlastInjuryRadiusM,
+                                             BlastLethalRadiusM = IncendiaryBlastLethalRadiusM }
+                         : null);   // ⭐ CE-19037 — as the charge: its warhead is the library's by name
             Register(tkb, He88Name, TkbEntityTypes.Munition_88mmHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmHe));   // ⭐ CE-19040
             Register(tkb, Ap88Name, TkbEntityTypes.Munition_88mmAp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmAp), penetrationMm: LibraryPenetration(Ap88Name), damage: LibraryDamage(Ap88Name));
             Register(tkb, Howitzer152HeName, TkbEntityTypes.Munition_152mmHowitzerHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_152mmHowitzerHe), charges: ChargesFor(Howitzer152RangesKm));
             Register(tkb, Hedp40Name, TkbEntityTypes.Munition_40mmHedp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_40mmHedp));
-            Register(tkb, Apds25Name, TkbEntityTypes.Munition_25mmApdsT, BuiltInDisTypes.Of(TkbEntityTypes.Munition_25mmApdsT));                        // "25 mm / M791 APDS-T" (the Bradley's)
-            Register(tkb, Apfsds120Name, TkbEntityTypes.Munition_120mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_120mmApfsds));                     // "120 mm"
-            Register(tkb, Apfsds125Name, TkbEntityTypes.Munition_125mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_125mmApfsds));                  // "125 mm"
+            // ⭐⭐ CE-13341 (R-4458) — the cannon rounds' G7 coefficients: ⚠ ESTIMATES, solved with PointMass itself so the round loses the published open-source
+            //   velocity per km (not a measured ballistic coefficient; a sabot or a fin-stabilised round is not a G7 shape):
+            //   25 mm M791 APDS 1345 m/s, ~100 m/s per km ⇒ 1.79 · 120 mm M829-class APFSDS 1575 m/s, ~60 ⇒ 3.09 · 125 mm APFSDS 1700 m/s, ~70 ⇒ 2.7 ·
+            //   120 mm M830A1 HEAT-MP 1400 m/s, ~135 ⇒ 1.33. ⚠ The catalogue mounts state no muzzle velocity (range × 0.5: M256 1500, 2A46 1400 / 1250,
+            //   M242 1250), and a mount's loaded HEAT leaves at the mount's speed
+            Register(tkb, Apds25Name, TkbEntityTypes.Munition_25mmApdsT, BuiltInDisTypes.Of(TkbEntityTypes.Munition_25mmApdsT), g7Bc: 1.79f);                        // "25 mm / M791 APDS-T" (the Bradley's)
+            Register(tkb, Apfsds120Name, TkbEntityTypes.Munition_120mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_120mmApfsds), g7Bc: 3.09f);                     // "120 mm"
+            Register(tkb, Apfsds125Name, TkbEntityTypes.Munition_125mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_125mmApfsds), g7Bc: 2.7f);                  // "125 mm"
             // ⭐ M5 — the TOW and the RPG gain their flight (§5): the TOW a command-guided 280 m/s for 15 s (it flew at the 1875 m/s the
             //   NED builder derives from its range), the PG-7V an unguided 300 m/s (its mount's own muzzle speed) for 4.5 s (self-destruct).
             //   Their penetration and damage stay on the mounts (LR-1: every mount states its own).
@@ -190,7 +232,7 @@ namespace Hrot.Core.Tkb
                      new MissileDto { Guidance = GuidanceKind.FireAndForget, Link = GuidanceLink.Wire, SpeedMps = 140f, MaxFlightSeconds = 25f,
                                       MinRangeM = 100f, TargetDomain = TargetDomain.Ground, SeekerConeDeg = 40f });
             Register(tkb, FpvWarheadName, TkbEntityTypes.Munition_FpvWarhead, BuiltInDisTypes.Of(TkbEntityTypes.Munition_FpvWarhead), ShapedChargeOf(Rpg7LibraryName), 400f, 450f);   // no entry: anti-armour, guided
-            Register(tkb, TankHeatMpName, TkbEntityTypes.Munition_TankHeatMp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankHeatMp), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
+            Register(tkb, TankHeatMpName, TkbEntityTypes.Munition_TankHeatMp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankHeatMp), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f, g7Bc: 1.33f);   // "120 mm / M830A1 HEAT-MP-T"
             Register(tkb, TankHeFragName, TkbEntityTypes.Munition_TankHeFrag, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankHeFrag), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
             Register(tkb, HmgApName, TkbEntityTypes.Munition_HmgAp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_HmgAp), null, 25f, 60f);               // "12.7 mm"
             Register(tkb, Ball762Name, TkbEntityTypes.Munition_762Ball, BuiltInDisTypes.Of(TkbEntityTypes.Munition_762Ball), g7Bc: 0.200f);      // ⭐ SD-S7 R-2 — G7 0.200: an M80-class 147 gr ball                            // "7.62 mm"
@@ -326,13 +368,18 @@ namespace Hrot.Core.Tkb
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true, SmokeBlocksInfrared = true });
             // ⭐ CE-4635 FL-1 — the flamethrower's fuel: no round flies (FireProcessingSystem); FlameJets reads this jet off the burst record
             Register(tkb, FlameFuelName, TkbEntityTypes.Munition_FlameFuel, BuiltInDisTypes.Of(TkbEntityTypes.Munition_FlameFuel),
-                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = FlameReachM, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
+                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = FlameReachM, StreamSpeedMps = StreamSpeedFor(FlameReachM), FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
+            // ⭐⭐ CE-3901 (flame §9 W-7) — WATER: no round flies (a stream, FireProcessingSystem); WaterJetSystem reads the stream off the burst record and lands it on its arc
+            Register(tkb, HoseWaterName, TkbEntityTypes.Munition_HoseWater, BuiltInDisTypes.Of(TkbEntityTypes.Munition_HoseWater),
+                     new WarheadDto { Kind = WarheadKind.Water, StreamSpeedMps = HoseStreamMps, StreamFlowLps = HoseFlowLps, SplashRadiusM = HoseSplashM, Silent = true });   // no report: a hose is no gunshot (no muzzle flash, no barrel heat, nothing for the AI's ears)
+            Register(tkb, MonitorWaterName, TkbEntityTypes.Munition_MonitorWater, BuiltInDisTypes.Of(TkbEntityTypes.Munition_MonitorWater),
+                     new WarheadDto { Kind = WarheadKind.Water, StreamSpeedMps = MonitorStreamMps, StreamFlowLps = MonitorFlowLps, SplashRadiusM = MonitorSplashM, Silent = true });
             // ⭐ CE-3486 FL-2 — the flame tank's fuel
             Register(tkb, TankFlameFuelName, TkbEntityTypes.Munition_TankFlameFuel, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankFlameFuel),
-                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = TankFlameReachM, FlameHalfAngleDeg = 5f, FlameIntensity = 1f, BurnSeconds = 60f });
+                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = TankFlameReachM, StreamSpeedMps = StreamSpeedFor(TankFlameReachM), FlameHalfAngleDeg = 5f, FlameIntensity = 1f, BurnSeconds = 60f });
             // ⭐ CE-4634 D-1 — a dragon's breath (the fun pack's carrier of the shared flame, DESIGN_Flame_Weapons F-11)
             Register(tkb, DragonFireName, TkbEntityTypes.Munition_DragonFire, BuiltInDisTypes.Of(TkbEntityTypes.Munition_DragonFire),
-                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = DragonFireReachM, FlameHalfAngleDeg = 9f, FlameIntensity = 1f, BurnSeconds = 60f });
+                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = DragonFireReachM, StreamSpeedMps = StreamSpeedFor(DragonFireReachM), FlameHalfAngleDeg = 9f, FlameIntensity = 1f, BurnSeconds = 60f });
             Register(tkb, SmokeGrenadeName, TkbEntityTypes.Munition_SmokeGrenade, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SmokeGrenade),
                      new WarheadDto { Kind = WarheadKind.Smoke, CloudRadiusM = 8f, CloudHeightM = 4f, CloudSeconds = 75f,
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true });   // ⭐ CE-2278 — thrown on the arc (as the stun grenade, CE-3230)
@@ -419,8 +466,25 @@ namespace Hrot.Core.Tkb
             if (expendable != null) t.AddDescriptor(expendable);   // ⭐ CE-2188 (§5.4c) — a flare / chaff: its decoy's life and sink
             // ⭐ CE-2186 (W2, R-2020) — what one round costs, relative: the weapon brain picks the CHEAPEST round that is enough
             if (Costs.TryGetValue(type, out float cost)) t.AddDescriptor(new MunitionCostDto { RelativeCost = cost });
+            // ⭐ CE-2628 — a munition that bursts with no launcher's report states its burst's carry itself (SoundEmissionSystem.MunitionBurstCarry)
+            if (OwnBurstCarries.TryGetValue(type, out float carry))
+                t.AddDescriptor(new SignaturesDto { Acoustic = new AcousticSignatureDto
+                    { DetonationAudibleRange = carry, DetonationClass = SoundSourceClass.Explosion, DetonationBand = SoundBand.Low } });
             tkb.Register(t);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-2628</c> (Living City SD-2) — how far a CHARGE's burst is heard (m). A charge never fires, so no launcher's emitter carries its
+        /// burst (CE-3278 stamps a burst on its shooter — for a charge the carrier or whoever set it off, a man with no burst). ⚠ STARTER values,
+        /// no sound-ranging source: an 8 kg charge above an 81 mm mortar's burst (5 km), a 250 kg one as a 1 000 kg bomb (10 km, NedTkbCatalog).
+        /// </summary>
+        public static readonly System.Collections.Generic.IReadOnlyDictionary<long, float> OwnBurstCarries =
+            new System.Collections.Generic.Dictionary<long, float>
+            {
+                [TkbEntityTypes.Munition_ExplosiveCharge] = 6000f,
+                [TkbEntityTypes.Munition_IncendiaryDevice] = 200f,   // ⭐ CE-13349 — a bottle and a rag, not a demolition charge
+                [TkbEntityTypes.Munition_SeaDroneCharge] = 10000f,
+            };
 
         /// <summary>
         /// ⭐ <c>CE-2186</c> (W2, R-2020; docs/designs/vehicle-tactics/DESIGN_Missiles_And_Ammo.md §2c) — each built-in munition's RELATIVE
@@ -435,6 +499,7 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_SeaDroneCharge] = 500,   // ⭐ CE-19037
                 [TkbEntityTypes.Munition_88mmHe] = 60, [TkbEntityTypes.Munition_88mmAp] = 60, [TkbEntityTypes.Munition_152mmHowitzerHe] = 100, [TkbEntityTypes.Munition_40mmHedp] = 8,   // ⭐ CE-19040
                 [TkbEntityTypes.Munition_ExplosiveCharge] = 50,                                                       // ⭐ CE-3233 — the charge
+                [TkbEntityTypes.Munition_IncendiaryDevice] = 2,                                                       // ⭐ CE-13349 — the incendiary
                 [TkbEntityTypes.Munition_HmgAp] = 3,                                                                  // heavy MG
                 [TkbEntityTypes.Munition_M67Grenade] = 5,                                                             // hand grenade
                 [TkbEntityTypes.Munition_Gau8Hei] = 10, [TkbEntityTypes.Munition_Gau8Api] = 10, [TkbEntityTypes.Munition_25mmApdsT] = 20,                        // autocannon
@@ -455,6 +520,8 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_TearGasGrenade] = 5, [TkbEntityTypes.Munition_TearGasCanister] = 4, [TkbEntityTypes.Munition_SmokeGrenade] = 4,        // ⭐ CE-3219 part 3 — the cloud rounds
                 [TkbEntityTypes.Munition_VehicleSmokeGrenade] = 6,                                                    // ⭐ CE-4670 — the discharger's
                 [TkbEntityTypes.Munition_FlameFuel] = 1,
+                [TkbEntityTypes.Munition_HoseWater] = 1,                                                              // ⭐ CE-3901 — one water shot (a tenth of a second of a hose)
+                [TkbEntityTypes.Munition_MonitorWater] = 1,                                                           // ⭐ CE-3901 — one water shot of a monitor
                 [TkbEntityTypes.Munition_DragonFire] = 1,                                                             // ⭐ CE-4634 — one breath shot of a dragon
                 [TkbEntityTypes.Munition_TankFlameFuel] = 1,                                                          // ⭐ CE-3486 — one fuel shot of the flame tank                                                              // ⭐ CE-4635 — one fuel shot (a tenth of a second of flame)
                 [TkbEntityTypes.Munition_60mmMortarSmoke] = 25, [TkbEntityTypes.Munition_81mmMortarSmoke] = 40, [TkbEntityTypes.Munition_120mmMortarSmoke] = 60, // ⭐ CE-7025 — the smoke bombs

@@ -39,6 +39,9 @@ namespace Fdp.Toolkit.Orchestration
         /// <summary>The scenario of the waiting load, or null.</summary>
         public string? PendingScenario => _pending?.ScenarioId;
 
+        /// <summary>⭐ CE-15022 — the scenario of an EDIT load still waiting for the unload (null = none, or a live one).</summary>
+        public string? PendingEditScenario => _pending is { TargetState: ClusterState.OperatingEdit } p ? p.ScenarioId : null;
+
         /// <summary>
         /// Loads <paramref name="load"/> (a request that names a scenario). From <c>Idle</c> it goes out now; from any
         /// other state an <c>Idle</c> request goes out and the load waits for <see cref="Pump"/> to see <c>Idle</c>.

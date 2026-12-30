@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Replication;
 using System.Numerics;
 using System.Runtime.InteropServices;

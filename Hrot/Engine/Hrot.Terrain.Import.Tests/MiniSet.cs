@@ -8,13 +8,15 @@ public sealed class MiniSet
     public double MinX = -100, MinY = -100, MaxX = 100, MaxY = 100;
     public double AnchorX, AnchorY;
     public bool Net;
+    /// <summary>⭐ CE-5133 — the net's plain files (nodes, edges) as the synth writes them; with <see cref="Net"/> false they are a set whose netconvert never ran.</summary>
+    public bool PlainRoads;
     /// <summary>⭐ CE-4403 — a net of the rail's own (written when <see cref="Net"/> is set), in input coordinates; null = the one-lane default.</summary>
     public string? NetXml;
     public Func<double, double, float> Ground = (x, y) => (float)(10 + 0.01 * x);
     public List<Building> Buildings = new();
     public List<(double X, double Y, double Z)> Trees = new();
     public List<WallFeature> Walls = new();
-    public List<AreaFeature>? Woods, Water, Scrub;
+    public List<AreaFeature>? Woods, Water, Scrub, Sand;
     /// <summary>⭐ CE-5070 — the bridges' piers as data (<c>bridges/piers.geojson</c>); null = no file.</summary>
     public List<PierFeature>? Piers;
     /// <summary>⭐ CE-12020 — the authored earthworks, written raw as `ground/ground.geojson` (null = no file).</summary>
@@ -55,8 +57,15 @@ public sealed class MiniSet
         if (Woods != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Woods);
         if (Water != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), Water);
         if (Scrub != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Scrub), Scrub);
+        if (Sand != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Sand), Sand);
         if (Piers != null) { Directory.CreateDirectory(Path.Combine(dir, "bridges")); GeoJsonWriter.WritePiers(Path.Combine(dir, InputSetLayout.Piers), Piers); }
         if (GroundGeoJson != null) { Directory.CreateDirectory(Path.Combine(dir, "ground")); File.WriteAllText(Path.Combine(dir, InputSetLayout.Ground), GroundGeoJson); }
+        if (PlainRoads)
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "roads"));
+            File.WriteAllText(Path.Combine(dir, InputSetLayout.RoadsNodes), "<nodes/>\n");
+            File.WriteAllText(Path.Combine(dir, InputSetLayout.RoadsEdges), "<edges/>\n");
+        }
         if (Net)
         {
             Directory.CreateDirectory(Path.Combine(dir, "roads"));

@@ -174,6 +174,9 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
             _replicas?.Clear();
             _replicas = new TrafficReplicas(world, _entityMap, _localNodeId);
             _replicaWorld = world;
+            _intents = null;
+            _noSessionSaid = false;
+            _noSessionSince = double.NaN;
         }
         // ⭐ R-3052 (B2) — the world was put back (a load, a checkpoint restore, or the recording restored into it — the replicas are
         //   recorded): the book is re-keyed from the world's TrafficCar entities ONCE, and this frame reconciles them with the wire.
@@ -204,7 +207,7 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
                     own = null;
                 }
             }
-            else _runtime.Request(null);
+            else { _runtime.Request(null); NoteNoSession(world, now); }
         }
         if (!ReferenceEquals(own, _adopted)) { _adopted = own; _lastResolved = double.NaN; }
         if (step == TrafficDemand.Default.StepSeconds && TryAnyDemand(world, out var anyDemand) && anyDemand.StepSeconds > 0f)
@@ -220,7 +223,7 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
         if (own is not null)
         {
             own.Source.Pump();
-            Mirror(_localNodeId, (uint)_localNodeId.Value, own.Source, own.Lanes, at, resolve);
+            Mirror(world, _localNodeId, (uint)_localNodeId.Value, own.Source, own.Lanes, at, resolve);
             own.Pedestrians.Pump(now);
             MirrorPeds(_localNodeId, (uint)_localNodeId.Value, own.Pedestrians, at, resolve);
         }
@@ -233,7 +236,7 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
             {
                 if (_runtime is not null && src == (uint)_localNodeId.Value) continue;   // our own steps, already read in memory (N7)
                 int owner = _dds.SenderAppInstanceOf(src) ?? (int)src;
-                Mirror(owner, src, source, _netLanes!, at, resolve);
+                Mirror(world, owner, src, source, _netLanes!, at, resolve);
             }
             // ⭐ §15 K3 — every traffic node's pedestrians (SumoSharp H14: one reconstructor per sender, sim-time poses)
             _pedDds ??= new DdsMultiSourcePedSubscriber(_participant, SilentSourceSeconds, () => _wireNow);
@@ -256,12 +259,17 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
         Publish(world);
     }
 
-    private void Mirror(int owner, uint src, IReplicationSource source, ILaneShapeSource lanes, double at, bool resolve)
+    private void Mirror(EntityRepository world, int owner, uint src, IReplicationSource source, ILaneShapeSource lanes, double at, bool resolve)
     {
         var k = (owner, src);
         _liveMirrors.Add(k);
         if (!_mirrors.TryGetValue(k, out var mirror)) _mirrors[k] = mirror = new TrafficMirror(_net!.Placement, owner);
-        if (resolve) mirror.Resolve(source, lanes, at, _cars, _net!.Drape);
+        if (resolve)
+        {
+            Span<Hrot.Map.Common.Components.LaneClosure> closed = stackalloc Hrot.Map.Common.Components.LaneClosure[LaneDetour.Max];   // ⭐ CE-13364
+            int n = LaneDetour.Gather(world, closed);
+            mirror.Resolve(source, lanes, at, _cars, _net!.Drape, closed[..n]);
+        }
         if (_lights.Count == 0) _lights = source.TlStateByLane;
     }
 
@@ -303,6 +311,35 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
         }
         _frame.Fill(_cars, _isEntity!, _lights, _peds, _isPedEntity);
         world.SetSingletonManaged(_frame);
+    }
+
+    /// <summary>How long (sim s) a drive must wait with no traffic settings before it is said — a settings entity still arriving is not reported.</summary>
+    private const double NoSessionSaySeconds = 2.0;
+    [Fdp.Core.WorldDerived("rebuilt with the replica book when the world changes")]
+    private EntityQuery? _intents;
+    [Fdp.Core.WorldDerived("diagnostic latch, cleared when the world changes")]
+    private bool _noSessionSaid;
+    [Fdp.Core.WorldDerived("when the unserved drive was first seen, cleared when the world changes")]
+    private double _noSessionSince = double.NaN;
+
+    /// <summary>
+    /// ⭐ <c>CE-5524</c> (AQ93 §12.1: no <c>TrafficDemand</c>, no SUMO) — a drive handed to traffic on a world with a net but NO traffic settings goes on its
+    /// executor's own path after the hold; said ONCE per world, so a scenario's author is not left reading an 8 s wait.
+    /// </summary>
+    private void NoteNoSession(EntityRepository world, double now)
+    {
+        if (_noSessionSaid || !world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || TryAnyDemand(world, out _)) return;
+        _intents ??= world.Query().With<Fdp.Toolkit.Navigation.NavigationIntent>().Build();
+        foreach (var e in _intents)
+        {
+            if (world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Mode != Fdp.Toolkit.Navigation.NavigationMode.Traffic) continue;
+            if (double.IsNaN(_noSessionSince)) _noSessionSince = now;
+            if (now - _noSessionSince < NoSessionSaySeconds) return;
+            _noSessionSaid = true;
+            Fdp.Core.Logging.FdpLog<TrafficMirrorSystem>.Info("[Traffic] no traffic session (no TrafficDemand): a drive handed to traffic goes on its own path");
+            return;
+        }
+        _noSessionSince = double.NaN;
     }
 
     private Func<TrafficCarPose, bool>? _isEntity;

@@ -1,0 +1,210 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T80_Life_Aboard.md - (F) what happens, (R) realism (R-3130); rows from its models nv-ship-decks and nv-ship-smoke",
+ "runFor": 180,
+ "golden": false,
+ "anchors": {
+  "under way": {
+   "on": "far",
+   "who": "Blue Ship",
+   "point": [
+    400,
+    500
+   ],
+   "m": 5
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1.1) Grenadier stands at his place in the cabin",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Grenadier",
+   "point": [
+    -3,
+    2,
+    0.3
+   ],
+   "within": 1.0,
+   "dz": 0.3
+  },
+  {
+   "name": "(R1.1) Grenadier went down by the stair",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Grenadier",
+   "point": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "within": 1.0,
+   "dz": 0.6
+  },
+  {
+   "name": "(R2.1) Grenadier passes no wall of the ship",
+   "never": {
+    "on": "throughwall",
+    "who": "Grenadier",
+    "of": "Blue Ship"
+   }
+  },
+  {
+   "name": "(R3.1) Grenadier is never in the water",
+   "never": {
+    "on": "field",
+    "who": "Grenadier",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F1.2) Sailor 1 stands at his place in the cabin",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 1",
+   "point": [
+    -3,
+    -2,
+    0.3
+   ],
+   "within": 1.0,
+   "dz": 0.3
+  },
+  {
+   "name": "(R1.2) Sailor 1 went down by the stair",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 1",
+   "point": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "within": 1.0,
+   "dz": 0.6
+  },
+  {
+   "name": "(R2.2) Sailor 1 passes no wall of the ship",
+   "never": {
+    "on": "throughwall",
+    "who": "Sailor 1",
+    "of": "Blue Ship"
+   }
+  },
+  {
+   "name": "(R3.2) Sailor 1 is never in the water",
+   "never": {
+    "on": "field",
+    "who": "Sailor 1",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F1.3) Sailor 2 stands at his place in the cabin",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 2",
+   "point": [
+    3,
+    2.5,
+    0.3
+   ],
+   "within": 1.0,
+   "dz": 0.3
+  },
+  {
+   "name": "(R1.3) Sailor 2 went down by the stair",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 2",
+   "point": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "within": 1.0,
+   "dz": 0.6
+  },
+  {
+   "name": "(R2.3) Sailor 2 passes no wall of the ship",
+   "never": {
+    "on": "throughwall",
+    "who": "Sailor 2",
+    "of": "Blue Ship"
+   }
+  },
+  {
+   "name": "(R3.3) Sailor 2 is never in the water",
+   "never": {
+    "on": "field",
+    "who": "Sailor 2",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F2) a smoke cloud forms in the cabin",
+   "on": "near",
+   "who": "type:7202",
+   "in": "Blue Ship",
+   "point": [
+    -1,
+    2,
+    0.3
+   ],
+   "within": 2.5,
+   "dz": 1.5
+  },
+  {
+   "name": "(F3) the ship sails 100 m or more",
+   "on": "far",
+   "who": "Blue Ship",
+   "point": [
+    400,
+    500
+   ],
+   "m": 100
+  },
+  {
+   "name": "(F4) the first sailor goes below while she sails",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 1",
+   "point": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "within": 1.0,
+   "dz": 0.6,
+   "after": "under way"
+  },
+  {
+   "name": "(F5) the smoke has sailed with her: it is in the cabin after 100 m",
+   "on": "near",
+   "who": "type:7202",
+   "in": "Blue Ship",
+   "point": [
+    -1,
+    2,
+    0.3
+   ],
+   "within": 2.5,
+   "dz": 1.5,
+   "after": "(F3) the ship sails 100 m or more"
+  },
+  {
+   "name": "(R4) the smoke is never left behind",
+   "never": {
+    "on": "far",
+    "who": "type:7202",
+    "from": "Blue Ship",
+    "m": 12
+   }
+  }
+ ]
+}

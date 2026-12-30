@@ -1,0 +1,136 @@
+{
+  "Name": "FindEngineStand",
+  "BlueprintId": 906965052,
+  "Count": 16,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -36,
+      "Score": 0.93438935,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 10.000015,
+      "PositionY": -36,
+      "Score": 0.91146606,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -10.000015,
+      "PositionY": -36,
+      "Score": 0.88617676,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -10.000015,
+      "Score": 0.85806876,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 20.000046,
+      "PositionY": -36,
+      "Score": 0.84651953,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -50.00001,
+      "Score": 0.8271067,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -19.999992,
+      "PositionY": -36,
+      "Score": 0.8161766,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 0,
+      "Score": 0.78052634,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 30.000015,
+      "PositionY": -36,
+      "Score": 0.7731553,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -60.000008,
+      "Score": 0.74942064,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -30.000008,
+      "PositionY": -36,
+      "Score": 0.74152195,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 10.000015,
+      "Score": 0.7027167,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 40.000023,
+      "PositionY": -36,
+      "Score": 0.6974354,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -70,
+      "Score": 0.67156065,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -39.999996,
+      "PositionY": -36,
+      "Score": 0.6653135,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 20.000046,
+      "Score": 0.6248059,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

@@ -90,6 +90,8 @@ public class TheFourRoutingTablesAgreeTests
         ("Playable.SlotName",  AttributeIds.PlayableSlotName,   "{\"Playable\":{\"SlotName\":\"Alpha\"}}"),
         ("SpawnArea.Side",     AttributeIds.SpawnAreaSide,      "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}"),
         ("SpawnArea.FacingDeg",AttributeIds.SpawnAreaFacingDeg, "{\"SpawnArea\":{\"FacingDeg\":90.0}}"),
+        ("SpawnArea.Site",     AttributeIds.SpawnAreaSite,      "{\"SpawnArea\":{\"Site\":1}}"),   // ⭐ CE-6657
+        ("SpawnArea.Mode",     AttributeIds.SpawnAreaMode,      "{\"SpawnArea\":{\"Mode\":1}}"),   // ⭐ CE-6662
         ("Ammo.*",             AttributeIds.Ammo,               "{\"Ammo\":{\"2\":5}}"),
         ("Stance",             AttributeIds.Stance,             "{\"Stance\":1}"),
         // ⭐ Initial state S2 — the weapon's start state
@@ -97,6 +99,7 @@ public class TheFourRoutingTablesAgreeTests
         ("Weapon.AimPoint.*",  AttributeIds.WeaponAimPoint,     "{\"Weapon\":{\"AimPoint\":{\"0\":12.5}}}"),
         ("Weapon.AimTarget",   AttributeIds.WeaponAimTarget,    "{\"Weapon\":{\"AimTarget\":1}}"),
         ("Weapon.HeldItem",    AttributeIds.WeaponHeldItem,     "{\"Weapon\":{\"HeldItem\":1}}"),
+        ("Lights.Discipline",  AttributeIds.LightsDiscipline,   "{\"Lights\":{\"Discipline\":2}}"),
         // ⭐ Initial state S5 — the damage per part and the mobility switch
         ("Damage.Part.*",       AttributeIds.DamagePart,         "{\"Damage\":{\"Part\":{\"3\":128}}}"),
         ("Damage.MobilityKill", AttributeIds.DamageMobilityKill, "{\"Damage\":{\"MobilityKill\":1}}"),
@@ -107,6 +110,18 @@ public class TheFourRoutingTablesAgreeTests
         ("Temperament.Nerve",          AttributeIds.TemperamentNerve,          "{\"Temperament\":{\"Nerve\":0.5}}"),
         ("Temperament.Resolve",        AttributeIds.TemperamentResolve,        "{\"Temperament\":{\"Resolve\":0.4}}"),
         ("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          "{\"World\":{\"FibreOpticShare\":0.4}}"),   // ⭐ CE-13022 (FS-5)
+        ("World.RespawnDelaySeconds",      AttributeIds.WorldRespawnDelaySeconds,      "{\"World\":{\"RespawnDelaySeconds\":25}}"),   // ⭐ CE-6677
+        ("Energy.Left", AttributeIds.EnergyLeft, "{\"Energy\":{\"Left\":0.03}}"),   // ⭐ CE-18051
+        ("Cargo.DeRigSeconds", AttributeIds.CargoDeRigSeconds, "{\"Cargo\":{\"DeRigSeconds\":120}}"),   // ⭐ CE-18061
+        ("AirCombat.Skill", AttributeIds.AirCombatSkill, "{\"AirCombat\":{\"Skill\":2}}"),   // ⭐ CE-18067
+        ("Traffic.Cars", AttributeIds.TrafficCars, "{\"Traffic\":{\"Cars\":300}}"),   // ⭐ CE-18040
+        ("Traffic.Pedestrians", AttributeIds.TrafficPedestrians, "{\"Traffic\":{\"Pedestrians\":120}}"),   // ⭐ CE-18040
+        ("Traffic.Seed", AttributeIds.TrafficSeed, "{\"Traffic\":{\"Seed\":7}}"),   // ⭐ CE-18040
+        ("Traffic.StepSeconds", AttributeIds.TrafficStepSeconds, "{\"Traffic\":{\"StepSeconds\":0.25}}"),   // ⭐ CE-18040
+        ("Traffic.ShotPanicRadius", AttributeIds.TrafficShotPanicRadius, "{\"Traffic\":{\"ShotPanicRadius\":40}}"),   // ⭐ CE-18040
+        ("Traffic.BlastPanicRadius", AttributeIds.TrafficBlastPanicRadius, "{\"Traffic\":{\"BlastPanicRadius\":90}}"),   // ⭐ CE-18040
+        ("Traffic.MaxConverted", AttributeIds.TrafficMaxConverted, "{\"Traffic\":{\"MaxConverted\":12}}"),   // ⭐ CE-18040
+        ("Traffic.CarsPerStep", AttributeIds.TrafficCarsPerStep, "{\"Traffic\":{\"CarsPerStep\":9}}"),   // ⭐ CE-18040
         ("Weather.GroundTemperatureC",     AttributeIds.WeatherGroundTemperatureC,     "{\"Weather\":{\"GroundTemperatureC\":21.5}}"),
         ("Weather.LapseRateKPerKm",        AttributeIds.WeatherLapseRateKPerKm,        "{\"Weather\":{\"LapseRateKPerKm\":6.0}}"),
         ("Weather.SeaLevelPressureHpa",    AttributeIds.WeatherSeaLevelPressureHpa,    "{\"Weather\":{\"SeaLevelPressureHpa\":1008.0}}"),
@@ -126,9 +141,13 @@ public class TheFourRoutingTablesAgreeTests
         ("Aggregate.Heading",              AttributeIds.AggregateHeading,              "{\"Aggregate\":{\"Heading\":45}}"),
         ("Weather.PrecipitationMmPerHour", AttributeIds.WeatherPrecipitationMmPerHour, "{\"Weather\":{\"PrecipitationMmPerHour\":4.0}}"),
         ("Weather.FeatherM",               AttributeIds.WeatherFeatherM,               "{\"Weather\":{\"FeatherM\":500.0}}"),
+        ("Weather.WaveHeightM",            AttributeIds.WeatherWaveHeightM,            "{\"Weather\":{\"WaveHeightM\":1.5}}"),   // ⭐ CE-18107
+        ("Weather.WavePeriodS",            AttributeIds.WeatherWavePeriodS,            "{\"Weather\":{\"WavePeriodS\":6.0}}"),
+        ("Weather.WaveFromDeg",            AttributeIds.WeatherWaveFromDeg,            "{\"Weather\":{\"WaveFromDeg\":215.0}}"),
         // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175) — a device's pairings: the other entity's network id per slot
         ("Device.Link.*",                  AttributeIds.DeviceLink,                    "{\"Device\":{\"Link\":{\"0\":1}}}"),
         ("Device.Controls.*",              AttributeIds.DeviceControls,                "{\"Device\":{\"Controls\":{\"0\":1}}}"),
+        ("Device.Params",                  AttributeIds.DeviceParams,                  "{\"Device\":{\"Params\":\"{}\"}}"),   // ⭐ CE-6672
         // ⭐ CE-6624 (moving rooms §7.13) — a train car's coupling: the car in front's network id
         ("Track.CoupleTo",                 AttributeIds.TrackCoupleTo,                 "{\"Track\":{\"CoupleTo\":1}}"),
         // ⭐ CE-6641 (Building Interiors §3j 5f) — the author sets a door's state
@@ -171,13 +190,16 @@ public class TheFourRoutingTablesAgreeTests
                            "\"ScenarioStartUtcTicks\":638450000000000000,\"ScenarioUtcOffsetMinutes\":120," +
                            "\"Fear\":1.0,\"FrightFrom\":{\"X\":10.0,\"Y\":20.0,\"Z\":1.0},\"Rule\":{\"Request\":2,\"Seq\":1,\"Origin\":1,\"Params\":\"{}\",\"EditSeq\":1,\"EditOrigin\":3}," +
                            "\"Malfunction\":{\"Op\":1,\"Kind\":7,\"RowId\":2,\"Severity\":0.5,\"Duration\":10.0,\"Expected\":3,\"Within\":30.0,\"Source\":2,\"Seq\":1}," +
-                           "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0},\"Ammo\":{\"2\":5},\"Stance\":1," +
-                           "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1}," +
+                           "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0,\"Site\":1,\"Mode\":1},\"Ammo\":{\"2\":5},\"Stance\":1," +
+                           "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1},\"Lights\":{\"Discipline\":2}," +
                            "\"Damage\":{\"Part\":{\"3\":128},\"MobilityKill\":1}," +
                            "\"Proficiency\":0.8,\"Temperament\":{\"RiskAcceptance\":0.7,\"Obedience\":0.6,\"Nerve\":0.5,\"Resolve\":0.4}," +
-                           "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
-                           "\"World\":{\"FibreOpticShare\":0.4}," +   // ⭐ CE-13022 (FS-5)
-                           "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1}}," +
+                           "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0,\"WaveHeightM\":1.5,\"WavePeriodS\":6.0,\"WaveFromDeg\":215.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
+                           "\"World\":{\"FibreOpticShare\":0.4,\"RespawnDelaySeconds\":25}," +   // ⭐ CE-13022 (FS-5), CE-6677
+                           "\"Energy\":{\"Left\":0.03}," +   // ⭐ CE-18051
+                           "\"Cargo\":{\"DeRigSeconds\":120},\"AirCombat\":{\"Skill\":2}," +   // ⭐ CE-18061, CE-18067
+                           "\"Traffic\":{\"Cars\":300,\"Pedestrians\":120,\"Seed\":7,\"StepSeconds\":0.25,\"ShotPanicRadius\":40,\"BlastPanicRadius\":90,\"MaxConverted\":12,\"CarsPerStep\":9}," +   // ⭐ CE-18040
+                           "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1},\"Params\":\"{}\"}," +
                            "\"Track\":{\"CoupleTo\":1}," +   // ⭐ CE-6624
                            "\"Door\":{\"State\":2}}";   // ⭐ CE-6641
 
@@ -346,6 +368,46 @@ public class TheFourRoutingTablesAgreeTests
         interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.WorldFibreOpticShare, Value = AttributeValue.FromDouble(written) } });
         Assert.True(repo.HasComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e), "the handler adds the component");
         Assert.Equal(stored, repo.GetComponentRO<Fdp.Toolkit.Motion.FibreOpticShare>(e).Share, 4);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-6677</c> — the Scenario form's <i>Respawn delay (s)</i> row writes a component the World Environment does NOT have until someone sets it: the binary handler ADDS
+    /// <c>GameplaySettings</c> and writes the delay clamped to 0..an hour (0 = observe for good). 🔴 Red-proof: the handler's <c>Ensure</c> removed ⇒ no component, red.
+    /// </summary>
+    [Theory]
+    [InlineData(25.0, 25f)]
+    [InlineData(0.0, 0f)]
+    [InlineData(-3.0, 0f)]
+    public void CE6677_TheRespawnDelayHandler_AddsTheComponentWhenAbsent_AndClamps(double written, float stored)
+    {
+        var (repo, e) = OwnedEntity();
+        repo.RemoveComponent<Hrot.Common.GameplaySettings>(e);
+        var interpreter = AttributeCompilerFactory.BuildBinaryInterpreter();
+        var patchCtx = EcsPatchContext.Create(repo, e);
+        var ctx = interpreter.CreateContext(patchCtx);
+        ctx.Repo = repo; ctx.Entity = e;
+        interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.WorldRespawnDelaySeconds, Value = AttributeValue.FromDouble(written) } });
+        Assert.True(repo.HasComponent<Hrot.Common.GameplaySettings>(e), "the handler adds the component");
+        Assert.Equal(stored, repo.GetComponentRO<Hrot.Common.GameplaySettings>(e).RespawnDelaySeconds.Seconds, 4);
+    }
+
+    /// <summary>⭐ <c>CE-6687</c> — a man with no temperament or proficiency yet: the Character rows' binary write ADDS the component and sets the value. 🔴 Red-proof: the handler's <c>Ensure</c> removed ⇒ nothing added, red.</summary>
+    [Fact]
+    public void CE6687_ACharacterWrite_AddsTheComponentWhenTheManHasNone()
+    {
+        var (repo, e) = OwnedEntity();
+        repo.RemoveComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>(e);
+        repo.RemoveComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(e);
+        var interpreter = AttributeCompilerFactory.BuildBinaryInterpreter();
+        var ctx = interpreter.CreateContext(EcsPatchContext.Create(repo, e));
+        ctx.Repo = repo; ctx.Entity = e;
+        interpreter.Apply(ctx, new[]
+        {
+            new EntityAttributeChange { AttributeId = AttributeIds.TemperamentNerve, Value = AttributeValue.FromDouble(0.3) },
+            new EntityAttributeChange { AttributeId = AttributeIds.Proficiency, Value = AttributeValue.FromDouble(0.9) },
+        });
+        Assert.Equal(0.3f, repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.CombatTemperament>(e).Nerve, 4);
+        Assert.Equal(0.9f, repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.CombatProficiency>(e).Authored, 4);
     }
 
     /// <summary>
@@ -553,12 +615,15 @@ public class TheFourRoutingTablesAgreeTests
         ("Playable.SlotName", 0, "{\"Playable\":{\"SlotName\":\"Alpha\"}}", Want.Text, 0, "Alpha"),
         ("SpawnArea.Side", 0, "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}", Want.Text, 0, "FORCE_FRIENDLY"),
         ("SpawnArea.FacingDeg", 0, "{\"SpawnArea\":{\"FacingDeg\":90.0}}", Want.Number, 90.0, ""),
+        ("SpawnArea.Site", 0, "{\"SpawnArea\":{\"Site\":1}}", Want.Long, 1, ""),   // ⭐ CE-6657
+        ("SpawnArea.Mode", 0, "{\"SpawnArea\":{\"Mode\":1}}", Want.Number, 1.0, ""),   // ⭐ CE-6662
         ("Ammo.*", 0, "{\"Ammo\":{\"0\":5}}", Want.Number, 5, ""),
         ("Stance", 0, "{\"Stance\":1}", Want.Number, 1, ""),
         ("Weapon.Posture", 0, "{\"Weapon\":{\"Posture\":2}}", Want.Number, 2, ""),
         ("Weapon.AimPoint.*", 0, "{\"Weapon\":{\"AimPoint\":{\"0\":12.5}}}", Want.Number, 12.5, ""),
         ("Weapon.AimTarget", 0, "{\"Weapon\":{\"AimTarget\":1}}", Want.Long, 0, ""),
         ("Weapon.HeldItem", 0, "{\"Weapon\":{\"HeldItem\":1}}", Want.Number, 1, ""),
+        ("Lights.Discipline", 0, "{\"Lights\":{\"Discipline\":2}}", Want.Number, 2, ""),
         ("Damage.Part.*", 3, "{\"Damage\":{\"Part\":{\"3\":128}}}", Want.Number, 128, ""),
         ("Damage.MobilityKill", 0, "{\"Damage\":{\"MobilityKill\":1}}", Want.Unreadable, 0, ""),
         ("Proficiency", 0, "{\"Proficiency\":0.8}", Want.Number, 0.8, ""),
@@ -567,6 +632,18 @@ public class TheFourRoutingTablesAgreeTests
         ("Temperament.Nerve", 0, "{\"Temperament\":{\"Nerve\":0.5}}", Want.Number, 0.5, ""),
         ("Temperament.Resolve", 0, "{\"Temperament\":{\"Resolve\":0.4}}", Want.Number, 0.4, ""),
         ("World.FibreOpticShare", 0, "{\"World\":{\"FibreOpticShare\":0.4}}", Want.Number, 0.4, ""),   // ⭐ CE-13022 (FS-5)
+        ("World.RespawnDelaySeconds", 0, "{\"World\":{\"RespawnDelaySeconds\":25}}", Want.Number, 25, ""),   // ⭐ CE-6677
+        ("Energy.Left", 0, "{\"Energy\":{\"Left\":0.03}}", Want.Number, 0.03, ""),   // ⭐ CE-18051
+        ("Cargo.DeRigSeconds", 0, "{\"Cargo\":{\"DeRigSeconds\":120}}", Want.Number, 120, ""),   // ⭐ CE-18061
+        ("AirCombat.Skill", 0, "{\"AirCombat\":{\"Skill\":2}}", Want.Number, 2, ""),   // ⭐ CE-18067
+        ("Traffic.Cars", 0, "{\"Traffic\":{\"Cars\":300}}", Want.Number, 300, ""),   // ⭐ CE-18040
+        ("Traffic.Pedestrians", 0, "{\"Traffic\":{\"Pedestrians\":120}}", Want.Number, 120, ""),   // ⭐ CE-18040
+        ("Traffic.Seed", 0, "{\"Traffic\":{\"Seed\":7}}", Want.Number, 7, ""),   // ⭐ CE-18040
+        ("Traffic.StepSeconds", 0, "{\"Traffic\":{\"StepSeconds\":0.25}}", Want.Number, 0.25, ""),   // ⭐ CE-18040
+        ("Traffic.ShotPanicRadius", 0, "{\"Traffic\":{\"ShotPanicRadius\":40}}", Want.Number, 40, ""),   // ⭐ CE-18040
+        ("Traffic.BlastPanicRadius", 0, "{\"Traffic\":{\"BlastPanicRadius\":90}}", Want.Number, 90, ""),   // ⭐ CE-18040
+        ("Traffic.MaxConverted", 0, "{\"Traffic\":{\"MaxConverted\":12}}", Want.Number, 12, ""),   // ⭐ CE-18040
+        ("Traffic.CarsPerStep", 0, "{\"Traffic\":{\"CarsPerStep\":9}}", Want.Number, 9, ""),   // ⭐ CE-18040
         ("Weather.GroundTemperatureC", 0, "{\"Weather\":{\"GroundTemperatureC\":21.5}}", Want.Number, 21.5, ""),
         ("Weather.LapseRateKPerKm", 0, "{\"Weather\":{\"LapseRateKPerKm\":6.0}}", Want.Number, 6.0, ""),
         ("Weather.SeaLevelPressureHpa", 0, "{\"Weather\":{\"SeaLevelPressureHpa\":1008.0}}", Want.Number, 1008.0, ""),
@@ -586,9 +663,13 @@ public class TheFourRoutingTablesAgreeTests
         ("Aggregate.Heading", 0, "{\"Aggregate\":{\"Heading\":405}}", Want.Number, 45.0, ""),   // normalised 0..360
         ("Weather.PrecipitationMmPerHour", 0, "{\"Weather\":{\"PrecipitationMmPerHour\":4.0}}", Want.Number, 4.0, ""),
         ("Weather.FeatherM", 0, "{\"Weather\":{\"FeatherM\":500.0}}", Want.Number, 500.0, ""),
+        ("Weather.WaveHeightM", 0, "{\"Weather\":{\"WaveHeightM\":1.5}}", Want.Number, 1.5, ""),   // ⭐ CE-18107
+        ("Weather.WavePeriodS", 0, "{\"Weather\":{\"WavePeriodS\":6.0}}", Want.Number, 6.0, ""),
+        ("Weather.WaveFromDeg", 0, "{\"Weather\":{\"WaveFromDeg\":215.0}}", Want.Number, 215.0, ""),
         // ⭐ SD-S5e — like Weapon.AimTarget, a creation request cannot pair a LIVE entity: consumed and ignored (reads 0 = none); the binary handler applies it
         ("Device.Link.*", 0, "{\"Device\":{\"Link\":{\"0\":1}}}", Want.Long, 0, ""),
         ("Device.Controls.*", 0, "{\"Device\":{\"Controls\":{\"0\":1}}}", Want.Long, 0, ""),
+        ("Device.Params", 0, "{\"Device\":{\"Params\":\"{\\\"zoom\\\":7}\"}}", Want.Text, 0, "{\"zoom\":7}"),   // ⭐ CE-6672 — a managed record replaced whole
         ("Track.CoupleTo", 0, "{\"Track\":{\"CoupleTo\":1}}", Want.Long, 0, ""),   // ⭐ CE-6624 — a live reference: the JSON route consumes it; an uncoupled car reads 0
         ("Door.State", 0, "{\"Door\":{\"State\":2}}", Want.Number, 2, ""),   // ⭐ CE-6641 — Locked
     };
@@ -639,7 +720,7 @@ public class TheFourRoutingTablesAgreeTests
         {
             case Want.Text:
                 Assert.Equal(AttributeValueKind.CsString, v.Kind);
-                Assert.Equal(row.Text, path == "Rule.Params" ? v.StringValue : v.Text.ToString());
+                Assert.Equal(row.Text, path is "Rule.Params" or "Device.Params" ? v.StringValue : v.Text.ToString());
                 break;
             case Want.Long:
                 Assert.Equal(AttributeValueKind.CsInt64, v.Kind);
@@ -721,11 +802,13 @@ public class TheFourRoutingTablesAgreeTests
     {
         var unitless = new HashSet<string>(StringComparer.Ordinal)
         {
-            "Name", "Affiliation", "Rule.Request", "Rule.Seq", "Rule.Origin", "Rule.Params", "Rule.EditSeq", "Rule.EditOrigin", "Health.Current",
-            "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Damage.MobilityKill", "Weather.Precipitation",
+            "Name", "Affiliation", "Rule.Request", "Rule.Seq", "Rule.Origin", "Rule.Params", "Device.Params", "Rule.EditSeq", "Rule.EditOrigin", "Health.Current",
+            "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Lights.Discipline", "Damage.MobilityKill", "Weather.Precipitation",
             "Aggregate.Resolution", "Aggregate.Pin", "Aggregate.Echelon", "Aggregate.Formation", "Aggregate.Posture", "Aggregate.Prepared",   // ⭐ CE-8015 — codes
-            "Device.Link.*", "Device.Controls.*",   // ⭐ SD-S5e — references (network ids)
+            "Traffic.Cars", "Traffic.Pedestrians", "Traffic.Seed", "Traffic.MaxConverted", "Traffic.CarsPerStep",   // ⭐ CE-18040 — counts and a seed
+            "Device.Link.*", "Device.Controls.*", "SpawnArea.Site", "SpawnArea.Mode",   // ⭐ SD-S5e — references (network ids); ⭐ CE-6657 — the lane; CE-6662 — a code
             "Track.CoupleTo",                       // ⭐ CE-6624 — a reference (the car in front's network id)
+            "AirCombat.Skill",                      // ⭐ CE-18067 — a code (PilotSkill)
             "Door.State",                           // ⭐ CE-6641 — a code (TerrainDoorState)
             "Malfunction.Op", "Malfunction.Kind", "Malfunction.RowId", "Malfunction.Severity", "Malfunction.Expected", "Malfunction.Source", "Malfunction.Seq",   // ⭐ CE-2503 — codes; a severity is in its kind's own unit
         };
@@ -792,9 +875,15 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.WeaponState));
         AddOwned(repo, e, default(Hrot.MuscleCharacter.Animation.Components.StanceIntent));
         AddOwned(repo, e, default(Fdp.Toolkit.Weather.WeatherConditions));
+        AddOwned(repo, e, default(Fdp.Toolkit.Traffic.TrafficDemand));   // ⭐ CE-18040
+        AddOwned(repo, e, default(Fdp.Toolkit.Motion.DroneBattery));   // ⭐ CE-18051
+        AddOwned(repo, e, default(Fdp.Toolkit.Motion.CargoRig));   // ⭐ CE-18061
+        AddOwned(repo, e, default(Fdp.Toolkit.Motion.AirCombatState));   // ⭐ CE-18067
+        AddOwned(repo, e, default(Hrot.Common.GameplaySettings));   // ⭐ CE-6677
         AddOwned(repo, e, default(Fdp.Toolkit.Motion.FibreOpticShare));   // ⭐ CE-13022 (FS-5) — the world's fibre share (the form's handler ADDS it when absent: the rail below)
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.WeaponPosture));   // ⭐ Initial state S2 — the weapon's start state
         AddOwned(repo, e, default(Fdp.Toolkit.Physics.BodyParts.PartDamage));   // ⭐ Initial state S5 — the damage per part
+        AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Components.VehicleLights));   // ⭐ CE-6639 — the light discipline
         if (tank)   // a typed body with a Mobility zone (the person body has none)
         {
             if (!repo.IsComponentTypeRegistered<TkbIdentity>()) repo.RegisterComponent<TkbIdentity>();
@@ -823,6 +912,8 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Terrain.DoorState));   // ⭐ CE-6641 — the entity is a DOOR too (Door.State)
         repo.SetManagedComponent(e, new Fdp.Toolkit.ScenarioRules.RuleEdit());   // ⭐ rules ② — a live edit's three attributes (managed, replaced whole)
         repo.SetAuthority(e, ManagedComponentType<Fdp.Toolkit.ScenarioRules.RuleEdit>.ID, true);
+        repo.SetManagedComponent(e, new Fdp.Toolkit.Behavior.Devices.DeviceParams());   // ⭐ CE-6672 — Device.Params (managed, replaced whole)
+        repo.SetAuthority(e, ManagedComponentType<Fdp.Toolkit.Behavior.Devices.DeviceParams>.ID, true);
         return (repo, e);
     }
 

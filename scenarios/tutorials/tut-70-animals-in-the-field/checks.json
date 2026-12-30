@@ -1,0 +1,52 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T70_Animals_In_The_Field.md - the answer key of tutorial T70 (CE-13240), built in the editor UI only on farm. What: two hunters stand 30 m from a lone duck and a duck flock, both 8 m up; nobody gives them an order. Judge: the lone duck is shot and falls (A), the flock loses a bird and flies off (B). Rows from the model an-duck-hunt.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the hunter fires at the lone duck",
+      "on": "shot",
+      "by": "Hunter (12-gauge) 1"
+    },
+    {
+      "name": "A2 the duck is hit and dead",
+      "on": "field",
+      "who": "Duck 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "name": "A3 it lies on the ground",
+      "on": "field",
+      "who": "Duck 1",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 0.5,
+      "atEnd": true
+    },
+    {
+      "name": "B1 the second hunter fires into the flock",
+      "on": "shot",
+      "by": "Hunter (12-gauge) 2"
+    },
+    {
+      "name": "B2 the flock loses a bird",
+      "on": "field",
+      "who": "DuckFlock 1",
+      "path": "FlockState.Count",
+      "op": "<",
+      "value": 40
+    },
+    {
+      "name": "B3 the rest fly off",
+      "on": "field",
+      "who": "DuckFlock 1",
+      "path": "FlockState.Mode",
+      "op": "==",
+      "value": "Flying"
+    }
+  ]
+}

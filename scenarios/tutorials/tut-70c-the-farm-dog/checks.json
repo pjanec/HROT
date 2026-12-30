@@ -1,0 +1,39 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T70_Animals_In_The_Field.md - the answer key of tutorial T70's third scene (CE-13240), built in the editor UI only on farm. What: three soldiers walk through a yard with a guard dog in it. Judge: it barks (A1), attacks (A2), and only then does a soldier shoot it (A3, R1). The bite is not judged: the model's own row for it is red (CE-3893). Rows from the model ua-animal-guard-dog.",
+  "runFor": 90,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the dog barks",
+      "on": "field",
+      "who": "Dog 1",
+      "path": "AnimalState.Flags",
+      "op": "contains",
+      "value": "Calling"
+    },
+    {
+      "name": "A2 it goes for him",
+      "on": "field",
+      "who": "Dog 1",
+      "path": "AnimalState.Flags",
+      "op": "contains",
+      "value": "Dangerous"
+    },
+    {
+      "name": "A3 a soldier fires at it",
+      "on": "shot",
+      "by": "*InfantrySoldier",
+      "after": "A2 it goes for him"
+    },
+    {
+      "name": "R1 nobody fires before it attacks",
+      "never": {
+        "on": "shot",
+        "by": "*InfantrySoldier"
+      },
+      "before": "A2 it goes for him"
+    }
+  ]
+}

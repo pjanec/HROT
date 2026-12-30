@@ -43,8 +43,9 @@ namespace Fdp.Toolkit.Aggregate
         /// for a minute after its men break; a broken side that falls silent loses ~1 man where the physical one costs the winner ~3).</summary>
         public const float BrokenFireShare = 1f;   // ⭐ re-fitted `2026-11-16`: rung 1 shows no slowing of a broken man's fire (0.6 was fitted to bleed-out times)
 
-        /// <summary>Is the step due at <paramref name="now"/> after <paramref name="last"/>?</summary>
-        internal static bool Due(SimInstant now, SimInstant last) => (double)now - (double)last >= StepSeconds - 1e-6;
+        /// <summary>Is the step due at <paramref name="now"/> after <paramref name="last"/>? The ONE rule of the unit steps (fire, losses, sensing, resolution). ⭐ CE-18089 — also when the clock
+        /// went BACK (a new Preview, a load, a seek): ⛔ a step that kept the old time stood still until the clock had passed it — in a second Preview no unit saw, fired or split.</summary>
+        public static bool Due(SimInstant now, SimInstant last, float stepSeconds = StepSeconds) => (double)now < (double)last || (double)now - (double)last >= stepSeconds - 1e-6;
     }
 
     /// <summary>
@@ -128,11 +129,17 @@ namespace Fdp.Toolkit.Aggregate
 
             /// <summary>The TARGETS' strength and position: nothing in phase A writes them.</summary>
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
-                .Unmanaged<UnitSlotTable>().Unmanaged<UnitHoldings>().Unmanaged<SimTransform>();
+                .Unmanaged<UnitSlotTable>().Unmanaged<UnitHoldings>().Unmanaged<SimTransform>()
+                // ⭐ CE-18088 — the ROE up the command chain (RoeOf): nothing in phase A writes either
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.Roe>().Unmanaged<Fdp.Core.CommandHierarchy.UnitSubordinate>();
 
-            public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }
+            /// <summary>⭐ CE-3912 — the serial step after the phase: a unit's lift of its own hold goes out as the ONE <c>SetRoeEvent</c> (never the bus from a parallel step).</summary>
+            public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d)
+            {
+                if (d.Code == LiftHoldCode) RaiseLift(repo, d.Entity);
+            }
 
-            public void Execute(Entity self, int index, Fdp.Core.Jobs.BatchContext ctx) => Allocate(Repo, self, Now, Table);
+            public void Execute(Entity self, int index, Fdp.Core.Jobs.BatchContext ctx) => Allocate(Repo, self, Now, Table, ctx);
         }
 
         /// <summary>⭐ CE-8008 — does a unit hold a type the table was not built over, or did the soldier map change? (Serial; 0 B unless it did.)</summary>
@@ -161,8 +168,14 @@ namespace Fdp.Toolkit.Aggregate
             }
         }
 
-        /// <summary>One firer's allocation (the test seam).</summary>
-        internal static void Allocate(EntityRepository repo, Entity self, SimInstant now, KillerVictimTable table)
+        /// <summary>⭐ CE-3912 — the deferred code of a unit's lift of its own hold.</summary>
+        internal const int LiftHoldCode = 1;
+
+        /// <summary>One firer's allocation (the test seam; serial: a lift is raised at once).</summary>
+        internal static void Allocate(EntityRepository repo, Entity self, SimInstant now, KillerVictimTable table) => Allocate(repo, self, now, table, null);
+
+        /// <summary>One firer's allocation; <paramref name="ctx"/> null = serial.</summary>
+        internal static void Allocate(EntityRepository repo, Entity self, SimInstant now, KillerVictimTable table, Fdp.Core.Jobs.BatchContext? ctx)
         {
             ref var alloc = ref repo.GetComponentRW<FireAllocation>(self);
             alloc.Step = now;
@@ -172,6 +185,22 @@ namespace Fdp.Toolkit.Aggregate
             var holdings = repo.HasComponent<UnitHoldings>(self) ? repo.GetComponentRO<UnitHoldings>(self) : default;
             ref readonly var det = ref repo.GetComponentRO<UnitDetections>(self);
             var at = (Vector3)repo.GetComponentRO<SimTransform>(self).Position;
+            // ⭐ CE-18088 (tutorial: a unit placed as one ignored Hold fire) — the unit obeys its ROE like a man does (AimAndFireExecutor.RoePermitsFire,
+            //   read the same way through RoeOf): Hold fire ⇒ no fire; Return fire ⇒ only when fired upon within its last 5 s (its own incoming ring).
+            // ⭐⭐ CE-3912 (behaviors' decision, option A; DA-35) — an operator's hold on the unit ITSELF is lifted on its first reported contact in reach, or the
+            //   first round in, by the SAME predicate the physical squad uses (RoeOf.IsOwnLiftableHold, SquadDefend.LiftOwnHold): one order means the same at
+            //   either resolution. Raised ONCE (HoldLiftAsked); applied by RoeSystem, so this step still holds and the next one fires. A superior's hold stays.
+            if (OwnLiftableHold(repo, self))
+            {
+                if ((u.Activity & UnitActivity.HoldLiftAsked) == 0 && (FiredUpon(in u) || ContactInReach(repo, table, in slots, in det, at)))
+                {
+                    u.Activity |= UnitActivity.HoldLiftAsked;
+                    if (ctx != null) ctx.Defer(self, LiftHoldCode);
+                    else RaiseLift(repo, self);
+                }
+            }
+            else u.Activity &= ~UnitActivity.HoldLiftAsked;
+            if (!RoePermitsFire(repo, self, in u)) { u.Activity &= ~UnitActivity.Firing; return; }
             float fire = 1f - (1f - StochasticCombat.SuppressedFireFloor) * Math.Clamp(u.SuppressedShare, 0f, 1f);
             float dt = StochasticCombat.StepSeconds;
             bool fired = false;
@@ -197,6 +226,65 @@ namespace Fdp.Toolkit.Aggregate
             }
             if (fired) { u.Activity |= UnitActivity.Firing; u.LastFiredAt = now; }
             else u.Activity &= ~UnitActivity.Firing;
+        }
+
+        /// <summary>⭐ CE-3912 — the unit's OWN rule is a hold it may lift itself (never a commander's: that is read up the chain by <see cref="RoePermitsFire"/>).</summary>
+        private static bool OwnLiftableHold(EntityRepository repo, Entity self)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.Roe>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.Roe>(self)
+               && Fdp.Toolkit.Behavior.Components.RoeOf.IsOwnLiftableHold(in repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.Roe>(self));
+
+        /// <summary>⭐ CE-3912 — rounds came in during the unit's incoming window (the ring <see cref="RoePermitsFire"/> reads for Return fire).</summary>
+        private static bool FiredUpon(in AggregateUnit u)
+        {
+            for (int i = 0; i < AggregateUnit.SuppressionWindowSteps; i++) if (u.IncomingRounds[i] > 0f) return true;
+            return false;
+        }
+
+        /// <summary>⭐ CE-3912 — a REPORTED contact some up slot's personal weapon can hit (P(hit) &gt; 0 at its range): the stochastic "first contact in the
+        /// sector" (DA-35), with the unit's reach standing in for a sector. 0 B.</summary>
+        private static bool ContactInReach(EntityRepository repo, KillerVictimTable table, in UnitSlotTable slots, in UnitDetections det, Vector3 at)
+        {
+            for (int k = 0; k < det.Count; k++)
+            {
+                ref readonly var pair = ref det.Pairs[k];
+                var t = pair.Target;
+                if (pair.Reported == 0 || !repo.IsAlive(t) || !repo.HasComponent<SimTransform>(t)) continue;
+                var tAt = (Vector3)repo.GetComponentRO<SimTransform>(t).Position;
+                float range = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(tAt.X, tAt.Y));
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    if (!slots.IsUp(i)) continue;
+                    var weapon = table.PersonalWeapon(slots.Slots[i].Role);
+                    if ((long)weapon != 0 && table.TryGet(weapon, KillerVictimTable.Personnel, out var e) && e.PHitAt(range) > 0f) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-3912 — the lift itself: the physical squad's event (<c>SquadDefend.LiftOwnHold</c>): Fire at will, origin Self (the rank of the order that set the hold).</summary>
+        private static void RaiseLift(EntityRepository repo, Entity self)
+        {
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Behavior.Events.SetRoeEvent>()) return;
+            repo.Bus.Publish(new Fdp.Toolkit.Behavior.Events.SetRoeEvent
+            {
+                Entity = self, Fire = Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Self,
+            });
+        }
+
+        /// <summary>⭐ <c>CE-18088</c> — may the unit fire under its ROE (its own, else its commanders', RoeOf)? <see cref="RoeFire.ReturnFire"/> = rounds
+        /// came in during the unit's incoming window (<see cref="AggregateUnit.SuppressionWindowSteps"/> 1 s steps = the default 5 s return-fire window;
+        /// ⚠ a longer window set on the ROE is read as these 5 s — the ring holds no more).</summary>
+        internal static bool RoePermitsFire(EntityRepository repo, Entity self, in AggregateUnit u)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.Roe>()) return true;   // no ROE in this world ⇒ fire at will
+            switch (Fdp.Toolkit.Behavior.Components.RoeOf.Fire(repo, self))
+            {
+                case Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire: return false;
+                case Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire:
+                    for (int i = 0; i < AggregateUnit.SuppressionWindowSteps; i++) if (u.IncomingRounds[i] > 0f) return true;
+                    return false;
+                default: return true;
+            }
         }
 
         /// <summary>Splits <paramref name="systemSeconds"/> of one weapon type's effective fire over the reported contacts and their classes,

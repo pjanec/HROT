@@ -255,6 +255,27 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(drone, _w.GetComponentRO<ControlledEntities>(rangefinder).Resolve(_w, 2));
         }
 
+        /// <summary>⭐⭐ CE-6672 (§3.10c P-2, P-3) — <see cref="DeviceEquip.SetParams"/> goes through the edit framework (<c>Device.Params</c>): a device with NO params gets the
+        /// record, a second write REPLACES it (a new instance, never a mutation), and a non-device is refused. 🔴 Red-proof: the handler's absent-component arm removed ⇒
+        /// no record ⇒ red.</summary>
+        [Fact]
+        public void CE6672_SetParams_WritesAndReplacesTheRecord_ThroughTheEditFramework()
+        {
+            var man = Man();
+            var binoculars = Equipped(man, TkbEntityTypes.Device_Binoculars);
+            var view = (Fdp.ModuleHost.Abstractions.ISimulationView)_w;
+            Assert.False(_w.TryGetTable(typeof(DeviceParams), out _) && _w.HasManagedComponent<DeviceParams>(binoculars), "anti-vacuity: no params yet");
+            Assert.Null(DeviceEquip.SetParams(_w, binoculars, "{\"zoom\":7}"));
+            var first = view.GetManagedComponentRO<DeviceParams>(binoculars);
+            Assert.Equal("{\"zoom\":7}", first.Json);
+            Assert.Null(DeviceEquip.SetParams(_w, binoculars, "{\"zoom\":10}"));
+            var second = view.GetManagedComponentRO<DeviceParams>(binoculars);
+            Assert.NotSame(first, second);
+            Assert.Equal("{\"zoom\":10}", second.Json);
+            Assert.Equal("{\"zoom\":7}", first.Json);
+            Assert.Equal("not a device", DeviceEquip.SetParams(_w, man, "{}"));
+        }
+
         // ── CE-2518 — the ControlEntity verb, the refusal reasons and the dead-slot clear (drone training §9.2c; devices D-147a) ─────────
 
         /// <summary>A rule entity whose subject is <paramref name="subject"/> (what a kit's link rule carries: <c>common.subject: ^subject</c>).</summary>

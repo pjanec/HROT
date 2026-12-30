@@ -7,6 +7,8 @@ stale-below: nothing (§2's module diagram said the expiry system's pack was "ch
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — city sound beds: street, market, traffic, regional prayer call (PL-11)
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — a per-vehicle siren on emergency vehicles (not a positional bed)
   - docs/designs/audio/DESIGN_FPS_Audio.md — HROT's OWN ambient beds (wind, birds, town, the battle rumble from shots out of earshot, AU-6); this file adds AUTHORED layers any renderer reads; slice A3 there may follow a battle.* layer (§5 slice 3)
   - docs/designs/weather/DESIGN_Weather_And_Time.md — the precedent shape (authored state on positionless / area entities, replicated, a late joiner gets it); weather reaches DPS with this file's gateway half
   - docs/DESIGN_Scenario_Rules.md — SR-93, the ONE action vocabulary: SetAmbience joins it
@@ -119,6 +121,7 @@ compose a war (their F) are the client's way to play `battle.distant`.
 | **AM-2** | a layer is an entity with `Ambience` (positionless = everywhere, positioned = within `Radius`) | one global setting on the World Environment — cannot hold a siren at a town; a separate event topic — a late joiner misses a siren already sounding |
 | **AM-3** | `SetAmbience` is a stateful `[SharedAiAction]` (SR-93): creates the layer with its final value, or — the same `Kind` at the same `Place` — replaces it; `Intensity 0` removes it; `Duration 0` = until removed | a trigger-only verb — behaviours could not raise an alarm |
 | **AM-4** | unknown kinds are ALLOWED at run time (logged once) and refused by the editor's picker | refused at run time — a newer scenario on an older HROT would fail |
+| ⭐ **AM-4a — AS BUILT `2026-12-26`** (drone, tutorial T55) | the step editor's *Kind* is a pick over `AmbienceKinds.All` (CE-15009: `[AmbienceKindPicker]`, drawn by the macro-path pick's drawer) — until then AM-4's "picker" was a bare text box. And a step with a PLACE can be authored at all (CE-15008: the form no longer writes the computed `Positioned`, which the load refuses) | — |
 | **AM-5** | authored layers are ordinary scenario entities (the editor's add-entity picker, a kind dropdown, an intensity, a radius) | a header field — would need its own save path (SR-71 is moving weather to the header; ambience has no clock or global singleton to justify it) |
 | **AM-6** | HROT derives no moments in slice 1 (hostile aircraft near a town ⇒ siren) — a behaviour or a rule calls `SetAmbience` later | derived in the engine now — a rule nobody asked for yet |
 

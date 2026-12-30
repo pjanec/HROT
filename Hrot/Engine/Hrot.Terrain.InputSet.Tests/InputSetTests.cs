@@ -202,10 +202,12 @@ public sealed class InputSetTests : IDisposable
 
     [Theory]
     [InlineData("outside", "layout inset 'village': not inside the outer")]
+    [InlineData("ring", "layout inset 'village': its 100 m ring is not inside the outer")]   // ⭐ CE-5519
     [InlineData("cover", "layout inset 'village': the heights do not cover")]
     [InlineData("overlap", "layout inset 'farm': its ring overlaps inset 'village'")]
     [InlineData("duplicate", "duplicate name")]
     [InlineData("noname", "an inset has no name")]
+    [InlineData("badname", "layout inset '../village': the name must be a folder name")]
     [InlineData("cell", "differs from the layout's cellM")]
     [InlineData("posts", "layout outer: 9000 × 9000 posts is more than")]
     [InlineData("missing", "missing insets/farm/heights/heights.json")]
@@ -216,9 +218,11 @@ public sealed class InputSetTests : IDisposable
         switch (how)
         {
             case "outside": Relayout(dir, l => Village(l, v => v with { MaxX = l.Outer.MaxX + 1 })); break;
+            case "ring": Relayout(dir, l => l with { Outer = l.Outer with { MinX = l.Insets[0].MinX - l.RingM / 2 } }); break;   // the box inside, its ring not
             case "cover": Relayout(dir, l => Village(l, v => v with { MaxY = v.MaxY + 1 })); break;   // the grid stops at bounds ⊕ ring
             case "overlap": Relayout(dir, l => l with { RingM = 2000 }); break;
             case "duplicate": Relayout(dir, l => l with { Insets = new[] { l.Insets[0], l.Insets[1] with { Name = "village" } } }); break;
+            case "badname": Relayout(dir, l => Village(l, v => v with { Name = "../village" })); break;
             case "noname": Relayout(dir, l => Village(l, v => v with { Name = "" })); break;
             case "cell": Relayout(dir, l => Village(l, v => v with { CellM = 2 })); break;
             case "posts":

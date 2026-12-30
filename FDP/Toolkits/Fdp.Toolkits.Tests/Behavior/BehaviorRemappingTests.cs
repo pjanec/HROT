@@ -290,6 +290,26 @@ namespace Fdp.Toolkit.Behavior.Tests.OrderLinks
             return (w, new Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem(registry));
         }
 
+        /// <summary>⭐ <c>CE-2618</c> — a link tagged <c>[JsonIgnore(Condition = WhenWritingDefault)]</c> is still READ, so it is resolved: the real
+        /// <c>MoveToLocation</c> contract's <c>"on"</c> (the vehicle a deck-relative target is given on). ⛔ Any <c>[JsonIgnore]</c> used to drop the
+        /// member from the walk ⇒ the GUID reached the behaviour unresolved and the jeep drove to the world point (4, 0).</summary>
+        [Fact]
+        public void CE2618_ALinkOmittedOnlyWhenWritingDefault_IsStillResolved()
+        {
+            var (w, ingress) = Setup();
+            var registry = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            registry.Register("MoveToLocation", new Fdp.Toolkit.Behavior.BehaviorDefinition
+            {
+                Name = "MoveToLocation", BrainTier = Fdp.Toolkit.Behavior.BehaviorConstants.BrainTierBlueprint,
+                JsonParamsDtoType = typeof(Hrot.Map.Definitions.Behavior.MoveToLocationParamsJsonDto),
+            });
+            var moveIngress = new Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem(registry);
+            string? json = "{\"on\":\"@swift\",\"target\":[4,0,0.85],\"speed\":4}";
+            Assert.True(moveIngress.ResolveLinks(w, "MoveToLocation", ref json, out var why), why);
+            Assert.Contains("1000", json);     // the ferry's network id, beside the authored key
+            Assert.Contains("@swift", json);
+        }
+
         [Fact]
         public void CE2600_AnOrdersKey_IsResolvedToTheKeyedUnit_ItsFormKept()
         {

@@ -19,6 +19,40 @@ namespace CarKinem.Tests.Systems
     /// </summary>
     public class LinkTraversalTests
     {
+        /// <summary>
+        /// ⭐⭐ <c>CE-16040</c> — 🔒 the USER, watching the Unreal render of a man boarding from the water AND of a man already aboard walking up to a gunner
+        /// seat: <i>"much steeper climb would be apreaciated in both cases as there is no visual ramp"</i>; the men were <i>"float-walking"</i>.
+        /// 📐 The old path rose over a QUARTER OF THE WHOLE SPAN, so the longer the crossing the shallower the ramp. This pins that the rise now happens
+        /// within a SHORT FIXED DISTANCE whatever the span — ⭐ measured at the moment he reaches the top of the climb.
+        /// </summary>
+        [Theory]
+        [InlineData(1.0f)]    // a man at the hull — the short case, which always looked fine
+        [InlineData(4.0f)]    // ⭐ the GUNNER SEAT case the user saw aboard: a few metres across, and it float-walked
+        [InlineData(16.0f)]   // the long case measured in a live run (CE-16039)
+        public void CE16040_AnOverSideClimb_RisesWhereHeIs_WhateverTheSpan(float spanM)
+        {
+            var from = new Vector3(0f, 0f, 0f);
+            var to = new Vector3(spanM, 0f, 2.0f);
+            var c = LinkTraversals.Begin(TraversalKind.OverSide, from, to, 0, 0f)!.Value;
+
+            // the top of the climb: the first t at which he has the full rise
+            float topT = 0f;
+            for (float t = 0f; t <= 1.0001f; t += 0.005f)
+                if (LinkTraversals.At(in c, t).Z >= to.Z - 1e-3f) { topT = t; break; }
+            var atTop = LinkTraversals.At(in c, topT);
+
+            float acrossWhileRising = new Vector2(atTop.X - from.X, atTop.Y - from.Y).Length();
+            // ⭐ THE ASSERTION: he is still within a short distance of where he started when he is already UP.
+            Assert.True(acrossWhileRising <= LinkTraversals.ClimbSpanM + 0.05f,
+                $"CE-16040: span {spanM} m — he moved {acrossWhileRising:0.00} m across while rising 2 m (limit {LinkTraversals.ClimbSpanM} m). " +
+                "A rise spread over the span is the 'ramp at 45 degrees' with nothing under it.");
+            // ⭐ and the climb is STEEP: the rise beats the across-travel by a wide margin
+            Assert.True(2.0f / MathF.Max(acrossWhileRising, 1e-3f) >= 4f, "CE-16040: the climb must be far steeper than 45 degrees");
+            // ⚠ and he still ARRIVES — a steeper climb must not strand him short of the far end
+            Assert.Equal(to.X, LinkTraversals.At(in c, 1f).X, 2);
+        }
+
+
         private static readonly float Boards = -DitchPresets.BoardDepth;
         private const uint Infantry = (uint)NavLayerMask.Infantry;
         private const uint Climbing = Infantry | NavLayerSelection.ClimbModifier;
@@ -159,6 +193,44 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13206</c> (A) — A MAN STUCK SHORT OF HIS CLIMB MARK BEGINS THE CLIMB FROM WHERE HE STANDS: on the boards, his path out with its climb mark ~0.8 m ahead (beyond the
+        /// 0.6 m reach), the watchdog's slow clock past <see cref="CarKinematicsSystem.StuckBeginSeconds"/> ⇒ the climb begins on the next step; one still walking there (no slow time) does
+        /// not begin it yet. 📐 front-trench-exit: three men in their bays never covered the last 0.1–0.2 m and never climbed. 🔴 Red-proof: the stuck reach removed ⇒ no climb ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13206_AManStuckShortOfHisClimbMark_BeginsTheClimbFromWhereHeStands(bool stuck)
+        {
+            var (_, nav) = Trench();
+            var to = new Vector3(3f, 5f, 0f);
+            Span<NavWaypoint> wps = new NavWaypoint[128];
+            int n = nav.PlanPath(new Vector3(0f, 0f, Boards), to, wps, Climbing);
+            int k = -1;
+            for (int i = 0; i < n; i++) if (wps[i].Traversal == TraversalKind.Climb) { k = i; break; }
+            Assert.True(k > 0, "the premise: the path out has a climb mark");
+            var mark = wps[k].Position;
+            var back = new Vector2(0f, 0f) - new Vector2(mark.X, mark.Y);
+            back = back.LengthSquared() > 1e-6f ? Vector2.Normalize(back) : new Vector2(-1f, 0f);
+            var from = new Vector3(mark.X + back.X * 0.8f, mark.Y + back.Y * 0.8f, Boards);
+            using var w = Walk(from, to, Climbing);
+            var traj = w.Pool.TryGetTrajectory(7, out var t) ? t : default;
+            float toMark = float.MaxValue;
+            for (int i = 0; i < traj.Waypoints.Length; i++)
+            {
+                var p = traj.Waypoints[i];
+                if ((TraversalKind)p.Traversal == TraversalKind.Climb) { toMark = Vector2.Distance(new Vector2(p.Position.X, p.Position.Y), new Vector2(from.X, from.Y)); break; }
+            }
+            Assert.InRange(toMark, Fdp.Toolkit.Navigation.LinkTraversals.StartReachM + 0.05f, CarKinematicsSystem.StuckReachM);   // the premise: beyond the reach, within the stuck reach
+            w.Repo.RegisterComponent<FrustrationTicks>();
+            w.Repo.AddComponent(w.Man, new FrustrationTicks { SlowSeconds = stuck ? 1f : 0f });
+            Tick(w);
+            Tick(w);
+            Assert.Equal(stuck, w.Repo.HasComponent<LinkTraversal>(w.Man));
+            if (stuck) Assert.Equal(TraversalKind.Climb, Assert.Single(w.Started).TraversalKind);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3734</c> — A BIG STEP STILL BEGINS THE CLIMB AT THE LINK: the split cluster's SimHost steps the walker at ~5 Hz with 1 s hitches; with 1 s ticks the man still crosses by the
         /// climb (one Started), never STANDING above the boards and below the ground off the crossing (lt-trench-climb-out R1), and gets there. 🔴 Red-proof: the step's reach ignored (the old
         /// 0.6 m test alone) ⇒ the step carries him past the link start and he walks up the V's side standing.
@@ -249,6 +321,31 @@ namespace CarKinem.Tests.Systems
                 Assert.Empty(w.Started);
                 Assert.True(top < Boards + 0.3f, $"he left the boards: {top:0.00}");
             }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3889</c> ① (unreal-ig's board note; coordinator: "the rail first") — A POSSESSED MAN PUT INTO THE SLOT beside the boards (0.56 m off the centreline, the V's
+        /// ground there 0.26 m under the boards' top — off the walkable mesh, where <c>ManualMotion.KeepOnNavmesh</c> lets a step go free) who presses forward TOWARD the boards
+        /// comes back onto them: within 3 s he stands on the boards (z at their top, inside their width). A measurement first — it decides whether the off-mesh step needs a rule.
+        /// </summary>
+        [Fact]
+        public void CE3889_APossessedManInTheSlotBesideTheBoards_WalksBackOntoThem()
+        {
+            const float off = 0.56f;
+            float ground = -DitchPresets.VDepth * (1f - off / Fdp.Toolkit.Terrain.GroundShapes.VHalfWidth);
+            var slot = new Vector3(0f, off, ground);
+            using var w = Walk(slot, slot, Infantry);
+            float yaw = -MathF.PI / 2f;   // facing −y: toward the boards' centreline
+            w.Repo.RegisterComponent<ManualDrive>();
+            w.Repo.AddComponent(w.Man, new ManualDrive { Forward = 1f, Yaw = yaw });
+            w.Repo.SetComponent(w.Man, new SimTransform { Position = slot, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            var navState = w.Repo.GetComponent<NavState>(w.Man); navState.Mode = KinematicsMode.Manual; w.Repo.SetComponent(w.Man, navState);
+            var start = At(w);
+            Assert.True(start.Z < Boards - 0.1f, $"the premise: he starts below the boards' top, in the slot: {start}");
+            for (int i = 0; i < 3 * 60; i++) Tick(w);
+            var end = At(w);
+            Assert.True(MathF.Abs(end.Y) < DitchPresets.BoardWidth / 2f && MathF.Abs(end.Z - Boards) < 0.1f,
+                $"he did not come back onto the boards: from {start} to {end}");
         }
 
         /// <summary>

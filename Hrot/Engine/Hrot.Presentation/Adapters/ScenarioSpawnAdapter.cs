@@ -235,6 +235,9 @@ namespace Hrot.UI.Common.Adapters
             var terrainPlacement = terrainPick is { } tp ? new Hrot.UI.Common.AddEntity.TerrainPlacement(tp.Kind, tp.Id, TerrainContext) : null;
             _pendingPropertiesJson    = null;
 
+            var station = terrainPick is { Kind: Hrot.UI.Common.AddEntity.TerrainPickKind.Station } sp ? Hrot.UI.Common.AddEntity.StationBirth.Of(sp.Id) : null;
+            var stationKeys = station is null ? null : new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);   // ⭐ CE-13305 — handed out this arming (not yet in the world)
+
             var id = GlobalGizmoManager.NewId();
             Hrot.Common.Macros.MacroPreviewResult? previewCache = null;
             EntityPlacementGizmo? gizmo = null;
@@ -251,6 +254,8 @@ namespace Hrot.UI.Common.Adapters
                     // ⭐ CE-5030 (BE-4, Base Edits D-5) — a building edit names the BAKED building under the click; a click on no building places nothing
                     var clickAt = cmd.InitialTransform?.Position ?? default;
                     if (!Hrot.UI.Common.AddEntity.TerrainBirth.ResolveEdit(TerrainContext?.Invoke()?.Base, new System.Numerics.Vector2(clickAt.X, clickAt.Y), cmd.InitialComponents)) return;
+
+                    if (station is not null) { PlaceStation(station, cmd, terrainPlacement!, stationKeys!); return; }   // ⭐ CE-13305 — the building and its post, one undo step
 
                     if (!gizmo!.ClickedFree) Hrot.UI.Common.AddEntity.LadderBirth.BornAt(_ladderSnap, Hrot.UI.Common.AddEntity.LadderBirth.WallsOf(gizmo.Repo, TerrainContext?.Invoke()?.Base), ref cmd);   // ⭐ CE-3723 — a placed ladder lands on the wall line, facing the wall
                     NameNew(ref cmd);
@@ -288,6 +293,50 @@ namespace Hrot.UI.Common.Adapters
             return parking.Find;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13305</c> (docs/DESIGN_Add_Entity_Picker.md §2l) — one click places the station's BUILDING (the house the click made, its label = a fresh key) and its station POST at the
+        /// building's bay door (<c>@Key</c> = the same key), inside ONE edit step. A template without a bay, or no terrain, places nothing.
+        /// </summary>
+        private void PlaceStation(Hrot.UI.Common.AddEntity.StationBirth.Station station, SpawnEntityCommand building, Hrot.UI.Common.AddEntity.TerrainPlacement placement,
+                                  System.Collections.Generic.HashSet<string> handedOut)
+        {
+            var context = TerrainContext?.Invoke();
+            var clicked = building.InitialTransform;
+            if (context is null || clicked is not { } at) return;
+            int index = building.InitialComponents!.FindIndex(c => c is Fdp.Toolkit.Terrain.TerrainFeature);
+            if (index < 0) return;
+            var feature = (Fdp.Toolkit.Terrain.TerrainFeature)building.InitialComponents[index];
+            if (!Hrot.UI.Common.AddEntity.StationBirth.TryBay(context.Assets, station.Template, new System.Numerics.Vector2(at.Position.X, at.Position.Y), feature.HeadingDeg, out var spot, out var outward)) return;
+
+            var world = _creation.World;
+            var submitOn = Hrot.Common.Infrastructure.StagedPresentation.PresentationOf(world) ?? world;
+            string key = Hrot.UI.Common.AddEntity.StationBirth.NewKey(submitOn, context.Base, station.Template, handedOut);
+            handedOut.Add(key);
+            building.InitialComponents[index] = feature with { Target = new Fdp.Core.FixedString64(key) };   // the building's LABEL (FeatureExpander.House)
+
+            var post = building;
+            post.TkbType = (Fdp.Core.TkbTypeId)station.TkbType;
+            post.DisType = default;
+            post.RequestId = Guid.NewGuid();
+            post.InitialTransform = new SimTransform
+            {
+                Position = new System.Numerics.Vector3(spot.X, spot.Y, context.Base.GroundHeightAt(spot.X, spot.Y)),
+                Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, MathF.Atan2(outward.Y, outward.X)),
+            };
+            post.InitialComponents = new System.Collections.Generic.List<object> { new Fdp.Toolkit.Scenario.RefKey(key) };
+            NameNew(ref post);                       // its side comes from the placement's Affiliation
+            building.InitialAttributesJson = null;   // a house has no side
+            NameNew(ref building);
+
+            Fdp.Toolkit.Replication.Edits.EditSteps.Begin(submitOn, "Place " + station.Name.ToLowerInvariant());
+            try
+            {
+                Request(building);
+                Request(post);
+            }
+            finally { Fdp.Toolkit.Replication.Edits.EditSteps.End(submitOn); }
+        }
+
         /// <summary>⭐ CE-6565 — the point gizmo the last <see cref="ArmPlacement"/> armed (a forwarding rail reads what it was given).</summary>
         internal EntityPlacementGizmo? LastPlacementGizmo { get; private set; }
 
@@ -303,7 +352,7 @@ namespace Hrot.UI.Common.Adapters
              && !string.IsNullOrWhiteSpace(template.Name))
             {
                 // ⭐ CE-6592 — a tactical graphic's template name is an internal one: a drawn route was "TacGraphic_Route 1", it is "Route 1"
-                defaultName = template.Name switch { "TacGraphic_Route" => "Route", "TacGraphic_Area" => "Area", "TacGraphic_FireLine" => "Fire line", var n => n };
+                defaultName = template.Name switch { "TacGraphic_Route" => "Route", "TacGraphic_Area" => "Area", "TacGraphic_FireLine" => "Fire line", "AnimalArea" => "Population area", var n => n };
             }
 
             // ⭐ G2 — a resolver-supplied name (the gizmo put an EntityInfo on the command) replaces the TKB default.

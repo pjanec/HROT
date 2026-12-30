@@ -32,6 +32,87 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `10:30` — **ALL LANES MERGED into `coordinator`** (user: *"Merge lanes"*): terrain, drone, ui, ship, backend, behaviors, tutorial (aero had nothing new). ⚠ **Seven fixes were built
+  twice** by different walkers — resolved in the merge, ONE still two implementations (*Pick on map* `PlacePickRow` / `PointPickRow` → ui to unify) —
+  [NOTE](NOTE_Coordinator_To_All_Lanes_Duplicate_Fixes_At_Merge.md). One real join (a named seat role wins over "boarding a crewed weapon mans it"). Builds: Presentation, SimHost,
+  Editor, AiShared green; touched classes 354 / 26 / 17 / 432 green; registry rails 4 / 5 (one routing-row allocation red, green on re-run); catalogue 906 / 906 (110 new
+  scenarios placed); rulings 892 / 892; wire ids clean. Smoke on the merged tree: ✅ **77 / 77** (75 + 2 windowed, VOID 0, ~50 min).
+
+- `08:45` — **tutorial walked batch 9** (T84–T88, 13 keys green; CE-18099 found: an order nobody can fulfil is now still sent, so its refusal is reported) ⇒ **batch 10**
+  (T93 Orders and commanders · T94 The platoon attack · T95 Houses held and cleared · T96 Units on the march · T97 Into the earth). Terrain: all four archipelago terrains landed.
+
+- `06:45` — **drone walked batch 2** (T79–T83; nine editor gaps fixed, e.g. CE-15032 nobody could be put at a vehicle's wheel, CE-15026 a saved scenario missing from *Load*)
+  ⇒ **drone batch 3** (T89 Pilots and radars · T90 Damage at sea · T91 Loading, recovering and range · T92 Rams and crushes). Tutorial on batch 9 (T84, T86 done).
+  Behaviors waits on the user for CE-3891's two decisions; ui quiet since 00:11.
+
+- `03:45` — **tutorial walked batch 8** (T70–T74, 18 keys green) ⇒ **batch 9** (T84 The riot · T85 Killing armour · T86 First contact · T87 Bounds and rushes · T88 Macros and the
+  director). Terrain merged three real-island terrains (arch-karst, arch-peleliu, arch-lipe — the archipelago, user-steered). ui still quiet since 00:11.
+
+- `02:45` — ship finished CE-19052 ⇒ [CE-16034 to ship](NOTE_Coordinator_To_Ship_CE16034_Yours.md) (`uc-convoy-hit`: the carrier unloads 62 m short). Drone started its batch 2; tutorial
+  on batch 8 (T73 4 / 4); behaviors measuring CE-3891 (the hill attack: the platoon is destroyed on its baseline). ⚠ ui: no commit since 00:11 — batch 8 not merged.
+  The nightly CI has not fired yet (it ran 08:46–09:10 the last nights) — its first smoke-only run on `coordinator` is due.
+
+- `00:45` — **ui walked batch 7** (T56–T59 green; CE-6668 a decision of ui's) and **drone walked its batch 1** (T65–T69, R-4445 held; six gaps fixed incl. CE-15022 *New Scenario*
+  overwrote a terrain template) ⇒ **ui batch 8** (T75 Episodes and attempts · T76 Scoring the shot · T77 Check-in, refused and retried · T78 Sights and HUDs) and **drone batch 2**
+  (T79 Ships at sea · T80 Life aboard · T81 Swimmers · T82 The busy airfield · T83 The bus). Terrain started the archipelago design (the user steering it directly).
+
+- `23:50` — **ship done** (S-1 CE-18062, S-2 CE-18054 built; group run 58 / 63, five older reds filed — CE-16033 / 16034 / 16035 new; smoke 77 / 77) ⇒ CE-19052 to ship.
+  Ship caught my R-4447 scan missing `tutorial`'s `tut-44` (it sets *Hold fire* on a crewed boat) — corrected. **tutorial walked batch 7** (T60–T64, every key green) ⇒
+  **batch 8** (T70 Animals in the field · T71 Seeing and hiding · T72 What they hear · T73 Units that fight as one · T74 Panic in the street). ui on batch 7 (T56 23 / 23).
+
+- `23:20` — **registry rails, first run on `coordinator`** (R-4450): SimHost routing tables 362 / 362 · Fdp.Core component ids 2 / 2 · Toolkits registry audit 4 / 4 ·
+  ClusterRunner ⛔ 2 / 3 — the data-policy and immutable-records reds backend has as K-11. **Submarines:** the Type 209 exists (TKB 167, aero) — unreal-ig told NOT to lower
+  its mesh (HROT's origin is the hull axis, as the kit's); the generic small submarine → aero with its numbers worked out; the archipelago terrain → terrain.
+
+- `22:45` — **backend done** (K-9 not CE-168 — the new roster; K-10 split, CE-3763 ② BUILT, 1/4/8 threads equal; smoke 76 / 76). ⚠ It found two WHOLE-REGISTRY rails red on the
+  shared line for days — six components with no `[DataPolicy]` (five lanes, 12-17…12-25) and `CourseDefinition.Rows` mutable — because no lane's own gates include them
+  ⇒ [K-11 to backend](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md); CE-18059 decided here (nudge at a walk after 8 s, no harm — animals only).
+  ui started batch 7; ship filed three older reds from its group run (CE-16033 `sr-gun-run` …); drone on T68.
+
+- `21:45` — wire ids clean across all lanes (behaviors merged ui's renumbering). backend building CE-3763 ② (R-4446); drone started T65; tutorial merged batch 7;
+  ship's group run found `sr-gun-run` red (the Swift grounds turning out at the cove's east end → NOTE to behaviors) — ⚠ also a model of drone's T67.
+  ⚠ ui: no commit since 20:08 and batch 7 not merged — its wake-up may have stopped.
+
+- `21:10` — **drone becomes a third tutorial walker (R-4449)**: its batch 1 — T65 The submarine · T66 The amphibious raid · T67 The gunboat fight · T68 Eject and evade ·
+  T69 Free-fall teams (CE-13235…13239; every model checked free of FPV / bomber / swarm). ui is free with batch 7 waiting on `coordinator`; tutorial is on its
+  batch-6 smoke run, batch 7 waiting.
+
+- `20:45` — **tutorial walked batch 6** (T50–T54, every key green, eight editor gaps built) ⇒ **batch 7 dispatched to tutorial** (T60 Flame · T61 Archers · T62 The big map ·
+  T63 The dogfight · T64 Crossing danger; CE-13230…13234). ui renumbered its attribute ids to 516 / 517 / 518 (only `behaviors`' stale copies still clash —
+  they go with its next ui merge). R-4448 corrected: only COMPONENT ids are scarce (488 / 512 used across lanes, 24 left, 3 clean); attribute ids are plentiful.
+
+- `19:10` — user: *"merge aero … update capabilities and readme to include the submarines and push the coordinator to main"*. **`aero` merged** (the submarine:
+  CE-19009 / 19010 dive and hide, CE-19048 a squad ashore by boat; one new unmanaged component `DiveOrder` 504; hazard scan clean) — its catalogue already held
+  the SUBMARINES feature (78 features, 627 capabilities, 794 / 794) and a 77th canary (smoke list 77). README gains a ✅ **Submarines** row; CAPABILITIES already
+  had both entries. **`main` fast-forwarded to `coordinator` `4330b10bf8`** (was `fbb58a4b49`, 12-07; GitHub: 4 426 ahead, 0 behind). ⇒ tonight's scheduled
+  run uses the NEW workflow: the smoke canaries, editor tier, on `coordinator`.
+
+- `18:45` — **drone: T55 The harbour attack walked** ([REPORT](https://github.com/pjanec/HROT/blob/drone/docs/blueprints/batches/REPORT_Drone_Tutorial_T55_Harbour_Attack.md)):
+  key 18 / 18, models 6 / 6, five editor gaps built (CE-15006…15010); the fence held (each attack ends at the ORDER — nothing of how an FPV flies or strikes);
+  its smoke row still running; a pre-existing label-rail red named to ui. **ship** started its handoff (CE-18062, CE-18054 now approved as R-4447, the
+  group run); **backend** queued CE-3763 ② after K-9; **behaviors** still on B-5; ui on batch 7; tutorial on batch 6. ⏳ The CI workflow change waits on
+  the user's permission to put the file on `main`.
+
+- `18:05` — **ship:** all but its last commit (`88cfb996b9`, CE-16032 / CE-16031, 164 lines; reviewed — its `lock (men)` copies `UnderFireMoveSystem`'s existing
+  lazy-grid pattern) is in `coordinator` (through behaviors). Idle ⇒ [handoff](HANDOFF_Coordinator_To_Ship_Reds_And_Group_Run.md): S-1 CE-18062 (one empty HMMWV boards
+  three of five) · S-2 CE-18054 (*Hold fire* on a boat — a USER decision, measure only until answered) · S-3 the GROUP run of its five features (66 scenarios).
+
+- `16:45` — **tutorial's batch 5 done** ([REPORT](https://github.com/pjanec/HROT/blob/tutorial/docs/blueprints/batches/REPORT_Tutorial_Batch_5.md)): T42 14/14 · T43 16/16 ·
+  T44 17/17 · T45 11/11 · T28 Sea drones (boats only, R-4445) 10/10 · plus T34b 6/6 and T10b 13/13; seven editor gaps built; four open rows
+  (CE-18053 the battalion fight's census · CE-18054 *Hold fire* on a boat · CE-18059 panicked cattle · CE-18062 an HMMWV boards three of five) already
+  noted to behaviors / backend. **Behaviors: `front-trench-occupy` GREEN** (B-5); the drone assault's last red measured (a bay move ends on the lip).
+  Backend: CE-3889 ① measured — nothing to build; on its standing queue (Vehicles_With_Decks). Tutorial goes on to batch 6.
+
+- `15:55` — user: *"Yes merge"* — **`backend` merged into `coordinator`** (12 commits from backend + coordinator only; 371 lines; one scan hit, the once-per-run
+  verify report). No conflicts; tracker / catalogue (796 / 796) / ledger checks green. Backend's smoke row covers it (76 / 76 at `37cde84c0f`).
+
+- `15:45` — **backend's K-4…K-8 done** ([NOTE](https://github.com/pjanec/HROT/blob/backend/docs/blueprints/batches/NOTE_Backend_To_Coordinator_Silent_Drops_Done.md); smoke 76 / 76):
+  **CE-3887 — every load now NAMES what CE-168 drops** (one warning per type, in the log and the verify report); CE-3890 the audit (12 scenarios differed,
+  stale blocks removed from 13 files; the 200° sentry is TKB type 2029); ⚠ **CE-3891 → behaviors: the hill-attack family is red BECAUSE of CE-168** — with
+  real eyes the platoon re-dispatches its attack ~1758 times and never fires (a realism red; no block restored). K-6 green; K-8 swimming already on the wire,
+  the slide filed (CE-3888). CE-3889's two questions answered here, not by the user: ① measure first (approved) · ② already built (CE-3726, Space at a link)
+  — [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md). behaviors still on B-5 (a bound's drop issued its blend early). Not yet merged into `coordinator`.
+
 - `13:01` — **smoke on the MERGED `coordinator` (`9e547dfb5e`: drone + backend + behaviors): 76 / 76 PASS, 0 VOID, 2 795 s (47 min)** — the three lanes'
   work holds together. (R-4445 narrowed the same hour: sea drones allowed; FPV / bomber / swarm items paused.)
 

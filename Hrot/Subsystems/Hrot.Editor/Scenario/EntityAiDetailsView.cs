@@ -22,8 +22,25 @@ namespace Hrot.Editor.Scenario;
 /// ⭐ <c>CE-3043</c> — the AI section of the Scenario Details panel: the unit's TASK, SOP and ROE, each with one params form
 /// (<see cref="BehaviorParamsForm"/>), applied through <see cref="EntityAiEditModel"/>. 📄 §7.6.
 /// </summary>
-public sealed class EntityAiDetailsView : IDetailsViewInstance
+public sealed class EntityAiDetailsView : IDetailsViewInstance, Hrot.Editor.AiShared.Windows.IPublishesFieldRects
 {
+    // ⭐ CE-18043 (tutorial T37) — where the three rules-of-engagement drop-downs are, by the label a person reads: nothing published them, so a walk could not set Return fire
+    private readonly Hrot.Editor.AiShared.Windows.DetailsFieldRect[] _roeRects = new Hrot.Editor.AiShared.Windows.DetailsFieldRect[4];
+    private int _roeCount;
+
+    /// <inheritdoc/>
+    public void AddFieldRects(List<Hrot.Editor.AiShared.Windows.DetailsFieldRect> into)
+    {
+        for (int i = 0; i < _roeCount; i++) into.Add(_roeRects[i]);
+    }
+
+    private void RecordRoe(int row)
+    {
+        var a = ImGui.GetItemRectMin(); var b = ImGui.GetItemRectMax();
+        _roeRects[row] = new(RoeLabels[row], a.X, a.Y, b.X, b.Y);
+        _roeCount = row + 1;
+    }
+
     private readonly EntityAiEditModel _model;
     private readonly Func<IComponentEditService?> _editService;
     private readonly Func<Fdp.Presentation.Editing.IMapPickContext?> _picks;   // ⭐ CE-1023 — the editor's broker
@@ -59,7 +76,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
 
     /// <summary>⭐ CE-1023 — the pick context of one row's form: the editor's broker, scoped to the row (null ⇒ none).</summary>
     public Fdp.Presentation.Editing.IMapPickContext? PicksFor(string scope)
-        => _picks() is { } p ? new Fdp.Presentation.Editing.ScopedMapPickContext(p, scope) : null;
+        => _picks() is { } p ? Fdp.Presentation.Editing.ScopedMapPickContext.Of(p, scope) : null;
 
     /// <summary>⭐ CE-4210 P2 (MA-1, D) — the bind context of one params form of the selected entity: <c>ParamBindings</c> under <paramref name="prefix"/>
     /// (<c>"Behavior.Params"</c> for the task, <c>"Sop.Params"</c> for the SOP); null when this host has no world (⛔ the descriptor passes it — silent-default rule).</summary>
@@ -76,6 +93,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
 
     public void Draw(DetailsContext context, string idScope)
     {
+        _roeCount = 0;
         if (context.Entities is not { Count: 1 }) { ImGui.TextDisabled("Select one unit."); return; }
         var entity = context.Entities[0];
         if (entity != _entity) { _entity = entity; _taskPick = _sopPick = ""; _taskPicked = null; _taskForm = _sopForm = null; _instanceForms.Clear(); _status = ""; }
@@ -116,21 +134,26 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         // ── ROE ─────────────────────────────────────────────────────────────────────────
         ImGui.Separator();
         ImGui.TextUnformatted("Rules of engagement");
-        int fire = (int)now.Fire, reactions = (int)now.Reactions, force = (int)now.Force;
-        bool changed = false, forceChanged = false;
+        int fire = (int)now.Fire, reactions = (int)now.Reactions, force = (int)now.Force, incendiary = (int)now.Incendiary;
+        bool changed = false, forceChanged = false, incendiaryChanged = false;
         if (FormGrid.Begin("ai.roe", RoeLabels))
         {
             FormGrid.Row("Fire");
-            changed = ImGui.Combo("##fire", ref fire, "(unset)\0Hold fire\0Return fire\0Fire at will\0");
+            changed = ImGui.Combo("##fire", ref fire, "(unset)\0Hold fire\0Return fire\0Fire at will\0"); RecordRoe(0);
             FormGrid.Row("Reactions");
-            changed |= ImGui.Combo("##reactions", ref reactions, "(unset)\0Stay on task\0React\0");
+            changed |= ImGui.Combo("##reactions", ref reactions, "(unset)\0Stay on task\0React\0"); RecordRoe(1);
             // ⭐ CE-6633 — the force level: what weapons he may use at all (a checkpoint's ladder is capped by it)
             FormGrid.Row("Force");
-            forceChanged = ImGui.Combo("##force", ref force, "(unset)\0Warn only\0Non-lethal\0Lethal\0");
+            forceChanged = ImGui.Combo("##force", ref force, "(unset)\0Warn only\0Non-lethal\0Lethal\0"); RecordRoe(2);
+            // ⭐ CE-18075 — may he use fire (a flamethrower, napalm); a civilian in the flame holds it whatever this says
+            FormGrid.Row("Incendiary");
+            incendiaryChanged = ImGui.Combo("##incendiary", ref incendiary, "(unset)\0Forbidden\0Allowed\0"); RecordRoe(3);
             FormGrid.End();
         }
         if (forceChanged)
             _status = _model.ApplyForceLevel(entity, (RoeForceLevel)force, running) ? "Force level set — applies when time advances." : "Force level not set.";
+        if (incendiaryChanged)
+            _status = _model.ApplyIncendiary(entity, (RoeIncendiary)incendiary, running) ? "Incendiary rule set — applies when time advances." : "Incendiary rule not set.";
         if (changed)
             _status = _model.ApplyRoe(entity, (RoeFire)fire, (RoeReactions)reactions, running) ? "ROE set — applies when time advances." : "ROE not set.";
         if (now.RoeSetBy != BehaviorOrigin.Unmarked) ImGui.TextDisabled($"Set by: {OriginWord(now.RoeSetBy)}");
@@ -170,7 +193,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance
         return "  (" + (who.Length > 0 ? "set by " + who : "") + (faulted ? (who.Length > 0 ? ", " : "") + "FAULTED" : "") + ")";
     }
 
-    private static readonly string[] RoeLabels = { "Fire", "Reactions", "Force" };   // ⭐ CE-6633 — the force row
+    private static readonly string[] RoeLabels = { "Fire", "Reactions", "Force", "Incendiary" };   // ⭐ CE-6633 — the force row; ⭐ CE-18075 — the incendiary row
     private static readonly System.Numerics.Vector4 PendingColour = new(0.95f, 0.75f, 0.2f, 1f);   // ⭐ CE-3494 — C.PEND
     private static readonly System.Numerics.Vector4 InfoColour = new(0.42f, 0.69f, 1f, 1f);        // ⭐ CE-3494 — C.INFO
 

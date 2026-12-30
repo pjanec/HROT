@@ -1,0 +1,57 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T82_The_Busy_Airfield.md - (F) what happens, (R) realism (R-3130); rows from its model af-shot-down, the shoot-down done by guns",
+ "runFor": 300,
+ "golden": false,
+ "expect": [
+  {
+   "name": "F the lander is shot down on the approach",
+   "on": "field",
+   "who": "Lander",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0,
+   "before": 90
+  },
+  {
+   "name": "R the lander never touched down",
+   "never": {
+    "on": "field",
+    "who": "Lander",
+    "path": "RunwayLog.Touchdowns",
+    "op": ">=",
+    "value": 1
+   }
+  },
+  {
+   "name": "R the departer does not go while the lander holds the runway",
+   "never": {
+    "on": "field",
+    "who": "Departer",
+    "path": "RunwayLog.LiftOffs",
+    "op": ">=",
+    "value": 1
+   },
+   "before": "F the lander is shot down on the approach"
+  },
+  {
+   "name": "F the departer lifts off once the claim lapses",
+   "on": "field",
+   "who": "Departer",
+   "path": "RunwayLog.LiftOffs",
+   "op": ">=",
+   "value": 1,
+   "after": "F the lander is shot down on the approach",
+   "before": 200
+  },
+  {
+   "name": "R the departer is never lost",
+   "never": {
+    "on": "field",
+    "who": "Departer",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}

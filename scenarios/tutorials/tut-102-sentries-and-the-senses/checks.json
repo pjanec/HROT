@@ -1,0 +1,56 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T102_Sentries_And_The_Senses.md - ld-sentry-surprise, with the sight rows the model leaves out (the editor's scenario has B fire by himself). No golden.",
+  "runFor": 50,
+  "golden": false,
+  "anchors": {
+    "B fires": {
+      "on": "shot",
+      "by": "Hostile B"
+    }
+  },
+  "expect": [
+    {
+      "name": "the Sentry holds (PersonHold)",
+      "on": "task",
+      "who": "Sentry",
+      "is": "PersonHold",
+      "before": 10
+    },
+    {
+      "name": "he sees Hostile A crossing in front of him",
+      "on": "perceives",
+      "who": "Sentry",
+      "truth": "*Hostile A",
+      "metric": "matched",
+      "value": 1,
+      "for": 2,
+      "before": 30
+    },
+    {
+      "name": "Hostile B fires",
+      "on": "shot",
+      "by": "Hostile B"
+    },
+    {
+      "name": "the cone hides B: the Sentry does not know of him before the shot",
+      "never": {
+        "on": "perceives",
+        "who": "Sentry",
+        "truth": "*Hostile B",
+        "metric": "matched",
+        "op": ">",
+        "value": 0
+      },
+      "before": "B fires"
+    },
+    {
+      "name": "after the shot he perceives B",
+      "on": "perceives",
+      "who": "Sentry",
+      "truth": "*Hostile B",
+      "metric": "matched",
+      "value": 1,
+      "after": "B fires"
+    }
+  ]
+}

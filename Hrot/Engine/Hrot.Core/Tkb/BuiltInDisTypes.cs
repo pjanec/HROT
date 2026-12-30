@@ -93,6 +93,13 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Tank_T72B3] = D(1, 1, 222, 1, 200, 0, 0),                       // T-72B3 — Russia tank · HROT 200 (its own, apart from the T-72's 1.2.1)
             [TkbEntityTypes.Truck_Eq240] = D(1, 1, CountryTable.China, 7, 201, 0, 0),       // Dongfeng EQ240 — China large wheeled · HROT 201
             [TkbEntityTypes.Truck_HemttTanker] = D(1, 1, 225, 7, 202, 0, 0),                // M978 HEMTT — US large wheeled · HROT 202
+            [TkbEntityTypes.Truck_FireEngine] = D(1, 1, 0, 7, 210, 0, 0),                   // ⭐ CE-3902 Fire engine — large wheeled · HROT 210 = a fire engine (no SISO civilian fire-truck row pinned)
+            [TkbEntityTypes.Truck_Ambulance] = D(1, 1, 0, 81, 211, 0, 0),                  // ⭐ CE-13296 ambulance — Car · HROT 211
+            [TkbEntityTypes.Car_NewsVan] = D(1, 1, 0, 81, 212, 0, 0),                      // ⭐ CE-13296 news van — Car · HROT 212
+            [TkbEntityTypes.Car_PoliceCruiser] = D(1, 1, 0, 81, 213, 0, 0),                // ⭐ CE-3924 police cruiser — Car · HROT 213
+            [TkbEntityTypes.Heli_AirAmbulance] = D(1, 2, 0, 21, 210, 0, 0),                // ⭐ CE-13296 air ambulance — utility helicopter · HROT 210
+            [TkbEntityTypes.Heli_Police] = D(1, 2, 0, 21, 211, 0, 0),                      // ⭐ CE-13296 police helicopter · HROT 211
+            [TkbEntityTypes.Heli_News] = D(1, 2, 0, 21, 212, 0, 0),                        // ⭐ CE-13296 news helicopter · HROT 212
             [TkbEntityTypes.Car_GazTigr] = D(1, 1, 222, 6, 200, 0, 0),                      // GAZ Tigr — Russia small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Matv] = D(1, 1, 225, 6, 200, 0, 0),                        // M-ATV — US small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Foxhound] = D(1, 1, 224, 6, 200, 0, 0),                    // Foxhound — UK small wheeled · HROT 200
@@ -150,6 +157,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.WeaponSystem_PickUpRifle] = D(1, 1, 0, 42, 6, 0, 0),   // Rifle (pick-up) — HROT Fixed gun · 6 pick-up rifle
             [TkbEntityTypes.WeaponSystem_PickUpPistol] = D(1, 1, 0, 42, 7, 0, 0),   // Pistol (pick-up) — HROT Fixed gun · 7 pick-up pistol
             [TkbEntityTypes.WeaponSystem_ExplosiveCharge] = D(1, 1, 0, 43, 4, 0, 0),   // Explosive charge — HROT Fixed launcher · 4 explosive charge
+            // ⭐ CE-13349 — the incendiary device, placed as the charge is (R-1067: every built-in physical type carries a DIS row)
+            [TkbEntityTypes.WeaponSystem_IncendiaryDevice] = D(1, 1, 0, 43, 4, 0, 7),   // Incendiary device — the charge's row with its own EXTRA (7): R-1067, no two built-in types may share a DIS
             [TkbEntityTypes.WeaponSystem_SeaDroneCharge] = D(1, 1, 0, 43, 4, 1, 0),   // Sea drone charge — HROT … explosive charge · specific 1 (CE-19037)
             [TkbEntityTypes.WeaponSystem_Flak88] = D(1, 1, 78, 42, 200, 0, 0),   // 88 mm Flak 18/36 — Germany Fixed gun · HROT 200 (CE-19040)
             [TkbEntityTypes.WeaponSystem_HowitzerM10] = D(1, 1, 222, 5, 200, 0, 0),   // 152 mm M-10 — Russia towed artillery · HROT 200 (CE-19040)
@@ -187,6 +196,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_TrafficSedan] = D(1, 1, 0, 81, 43, 0, 0),   // Sedan — SISO Car · sedan
             [TkbEntityTypes.Urban_TrafficEstate] = D(1, 1, 0, 81, 63, 0, 0),   // Estate — SISO Car · estate
             [TkbEntityTypes.Urban_TrafficSuv] = D(1, 1, 0, 81, 113, 0, 0),   // Suv — SISO Car · SUV
+            [TkbEntityTypes.Civilian_Firefighter] = D(3, 1, 0, 130, 200, 0, 70),   // ⭐ CE-3902 Firefighter — SISO Civilian · HROT 200 = a firefighter (adult male)
+            [TkbEntityTypes.Civilian_Paramedic] = D(3, 1, 0, 130, 201, 0, 70),   // ⭐ CE-3924 Paramedic — SISO Civilian · HROT 201 = a paramedic (adult male)
             [TkbEntityTypes.Civilian_AdultMale] = D(3, 1, 0, 130, 0, 0, 70),   // CivilianAdultMale — SISO Civilian · adult male
             [TkbEntityTypes.Civilian_AdultFemale] = D(3, 1, 0, 130, 0, 0, 170),   // CivilianAdultFemale — SISO Civilian · adult female
             [TkbEntityTypes.Civilian_Child] = D(3, 1, 0, 130, 0, 0, 30),   // CivilianMinor — SISO Civilian · child (male) — 'minor'
@@ -206,6 +217,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Security_Shield] = D(3, 1, 0, 50, 150, 0, 0),   // SecurityShield — SISO Law enforcement · equipment non-specific (shield)
             [TkbEntityTypes.Security_Baton] = D(3, 1, 0, 50, 1, 0, 0),   // SecurityBaton — SISO Law enforcement · weapon non-specific (baton)
             [TkbEntityTypes.Security_Launcher] = D(3, 1, 0, 50, 30, 0, 0),   // SecurityLauncher — SISO Law enforcement · grenade launcher (40 mm baton / gas)
+            [TkbEntityTypes.Security_Patrol] = D(3, 1, 0, 50, 13, 0, 0),   // SecurityPatrol — SISO Law enforcement · handgun (the patrol policeman, a police car's crew — CE-13351)
             [TkbEntityTypes.Urban_MilitaryApc] = D(1, 1, 0, 2, 0, 0, 0),   // MilitaryAPC — SISO Armored fighting vehicle (generic APC)
             [TkbEntityTypes.Urban_InfantrySoldier] = D(3, 1, 0, 10, 5, 0, 0),   // InfantrySoldier — SISO Conventional forces · assault rifle
             [TkbEntityTypes.Urban_Insurgent] = D(3, 1, 0, 102, 45, 110, 0),   // Insurgent — SISO Insurgent · AT rocket · RPG-7
@@ -232,6 +244,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_HeadTarget] = D(5, 1, 0, 5, 25, 204, 0),   // HeadTarget — HROT Target · 204 = head target
             [TkbEntityTypes.Urban_NoShootSilhouette] = D(5, 1, 0, 5, 25, 205, 0),   // NoShootSilhouette — HROT Target · 205 = no-shoot silhouette
             [TkbEntityTypes.Urban_InfantryMachineGunner] = D(3, 1, 0, 10, 35, 0, 0),   // InfantryMachineGunner — SISO Conventional forces · machine gun
+            [TkbEntityTypes.Urban_InfantrySoldierHumanEyes] = D(3, 1, 0, 10, 5, 0, 201),   // ⭐ CE-3890 InfantrySoldierHumanEyes — the rifleman, 200° eyes · HROT extra 201
             [TkbEntityTypes.Munition_M67Grenade] = D(2, 9, 225, 2, 85, 1, 0),   // M67 grenade — SISO Fragmentation M67
             [TkbEntityTypes.Munition_81mmMortarHe] = D(2, 9, 225, 2, 8, 11, 0),   // 81mm mortar HE — SISO M374 81 mm HE
             [TkbEntityTypes.Munition_556Ball] = D(2, 8, 225, 2, 1, 5, 0),   // 5.56x45 ball — SISO M855 (5.56 ball; was 1.4)
@@ -275,6 +288,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_SmokeGrenade] = D(2, 9, 225, 2, 85, 11, 0),   // smoke grenade — SISO Smoke AN-M8HC
             [TkbEntityTypes.Munition_Pistol9mm] = D(2, 8, 225, 2, 3, 0, 0),   // 9x19 ball — SISO 9.0 mm (was 2.0 = ballistic generic)
             [TkbEntityTypes.Munition_ExplosiveCharge] = D(2, 9, 225, 3, 3, 1, 0),   // 8 kg demolition charge — SISO COMP C-4 M112 (8 kg demolition charge)
+            // ⭐ CE-13349 — the incendiary's load: the charge's munition row, its calibre fields left as the charge's (R-3011: never invented)
+            [TkbEntityTypes.Munition_IncendiaryDevice] = D(2, 9, 225, 3, 3, 1, 7),   // small incendiary charge — the demolition charge's row with its own EXTRA (7), R-1067
             [TkbEntityTypes.Munition_SeaDroneCharge] = D(2, 9, 0, 3, 200, 0, 0),   // 250 kg sea drone charge — HROT battlefield support, fixed · 200 (CE-19037; SISO has none)
             [TkbEntityTypes.Munition_88mmHe] = D(2, 9, 78, 2, 200, 0, 0),   // 88mm HE — HROT (CE-19040)
             [TkbEntityTypes.Munition_88mmAp] = D(2, 2, 78, 2, 200, 0, 0),   // 88mm AP — HROT (CE-19040)
@@ -302,6 +317,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_FlameFuel] = D(2, 9, 0, 2, 200, 0, 0),   // flamethrower fuel — HROT Battlefield support ballistic · 200 = flamethrower fuel
             [TkbEntityTypes.Munition_TankFlameFuel] = D(2, 9, 0, 2, 201, 0, 0),   // flame tank fuel — HROT … 201 = flame tank fuel
             [TkbEntityTypes.Munition_Mk77Firebomb] = D(2, 9, 225, 2, 78, 1, 0),   // Mk-77 firebomb — SISO MK-77
+            [TkbEntityTypes.Munition_HoseWater] = D(2, 9, 0, 2, 210, 0, 0),   // ⭐ CE-3901 fire hose water — HROT Battlefield support ballistic · 210 = a hand line's water (no SISO water munition)
+            [TkbEntityTypes.Munition_MonitorWater] = D(2, 9, 0, 2, 211, 0, 0),   // ⭐ CE-3901 roof monitor water — HROT … 211 = a monitor's water
             [TkbEntityTypes.Munition_DragonFire] = D(2, 9, 0, 2, 202, 0, 0),   // dragon fire — HROT … 202 = dragon fire
             [TkbEntityTypes.Munition_MalyutkaMissile] = D(2, 2, 222, 1, 5, 0, 0),   // 9M14 Malyutka — SISO AT-3 Sagger (9M14 Malyutka)
             [TkbEntityTypes.Munition_Gbu12Bomb] = D(2, 9, 225, 1, 14, 1, 0),   // GBU-12 Paveway II — SISO GBU-12 Mk 82 500-lb (was 1.1 = AGM-86)
@@ -328,6 +345,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_Cb90] = D(1, 3, 205, 7, 0, 0, 0),           // CB90 — SISO Sweden Light/Patrol Craft (Stridsbåt 90)
             [TkbEntityTypes.Boat_LandingCraft] = D(1, 3, 225, 11, 0, 0, 0),  // Landing craft — SISO US Landing Craft (LCM class)
             [TkbEntityTypes.Boat_Speed] = D(1, 3, 0, 84, 1, 0, 0),           // Speedboat — SISO Private Motorboat · Small (up to 7.9 m)
+            [TkbEntityTypes.Boat_JetSki] = D(1, 3, 0, 84, 200, 0, 0),        // ⭐ CE-3899 Jet ski (3.40 m) — HROT Private Motorboat · 200 = personal watercraft (the speedboat's category; SISO has no PWC subcategory in the repo)
+            [TkbEntityTypes.Boat_JetSki2] = D(1, 3, 0, 84, 201, 0, 0),       // ⭐ CE-3899 Jet ski (3.30 m) — HROT Private Motorboat · 201 = the second kit (R-1067: its own DIS)
             [TkbEntityTypes.Boat_AssaultRhib] = D(1, 3, 225, 18, 0, 0, 0),   // ⭐ CE-13118 Assault RHIB — SISO US Utility (⚠ the category is backend's pick: not a patrol craft's kit or zones)
             // ⭐ CE-13178 — the small boats: SISO v37 rows where SISO has the boat (category 65 Inflatable Boat; 101 Life-Saving Equipment is SISO's country-less one)
             [TkbEntityTypes.Boat_RescueInflatable] = D(1, 3, 0, 101, 3, 0, 0),   // Rescue inflatable — SISO Life-Saving Equipment · Generic MOB (man overboard) Boat
@@ -340,7 +359,16 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Ship_Cutter] = D(1, 3, 225, 7, 200, 0, 0),       // Cutter with a twin gun turret — HROT US Light/Patrol Craft · 200 (⚠ no class is modelled; SISO's subcategories are named classes)
             [TkbEntityTypes.Ship_Carrier] = D(1, 3, 225, 1, 2, 1, 0),        // ⭐ CE-3818 CVN-65 — SISO US Carrier · Enterprise class · CVN 65 Enterprise
             [TkbEntityTypes.Ship_Small] = D(1, 3, 225, 16, 0, 0, 0),         // ⭐ CE-13116 Small ship — SISO US Auxiliary (⚠ backend's pick: a ~60 m support vessel)
+            [TkbEntityTypes.Ship_SuezTanker] = D(1, 3, 0, 82, 200, 0, 0),    // ⭐ CE-3908 Suezmax crude tanker (322 m) — HROT Tanker · 200 (⚠ SISO category 82 Tanker; the subcategory is HROT's: none is named in the repo)
+            [TkbEntityTypes.Ship_Tanker] = D(1, 3, 0, 82, 201, 0, 0),        // ⭐ CE-3908 VLCC-like crude tanker (303 m) — HROT Tanker · 201 (R-1067: its own DIS)
+            [TkbEntityTypes.Ship_Coaster] = D(1, 3, 0, 81, 200, 0, 0),       // ⭐ CE-3908 Container feeder (64 m) — HROT Dry Cargo Ship · 200 (⚠ SISO category 81; the subcategory is HROT's)
+            [TkbEntityTypes.Boat_Patrol18] = D(1, 3, 0, 7, 201, 0, 0),       // ⭐ CE-3908 Patrol boat (18 m, bow 12.7 mm) — HROT Light/Patrol Craft · 201 (no class modelled; the cutter is 225.7.200)
+            [TkbEntityTypes.Boat_PatrolM21] = D(1, 3, 0, 7, 202, 0, 0),      // ⭐ CE-3908 M21 patrol boat (22 m, bow + aft 12.7 mm) — HROT Light/Patrol Craft · 202
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)
+            [TkbEntityTypes.Station_Hospital] = D(5, 1, 0, 30, 210, 0, 0),                 // ⭐ CE-13294 hospital station — HROT Temporary building structure · 210
+            [TkbEntityTypes.Station_Fire] = D(5, 1, 0, 30, 211, 0, 0),                     // ⭐ CE-13294 fire station · 211
+            [TkbEntityTypes.Station_Police] = D(5, 1, 0, 30, 212, 0, 0),                   // ⭐ CE-13294 police station · 212
+            [TkbEntityTypes.Station_News] = D(5, 1, 0, 30, 213, 0, 0),                     // ⭐ CE-13294 news station · 213
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)
             [TkbEntityTypes.TrafficCar] = D(1, 1, 0, 81, 0, 0, 200),   // SUMO car — HROT Car + extra 200 = SUMO traffic car
         };

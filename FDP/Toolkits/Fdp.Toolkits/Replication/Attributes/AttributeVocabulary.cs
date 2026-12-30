@@ -94,6 +94,8 @@ public static class AttributeVocabulary
         new("Playable.SlotName",     AttributeIds.PlayableSlotName,    AttributeValueKind.CsString,  typeof(Hrot.Common.Playable), BrainLocal: true),
         new("SpawnArea.Side",        AttributeIds.SpawnAreaSide,       AttributeValueKind.CsString,  typeof(Hrot.Common.SpawnArea), BrainLocal: true),
         new("SpawnArea.FacingDeg",   AttributeIds.SpawnAreaFacingDeg,  AttributeValueKind.CsFloat64, typeof(Hrot.Common.SpawnArea), BrainLocal: true, Unit: "°"),
+        new("SpawnArea.Site",        AttributeIds.SpawnAreaSite,       AttributeValueKind.CsInt64,   typeof(Hrot.Common.SpawnArea), BrainLocal: true),
+        new("SpawnArea.Mode",        AttributeIds.SpawnAreaMode,       AttributeValueKind.CsInt32,   typeof(Hrot.Common.SpawnArea), BrainLocal: true),
         // ⭐ ONE attribute for the four mounts: the mount index is the sub-index (JSON {"Ammo":{"2":5}}); the numeric segment normalises to '*'.
         new("Ammo.*",                AttributeIds.Ammo,                AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Combat.Components.WeaponState), BrainLocal: true, Unit: "rounds"),
         new("Stance",                AttributeIds.Stance,              AttributeValueKind.CsInt32,   typeof(Hrot.MuscleCharacter.Animation.Components.StanceIntent)),
@@ -102,6 +104,8 @@ public static class AttributeVocabulary
         new("Weapon.AimPoint.*",     AttributeIds.WeaponAimPoint,      AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Combat.Components.WeaponPosture), Unit: "m"),
         new("Weapon.AimTarget",      AttributeIds.WeaponAimTarget,     AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Combat.Components.WeaponPosture)),
         new("Weapon.HeldItem",       AttributeIds.WeaponHeldItem,      AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Combat.Components.WeaponPosture)),
+        // ⭐ CE-6639 — a vehicle's light discipline; VehicleLights is replicated (dtVehicleLights), applied by its owner
+        new("Lights.Discipline",     AttributeIds.LightsDiscipline,    AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Behavior.Components.VehicleLights)),
         // ⭐ Initial state S5 (docs/UX/DESIGN_Initial_State.md §3) — the damage per part, and the mobility kill as one switch (1 / 0)
         new("Damage.Part.*",              AttributeIds.DamagePart,                 AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Physics.BodyParts.PartDamage), Unit: "0-255"),
         new("Damage.MobilityKill",        AttributeIds.DamageMobilityKill,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Physics.BodyParts.PartDamage)),
@@ -114,6 +118,19 @@ public static class AttributeVocabulary
         new("Temperament.Resolve",        AttributeIds.TemperamentResolve,        AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Behavior.Components.CombatTemperament), BrainLocal: true, Unit: "0-1"),
         // the authored scalars of the GLOBAL weather and of a weather region (one component, DESIGN_Weather_And_Time §2); the wind levels and cloud layers are lists, not scalars — not attributes (yet)
         new("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.FibreOpticShare), Unit: "0-1"),   // ⭐ CE-13022 (FS-5)
+        new("World.RespawnDelaySeconds",      AttributeIds.WorldRespawnDelaySeconds,      AttributeValueKind.CsFloat64, typeof(Hrot.Common.GameplaySettings), Unit: "s"),   // ⭐ CE-6677
+        // ⭐ CE-18040 (AQ93 §16) — the traffic settings entity's values
+        new("Energy.Left", AttributeIds.EnergyLeft, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.DroneBattery), Unit: "0-1"),   // ⭐ CE-18051
+        new("Cargo.DeRigSeconds", AttributeIds.CargoDeRigSeconds, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.CargoRig), Unit: "s"),   // ⭐ CE-18061 — also what makes the rig a form component (ComponentEdits.Editable)
+        new("AirCombat.Skill", AttributeIds.AirCombatSkill, AttributeValueKind.CsInt32, typeof(Fdp.Toolkit.Motion.AirCombatState), BrainLocal: true),   // ⭐ CE-18067 — the brain's own state, not replicated
+        new("Traffic.Cars", AttributeIds.TrafficCars, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.Pedestrians", AttributeIds.TrafficPedestrians, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.Seed", AttributeIds.TrafficSeed, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.StepSeconds", AttributeIds.TrafficStepSeconds, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand), Unit: "s"),
+        new("Traffic.ShotPanicRadius", AttributeIds.TrafficShotPanicRadius, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand), Unit: "m"),
+        new("Traffic.BlastPanicRadius", AttributeIds.TrafficBlastPanicRadius, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand), Unit: "m"),
+        new("Traffic.MaxConverted", AttributeIds.TrafficMaxConverted, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
+        new("Traffic.CarsPerStep", AttributeIds.TrafficCarsPerStep, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Traffic.TrafficDemand)),
         new("Weather.GroundTemperatureC",     AttributeIds.WeatherGroundTemperatureC,     AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "°C"),
         new("Weather.LapseRateKPerKm",        AttributeIds.WeatherLapseRateKPerKm,        AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "K/km"),
         new("Weather.SeaLevelPressureHpa",    AttributeIds.WeatherSeaLevelPressureHpa,    AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "hPa"),
@@ -134,10 +151,16 @@ public static class AttributeVocabulary
         new("Aggregate.Heading",              AttributeIds.AggregateHeading,              AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Aggregate.AggregateUnit), Unit: "deg"),
         new("Weather.PrecipitationMmPerHour", AttributeIds.WeatherPrecipitationMmPerHour, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "mm/h"),
         new("Weather.FeatherM",               AttributeIds.WeatherFeatherM,               AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "m"),
+        // ⭐⭐ CE-18107 — the SEA STATE (DESIGN_Weather_Presets_And_Sea WX-4). The fields drove the sim already; these are the paths a form row writes through.
+        new("Weather.WaveHeightM",            AttributeIds.WeatherWaveHeightM,            AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "m"),
+        new("Weather.WavePeriodS",            AttributeIds.WeatherWavePeriodS,            AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "s"),
+        new("Weather.WaveFromDeg",            AttributeIds.WeatherWaveFromDeg,            AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "deg"),
         // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175 / D-183) — a device's authored pairings: the other entity's network id (0 clears); no descriptor
         //   carries them (scenario-authored, resolved by the load walker) ⇒ BrainLocal. The handler ADDS the component when the device has none yet.
         new("Device.Link.*",                  AttributeIds.DeviceLink,                    AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.DeviceLinks), BrainLocal: true),
         new("Device.Controls.*",              AttributeIds.DeviceControls,                AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.ControlledEntities), BrainLocal: true),
+        // ⭐ CE-6672 (§3.10c) — a device's own behaviour params (a managed record replaced whole); no descriptor carries it ⇒ BrainLocal
+        new("Device.Params",                  AttributeIds.DeviceParams,                  AttributeValueKind.CsString,  typeof(Fdp.Toolkit.Behavior.Devices.DeviceParams), BrainLocal: true),
         // ⭐ CE-6624 (moving rooms §7.13) — a train car's coupling names a LIVE car (a network id); scenario-authored, no translator ⇒ BrainLocal, as the device links
         new("Track.CoupleTo",                 AttributeIds.TrackCoupleTo,                 AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Terrain.TrackCoupling), BrainLocal: true),
         // ⭐ CE-6641 (Building Interiors §3j 5f) — the author sets a door's state; DoorState is replicated (dtDoorState 120, EntityDoorStateEgressTranslator)

@@ -1,0 +1,111 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T83_The_Bus.md - (F) what happens, (R) realism (R-3130); rows from its models bus-ride, bus-stand-and-sit, bus-firefight-moving",
+ "runFor": 160,
+ "golden": false,
+ "expect": [
+  {
+   "name": "F all eight ride while it drives",
+   "on": "aboard",
+   "who": "*Trooper",
+   "of": "City Bus",
+   "quantifier": "atLeast:8",
+   "while": {
+    "on": "field",
+    "who": "City Bus",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 430,
+    "also": [
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 5
+     }
+    ]
+   }
+  },
+  {
+   "name": "F one stands up in the aisle on the way",
+   "on": "aboard",
+   "who": "Trooper 1",
+   "of": "City Bus",
+   "how": "standing",
+   "while": {
+    "on": "field",
+    "who": "City Bus",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 430,
+    "also": [
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 5
+     }
+    ]
+   }
+  },
+  {
+   "name": "F and sits down again",
+   "on": "aboard",
+   "who": "Trooper 1",
+   "of": "City Bus",
+   "how": "seated",
+   "after": "F one stands up in the aisle on the way",
+   "before": 110
+  },
+  {
+   "name": "F the bus is at the second stop",
+   "on": "near",
+   "who": "City Bus",
+   "point": [
+    600,
+    110
+   ],
+   "within": 8,
+   "before": 120
+  },
+  {
+   "name": "F all eight are out, on the side of the doors",
+   "on": "field",
+   "who": "*Trooper",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 108.72,
+   "quantifier": "atLeast:8",
+   "after": "F the bus is at the second stop",
+   "before": 155
+  },
+  {
+   "name": "R nobody passes a wall of the bus - only its doors",
+   "never": {
+    "on": "throughwall",
+    "who": "*Trooper",
+    "of": "City Bus"
+   }
+  },
+  {
+   "name": "R nobody is left on the road while it drives",
+   "never": {
+    "on": "far",
+    "who": "*Trooper",
+    "from": "City Bus",
+    "m": 8
+   },
+   "while": {
+    "on": "field",
+    "who": "City Bus",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 430,
+    "also": [
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 5
+     }
+    ]
+   }
+  }
+ ]
+}

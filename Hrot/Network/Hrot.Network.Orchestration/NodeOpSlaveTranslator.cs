@@ -231,7 +231,8 @@ public sealed class NodeOpSlaveTranslator : IOrchestrationTranslator
                     CheckpointingSeconds: dto?.CheckpointingSeconds ?? 0,   // D17
                     RecordingOff: dto?.RecordingOff ?? false,               // CE-4090 D14
                     FeatureConfigsAtLoad: dto?.FeatureConfigsAtLoad,        // Node Features F-14
-                    ScenarioArgsJson: dto?.ScenarioArgs);                   // macros S3a ⑦
+                    ScenarioArgsJson: dto?.ScenarioArgs,                    // macros S3a ⑦
+                    RecoveryLoad: dto?.RecoveryLoad ?? false);              // CE-6636
             }
 
             case NedNodeOpType.StartEpisode:

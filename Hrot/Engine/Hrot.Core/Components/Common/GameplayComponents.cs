@@ -36,12 +36,4 @@ public struct DeployRole
 
 // ⭐ B-4 (Details forms D2): SpawnArea moved to Fdp.Toolkits/Gameplay/SpawnArea.cs (same namespace) — its two fields are attributes, and the vocabulary lives in Fdp.Toolkits.
 
-/// <summary>⭐ Player Join S2-d (D-14) — the scenario's gameplay settings, on the World Environment entity. Absent ⇒ the server uses <see cref="DefaultRespawnDelaySeconds"/>. 0 ⇒ a dead Player observes for good.</summary>
-[ComponentId(GlobalComponentIds.GameplaySettings)]
-[DataPolicy(DataPolicy.Default)]
-public struct GameplaySettings
-{
-    public const float DefaultRespawnDelaySeconds = 10f;
-
-    public SimDuration RespawnDelaySeconds;
-}
+// ⭐ CE-6677: GameplaySettings moved to Fdp.Toolkits/Gameplay/GameplaySettings.cs (same namespace, like SpawnArea): its field is an attribute, and the vocabulary lives in Fdp.Toolkits.

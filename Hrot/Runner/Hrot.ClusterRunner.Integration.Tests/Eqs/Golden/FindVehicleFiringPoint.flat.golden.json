@@ -1,7 +1,7 @@
 {
   "Name": "FindVehicleFiringPoint",
   "BlueprintId": 4048901606,
-  "Count": 6,
+  "Count": 4,
   "Rows": [
     {
       "EntityId": 0,
@@ -33,22 +33,6 @@
       "PositionY": -20.786737,
       "Score": 0.91573477,
       "Flags": 66,
-      "FlagsMeaningful": 66
-    },
-    {
-      "EntityId": 0,
-      "PositionX": -20.78674,
-      "PositionY": -13.889257,
-      "Score": 0.7777852,
-      "Flags": 2,
-      "FlagsMeaningful": 66
-    },
-    {
-      "EntityId": 0,
-      "PositionX": 20.786745,
-      "PositionY": -13.889247,
-      "Score": 0.77778494,
-      "Flags": 2,
       "FlagsMeaningful": 66
     }
   ],

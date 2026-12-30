@@ -1,0 +1,120 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T75_Episodes_And_Attempts.md - a trainee joins late and is still judged (the model tr-scenario-two-trainees-late). Live; no golden.",
+  "runFor": 30,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "bound 2",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": []
+        }
+      }
+    },
+    {
+      "name": "ci2",
+      "at": 8,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": []
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "DEV-001's check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002's late check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci2).code",
+      "op": "==",
+      "value": null,
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001's station (he finished first) drafts GO",
+      "on": "training",
+      "path": "flow(1).verdict",
+      "op": "==",
+      "value": "go",
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002's station (he checked in after DEV-001 finished) drafts his own GO",
+      "on": "training",
+      "path": "flow(2).verdict",
+      "op": "==",
+      "value": "go",
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-001's station is in its debrief",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "debriefing",
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002's station is in its debrief",
+      "on": "training",
+      "path": "flow(2).state",
+      "op": "==",
+      "value": "debriefing",
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "DEV-002 stands in the Start area",
+      "on": "near",
+      "who": "trainee:ci2",
+      "point": [
+        100,
+        100
+      ],
+      "within": 5,
+      "after": "ci2"
+    }
+  ]
+}

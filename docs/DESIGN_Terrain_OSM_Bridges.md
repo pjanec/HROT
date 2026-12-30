@@ -199,6 +199,14 @@ graph TD
 
 **Gates (`2026-11-26`):** `ImporterTests.CE5057_*` 4 / 4 — each red-proved by a compiling mutation (no stage ⇒ 3 red; no net override ⇒ 2 red; no chaining ⇒ 1 red; no pairing of bridged edges ⇒ the committed-set rail red) · `Hrot.Terrain.Import.Tests` 93 / 1 / 1 — ⚠ the one red is **CE-5021** (*"red wherever SUMO is installed"* — SUMO was installed for this set's net; pre-existing) · `Hrot.Terrain.InputSet.Tests` 19 / 19 · `Fdp.Toolkits` deck / feature / world 109 / 109 · ⭐ **`scripts/scenario-regression.sh te-osm-bridge` — 3 / 3 PASS** (the tank reaches the east bank at 33 s, never below the banks' height over the river; the squad's objective Achieved).
 
+
+⭐ **CE-5521 (terrain, `2026-12-29`) — a deck at a chain's END lands on the bank road BEYOND its line.** 📐 Štěchovice `26476508` (Vltava south): netconvert's
+bridged edge begins where the approach edge ends, its first profile sample already down the bank (≈ 202.5 m) while the levelled approach stood at 204.58 m ⇒ the
+deck's end lay 1.2 m under the road and the old town south of it was cut off for men AND vehicles (`osm-two-insets`, and the dense import the same). Two changes
+in `Bridges.Spans`, both only at a chain's ends: ① D-3a's `SpanMargin` reaches PAST the line along its end direction (`Bridges.Beyond`), not clamped at it;
+② there the dip's bank height is the bank road's (`max(za, ground beyond)`). ⭐ Measured on the re-imported set: deck ↔ south junction 18 (men) / 134 (vehicles),
+the north bank ↔ the south town both ways; before: no route. Rail `CE5521_ADeckAtTheChainsEnd_StartsOnTheApproachRoad_BeyondItsLine` (on `Spans`, red-proved).
+Importer revision 16 (every import re-imports once). ⚠ Not this: vehicles still cannot take the old town's south main road from that junction — CE-5523.
 ### 8a. A fallen OSM bridge closes its road — CE-11075 (`terrain`, `2026-11-27`; `unreal-ig`'s live test: a SUMO HMMWV drove onto the fallen deck and stopped in the air)
 
 | piece | as built |
@@ -316,6 +324,7 @@ blocks the line (`exposed` false) · `br-blown-bridge-piers-stand` — the deck 
 | P-7 scenario data | ✅ the polyline's interior points / `piers:N` (`FeatureExpander.PierCountTemplate`); blockers: the base's building solids and its road corridors | ⚠ the base terrain's SUMO roads are not in the base `TerrainWorld` (only overlay road corridors are): a scenario bridge's DEFAULT piers are not kept off a base road — its author places exact ones where it matters |
 | P-3 | ✅ a pier is a `prism`, and a prism cannot join a `structure` (the parser ignores the key) — piers stand **by construction** | 📐 a red-proof writing it into the structure was a no-op; a `building` part is the way it would fall |
 | P-5 | ✅ `WaterTileTriangles` drops a cell any solid standing out of the water OVERLAPS (rectangle–polygon) | a 1.4 m pier is narrower than the 2 m cell: a centre test misses it |
+| CE-5059 *(`2026-12-29`)* | an authored bridge over a base building WARNS (names the building, points at the `Remove` base edit); never removes it — `FeatureExpander.BridgeLandsOn`, the deck and both ramps against building footprints; a structure (another deck) is not a building | 📐 `stechovice-battle`: a house on a ramp held every tank and nothing said so |
 | scenarios | `br-boat-under-bridge` (coast). ⏳ `br-pier-cover` and `br-blown-bridge-piers-stand` became RAILS: collapsing a terrain bridge in a scenario needs a demolition set-up that exists only for laid bridges | — |
 
 ⚠ **What changes for existing scenarios**: an authored bridge that clears 2.5 m now has default piers — `stechovice-battle`'s 166 m bridge gets up to 4.

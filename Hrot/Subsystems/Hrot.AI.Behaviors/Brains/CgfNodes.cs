@@ -82,6 +82,8 @@ namespace Hrot.AI.Behaviors.Brains
             public RoadUse RoadUse;
             /// <summary>⭐ CE-3824 — 1: an explicit swim / ford order (the move may cross the shore band's water). In the padding after <see cref="RoadUse"/>: the size is unchanged.</summary>
             public byte Ford;
+            /// <summary>⭐ CE-16032 — a vehicle driving aboard: the sim second (+ 1) it first had to wait or try again; 0 = not yet. The node's own, never authored. In the padding: the size is unchanged.</summary>
+            public ushort HeldSince;
             /// <summary>⭐ CE-16000 — the network id of the vehicle X / Y / <see cref="Z"/> are a place on (0 = the world).</summary>
             public int OnVehicle;
             /// <summary>⭐ CE-16000 — the place's height in the vehicle's frame (read only with <see cref="OnVehicle"/>).</summary>
@@ -322,7 +324,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var place = new Vector3(p.X, p.Y, p.Z);
             var craft = new Fdp.Toolkit.Replication.EntityRef(p.OnVehicle).Resolve(world);
-            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius);
+            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius, ref p.HeldSince);
             // ⭐⭐ CE-19039 (DESIGN_Gangway G-6) — a MAN ashore goes aboard a ship over her gangway first; ⛔ not one in the water (he climbs over the side)
             if (DeckNodes.ByTheGangway(world, self, craft, out slot, out ramp) && !(world.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>()
                     && world.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self) && world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self).Swimming != 0)
@@ -340,8 +342,24 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Action_WriteMoveToChannel(ref MoveToLocationParams p, Entity self, EntityRepository world)
             // blueprint-authored 2-D destination: its height is not given — ⭐ CE-1035 Q0b (R-252): the motion side puts it on the surface
             => p.OnVehicle != 0 ? ToAPlaceAboard(ref p, self, world)   // ⭐ CE-16000 — a place on a vehicle
+            : Fdp.Toolkit.Motion.Locomotions.Of(world, self) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing
+                ? WriteMoveTo(world, self, p.X, p.Y, FixedWingPoint(in p, world), onSurface: false, p.Speed, p.ArrivalRadius, p.RoadUse)   // ⭐ CE-18071
             : WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse,
                           layerMask: p.Ford != 0 ? Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier : 0u);   // ⭐ CE-3824 (R3 ①) — a ford order may swim
+
+        /// <summary>⭐ <c>CE-18071</c> (user-approved `2026-12-27`) — where a FIXED-WING flies on <i>Move to location</i>: (x, y) at the order's height when it is
+        /// given at least <see cref="FixedWingMinAglMetres"/> above the ground there, else at the cruise height (<see cref="AirOrderNodes.DefaultCruiseHeightAgl"/>) —
+        /// as <c>AirPlatformMove</c>. ⛔ Was the SURFACE at the point: 📐 tut-52b, an F-16 sent home that way broke "never below 30 m"; two MiGs ordered to
+        /// (60000, 0, 2100) sank from 2 092 m to 643 m in 30 s. A helicopter still lands by it (nv-carrier-heli-land).</summary>
+        public static Vector3 FixedWingPoint(in MoveToLocationParams p, EntityRepository world)
+        {
+            float ground = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(p.X, p.Y) ?? 0f;
+            float z = p.Z >= ground + FixedWingMinAglMetres ? p.Z : ground + AirOrderNodes.DefaultCruiseHeightAgl;
+            return new Vector3(p.X, p.Y, z);
+        }
+
+        /// <summary>⭐ CE-18071 — an order height closer to the ground than this is read as "not given" (cruise instead): a plane is never sent to the ground.</summary>
+        public const float FixedWingMinAglMetres = 30f;
 
         /// <summary>
         /// ⭐ <c>CE-3710</c> — BTree action node for an ORDER's move (<c>PersonMove</c> / <c>PlatformMove</c>): as <see cref="Action_WriteMoveToChannel"/>, but the order's
@@ -754,7 +772,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the FollowRoute BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.FollowRoute, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform", "SubsurfacePlatform" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.FollowRoute, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform", "AirPlatform", "SurfacePlatform", "SubsurfacePlatform" } /* CE-6558, CE-15014: aircraft fly routes, boats sail them; CE-18065 — a ship: CE-5087 sails its waypoints and berths */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
         [BTreeDefinition("FollowRoute", Curated = true, Group = "Library/Movement", ParamsType = typeof(FollowRouteParams))]
         public static BTreeBuilder<FollowRouteBlackboard, BTreeContext> BuildFollowRouteTree()
         {

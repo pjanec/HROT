@@ -1,0 +1,95 @@
+{
+  "$doc": "ir-incident-fire (CE-13356). The room is ir-blast-fire's (house C east, 237.5 / 260.5); the vehicle and group names follow the stock request (ir-dispatch). Realism rows (R-3130): the engine never drives into the burning room.",
+  "runFor": 600,
+  "golden": false,
+  "later": [
+    "Dispatch",
+    "Hospital strike 1",
+    "Hospital strike 1 #1",
+    "Police station strike 1",
+    "Police station strike 1 #1",
+    "Fire station strike 1",
+    "Fire station strike 1 #1"
+  ],
+  "expect": [
+    {
+      "name": "the bomb bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "the room within the burst's reach burns (house C, east)",
+      "on": "fire",
+      "point": [
+        237.5,
+        260.5,
+        1
+      ],
+      "within": 1
+    },
+    {
+      "name": "the call reaches the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Dispatch",
+      "is": "Request",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "an engine leaves the FIRE STATION - nobody placed one (SD-12 report + the station fallback)",
+      "on": "exists",
+      "who": "Fire station strike 1 #1",
+      "after": "the call reaches the HQ"
+    },
+    {
+      "name": "its group runs the fire commander's play, FireResponse",
+      "on": "task",
+      "who": "Fire station strike 1",
+      "is": "FireResponse"
+    },
+    {
+      "name": "the engine is set to work",
+      "on": "task",
+      "who": "Fire station strike 1 #1",
+      "is": "Firefight",
+      "after": "an engine leaves the FIRE STATION - nobody placed one (SD-12 report + the station fallback)"
+    },
+    {
+      "name": "REALISM: the engine never drives into the burning room (it stands off, R-4459)",
+      "never": {
+        "on": "close",
+        "who": "Fire station strike 1 #1",
+        "point": [
+          237.5,
+          260.5,
+          1
+        ],
+        "m": 10
+      }
+    },
+    {
+      "name": "the engine comes to the incident (within 60 m of the room: the monitor's reach)",
+      "on": "close",
+      "who": "Fire station strike 1 #1",
+      "point": [
+        237.5,
+        260.5,
+        1
+      ],
+      "m": 60
+    },
+    {
+      "name": "and the HOUSE GOES OUT (R-4460) - no fire in the room in the last minute",
+      "never": {
+        "on": "fire",
+        "point": [
+          237.5,
+          260.5,
+          1
+        ],
+        "within": 3
+      },
+      "after": 540
+    }
+  ]
+}

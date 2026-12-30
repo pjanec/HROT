@@ -81,6 +81,24 @@ public sealed class PutASquadAboardTests : IDisposable
     private static string? PutAboard(EntityRepository w, Entity vehicle, Entity who)
         => HrotForms.CrewAndCargo.Lists[0].Add!(w, vehicle, who);
 
+    /// <summary>⭐ CE-15032 (found walking tutorial T83) — an empty driver's seat has its own line, and the man put there sits at the wheel; then the line is gone. A plain <i>Put aboard…</i>
+    /// never takes it. 🔴 Red-proof: EmbarkOrders drops the role ⇒ he is a passenger (seat 1) ⇒ red.</summary>
+    [Fact]
+    public void CE15032_AManIsPutAtTheWheel()
+    {
+        var bus = Carrier(4);
+        _world.GetComponentRW<CarrierSeats>(bus).Roles[0] = SeatRole.Driver;
+        var line = HrotForms.CrewAndCargo.Lists.Single(l => l.Label == "Driver's seat");
+        var passenger = Man(); var driver = Man();
+        Assert.True(line.Has!(_world, bus));
+        Assert.False(HrotForms.CrewAndCargo.Lists.Single(l => l.Label == "Gunner's seat").Has!(_world, bus));   // a bus has none
+        Assert.Null(PutAboard(_world, bus, passenger)); _world.Bus.SwapBuffers(); _system.Execute(_world, 0f);
+        Assert.Null(line.Add!(_world, bus, driver)); _world.Bus.SwapBuffers(); _system.Execute(_world, 0f);
+        Assert.Equal(driver, _world.GetComponentRO<PassengerBuffer>(bus).Passengers[0]);
+        Assert.NotEqual(passenger, _world.GetComponentRO<PassengerBuffer>(bus).Passengers[0]);
+        Assert.False(line.Has!(_world, bus));
+    }
+
     private bool Aboard(Entity carrier, Entity who)
     {
         ref readonly var buf = ref _world.GetComponentRO<PassengerBuffer>(carrier);
@@ -94,6 +112,27 @@ public sealed class PutASquadAboardTests : IDisposable
         int n = 0;
         for (int i = 0; i < PassengerBuffer.Capacity; i++) if (!buf.Passengers[i].IsNull) n++;
         return n;
+    }
+
+    private void Settle() { _world.Bus.SwapBuffers(); _system.Execute(_world, 0f); }
+
+    /// <summary>⭐ CE-18042 (found walking tutorial T37) — a motorcycle (rider's seat, pillion's seat, cargo station): <i>Put aboard…</i> seats two men, the first behind and the second as the RIDER
+    /// (a crew seat is asked for by its role), counts the men's seats only, and refuses the third in words. 🔴 Red-proof: the crew pass left out of <c>FreeSeatRoles</c> ⇒ red (as shipped).</summary>
+    [Fact]
+    public void CE18042_PutAboard_FillsTheCrewSeatToo_AndSaysWhenThereIsNoSeat()
+    {
+        var bike = Carrier(3);
+        ref var seats = ref _world.GetComponentRW<CarrierSeats>(bike);
+        seats.Roles[0] = SeatRole.Driver; seats.Roles[1] = SeatRole.Passenger; seats.Roles[2] = SeatRole.Station;
+        Entity a = Man(), b = Man(), c = Man();
+        var list = HrotForms.CrewAndCargo.Lists[0];
+        Assert.Equal("2 seats free", list.Footer!(_world, bike));
+        Assert.Null(PutAboard(_world, bike, a)); Settle();
+        Assert.Equal(a, _world.GetComponentRO<PassengerBuffer>(bike).Passengers[1]);
+        Assert.Null(PutAboard(_world, bike, b)); Settle();
+        Assert.Equal(b, _world.GetComponentRO<PassengerBuffer>(bike).Passengers[0]);
+        Assert.Equal("no seat free", PutAboard(_world, bike, c));
+        Assert.Equal(2, AboardCount(bike));
     }
 
     [Fact]

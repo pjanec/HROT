@@ -2,42 +2,6 @@
  "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); two ships meeting (CE-5084).",
  "runFor": 500,
  "golden": false,
- "do": [
-  {
-   "name": "A east",
-   "at": 2,
-   "order": {
-    "who": "Carrier A",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      12000,
-      12000,
-      0
-     ],
-     "arrivalRadius": 100
-    }
-   }
-  },
-  {
-   "name": "B west",
-   "at": 2,
-   "order": {
-    "who": "Carrier B",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      8000,
-      12000,
-      0
-     ],
-     "arrivalRadius": 100
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) A reaches its point",

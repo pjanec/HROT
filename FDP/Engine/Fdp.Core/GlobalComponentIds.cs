@@ -35,8 +35,8 @@ namespace Fdp.Core
     /// <para>⭐ C1 (coordinator, 2026-11-27; docs/DESIGN_Capability_Components.md CC-1) — <c>Mountable</c> takes 218, a toolkit hole: the coordinator block 476–495 is full and 108 is the convoy lane's (R-4282); measured FREE by <c>ComponentIdCatalogueTests</c> the same day.</para>
     /// <para>⭐ R-10000 (2026-11-17, the `air` lane, CE-10000; docs/designs/air-attack/DESIGN_Air_Combat.md §7) — the air block is 128, 160, 277, 278, 279:
     /// measured by a full scan of every [ComponentId], every *Ids constant (int / ushort / byte) and every literal on coordinator, behaviors, backend,
-    /// ui, terrain, convoy and the three exp/agg-* branches — those five were the ONLY ids nobody declares or uses. ⚠ 277–279 sit under NavFakeIds'
-    /// stale "262–279" note, but NavFakeIds declares only 262–269 and 270–276 have been the squad block's production components for months; the
+    /// ui, terrain, convoy and the three exp/agg-* branches — those five were the ONLY ids nobody declares or uses. ⚠ 277–279 sat under NavFakeIds'
+    /// stale "262–279" note, but NavFakeIds declared only 262–269 and 270–276 have been the squad block's production components for months; the
     /// space 0–511 is otherwise FULL (the next lane needs the mask widened — a performance decision, BitMask512 is one cache line). ⚠ CE-4670 (`2026-11-18`): that "FULL" was an OVERCOUNT — the vehicle-appearance
     /// design's re-measure (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §3) found ≈ 112 production-free ids; 290 / 291 came from them. A test-only
     /// struct may sit on a production-free id only while its suite never registers the production type (the registry is process-wide — RegistryAuditTests
@@ -44,7 +44,7 @@ namespace Fdp.Core
     ///
     /// <para>⭐⭐ CE-4628 follow-up (user, 2026-11-19: "all component ids ... written at one single place"): THIS is the ONE catalogue of production
     /// component ids. The side classes (HrotComponentIds, NavigationContractsComponentIds, BehaviorApplicationComponentIds, GeographicComponentIds,
-    /// UtilityApplicationComponentIds, PerceptionApplicationComponentIds, ReplayComponentIds, ScenarioComponentIds, NavFakeIds) are ALIASES of constants here;
+    /// UtilityApplicationComponentIds, PerceptionApplicationComponentIds, ReplayComponentIds, ScenarioComponentIds) are ALIASES of constants here;
     /// a production <c>[ComponentId(…)]</c> names a constant here — never a literal (test / benchmark / example structs exempt). Rail
     /// <c>Fdp.Core.Tests.ComponentIdCatalogueTests</c> enforces it, forbids one id on two production components, and PRINTS the free ids
     /// (<c>dotnet test FDP/Engine/Fdp.Core.Tests --filter ComponentIdCatalogueTests --logger "console;verbosity=detailed"</c>) — ⛔ never a hand count.</para>
@@ -65,17 +65,14 @@ namespace Fdp.Core
         /// <summary><see cref="SimVelocity"/> â€” linear and angular velocity.</summary>
         public const int SimVelocity         = 1;
 
-        /// <summary>Reserved (was <c>HealthData</c> mirror, removed by BUG2-A001). ID preserved for serialization compatibility.</summary>
-        public const int HealthData          = 2;
+        // 2 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><see cref="GlobalTime"/> â€” simulation time singleton.</summary>
         public const int GlobalTime          = 3;
 
-        /// <summary>Reserved (was <c>IsActiveTag</c>, removed). ID preserved for serialization compatibility.</summary>
-        public const int IsActiveTag         = 4;
+        // 4 — freed 2026-12-27 (CE-13274, R-4451)
 
-        /// <summary>Reserved (was <c>LifecycleDescriptor</c>, removed). ID preserved for serialization compatibility.</summary>
-        public const int LifecycleDescriptor = 5;
+        // 5 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><see cref="HierarchyNode"/> â€” parent/child linked-list node.</summary>
         public const int HierarchyNode       = 6;
@@ -88,21 +85,14 @@ namespace Fdp.Core
         // â”€â”€ FDP.Toolkit expansion (20â€“49) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Toolkit components added after initial release: geographic, behavior, physics.
 
-        /// <summary><c>GeoTransform</c> â€” geodetic position and orientation (WGS-84).</summary>
-        public const int GeoTransform            = 20;
+        // 20 — freed 2026-12-27 (CE-13274, R-4451)
 
-        /// <summary><c>GeoVelocity</c> â€” geodetic velocity and acceleration (ENU frame).</summary>
-        public const int GeoVelocity             = 21;
+        // 21 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>BehaviorState</c> â€” active behavior (behavior tree / HSM) for an entity.</summary>
         public const int BehaviorState           = 22;
 
-        /// <summary>
-        /// ⛔⛔ <b>RESERVED — <c>BrainBlackboard</c> was retired by <c>P4</c> (2026-09-22).</b>
-        /// ⚠ <b>Do NOT reuse 23.</b> A stale recording or scenario carrying this id must never bind to
-        /// a different component; the same reason 74 (<c>Blackboard1024</c>) stays reserved. 📄 §30.28.
-        /// </summary>
-        public const int BrainBlackboard_RESERVED = 23;
+        // 23 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>LocomotionChannel</c> â€” active locomotion action slot for behavior control.</summary>
         public const int LocomotionChannel       = 24;
@@ -119,11 +109,7 @@ namespace Fdp.Core
         /// <summary><c>ActorCapabilityState</c> â€” current actor capability bitmask.</summary>
         public const int ActorCapabilityState    = 28;
 
-        /// ⛔⛔ <b>RESERVED — <c>BrainBTreeState</c> was retired by <c>O7c</c>-② (2026-09-22).</b>
-        /// ⭐ The root tree cursor moved into an occurrence slot so a HOSTED subtree can own its own
-        /// — 📄 <c>DESIGN_Occurrence_Scoped_Storage.md</c> §31.
-        /// ⚠ <b>The id is BURNED, not freed</b>, as 23, 35 and 74 are.
-        public const int BrainBTreeState_RESERVED = 29;
+        // 29 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>VehicleState</c> â€” kinematic vehicle physics state (speed, steer, accel).</summary>
         public const int VehicleState            = 30;
@@ -140,22 +126,9 @@ namespace Fdp.Core
         /// <summary><c>SimTier</c> â€” simulation tier level for entity brain prioritization.</summary>
         public const int SimTier                 = 34;
 
-        /// ⛔⛔ <b>RESERVED — <c>BrainHsm64</c> was retired by <c>O7c</c>-① (2026-09-22).</b>
-        /// 📐 Zero production attach sites; its tick query could never match. 📄
-        /// <c>DESIGN_Occurrence_Scoped_Storage.md</c> §31.5.
-        /// ⚠ <b>The id is BURNED, not freed</b> — same reason as 23 and 74: a stale recording or a
-        /// replayed stream must not bind id 35 to a different component.
-        /// ⭐ The 64-byte HSM TIER survives; only the ECS wrapper is gone (§9.4).
-        public const int BrainHsm64_RESERVED     = 35;
+        // 35 — freed 2026-12-27 (CE-13274, R-4451)
 
-        /// <summary>⛔ <b>RESERVED — was <c>BrainHsm128</c></b>, deleted by <c>O7c</c>-④d (2026-09-23).
-        /// The root HSM instance is an occurrence slot keyed by the behaviour hash, sized by
-        /// <c>HsmInstanceManager.SelectTier</c> at attach — 64, 128 or 256 bytes — and reached through
-        /// <c>RootHsmAccess</c>. 📄 <c>DESIGN_Occurrence_Scoped_Storage.md</c> §31.19.
-        /// ⚠ <b>The id is BURNED, not freed</b> — same reason as 23, 31, 35 and 74: a stale recording or
-        /// a replayed stream must not bind id 36 to a different component.
-        /// ⭐ The 128-byte HSM TIER survives; only the ECS wrapper is gone (§9.4).</summary>
-        public const int BrainHsm128_RESERVED    = 36;
+        // 36 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>PassengerBuffer</c> â€” fixed-capacity passenger roster on a vehicle entity.</summary>
         public const int PassengerBuffer         = 37;
@@ -211,18 +184,14 @@ namespace Fdp.Core
         /// <summary><c>NetworkVelocity</c> â€” replicated velocity (no-record policy).</summary>
         public const int NetworkVelocity     = 53;
 
-        /// <summary><c>NetworkSpawnRequest</c> â€” REMOVED (replaced by <c>TkbIdentity</c>). ID 54 is reserved.</summary>
-        [System.Obsolete("NetworkSpawnRequest has been removed. Use TkbIdentity instead.")]
-        public const int NetworkSpawnRequest = 54;
+        // 54 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>PartMetadata</c> â€” back-reference to parent entity and descriptor ordinal.</summary>
         public const int PartMetadata        = 55;
 
         // IDs 56â€“79 are reserved for future Replication toolkit components.
 
-        /// <summary><c>BinaryGhostStore</c> â€” REMOVED (ghost data now stored as real ECS components). ID 56 is reserved.</summary>
-        [System.Obsolete("BinaryGhostStore has been removed. Ghost entities now accumulate real ECS components directly.")]
-        public const int BinaryGhostStore        = 56;
+        // 56 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>TkbIdentity</c> â€” permanent blueprint type identity component replacing <c>NetworkSpawnRequest</c>.</summary>
         public const int TkbIdentity             = 65;
@@ -273,9 +242,7 @@ namespace Fdp.Core
         /// <summary><c>InFormationTag</c> â€” tag added to an entity that has successfully joined a formation slot (FDP.Toolkit.Navigation).</summary>
         public const int InFormationTag          = 70;
 
-        /// <summary><c>Faction</c> â€” REMOVED. Entity side identifier (replaced by <see cref="EntityInfo"/> from <c>Hrot.Player.Components</c>). ID reserved for serialization compatibility.</summary>
-        [System.Obsolete("Faction has been removed. Use Fdp.Core.EntityInfo.ForceId instead.")]
-        public const int Faction                 = 71;
+        // 71 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>PerceptionReceptor</c> â€” combined sensor range/FOV parameters (FDP.Toolkit.Perception).</summary>
         public const int PerceptionReceptor      = 251;   // ⭐ CE-4628 follow-up: was 72 here while the struct registered 251 (a literal) — the catalogue was wrong; 251 is what recordings carry
@@ -283,16 +250,7 @@ namespace Fdp.Core
         /// <summary><c>TargetMemory</c> â€” fixed-size threat table for perceived targets (FDP.Toolkit.Perception).</summary>
         public const int TargetMemory            = 73;
 
-        /// <summary>⛔⛔ <b>RESERVED — id 74 was <c>Blackboard1024</c>, retired by <c>P4</c>-①
-        /// (<c>2026-09-22</c>).</b> Its three tenants all moved: AiPrimitive working state to the
-        /// Blueprint tier ladder (<c>SLICE2</c>), squad state to its own component (<c>O1</c>), and the
-        /// <c>HeavyDtoType</c> overflow path was never adopted.
-        /// 📄 <c>DESIGN_Occurrence_Scoped_Storage.md</c> §30.13.
-        /// <para>⛔ <b>DO NOT REUSE THIS ID.</b> Ids are explicit, so removing the constant drifts
-        /// nothing — but a recording or scenario written before the retirement still names 74, and
-        /// binding it to a different component would decode those bytes as the wrong type.</para>
-        /// </summary>
-        public const int Reserved_WasBlackboard1024 = 74;
+        // 74 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>IGeographicTransform</c> â€” geographic⇄Cartesian coordinate transform service singleton (FDP.Toolkit).</summary>
         public const int IGeographicTransform    = 75;
@@ -349,8 +307,7 @@ namespace Fdp.Core
         /// <summary><c>HistoryTrail</c> â€” circular-buffer of recent world-space positions for trail rendering.</summary>
         public const int HistoryTrail            = 115;
 
-        /// <summary>⛔ RETIRED (R-3067 / AQ109 X3, with ExCon's pushed context menu) — never reuse 116. Was <c>ContextMenuState</c> â€” managed component holding active context-menu actions.</summary>
-        public const int ContextMenuState        = 116;
+        // 116 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>EditablePolyline</c> â€” managed component storing vertex list of a user-editable overlay.</summary>
         public const int EditablePolyline        = 117;
@@ -369,12 +326,9 @@ namespace Fdp.Core
         /// <summary><c>TkbCompositionDef</c> â€” TKB composite unit definition.</summary>
         public const int TkbCompositionDef       = 122;
 
-        /// <summary><c>IgMissionHolder</c> â€” managed component caching decoded EntityMission for rendering.</summary>
-        public const int PlayerMissionHolder             = 123;
+        // 123 — freed 2026-12-27 (CE-13274, R-4451)
 
-        /// <summary><c>EffectLifetime</c> — ⛔ RETIRED (W1, docs/DESIGN_Visual_Effects.md §7 VE-Q): the effects' timer moved onto the
-        /// generic <c>Lifespan</c> (<see cref="Lifespan"/>). The struct is gone; ⛔ the id stays RESERVED — never reuse 124.</summary>
-        public const int EffectLifetime          = 124;
+        // 124 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>EffectAnchor</c> — ⭐ CE-1042 E2: the shooter and weapon a muzzle flash / tracer is attached to.</summary>
         public const int EffectAnchor            = 125;
@@ -453,9 +407,7 @@ namespace Fdp.Core
         // â”€â”€ ModuleHost Network (140â€“159) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Network ownership and coordination components managed by CycloneNetworkModule.
 
-        // RESERVED — id 140 held the retired NetworkOwnership component (CE-281, merged into
-        // NetworkAuthority). Kept reserved so the id is never reused; no live component maps to it.
-        public const int NetworkOwnership        = 140;
+        // 140 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>PendingNetworkAck</c> â€” transient tag for entities awaiting reliable-init acknowledgment.</summary>
         public const int PendingNetworkAck       = 141;
@@ -463,8 +415,7 @@ namespace Fdp.Core
         /// <summary><c>ForceNetworkPublish</c> â€” tag forcing immediate descriptor publication, bypassing dirty-check.</summary>
         public const int ForceNetworkPublish     = 142;
 
-        /// <summary><c>NetworkOrientation</c> â€” replicated orientation (quaternion) for Cyclone-networked entities.</summary>
-        public const int NetworkOrientation      = 143;
+        // 143 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>PendingAuthorityGrants</c> â€” transient component caching descriptor ownership intents from a DeferredTakeOwnership message. Stripped once the entity enters Constructing.</summary>
         public const int PendingAuthorityGrants  = 144;
@@ -532,11 +483,9 @@ namespace Fdp.Core
         /// </summary>
         public const int ZoneEnvironmentData = 201;
 
-        /// <summary><c>AreaQueryBatchData</c> â€” ECS singleton for batched area query requests and results (EQS pipeline).</summary>
-        public const int AreaQueryBatchData = 202;
+        // 202 — freed 2026-12-27 (CE-13274, R-4451)
 
-        /// <summary><c>EqsTargetPool</c> â€” ECS singleton native array pool for packed entity handles returned by area queries.</summary>
-        public const int EqsTargetPool = 203;
+        // 203 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>BlueprintBlackboard1024</c> - 1024-byte tier component for Blueprint Instance state.</summary>
         public const int BlueprintBlackboard1024 = 204;
@@ -619,27 +568,23 @@ namespace Fdp.Core
 
         // ---- Squad coordination components (256–299) ----------------------------
 
-        /// <summary><c>SquadStateMarker</c> — ⛔ <b>RETIRED by `O1` (2026-09-20).</b> It marked an entity
-        /// whose <c>Blackboard1024</c> was PROJECTED as a <c>SquadCognitiveState</c>; the state is now a
-        /// component of its own (<see cref="SquadCognitiveState"/>), so its PRESENCE is the marker.
-        /// ⚠ The id stays allocated and is NOT recycled — ids are ABI (`R-44`).</summary>
-        public const int SquadStateMarker = 256;
+        // 256 — freed 2026-12-27 (CE-13274, R-4451)
 
         // NOTE: IDs 257-261 are reserved by NavigationContractsComponentIds (NavAgentProfile, NavigationCorridorMuscle,
         // NavigationCorridorPreview, NavigationPathDetailsBuffer, CrowdAgent). Squad IDs begin at 262.
 
         /// <summary><c>DangerAreaSensor</c> — standing query config on a sensor child entity
         /// (squad danger-area pipeline, §5.1). ⭐ <c>QA-037</c> / <c>CE-3072</c> B0 (<c>2026-10-06</c>): moved 262 → 271 — 262
-        /// is <c>NavFakeIds.FakeNavmeshState</c>.</summary>
+        /// was then a navigation fake's (freed 2026-12-27, CE-13274).</summary>
         public const int DangerAreaSensor = 271;
 
         /// <summary><c>DangerAreaCognitiveBuffer</c> — Brain-side result cache written by
         /// <c>DangerAreaRefreshSystem</c> (squad danger-area pipeline, §5.2). ⭐ <c>QA-037</c>: moved 263 → 272 — 263 is
-        /// <c>NavFakeIds.FakeCrowdGlobalState</c>.</summary>
+        /// was then a navigation fake's (freed).</summary>
         public const int DangerAreaCognitiveBuffer = 272;
 
         /// <summary><c>MovementModeIntent</c> — per-member movement mode intent broadcast by the squad (Squad toolkit).
-        /// ⭐ <c>QA-037</c>: moved 264 → 273 — 264 is <c>NavFakeIds.FakeCrowdAgentState</c>.</summary>
+        /// ⭐ <c>QA-037</c>: moved 264 → 273 — 264 was then a navigation fake's (freed).</summary>
         public const int MovementModeIntent = 273;
 
         /// <summary><c>UnitEntity</c> — ⭐ CE-2125 (R-272): this entity is a UNIT (an organisation with a body-less commander), not a
@@ -663,21 +608,9 @@ namespace Fdp.Core
         /// ⚠ 1024 B is exactly <c>EntityCommandBuffer.MaxComponentSize</c>: it fits, with NO headroom.</summary>
         public const int SquadCognitiveState = 270;
 
-        // 🔴🔴 DO NOT ALLOCATE 262-269 WITHOUT READING THIS. Measured 2026-09-20 while O1 needed an id:
-        //   the 256-299 block's comment says Navigation reserves only 257-261, and that is STALE —
-        //   NavigationContractsComponentIds now reaches 265 (CrowdMotorIntent) and NavFakeIds occupies
-        //   262-269. THREE ids are already allocated TWICE:
-        //     262 = DangerAreaSensor (here)          AND FakeNavmeshState      (NavFakeIds)
-        //     263 = DangerAreaCognitiveBuffer (here) AND FakeCrowdGlobalState  (NavFakeIds)
-        //     264 = MovementModeIntent (here)        AND FakeCrowdAgentState   (NavFakeIds)
-        //   ⚠ My first attempt took 265 and collided with CrowdMotorIntent. The tests PASSED IN
-        //     ISOLATION and failed only in the full suite, because ComponentTypeRegistry is
-        //     process-global — the same shape QA-008 measured. Filed for the backend lane.
-        //   ⇒ 270 is clear of the whole contested band. ⛔ An id census must read EVERY *Ids.cs file,
-        //     not just this one (R-44: ids are globally unique across all of them).
-        //   ✅ FIXED 2026-10-06 (QA-037, CE-3072 B0 — the danger sensor needs both registered in production): the three
-        //     squad ids moved to 271 / 272 / 273 (a census of every `const int` 250–349 in FDP/ and Hrot/ found them free).
-        //     262–269 now belong to the navigation fakes alone.
+        // ⭐ 262-264 and 267-269 are FREE (CE-13274, R-4451, 2026-12-27): the navigation fakes that held them (NavFakeIds) are deleted.
+        //   The squad ids moved off 262-264 to 271-273 earlier (QA-037, CE-3072 B0). ⛔ An id census still reads the whole catalogue,
+        //   and 265 is CrowdMotorIntent.
 
         // ---- Terrain / zone loading (300–319) -----------------------------------
         // NOTE: starts at 300 deliberately. The "Zone toolkit (201+)" block above is full (202–216 went
@@ -845,6 +778,10 @@ namespace Fdp.Core
         /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
         /// Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int Aboard = 196;
+        /// <summary><c>FrameMomentum</c> — ⭐ <c>CE-3763</c> ② (R-4446; docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5o): the speed a man keeps for a moment after he steps off
+        /// a moving frame. 243 measured FREE <c>2026-12-26</c> by <c>ComponentIdCatalogueTests</c> (its FREE list) and on coordinator, behaviors, ui, zones and tutorial
+        /// (backend's block 434–449 is full; 243 sits in the reserved 200–255 block).</summary>
+        public const int FrameMomentum = 243;
         /// <summary>⭐ <c>CE-3613</c> (underground stage D1, terrain lane; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.6a) — <c>Track</c> (a lift or a train car
         /// runs on a track: its kind, speed, dwell — from its type), <c>TrackState</c> (where the car is on it, its calls, its doors' phase) and <c>TrackCoupling</c> (a train's
         /// trailing car: its leader and how far behind). 15–17 measured production-free on backend, behaviors, ui, coordinator, aero, ship, unreal-ig and terrain
@@ -898,10 +835,7 @@ namespace Fdp.Core
         /// per-instance value saved in the scenario (<c>CE-1033</c> S5c, docs/DESIGN_Map_3D_Mode.md §3.7, M15).</summary>
         public const int EntityAppearance = 348;
 
-        /// <summary>⛔ RETIRED by <c>CE-3228</c> (2026-10-17) — was <c>ScenarioEntityCreationRequestSource</c>, a node's LOCAL entity-creation
-        /// request queue as a managed world singleton (<c>CE-1033</c> S5, R-260). A request is now an <c>EntityCreationRequest</c> on the
-        /// FDP bus (docs/DESIGN_Entity_Creation_Unification.md §3.4d). ⛔ Never reuse this id.</summary>
-        public const int EntityCreationRequestSource = 349;
+        // 349 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>TurretPose</c> — a turret part's traverse and gun elevation (WL-1, docs/DESIGN_Weapon_Layers.md W-9). ⚠ 350 is
         /// taken by test-only components, so this skips to 351.</summary>
@@ -1135,8 +1069,7 @@ namespace Fdp.Core
         /// (<c>ComponentIdCatalogueTests</c>, `2026-12-03`) listed it free; its only other user is a <c>Fdp.ModuleHost.Tests</c> engine fixture (<c>DynCompGamma</c>, <c>DynamicModuleTests</c>), a project that registers no production component.</summary>
         public const int FigureScoring = 106;
 
-        /// <summary>⛔ RETIRED (§24 EO-4, CE-4809, `2026-12-03`) — never reuse 105. Was <c>FigureExposure</c> (E-2: when the trainee first saw a figure, a component ON the figure — it died with him); its value moved onto <see cref="EngagementFigure"/>.</summary>
-        public const int RetiredFigureExposure = 105;
+        // 105 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>EngagementFigure</c> — §24 EO-3 (CE-4809; marksmanship design): one row per figure of a trainee's lane on an entity of its own (name, site, no-shoot, first seen, down), so it outlives the course (recorded, never saved into a scenario). ⚠ 104: free in the catalogue test (`2026-12-03`); its only other user is the engine fixture
         /// <c>DynCompAlpha</c> (<c>Fdp.ModuleHost.Tests</c>, which registers no production component).</summary>
@@ -1185,9 +1118,10 @@ namespace Fdp.Core
         /// and behaviors 2026-10-15.</summary>
         public const int Decoy = 386;
 
-        /// <summary>⛔ <b>RESERVED — <c>CountermeasureState</c> was retired by BS-1 §5.4c (2026-10-15)</b>: the flares and chaff are the
-        /// dispenser mount's rounds, counted on the brain like every round. ⚠ Do NOT reuse 387.</summary>
-        public const int CountermeasureState = 387;
+        /// <summary><c>IncidentPicture</c> — ⭐ CE-13315 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5): the dispatch HQ's picture of the
+        /// incident it answers; brain-local, NoScenario. A reclaimed id (CE-13274): behaviors' block 418–433 is full; 387 measured free on behaviors and
+        /// coordinator 2026-12-29 (393 is aero's CordonState).</summary>
+        public const int IncidentPicture = 387;
 
         /// <summary><c>MissileWarning</c> — ⭐ CE-2189 (§3c, AD4): the last missile launched at this aircraft, as its BRAIN was warned
         /// (bearing, seeker kind, time to impact). Written on the brain node; never saved.</summary>
@@ -1212,9 +1146,7 @@ namespace Fdp.Core
         /// measured free on backend, ui and behaviors 2026-10-16.</summary>
         public const int Descent = 392;
 
-        /// <summary>⛔ <b>RESERVED — the <c>Wind</c> world singleton (airborne insertion D-6) was RETIRED by CE-3216 W-5 (2026-10-16)</b>:
-        /// the wind is <c>Fdp.Toolkit.Weather.WeatherField.WindAt</c> (regional, a profile with height). ⚠ Do NOT reuse 393.</summary>
-        public const int Wind = 393;
+        // 393 — freed 2026-12-27 (CE-13274, R-4451)
 
         /// <summary><c>ScenarioClock</c> — ⭐ CE-3216 S1-0 (docs/designs/weather/DESIGN_Weather_And_Time.md W-4, W-8): the scenario's
         /// authored start time (UTC ticks at sim time 0), on the positionless World Environment entity; saved as authored, replicated
@@ -1235,7 +1167,7 @@ namespace Fdp.Core
         /// non-lethal effects (stunned / irritated / knocked down until), Brain group beside Health, replicated as <c>dtEffectState</c> (142).</summary>
         public const int EffectState = 397;
 
-        // ⛔ 398 BURNED (CE-4628 §10c): the <c>Gesture</c> component (CE-3224) was folded into <c>Demeanour</c> (435) — its <c>Kind</c>; a stale recording skips it. Never reuse.
+        // ⛔ 398 BURNED (CE-4628 §10c): the <c>Gesture</c> component (CE-3224) was folded into <c>Demeanour</c> (435) — its <c>Kind</c>; a stale recording skips it. Free again (R-4451).
 
         /// <summary><c>CivilianState</c> — ⭐ CE-2235 (civilians CIV-1, CV-3; docs/DESIGN_Civilians_And_Crowd_Control.md §5d): a civilian's
         /// fear, anger, hidden attitude and current mode, BRAIN-LOCAL on the node that runs his <c>CivilianHsm</c> (never replicated, never
@@ -1713,6 +1645,10 @@ namespace Fdp.Core
         /// 504 measured free on every origin branch 2026-12-26. ⛔ After it only 509 and 510 are left.</summary>
         public const int DiveOrder = 504;
 
+        /// <summary><c>LiquidStream</c> — ⭐ CE-3909 (docs/designs/weapons/DESIGN_Flame_Weapons.md §9.8; R-3136): a unit's flame or water stream — its arc and where it ends. Unmanaged, recorded, not saved;
+        /// Muscle group, replicated (<c>dtLiquidStream</c> 284). 510 measured free in every origin branch's GlobalComponentIds 2026-12-27 (⚠ two TEST-only types take [ComponentId(509)] / [ComponentId(510)] in their own worlds). ⛔ Only 509 is left below 512.</summary>
+        public const int LiquidStream = 510;
+
         /// <summary><c>DisplaySmoke</c> — ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md): an entity's coloured display smoke, recorded, saved, replicated (<c>dtDisplaySmoke</c> 280). ⚠ 253 measured free (no constant, no [ComponentId], no test) on acro with coordinator merged, 2026-12-24.</summary>
         public const int DisplaySmoke = 253;
 
@@ -1810,9 +1746,9 @@ namespace Fdp.Core
         public const int TerrainClampBaseline = 78;
         public const int TerrainQueryBatchData = 79;
         // from HrotComponentIds
-        public const int EntityDamage = 161;
+        // 161 — freed 2026-12-27 (CE-13274, R-4451)
         public const int ActiveMissionPlan = 162;
-        public const int RetiredPlayerHealthState = 165;
+        // 165 — freed 2026-12-27 (CE-13274, R-4451)
         public const int ActivePerspective = 166;
         public const int MapSymbolOverride = 167;
         public const int RoutePlan = 168;
@@ -1848,13 +1784,13 @@ namespace Fdp.Core
         public const int UtilityDebugFlags = 149;
         public const int UtilityTraceWorkingMemory = 150;
         public const int UtilityResultBuffer = 151;
-        // from NavFakeIds (the fake navigation backend, Fdp.Toolkits Navigation/Fake)
-        public const int FakeNavmeshState = 262;
-        public const int FakeCrowdGlobalState = 263;
-        public const int FakeCrowdAgentState = 264;
-        public const int FakeBrainPathCacheEntry = 267;
-        public const int FakePathRegistryStats = 268;
-        public const int FakeVolumetricState = 269;
+        // the fake navigation backend (NavFakeIds, deleted with its ids)
+        // 262 — freed 2026-12-27 (CE-13274, R-4451)
+        // 263 — freed 2026-12-27 (CE-13274, R-4451)
+        // 264 — freed 2026-12-27 (CE-13274, R-4451)
+        // 267 — freed 2026-12-27 (CE-13274, R-4451)
+        // 268 — freed 2026-12-27 (CE-13274, R-4451)
+        // 269 — freed 2026-12-27 (CE-13274, R-4451)
         // from literal [ComponentId(n)] attributes
         public const int Velocity = 230;   // Fdp.Toolkits Geographic
         public const int MissionAdapterState = 129;   // Hrot.CGF
@@ -1863,5 +1799,25 @@ namespace Fdp.Core
         public const int BpManagedCollectionDemo = 190;   // Hrot.AI.Behaviors demo
         public const int BpFixedListDemo = 191;   // Hrot.AI.Behaviors demo
         public const int BpGenListDemo = 192;   // Hrot.AI.Behaviors demo
+
+        /// <summary>⭐ <c>CE-13319</c> (aero, <c>2026-12-29</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.1d) —
+        /// <c>CordonState</c>: a police cordon's result on its COMMANDER — how many posts the plan has, how many are held, and whether the
+        /// scene is secure. ⭐ Id 393 was MEASURED free the same day by <c>ComponentIdCatalogueTests</c> (46 free in 0–495); aero has no id
+        /// block, and 450–459 / 460–475 / 476–495 belong to traffic / ui / the coordinator. ⭐ It is the ONE producer of "scene secure":
+        /// behaviors' <c>IncidentPicture</c> (CE-13315) reads it rather than a second copy being written here.</summary>
+        public const int CordonState = 393;
+
+        /// <summary>⭐ <c>CE-13333</c> (drone, <c>2026-12-29</c>; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — <c>WitnessCall</c>: what a
+        /// civilian REMEMBERS of a blast he is about to phone in (where, when his shock ends, whether he has called). ⚠ 487 was measured the only free id
+        /// in the "coordinator / a new lane" block 476–495 (NOTE_Backend_To_All_Lanes_Component_Id_Space); drone has no block of its own.</summary>
+        public const int WitnessCall = 500;
+        /// <summary>⭐ <c>CE-13364</c> (drone; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — <c>LaneClosure</c>: the stretch of lane the police closed
+        /// round an accident and which side passes it now. Measured free 2026-12-30 on every pushed lane.</summary>
+        public const int LaneClosure = 508;
+        /// <summary>⭐ CE-13316 (drone) — what a station's launched vehicles do once out (the launch's play).</summary>
+        public const int StationLaunchPlan = 507;
+        /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next
+        /// man. The <c>CoverClaim</c> pattern: the claim lives on the CLAIMER, with an expiry, and the triage query reads it.</summary>
+        public const int CasualtyClaim = 458;
     }
 }

@@ -50,7 +50,6 @@ namespace Fdp.Toolkits.Tests.Replication
             ["NetworkVelocity.Value"] = "the wire velocity, m/s",
             ["NetworkTransform.LastVelocity"] = "the last wire velocity, m/s",
             ["CrowdMotorIntent.Velocity"] = "the desired velocity the crowd agent steers by, m/s",
-            ["FakeCrowdAgentState.Velocity"] = "the fake agent's velocity, m/s",
             // ── relative angle / direction ──
             ["TurretPose.Azimuth"] = "the traverse, radians counter-clockwise from the HULL's forward — relative to the hull, not a world bearing",
             ["WeaponTask.Direction"] = "SD-S4c D-181 a sight LINE's direction: a unit vector (an aim order of the weapon brain), not a place",

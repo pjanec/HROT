@@ -1,0 +1,794 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: Living City S3 rows 1 and 2 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.1, \u00a721.2; CE-13312, CE-13313) - civilians after a blast, on living-town: the LC-2 macro inject/incident-bomb sets a vest off at (145, 150) in the Square among twelve 'Near' civilians (7-16 m) and eight 'Far' ones (28-36 m); a collection point 'CCS 1' stands 50 m south (150, 100); the dispatch HQ is keyed @Dispatch. Judge (realism first): the near survivors drop flat within a second or two (SD-2); about a fifth freeze, crouched (SD-1, seeded per man); the others run AWAY until 60 m clear (SD-3) with the panic-run gesture; nobody runs toward the blast; a WOUNDED one walks to CCS 1 and waits there crouched (SD-5); an incapacitated one stays down. (The shelter keeping away from the blast, SD-4, is backend's CE-13310 - its row joins when that lands.)"
+  },
+  "entities": {
+    "13312000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Emergency dispatch",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "Dispatch"
+      },
+      "Behavior": {
+        "Name": "SupportCommand",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          120,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Bomb attack"
+      },
+      "MacroInstance": {
+        "Macro": "inject/incident-bomb",
+        "Args": {}
+      }
+    },
+    "13312000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          150,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "CCS 1",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "CCS1"
+      }
+    },
+    "13312000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          152.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          153.7,
+          155.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          151.5,
+          161.3,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          145.0,
+          166.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          141.5,
+          156.1,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 5",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          136.3,
+          155.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 6",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000016": {
+      "SimTransform": {
+        "Position": [
+          132.0,
+          150.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 7",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000017": {
+      "SimTransform": {
+        "Position": [
+          131.1,
+          142.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 8",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000018": {
+      "SimTransform": {
+        "Position": [
+          141.5,
+          143.9,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 9",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000019": {
+      "SimTransform": {
+        "Position": [
+          145.0,
+          140.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 10",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000020": {
+      "SimTransform": {
+        "Position": [
+          151.5,
+          138.7,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 11",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          158.9,
+          142.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Near civilian 12",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000022": {
+      "SimTransform": {
+        "Position": [
+          171.7,
+          158.3,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000023": {
+      "SimTransform": {
+        "Position": [
+          159.9,
+          178.3,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000024": {
+      "SimTransform": {
+        "Position": [
+          134.4,
+          184.4,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000025": {
+      "SimTransform": {
+        "Position": [
+          120.2,
+          163.1,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000026": {
+      "SimTransform": {
+        "Position": [
+          114.4,
+          140.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 5",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000027": {
+      "SimTransform": {
+        "Position": [
+          128.2,
+          118.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 6",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000028": {
+      "SimTransform": {
+        "Position": [
+          153.3,
+          123.3,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 7",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13312000-0000-4000-8000-000000000029": {
+      "SimTransform": {
+        "Position": [
+          173.3,
+          135.1,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Far civilian 8",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

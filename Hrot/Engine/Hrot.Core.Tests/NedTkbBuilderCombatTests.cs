@@ -619,6 +619,183 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3908</c> (unreal-ig's NOTE_UnrealIg_To_Backend_Fire_Truck and _Tankers_Feeder_Patrol_Boats; ui's NOTE_Ui_To_Backend_Water_Stream_Drawn) — the types match the
+        /// IG's models: the fire engine is the Ural's size, seats its driver where the IG draws him (seat 4, left-hand drive) and turns its monitor on the cab-roof post;
+        /// the firefighter's hand line leaves his hands; the five ships exist with their hulls, each its own DIS; each patrol boat's bow gun is a turret at the IG's ring,
+        /// and the M21's second gun faces aft. 🔴 Red-proofs: the engine's old box (9.5 m) ⇒ red; the driver's y negated ⇒ red; the M21's aft turret dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3908_TheFireEngineTheFirefighterAndTheFiveShips_MatchTheIgModels()
+        {
+            var db = BuildDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
+            var engine = db.GetByType(TkbEntityTypes.Truck_FireEngine)!;
+            var body = engine.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal(7.27f, body.Length, 2); Assert.Equal(2.64f, body.Width, 2); Assert.Equal(2.89f, body.Height, 2);
+            var seats = engine.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(5, seats.Count);
+            Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, seats[4].Role);
+            Assert.Equal(new System.Numerics.Vector3(1.22f, 0.49f, 1.78f), new System.Numerics.Vector3(seats[4].X, seats[4].Y, seats[4].Z));
+            Assert.Equal(-0.40f, seats[0].Y, 3);   // the front passenger, on the right
+            var monitor = engine.GetDescriptor<TurretSuiteDto>()!.Turrets[0];
+            Assert.Equal(0.98f, monitor.PivotX, 3); Assert.Equal(0f, monitor.PivotY, 3); Assert.Equal(2.6f, monitor.PivotZ, 3);
+
+            var line = db.GetByType(TkbEntityTypes.Civilian_Firefighter)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[0];
+            Assert.Equal(0.6f, line.MuzzleOffsetX, 3); Assert.Equal(1.05f, line.MuzzleOffsetZ, 3);
+
+            var dis = new System.Collections.Generic.HashSet<string>();
+            foreach (var (type, length, draught) in new[] { (TkbEntityTypes.Ship_SuezTanker, 322f, 14f), (TkbEntityTypes.Ship_Tanker, 303.3f, 19f),
+                                                             (TkbEntityTypes.Ship_Coaster, 64f, 5f), (TkbEntityTypes.Boat_Patrol18, 18f, 1.72f),
+                                                             (TkbEntityTypes.Boat_PatrolM21, 22f, 2.22f) })
+            {
+                var t = db.GetByType(type);
+                Assert.NotNull(t);
+                Assert.Equal(length, t!.GetDescriptor<BodyGeometryDto>()!.Length, 2);
+                Assert.Equal(draught, t.GetDescriptor<HullParamsDto>()!.DraughtM, 2);
+                Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
+            }
+            foreach (var (type, ringX, ringZ, guns) in new[] { (TkbEntityTypes.Boat_Patrol18, 6.09f, 2.90f, 1), (TkbEntityTypes.Boat_PatrolM21, 8.88f, 2.61f, 2) })
+            {
+                var t = db.GetByType(type)!;
+                var turrets = t.GetDescriptor<TurretSuiteDto>()!.Turrets;
+                Assert.Equal(guns, turrets.Count);
+                Assert.Equal(ringX, turrets[0].PivotX, 3); Assert.Equal(ringZ, turrets[0].PivotZ, 3);
+                var mounts = t.GetDescriptor<WeaponSuiteDto>()!.Mounts;
+                Assert.Equal(guns, mounts.Count);
+                for (int i = 0; i < guns; i++) { Assert.Equal(i, mounts[i].TurretIndex); Assert.Equal(WeaponCategory.MachineGun, mounts[i].Category); }
+            }
+            var m21 = db.GetByType(TkbEntityTypes.Boat_PatrolM21)!;
+            var aft = m21.GetDescriptor<TurretSuiteDto>()!.Turrets[1];
+            Assert.True(aft.PivotX < 0f && aft.TraverseMinDeg > 0f && aft.TraverseMaxDeg > 180f, "the M21's aft gun turns about astern");
+            Assert.Equal(180f, m21.GetDescriptor<CarrierDefDto>()!.Seats[2].FacingDegrees, 3);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13294</c> / <c>CE-13296</c> (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.1) — the station types carry their service, bay, pad,
+        /// stock, launch offsets and (the hospital) beds; the vehicles and helicopters carry their emergency service, a DIS of their own and crew presets that exist;
+        /// 166 / 170 / 176 are in SUMO's type list with no random demand. 🔴 Red-proof (compiles): drop the ambulance's paramedic preset ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13294_CE13296_TheStationsAndTheEmergencyVehicles_CarryTheirDescriptors()
+        {
+            var db = BuildDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
+            var dis = new System.Collections.Generic.HashSet<string>();
+
+            foreach (var (type, service, pad, stock) in new[]
+                     {
+                         (TkbEntityTypes.Station_Hospital, EmergencyService.Ambulance, true,  new[] { (TkbEntityTypes.Truck_Ambulance, 4), (TkbEntityTypes.Heli_AirAmbulance, 1) }),
+                         (TkbEntityTypes.Station_Fire,     EmergencyService.Fire,      false, new[] { (TkbEntityTypes.Truck_FireEngine, 3) }),
+                         (TkbEntityTypes.Station_Police,   EmergencyService.Police,    true,  new[] { (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1) }),
+                         (TkbEntityTypes.Station_News,     EmergencyService.News,      false, new[] { (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1) }),
+                     })
+            {
+                var t = db.GetByType(type)!;
+                var station = t.GetDescriptor<StationDto>()!;
+                Assert.Equal(service, station.Service);
+                Assert.Equal(pad, station.Pad is { HeightM: > 0f });
+                var hq = t.GetDescriptor<DroneHqDto>()!;
+                Assert.Equal((station.BayForwardM, station.BayLeftM), (hq.LaunchForwardM, hq.LaunchSideM));   // the launch offsets ARE the bay
+                Assert.Equal(stock.Select(s => ((long)s.Item1, s.Item2)),
+                             t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneStockDto>()!.Entries.Select(e => (e.Type, e.Count)));
+                Assert.Equal(type == TkbEntityTypes.Station_Hospital, t.GetDescriptor<HospitalDto>() is { BedsP1: > 0 });
+                Assert.Null(t.GetDescriptor<VehicleParametersDto>());   // ⭐ CE-3920 — a marker: no kinematics, no collider
+                Assert.Null(t.GetDescriptor<LocomotionDto>());
+                Assert.Null(t.GetDescriptor<CombatPlatformDefDto>());   // ⭐ CE-3920 — no combat platform: the translator would give it a collider
+                Assert.Equal(0.6f, t.GetDescriptor<BodyGeometryDto>()!.Length);   // its size only
+                Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
+            }
+
+            foreach (var (type, service, crew) in new[]
+                     {
+                         (TkbEntityTypes.Truck_Ambulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Car_NewsVan, EmergencyService.News, 2),
+                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Car_PoliceCruiser, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 0),
+                         (TkbEntityTypes.Heli_AirAmbulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Heli_Police, EmergencyService.Police, 2),
+                         (TkbEntityTypes.Heli_News, EmergencyService.News, 2),
+                     })
+            {
+                var t = db.GetByType(type)!;
+                Assert.Equal(service, t.GetDescriptor<EmergencyServiceDto>()!.Service);
+                // ⭐ CE-13297 — its beacon group beside the class's lights, on the emergency socket (never the aircraft anti-collision's light_beacon)
+                var beacon = Assert.Single(Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(t), l => l.Kind == Fdp.Toolkit.Tkb.Domain.LightKind.EmergencyBeacon);
+                Assert.Equal("light_emergency", beacon.Socket);
+                var presets = t.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.StartWith != 0).ToList();
+                Assert.Equal(crew, presets.Count);
+                Assert.All(presets, s => Assert.NotNull(db.GetByType(s.StartWith)));
+                if (crew > 0) Assert.Contains(presets, s => s.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
+                // ⭐ CE-13351 (§19.1) — a police CAR is crewed by patrol policemen, never the civil Crew (📐 ir-dispatch: two civilians fled the blast instead of ringing it)
+                if (service == EmergencyService.Police && t.GetDescriptor<CarrierDefDto>()!.Seats.Count > 0 && type != TkbEntityTypes.Heli_Police)
+                    Assert.All(presets, s => Assert.Equal(TkbEntityTypes.Security_Patrol, s.StartWith));
+                Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
+            }
+
+            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
+            {
+                var traffic = db.GetByType(type)!.GetDescriptor<Fdp.Toolkit.Traffic.TrafficVehicleDto>()!;
+                Assert.Equal(("emergency", 0f), (traffic.VClass, traffic.Weight));
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3924</c> (unreal-ig's NOTE_UnrealIg_To_Backend_City_Models ②A/B/D, ③F) — the ambulance is the IG's size and its openings 0 / 1 are the LEFT / RIGHT rear
+        /// leaf (its front doors kept); the city police cruiser is its own type beside the Land Rover; the paramedic is the ambulance's crew; and each emergency ground
+        /// vehicle's beacon switches its EmergencyBeacon group's bit in <c>OnMask</c>. 🔴 Red-proof: the two leaves' ids swapped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3924_TheAmbulancesRearDoors_ThePoliceCruiser_TheParamedic_AndTheBeacons()
+        {
+            var db = BuildDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
+
+            var ambulance = db.GetByType(TkbEntityTypes.Truck_Ambulance)!;
+            var body = ambulance.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((5.90f, 2.20f, 2.62f), (body.Length, body.Width, body.Height));
+            var openings = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(ambulance);
+            Assert.Equal(new[] { (0, "door_rear_left"), (1, "door_rear_right"), (2, "door_front_right"), (4, "door_front_left") },
+                         openings.Select(o => ((int)o.Id, o.Socket!)));
+            Assert.All(openings.Take(2), o => Assert.Equal((OpeningKind.Door, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger), (o.Kind, Assert.Single(o.Roles))));
+            var crew = ambulance.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.StartWith != 0).Select(s => s.StartWith).ToArray();
+            Assert.Equal(new[] { TkbEntityTypes.Civilian_Paramedic, TkbEntityTypes.Civilian_Paramedic }, crew);
+
+            var medic = db.GetByType(TkbEntityTypes.Civilian_Paramedic)!;
+            Assert.Null(medic.GetDescriptor<WeaponSuiteDto>());
+            Assert.Equal(Fdp.Toolkit.Behavior.BehaviorConstants.BrainTierBTree, medic.GetDescriptor<BehaviorProfileDto>()!.BrainTier);
+            Assert.NotEqual(db.GetByType(TkbEntityTypes.Civilian_Firefighter)!.DisType, medic.DisType);
+
+            var cruiser = db.GetByType(TkbEntityTypes.Car_PoliceCruiser)!;
+            var box = cruiser.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((5.30f, 2.18f, 1.64f), (box.Length, box.Width, box.Height));
+            Assert.NotEqual(db.GetByType(TkbEntityTypes.Car_DefenderPolice)!.DisType, cruiser.DisType);
+
+            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
+            {
+                var lights = Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(db.GetByType(type)!);
+                int group = System.Array.FindIndex(lights, l => l.Kind == LightKind.EmergencyBeacon);
+                Assert.True(group >= 0, $"type {type} has no beacon group");
+                uint Mask(bool beacon) => Fdp.Toolkit.Behavior.Systems.LightRuleSystem.MaskOf(lights, Fdp.Toolkit.Behavior.Components.LightDiscipline.Normal, dark: false, engine: false, beacon: beacon);
+                Assert.Equal((1u << group, 0u), (Mask(true) & (1u << group), Mask(false) & (1u << group)));
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3915</c> (user: "shorten the water reach to realistic distances") — the water's best reach (45°, drag-free <c>StreamArc.Reach</c> = v²/g, the arc the IG draws):
+        /// a hand line ≈ 25 m, a roof monitor ≈ 60 m — read from the munitions' own TKB warheads (6081 / 6082), the speeds every carrier uses.
+        /// 🔴 Red-proof: the hose back at 20 m/s ⇒ 40.8 m ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3915_TheWaterReachesRealisticDistances_AHose25mAMonitor60m()
+        {
+            var db = new TkbDatabase();
+            Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(db);
+            float hose = db.GetByType(TkbEntityTypes.Munition_HoseWater)!.GetDescriptor<WarheadDto>()!.StreamSpeedMps;
+            float monitor = db.GetByType(TkbEntityTypes.Munition_MonitorWater)!.GetDescriptor<WarheadDto>()!.StreamSpeedMps;
+            Assert.InRange(Fdp.Toolkit.Combat.StreamArc.Reach(hose), 24f, 26f);
+            Assert.InRange(Fdp.Toolkit.Combat.StreamArc.Reach(monitor), 58f, 62f);
+            Assert.Equal(hose, Hrot.Core.Tkb.MunitionTkbCatalog.HoseStreamMps);         // one place: the carriers' mounts read the same constants
+            Assert.Equal(monitor, Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3856</c> (DESIGN_Vehicles_In_Water A-1) — THE AAV7A1: an AMPHIBIOUS type on TRACKS (the fact apart from the class), afloat at 3.6 m/s, its float depth the class's
         /// 1.1 m, a tracked hull's kinematics preset, 12 seats, its DIS type. 🔴 Red-proofs: <c>WithPhysics</c> drops <c>Tracks</c> ⇒ 0; <c>Amphibious</c> mapped to Wheeled ⇒ the class.
         /// </summary>
@@ -1054,6 +1231,8 @@ namespace Hrot.Map.Common.Tests
         [InlineData(TkbEntityTypes.Boat_RescueInflatable, "1.3.0.101.3.0.0", 4.90f, 2.42f, 0.18f, 0.98f, 8)]
         [InlineData(TkbEntityTypes.Boat_Crrc, "1.3.225.65.2.0.0", 4.02f, 1.80f, 0.27f, 0.58f, 8)]
         [InlineData(TkbEntityTypes.Boat_FastRib, "1.3.225.65.200.0.0", 4.66f, 1.68f, 0.20f, 1.18f, 7)]
+        [InlineData(TkbEntityTypes.Boat_JetSki, "1.3.0.84.200.0.0", 3.40f, 1.31f, 0.27f, 0.98f, 3)]    // ⭐ CE-3899 — the two jet skis (NOTE_UnrealIg_To_Backend_Jet_Ski)
+        [InlineData(TkbEntityTypes.Boat_JetSki2, "1.3.0.84.201.0.0", 3.30f, 1.24f, 0.26f, 0.86f, 3)]
         public void CE13178_TheSmallBoats_AsTheIgKitsDescribeThem(long type, string dis, float length, float beam, float draft, float top, int seats)
         {
             var t = BuildDatabase().GetByType(type)!;
@@ -1068,6 +1247,15 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(seats, c.Count);
             Assert.Single(c, x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
             Assert.Empty(t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new());
+            if (type is TkbEntityTypes.Boat_JetSki or TkbEntityTypes.Boat_JetSki2)   // ⭐ CE-3899 — seat 0 the driver, then two passengers astride behind him, on the centre line, at the kit's hips
+            {
+                Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, c[0].Role);
+                Assert.All(c, x => Assert.Equal(Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, x.Pose));
+                Assert.All(c, x => Assert.Equal(0f, x.Y));
+                Assert.True(c[0].X > c[1].X && c[1].X > c[2].X);   // driver forward, passengers aft
+                Assert.Equal(type == TkbEntityTypes.Boat_JetSki ? (-0.35f, 0.78f, 0.90f) : (-0.35f, 0.75f, 0.81f), (c[0].X, c[0].Z, c[2].Z));
+                Assert.Equal(30f, t.GetDescriptor<HullParamsDto>()!.MaxSpeedMps);
+            }
 
             var rhib = BuildDatabase().GetByType(TkbEntityTypes.Boat_AssaultRhib)!.GetDescriptor<CarrierDefDto>()!.Seats;
             Assert.Equal(12, rhib.Count);
@@ -1652,6 +1840,9 @@ namespace Hrot.Map.Common.Tests
                 Assert.True(a.FiringBand != SoundBand.Unset, $"{t.Name}'s shot has no band");
             }
             Assert.Null(A(TkbEntityTypes.WeaponSystem_ExplosiveCharge));
+            // ⭐ CE-2628 — but its MUNITION bursts audibly: a charge's carrier states no burst, so the round carries its own (Living City SD-2)
+            Assert.True(A(TkbEntityTypes.Munition_ExplosiveCharge) is { DetonationAudibleRange: > 0f, DetonationClass: SoundSourceClass.Explosion }, "a charge bursts unheard");
+            Assert.True(A(TkbEntityTypes.Munition_SeaDroneCharge)!.DetonationAudibleRange > A(TkbEntityTypes.Munition_ExplosiveCharge)!.DetonationAudibleRange);
             Assert.Equal(SoundFamily.Mortar, A(TkbEntityTypes.WeaponSystem_Mortar81)!.Family);
             Assert.Equal(SoundFamily.Gun, A(TkbEntityTypes.WeaponSystem_Howitzer105)!.Family);
             Assert.Equal(SoundFamily.Gun, A(TkbEntityTypes.Sph_M109)!.Family);
@@ -1884,6 +2075,55 @@ namespace Hrot.Map.Common.Tests
             Assert.NotEqual(0, layer & Fdp.Toolkit.Combat.CombatConstants.CombatCollisionLayer);
             Assert.Equal(0, layer & Fdp.Toolkit.Combat.CombatConstants.BulletCollisionLayer);
             Assert.NotEqual(0, layer & ~Fdp.Toolkit.Combat.CombatConstants.BulletCollisionLayer);   // the round's mask meets it
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3920</c> — a station post is a marker, not an obstacle: built through the production translator set, an ambulance driven through
+        /// the post's spot (onto its bay point from behind) is neither stopped nor hurt, and the post is not hurt either. 🔴 Red-proof (compiles):
+        /// the station given <c>WithPhysics</c> (and health) again ⇒ the ambulance is put back and both are hurt.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Station_Hospital)]
+        [InlineData(TkbEntityTypes.Station_Fire)]
+        public void CE3920_AVehicleDrivenThroughAStationPost_IsNeitherStoppedNorHurt(long stationType)
+        {
+            using var w = new Fdp.Core.EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(w);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>())
+                w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            if (!w.Bus.IsRegistered<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) w.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            // the kinematics the production hosts register (the translators skip an unregistered component)
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) w.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            var db = BuildDatabase();
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+
+            Fdp.Core.Entity Spawn(long type, float x)
+            {
+                var e = w.CreateEntity();
+                var template = db.GetByType(type)!;
+                foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(w, e, template);
+                w.AddComponent(e, new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(x, 0f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                return e;
+            }
+            var post = Spawn(stationType, 0f);
+            var ambulance = Spawn(TkbEntityTypes.Truck_Ambulance, -5f);   // clear of it (half length 2.95 m)
+
+            Assert.True(Fdp.Toolkit.Motion.Locomotions.IsVehicle(w, ambulance));   // the ambulance is a hull (the rail is not vacuous)
+
+            var contacts = new Fdp.Toolkit.Terrain.FrameContacts();
+            contacts.HoldVehicles(w, 0.1f, 1.0);
+            contacts.Remember(w);
+            var at = new System.Numerics.Vector3(-1f, 0f, 0f);             // into the post's spot
+            w.SetComponent(ambulance, new Fdp.Core.SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+            contacts.HoldVehicles(w, 0.1f, 1.1);
+            w.Bus.SwapBuffers();
+
+            Assert.Equal(at.X, w.GetComponentRO<Fdp.Core.SimTransform>(ambulance).Position.X, 3);   // not put back
+            Assert.Equal(0, contacts.VehicleStops);
+            Assert.Empty(w.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>().ToArray());
+            Assert.False(w.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(post));   // no collision body at all
         }
 
         /// <summary>

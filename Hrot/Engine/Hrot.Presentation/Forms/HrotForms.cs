@@ -5,6 +5,7 @@ using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Replication.Patching;
 using Fdp.Toolkit.Tkb.Domain;
+using Hrot.Common.EntityCreation;
 
 namespace Hrot.Presentation.Forms;
 
@@ -46,6 +47,8 @@ public static class HrotForms
 
     private static readonly string[] Stances = { "Standing", "Crouched", "Prone" };
 
+    private static readonly string[] SpawnModes = { "Anywhere in the area", "This point, one man" };
+
     // ⭐ CE-8614 (UI-1) — the Resolution section's closed sets (AggregateComponents' enums, in their order)
     private static readonly string[] Resolutions = { "Physical", "Stochastic" };   // ⛔ R-8008: Fusion is never offered (the enum value 2 stays, recorded and on the wire)
     private static readonly string[] Formations = { "None", "Column", "Line", "Assault" };
@@ -58,6 +61,9 @@ public static class HrotForms
 
     // ⭐ before Unit: static fields initialise in textual order
     private static readonly string[] WeaponPostures = { "At ease", "Ready", "Aimed" };
+    private static readonly string[] Disciplines = { "Normal", "Convoy", "Blackout" };
+    private static readonly string[] OffOn = { "Off", "On" };
+    private static readonly string[] PilotSkills = { "Rookie", "Veteran", "Ace" };   // ⭐ CE-18067 — PilotSkill's order
     private static readonly string[] HeldItems = { "Nothing", "Weapon", "Throwable", "Phone", "Binoculars" };
     private static readonly string[] CarriedAsWords = { "Carried", "Dragged", "Stretcher" };   // CarryMode.Carried / Dragged / Stretcher, minus the Seated offset
     private static readonly string[] SeedWords = { "Pending", "Applied", "Refused", "Sent" };   // by outcome; "Sent" = the journal no longer holds the request
@@ -132,6 +138,10 @@ public static class HrotForms
         return false;
     }
 
+    /// <summary>⭐ CE-18068 — it carries a weapon that holds rounds, and it is no unit (a unit shows its men's ammunition as a gauge).</summary>
+    private static bool HasRounds(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<WeaponState>() && w.HasComponent<WeaponState>(e) && w.GetComponentRO<WeaponState>(e).MaxAmmo > 0 && !UnitFacts.IsUnit(w, e);
+
     private static readonly FormField[] DamageFields = BuildDamageFields();
     private static FormField[] BuildDamageFields()
     {
@@ -149,10 +159,34 @@ public static class HrotForms
     /// <summary>⭐ SD-S5e — the Kit list's row words, by the row's place (static: the label column lines up).</summary>
     private static readonly string[] KitWords = { "Kit 1", "Kit 2", "Kit 3", "Kit 4", "Kit 5", "Kit 6", "Kit 7", "Kit 8", "Kit 9", "Kit 10", "Kit 11", "Kit 12" };
 
+    /// <summary>The key as the row shows it, with no string made (the form reads it every frame).</summary>
+    private static FixedString64 KeyText(FixedString32 key)
+    {
+        Span<char> chars = stackalloc char[32];
+        return new FixedString64(chars.Slice(0, key.CopyTo(chars)));
+    }
+
+    /// <summary>⭐ CE-18095 — writes the unit's <c>RefKey</c> as one undo step; a duplicate or a key that is too long is refused with the reason, an empty text takes it away.</summary>
+    internal static string? SetRefKey(EntityRepository w, Entity e, string text)
+    {
+        var scope = Hrot.UI.Common.Rules.AuthoredRules.ScopeOf(w);
+        scope.Invalidate();   // a key given a moment ago counts
+        var current = w.HasComponent<Fdp.Toolkit.Scenario.RefKey>(e) ? w.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e) : default;
+        if (!Fdp.Presentation.Editing.ReferenceLeafDrawers.TryApplyRefKey(text, current, scope, out var key, out var problem)) return problem;
+        Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Set the key", (sim, x) =>
+        {
+            bool has = sim.HasComponent<Fdp.Toolkit.Scenario.RefKey>(x);
+            if (key.Value.IsEmpty) { if (has) sim.RemoveComponent<Fdp.Toolkit.Scenario.RefKey>(x); }
+            else if (has) sim.SetComponent(x, key);
+            else sim.AddComponent(x, key);
+        });
+        return null;
+    }
+
     /// <summary>
     /// ⭐ D3 — the <b>Unit</b> form (§3): name · side · posture · strength · playable side / slot; ⚙ the entity's network id and TKB template.
-    /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds per mount (<c>Ammo.*</c>
-    /// with a sub-index), the owner node, the loaded round.
+    /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds of mounts 1–3 (<c>Ammo.*</c>
+    /// with a sub-index; not saved with a scenario yet, CE-18069), the owner node, the loaded round.
     /// </summary>
     public static readonly FormDecl Unit = new()
     {
@@ -184,6 +218,11 @@ public static class HrotForms
             new FormField { Label = "Depth", Attribute = "Aggregate.Depth", Min = 0, Has = UnitFacts.IsAggregate },
             new FormField { Label = "Heading", Attribute = "Aggregate.Heading", Min = 0, Max = 360, Has = UnitFacts.IsAggregate },
             new FormField { Label = "Prepared", Kind = FieldKind.Choice, Attribute = "Aggregate.Prepared", Choices = PreparedLevels, Has = UnitFacts.IsAggregate, ChoiceValue = i => AttributeValue.FromInt(i) },
+            // ⭐ CE-18087 (tutorial T73) — the rounds its men start with: one share for the whole unit (a stochastic unit has no weapon of its own, so the Rounds row below never shows)
+            new FormField { Label = "Ammunition (%)", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => UnitFacts.IsAggregate(w, e) && Hrot.Core.Tkb.StochasticUnitFill.TryAmmunition(w, e, out _),
+                            ReadNumber = static (w, e) => Hrot.Core.Tkb.StochasticUnitFill.TryAmmunition(w, e, out float share) ? share : 0.0,
+                            Apply = static (w, e, v, _) => { Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Set the unit's ammunition", (sim, x) => Hrot.Core.Tkb.StochasticUnitFill.SetAmmunition(sim, x, (float)v)); return null; },
+                            InfoTip = "What every man starts with, as a part of his full load. They fire it off and then stop." },
             // ⭐ CE-8615 (UI-9, mockup ⑤) — while the unit CHANGES resolution: what to what and who asked, the stage in thirds, the men created and the deadline
             new FormField { Label = "Changing", Kind = FieldKind.Text, Has = SplitProgress.IsChanging, ReadText = SplitProgress.ChangeText },
             new FormField { Label = "Stage", Kind = FieldKind.Gauge, Has = SplitProgress.IsChanging, ReadText = (w, e) => SplitProgress.StageGauge(w, e).Text, ReadGauge = SplitProgress.StageGauge },
@@ -220,12 +259,52 @@ public static class HrotForms
                 Label = "In hand", Kind = FieldKind.Choice, Attribute = "Weapon.HeldItem", Choices = HeldItems,
                 Has = IsMan,   // ⭐ CE-4973
             },
+            // ⭐ CE-6639 — a vehicle's light discipline (authored state, Vehicle Appearance §6b): only a type with light groups has lights to discipline
+            new FormField
+            {
+                Label = "Lights", Kind = FieldKind.Choice, Attribute = "Lights.Discipline", Choices = Disciplines,
+                Has = HasLights,
+                ReadNumber = ReadDiscipline,   // a vehicle the light rule has not judged yet has no component: it is Normal
+                ChoiceValue = i => AttributeValue.FromInt(i),
+            },
+            // ⭐ CE-6703 (found walking T118) — the crew's emergency BEACON switch: the ONE request (VehicleRequests.SwitchBeacon); only the
+            //   scenario runner had it. A running world applies it (the lights rule); the box shows the switch.
+            new FormField
+            {
+                Label = "Beacon", Kind = FieldKind.Choice, Choices = OffOn,
+                Has = HasBeacon,
+                ReadNumber = ReadBeaconSwitch,
+                Apply = static (w, e, v, _) => Fdp.Toolkit.Behavior.VehicleRequests.SwitchBeacon(w, e, v > 0.5) ? null : "this world takes no light requests",
+                InfoTip = "The emergency beacon switch. It lights in a running preview.",
+            },
             new FormField
             {
                 Label = "Strength", Attribute = "Health.Current", Min = 0,
                 MaxOf = (w, e) => w.GetComponentRO<Health>(e).Max,   // derived: the max — no attribute reads it   // reads "80 / 100"; the write stays Health.Current
                 Action = Revive,   // ⭐ CE-11061 (Injury States §9) — the trailing Revive; the number above sets ONLY the number (R-11021)
             },
+            // ⭐ CE-18068 (tutorial T52; DESIGN_Details_Forms §3 "rounds per mount") — the FIRST weapon's rounds. Mounts 1–3 live on child parts a scenario does not save, so they are not offered.
+            new FormField { Label = "Rounds", Attribute = "Ammo.*", SubIndex = 0, Min = 0, Has = HasRounds, MaxOf = static (w, e) => w.GetComponentRO<WeaponState>(e).MaxAmmo,
+                            InfoTip = "For its first weapon: a man's rifle, a tank's main gun, a jet's cannon. Missiles and other mounts start full." },
+            // ⭐ CE-18051 (tutorial T34; mockup blueprints/img/drone-battery-row.svg) — what a drone or a plane has left to fly on: ONE state (DroneBattery), named by what it is on this type
+            new FormField { Label = "Battery (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
+                            InfoTip = "What the drone starts with. It drains in the air; empty, it comes down where it is." },
+            new FormField { Label = "Fuel (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && !Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
+                            InfoTip = "What the plane starts with. It drains in the air; a turnaround fills it." },
+            // ⭐ CE-18066 / CE-18067 (tutorial T52) — how an aircraft starts: the height a type is placed at (300 m for a jet) was fixed, and a pilot's skill had no control
+            new FormField { Label = "Height above ground", Has = AircraftStart.Flies, ReadNumber = AircraftStart.HeightAboveGround, Apply = AircraftStart.SetHeight, Min = 0, Max = 15000, Unit = "m",
+                            InfoTip = "Where it starts, over the ground under it. 0 is parked." },
+            // ⭐ CE-6706 — a plane's start attitude and speed
+            new FormField { Label = "Start speed", Has = AircraftStart.IsPlane, ReadNumber = AircraftStart.StartSpeed, Apply = AircraftStart.SetStartSpeed, Min = 0, Max = 700, Unit = "m/s",
+                            InfoTip = "Along the nose. 0: the flight model gives it its own speed." },
+            new FormField { Label = "Dive angle", Has = AircraftStart.IsPlane, ReadNumber = AircraftStart.DiveDeg, Apply = AircraftStart.SetDive, Min = -89, Max = 89, Unit = "deg",
+                            InfoTip = "Nose down at the start; negative climbs." },
+            new FormField { Label = "Inverted", Kind = FieldKind.Choice, Choices = OffOn, Has = AircraftStart.IsPlane, ReadNumber = AircraftStart.Inverted, Apply = AircraftStart.SetInverted,
+                            InfoTip = "Starts upside down." },
+            new FormField { Label = "Pilot", Kind = FieldKind.Choice, Choices = PilotSkills, Has = Fdp.Toolkit.Motion.Fighters.Is, ReadNumber = AircraftStart.Skill, Apply = AircraftStart.SetSkill,
+                            InfoTip = "How fast he reacts, how hard he turns and how well he decides in an air fight." },
+            // ⭐ CE-18061 (tutorial T10b) — a vehicle rigged for an airdrop (Crew & cargo ▸ Cargo hold of the aircraft rigs it): how long its men take to free it once it is down
+            new FormField { Label = "Time to free it", Attribute = "Cargo.DeRigSeconds", Min = 1, Max = 3600, InfoTip = "It is lashed to a platform for the drop. Two men beside it free it in this time; until then it cannot move." },
             // ⭐ CE-6501 (DESIGN_Bridge_Laying §13, mockup ③) — a bridge engineer: what it does with its span, and the last refusal in its own words (read-only)
             new FormField { Label = "Bridge", Kind = FieldKind.Text, Has = BridgeFacts.IsBridgeLayer, ReadText = BridgeFacts.StateText },
             new FormField { Label = "Refused", Kind = FieldKind.Text, Has = BridgeFacts.IsRefused, ReadText = BridgeFacts.RefusalText },
@@ -255,6 +334,29 @@ public static class HrotForms
             },
             new FormField
             {
+                // ⭐ CE-15017 (found walking tutorial T69) — an aircraft's height above the ground: where a flight, or a jump, starts
+                Label = "Height", Unit = "m", Min = 0, InfoTip = "above the ground under it; 0 = parked, on its wheels",
+                Has = FlightHeight.Has,
+                ReadNumber = FlightHeight.Read,
+                Apply = (w, e, v, _) => FlightHeight.Set(w, e, v),
+            },
+            new FormField
+            {
+                // ⭐ CE-15015 (found walking tutorial T68) — a drawn route could not be CLOSED: a plane's racetrack, a patrol's round
+                Label = "Closed loop", Kind = FieldKind.Toggle, InfoTip = "a line from the last waypoint back to the first, round and round",
+                Has = (w, e) => w.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(e),
+                ReadNumber = (w, e) => ((Fdp.ModuleHost.Abstractions.ISimulationView)w).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(e) is { IsLoop: true } ? 1 : 0,
+                Apply = (w, e, v, _) =>
+                {
+                    Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Route loop", (sim, x) =>
+                    {
+                        if (((Fdp.ModuleHost.Abstractions.ISimulationView)sim).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(x) is { } plan) sim.SetManagedComponent(x, plan with { IsLoop = v != 0, Version = plan.Version + 1 });
+                    });
+                    return null;
+                },
+            },
+            new FormField
+            {
                 // ⭐ U-23 part 5 — the make-playable toggle (was the Playable tab's): an owner-side add / remove, the ONE op (PlayableOps)
                 Label = "Playable", Kind = FieldKind.Toggle,
                 Has = (w, e) => w.IsComponentTypeRegistered<Hrot.Common.Playable>() && IsActor(w, e),   // ⭐ CE-6592 ⑨ — not a map graphic
@@ -279,6 +381,15 @@ public static class HrotForms
                 ReadNumber = (w, e) => CarriedAsIndex(w, e),   // derived: the carry mode of the carrier's seat — no attribute
                 Apply = (w, e, v, _) => CarriedAs(w, e, (int)v),
             },
+            // ⭐ CE-6673 — Stowed in: WHICH of his carrier's stations a carried WEAPON sits in (Hands · Back · Hidden — a hidden one arms nobody and nobody sees it). Not an attribute: the ONE restation
+            //   (CarryStations.Move on the node that owns the man's list, else asked of it)
+            new FormField
+            {
+                Label = "Stowed in", Kind = FieldKind.Choice, Choices = StationWords,
+                Has = IsStationWeapon,
+                ReadNumber = (w, e) => StationIndex(w, e),
+                Apply = (w, e, v, _) => Stow(w, e, (int)v),
+            },
             // ⭐ CE-4951 (LC-23, docs/UX/DESIGN_Details_Forms.md §7, mockup unit-role-visual.svg) — the ROLE row, drawn right under the Commander list and only while he HAS a commander: a combo of the TacticalDesignation
             //   words the squad's plays read (grouped Leads · Fights as · support, each glyph in its colour), the ⓘ says what they read it for. Not an attribute: it re-sends the SAME commander with the new role
             //   through the ORBAT's one write (EditOp.SetCommander) — the owner re-assigns in place.
@@ -289,22 +400,33 @@ public static class HrotForms
                 ReadNumber = (w, e) => (double)(ushort)MemberRoles.RoleOf(w, e),   // derived: UnitSubordinate.Designation — no attribute
                 Apply = (w, e, v, _) => MemberRoles.SetRole(w, e, (Fdp.Core.CommandHierarchy.TacticalDesignation)(ushort)v),
             },
+            // ⭐ CE-18048 (user, D-2's second step; mockup docs/blueprints/img/fire-team-rows.svg) — his FIRE TEAM under his role, for a man in a unit (a squad in a platoon has none): what From the ORBAT… lists
+            //   and the squad's own drills split by. Sent as the role is.
+            new FormField
+            {
+                Label = "Fire team", Kind = FieldKind.Choice, Choices = MemberRoles.TeamWords, AfterList = "Commander",
+                Has = (w, e) => !CommanderOf(w, e).IsNull && !IsUnitEntity(w, e),
+                ReadNumber = (w, e) => (double)(byte)MemberRoles.TeamOf(w, e),   // derived: UnitSubordinate.FireTeam — no attribute
+                Apply = (w, e, v, _) => MemberRoles.SetTeam(w, e, (Fdp.Core.CommandHierarchy.FireTeam)(byte)v),
+            },
             // ⭐ U-24 / S6 (DESIGN_Initial_State §4.2) — the Character section: the EFFECTIVE value shown, a blue reset arrow when an authored value differs from the type's (a NEGATIVE write clears the authored bit)
-            Character("Skill", "Proficiency", "Character",
+            Character<Fdp.Toolkit.Behavior.Components.CombatProficiency>("Skill", "Proficiency", "Character",
+                effective: static (w, e) => Fdp.Toolkit.Behavior.Components.ProficiencyOf.Value(w, e),
                 type: (w, e) =>   // derived: the TYPE's value (the reader gives the effective one)
                 {
+                    if (!w.HasComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(e)) return null;
                     var p = w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CombatProficiency>(e);
                     if ((p.Set & Fdp.Toolkit.Behavior.Components.CombatProficiency.AuthoredSet) == 0) return null;
                     return (p.Set & Fdp.Toolkit.Behavior.Components.CombatProficiency.UnitSet) != 0 ? p.Unit
                          : (p.Set & Fdp.Toolkit.Behavior.Components.CombatProficiency.TypeDefaultSet) != 0 ? p.TypeDefault : Fdp.Toolkit.Behavior.Components.ProficiencyOf.Regular;
                 }),
-            Trait("Bravery", "Temperament.RiskAcceptance", Fdp.Toolkit.Behavior.Components.CombatTemperament.RiskAcceptanceSet,
+            Trait("Bravery", "Temperament.RiskAcceptance", static (w, e) => Fdp.Toolkit.Behavior.Components.TemperamentOf.RiskAcceptance(w, e), Fdp.Toolkit.Behavior.Components.CombatTemperament.RiskAcceptanceSet,
                 Fdp.Toolkit.Behavior.Components.TemperamentOf.DefaultRiskAcceptance, t => t.TypeRiskAcceptance),
-            Trait("Obedience", "Temperament.Obedience", Fdp.Toolkit.Behavior.Components.CombatTemperament.ObedienceSet,
+            Trait("Obedience", "Temperament.Obedience", static (w, e) => Fdp.Toolkit.Behavior.Components.TemperamentOf.Obedience(w, e), Fdp.Toolkit.Behavior.Components.CombatTemperament.ObedienceSet,
                 Fdp.Toolkit.Behavior.Components.TemperamentOf.DefaultObedience, t => t.TypeObedience),
-            Trait("Nerve", "Temperament.Nerve", Fdp.Toolkit.Behavior.Components.CombatTemperament.NerveSet,
+            Trait("Nerve", "Temperament.Nerve", static (w, e) => Fdp.Toolkit.Behavior.Components.TemperamentOf.Nerve(w, e), Fdp.Toolkit.Behavior.Components.CombatTemperament.NerveSet,
                 Fdp.Toolkit.Behavior.Components.TemperamentOf.DefaultNerve, t => t.TypeNerve),
-            Trait("Resolve", "Temperament.Resolve", Fdp.Toolkit.Behavior.Components.CombatTemperament.ResolveSet,
+            Trait("Resolve", "Temperament.Resolve", static (w, e) => Fdp.Toolkit.Behavior.Components.TemperamentOf.Resolve(w, e), Fdp.Toolkit.Behavior.Components.CombatTemperament.ResolveSet,
                 Fdp.Toolkit.Behavior.Components.TemperamentOf.DefaultResolve, t => t.TypeResolve),
             // ⭐ U-23 part 5 — what the Summary tab showed (read-only, expert): position (rebuilt only after a move > 5 cm), kind, the DIS type (the colon form), the style's affiliation where it differs
             new FormField
@@ -330,6 +452,14 @@ public static class HrotForms
                 Label = "Shown as", Kind = FieldKind.Text, Expert = true,
                 Has = (w, e) => !EntityFacts.ShownAsFixed(w, e).IsEmpty,
                 ReadText = EntityFacts.ShownAsFixed,
+            },
+            // ⭐ CE-18095 (tutorial T88) — his authored name for references (RefKey, Scenario Rules SR-63): a rule, an order or a macro finds him as "@Key". Nothing in the editor could write it.
+            new FormField
+            {
+                Label = "Key", Kind = FieldKind.Text, Expert = true, Has = static (w, _) => w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>(),
+                ReadText = static (w, e) => w.HasComponent<Fdp.Toolkit.Scenario.RefKey>(e) ? KeyText(w.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value) : default,
+                Apply = static (w, e, _, text) => SetRefKey(w, e, text ?? ""),
+                InfoTip = "The name rules, orders and macros find this one by, written @Key there. Empty = none.",
             },
             new FormField
             {
@@ -394,6 +524,7 @@ public static class HrotForms
                 Label = "Kit", RowLabels = KitWords,
                 Has = HasDeviceStations,
                 Fill = FillKit,
+                Open = SelectItem,   // ⭐ CE-18038 — D-175: the Device form is opened by selecting a Kit row
                 Footer = KitFooter,
                 RemoveLabel = "Take away",
                 Remove = TakeAwayDevice,
@@ -413,6 +544,18 @@ public static class HrotForms
                 AddLabel = "Commander...",
                 Add = AssignCommander,
             },
+            // ⭐ CE-13114 (Water & Boats §10.12) — STOWED ABOARD: the ship a squad's men wait in until it launches them in its boats. Only for a squad.
+            new FormList
+            {
+                Label = "Stowed aboard",
+                Has = LandingForce.IsSquad,
+                Fill = LandingForce.Fill,
+                Footer = (w, e) => LandingForce.ShipOf(w, e).IsNull ? "not aboard a ship" : "its men appear when the ship launches its boats",
+                RemoveLabel = "Take off",
+                Remove = (w, it) => LandingForce.TakeOff(w, it.Item),
+                AddLabel = "Stow aboard...",
+                Add = LandingForce.Stow,
+            },
             // ⭐ U-24 / S5 — carried by: a soldier carries him (Carried · Dragged · Stretcher + the second man of a stretcher). Put down → the ONE disembark; Carried by… → the ONE embark with a carry mode.
             //   how he is carried is the Carried as field; the second man of a stretcher is the Second man list
             new FormList
@@ -427,7 +570,7 @@ public static class HrotForms
                 Add = CarriedBy,
             },
             // ⭐ U-24 / S5 — carries: one line per weapon in a station of HIS carrier buffer — in his Hands, on his Back, or Hidden. Drop → the ONE disembark; Add… → the ONE embark (the owner puts it in the FIRST free
-            //   station that accepts it — `Embarkation.FreeStation`). ⏳ not yet: choosing WHICH station (Hands vs Back — `CarryStations.Ask` / `RestationEvent` moves one already carried)
+            //   station that accepts it — `Embarkation.FreeStation`). WHICH station is the weapon's *Stowed in* field (CE-6673)
             new FormList
             {
                 Label = "Carries", RowLabels = StationWords,
@@ -479,6 +622,29 @@ public static class HrotForms
         }
     }
 
+    /// <summary>⭐ CE-6673 — a weapon (not a kit device) sitting in one of its carrier's stations.</summary>
+    private static bool IsStationWeapon(EntityRepository w, Entity e)
+    {
+        if (!w.IsAlive(e) || !Fdp.Toolkit.Combat.Items.IsMountable(w, e) || Hrot.Common.EntityCreation.DeviceEquip.IsDevice(w, e)) return false;
+        int seat = Fdp.Toolkit.Behavior.CarryStations.SeatOf(w, e, out var man);
+        return seat >= 0 && HasStations(w, man) && w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierStations>(man).IsStation(seat);
+    }
+
+    private static int StationIndex(EntityRepository w, Entity e)
+        => Fdp.Toolkit.Behavior.CarryStations.IsConcealed(w, e) ? 2 : Fdp.Toolkit.Behavior.CarryStations.IsStowed(w, e) ? 1 : 0;
+
+    private static string? Stow(EntityRepository w, Entity weapon, int index)
+    {
+        int from = Fdp.Toolkit.Behavior.CarryStations.SeatOf(w, weapon, out var man);
+        if (from < 0) return "nobody carries it";
+        int seat = index == 0 ? Fdp.Toolkit.Behavior.CarryStations.Hands(w, man) : index == 1 ? Fdp.Toolkit.Behavior.CarryStations.Back(w, man) : Fdp.Toolkit.Behavior.CarryStations.Hidden(w, man);
+        if (seat < 0) return "he has no such station";
+        if (seat == from) return null;
+        if (w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(man).Passengers[seat] is { IsNull: false }) return "that station is taken";
+        // asked, never written here: the man's list is applied by CarryStationSystem where it is owned (the staged editor forwards the event to the sim world)
+        return Fdp.Toolkit.Behavior.CarryStations.Ask(w, man, weapon, seat) ? null : "not sent";
+    }
+
     private static string? AddWeapon(EntityRepository w, Entity man, Entity weapon)
     {
         if (!HasStations(w, man)) return "he has nowhere to carry a weapon";
@@ -494,7 +660,7 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-4973 (LC-47) — a soldier's rows (his weapon, what is in hand, aboard, carried, carries, second man) are not a UNIT's (a squad, a platoon: <see cref="UnitFacts.IsUnit"/>).</summary>
-    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && IsActor(w, e);   // ⭐ CE-4973 / CE-6592 — a man's rows: not a unit, and an actor
+    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && !UnitFacts.IsUnitType(w, e) && IsActor(w, e);   // ⭐ CE-4973 / CE-6592 — a man's rows: not a unit, and an actor
 
     /// <summary>⭐ CE-6592 ⑨ (ui; found walking tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region — <see cref="Fdp.Toolkit.Perception.MapGraphic"/>,
     /// the ONE marker <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) is not an actor: it boards nothing, knows nothing, answers to no commander, is not
@@ -584,7 +750,7 @@ public static class HrotForms
         if (!a.IsNull) into.Add(new FormListItem(CarryWords[4], NameOf(w, a, "(a soldier)"), e));
     }
 
-    private static FixedString64 NameOf(EntityRepository w, Entity e, string fallback)
+    internal static FixedString64 NameOf(EntityRepository w, Entity e, string fallback)
         => w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(e) ? w.GetComponentRO<EntityInfo>(e).Name : new FixedString64(fallback);
 
     /// <summary>⭐ L-13 — his commander (<c>UnitSubordinate.Commander</c>, alive and not himself), or <see cref="Entity.Null"/>.</summary>
@@ -702,7 +868,7 @@ public static class HrotForms
                new EntityAttributeChange { AttributeId = AttributeIds.WeaponAimTarget, Value = AttributeValue.FromInt(networkId) }, label));
 
     private static bool HasWeaponPosture(EntityRepository w, Entity e)
-        => w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>() && w.HasComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(e);
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>() && w.HasComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(e) && IsActor(w, e);   // ⭐ CE-18096 — a rule carries one too
 
     private static bool IsAboard(EntityRepository w, Entity e)
         => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e);
@@ -736,6 +902,15 @@ public static class HrotForms
     {
         Hrot.Common.EntityCreation.DeviceEquip.FreeKitSeats(w, e, out int total);
         return total > 0;
+    }
+
+    /// <summary>⭐ CE-18038 (found walking tutorial T34) — a clicked row SELECTS its entity through the one selection command, as an ORBAT row does: a carried device has no body
+    /// on the map, so its row is where a person opens its form (DESIGN_Simulated_Devices §3.10b D-175).</summary>
+    internal static void SelectItem(EntityRepository w, FormListItem it)
+    {
+        if (it.Item.IsNull || !w.IsAlive(it.Item) || !w.IsComponentTypeRegistered<NetworkIdentity>() || !w.HasComponent<NetworkIdentity>(it.Item)) return;
+        if (w.Bus.IsRegistered<Hrot.Common.Events.SelectEntityCommand>())
+            w.Bus.Publish(new Hrot.Common.Events.SelectEntityCommand { NetworkId = w.GetComponentRO<NetworkIdentity>(it.Item).Value });
     }
 
     private static void TakeAwayDevice(EntityRepository w, FormListItem it)
@@ -822,7 +997,27 @@ public static class HrotForms
                 AddLabel = "Put aboard...",
                 ListLabel = "From the ORBAT...",   // ⭐ CE-18022 — a UNIT has no body to click, so naming it from the list is the ONLY way to put a whole squad aboard
                 Add = PutAboard,
+                AddMany = PutMenAboard,   // ⭐ CE-18047 — a fire team
             },
+            // ⭐ CE-18061 (tutorial T10b; DESIGN_Airborne_Insertion §11.15, mockup blueprints/img/cargo-hold.svg) — an aircraft's CARGO HOLD: the vehicles rigged for a drop that stand in it, ramp first
+            new FormList
+            {
+                Label = "Cargo hold",
+                Has = CargoHoldOps.HasHold,
+                Fill = CargoHoldOps.Fill,
+                Footer = CargoHoldOps.FreeText,
+                Open = SelectItem,
+                RemoveLabel = "Unload",
+                Remove = (w, it) => CargoHoldOps.Unload(w, it.Item),
+                AddLabel = "Load a vehicle...",
+                ListLabel = "From the ORBAT...",
+                Add = CargoHoldOps.Load,
+            },
+            // ⭐ CE-15032 (found walking tutorial T83) — an EMPTY crew seat its type declares, one line each: 📐 "Put aboard..." always asks for a passenger's seat, so nothing in the editor could
+            //   put a man at the wheel of a bus. Once taken, the line goes and the Seats list says who sits there.
+            CrewSeat("Driver's seat", "Put at the wheel...", Fdp.Toolkit.Behavior.Components.SeatRole.Driver),
+            CrewSeat("Gunner's seat", "Put at the gun...", Fdp.Toolkit.Behavior.Components.SeatRole.Gunner),
+            CrewSeat("Commander's seat", "Put in command...", Fdp.Toolkit.Behavior.Components.SeatRole.Commander),
             // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
             //   and the chosen type goes to the ONE DeviceEquip.Equip (its first free station that takes it). Shown only for a host with a device station.
             new FormList
@@ -830,6 +1025,7 @@ public static class HrotForms
                 Label = "Device stations", RowLabels = StationNumberWords,
                 Has = HasDeviceStations,
                 Fill = FillMounted,
+                Open = SelectItem,   // ⭐ CE-18038
                 Footer = MountedFooter,
                 RemoveLabel = "Take away",
                 Remove = TakeAwayDevice,
@@ -838,6 +1034,35 @@ public static class HrotForms
             },
         },
     };
+
+    private static FormList CrewSeat(string label, string add, Fdp.Toolkit.Behavior.Components.SeatRole role) => new()
+    {
+        Label = label, RowLabels = RoleWords,
+        Has = (w, e) => HasFreeSeat(w, e, role),
+        Fill = static (_, _, _) => { },
+        Footer = static (_, _) => "empty",
+        AddLabel = add, ListLabel = "From the ORBAT...",
+        Add = (w, vehicle, man) => PutInCrew(w, vehicle, man, role),
+    };
+
+    private static bool HasFreeSeat(EntityRepository w, Entity e, Fdp.Toolkit.Behavior.Components.SeatRole role)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e)) return false;
+        ref readonly var seats = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e);
+        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
+        for (int i = 0; i < SeatCountOf(w, e); i++) if (seats.Roles[i] == role && buf.Passengers[i].IsNull) return true;
+        return false;
+    }
+
+    private static string? PutInCrew(EntityRepository w, Entity vehicle, Entity man, Fdp.Toolkit.Behavior.Components.SeatRole role)
+    {
+        if (man == vehicle) return "a vehicle cannot board itself";
+        if (IsUnitEntity(w, man)) return "one man sits there: pick him, not his unit";
+        if (!Hrot.Common.Orders.EmbarkOrders.CanOffer(w, man)) return "this cannot be put aboard (already aboard, a vehicle or a weapon)";
+        return Hrot.Common.Orders.EmbarkOrders.Embark(w, man, vehicle, role) ? null : "not sent";
+    }
+
+    private static bool HasEnergy(EntityRepository w, Entity e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.DroneBattery>() && w.HasComponent<Fdp.Toolkit.Motion.DroneBattery>(e);   // ⭐ CE-18051
 
     private static readonly string[] FreeWords = BuildFreeWords();
     private static string[] BuildFreeWords()
@@ -874,13 +1099,7 @@ public static class HrotForms
         }
     }
 
-    private static string? FreeSeatsText(EntityRepository w, Entity e)
-    {
-        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
-        int seats = SeatCountOf(w, e), free = 0;
-        for (int i = 0; i < seats; i++) if (buf.Passengers[i].IsNull) free++;
-        return FreeWords[Math.Min(free, FreeWords.Length - 1)];
-    }
+    private static string? FreeSeatsText(EntityRepository w, Entity e) => FreeWords[Math.Min(FreeSeatsOf(w, e), FreeWords.Length - 1)];   // ⭐ CE-18042 — men's seats only, never a cargo station
 
     /// <summary>
     /// ⭐⭐ <c>CE-18022</c> (R-4440, D-1 option A) — <i>Put aboard…</i> on a UNIT puts its MEN aboard, never the unit entity.
@@ -897,16 +1116,48 @@ public static class HrotForms
         {
             var all = new List<Entity>();
             CollectMen(w, unit, all, 0);
-            var men = new List<Entity>();
-            foreach (var m in all) if (Hrot.Common.Orders.EmbarkOrders.CanOffer(w, m)) men.Add(m);   // ⭐ those that can still board (one already aboard is simply left)
-            if (men.Count == 0) return all.Count == 0 ? "no men to put aboard" : "its men cannot be put aboard (already aboard?)";
-            int free = FreeSeatsOf(w, vehicle);
-            if (men.Count > free) return $"{men.Count} men, {free} free seat{(free == 1 ? "" : "s")}";
-            foreach (var man in men) Hrot.Common.Orders.EmbarkOrders.Embark(w, man, vehicle);
-            return null;
+            return PutMenAboard(w, vehicle, all);
         }
         if (!Hrot.Common.Orders.EmbarkOrders.CanOffer(w, unit)) return "this cannot be put aboard (already aboard, a vehicle or a weapon)";
-        return Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, vehicle) ? null : "not sent";
+        Span<Fdp.Toolkit.Behavior.Components.SeatRole> one = stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        if (FreeSeatRoles(w, vehicle, one) == 0) return "no seat free";
+        return Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, vehicle, Fdp.Toolkit.Behavior.Components.CarryMode.Seated, default, one[0]) ? null : "not sent";
+    }
+
+    /// <summary>⭐ CE-18047 — these men aboard, all or none: a whole unit's (<see cref="PutAboard"/>) or one fire team's. One ordinary boarding each.</summary>
+    private static string? PutMenAboard(EntityRepository w, Entity vehicle, IReadOnlyList<Entity> all)
+    {
+        var men = new List<Entity>();
+        foreach (var m in all) if (Hrot.Common.Orders.EmbarkOrders.CanOffer(w, m)) men.Add(m);   // ⭐ those that can still board (one already aboard is simply left)
+        if (men.Count == 0) return all.Count == 0 ? "no men to put aboard" : "its men cannot be put aboard (already aboard?)";
+        int free = FreeSeatsOf(w, vehicle);
+        if (men.Count > free) return $"{men.Count} men, {free} free seat{(free == 1 ? "" : "s")}";
+        Span<Fdp.Toolkit.Behavior.Components.SeatRole> seats = stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity];
+        FreeSeatRoles(w, vehicle, seats);
+        for (int i = 0; i < men.Count; i++) Hrot.Common.Orders.EmbarkOrders.Embark(w, men[i], vehicle, Fdp.Toolkit.Behavior.Components.CarryMode.Seated, default, seats[i]);
+        return null;
+    }
+
+    /// <summary>
+    /// ⭐ CE-18042 (found walking tutorial T37) — the seats a MAN can still take, in the order <i>Put aboard…</i> fills them: the passenger seats, then the crew seats, each by its own role
+    /// (Entity Interactions B4: a crew seat takes only its role, so a plain boarding never filled a motorcycle's rider seat and the second man was dropped without a word). A station holds a
+    /// thing, never a man: not a seat here. Returns how many. 0 B.
+    /// </summary>
+    private static int FreeSeatRoles(EntityRepository w, Entity e, Span<Fdp.Toolkit.Behavior.Components.SeatRole> into)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)) return 0;
+        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
+        bool declared = w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e);
+        var roles = declared ? w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e) : default;
+        int seats = SeatCountOf(w, e), n = 0;
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < seats && n < into.Length; i++)
+            {
+                var role = declared ? roles.Roles[i] : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+                if (!buf.Passengers[i].IsNull || role == Fdp.Toolkit.Behavior.Components.SeatRole.Station) continue;
+                if ((role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger) == (pass == 0)) into[n++] = role;
+            }
+        return n;
     }
 
     /// <summary>⭐ CE-18022 — <i>Take off</i> on a UNIT takes its MEN off (the reverse of <see cref="PutAboard"/>); on anything else, that one passenger.</summary>
@@ -922,6 +1173,32 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-18022 — a body-less commander with a roster (<see cref="Fdp.Toolkit.Squad.CombatEffective.IsUnit"/>, the ONE copy of that test).</summary>
+    private static bool HasLights(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() && w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
+           && w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } tkb
+           && tkb.TryGetByType(w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var type)
+           && Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(type).Length > 0;
+
+    private static bool HasBeacon(EntityRepository w, Entity e)
+    {
+        if (!HasLights(w, e)) return false;
+        var tkb = w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+        tkb.TryGetByType(w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var type);
+        var lights = Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(type);
+        for (int i = 0; i < lights.Length; i++)
+            if (lights[i].Kind == Fdp.Toolkit.Tkb.Domain.LightKind.EmergencyBeacon) return true;
+        return false;
+    }
+
+    private static double ReadBeaconSwitch(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(e)
+           && (w.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(e).Emergency
+               & (Fdp.Toolkit.Behavior.Components.VehicleLights.BeaconBit | Fdp.Toolkit.Behavior.Components.VehicleLights.BeaconSwitchBit)) != 0 ? 1 : 0;
+
+    private static double ReadDiscipline(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(e)
+            ? (byte)w.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(e).Discipline : 0;
+
     private static bool IsUnitEntity(EntityRepository w, Entity e) => Fdp.Toolkit.Squad.CombatEffective.IsUnit(w, e);
 
     /// <summary>
@@ -944,13 +1221,7 @@ public static class HrotForms
 
     /// <summary>⭐ CE-18022 — the carrier's free seats (the count <see cref="FreeSeatsText"/> words).</summary>
     private static int FreeSeatsOf(EntityRepository w, Entity e)
-    {
-        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)) return 0;
-        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
-        int seats = SeatCountOf(w, e), free = 0;
-        for (int i = 0; i < seats; i++) if (buf.Passengers[i].IsNull) free++;
-        return free;
-    }
+        => FreeSeatRoles(w, e, stackalloc Fdp.Toolkit.Behavior.Components.SeatRole[Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity]);
 
     /// <summary>
     /// ⭐ D5 — the <b>Shape</b> form (§3): offered for a spawn area — side, facing. ⏳ Not yet: kind / name / point count / length (read-only), a route's legs
@@ -970,8 +1241,50 @@ public static class HrotForms
                 ChoiceValue = SideChoiceValue,
             },
             new FormField { Label = "Facing", Attribute = "SpawnArea.FacingDeg", Min = 0, Max = 360 },
+            // ⭐ CE-6662 (ui; tutorial T46) — a spawn AREA picks a free point inside the outline; a spawn POINT puts the man exactly there, one at a time (stations TST-1), and
+            //   is what refuses a second trainee. ⛔ Without this row no editor surface could make a point.
+            new FormField { Label = "Spawn at", Kind = FieldKind.Choice, Attribute = "SpawnArea.Mode", Choices = SpawnModes, ChoiceValue = i => AttributeValue.FromInt(i) },
+            // ⭐ CE-6657 (ui; tutorial T40) — the lane this spawn point belongs to: a trainee spawned here is associated with it (stations E-20 / E-23); episodes and
+            //   fire-control figures are the site's. ⛔ Without this row no editor surface could set it (the Components tab only reads).
+            new FormField
+            {
+                Label = "Training site", Kind = FieldKind.EntityChoice, Attribute = "SpawnArea.Site", NoneWord = "— none —",
+                ReadText = SiteName, EntityChoices = SiteCandidates, EntityChoiceApply = SetSite,
+            },
         },
     };
+
+    /// <summary>A lane is a named place: an Area or a Point map graphic.</summary>
+    private static int SiteCandidates(EntityRepository w, Entity e, Span<Entity> into)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>() || !w.IsComponentTypeRegistered<TkbIdentity>()) return 0;
+        int n = 0;
+        foreach (var candidate in w.Query().With<TkbIdentity>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
+        {
+            long type = (long)w.GetComponentRO<TkbIdentity>(candidate).TkbType;
+            if (type != 8803 && type != 8816) continue;   // TacGraphic area / point (CommandGazetteer's two)
+            if (n < into.Length) into[n++] = candidate;
+        }
+        return n;
+    }
+
+    /// <summary>The chosen site's name, or empty (none). 0 B.</summary>
+    private static FixedString64 SiteName(EntityRepository w, Entity e)
+    {
+        int net = w.GetComponentRO<Hrot.Common.SpawnArea>(e).Site.Ref.NetworkId;
+        var t = net == 0 ? Entity.Null : Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(w, net);
+        if (t.IsNull) return default;
+        return w.IsComponentTypeRegistered<EntityInfo>() && w.HasComponent<EntityInfo>(t) ? w.GetComponentRO<EntityInfo>(t).Name : AUnitName;
+    }
+
+    private static string? SetSite(EntityRepository w, Entity area, Entity site)
+    {
+        int net = site.IsNull ? 0 : Fdp.Toolkit.Replication.EntityRef.Of(w, site).NetworkId;
+        if (!site.IsNull && net == 0) return "that has no network identity";
+        Fdp.Toolkit.Replication.Edits.Edits.Submit(w, Fdp.Toolkit.Replication.Edits.EditOp.Write(area,
+            new EntityAttributeChange { AttributeId = AttributeIds.SpawnAreaSite, Value = AttributeValue.FromLong(net) }, "Set training site"));
+        return null;
+    }
 
     /// <summary>
     /// ⭐ CE-6602 (ui; found walking tutorial T12; Weather &amp; Time §7 E-3) — the <b>Weather</b> form: a weather region's authored <c>WeatherConditions</c> —
@@ -1003,6 +1316,48 @@ public static class HrotForms
             WeatherNumber("Fog visibility", "Weather.FogVisibilityM", 0),
             WeatherNumber("Edge fade", "Weather.FeatherM", 0),
             WeatherNumber("Lapse rate", "Weather.LapseRateKPerKm", expert: true),
+    };
+
+    // ⭐ CE-18107 (DESIGN_Weather_Presets_And_Sea) — the preset combo (a wand in the preview and each entry) and the sea rows
+    private static readonly string[] PresetWords = BuildPresetWords();
+    private static readonly ChoiceMenuItem[] PresetMenu = BuildPresetMenu();
+
+    private static string[] BuildPresetWords()
+    {
+        var r = new string[Hrot.UI.Common.Weather.WeatherPresets.Names.Length + 1];
+        Hrot.UI.Common.Weather.WeatherPresets.Names.CopyTo(r, 0);
+        r[^1] = "Custom";   // read when the values match no preset; not offered
+        return r;
+    }
+
+    private static ChoiceMenuItem[] BuildPresetMenu()
+    {
+        var icon = NodeEditor.Core.Widgets.Icons.Get("weather/preset");
+        var r = new ChoiceMenuItem[Hrot.UI.Common.Weather.WeatherPresets.Names.Length];
+        for (int i = 0; i < r.Length; i++) r[i] = new ChoiceMenuItem(i, icon);
+        return r;
+    }
+
+    private static readonly FormField PresetRow = new()
+    {
+        Label = "Preset", Section = "Global weather", Kind = FieldKind.Choice, Choices = PresetWords, ChoiceMenu = PresetMenu, Has = static (w, e) => HasWeather(w, e),
+        ReadNumber = static (w, e) => Hrot.UI.Common.Weather.WeatherPresets.Match(w.GetComponentRO<Fdp.Toolkit.Weather.WeatherConditions>(e)) is var i and >= 0 ? i : PresetWords.Length - 1,
+        // ⭐ WX-1 / WX-2 — ONE edit of the whole weather, on the world that owns it; never re-applied
+        Apply = static (w, e, v, _) => { Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Weather preset", (sim, at) => Hrot.UI.Common.Weather.WeatherPresets.Apply(sim, at, (int)v)); return null; },
+    };
+
+    /// <summary>⭐ WX-3 — the terrain holds water (no sea rows on a landlocked one).</summary>
+    private static bool HasWater(EntityRepository w, Entity e)
+        => w.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && w.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } t && Fdp.Toolkit.Terrain.TerrainWater.Of(t).Any;
+
+    private static FormField SeaNumber(string label, string attribute, string? section = null, double max = double.MaxValue)
+        => new() { Label = label, Attribute = attribute, Min = 0, Max = max, Section = section, Has = HasWater };
+
+    private static FormField[] SeaRows() => new[]
+    {
+        SeaNumber("Wave height", "Weather.WaveHeightM", "Sea"),
+        SeaNumber("Wave period", "Weather.WavePeriodS"),
+        SeaNumber("Waves from", "Weather.WaveFromDeg", max: 360),
     };
 
     private static FormField[] Join(FormField[] a, FormField[] b)
@@ -1061,6 +1416,19 @@ public static class HrotForms
         return _terrainText;
     }
 
+    private static readonly FixedString64 NoTrafficNet = new("(" + TrafficSettings.NoNet + ")");
+
+    private static bool HasTraffic(EntityRepository w) => !TrafficSettings.Find(w).IsNull;
+
+    /// <summary>⭐ CE-18040 — one value of the traffic settings entity, shown only while the scenario has it.</summary>
+    private static FormField Traffic(string label, ushort attribute, double max, Func<Fdp.Toolkit.Traffic.TrafficDemand, double> read, bool expert = false, string? unit = null, string? tip = null, double min = 0)
+        => new()
+        {
+            Label = label, Min = min, Max = max, Expert = expert, Unit = unit, InfoTip = tip, Has = static (w, _) => HasTraffic(w),
+            ReadNumber = (w, _) => read(w.GetComponentRO<Fdp.Toolkit.Traffic.TrafficDemand>(TrafficSettings.Find(w))),
+            Apply = (w, _, v, _) => TrafficSettings.Write(w, attribute, v, label),
+        };
+
     private static bool HasClock(EntityRepository w, Entity e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Weather.ScenarioClock>() && w.HasComponent<Fdp.Toolkit.Weather.ScenarioClock>(e);
 
     /// <summary>
@@ -1084,21 +1452,47 @@ public static class HrotForms
             //   scenario was created, never changed. Read from the TerrainDefinition singleton every host's terrain commit publishes (the name the scenario resolved by).
             new FormField { Label = "Terrain", Section = "Terrain", Kind = FieldKind.Text, Has = HasTerrain, ReadText = (w, _) => TerrainText(w) },
             // ⭐ CE-13022 (FS-5; NOTE_Backend_To_Ui_Fibre_Optic_Share_Form) — the share of drones guided by fibre (a jammer cannot down those); an absent component reads 100 %
-            new FormField { Label = "Fibre-optic drones (%)", Section = "Drones", Attribute = "World.FibreOpticShare", Min = 0, Max = 1, Slider = true,
+            new FormField { Label = "Fibre-optic drones (%)", Section = "Drones", Attribute = "World.FibreOpticShare", Min = 0, Max = 1, Slider = true, Percent = true,
                             ReadNumber = static (w, e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FibreOpticShare>() && w.HasComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e) ? w.GetComponentRO<Fdp.Toolkit.Motion.FibreOpticShare>(e).Share : 1.0,   // absent = 1
                             InfoTip = "Share of drones guided by fibre - a jammer cannot down those. 100 % = no drone is jammable; 0 % = every drone is radio-guided." },
-        }, WeatherRows("Global weather")),
+            // ⭐ CE-6677 (NOTE_Backend_To_Ui_Gameplay_Settings_Descriptor) — how long a dead Player waits to deploy again; an absent component reads the default
+            new FormField { Label = "Respawn delay (s)", Section = "Gameplay", Attribute = "World.RespawnDelaySeconds", Min = 0, Max = Fdp.Toolkit.Replication.Attributes.FormAttributes.MaxRespawnDelaySeconds,
+                            ReadNumber = static (w, e) => w.IsComponentTypeRegistered<Hrot.Common.GameplaySettings>() && w.HasComponent<Hrot.Common.GameplaySettings>(e) ? w.GetComponentRO<Hrot.Common.GameplaySettings>(e).RespawnDelaySeconds.Seconds : Hrot.Common.GameplaySettings.DefaultRespawnDelaySeconds,
+                            InfoTip = "How long a killed Player waits before he may deploy again (default 10 s). 0 = he does not come back: he observes for good." },
+            // ⭐ CE-18040 (AQ93 §16, mockup blueprints/img/traffic-form.svg) — civilian traffic: the rows read and write the ONE settings entity, not the World Environment this form is for
+            new FormField { Label = "Civilian traffic", Section = "Traffic", Kind = FieldKind.Toggle, Has = static (w, _) => TrafficSettings.HasNet(w) || HasTraffic(w),
+                            ReadNumber = static (w, _) => HasTraffic(w) ? 1 : 0, Apply = static (w, _, on, _) => TrafficSettings.Set(w, on != 0),
+                            InfoTip = "Cars and pedestrians on the terrain's own streets. They run in Preview and Live." },
+            new FormField { Label = "Civilian traffic (none)", Section = "Traffic", Kind = FieldKind.Text, Has = static (w, _) => HasTerrain(w, default) && !TrafficSettings.HasNet(w) && !HasTraffic(w),
+                            LabelFor = static (_, _) => "Civilian traffic", ReadText = static (_, _) => NoTrafficNet },
+            Traffic("Cars", AttributeIds.TrafficCars, 20000, static d => d.TargetCars),
+            Traffic("Pedestrians", AttributeIds.TrafficPedestrians, 20000, static d => d.TargetPedestrians),
+            Traffic("Seed", AttributeIds.TrafficSeed, uint.MaxValue, static d => d.Seed, tip: "The same seed gives the same traffic."),
+            Traffic("Cars added per step", AttributeIds.TrafficCarsPerStep, 1000, static d => d.CarSpawnPerStep, expert: true, tip: "How fast the streets fill; 0 = the default."),
+            Traffic("Shot panic radius", AttributeIds.TrafficShotPanicRadius, 5000, static d => d.ShotRadius, expert: true, unit: "m"),
+            Traffic("Blast panic radius", AttributeIds.TrafficBlastPanicRadius, 5000, static d => d.BlastRadius, expert: true, unit: "m"),
+            Traffic("Most pedestrians converted", AttributeIds.TrafficMaxConverted, 1000, static d => d.ConversionCap, expert: true, tip: "At most this many panicking pedestrians become civilians of the scenario."),
+            Traffic("Traffic step", AttributeIds.TrafficStepSeconds, 1, static d => d.StepSeconds, expert: true, unit: "s", min: 0.1),
+        }, Join(new[] { PresetRow }, Join(WeatherRows(), SeaRows()))),
         // ⭐ CE-4346 — the global weather's wind levels and cloud layers, each with its own editor (lists travel whole: Hrot.UI.Common.Weather.WeatherEdit)
         After = Hrot.UI.Common.Weather.WeatherLayersEditor.Draw,
     };
 
-    private static FormField Character(string label, string attribute, string? section, Func<EntityRepository, Entity, double?> type)
-        => new FormField { Label = label, Section = section, Attribute = attribute, Min = 0, Max = 1, Slider = true, TypeValue = type };   // the value is the reader's (the EFFECTIVE one); only the type's is derived
+    /// <summary>⭐ CE-6687 — a Character row is offered to every unit that THINKS (a <c>BehaviorState</c>, as the Brain tab's settings), whether or not it carries the component yet: the value is the
+    /// EFFECTIVE one (authored, else unit, type, default), and the owner's handler adds the component on the first write.</summary>
+    private static FormField Character<T>(string label, string attribute, string? section, Func<EntityRepository, Entity, float> effective, Func<EntityRepository, Entity, double?> type) where T : unmanaged
+        => new FormField { Label = label, Section = section, Attribute = attribute, Min = 0, Max = 1, Slider = true, TypeValue = type, Has = static (w, e) => HasCharacter<T>(w, e),
+                           ReadNumber = (w, e) => effective(w, e) };
 
-    private static FormField Trait(string label, string attribute, byte bit, float dflt, Func<Fdp.Toolkit.Behavior.Components.CombatTemperament, float> typeOf)
-        => Character(label, attribute, null,
+    private static bool HasCharacter<T>(EntityRepository w, Entity e) where T : unmanaged
+        => w.IsComponentTypeRegistered<T>()
+           && (w.HasComponent<T>(e) || (w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(e)));
+
+    private static FormField Trait(string label, string attribute, Func<EntityRepository, Entity, float> effective, byte bit, float dflt, Func<Fdp.Toolkit.Behavior.Components.CombatTemperament, float> typeOf)
+        => Character<Fdp.Toolkit.Behavior.Components.CombatTemperament>(label, attribute, null, effective,
             (w, e) =>
             {
+                if (!w.HasComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>(e)) return null;
                 var t = w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CombatTemperament>(e);
                 if ((t.Set & bit) == 0) return null;                          // nothing authored over the type ⇒ no mark
                 return (t.TypeSet & bit) != 0 ? typeOf(t) : dflt;             // the type's value (with its spread), else the default

@@ -1,12 +1,13 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
+updated: 2026-12-30
 build-state: BUILT slice by slice — the AS BUILT sections §5a…§5n (§5n: a vehicle drives onto a deck, CE-5123); D-1…D-5 APPROVED (user 2026-12-21, §6); ⭐ two independent reviews folded in (§7 — they CORRECT H-2, H-3, H-7, H-11 and add items CE-3762…CE-3768)
-current-answer: ⭐ §5a…§5n for what is built · §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
+current-answer: ⭐ §5a…§5p for what is built · §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
 stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — §17: a STATIC station building whose garage bay vehicles drive out of, through a garage door bound to an opening
   - DESIGN_Gangway.md — OWNS the narrow ramp at a ship's side: men from a quay onto a deck, to a place, a seat or a gun aboard (DESIGN, 2026-12-25)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a watertight layout (a submarine), hatches that open only above the water, flooding by room (DESIGN, 2026-12-24)
   - DESIGN_Shipboard_Aviation.md — OWNS the AIR half of a deck: how an aircraft lands on a moving deck, rides it (CE-3819) and takes off again, and the framed runway a carrier is
@@ -617,7 +618,89 @@ graph TD
 
 ⭐ **The terrain is `beach-yard`** (`scripts/gen-naval-yards.py`, 400 × 560 m, one sloping beach): its navmesh loads in 1–4 s where `coast` takes 24–62 s. Use it for boat and ferry work that needs only a beach. The times above were measured on `coast`; on `beach-yard` the jeep is at its place at 39 s.
 
+⭐ **Men on foot go first** (CE-16032, `2026-12-26`): in line, the vehicle stands off while a man is on the ramp or on its line in front of it (`DeckNodes.MenInTheLane`, over the men's per-frame grid the under-fire code already keeps); after a leg that ended blocked it goes round again. Both share one budget of 3 minutes, so a bystander does not hold it for ever. 📐 Before, it drove in among four marines at the ramp's foot, avoidance bent it off the line, and it gave up on the quay. Proof: `os-carrier-loads` (all ordered at once), rail `EmbarkNodesTests.CE5123_…`.
+
 ⚠ **Not covered:** a vehicle drives straight on a deck (the template's mesh is a man's), so it does not go round a vehicle already parked there; and a plain world point on a deck is still not a drive-on order — `on` names the ship.
+
+### 5o AS BUILT — CE-3763, the carry meets the world *(backend `2026-12-26`; ② decided by the user, R-4446)*
+
+**INVENTORY** (graph `search_graph` Class `.*(Aboard|Carry|Carried|Rider|RidesWith).*` → 24 incl. `CarrySystem`, `Aboard`, `AboardMarking`;
+`.*(Stagger|Knock|Stumble|FallOff|KnockedDown).*` → **0**; `.*(InheritVelocity|FrameVelocity|LeaveFrame|StepOff|JumpOff|Disembark).*` → 9, none a carry; + grep):
+`CarrySystem.Place` (`Terrain/CarrySystem.cs:215`, a man = frame × `Aboard.Local`, upright) · `CarrySystem.GoesOverTheRail` (CE-16001, a man down at a low rail goes over) ·
+`AboardMarking.Mark` (on / off a frame's floor) · `VehicleState.Accel` (longitudinal, written by `BicycleModel` / `HumanGait` — ⛔ not by the naval mover) ·
+`TerrainWorld.SegmentBlocked` (world solids) · the knock-down path `DamageAssessedEvent { Effect = Impact | Push }` → `HealthApplicationSystem` → `Effects.Apply`
+(`EffectState.KnockedDownUntil`), as `FrameContacts.Crush`, `VehicleImpactSystem`, `Melee` publish it. ⇒ ⭐ **nothing new owns a knock-down: the carry PUBLISHES one.**
+
+```mermaid
+classDiagram
+    class CarrySystem { existing: Place(), GoesOverTheRail() }
+    class RiderJolts { NEW static: Check(repo, world, man, frame, standing) bool ; HardStopMs2 4 ; HeadClearM 1.75 }
+    class DamageAssessedEvent { existing: HitEntity, Effect, EffectSeconds, Source }
+    class HealthApplicationSystem { existing: the man's Health owner applies it }
+    class VehicleState { existing: Accel }
+    class TerrainWorld { existing: SegmentBlocked(from, to) }
+    CarrySystem --> RiderJolts : after Place, a STANDING rider
+    RiderJolts --> VehicleState : the frame's Accel
+    RiderJolts --> TerrainWorld : chest to head
+    RiderJolts --> DamageAssessedEvent : publishes a knock-down
+    HealthApplicationSystem --> DamageAssessedEvent : applies
+```
+*What the picture shows that prose hid: the jolt adds NO owner — it is one more publisher on the existing knock-down path, so a rider's Health owner (any node) applies it.*
+
+```mermaid
+sequenceDiagram
+    participant Mover as BicycleModel (the bus)
+    participant Carry as CarrySystem
+    participant Jolt as RiderJolts
+    participant Bus as event bus
+    participant HA as HealthApplicationSystem (his owner)
+    Mover->>Mover: VehicleState.Accel = -6 m/s² (a hard stop)
+    Carry->>Carry: Place(man) on the bus
+    Carry->>Jolt: Check(man, bus)
+    Jolt->>Jolt: standing and Accel ≤ -4, or chest→head blocked (a bridge)
+    Jolt->>Bus: DamageAssessedEvent Push (stop) / Impact (bridge)
+    Bus->>HA: next frame
+    HA->>HA: EffectState.KnockedDownUntil = now + 1.5 s
+    Note over Carry: next frame a man down at a low rail over water goes over it (CE-16001, unchanged)
+```
+
+| rule | ⭐ lean (TAKEN — say if any should change) | why |
+|---|---|---|
+| ③ a hard stop | a STANDING rider of a frame whose `Accel ≤ −4 m/s²` (0.4 g — hard braking; ordinary braking is ~2–3) is knocked down (`Push`, no damage, 1.5 s); crouched at −8; lying / seated never | 📐 the knock-down already stops his moving and firing (`Effects.IsDown`); ⚠ boats carry no `Accel` — not covered until the naval mover writes it |
+| ① a low bridge | a STANDING rider whose chest → head (1.0 → 1.75 m over his feet) is blocked by a WORLD solid is struck (`Impact`, a small damage, 1.5 s down) — down, he lies on the deck under it; ⛔ never carried through standing | 📐 `SegmentBlocked` without frames (his own frame is not the bridge). ⚠ Thrown OFF the roof is not built: lying on the deck clears the bridge, which is what "never through it" asks |
+| once | a man already down is not jolted again (`Effects.IsKnockedDown`) | no repeat per frame without a second state |
+| ② leaving keeps the speed | ✅ **BUILT** (user R-4446, the four leans): `FramePose.Velocity` (filled in `FramePoses.Fill` from the frame's `SimVelocity`; the cache keyed on it) · `AboardMarking.KeepTheSpeed` adds `FrameMomentum { Velocity, Until }` (id 243, `NoScenario`) WITH its value to a PERSON leaving a frame faster than 0.5 m/s · `CarKinematicsSystem.Drift` adds it to `pos2D` at the top of `FinishMove` (before his ground), fading over 1 s, cut by `SegmentBlocked` at his waist and, for a manual man, by the walkable mesh · above 3 m/s a follow-up (`BatchContext.Later`) publishes the ordinary knock-down | ⭐ not `HumanGait`: `FinishMove` is the one finisher every walker step passes through |
+
+**As built** (① ③, exactly as the diagrams): `Terrain/RiderJolts.cs`, called from `CarrySystem.Place` for an upright body it placed. **Rails** (`CarrySystemTests`, red-proved: the call removed ⇒ both red; the bridge test removed ⇒ ① red): `CE3763_AHardStop_KnocksAStandingRiderDown_NotOnOrdinaryBraking_ACrouchedOneOnlyHarder` (−2 nothing · −6 the standing man, `Push`, once · −9 the crouched one · never the lying one) · `CE3763_ALowBridge_StrikesAStandingRider_ACrouchedOrLyingOnePassesUnder` (a slab at 2.2 m, his head at 2.4: struck once at its edge, `Impact` 5 %). ② rails: `CE3763_APersonSteppingOffAMovingFrame_KeepsItsSpeed` (5 / 2 / 0.3 m/s, a person / a vehicle; red-proved: the hand-off removed) · `CE3763_TheKeptSpeed_CarriesHimAbout2p5m_AndAWallStopsIt` (red-proved: the drift removed). ⏳ **Not built:** the scenario `bus-roof-bridge` (it needs a bus roof a man can stand on).
+
+### 5p AS BUILT — CE-6708, an EDITOR move or turn takes the deck with it *(ui `2026-12-30`; user: *"the jeep is NOT carried by the ferry, if i move the ferry, jeep stays - fake, wrong"*; [NOTE unreal-ig](../../blueprints/batches/NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck.md))*
+
+```mermaid
+classDiagram
+  class EntityDragGizmo { <<existing>> }
+  class EntityRotatorGizmo { <<existing>> }
+  class GroupTransform { <<existing, widened>> one gesture, one undo step; a rider takes its carrier's move and turn }
+  class DeckRiders { <<NEW editor>> what stands on a moved deck, down the chain }
+  class TerrainWorld { <<existing>> FloorFrameAt - the play-time rule }
+  class FramePoses { <<existing>> }
+  EntityDragGizmo --> GroupTransform
+  EntityRotatorGizmo --> GroupTransform
+  GroupTransform --> DeckRiders
+  DeckRiders --> TerrainWorld
+  DeckRiders --> FramePoses
+```
+
+*The editor adds no second rule: the gizmos already went through `GroupTransform` for squads and station posts (CE-4977, CE-6695), and the riders are found by play's floor test.*
+
+| what | as built |
+|---|---|
+| who is carried | every entity with a TKB type whose position is on a moved vehicle's deck floor (or its lowered ramp): `FloorFrameAt` with `AboardFloorTolerance` (5 cm), the body as `Asker`; chained (a man on a jeep's deck on a ferry). `Aboard` is not read — nothing writes it while editing |
+| move / turn | the rider keeps its place and heading on the deck; one undo step with the carrier. A rider dragged by itself moves alone |
+| rotator UI | one vehicle with riders stays the one-unit tool (`ChosenCount`); the group ring and Tab show only for several chosen units |
+| rails | `GroupTransformTests.CE6708_DraggingAVehicleWithADeck_…` · `CE6708_TurningAVehicleWithADeck_…` (both red with the riders not added; the turn also with a zero swing) |
+| walked | editor, `nv-ferry-jeep-drives-off`: ferry dragged, undone, turned, saved, reloaded — jeep, its crew and weapon, and five troopers stayed at their places |
+
+⚠ **Not covered:** a position or heading typed in a panel field, and deleting a vehicle, do not take the deck.
 
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
 
@@ -711,6 +794,9 @@ only), `HealthApplicationSystem.cs:141-146` (a Catastrophic zone past its thresh
 Proof: scenario `demos/naval/nv-carrier-deck`; rails `FrameReaderTests.CE3818_*`, `NedTkbBuilderCombatTests.CE3818_*`.
 
 ### 8a. Born on what it rests on — a ship on the water, an aircraft on her deck *(ui, `2026-12-24`; CE-6629, found walking tutorial T19 CE-13183, R-4436; build-state: BUILT)*
+
+⭐ **CE-15006** *(drone, `2026-12-26`, tutorial T55)*: "the highest deck under (x, y)" is only right when an OPEN deck says so — a deck template with no `roof` gets the expander's default, a flat slab over the top storey that
+nobody sees, and a gun clicked onto the Damen LSV was born on it (z 8.3, not 3.7). ⇒ **every carried deck's template names its `roof`** (`"none"` for an open one).
 
 📐 **The gap, measured live (`coast`, editor):** *Add Entity ▸ Aircraft carrier* clicked on the sea was born at **z −25 — the sea bed** (the sim floated
 her to 0 on the first step, but in Edit she lay submerged); a UH-60 then clicked onto her flight deck was born at −25 too — under the sea, never

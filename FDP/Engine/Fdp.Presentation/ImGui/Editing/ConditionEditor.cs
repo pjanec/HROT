@@ -143,7 +143,7 @@ public sealed class ConditionEditor
         long stamp = ConditionSentence.Stamp(value);
         if (stamp == _stamp && ReferenceEquals(value, _projected) && ReferenceEquals(refs, _projectedRefs)) return;
         _stamp = stamp; _projected = value; _projectedRefs = refs;
-        var (rows, op) = RowProjection.FromDto(value);
+        var (rows, op) = RowProjection.FromDto(value, bareIsThisUnit: Mission);
         _rows.Clear(); _rows.AddRange(rows); _op = op;
         RebuildViews(refs, id);
     }
@@ -165,7 +165,7 @@ public sealed class ConditionEditor
             {
                 var fact = FactCatalogue.Find(r.Fact)!;
                 v.Who = WhoText(r.Who, refs);
-                v.WhoIcon = r.Who.Kind == SubjectKind.One ? ReferenceLeafDrawers.ChipIcon(r.Who.One, refs) : r.Who.Kind == SubjectKind.World ? null : NodeEditor.Core.Widgets.Icons.Get("kind/count");
+                v.WhoIcon = r.Who.Kind == SubjectKind.This ? NodeEditor.Core.Widgets.Icons.Get("thing/entity") : r.Who.Kind == SubjectKind.One ? ReferenceLeafDrawers.ChipIcon(r.Who.One, refs) : r.Who.Kind == SubjectKind.World ? null : NodeEditor.Core.Widgets.Icons.Get("kind/count");
                 v.Fact = Verb(r.Fact, r.Negated) ?? fact.Words(r.Values, r.Negated);   // a fact with a value chip shows its verb only: the value is the next chip (§4)
                 v.FactIcon = NodeEditor.Core.Widgets.Icons.TryGet(fact.IconKey, out var g) ? g : null;
                 v.Value = ValueText(r, refs);
@@ -181,6 +181,7 @@ public sealed class ConditionEditor
     private static string WhoText(Subject who, LiveRefScope? refs) => who.Kind switch
     {
         SubjectKind.World => "",
+        SubjectKind.This => "this unit",
         SubjectKind.One => who.One.Ref.IsNone && who.One.Spec.IsNone ? "choose who..." : ConditionSentence.NameOf(who.One, refs),
         _ => (who.Kind switch { SubjectKind.Any => "any", SubjectKind.AtLeast => $"at least {who.N}", SubjectKind.All => "all", _ => "none" })
              + " of " + (who.Set == SetKind.Side ? FactCatalogue.SideName(who.Side) + " side"
@@ -309,6 +310,7 @@ public sealed class ConditionEditor
             ImGuiApi.PopID();
             ImGuiApi.Separator();
         }
+        if (Mission && ImGuiApi.Selectable("this unit", r.Who.Kind == SubjectKind.This)) { r = r with { Who = Subject.ThisUnit }; changed = true; }
         ImGuiApi.TextDisabled("a group");
         foreach (var (kind, label) in Quantities)
             if (ImGuiApi.Selectable(label, r.Who.Kind == kind)) { r = r with { Who = r.Who with { Kind = kind } }; changed = true; }
@@ -366,6 +368,7 @@ public sealed class ConditionEditor
         "side" => FactCatalogue.SideName(r.Values.Side),
         "objective-state" => ((ObjectiveState)r.Values.State).ToString().ToLowerInvariant(),
         "fired" => FactCatalogue.Num(Math.Max(1, r.Values.Number)) + " times",
+        "task-done" => "task " + FactCatalogue.Num(Math.Max(1, r.Values.Number)),
         "time" => FactCatalogue.TimeWords(r.Values.Number, r.Values.Number2),
         _ => null,
     };
@@ -417,6 +420,13 @@ public sealed class ConditionEditor
                 if (ImGuiApi.InputInt("times", ref n) && n >= 1) { vals = vals with { Number = n }; changed = true; }
                 break;
             }
+            case "task-done":   // ⭐ CE-15007 — the task's number as the Orders tab counts it, 1 … the plan's most
+            {
+                int n = (int)Math.Max(1, vals.Number);
+                ImGuiApi.SetNextItemWidth(120f);
+                if (ImGuiApi.InputInt("task", ref n) && n >= 1 && n <= Fdp.Toolkit.Behavior.Components.MissionPlanQueue.MaxTasks) { vals = vals with { Number = n }; changed = true; }
+                break;
+            }
             case "time":
             {
                 double from = vals.Number;
@@ -450,7 +460,7 @@ public sealed class ConditionEditor
         ImGuiApi.TextDisabled("A unit");
         foreach (var id in UnitFacts)
             if (Offered(id) && ImGuiApi.Selectable(FactCatalogue.Find(id)!.Words(DefaultsOf(id), false) + "##u" + id))
-                added = new ConditionRow(Subject.Thing(default), id, Values: DefaultsOf(id));
+                added = new ConditionRow(Own, id, Values: DefaultsOf(id));
         ImGuiApi.Separator();
         ImGuiApi.TextDisabled("A group of units");
         if (Offered("in-the-fight") && ImGuiApi.Selectable("at least N of a side are destroyed"))
@@ -478,9 +488,9 @@ public sealed class ConditionEditor
         if (ImGuiApi.Button("From preset")) ImGuiApi.OpenPopup("presets");
         if (!ImGuiApi.BeginPopup("presets")) return false;
         ConditionRow? added = null;
-        if (ImGuiApi.Selectable("Reach an area")) added = new ConditionRow(Subject.Thing(default), "inside");
+        if (ImGuiApi.Selectable("Reach an area")) added = new ConditionRow(Own, "inside");
         if (ImGuiApi.Selectable("Side has lost N men")) added = new ConditionRow(Subject.OfSide(SubjectKind.AtLeast, ForceId.Friend, 3), "in-the-fight", Negated: true);
-        if (ImGuiApi.Selectable("Strength below 50 %")) added = new ConditionRow(Subject.Thing(default), "strength", Negated: true, Values: new FactValues(Number: 0.5));
+        if (ImGuiApi.Selectable("Strength below 50 %")) added = new ConditionRow(Own, "strength", Negated: true, Values: new FactValues(Number: 0.5));
         if (ImGuiApi.Selectable("Objective achieved")) added = new ConditionRow(Subject.Thing(default), "objective-state", Values: DefaultsOf("objective-state"));
         if (ImGuiApi.Selectable("5 minutes after the start")) added = new ConditionRow(Subject.World, "time", Values: new FactValues(Number: 300));
         ImGuiApi.EndPopup();
@@ -489,9 +499,14 @@ public sealed class ConditionEditor
         return true;
     }
 
+    private bool Mission => _contexts == ConditionContexts.Mission;
+
+    /// <summary>⭐ CE-13289 (Mission plan E5) — who a new unit condition is about: the task's own unit in a plan, else still to be chosen.</summary>
+    private Subject Own => Mission ? Subject.ThisUnit : Subject.Thing(default);
+
     private bool Offered(string id) => FactCatalogue.Find(id) is { } e && (e.Contexts & _contexts) != 0;
 
-    private static readonly string[] UnitFacts = { "inside", "in-the-fight", "strength", "ammunition", "under-fire", "side", "orders-done" };   // ⭐ CE-6608 — orders-done
+    private static readonly string[] UnitFacts = { "inside", "in-the-fight", "strength", "ammunition", "under-fire", "side", "orders-done", "task-done" };   // ⭐ CE-6608 — orders-done · CE-15007 — task-done
     private static readonly (SubjectKind, string)[] Quantities =
         { (SubjectKind.Any, "any of"), (SubjectKind.AtLeast, "at least N of"), (SubjectKind.All, "all of"), (SubjectKind.None, "none of") };
     private static readonly ForceId[] Sides = { ForceId.Friend, ForceId.Hostile, ForceId.Neutral };
@@ -501,8 +516,9 @@ public sealed class ConditionEditor
     {
         "strength" or "ammunition" or "under-fire" => new FactValues(Number: 0.5),
         "objective-state" => new FactValues(State: (int)ObjectiveState.Achieved),
-        "fired" => new FactValues(Number: 1),
+        "fired" or "task-done" => new FactValues(Number: 1),
         "side" => new FactValues(Side: ForceId.Hostile),
+        "time" => new FactValues(Number: 60, Number2: double.MaxValue),   // ⭐ CE-6650 — "it is after ..." adds AFTER 1:00 (open end); zeros read "before 0:00", never true
         _ => default,
     };
 }

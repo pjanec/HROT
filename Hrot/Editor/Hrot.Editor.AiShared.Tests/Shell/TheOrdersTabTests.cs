@@ -264,6 +264,26 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.False(tab.Conflicted);
     }
 
+    /// <summary>⭐ CE-18041 (found walking tutorial T35) — an unedited draft follows the unit's plan (a Paste plan on the unit the tab already shows appears at once); an edited one is kept for its
+    /// conflict; an unchanged version re-reads nothing. 🔴 Red-proof: <c>FollowPlan</c> not dropping the draft ⇒ the tab still says "No plan" ⇒ red.</summary>
+    [Fact]
+    public void CE18041_AnUneditedDraft_FollowsAPlanChangedElsewhere_AnEditedOneIsKept()
+    {
+        var svc = new FakeMissions { Plan = null, Version = 0 };
+        var tab = new OrdersTab(() => svc, () => null);
+        tab.FollowPlan(42, 0);
+        Assert.Empty(tab.EnsureDraft(42).Tasks);                                             // shown while the unit has no plan
+        svc.Plan = new MissionPlan { Tasks = { new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Convoy" } } }; svc.Version = 1;   // pasted
+        tab.FollowPlan(42, 1);
+        Assert.Single(tab.EnsureDraft(42).Tasks);
+        int asked = svc.AskedAbout.Count;
+        tab.FollowPlan(42, 1); tab.EnsureDraft(42);
+        Assert.Equal(asked, svc.AskedAbout.Count);                                           // steady: no re-read
+        var mine = tab.EnsureDraft(42); mine.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        svc.Version = 2; tab.FollowPlan(42, 2);
+        Assert.Same(mine, tab.EnsureDraft(42));                                              // the user's edit is never thrown away
+    }
+
     /// <summary>⭐ CE-6640 (found walking tutorial T24) — a draft belongs to one ENTITY, not one network id: ids restart in every scenario, so the next
     /// scenario's unit with the same id must not inherit the last one's unsent edit. 🔴 Red-proof (compiles): the GUID left out of the key ⇒ the same draft ⇒ red.</summary>
     [Fact]
@@ -278,6 +298,24 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         var next = tab.EnsureDraft(1007, bradley);                                          // another scenario: the same id, another unit
         Assert.NotSame(mine, next);
         Assert.Empty(next.Tasks);
+        Assert.False(tab.Dirty);
+    }
+
+    /// <summary>⭐ CE-18091 (tutorial T84) — the same scenario loaded again: same id, same GUID, a new opening ⇒ the discarded draft is gone; without an opening it stays. 🔴 Red-proof: the count left out of the test.</summary>
+    [Fact]
+    public void CE18091_ADraftDoesNotSurviveItsScenarioBeingLoadedAgain()
+    {
+        var svc = new FakeMissions { Plan = new MissionPlan() };
+        var history = new Hrot.Presentation.Edits.EditHistory();
+        var tab = new OrdersTab(() => svc, () => null, openings: () => history.Clears);
+        Guid guid = Guid.NewGuid();
+        var mine = tab.EnsureDraft(1007, guid);
+        mine.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        Assert.Same(mine, tab.EnsureDraft(1007, guid));
+        history.MarkSaved();
+        Assert.Same(mine, tab.EnsureDraft(1007, guid));
+        history.Clear();
+        Assert.Empty(tab.EnsureDraft(1007, guid).Tasks);
         Assert.False(tab.Dirty);
     }
 
@@ -345,6 +383,73 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.Equal(42, OrdersPlanEdits.TargetOf(t).Ref.NetworkId);
         Assert.IsType<TaskFinishedPredicateDto>(ConditionCache.Parse(Assert.Single(t.Triggers).Params));
         Assert.Equal(1, ((TaskFinishedPredicateDto)OrdersPlanEdits.ThenUnitFinishes(unit, 0)).Task);   // a task number is 1-based
+    }
+
+    /// <summary>⭐ CE-15010 (found walking tutorial T55) — a task that waits for another unit says WHOSE task and WHICH: by the unit's name with a scope, by its number without. ⛔ Before,
+    /// every such row read <i>"then A task finished"</i>. 🔴 Red-proof (compiles): <c>NamedTask</c> returning null ⇒ the old words ⇒ red.</summary>
+    [Fact]
+    public void CE15010_ATaskThatWaitsForAnotherUnit_SaysWhoseTaskAndWhich()
+    {
+        using var w = new Fdp.Core.EntityRepository();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        w.RegisterComponent<Fdp.Core.EntityInfo>();
+        var boat = w.CreateEntity();
+        w.AddComponent(boat, new Fdp.Toolkit.Replication.Components.NetworkIdentity(42));
+        w.AddComponent(boat, new Fdp.Core.EntityInfo { Name = new Fdp.Core.FixedString64("Drone Boat") });
+        var t = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(t, OrdersPlanEdits.ThenUnitFinishes(new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(42)), 3));
+        Assert.Equal("Hold, then #42 has finished task 3", OrdersPlanModel.SentenceOf(t));
+        string named = OrdersPlanModel.SentenceOf(t, Fdp.Toolkit.Scenario.LiveRefScope.Of(w));
+        Assert.Contains("Drone Boat", named);
+        Assert.EndsWith("has finished task 3", named);
+    }
+
+    /// <summary>⭐ CE-13289 (found walking tutorial T113) — every preset reads in the picker's words, and the plain condition it stores never reads as a technical summary:
+    /// ⛔ before, <i>"The task has run for 1 min"</i>, <i>"Input above"</i>, <i>"Compound[None](1): Input above"</i>, <i>"On one thing"</i>.
+    /// 🔴 Red-proof (compiles): <c>ThenWords</c> answering the condition sentence for every preset ⇒ red; <c>ConditionSentence</c> projecting without <c>bareIsThisUnit</c> ⇒ red.</summary>
+    [Fact]
+    public void CE13289_EveryPreset_ReadsInThePickersWords_AndAnAdvancedUnitFactNeverReadsAsInputAbove()
+    {
+        static string Row(Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto? then, double? giveUp = null, Func<int, string?>? rules = null, string behaviour = "Order.Hold")
+        {
+            var t = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = behaviour };
+            OrdersPlanEdits.WithThen(t, then);
+            if (giveUp is { } g) OrdersPlanEdits.WithGiveUp(t, g);
+            return OrdersPlanModel.SentenceOf(t, null, rules);
+        }
+        Assert.Equal("Hold, then after 1 min", Row(OrdersPlanEdits.Then(ThenPreset.After, 60)));
+        Assert.Equal("Hold, then when under fire · give up after 30 s", Row(OrdersPlanEdits.Then(ThenPreset.UnderFire), 30));
+        Assert.Equal("Hold, then when strength below 50 %", Row(OrdersPlanEdits.Then(ThenPreset.StrengthBelow, 0.5)));
+        var phase = OrdersPlanEdits.ThenRuleFires(new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(7)));
+        Assert.Equal("Hold, then when Phase 1 begins", Row(phase, rules: n => n == 7 ? "Phase 1 begins" : null));
+        Assert.Equal("Hold, then when #7 fires", Row(phase));
+        Assert.Equal("Hold, then when this unit's ammunition is below 30 %", Row(new Fdp.Toolkit.ReplayBrowser.Search.CompoundPredicateDto
+        {
+            Operator = Fdp.Toolkit.ReplayBrowser.Search.LogicalOperator.None,
+            Conditions = { new InputAbovePredicateDto { Input = "AmmoFraction", Threshold = 0.3f } },
+        }));
+        Assert.Equal("Phase 1", OrdersTab.PhaseName(1, "Phase 1"));
+        Assert.Equal("Phase 2: hold", OrdersTab.PhaseName(2, "Phase 2: hold"));
+        Assert.Equal("Phase 1 Assault", OrdersTab.PhaseName(1, "Assault"));
+
+        // a then that names nothing never fires: said on the row, so Apply refuses it
+        var none = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(none, OrdersPlanEdits.ThenRuleFires(Fdp.Toolkit.Replication.EntityLink.None));
+        Assert.Equal("Hold, then when a rule fires (pick one)", OrdersPlanModel.SentenceOf(none));
+        Assert.Contains("never fires", OrdersPlanModel.ProblemOf(none));
+        var noUnit = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(noUnit, OrdersPlanEdits.ThenUnitFinishes(Fdp.Toolkit.Replication.EntityLink.None, 1));
+        Assert.Contains("never fires", OrdersPlanModel.ProblemOf(noUnit));
+        Assert.Null(OrdersPlanModel.ProblemOf(new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" }));
+        Assert.Equal("Wait — until this unit is under fire", Row(OrdersPlanEdits.Then(ThenPreset.UnderFire), behaviour: ""));
+
+        // E5: in a plan's condition editor the bare fact is a row about "this unit", written back unchanged — not a Custom row
+        var bare = new InputAbovePredicateDto { Input = "AmmoFraction", Threshold = 0.3f };
+        var (rows, _) = Fdp.Toolkit.ReplayBrowser.Search.Conditions.RowProjection.FromDto(bare, bareIsThisUnit: true);
+        Assert.False(rows[0].IsCustom);
+        Assert.Equal(Fdp.Toolkit.ReplayBrowser.Search.Conditions.SubjectKind.This, rows[0].Who.Kind);
+        Assert.Equal(ConditionCache.ToJson(bare), ConditionCache.ToJson(Fdp.Toolkit.ReplayBrowser.Search.Conditions.RowProjection.ToDto(rows[0])));
+        Assert.True(Fdp.Toolkit.ReplayBrowser.Search.Conditions.RowProjection.FromDto(bare).Rows[0].IsCustom);   // a rule's editor is unchanged
     }
 
     /// <summary>⭐ CE-6644 (DESIGN_Mission_Plan_Editor §5.2) — <i>when a unit finishes a task</i> waits for that task to END, so the row warns while it has no give-up (a sapper
@@ -526,7 +631,7 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
     public void P7d_EachTasksPickIsScopedToThatTask_TheEntityListReachesIt_TheScopeIsCached()
     {
         string[]? asked = null;
-        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { EntityList = (presets, chosen) => { asked = presets; chosen(42); return true; } };
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(() => null) { EntityList = (presets, chosen) => { asked = presets; chosen(new[] { 42 }); return true; } };
         var tab = new OrdersTab(() => null, () => null, pick: () => broker);
         Guid a = Guid.NewGuid(), b = Guid.NewGuid();
 
@@ -588,9 +693,10 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         for (int k = 0; k < 3; k++) { frame.StepN(15, Draw); System.Threading.Thread.Sleep(220); }
         frame.StepN(5, Draw);
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "orders-tab.png"));
+        long steady = Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() => { frame.Step(Draw); return bytes; });   // ⭐ CE-6678
         Assert.Equal(3, tab.LastRows.Count);
         Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListMenuButton, out _, out _), "the tasks are the kit list (a menu button per row)");
-        Assert.True(bytes == 0, $"a steady Orders tab allocates nothing ({bytes} bytes)");
+        Assert.True(steady == 0, $"a steady Orders tab allocates nothing ({steady} bytes)");
     }
 
     /// <summary>⭐ CE-3494 (DESIGN_Unit_Intent.md §5 D, §5b) — a HELD plan in a real frame: the current row reads Held with its Resume plan button.
@@ -879,5 +985,36 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.True(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Paused));
         Assert.False(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Planning));
         Assert.False(OrdersTab.JumpOffered(Hrot.Editor.AiShared.Variables.VariableRunState.Replay));
+    }
+
+    /// <summary>⭐ CE-18035 (tutorial) — a plan is staged until <i>Apply</i>, so the tab says where <i>Apply</i> and <i>Revert</i> are, whether each can be pressed, and why not. 🔴 Red-proof (compiles): <c>Enabled</c>
+    /// published as always true ⇒ the untouched plan's buttons read pressable ⇒ red.</summary>
+    [SkippableFact]
+    public void CE18035_ApplyAndRevert_ArePublished_WithWhetherTheyCanBePressed_AndWhyNot()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<MissionPlanQueue>();
+        var unit = world.CreateEntity(); world.AddComponent(unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(5));
+        var svc = new FakeMissions { Plan = new MissionPlan { Tasks = { new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Move" } } } };
+        var tab = new OrdersTab(() => svc, () => world);
+        var ctx = new DetailsContext(Hrot.Editor.AiShared.Selection.SelectionOrigin.Unknown, Array.Empty<Hrot.Editor.AiShared.Selection.IAssetSubSelection>(), new[] { unit }, null, "Scenario", Hrot.Editor.AiShared.Variables.VariableRunState.Planning);
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(900, 600);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        (bool Apply, bool Revert, string? Why) Shown()
+        {
+            for (int i = 0; i < 2; i++) frame.Step(() => { ImGuiNET.ImGui.Begin("##ce18035"); tab.Draw(ctx, "o"); ImGuiNET.ImGui.End(); });
+            var b = OrdersTab.ButtonRects;
+            Assert.Equal(new[] { "Apply", "Revert" }, b.Select(x => x.Label));
+            Assert.All(b, x => Assert.True(x.Max.X > x.Min.X && x.Max.Y > x.Min.Y));
+            return (b[0].Enabled, b[1].Enabled, b[0].Refusal);
+        }
+        Assert.Equal((false, false, (string?)null), Shown());                  // nothing changed: nothing to press
+        tab.Draft!.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        Assert.Equal((true, true, (string?)null), Shown());
+        tab.Draft!.Tasks.Clear(); tab.Draft.Tasks.Add(new MissionTask { TaskId = Guid.NewGuid() }); tab.Touch();   // a Wait with no condition: refused, and it says why
+        var (apply, revert, why) = Shown();
+        Assert.False(apply); Assert.True(revert); Assert.False(string.IsNullOrEmpty(why));
     }
 }

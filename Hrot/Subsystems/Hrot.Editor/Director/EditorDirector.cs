@@ -50,8 +50,10 @@ namespace Hrot.Editor.Director
                                   Func<Hrot.UI.Common.RunMode.ScenarioDoor?>? door = null, Func<string?>? loadedScenario = null,
                                   Func<Hrot.UI.Common.RunMode.RunGate?>? gate = null, Func<Guid>? replayExercise = null,
                                   Func<bool>? canSeek = null, Func<bool>? verifyRunning = null,
-                                  Func<Guid, (Fdp.Toolkit.Orchestration.OrchestrationStatusCode Status, string? Reason)?>? seekOutcome = null)
+                                  Func<Guid, (Fdp.Toolkit.Orchestration.OrchestrationStatusCode Status, string? Reason)?>? seekOutcome = null,
+                                  Func<long>? worldLoads = null)
         {
+            _worldLoads = worldLoads;
             _seekOutcome = seekOutcome;
             _canSeek = canSeek;
             _verifyRunning = verifyRunning;
@@ -75,6 +77,9 @@ namespace Hrot.Editor.Director
         }
 
         public EntityRepository? World => _world();
+        private readonly Func<long>? _worldLoads;
+        /// <summary>⭐ CE-6655 — the master's count of committed scenario loads: a mid-run course load is seen by the verify run's clock.</summary>
+        public long WorldLoads => _worldLoads?.Invoke() ?? 0;
         private bool _loaded;
 
         // ── ⭐⭐ CE-11090 (ST-4) — the editor's REVIEW / REPLAY is a source that SEEKS ─────────────────────────────────────────────────────────────────────────────
@@ -331,6 +336,10 @@ namespace Hrot.Editor.Director
         public bool IsOperatingEdit => _operatingEdit() || CanSeek;   // ⭐ CE-11090 — a review is the world the director works on, as the Replay Browser's open recording
         /// <summary>The director loaded one, or the user did (the editor is then OperatingEdit).</summary>
         public bool HasLoadedAScenario => _loaded || _operatingEdit();
+
+        /// <summary>⭐ CE-3887 — the editor node's serializer's <c>LastDropped</c> (set where the host is built).</summary>
+        public Func<IReadOnlyDictionary<string, int>?>? LoadDropped { get; init; }
+        public IReadOnlyDictionary<string, int>? LastLoadDropped => LoadDropped?.Invoke();
         public int? EntityCount => CanSeek ? null : _world()?.EntityCount;   // ⭐ CE-11090 — nothing reloads in a review: no edge for the ready probe to watch
         /// <summary>⭐ R-1046 — the editor's shown map's 3-D build (null headless: no map).</summary>
         public Fdp.Toolkit.Vis3D.Map3DBuild? MapBuild => _mapBuild?.Invoke();

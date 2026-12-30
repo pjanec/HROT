@@ -245,3 +245,15 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | ids | ⚠ component id 97 was used twice after the aero merge (aero's RunwayLog, ours StowedAboard) — ours came later and moved to **102** (`b96767c9f1`) |
 | `airfield` terrain | ⚠ in a fresh container its first load IMPORTS the terrain (> 30 s) and the regression runner's 30 s load watchdog kills it, leaving `assets/terrain/airfield.import-*` (~230 MB each) — import it once in a plain editor first; the af-* runs then load |
 | S8 | 🔒 user `2026-12-22`: *"aero writing S8"* — `af-hq-sortie` is aero's (it judges their CE-13143); behaviors writes S6 / S7 / S9 / S10 |
+
+## `2026-12-27` night — two decisions waiting for the user
+
+| # | item | decision | lean |
+|---|---|---|---|
+| 1 | CE-13206 `front-trench-exit` (rows 3 + 4) | the squad leaving a trench on `Order.Move`: the defence re-posts every man for ~18 s after the order, then the march forms a wedge on BOTH sides of the trench | ⭐ the defence stops re-posting once a Move takes over; the march's first leg gathers the men on the EXIT side (it changes `SquadDefendBehavior` + `SquadMarchBehavior`, every squad leaving a position) |
+| 2 | CE-2611 `sr-gun-run` (R1 + R2) | the gunboat's turn-out at the cove's closed east end — no deep water answers seaward of it | ⭐ ① a button-hook back along the run's own sailed water (② end the pass short of the spit is the alternative); a turn-out keeps ≥ 20 m of room |
+
+| 3 | CE-3891 the hill attack's wave churn | waves split by `Entity.Index % 2`, all four tanks odd ⇒ every other wave empty, re-sent each tick | ⭐ split by the rank among the LIVE tanks; no live tank left ⇒ the attack ends (not a spin) |
+| 4 | CE-3891 the hill attack's baseline | 📐 an M1 SEES the platoon on its baseline from 0.75 s (the old 100 m authored eyes hid it) and kills it there before any run | ⭐ move the scenario's baseline into defilade behind the hill — a hull-down attack starts from a hidden line |
+
+⭐ Next while they wait: CE-3891 (backend's note — the hill-attack platoon re-dispatches its attack 1758 times and never fires).

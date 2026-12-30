@@ -28,6 +28,18 @@ namespace Fdp.Presentation.Editing
         private readonly IMapPickContext _inner;
         private readonly string _scope;
 
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IMapPickContext, System.Collections.Concurrent.ConcurrentDictionary<string, ScopedMapPickContext>> Shared = new();
+
+        /// <summary>
+        /// ⭐ CE-18097 (tutorial T88) — THE scoped context of <paramref name="inner"/> for <paramref name="scope"/>: the same object on every call. ⛔ A form that asks each frame must use this:
+        /// a drawer is kept only while its pick context is the same object, so a new one per call threw the drawer away every frame — in the Rules window <i>By key (@name)</i> never opened its box.
+        /// </summary>
+        public static ScopedMapPickContext Of(IMapPickContext inner, string scope)
+        {
+            var byScope = Shared.GetValue(inner, static _ => new(StringComparer.Ordinal));
+            return byScope.TryGetValue(scope, out var s) ? s : byScope.GetOrAdd(scope, new ScopedMapPickContext(inner, scope));
+        }
+
         /// <param name="inner">The shared context (the host's broker).</param>
         /// <param name="scope">A path such as <c>$.tasks[2]</c>; a form's <c>$.X</c> becomes <c>$.tasks[2].X</c>.</param>
         public ScopedMapPickContext(IMapPickContext inner, string scope)
@@ -51,6 +63,7 @@ namespace Fdp.Presentation.Editing
             => _inner.TryConsumeLocationPick(Path(jsonPath), out location);
         public bool CanListEntities => _inner.CanListEntities;   // ⭐ CE-1059
         public void RequestEntityListPick(string jsonPath, string[]? filterPresets) => _inner.RequestEntityListPick(Path(jsonPath), filterPresets);
+        public bool TryConsumeEntityGroupPick(string jsonPath, out System.Collections.Generic.IReadOnlyList<int> networkIds) => _inner.TryConsumeEntityGroupPick(Path(jsonPath), out networkIds);   // ⭐ CE-18047
         public bool CanPickTypes => _inner.CanPickTypes;   // ⭐ SD-S5e — the type chooser (a form list's Equip…)
         public void RequestTypePick(string jsonPath, string? group, string title, string actionLabel) => _inner.RequestTypePick(Path(jsonPath), group, title, actionLabel);
         public bool TryConsumeTypePick(string jsonPath, out long tkbType) => _inner.TryConsumeTypePick(Path(jsonPath), out tkbType);

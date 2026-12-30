@@ -109,6 +109,170 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "e2ac7647-6dcf-5fef-9349-037f60348aec": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "shore man 1 goes ashore",
+      "subject": "ce190383-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190383-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          146,
+          1035,
+          2
+         ],
+         "speed": 1.5,
+         "arrivalRadius": 1
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "963137a5-5fd2-5f83-bc46-dbd4a82fb17f": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "shore man 2 goes ashore",
+      "subject": "ce190383-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190383-0000-4000-8000-000000000003",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          150,
+          1035,
+          2
+         ],
+         "speed": 1.5,
+         "arrivalRadius": 1
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "976ce8ca-35ca-56fd-92c0-2836da3a5bbf": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 3 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "shore man 3 goes ashore",
+      "subject": "ce190383-0000-4000-8000-000000000004"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190383-0000-4000-8000-000000000004",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          154,
+          1035,
+          2
+         ],
+         "speed": 1.5,
+         "arrivalRadius": 1
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "8433fcaa-d13f-5661-b0a2-ff1d4b49f233": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 4 (t = 60 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "she sails",
+      "subject": "ce190383-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 60
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190383-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          400,
+          930,
+          0
+         ],
+         "speed": 4,
+         "arrivalRadius": 10
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

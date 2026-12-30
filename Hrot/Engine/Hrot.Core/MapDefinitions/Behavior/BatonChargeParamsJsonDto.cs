@@ -8,6 +8,7 @@ namespace Hrot.Map.Definitions.Behavior
     /// a policeman goes at the point and strikes the protesters within <see cref="Reach"/> of it for <see cref="Seconds"/>.
     /// </summary>
     [ParamsDto]   // CE-3185 (R-2000): a params DTO, listed by the one registry with its origin
+    [PointFields]   // ⭐ CE-18090: the form offers Pick point on map
     public struct BatonChargeParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.BatonCharge;

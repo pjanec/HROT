@@ -76,6 +76,7 @@ DEEP = [
         ("36-riding-and-fighting-aboard", "Aboard a moving vehicle", "A bus, a boat's deck, a landing craft, a transport aircraft — one concept."),
         ("37-airfields-and-runways", "Airfields", "Draw a runway; aircraft taxi, take off, land and park on their own."),
         ("38-the-drone-war", "The drone war", "Soldiers under drones, the drones themselves, and the strikes and swarms coming next."),
+        ("39-the-living-city", "The Living City", "A town and its emergency services: one call, and police, medics, firefighters and helicopters respond — nothing scripted."),
     ]),
     ("Trust — proven, watched, automated", [
         ("12-numbers", "Trust, in numbers", "The same result at 1, 4 or 8 threads; tests and machine-judged scenarios."),

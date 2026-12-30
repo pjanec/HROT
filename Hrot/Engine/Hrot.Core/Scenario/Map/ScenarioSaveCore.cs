@@ -66,6 +66,9 @@ public static class ScenarioSaveCore
             //   save dropped header.Features. A macro header (Save selection as macro) carries neither.
             Features    = over is null ? resident?.Features : null,
             Presets     = over is null ? resident?.Presets : null,
+            // ⭐ CE-6648 — the training block (training §27: a course, or an evaluation macro's {root, indicators}) is authored content: a macro header carries its
+            //   own, an edit save keeps the scenario's. ⛔ It was not copied, so opening and saving any training scenario dropped it — no check-in could run it again
+            Training    = resident?.Training,
         };
     }
 

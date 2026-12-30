@@ -75,6 +75,118 @@
     "Name": "Red Ship",
     "ForceId": "Hostile"
    }
+  },
+  "d6c12026-ab92-5af6-88ab-a5184b5acca9": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 5 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "fire two",
+      "subject": "ce190290-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 5
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190290-0000-4000-8000-000000000001",
+        "behavior": "FireAtTarget",
+        "params": {
+         "targetNetworkId": "ce190290-0000-4000-8000-000000000003",
+         "maxRounds": 2,
+         "cooldownSeconds": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "b9212d58-cda3-5c72-a7c0-0fa06b7ee3bc": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "run north",
+      "subject": "ce190290-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190290-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 10,
+         "target": [
+          1300,
+          500,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "3c31a2d6-f7a1-543e-97f0-f8399ecdd55f": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 3 (t = 30 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "set off",
+      "subject": "ce190290-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 30
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190290-0000-4000-8000-000000000002",
+        "behavior": "DetonateCharge",
+        "params": {
+         "Seconds": 0
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

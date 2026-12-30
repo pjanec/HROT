@@ -51,7 +51,7 @@ public sealed class TheTaskPickerTests : IDisposable
     public void Dispose() => _repo.Dispose();
 
     /// <summary>What a rifleman's picker lists with the tests hidden: its tasks + Wait (2026-12-25: 50 + 1; the behaviors lane adds tasks — recount when one lands).</summary>
-    private const int Offered = 51;
+    private const int Offered = 52;
 
     private (Entity Entity, int Net, DISEntityType Dis, ScenarioMissionService Svc) Unit(long tkbType)
     {
@@ -68,6 +68,44 @@ public sealed class TheTaskPickerTests : IDisposable
     {
         var u = Unit(tkbType);
         return TaskPicker.Entries(u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default, developer: true);   // ⭐ CE-6558 — these rails count the tests behind the tick
+    }
+
+    /// <summary>⭐ CE-15013 (found walking tutorial T65) — a unit's list holds ITS way of an order only: a helicopter is offered <i>Move</i> and <i>Attack</i>, never the ground vehicle's
+    /// <i>Platform move</i> / <i>Platform attack</i> beside them (picked, the helicopter stayed where it was); the vehicle's own list is unchanged by it. 🔴 Red-proof (compiles):
+    /// <c>IsAnotherClassesOrder</c> returning false ⇒ red.</summary>
+    [Fact]
+    public void CE15013_AHelicopterIsNotOfferedTheGroundVehiclesWayOfItsOwnOrders()
+    {
+        var names = EntriesOf(TkbEntityTypes.Heli_AH64).Select(e => e.Name).ToList();
+        Assert.Contains("Move", names);
+        Assert.Contains("Attack", names);
+        Assert.DoesNotContain("Platform move", names);
+        Assert.DoesNotContain("Platform attack", names);
+        Assert.Contains("Move", EntriesOf(TkbEntityTypes.Boat_Swift).Select(e => e.Name));
+    }
+
+    /// <summary>⭐ CE-15014 (found walking tutorial T68) — an aircraft and a boat are offered <i>Follow route</i>: every flight and every passage in the scenarios is one, and the author could not
+    /// give it. 🔴 Red-proof (compiles): <c>FollowRoute</c>'s classes without <c>AirPlatform</c> ⇒ red.</summary>
+    [Theory]
+    [InlineData(TkbEntityTypes.Jet_AttackA10)]
+    [InlineData(TkbEntityTypes.Heli_AH64)]
+    [InlineData(TkbEntityTypes.Boat_Swift)]
+    public void CE15014_AnAircraftAndABoatAreOfferedFollowRoute(long type)
+        => Assert.Contains("Follow route", EntriesOf(type).Select(e => e.Name));
+
+
+    /// <summary>⭐ CE-6592 — a stochastic unit runs a generic play, so the order's grey line names the order the author chose, not the split unit's physical
+    /// behaviour (<c>PlatoonDefend</c>). ✅ Red-proof: the <c>stochastic</c> arm in <c>Entries</c> removed ⇒ the line reads the behaviour again.</summary>
+    [Fact]
+    public void CE6592_AStochasticUnitsOrder_IsNamedByTheOrder_NotThePhysicalBehaviour()
+    {
+        var u = Unit(TkbEntityTypes.Unit_InfantryPlatoon);
+        var choices = u.Svc.GetAvailableBehaviorChoices(u.Net);
+        string Line(bool stochastic) => ((TaskInfo)TaskPicker.Entries(u.Dis, choices, ParamsDtoRegistry.Default, developer: false, stochastic: stochastic)
+            .Single(e => e.Id == "order:Hold").Tag!).Subtitle;
+
+        Assert.Contains("PlatoonHold", Line(false));
+        Assert.Equal(TaskPicker.OrdersFolder + " · Hold", Line(true));
     }
 
     private static Dictionary<string, List<string>> Folders(IEnumerable<PickerEntry> entries, bool hidden)
@@ -92,8 +130,8 @@ public sealed class TheTaskPickerTests : IDisposable
         var shown = Folders(entries, hidden: false);
         Assert.Equal(new[] { TaskPicker.OrdersFolder, "Movement", "Combat", "Weapons and vehicles", "Casualties and engineering", "Crowd and surrender", "Reactions" },
             TaskPicker.FolderOrder.Where(shown.ContainsKey).ToArray());                                        // the fixed order, "My behaviours" absent (no authored asset)
-        Assert.Equal("4,7,16,9,7,1,6", string.Join(",", TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count)));   // ⭐ CE-6555 (2026-12-16): +air defence / drone / seat fire / track target (Combat), +Parked bomb, Recon minefield, +Comply at checkpoint, +Back out, Mine strike — the library grew since the 44 · ⭐ CE-6558 (2026-12-17): −Push through (vehicles), −Radar SAM, −2 more Combat, −Parked bomb, −Baton charge / Hold the line (security forces), −Comply at checkpoint (civilians)
-        Assert.Equal(50, shown.Values.Sum(l => l.Count));   /* CE-3759 / CE-3761: + stand up, sit down, passenger under fire */                                                   // ⭐ CE-6558: 47 real tasks (was 53) (+ the Wait leaf)
+        Assert.Equal("4,7,17,9,7,1,6", string.Join(",", TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count)));   // ⭐ CE-6555 (2026-12-16): +air defence / drone / seat fire / track target (Combat), +Parked bomb, Recon minefield, +Comply at checkpoint, +Back out, Mine strike — the library grew since the 44 · ⭐ CE-6558 (2026-12-17): −Push through (vehicles), −Radar SAM, −2 more Combat, −Parked bomb, −Baton charge / Hold the line (security forces), −Comply at checkpoint (civilians)
+        Assert.Equal(51, shown.Values.Sum(l => l.Count));   /* CE-3759 / CE-3761: + stand up, sit down, passenger under fire */                                                   // ⭐ CE-6558: 47 real tasks (was 53) (+ the Wait leaf)
         Assert.All(shown.Keys, f => Assert.Contains(f, TaskPicker.FolderOrder));                              // ⭐ CE-6555 ② — every curated group is one of the fixed folders (R-4184 Q-P4): no Civilian / Insurgent / Engineers root
         Assert.DoesNotContain(entries, e => e.Id is "beh:RamTarget" or "beh:StopAtSignal");                 // ⭐ CE-6555 ① — the vehicle drills fit vehicles, never a man on foot
         Assert.Equal(new[] { "Move", "Hold", "Attack", "Observe and fire" }, shown[TaskPicker.OrdersFolder]); // the class's generic orders, fixed order, named without the class
@@ -103,7 +141,7 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.DoesNotContain(entries, e => e.Id is "beh:PersonMove");                                         // the order is in the Orders folder once, not twice
         int hidden = entries.Count(e => ((TaskInfo)e.Tag!).Hidden);
         Assert.Equal(44, hidden);                                                                              // Tests/* 27 · Samples* 10 · Demos/* 7
-        Assert.Equal(50 + 1 + 44, entries.Count);                                                              // + Wait
+        Assert.Equal(51 + 1 + 44, entries.Count);                                                              // + Wait
     }
 
     /// <summary>
@@ -376,5 +414,60 @@ public sealed class TheTaskPickerTests : IDisposable
         Draw(); Draw();
         Assert.Equal("", brain.TaskDraft);
     }
-}
 
+    /// <summary>⭐ CE-18043 (tutorial T37) — the Brain tab publishes its three rules-of-engagement drop-downs by the label a person reads, each with a real rectangle, one below the other; a selection of no unit
+    /// publishes none (nothing stale). 🔴 Red-proof (compiles): <c>RecordRoe</c> returning at once ⇒ no rectangles ⇒ red.</summary>
+    [SkippableFact]
+    public void CE18043_TheBrainTab_PublishesWhereItsRulesOfEngagementAre()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var u = Unit(TkbEntityTypes.Infantry_Rifleman);
+        _repo.RegisterComponent<BehaviorState>(); _repo.AddComponent(u.Entity, new BehaviorState());   // a unit with a brain
+        var embeds = new DetailsViewRegistry();
+        embeds.Add(Hrot.Editor.Scenario.EntityAiDetailsViewDescriptor.For(() => _repo, () => _registry, () => null));
+        var brain = new EntityBrainView(() => _repo, _ => null, embeds: () => embeds);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        Vector2 mouse = new(-1, -1); bool? button = null;
+        List<Hrot.Editor.AiShared.Windows.DetailsFieldRect> Shown(params Entity[] sel)
+        {
+            var ctx = new DetailsContext(SelectionOrigin.Unknown, Array.Empty<IAssetSubSelection>(), sel, null, "Scenario", VariableRunState.Planning);
+            for (int i = 0; i < 2; i++)
+                frame.Step(() =>
+                {
+                    ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10), ImGuiNET.ImGuiCond.Always);
+                    ImGuiNET.ImGui.SetNextWindowSize(new Vector2(620, 600), ImGuiNET.ImGuiCond.Always);
+                    var io = ImGuiNET.ImGui.GetIO(); io.AddMousePosEvent(mouse.X, mouse.Y); if (button is { } on) { io.AddMouseButtonEvent(0, on); button = null; }
+                    ImGuiNET.ImGui.Begin("Brain"); brain.Draw(ctx, "t"); ImGuiNET.ImGui.End();
+                });
+            var into = new List<Hrot.Editor.AiShared.Windows.DetailsFieldRect>(); brain.AddFieldRects(into); return into;
+        }
+        var heading = Assert.Single(Shown(u.Entity));                                                    // folded, as an author finds it: its heading only
+        Assert.StartsWith("section: ", heading.Label);
+        mouse = new((heading.X + heading.X2) / 2, (heading.Y + heading.Y2) / 2); Shown(u.Entity);
+        button = true; Shown(u.Entity); button = false; Shown(u.Entity);
+        var r = Shown(u.Entity).Where(x => x.Label != heading.Label).ToList();
+        Assert.Equal(new[] { "Fire", "Reactions", "Force", "Incendiary" }, r.Select(x => x.Label));   // ⭐ the flame weapons' permission row
+        Assert.All(r, x => Assert.True(x.X2 > x.X && x.Y2 > x.Y));
+        Assert.True(r[0].Y2 <= r[1].Y && r[1].Y2 <= r[2].Y && r[2].Y2 <= r[3].Y);
+        Assert.Empty(Shown());
+    }
+
+    /// <summary>⭐ CE-18033 (tutorial) — a picker in a LIST layout publishes where each drawn row is, as the grid does for its tiles: the entity chooser listed 519 units and none could be reached.
+    /// 🔴 Red-proof (compiles): <c>PickerItemListHelper.DrawRow</c> not adding to <c>TileRects</c> ⇒ empty rectangles ⇒ red.</summary>
+    [SkippableFact]
+    public void CE18033_AListPicker_PublishesWhereEachRowIs()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var reg = new PickerRegistry(); reg.SetServices(new NoIcons(), new NodeEditor.Core.DefaultTheme());
+        reg.OpenPicker(new PickerRequest { ContextKey = "ce18033", Title = "Choose an entity", Layout = PickerLayout.Standard,
+            ItemsProvider = () => new[] { "Alpha", "Bravo", "Charlie" }.Select(n => new PickerEntry(n, n, null, null, null, null, n)).ToArray() }, _ => { });
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        for (int i = 0; i < 3; i++) frame.Step(() => reg.DrawFrame());
+        var rows = reg.ListedEntries();
+        Assert.Equal(new[] { "Alpha", "Bravo", "Charlie" }, rows.Select(r => r.Name));
+        Assert.All(rows, r => Assert.True(r.Rect.Z > r.Rect.X && r.Rect.W > r.Rect.Y, $"{r}"));
+        Assert.True(rows[0].Rect.W <= rows[1].Rect.Y + 1f && rows[1].Rect.W <= rows[2].Rect.Y + 1f, "one row under the other");
+    }
+}

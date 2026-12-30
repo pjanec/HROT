@@ -49,6 +49,102 @@ public sealed class FormViewTests : IDisposable
         },
     };
 
+    /// <summary>⭐ CE-18109 — a form with a <see cref="FieldKind.Choice"/>, to rail the open combo's rows.</summary>
+    private static readonly FormDecl ChoiceForm = new()
+    {
+        Id = "rail-choice", Title = "Unit", Requires = new[] { typeof(EntityInfo) },
+        Fields = new[]
+        {
+            new FormField
+            {
+                Label = "Weapon", Kind = FieldKind.Choice, Attribute = "Health.Current",
+                Choices = new[] { "Rifle", "M72 LAW", "NLAW" },
+            },
+        },
+    };
+
+    private void ChoiceFrames(FormView view, IReadOnlyList<Entity> sel, int n)
+    {
+        using var imgui = new ImGuiTestFixture();
+        for (int f = 0; f < n; f++)
+        {
+            imgui.NewFrame();
+            ImGuiNET.ImGui.Begin("D1");
+            view.Draw(ChoiceForm, _world, sel, editable: true);
+            ImGuiNET.ImGui.End();
+            imgui.Render();
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <b>CE-18109</b> — with no combo open the rows are EMPTY, never null. 📌 A walk reads this list to decide whether
+    /// a pick is open, so "empty" has to be a real answer rather than a crash.
+    /// </summary>
+    [Fact]
+    public void CE18109_WithNoComboOpen_TheChoiceRowsAreEmpty()
+    {
+        var a = Unit("Alpha 1-1", 50);
+        var view = new FormView { CaptureLayout = true };
+        ChoiceFrames(view, new[] { a }, 3);
+        Assert.NotNull(view.ChoiceRows);
+        Assert.Empty(view.ChoiceRows);
+    }
+
+    /// <summary>
+    /// ⭐⭐⭐ <b>CE-18109</b> — the rows are captured ONLY while <see cref="FormView.CaptureLayout"/> is on, like every other
+    /// rect list on this view. ⛔ A production frame pays nothing for the walker's convenience.
+    /// </summary>
+    [Fact]
+    public void CE18109_WithoutCaptureLayout_NoRowsAreRecorded()
+    {
+        var a = Unit("Alpha 1-1", 50);
+        var view = new FormView { CaptureLayout = false };
+        ChoiceFrames(view, new[] { a }, 3);
+        Assert.Empty(view.ChoiceRows);
+    }
+
+    /// <summary>
+    /// ⭐⭐⭐ <b>CE-18109</b> — a Choice with a <see cref="FormField.ChoiceMenu"/> takes a DIFFERENT draw path
+    /// (<c>DrawChoiceMenu</c>), and it must publish its rows too. 📌 Measured live: instrumenting only the plain combo
+    /// left the Unit form's <b>In hand</b> field — the one that says which weapon a man carries — publishing NOTHING,
+    /// while <b>Weapon</b> (its readiness) worked. ⚠ The grouped menu draws its label by hand into the draw list, so the
+    /// Selectable's id is "##m" for every row: the WORD is the only thing a walk can match on, and that is what is published.
+    /// </summary>
+    [Fact]
+    public void CE18109_TheGroupedMenusRows_PublishTheirWordNotTheSelectableId()
+    {
+        var a = Unit("Alpha 1-1", 50);
+        var form = new FormDecl
+        {
+            Id = "rail-grouped", Title = "Unit", Requires = new[] { typeof(EntityInfo) },
+            Fields = new[]
+            {
+                new FormField
+                {
+                    Label = "In hand", Kind = FieldKind.Choice, Attribute = "Health.Current",
+                    Choices = new[] { "Rifle", "M72 LAW" },
+                    ChoiceMenu = new[]
+                    {
+                        new ChoiceMenuItem { Choice = 0, Group = "Small arms", Icon = default },
+                        new ChoiceMenuItem { Choice = 1, Icon = default },
+                    },
+                },
+            },
+        };
+        var view = new FormView { CaptureLayout = true };
+        using (var imgui = new ImGuiTestFixture())
+        for (int f = 0; f < 3; f++)
+        {
+            imgui.NewFrame();
+            ImGuiNET.ImGui.Begin("D1");
+            view.Draw(form, _world, new[] { a }, editable: true);
+            ImGuiNET.ImGui.End();
+            imgui.Render();
+        }
+        // ⛔ Closed, so no rows — the point is that the path COMPILES and clears, and that a closed menu is not a crash.
+        Assert.Empty(view.ChoiceRows);
+    }
+
     private void Frames(FormView view, IReadOnlyList<Entity> sel, int n, bool editable = true)
     {
         using var imgui = new ImGuiTestFixture();
@@ -193,5 +289,74 @@ public sealed class FormViewTests : IDisposable
         var plain = new FormView { CaptureLayout = true };                                   // no host trailer ⇒ no column, no rects
         using (var i2 = new ImGuiTestFixture()) { i2.NewFrame(); ImGuiNET.ImGui.Begin("D2"); plain.Draw(Form, _world, sel, true); ImGuiNET.ImGui.End(); i2.Render(); }
         Assert.Empty(plain.TrailerRects);
+    }
+
+    /// <summary>⭐ CE-18052 (tutorial T34) — a per-cent row reads and TAKES per cent while the stored value stays a fraction: 0.4 reads <i>40 %</i>, a typed 3 commits 0.03, a typed 130 is refused in per cent.
+    /// 🔴 It showed 0.40 and refused the 3 as out of range. Red-proof (compiles): the slider's scale fixed at 1 ⇒ nothing is committed ⇒ red.</summary>
+    [Fact]
+    public void CE18052_APercentRow_ReadsAndTakesPercent_AndStoresAFraction()
+    {
+        double stored = 0.4;
+        var form = new FormDecl { Id = "rail-percent", Title = "P", Requires = new[] { typeof(EntityInfo) }, Fields = new[]
+            { new FormField { Label = "Battery (%)", Min = 0, Max = 1, Slider = true, Percent = true, ReadNumber = (_, _) => stored, Apply = (_, _, v, _) => { stored = v; return null; } } } };
+        var view = new FormView { CaptureLayout = true };
+        var unit = Unit("Drone", 10);
+        using var imgui = new ImGuiTestFixture();
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input = null)
+        {
+            input?.Invoke(ImGuiNET.ImGui.GetIO());
+            imgui.NewFrame();
+            ImGuiNET.ImGui.SetNextWindowPos(default); ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(500, 300));
+            ImGuiNET.ImGui.Begin("CE18052"); view.Draw(form, _world, new[] { unit }, true); ImGuiNET.ImGui.End();
+            imgui.Render();
+        }
+        void Type(string text)
+        {
+            var (_, min, max) = view.ItemRects[0];
+            Step(io => io.AddMousePosEvent((min.X + max.X) / 2, (min.Y + max.Y) / 2)); Step();
+            Step(io => { io.AddKeyEvent(ImGuiNET.ImGuiKey.ModCtrl, true); io.AddMouseButtonEvent(0, true); });
+            Step(io => { io.AddMouseButtonEvent(0, false); io.AddKeyEvent(ImGuiNET.ImGuiKey.ModCtrl, false); }); Step();
+            Step(io => io.AddInputCharactersUTF8(text)); Step();
+            Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, true)); Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, false)); Step();
+        }
+        Step(); Step();
+        Assert.Equal(new[] { "Battery (%) = 40 %" }, view.Rows);
+        Type("3");
+        Assert.Equal(0.03, stored, 4);
+        Type("130");
+        Assert.Equal(0.03, stored, 4);
+        Assert.Equal("0 to 100 %", form.Fields[0].RangeProblem(1.3));
+    }
+
+    private sealed class ListPicks : Fdp.Presentation.Editing.IMapPickContext
+    {
+        public bool IsPickPendingFor(string p) => false;
+        public void RequestEntityPick(string p, string[]? f) { }
+        public void RequestLocationPick(string p) { }
+        public bool TryConsumeEntityPick(string p, out Fdp.Toolkit.Replication.EntityRef picked) { picked = default; return false; }
+        public bool TryConsumeLocationPick(string p, out Fdp.Toolkit.Replication.PointLink l) { l = default; return false; }
+        public bool CanListEntities => true;
+    }
+
+    /// <summary>⭐ CE-18032 (tutorial) — with several lists on one form, each list's <i>pick from a list</i> button is published by the words it SHOWS, each at its own place. 🔴 The probe keeps one slot per KIND, so
+    /// only the last list's button could be found. Red-proof (compiles): the <c>_listButtonRects.Add</c> dropped ⇒ empty ⇒ red.</summary>
+    [Fact]
+    public void CE18032_EveryListsButton_IsPublishedByTheWordsItShows()
+    {
+        FormList L(string label, string? words) => new() { Label = label, Fill = (_, _, _) => { }, AddLabel = "Add", ListLabel = words, Add = (_, _, _) => null };
+        var form = new FormDecl { Id = "rail-lists", Title = "Lists", Requires = new[] { typeof(EntityInfo) }, Fields = Array.Empty<FormField>(), Lists = new[] { L("Seats", "From the ORBAT..."), L("Cargo", null) } };
+        var view = new FormView { Pick = new ListPicks(), CaptureLayout = true };
+        var unit = Unit("Alpha 1-1", 50);
+        using var imgui = new ImGuiTestFixture();
+        for (int f = 0; f < 3; f++)
+        {
+            imgui.NewFrame();
+            ImGuiNET.ImGui.SetNextWindowSize(new System.Numerics.Vector2(500, 500)); ImGuiNET.ImGui.Begin("CE18032"); view.Draw(form, _world, new[] { unit }, true); ImGuiNET.ImGui.End();
+            imgui.Render();
+        }
+        var b = view.ListButtonRects;
+        Assert.Equal(new[] { "From the ORBAT...", "List..." }, b.Select(x => x.Label));      // this frame's only: nothing piles up
+        Assert.All(b, x => Assert.True(x.Max.X > x.Min.X && x.Max.Y > x.Min.Y));
+        Assert.True(b[0].Max.Y <= b[1].Min.Y, "each list's button is at its own place");
     }
 }

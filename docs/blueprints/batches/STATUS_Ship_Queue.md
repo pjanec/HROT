@@ -1,38 +1,27 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
-current-answer: §1
-stale-below: nothing
-related-designs:
-  - HANDOFF_Coordinator_To_Ship_Fighting_Aboard.md — the queue this tracks
-  - ../../designs/naval/DESIGN_Fighting_Aboard.md — the design (§10 overrides, §11 as built)
+updated: 2026-12-30
+current-answer: the queue table
 -->
-# STATUS — ship, fighting aboard
+# STATUS — ship lane queue (`2026-12-30`)
 
-## 1. Now
-**idle — waiting for a handoff** (checked `2026-12-22` 21:32 UTC: nothing addressed to ship on any lane).
+| row | state |
+|---|---|
+| ✅ **CE-13359** — a man running to his weapon drops prone with nobody firing | **DONE** `a9eaa3ff10`. Three defects: the order carried no gait · `CE-6595` bounded a SUPERSEDED move as if it had ARRIVED · the gangway walk took no gait. Deck Gunner: `Standing`, reflex ABSENT, all the way; quay gunners: gun at t 43 s instead of 75. Realism row `(R4)` PASSES; rails 129/129; parallel 89/89 |
+| 📐 **CE-13365** — a disembarked man stays tagged aboard (coordinator steer) | **CAUSE NAMED, not built**: `CarrySystem.cs:251-255` drops `Aboard` but never unseats him, so `EmbarkedStateSystem` never calls `Leave`. ⛔ The fix needs a decision — who owns his position while a crossing plays (DECISIONS_Ship) |
+| ✅ **CE-13366** — a `crossing` cue for the checks grammar | **DONE** `8b21bb7d3e`. Latched (a crossing lives ~3 s); red-proved on `pc-side-climb` (`is: OverSide` 1/1 PASS · `is: Ladder` 0/1 FAIL). Design §updated |
+| ✅ **CE-16039 / CE-16038** | CLOSED by the user: the water route is swim-to-the-side + the existing seat crossing (already built); the deck walk is parked as polish for big ships |
+| ✅ **SMOKE** (R-4443) | `artifacts/smoke-1853`: **77 distinct PASS, 0 FAIL**, 8 `NORESULT` of which **7 passed on resume**; one genuinely stuck (`tut-63b-low-and-hunted`) — noted to coordinator |
+| ⚠ **not mine** | `usv-harbour-attack` fails `(F7) the missile boat turns away` — measured RED at the base before any of this work |
 
-Started at `eb00ae44` (`coordinator`). **DONE `2026-12-22`: the whole queue is built and merged with `coordinator` (`ac89340e`).** Left: the user's answer on the box truck (`DECISIONS_Ship.md`); the duel's winner as a band over 5 seeds is not measured (a verify run is one deterministic fight).
+## ⏸ **IDLE — waiting for a handoff** *(`2026-12-30`, after `ea5107208c`)*
 
-Checks: the same world at 1 / 4 / 8 threads under `HROT_READ_CHECK=1` on `gb-two-guns-two-targets`, `bus-under-fire`, `bus-stand-and-sit`. SimHost suite: 3980 passed, 16 failed — 11 fail on `coordinator` (`ac89340e`) too; 5 fail only in the full run (4 pass alone; `CE4748_EndToEnd…`, an allocation rail, failed 1 of 5 runs without the check switches). ⚠ Not finished: the two sweeps over EVERY scenario in the repo (over 30 min, stopped); on our eleven scenarios they find no fault.
+⭐ Every buildable row of the batch and of the coordinator's steer is DONE and pushed; the one row left needs a decision, not work.
 
-Self-wake-up: `ship self-wake-up`, hourly (asked for by the user `2026-12-22`; PROTOCOL_Autonomous_Lanes §1a) — never deleted.
+| ⭐ open, and what it waits on | |
+|---|---|
+| **CE-13365** — a disembarked man keeps `IsEmbarkedTag` | 🔒 **a decision: who owns a man's POSITION while a `LinkTraversal` plays** — the crossing, or `Leave`? ⭐ My lean: the crossing, with `Leave` declining to move a man mid-traversal, and a rail that red-proves against today's behaviour. Cause and measurement in `DECISIONS_Ship.md` |
+| **`tut-63b-low-and-hunted`** | stuck `NORESULT` in SMOKE — ⛔ shared staging, cause open, noted to coordinator (not ship's to fix on a guess) |
+| **CE-16028/29/30** | open for the user, unchanged |
 
-## 2. The queue
-| # | row | state | scenario |
-|---|---|---|---|
-| 1 | CE-13146 scenarios + cues | ✅ built | the eleven below |
-| 2 | CE-13147 the Swift's deck · CE-16000 a walk to a place on a moving vehicle | ✅ | `gb-deck-walk` ✅ |
-| 3 | CE-3756, 3757, 3758, 3754, 3759 the bus | ✅ | `bus-ride` ✅ · `bus-window-shot` ✅ · `bus-stand-and-sit` ✅ |
-| 4 | CE-13148 fire aboard · CE-16001 over the rail · CE-16002 the lead · CE-16003 the paused climb | ✅ | `gb-deck-rifles` ✅ · `gb-two-guns-two-targets` ✅ · `gb-man-overboard` ✅ |
-| 5 | CE-13149 `BoatDuel` | ✅ | `gb-duel` ✅ · `gb-duel-vs-rhib` ✅ |
-| 6 | CE-3761 the passengers react | ✅ | `bus-under-fire` ✅ · `bus-firefight-moving` ✅ |
-
-## 3. Notes sent / received
-- received: `NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md` — the bus is refitted to it
-- sent: `NOTE_Ship_To_UnrealIg_Bus_Refitted.md` · `NOTE_Ship_To_Coordinator_Fighting_Aboard_Done.md`
-- answered: `NOTE_UnrealIg_To_Ship_Truck_Info.md`, `NOTE_UnrealIg_To_Ship_Box_Truck_Model.md` ⇒ CE-16006 built; ⏳ CE-16007 the open-bed lorry waits for its model · sent back: `NOTE_Ship_To_UnrealIg_Box_Truck_Fitted.md`
-- open for the user: nothing
-
-## 4. Ids allocated
-`CE-16000` a walk to a place on a moving vehicle · `CE-16001` over the rail · `CE-16002` the lead on a man standing aboard · `CE-16003` a paused vehicle climbs its own floor · `CE-16004` flooding caps a boat's speed · `CE-16005` a man leaves a seat that is under water · `CE-16006` the box truck refitted · `CE-16007` the open-bed lorry · `CE-16008` climbing into a high cargo bed
+⭐ Verified at idle: tutorial's `CE-18115` fix to `FirefightBehavior` IS in this tree (via coordinator), so the lane carries no stale copy of its own file.

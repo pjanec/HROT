@@ -11,7 +11,7 @@ metres -> cm, written as it is: Unreal's OBJ import flips y itself), the ground 
 spec "measureBelow": f - length and middle measured on what lies below f of the height (a helicopter's fuselage, not its blades)
 --length    the real overall length (m) - the model is scaled to it
 --spec      {"parts": {"Hull": ".*", "Turret": "Turret.*"},        node-name regexes (or "#14" = node index 14), first match wins (a node matching none goes to the first part)
-             "cuts": [{"from": "Turret", "to": "Gun", "box": [[x0, y0, z0], [x1, y1, z1]]}],   triangles whose centroid lies in the box (OUTPUT frame, m) move; "outside": [cx, cy, r] = and farther than r from that vertical axis
+             "cuts": [{"from": "Turret", "to": "Gun", "box": [[x0, y0, z0], [x1, y1, z1]]}],   triangles whose centroid lies in the box (OUTPUT frame, m) move ("clip": true = split exactly on the box, U-68); "outside": [cx, cy, r] = and farther than r from that vertical axis
              "hull": "Hull"}                                       the part whose footprint centres the origin ("*" = the whole model)
             a part named "_..." is LEFT OUT (not written, not measured: the M120's ammunition boxes); a cut may give "seg": [[x0,y0,z0],[x1,y1,z1]], "r": r
             instead of / as well as "box": triangles whose centroid lies within r of that segment (a slanted barrel's cradle, b16)
@@ -109,6 +109,38 @@ def main():
                 d_ = sg[1] - sg[0]; t_ = np.clip((C - sg[0]) @ d_ / (d_ @ d_), 0, 1)
                 m &= np.linalg.norm(C - (sg[0] + t_[:, None] * d_), axis=1) <= sg[2]
             return m & (np.hypot(C[:, 0] - ox[0], C[:, 1] - ox[1]) > ox[2]) if ox else m
+        if cut.get("clip") and "box" in cut and not sg and not ox:   # U-68: an EXACT box cut - triangles crossing a box face are SPLIT on it (Sutherland-
+            # Hodgman per face), so the cut's outline is the box, not a saw-tooth of whole triangles (the ambulance's rear doors)
+            new_from = []
+            for mat, H, U, I in tris[cut["from"]]:
+                Hs, Us = list(H), list(U); ins, outs = [], []
+                def add(v, uv): Hs.append(v); Us.append(uv); return len(Hs) - 1
+                for tri in I:
+                    P0 = [(H[j], U[j], j) for j in tri]
+                    if np.all([(lo <= H[j]).all() and (H[j] <= hi).all() for j in tri]): ins.append(tri); continue
+                    if any(all(H[j][ax] < lo[ax] for j in tri) or all(H[j][ax] > hi[ax] for j in tri) for ax in range(3)): outs.append(tri); continue
+                    poly = P0
+                    for ax in range(3):
+                        for bound, keep_le in ((lo[ax], False), (hi[ax], True)):
+                            inside, outside = [], []
+                            for k_ in range(len(poly)):
+                                A_, B_ = poly[k_], poly[(k_ + 1) % len(poly)]
+                                da = (A_[0][ax] - bound) * (-1 if keep_le else 1); db = (B_[0][ax] - bound) * (-1 if keep_le else 1)   # >= 0: kept side
+                                (inside if da >= 0 else outside).append(A_)
+                                if (da >= 0) != (db >= 0):
+                                    t_ = da / (da - db); v = A_[0] + t_ * (B_[0] - A_[0]); uv = A_[1] + t_ * (B_[1] - A_[1])
+                                    q = (v, uv, add(v, uv)); inside.append(q); outside.append(q)
+                            for k_ in range(1, len(outside) - 1): outs.append([outside[0][2], outside[k_][2], outside[k_ + 1][2]])
+                            poly = inside
+                            if len(poly) < 3: break
+                        if len(poly) < 3: break
+                    for k_ in range(1, len(poly) - 1): ins.append([poly[0][2], poly[k_][2], poly[k_ + 1][2]])
+                Hn, Un = np.array(Hs), np.array(Us)
+                if ins: tris.setdefault(cut["to"], []).append([mat, Hn, Un, np.array(ins, int).reshape(-1, 3)]); moved += len(ins)
+                new_from.append([mat, Hn, Un, np.array(outs, int).reshape(-1, 3)])
+            tris[cut["from"]] = new_from
+            print(f"cut {cut['from']} -> {cut['to']}: {moved} triangles (clipped)")
+            continue
         for mat, H, U, I in tris[cut["from"]]:
             inb = sel(H[I].mean(1))
             if inb.any():

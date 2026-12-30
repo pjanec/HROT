@@ -69,6 +69,14 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-13111</c> (📄 Water &amp; Boats §10.11 D-1) — boats to land the requester's stowed squads at the request's point (its lane), asked of the ship it is
         /// subordinated to (APPENDED).</summary>
         Lift = 7,
+        /// <summary>⭐ <c>CE-2615</c> (📄 Water Jets &amp; Firefighting §6.2 F-4) — a fire engine to a burning building at the request's point, answered by the HQ like
+        /// <see cref="Engineers"/> (APPENDED).</summary>
+        FireService = 8,
+        /// <summary>⭐ <c>CE-13314</c> (Urban Incident §21.3, IR-7) — police to an incident at the request's point (APPENDED).</summary>
+        Police = 9,
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — "there has been an accident", at the request's point, with how
+        /// many are hurt (<see cref="CommandReport.Wia"/>): the HQ keeps the incident SMALL and asks its police and, for hurt people, an ambulance (APPENDED).</summary>
+        TrafficAccident = 10,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — SALUTE's S: the size of an element.</summary>

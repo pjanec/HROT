@@ -274,6 +274,33 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3917</c> (behaviors' note: two T-72s touching lost 82 % of their health) — an ARMOURED hull keeps 1 / (1 + armour / 100 mm) of a contact's harm, by the
+        /// face it was struck on: driven nose-first into an equal unarmoured hull, a 500 mm front loses a SIXTH of what the other loses. 🔴 Red-proof: the armour share removed
+        /// from the hit ⇒ both lose the same.
+        /// </summary>
+        [Fact]
+        public void CE3917_AnArmouredHull_KeepsOnlyItsArmoursShareOfAContactsHarm()
+        {
+            Assert.Equal(1f, FrameContacts.ArmourShare(0f));
+            Assert.Equal(1f / 6f, FrameContacts.ArmourShare(500f), 4);
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var tank = new Fdp.Interfaces.TkbTemplate("armoured hull", 9711);
+            tank.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { ArmorFront = 500f, ArmorSide = 80f, ArmorRear = 40f });
+            db.Register(tank);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var a = Jeep(new Vector3(30f, 40f, 0f));   // faces +x: its FRONT meets b
+            _w.AddComponent(a, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)9711 });
+            var b = Jeep(new Vector3(36f, 40f, 0f));
+            Tick();
+            _w.SetComponent(a, new SimTransform { Position = new Vector3(32.5f, 40f, 0f), Rotation = Quaternion.Identity });   // into it
+            Tick();
+            float onA = _hits.Single(h => h.HitEntity == a).TotalDamage, onB = _hits.Single(h => h.HitEntity == b).TotalDamage;
+            Assert.True(onB > 0f);
+            Assert.Equal(onB / 6f, onA, 3);
+        }
+
+        /// <summary>
         /// ⭐ CE-5078 (VC-1) — a car driven INTO another HROT car is put back where it stood (it stops; its speed zeroed), both are hurt ONCE, the other is not moved; a car that
         /// already overlapped one (spawned so) is never frozen by it. 🔴 Red-proof: no put-back ⇒ the car ends inside the other.
         /// </summary>
@@ -293,6 +320,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Single(_hits, h => h.HitEntity == a && h.Source == b);
             Assert.Single(_hits, h => h.HitEntity == b && h.Source == a);
             Assert.Equal(1, _carry.Contacts.VehicleStops);
+            // ⭐ CE-19052 — two equal hulls with no stated mass are hurt EQUALLY. 🔴 Red-proof: the mover weighed as a frame (20 t against 1.5 t) ⇒ the one it hit loses 13 times more
+            Assert.Equal(_hits.Single(h => h.HitEntity == a).TotalDamage, _hits.Single(h => h.HitEntity == b).TotalDamage, 3);
 
             // ⭐ a car SUMO drives (NavState in Traffic mode) is SUMO's: driven into another, it is never put back (va-dozer-breach-wall)
             var sumo = Jeep(new Vector3(30f, 30f, 0f));
@@ -311,6 +340,24 @@ namespace Fdp.Toolkit.Terrain.Tests
             _w.SetComponent(c, new SimTransform { Position = new Vector3(49f, 20f, 0f), Rotation = Quaternion.Identity });
             Tick();
             Assert.Equal(49f, At(c).X, 3);   // free to drive out of it
+        }
+
+        /// <summary>⭐ <c>CE-19052</c> — a boat weighs the water it displaces (length × beam × draught × the block coefficient): no boat type states a mass. Anything without a hull: 0 (its default).
+        /// 🔴 Red-proof: the draught left out ⇒ 10 t.</summary>
+        [Fact]
+        public void CE19052_ABoatWeighsTheWaterItDisplaces()
+        {
+            _w.RegisterComponent<TkbIdentity>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var rhib = new Fdp.Interfaces.TkbTemplate("TestRhib", 7131);
+            rhib.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HullParamsDto { DraughtM = 0.4f });
+            rhib.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto { Length = 7.87f, Width = 2.68f });
+            db.Register(rhib);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var boat = Jeep(new Vector3(30f, 20f, 0f));
+            _w.AddComponent(boat, new TkbIdentity { TkbType = new TkbTypeId(7131) });
+            Assert.Equal(4218f, FrameContacts.DisplacementKg(_w, boat), 0);
+            Assert.Equal(0f, FrameContacts.DisplacementKg(_w, Jeep(new Vector3(60f, 20f, 0f))));
         }
     }
 }

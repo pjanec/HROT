@@ -54,6 +54,95 @@ namespace Hrot.AI.Behaviors.Orders
     /// </summary>
     // ⭐ CE-1133 / CE-1978 (ui, cross-lane edit — said) — NO gesture: a ground right-click is the Move order's (ONE order per gesture). Bound to GroundClick as
     //   well, Convoy sorted first and took every RTS ground click — it needs a form (Lead, Rank), so no unit moved at all. DESIGN_Road_Convoy names no gesture.
+    /// <summary>
+    /// ⭐ <c>CE-13324</c> / <c>CE-13325</c> (`R-4456`; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16a — the trip as §18.2 revised it) —
+    /// an ambulance / police car / fire engine's RUN: out of its bay, <c>InTrafficPriority</c> to <see cref="Rvp"/> (beacon and siren), WAIT there until
+    /// <see cref="CalledIn"/>, its own path to <see cref="Stand"/> inside the cordon, its own path back to <see cref="ExitRoad"/>, then <see cref="Home"/> —
+    /// ⛔ with priority ONLY while carrying a P1 (<c>Incapacitated</c>) or P2 (<c>Wounded</c>); otherwise in ordinary traffic with the beacon OFF.
+    /// Flat JSON, e.g. <c>{"Rvp":"@RVP","Stand":"@Stand","ExitRoad":"@Exit","Home":"@Station"}</c>.
+    /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-13331</c> / <c>CE-13332</c> (`R-4456`; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16b, `FR-1`…`FR-5`) — the FIRE
+    /// COMMANDER's play. ⛔ It fights no fire itself: it orders its engine <c>Firefight</c> and its crews <c>CarryCasualty</c>, through the one command seam.
+    /// ⭐ Rescue comes FIRST (`FR-2`, the one exception to `C1`) and a casualty inside a fire's danger radius is carried out by FIREFIGHTERS (`FR-3`) —
+    /// ⚠ *"medics never enter"* is MD-2's own rule (SP-2's `HazardTest`) and is NOT re-implemented here.
+    /// Flat JSON, e.g. <c>{"Scene":"@Scene","Ccs":"@CCS"}</c>.
+    /// </summary>
+    [Order(nameof(OrderKind.FireResponse))]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FireResponseOrder
+    {
+        /// <summary>The burning building (its centre) — what the engine and the crews work on.</summary>
+        [Required]
+        [JsonPropertyName("Scene")]
+        public Fdp.Toolkit.Replication.PointLink Scene;
+
+        /// <summary>The casualty clearing station a rescued man is carried to.</summary>
+        [JsonPropertyName("Ccs")]
+        public Fdp.Toolkit.Replication.PointLink Ccs;
+
+        /// <summary>⭐ The FIRE ENGINE this commander sets to work. ⚠ Named explicitly rather than sniffed from the roster: a man and an engine are
+        /// told apart today only by muscle-written components (<c>StanceStatus</c>) or by the TKB class, and ⛔ a brain-side play must key on neither
+        /// (<c>R-2037</c>). ⭐ The Trigger that starts the play knows which engine it sent, and so will the dispatch HQ (<c>CE-13315</c>).
+        /// None ⇒ the play rescues only.</summary>
+        [JsonPropertyName("Engine")]
+        public Fdp.Toolkit.Replication.EntityLink Engine;
+
+        /// <summary>How far around the scene its fire and its casualties count (m); 0 = the default.</summary>
+        [JsonPropertyName("SearchMetres")]
+        public float SearchMetres;
+    }
+
+    [Order(nameof(OrderKind.EmergencyRun))]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct EmergencyRunOrder
+    {
+        /// <summary>The rendezvous point it stages at, on the OPEN side of the cordon (§18.2 IR-28).</summary>
+        [Required]
+        [JsonPropertyName("Rvp")]
+        public Fdp.Toolkit.Replication.PointLink Rvp;
+
+        /// <summary>Its stand at the scene — reached on our own path, because the cordon closes SUMO inside it.</summary>
+        [JsonPropertyName("Stand")]
+        public Fdp.Toolkit.Replication.PointLink Stand;
+
+        /// <summary>The road point it leaves by; ⚠ within 10 m of a lane or SUMO refuses the handover and it strands (IR-28, measured).</summary>
+        [JsonPropertyName("ExitRoad")]
+        public Fdp.Toolkit.Replication.PointLink ExitRoad;
+
+        /// <summary>Where it goes afterwards: its hospital when it carries a casualty, else its own station.</summary>
+        [JsonPropertyName("Home")]
+        public Fdp.Toolkit.Replication.PointLink Home;
+
+        /// <summary>1 ⇒ it is called in at once (no staging). ⭐ A Trigger sets this now; behaviors' dispatch HQ (<c>CE-13315</c>) will order it through the
+        /// same entry — ⛔ which is why the wait is on being CALLED IN and never on a timer.</summary>
+        [JsonPropertyName("CalledIn")]
+        public int CalledIn;
+
+        /// <summary>⭐⭐ <c>CE-13330</c> (aero, 2026-12-29; MD-4, §21.8) — 1 ⇒ this run WAITS at its stand until a casualty is aboard
+        /// (<c>EmergencyRunBehavior.CarriesCasualty</c>), then drives to <see cref="Home"/>: an AMBULANCE. ⛔ 0 for a fire engine or any run
+        /// that loads nobody — it would otherwise hold its stand for ever. ⛔ Never a timer: the passenger IS the signal.</summary>
+        [JsonPropertyName("WaitsForCasualty")]
+        public byte WaitsForCasualty;
+
+        /// <summary>⭐ <c>CE-13364</c> — 1 = it stays on its stand until it gets another order (a police car shielding an accident); 0 = as <see cref="WaitsForCasualty"/> says.</summary>
+        [JsonPropertyName("HoldsStand")]
+        public byte HoldsStand;
+
+        /// <summary>⭐ <c>CE-13364</c> — wrecks on the way (their rear and front ends) and the sideways step past them (m, x and y): its own driving goes round them, never
+        /// through. A zero step = nothing to go round.</summary>
+        [JsonPropertyName("RoundFrom")]
+        public Fdp.Toolkit.Replication.PointLink RoundFrom;
+        [JsonPropertyName("RoundTo")]
+        public Fdp.Toolkit.Replication.PointLink RoundTo;
+        [JsonPropertyName("RoundStep")]
+        public System.Numerics.Vector3 RoundStep;
+
+        /// <summary>Driving speed (m/s); 0 = the default.</summary>
+        [JsonPropertyName("Speed")]
+        public float Speed;
+    }
+
     [Order(nameof(OrderKind.Convoy))]
     [StructLayout(LayoutKind.Sequential)]
     public struct ConvoyOrder
@@ -208,34 +297,42 @@ namespace Hrot.AI.Behaviors.Orders
         public Fdp.Toolkit.Replication.EntityLink Target;
 
         // ⭐⭐ CE-2176 IF-2 (IF-D, R-2018; 📄 docs/designs/indirect-fire/DESIGN_Indirect_Fire.md §4) — the FIRE MISSION fields: a battery
-        //   or a self-propelled gun reads them; an aircraft reads only Location / Target. A zero field keeps the RTS default
+        //   or a self-propelled gun reads them; an aircraft reads only Location / Target / TargetKind / DangerClose
+        //   (AirPlatformStrike.Resolve), so the form hides the [GunsOnly] rest from it (CE-18044). A zero field keeps the RTS default
         //   (fire for effect, when ready, converged, 3 rounds).
 
         /// <summary>Fire for effect, or adjust first with one gun (IF-3; until then an Adjust fires for effect).</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Method")]
         public FireMissionMethod Method;
 
         /// <summary>Rounds per gun; 0 = 3.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Rounds")]
         public int Rounds;
 
         /// <summary>Where each gun aims: all on the point, each at its own place in the battery, or spread over the width.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Sheaf")]
         public FireMissionSheaf Sheaf;
 
         /// <summary>An open sheaf's width (m); 0 = guns × twice the burst's injury radius.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("SheafWidthM")]
         public float SheafWidthM;
 
         /// <summary>When the guns fire: as each is ready, or so every first round lands together.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Control")]
         public FireMissionControl Control;
 
         /// <summary>Time on target: the impact this many seconds from now at the earliest; 0 = as soon as the slowest round can.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("ImpactInS")]
         public float ImpactInS;
 
         /// <summary>The observer who called it (IF-3).</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Observer")]
         public Fdp.Toolkit.Replication.EntityLink Observer;
 
@@ -249,6 +346,7 @@ namespace Hrot.AI.Behaviors.Orders
         public StrikeTargetKind TargetKind;
 
         /// <summary>⭐ <c>CE-7025</c> (City Battle §5, IF-5) — fire SMOKE (each gun loads its smoke round): a screen, no blast.</summary>
+        [Hrot.Map.Definitions.Behavior.Orders.GunsOnly]
         [JsonPropertyName("Smoke")]
         public bool Smoke;
     }

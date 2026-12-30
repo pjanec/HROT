@@ -24,7 +24,7 @@ public static class DirectorUnits
     }
 
     /// <summary>
-    /// The unit's kind for the camera: a squad (<c>SquadStateMarker</c>) is a <see cref="SubjectKind.Group"/>; else its body's class, read the ONE way
+    /// The unit's kind for the camera: its body's class, read the ONE way
     /// (<see cref="Locomotions.Of"/>: a descent, its <c>Locomotion</c>, else its <c>VehicleParams</c> preset) — on foot (a man on a rope or under a canopy too) a
     /// <see cref="SubjectKind.Person"/>, a rotorcraft / fixed-wing an <see cref="SubjectKind.Aircraft"/>, wheeled · tracked · amphibious · a vessel a
     /// <see cref="SubjectKind.Vehicle"/>; anything else (no world, no unit, no class) <see cref="SubjectKind.Unknown"/>.
@@ -32,8 +32,7 @@ public static class DirectorUnits
     public static SubjectKind KindOf(EntityRepository? world, int networkId)
     {
         if (Of(world, networkId) is not { } e) return SubjectKind.Unknown;
-        if (world!.IsComponentTypeRegistered<Fdp.Toolkit.Squad.SquadStateMarker>() && world.HasComponent<Fdp.Toolkit.Squad.SquadStateMarker>(e)) return SubjectKind.Group;
-        return Locomotions.Of(world, e) switch
+        return Locomotions.Of(world!, e) switch
         {
             LocomotionClass.Pedestrian or LocomotionClass.Rope or LocomotionClass.Parachute => SubjectKind.Person,
             LocomotionClass.Rotorcraft or LocomotionClass.FixedWing => SubjectKind.Aircraft,

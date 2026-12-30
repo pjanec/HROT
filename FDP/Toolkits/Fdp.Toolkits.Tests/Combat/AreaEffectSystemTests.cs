@@ -280,6 +280,32 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(0f, dBeside[0]);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13339</c> — a burst that HURTS a hull puts it under fire (<see cref="UnderFire"/>): that stamp is how the crew's smoke reflex tells a hit
+        /// from a bump. A hull the burst cannot hurt (its armour stops the fragments) is not stamped. 🔴 Red-proof: the stamp removed ⇒ the thin hull has no UnderFire.
+        /// </summary>
+        [Fact]
+        public void CE13339_ABurstThatHurtsAHull_PutsItUnderFire_AnUnhurtHullIsNot()
+        {
+            const long Thin = 790, Thick = 791;
+            var db = (TkbDatabase)_w.GetSingletonManaged<ITkbDatabase>();
+            var thin = new TkbTemplate("thin hull", Thin);
+            thin.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000, ArmorFront = 0.3f, ArmorSide = 0.3f, ArmorRear = 0.3f, ArmorTop = 0.3f });
+            db.Register(thin);
+            var thick = new TkbTemplate("thick hull", Thick);
+            thick.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000, ArmorFront = 500, ArmorSide = 500, ArmorRear = 500, ArmorTop = 500 });
+            db.Register(thick);
+            if (!_w.IsComponentTypeRegistered<UnderFire>()) _w.RegisterComponent<UnderFire>();
+            var a = Hull(Thin, 0f, 4f, 1000f, 2f, 2.5f);
+            var (_, dThin) = Burst(Grenade, new Vector3(3.0f, 4, 0.1f), a);
+            Assert.True(dThin[0] > 0f, $"the thin hull is hurt ({dThin[0]})");
+            Assert.True(_w.HasComponent<UnderFire>(a), "a hull a burst hurt is under fire");
+            var b = Hull(Thick, 0f, 40f, 1000f, 2f, 2.5f);
+            var (_, dThick) = Burst(Grenade, new Vector3(3.0f, 40, 0.1f), b);
+            Assert.Equal(0f, dThick[0]);
+            Assert.False(_w.HasComponent<UnderFire>(b), "a hull the burst could not hurt is not");
+        }
+
         // ── ⭐ R-2019 (D-M1 + D-M2; DESIGN_Armour_Hit_Model §7.5) — area effects against vehicles ──────────────
 
         private const long Bomb = 6020, Pickup = 778, Mbt = 779;
@@ -833,6 +859,51 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.True(Seconds(far) > 0f, "a man inside the reach is stunned");
             Assert.Equal(0f, Seconds(beyond));
             Assert.All(hits, d => Assert.Equal(0f, d.TotalDamage));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3930</c> (unreal-ig's blast-knockdown note; 🔒 user 2026-12-30) — A LETHAL BURST THROWS THE MEN NEAR IT DOWN: inside the knockdown ring (default 2 × the
+        /// blast injury radius) a man is knocked down (<see cref="HitEffect.Push"/>) longer the closer, never shorter than the shocked rise; beyond it nobody; a STUN
+        /// burst throws nobody (it stuns). 🔴 Red-proofs (compiling): the knockdown step out ⇒ nobody down · the rise floor dropped ⇒ the far man under 5 s.
+        /// </summary>
+        [Fact]
+        public void CE3930_ALethalBurst_KnocksTheMenNearItDown_LongerTheCloser_NeverUnderTheShockedRise()
+        {
+            const long Bomb = 6091, Stun = 6092;
+            var db = (TkbDatabase)_w.GetSingletonManaged<ITkbDatabase>();
+            var bomb = new TkbTemplate("test bomb", Bomb) { DisType = new DISEntityType { Kind = 2 } };
+            bomb.AddDescriptor(new WarheadDto { Kind = WarheadKind.HighExplosive, ExplosiveKg = 2f, BlastLethalRadiusM = 2f, BlastInjuryRadiusM = 6f, BlastLethalDamage = 100f });
+            db.Register(bomb);
+            var stun = new TkbTemplate("test stun", Stun) { DisType = new DISEntityType { Kind = 2 } };
+            stun.AddDescriptor(new WarheadDto { Kind = WarheadKind.Stun, ExplosiveKg = 0.2f, BlastLethalRadiusM = 1f, BlastInjuryRadiusM = 6f, EffectSeconds = 5f });
+            db.Register(stun);
+            _w.SetSingletonManaged(new TerrainWorld { BoundsMin = new Vector2(-50, -50), BoundsMax = new Vector2(50, 50) });
+            var near = Soldier(4, 0);      // inside the injury radius: hurt, and down
+            var mid = Soldier(9, 0);       // beyond the injury radius, inside 2 × it: unhurt, and down
+            var beyond = Soldier(14, 0);   // past the ring
+
+            SimDuration Down(long ammo, Entity e)
+            {
+                _w.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = ammo });
+                _w.Bus.SwapBuffers();
+                _sys.Execute(_w, 0.016f);
+                _w.Bus.SwapBuffers();
+                var pushes = _w.Bus.Read<DamageAssessedEvent>().ToArray().Where(d => d.Effect == HitEffect.Push && d.HitEntity == e).ToArray();
+                return pushes.Length == 0 ? default : pushes.Max(d => d.EffectSeconds);
+            }
+            var (n, m, b) = (Down(Bomb, near), Down(Bomb, mid), Down(Bomb, beyond));
+            Assert.True(n > m, $"near {(double)n} s, mid {(double)m} s");
+            Assert.True((double)m >= AreaEffectSystem.ShockRiseSeconds - 1e-3, $"the far man still gets the whole shocked rise: {(double)m} s");
+            Assert.Equal(0.0, (double)b);
+            Assert.Equal(0.0, (double)Down(Stun, near));   // ⛔ a stun burst stuns; it throws nobody
+
+            // ⭐ and unsteady after the rise: stunned UnsteadySeconds past his knockdown
+            _w.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = Bomb });
+            _w.Bus.SwapBuffers(); _sys.Execute(_w, 0.016f); _w.Bus.SwapBuffers();
+            var onMid = _w.Bus.Read<DamageAssessedEvent>().ToArray().Where(d => d.HitEntity == mid).ToArray();
+            double push = onMid.Where(d => d.Effect == HitEffect.Push).Max(d => (double)d.EffectSeconds);
+            double stunned = onMid.Where(d => d.Effect == HitEffect.Stun).Max(d => (double)d.EffectSeconds);
+            Assert.Equal(push + AreaEffectSystem.UnsteadySeconds, stunned, 3);
         }
 
         /// <summary>⭐ <c>CE-4654</c> D-3 (user 2026-11-18: the trigger man is MAIMED, not killed) — an AP mine's burst leaves the man standing on it

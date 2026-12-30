@@ -108,6 +108,23 @@ public static class ActionListEdit
     }
 
     /// <summary>
+    /// ⭐ CE-15008 (found walking tutorial T55) — a params form's JSON without the type's COMPUTED properties (<c>SetAmbienceParams.Positioned</c>): the serialiser writes them, a step's args are
+    /// the type's FIELDS, and the load refuses every other key — so any edit of such a step made it unsavable (<i>unknown property 'Positioned'</i>).
+    /// </summary>
+    public static string FieldsOnly(string formJson, Type paramsType)
+    {
+        if (JsonNode.Parse(formJson) is not JsonObject form) return formJson;
+        const System.Reflection.BindingFlags Public = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+        var fields = paramsType.GetFields(Public);
+        foreach (var property in paramsType.GetProperties(Public))
+        {
+            if (fields.Any(f => string.Equals(f.Name, property.Name, StringComparison.OrdinalIgnoreCase))) continue;
+            foreach (var key in form.Select(kv => kv.Key).Where(k => string.Equals(k, property.Name, StringComparison.OrdinalIgnoreCase)).ToList()) form.Remove(key);
+        }
+        return form.ToJsonString();
+    }
+
+    /// <summary>
     /// The args after a form edit: the form's full serialisation (<paramref name="formJson"/>, the params type's own) laid over the step's original args — ⭐ a key the params type does not know (a nested <c>"params"</c>) is kept, never silently dropped.
     /// </summary>
     public static JsonObject MergeArgs(JsonObject? original, string formJson)
@@ -181,7 +198,14 @@ public sealed class MacroPathFieldDrawer : IImGuiFieldDrawer
     private IReadOnlyList<string> _list = Array.Empty<string>();
     private string _filter = string.Empty;
 
-    public MacroPathFieldDrawer(Func<Func<IReadOnlyList<string>>?> paths) { _paths = paths ?? throw new ArgumentNullException(nameof(paths)); }
+    private readonly string _choose;
+
+    /// <param name="choose">What the closed combo says while the field is empty.</param>
+    public MacroPathFieldDrawer(Func<Func<IReadOnlyList<string>>?> paths, string choose = "(choose a macro)")
+    {
+        _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+        _choose = choose;
+    }
 
     public Type TargetType => typeof(string);   // the params form shows a FixedString64 field as its text
 
@@ -199,7 +223,7 @@ public sealed class MacroPathFieldDrawer : IImGuiFieldDrawer
             return true;
         }
         bool changed = false;
-        if (ImGui.BeginCombo("##macro", current.Length > 0 ? current : "(choose a macro)"))
+        if (ImGui.BeginCombo("##macro", current.Length > 0 ? current : _choose))
         {
             if (ImGui.IsWindowAppearing()) { _list = source(); _filter = string.Empty; }   // read once per opening
             ImGui.InputTextWithHint("##macrofilter", "filter", ref _filter, 64);
@@ -285,6 +309,9 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
         _types = Fdp.Presentation.Editing.Types.TypeCatalogue.Standard.With();
         _types.AddRule(typeof(Fdp.Toolkit.Behavior.Attributes.MacroPathPickerAttribute),
             new Fdp.Presentation.Editing.Types.FieldTypeEditor(typeof(string), null, new MacroPathFieldDrawer(() => _ctx.MacroPaths)));
+        // ⭐ CE-15009 (found walking tutorial T55) — a SetAmbience step's Kind: the same pick, over THE ONE list of ambience kinds. ⛔ Was a bare text box: the author had to know "alarm.airraid" by heart
+        _types.AddRule(typeof(Fdp.Toolkit.Behavior.Attributes.AmbienceKindPickerAttribute),
+            new Fdp.Presentation.Editing.Types.FieldTypeEditor(typeof(string), null, new MacroPathFieldDrawer(static () => static () => Hrot.Core.Ambience.AmbienceKinds.All, "(choose a sound)")));
     }
 
     private readonly Fdp.Presentation.Editing.Types.TypeCatalogue _types;
@@ -382,7 +409,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
                 if (json != row.Committed)
                 {
                     row.Committed = json;
-                    var args = ActionListEdit.WithoutArgsRefBesideParams(ActionListEdit.MergeArgs(list[i].Args, json));   // ⭐ CE-6612
+                    var args = ActionListEdit.WithoutArgsRefBesideParams(ActionListEdit.MergeArgs(list[i].Args, ActionListEdit.FieldsOnly(json, row.Entry.ParamsType)));   // ⭐ CE-6612 · CE-15008
                     list = ActionListEdit.WithArgs(list, i, args);
                     row.ArgsJson = args.ToJsonString(); row.ArgsRef = args;
                     Resay(row, list[i]);
@@ -555,7 +582,16 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     /// </summary>
     internal static string? ArgsProblemOf(string act, string? argsJson)
     {
-        try { Fdp.Toolkit.ScenarioRules.Actions.ActionCatalogue.RunnerFor(act).CheckArgs(argsJson); return null; }
+        try
+        {
+            var runner = Fdp.Toolkit.ScenarioRules.Actions.ActionCatalogue.RunnerFor(act);
+            // ⭐ CE-18098 (tutorial T88) — the load lifts a nested "params" (an order's own settings, a macro's arguments) out before this check (ActionList.ExtractParams): so must the form.
+            //   ⛔ Without it every Order step with settings read "unknown property 'params'" and its rule could not be applied.
+            if (runner.TakesArgsRef && argsJson != null && System.Text.Json.Nodes.JsonNode.Parse(argsJson) is System.Text.Json.Nodes.JsonObject args
+                && args.Select(kv => kv.Key).FirstOrDefault(k => string.Equals(k, "params", StringComparison.OrdinalIgnoreCase)) is { } nested)
+            { args.Remove(nested); argsJson = args.ToJsonString(); }
+            runner.CheckArgs(argsJson); return null;
+        }
         catch (InvalidOperationException) { return null; }   // an unknown act is the row's own Problem
         catch (Exception ex) when (ex is FormatException or System.Text.Json.JsonException or ArgumentException)
         {

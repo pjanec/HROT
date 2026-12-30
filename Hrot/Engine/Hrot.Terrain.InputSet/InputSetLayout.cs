@@ -17,6 +17,8 @@ public static class InputSetLayout
     public const string Unassigned = "buildings/unassigned.geojson";
     public const string Trees = "trees/trees.csv";
     public const string RoadsNet = "roads/roads.net.xml";
+    /// <summary>⭐ CE-5133 — the net's PLAIN files (netconvert's input); present without <see cref="RoadsNet"/> = the net was never built.</summary>
+    public const string RoadsNodes = "roads/roads.nod.xml", RoadsEdges = "roads/roads.edg.xml";
     public const string Walls = "walls/walls.geojson";
     /// <summary>Optional (§10.9).</summary>
     public const string Water = "water/water.geojson";
@@ -27,13 +29,17 @@ public static class InputSetLayout
     /// <summary>⭐ CE-12020 — optional (§10.11): AUTHORED earthworks (a trench, an anti-tank ditch, a berm, a foxhole, a raised / lowered / levelled area) the terrain
     /// carries as its OWN <c>ground</c> features — the importer writes them into the world, and the world carves them on load (R-11028). OSM does not map them reliably.</summary>
     public const string Ground = "ground/ground.geojson";
+    /// <summary>⭐ CE-5503 — optional: SAND areas (beaches), written into the world as <c>surface: sand</c>.</summary>
+    public const string Sand = "ground/sand.geojson";
     /// <summary>⭐ CE-5070 — optional (DESIGN_Terrain_OSM_Bridges §9 P-7): a bridge's PIERS as data — a <c>Point</c> per exact pier (it belongs to the deck whose line it
     /// stands on; <c>across</c> / <c>along</c> / <c>headingDeg</c> optional), or a feature with no geometry <c>{"bridge": "osm-bridge/&lt;edge&gt;", "piers": N}</c> (a count).
     /// A deck it names nothing for takes the shared default by its length (<c>PierDefaults</c>).</summary>
     public const string Piers = "bridges/piers.geojson";
+    /// <summary>⭐ CE-13304 — points of interest (optional).</summary>
+    public const string Pois = "pois/pois.geojson";
 
     public static readonly string[] Required = { Manifest, HeightsF32, HeightsHdr, HeightsJson, Buildings, Unassigned, Trees, Walls };
-    public static readonly string[] Optional = { RoadsNet, Water, Scrub, Woods, Ground };
+    public static readonly string[] Optional = { RoadsNet, Water, Scrub, Woods, Ground, Sand };
 
     /// <summary>⭐ CE-5095 — an inset's heights directory of a sparse set.</summary>
     public static string InsetHeights(string name) => "insets/" + name + "/" + HeightsDir;

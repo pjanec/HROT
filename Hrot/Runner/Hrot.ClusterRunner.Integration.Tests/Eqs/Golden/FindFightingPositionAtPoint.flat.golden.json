@@ -1,0 +1,24 @@
+{
+  "Name": "FindFightingPositionAtPoint",
+  "BlueprintId": 3566826731,
+  "Count": 2,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 12,
+      "PositionY": -20,
+      "Score": 1,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 18,
+      "PositionY": -20,
+      "Score": 1,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

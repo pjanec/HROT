@@ -40,7 +40,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Round = authored.Round is 0 or 1 ? (byte)authored.Round : (byte)0,                    // ⭐ CE-7025 (IF-5)
             };
         }
-[Behavior(BehaviorNames.FireAtPoint, Classes = new[] { "Infantry", "SecurityForce", "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtPointParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a location on the map.")]   // ⭐ CE-2134
+[Behavior(BehaviorNames.FireAtPoint, Classes = new[] { "Infantry", "SecurityForce", "Armor", "WheeledUtility", "SelfPropelledArtillery", "AirDefenceVehicle", /* ⭐ CE-6688 (ui: a sentry gun was not offered it, yet ran it) — the crewed and robotic guns and launchers; ⛔ not the pick-up weapons, the charge or MANPADS */ "SentryWeaponSystem", "HmgWeaponSystem", "MinigunWeaponSystem", "AaGunWeaponSystem", "AtgmWeaponSystem", "LauncherWeaponSystem" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FireAtPointParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Fires at a location on the map.")]   // ⭐ CE-2134
 
         [BTreeDefinition(BehaviorNames.FireAtPoint, Curated = true, Group = "Library/Combat", ParamsType = typeof(FireAtPointBlackboard))]
         public static BTreeBuilder<FireAtPointBlackboard, BTreeContext> BuildFireAtPointTree()

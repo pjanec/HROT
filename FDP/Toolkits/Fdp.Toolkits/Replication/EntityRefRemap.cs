@@ -186,7 +186,10 @@ namespace Fdp.Toolkit.Replication
             e.Member      = member;
             e.MemberType  = memberType;
             e.JsonKey     = member.GetCustomAttribute<JsonPropertyNameAttribute>(inherit: true)?.Name ?? member.Name;
-            e.JsonIgnored = member.IsDefined(typeof(JsonIgnoreAttribute), inherit: true);
+            // ⭐ CE-2618 — ignored only when the serializer never READS it (Condition Always, the attribute's default). ⛔ It was any [JsonIgnore]:
+            //   a link tagged WhenWritingDefault (omitted on write when empty, read as usual) was never walked — MoveToLocation's "on" stayed
+            //   unresolved at the order ingress, so a deck-relative move went to the world point and failed (ar-ferry-jeep-and-passengers).
+            e.JsonIgnored = member.GetCustomAttribute<JsonIgnoreAttribute>(inherit: true) is { Condition: JsonIgnoreCondition.Always };
             plan ??= new Plan();
             plan.Entries.Add(e);
             plan.HoldsIds |= ids;

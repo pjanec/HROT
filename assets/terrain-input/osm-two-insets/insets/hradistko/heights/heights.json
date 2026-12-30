@@ -1,0 +1,23 @@
+{
+  "originX": -213,
+  "originY": 770,
+  "originIs": "south-west cell centre",
+  "cellSize": 1,
+  "cols": 511,
+  "rows": 493,
+  "rowOrder": "north first",
+  "nodata": -9999,
+  "units": "m",
+  "frame": {
+    "utm": {
+      "zone": 33,
+      "hemisphere": "N",
+      "e0": 457500,
+      "n0": 5523200
+    }
+  },
+  "minZ": 271.56638,
+  "maxZ": 317.3123,
+  "nodataCells": 0,
+  "sourceResolution": 30
+}

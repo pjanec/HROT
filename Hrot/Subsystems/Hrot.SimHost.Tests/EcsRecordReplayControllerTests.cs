@@ -279,7 +279,17 @@ namespace Hrot.SimHost.Tests
             using var cts = new CancellationTokenSource();
             var loopTask = RunKernelLoop(kernel, cts.Token);
 
-            await controller.PrepareReplayAsync(Guid.NewGuid(), _tempDir);   // no recording here: a listener — it polls the wire
+            // ⭐ CE-3907 — the world says "replay" BEFORE the module is in (its first frame may restore a past clock); a failed install leaves no flag behind
+            var bad = Guid.NewGuid();
+            var badFile = controller.GetRecordingFilePath(bad, _tempDir);
+            Directory.CreateDirectory(Path.GetDirectoryName(badFile)!);
+            File.WriteAllText(badFile, "not a recording");
+            await Assert.ThrowsAnyAsync<Exception>(() => controller.PrepareReplayAsync(bad, _tempDir));
+            Assert.False(Fdp.Toolkit.Replay.ReplayState.IsActive(world));
+
+            var preparing = controller.PrepareReplayAsync(Guid.NewGuid(), _tempDir);   // no recording here: a listener — it polls the wire
+            Assert.True(Fdp.Toolkit.Replay.ReplayState.IsActive(world));
+            await preparing;
             Assert.False(spy.IsReplayRestoring!());
 
             await controller.TeardownReplayAsync();

@@ -116,6 +116,17 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>⭐ <c>CE-13206</c> — the commander's LAST order to <paramref name="member"/>, whichever of its runs gave it (the behaviour and its
+        /// params as sent). False when it never gave him one.</summary>
+        public static bool LastOrder(EntityRepository world, Entity commander, Entity member, out string behaviour, out string json)
+        {
+            behaviour = json = string.Empty;
+            var held = SubordinateOrders.Of(world, commander);
+            if (held == null || !FindOrder(held, member, out var e)) return false;
+            behaviour = e.Behavior; json = e.Json;
+            return true;
+        }
+
         /// <summary>⭐ <c>CE-2312</c> (HQ-6) — <paramref name="member"/> is BUSY with the commander's order: the commander's ticking run gave
         /// it one and it still runs a task from its superior (not finished, not cleared, not taken by a reaction). A finished asset is free
         /// again — an aircraft has no staff to report it.</summary>

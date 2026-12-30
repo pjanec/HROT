@@ -2,42 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
  "runFor": 300,
  "golden": false,
- "do": [
-  {
-   "name": "beach",
-   "at": 2,
-   "order": {
-    "who": "Blue Landing craft",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 3,
-     "target": [
-      300,
-      712,
-      0
-     ]
-    }
-   }
-  },
-  {
-   "name": "pull back",
-   "at": 150,
-   "order": {
-    "who": "Blue Landing craft",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 12,
-     "target": [
-      300,
-      450,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) beached: the phase is Unloading",

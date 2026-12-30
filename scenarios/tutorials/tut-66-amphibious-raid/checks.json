@@ -1,0 +1,165 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - tutorial T66 The amphibious raid (CE-13236; PLAN_Tutorials 2e R56), built in the editor UI only (docs/presentation/tutorials/TUTORIAL_T66_The_Amphibious_Raid.md). Rows from its models sr-raid-opposed, sr-ship-raid-quiet and nav-beach, on beach-deep (the waterline at y ~600).",
+ "runFor": 600,
+ "golden": false,
+ "later": [
+  "Raider Ship W1 RHIB 1",
+  "Raider Ship W1 RHIB 2"
+ ],
+ "anchors": {
+  "covers": {
+   "on": "task",
+   "who": "Gunboat",
+   "is": "BoatSupportByFire"
+  },
+  "shifts": {
+   "on": "field",
+   "who": "Gunboat",
+   "path": "EngagementArea.ArcSet",
+   "op": "==",
+   "value": 1
+  },
+  "ashore": {
+   "on": "field",
+   "who": "Raid Platoon",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 1
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the ship launches two boats",
+   "on": "exists",
+   "who": "*Raider Ship W1 ",
+   "quantifier": "atLeast:2",
+   "before": 60
+  },
+  {
+   "name": "(F2.1) boat 1 runs onto the beach",
+   "on": "field",
+   "who": "Raider Ship W1 RHIB 1",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "before": 300
+  },
+  {
+   "name": "(F2.2) boat 2 runs onto the beach",
+   "on": "field",
+   "who": "Raider Ship W1 RHIB 2",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "before": 300
+  },
+  {
+   "name": "(F3) the raiders step out onto dry ground (a man can be shot on the way in)",
+   "on": "land",
+   "who": "*Raid ",
+   "is": "dry",
+   "quantifier": "atLeast:14",
+   "before": 360
+  },
+  {
+   "name": "(R1) nobody ever swims",
+   "never": {
+    "on": "field",
+    "who": "*Raid ",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F4) the ship sends the gunboat to cover the landing",
+   "on": "task",
+   "who": "Gunboat",
+   "is": "BoatSupportByFire",
+   "before": 90
+  },
+  {
+   "name": "(F5) its guns fire on the defenders while the boats run in",
+   "on": "shot",
+   "by": "*Gunboat ",
+   "after": "covers",
+   "before": 300
+  },
+  {
+   "name": "(F6) its fire leaves the landing beach before the men land",
+   "on": "field",
+   "who": "Gunboat",
+   "path": "EngagementArea.ArcSet",
+   "op": "==",
+   "value": 1,
+   "before": 300
+  },
+  {
+   "name": "(R2) from then on no round of its at the sentry on the beach",
+   "never": {
+    "on": "shot",
+    "by": "*Gunboat ",
+    "at": "Beach Sentry"
+   },
+   "after": "shifts+1"
+  },
+  {
+   "name": "(R3) the gunboat never fires at a raider",
+   "never": {
+    "on": "shot",
+    "by": "*Gunboat ",
+    "at": "*Raid "
+   }
+  },
+  {
+   "name": "(R4) it never goes ashore",
+   "never": {
+    "on": "field",
+    "who": "Gunboat",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 595
+   }
+  },
+  {
+   "name": "(F7) three minutes after the order at the latest, the platoon goes inland to attack",
+   "on": "field",
+   "who": "*Raid ",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 700,
+   "quantifier": "atLeast:8",
+   "after": "ashore"
+  },
+  {
+   "name": "(F8) then the landing craft runs its bow up the beach",
+   "on": "field",
+   "who": "Landing Craft",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "after": "ashore"
+  },
+  {
+   "name": "(R5) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Landing Craft",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(F9) and gets off again, back out to sea",
+   "on": "near",
+   "who": "Landing Craft",
+   "point": [
+    270,
+    150
+   ],
+   "within": 30,
+   "atEnd": true
+  }
+ ]
+}

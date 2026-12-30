@@ -151,6 +151,18 @@ namespace Fdp.Toolkit.Terrain.Tests
             var door = Building(dump, "range/B")["panels"]!.AsArray().SelectMany(p => p!["openings"]!.AsArray()).Single(o => (string)o!["kind"]! == "door");
             Assert.Equal("front", (string)door!["doorId"]!);
             Assert.Equal("range/B/front", (string)door["doorKey"]!);
+            Assert.Equal("Single", (string)door["doorKind"]!);
+        }
+
+        /// <summary>⭐ CE-13291 (D-11) — the door's kind is exported beside its key. 🔴 Red-proof: drop the <c>doorKind</c> write ⇒ red.</summary>
+        [Theory]
+        [InlineData("Double")]
+        [InlineData("Garage")]
+        public void ADoorsKind_IsExported(string kind)
+        {
+            var w = TerrainWorldParser.Parse(Houses.Replace("\"doorId\": \"front\"", $"\"doorId\": \"front\", \"doorKind\": \"{kind}\""), "range");
+            var door = Building(Dump(w), "range/B")["panels"]!.AsArray().SelectMany(p => p!["openings"]!.AsArray()).Single(o => (string)o!["kind"]! == "door");
+            Assert.Equal(kind, (string)door!["doorKind"]!);
         }
 
         /// <summary>⭐ Deterministic and language-neutral (user R-4221): the same world writes the same bytes twice — also under <c>cs-CZ</c>, where a culture-aware writer would print decimal commas.

@@ -144,20 +144,6 @@
       "TkbIdentity": {
         "TkbType": 101
       },
-      "NavigationIntent": {
-        "Mode": "None",
-        "ReverseAllowed": 0,
-        "FinalDestination": [
-          0,
-          0,
-          0
-        ],
-        "TargetSpeed": 0,
-        "ArrivalRadius": 0,
-        "IntentId": 0,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -284,20 +270,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "DirectPoint",
-        "ReverseAllowed": 0,
-        "FinalDestination": [
-          523,
-          401,
-          0
-        ],
-        "TargetSpeed": 15,
-        "ArrivalRadius": 5,
-        "IntentId": 3,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -419,20 +391,6 @@
       "TkbIdentity": {
         "TkbType": 100
       },
-      "NavigationIntent": {
-        "Mode": "None",
-        "ReverseAllowed": 0,
-        "FinalDestination": [
-          0,
-          0,
-          0
-        ],
-        "TargetSpeed": 0,
-        "ArrivalRadius": 0,
-        "IntentId": 0,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
-      },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
@@ -553,20 +511,6 @@
       },
       "TkbIdentity": {
         "TkbType": 100
-      },
-      "NavigationIntent": {
-        "Mode": "None",
-        "ReverseAllowed": 0,
-        "FinalDestination": [
-          0,
-          0,
-          0
-        ],
-        "TargetSpeed": 0,
-        "ArrivalRadius": 0,
-        "IntentId": 0,
-        "TargetNodeId": 0,
-        "TrajectoryId": 0
       },
       "MapDisplayComponent": {
         "LayerMask": 5

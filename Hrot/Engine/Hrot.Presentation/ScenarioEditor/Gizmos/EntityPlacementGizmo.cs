@@ -97,6 +97,11 @@ namespace Hrot.ScenarioEditor.Gizmos
         internal Vector3 GhostAt { get; private set; }
         internal float? SnappedYaw { get; private set; }
 
+        /// <summary>⭐ CE-18058 ② — the last drawn ghost stood off the terrain (rails), and what it says then.</summary>
+        internal bool OffTerrain { get; private set; }
+        private static readonly Rgba32 OffTerrainText = new(252, 165, 165, 255);
+        internal const string OffTerrainHint = "outside the terrain: it cannot move or be hit here";
+
         /// <summary>The placement's choices (rails).</summary>
         internal PlacementSession Session => _session;
 
@@ -213,6 +218,11 @@ namespace Hrot.ScenarioEditor.Gizmos
                 parked = true;
             }
             GhostAt = ghostAt;
+            // ⭐ CE-18058 ② (found walking tutorial T43) — a ground unit off the terrain can neither move nor be hit (SpatialHashSystem drops it; its move is FailedUnreachable): the ghost turns red and says so.
+            //   An aircraft may start out there (R-10029). A word, never a refusal.
+            OffTerrain = _session.AirborneHeight is null && _repo is not null && _repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
+                         && _repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } ground && !ground.OnTerrain(ghostAt.X, ghostAt.Y);
+            if (OffTerrain) ghostColor = new Rgba32(239, 68, 68, GhostAlpha);
             // ⭐ B-17 P7 ① — NO ball any more (the 3 px sphere). The ghost is the entity's FOOTPRINT, as the 2-D map will draw it (EntityFootprint's one rule, read from the TKB template),
             //   turned to the pending heading with a notch at the front; an aircraft stands at its altitude over a drop line and a ground ring (its shadow).
             float lift = parked ? 0f : _session.AirborneHeight ?? 0f;
@@ -231,7 +241,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (lift > 0f) DrawAircraftShadow(draw, ghostColor, ghostAt, lift);
             if (_macroPreview?.Invoke() is { } preview) MacroGhostDraw.Draw(draw, preview, ghostAt);   // ⭐ CE-4244 MP-2 (a) — what the click would create
             PlacementDirectionLine.Draw(draw, _session, _cursorWorld);
-            if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) DrawFloorMarker(draw, ghostAt);   // ⭐ CE-4961 — where he will stand, even behind a wall
+            if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) Fdp.Toolkit.Vis2D.Gizmos.FloorMarker.Draw(draw, ghostAt);   // ⭐ CE-4961 — where he will stand, even behind a wall
             // ⭐ CE-1017 S2: the type's NAME (it used to be the bare TKB number), and while the tool stays armed
             //   the hint that says how to finish.
             draw.DrawTextLong(
@@ -243,47 +253,14 @@ namespace Hrot.ScenarioEditor.Gizmos
                 draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 4 * GhostLabelOffsetY, parked ? Hrot.UI.Common.AddEntity.RunwayParking.Hint : Hrot.UI.Common.AddEntity.TerrainSnap.Hint(Fdp.Toolkit.Vis2D.Gizmos.SnapKind.Wall), Rgba32.White, style: GizmoTextStyle.Cursor);
             var key = (_session.AirborneHeight, _session.Level, _session.LevelCount, _session.Below);
             if (key != _hintKey) { _hintKey = key; _hint = _session.Hint(_autoPopOnPlace ? "click: place" : MultiPlacementHint); }   // ⭐ CE-4309 — rebuilt only when a choice moves (0 B steady)
-            if (!_autoPopOnPlace || _hint.Second != null)
+            if (!_autoPopOnPlace || _hint.Second != null || OffTerrain)
             {
                 Hrot.ScenarioEditor.Map.MapUiStates.ToolsOf(view as EntityRepository)?.ClaimCursorHint();   // ⭐ B-17 P1 — ONE hint at the cursor: this one
-                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 2 * GhostLabelOffsetY, _hint.First, Rgba32.White, style: GizmoTextStyle.Cursor);   // ⭐ CE-4961 — the cursor style: the 3-D map never hides it behind a wall
+                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 2 * GhostLabelOffsetY, OffTerrain ? OffTerrainHint : _hint.First, OffTerrain ? OffTerrainText : Rgba32.White, style: GizmoTextStyle.Cursor);   // ⭐ CE-4961 — the cursor style: the 3-D map never hides it behind a wall
                 if (_hint.Second != null) draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 3 * GhostLabelOffsetY, _hint.Second, Rgba32.White, style: GizmoTextStyle.Cursor);
             }
         }
 
-        private static readonly Rgba32 FloorMarkerGreen = new(74, 222, 128, 255);
-
-        /// <summary>⭐ CE-4961 (LC-34, docs/UX/floor-3d-visual.svg) — the on-top marker: a green ring at his chest height over the chosen floor, a dashed drop line and a dot at the floor — so a man the walls hide
-        /// still shows WHERE he will stand. The 3-D view only (the 2-D map has no height to show). The building's own look is untouched (R-4392).
-        /// ⭐ CE-6551 — drawn as LINES flagged <see cref="LineFlags.OnTop"/> (a sphere has no such flag): through walls too.</summary>
-        private static void DrawFloorMarker(IDebugDrawBuilder draw, Vector3 floor)
-        {
-            var chest = new Vector3(floor.X, floor.Y, floor.Z + 1.3f);
-            Ring(draw, chest, 0.7f, 24, 2.2f);
-            OnTopLine(draw, chest, floor, 2f, LineStyle.Dashed);
-            Ring(draw, floor, 0.3f, 12, 2f);   // the dot: a small ring crossed out
-            OnTopLine(draw, floor - new Vector3(0.3f, 0f, 0f), floor + new Vector3(0.3f, 0f, 0f), 2f, LineStyle.Solid);
-            OnTopLine(draw, floor - new Vector3(0f, 0.3f, 0f), floor + new Vector3(0f, 0.3f, 0f), 2f, LineStyle.Solid);
-        }
-
-        private static void Ring(IDebugDrawBuilder draw, Vector3 centre, float radius, int segments, float thickness)
-        {
-            var previous = centre + new Vector3(radius, 0f, 0f);
-            for (int i = 1; i <= segments; i++)
-            {
-                float a = i * MathF.Tau / segments;
-                var next = centre + new Vector3(MathF.Cos(a) * radius, MathF.Sin(a) * radius, 0f);
-                OnTopLine(draw, previous, next, thickness, LineStyle.Solid);
-                previous = next;
-            }
-        }
-
-        private static void OnTopLine(IDebugDrawBuilder draw, Vector3 from, Vector3 to, float thickness, LineStyle style)
-        {
-            var p = DebugPrimitive.MakeLine(from, to, FloorMarkerGreen, thickness, SizeMode.ScreenPixels, PipelineTarget.Viewport3D, 0, style);
-            p.LineFlags = LineFlags.OnTop;
-            draw.EmitRaw(in p);
-        }
 
         /// <summary>⭐ CE-4309 — once: does this type fly? Its TKB flight descriptor's height (the A-10C 300 m, a helicopter 30 m), else a ground type.</summary>
         private void EnsureType(ISimulationView view)

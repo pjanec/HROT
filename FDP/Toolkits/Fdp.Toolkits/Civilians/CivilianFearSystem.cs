@@ -19,6 +19,8 @@ namespace Fdp.Toolkit.Civilians
         public const float SmallArmsImpulse = 0.45f;
         public const float HeavyWeaponImpulse = 0.6f;
         public const float ExplosionImpulse = 0.8f;
+        /// <summary>⭐ <c>CE-13364</c> — a car crash startles; it threatens nobody.</summary>
+        public const float CrashImpulse = 0.15f;
         public const float NearMissImpulse = 0.6f;
         public const float HitImpulse = 1f;
         /// <summary>⭐ <c>CE-2239</c> part 2 (FL-6) — a new stun or irritation (a stun grenade, tear gas): force used on him, as a hit.</summary>
@@ -36,6 +38,7 @@ namespace Fdp.Toolkit.Civilians
                 SoundSourceClass.HeavyWeapon => HeavyWeaponImpulse,
                 SoundSourceClass.Flame => HeavyWeaponImpulse,   // ⭐ CE-4635 — a flamethrower's roar terrifies
                 SoundSourceClass.Explosion => ExplosionImpulse,
+                SoundSourceClass.Crash => CrashImpulse,
                 _ => 0f,
             };
             float far = Math.Clamp(distanceMetres / FalloffMetres, 0f, 1f);
@@ -87,8 +90,13 @@ namespace Fdp.Toolkit.Civilians
                     if (impulse > 0f)
                     {
                         ref var fear = ref repo.GetComponentRW<Fear>(heard.Observer);   // ⭐ CE-2236 — where it came from
-                        fear.FrightFrom = new System.Numerics.Vector3(heard.X, heard.Y, heard.Z);
-                        fear.HasFrightFrom = 1;
+                        // ⭐ CE-13312 — a blast heard this tick stays the fright, whatever else was heard with it (a car bomb and the shots round it)
+                        if (!(fear.LastClass == (byte)SoundSourceClass.Explosion && fear.HeardAt == (SimInstant)now))
+                        {
+                            fear.FrightFrom = new System.Numerics.Vector3(heard.X, heard.Y, heard.Z);
+                            fear.HasFrightFrom = 1;
+                            fear.LastClass = heard.SourceClass;
+                        }
                         fear.HeardAt = (SimInstant)now;   // ⭐ CE-2237 — heard, not caught from his crowd
                     }
                 }

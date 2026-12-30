@@ -75,6 +75,126 @@
     "Name": "Magura V7",
     "ForceId": "Friend"
    }
+  },
+  "050595d3-dd91-5f80-a6c5-63a9e8958704": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Magura V5 north",
+      "subject": "ce190270-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190270-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          900,
+          1100,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "e12e13fd-a89c-5176-938b-b6732ab02926": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Magura V5 Carrier north",
+      "subject": "ce190270-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190270-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          1000,
+          1100,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "38fce2b0-05f1-534f-ae46-53024528c811": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 3 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Magura V7 north",
+      "subject": "ce190270-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190270-0000-4000-8000-000000000003",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          1100,
+          1100,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

@@ -5,7 +5,7 @@ using Fdp.Toolkit.Terrain;
 namespace Hrot.UI.Common.AddEntity;
 
 /// <summary>What a terrain pick places: a <see cref="Fdp.Toolkit.Terrain.TerrainBlock"/> (a recipe) or one <see cref="Fdp.Toolkit.Terrain.TerrainFeature"/> (a house).</summary>
-public enum TerrainPickKind { Block, House, Feature }
+public enum TerrainPickKind { Block, House, Feature, Station }
 
 /// <summary>How a feature is drawn: one click (a tree, a clutter item), a line (a wall, a bridge: ≥ 2 points), or an area (a wood, a lake: ≥ 3).</summary>
 public enum TerrainShape { Point, Line, Area }
@@ -21,7 +21,7 @@ public enum TerrainShape { Point, Line, Area }
 /// <param name="FeatureKind">⭐ U-7 — the <see cref="Fdp.Toolkit.Terrain.TerrainFeature"/> kind a <see cref="TerrainPickKind.Feature"/> places; <paramref name="Template"/> its material / clutter type / recipe; <paramref name="Shape"/> how it is drawn; <paramref name="Disabled"/> why it cannot be placed yet (null = it can).</param>
 /// <param name="Picture">The tile's PNG (the recipe at its default seed, <see cref="TerrainThumbnails"/>), or null when none was asked for.</param>
 public sealed record TerrainPick(TerrainPickKind Kind, string Id, string Name, string Group, string? Chip, string Line, IReadOnlyList<(string Label, string Value)> Facts, string? Picture = null,
-    byte FeatureKind = 0, string Template = "", TerrainShape Shape = TerrainShape.Point, string? Disabled = null)
+    byte FeatureKind = 0, string Template = "", TerrainShape Shape = TerrainShape.Point, string? Disabled = null, bool VehiclePart = false)
 {
     /// <summary>
     /// ⭐ Terrain authoring follow-up 2 (mockup 3, the Clutter and single-feature tiles) — the shared icon key (<see cref="NodeEditor.Core.Widgets.Icons"/>) of a single-feature pick's tile: a clutter type its own coloured glyph (a car, a barrel, a crate…), a wall / fence / hedge the walls
@@ -58,6 +58,7 @@ public sealed record TerrainPick(TerrainPickKind Kind, string Id, string Name, s
     {
         TerrainPickKind.Block => "block:" + Id,
         TerrainPickKind.House => "house:" + Id,
+        TerrainPickKind.Station => "station:" + Id,
         _ => $"feature:{FeatureKind}:{Template}:{Shape}",
     };
 }
@@ -74,9 +75,16 @@ public static class TerrainPickCatalog
 
     /// <summary>⭐ CE-4592 (P-5; mockup <c>docs/UX/ground-shaping-and-ditches.svg</c> panel A) — the 7th group: ground shapes and ditches.</summary>
     public const string Earthworks = "Earthworks";
+    /// <summary>⭐ CE-13305 — the stations group.</summary>
+    public const string Stations = "Stations";
 
     /// <summary>The seven terrain groups, in sidebar order (B-5; ⭐ P-5 adds Earthworks last).</summary>
-    public static readonly IReadOnlyList<string> Groups = new[] { Blocks, Buildings, Vegetation, Walls, Clutter, Water, Earthworks };
+    public static readonly IReadOnlyList<string> Groups = new[] { Blocks, Buildings, Stations, Vegetation, Walls, Clutter, Water, Earthworks };
+
+    /// <summary>⭐ CE-13305 — the four STATIONS (a building and its station post in one click, <see cref="StationBirth"/>).</summary>
+    public static IReadOnlyList<TerrainPick> StationPicks()
+        => StationBirth.All.Select(s => new TerrainPick(TerrainPickKind.Station, s.Template, s.Name, Stations, null, s.Line,
+               new[] { ("Places", "building + station post"), ("Building", "house:" + s.Template), ("Undo", "one step") })).ToList();
 
     /// <summary>The chips of the Blocks group, in the mockup's order.</summary>
     public static readonly IReadOnlyList<string> BlockChips = new[] { "Rural", "Urban", "Military", "Nature" };
@@ -125,6 +133,7 @@ public static class TerrainPickCatalog
             F(Earthworks, TerrainFeature.Ground, "Vehicle tunnel", "tunnel-vehicle", TerrainShape.Line, "a vehicle tunnel 4.2 × 3.5 m clear along a line, 1 m under the lowest ground on it; an end that meets air is open (CE-3601)"),
             F(Earthworks, TerrainFeature.Ground, "Underground post", "underground-post", TerrainShape.Point, "two buried storeys (two rooms each) under 1 m of earth, entered down a stair from a hut on the surface toward its heading (CE-3603)"),
             F(Earthworks, TerrainFeature.Ground, "Underground post (zigzag shaft)", "underground-post-zigzag", TerrainShape.Point, "the underground post with a two-flight shaft: half the length on the surface (CE-3603)"),
+            F(Earthworks, TerrainFeature.Ground, "Underground garage", "underground-garage", TerrainShape.Point, "a buried 20 × 30 m parking deck under 1 m of earth, a vehicle ramp down to it toward its heading (CE-13303)"),
             F(Earthworks, TerrainFeature.Ground, "Bunker", "bunker", TerrainShape.Point, "a one-room log-earth bunker sunk to the trench's board level under a 0.7 m roof, its door toward its heading (CE-13045)"),
             // ⭐ CE-13144 — the runway: a line whose first and last points are its thresholds; the strip is graded and paved, pads at both ends
             F(Earthworks, TerrainFeature.Runway, "Runway", "", TerrainShape.Line, "a graded paved strip between two points, at least 300 m, 45 m wide, parking pads at both ends"),
@@ -132,6 +141,17 @@ public static class TerrainPickCatalog
         foreach (var t in Fdp.Toolkit.Terrain.ClutterTypes.All)
             l.Add(F(Clutter, TerrainFeature.Clutter, t.Name, t.Id, TerrainShape.Point, $"{t.Length:0.#} × {t.Width:0.#} m, {t.Material}"));
         return l;
+    }
+
+    // the cabins a lift car and a train car carry (NedTkbCatalog.CarTemplate) — a room inside a vehicle, not a house
+    private static readonly string[] CabinTemplates = { "lift-cabin", "train-car" };
+
+    /// <summary>⭐ CE-6592 — the HOUSE rows of the Terrain strip's Buildings family (mockup <c>docs/UX/terrain-strip-houses.svg</c>): the catalogue's house picks except
+    /// vehicle decks (<see cref="TerrainPick.VehiclePart"/>), the lift / train cabins and the ones the Earthworks family places (bunker, underground post).</summary>
+    public static IReadOnlyList<TerrainPick> Houses(IReadOnlyList<TerrainPick> catalogue)
+    {
+        var earthworks = FeaturePicks().Where(p => p.Group == Earthworks).Select(p => p.Template).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return catalogue.Where(p => p.Kind == TerrainPickKind.House && !p.VehiclePart && !CabinTemplates.Contains(p.Id) && !earthworks.Contains(p.Id)).ToList();
     }
 
     /// <summary>⭐ The recipes that can be SCATTERED (they carry a <c>scatter</c> section) — (id, name, items per 100 m²): what the drawing panel's <i>What</i> lists. Empty until backend ships one (T-3).</summary>
@@ -150,7 +170,7 @@ public static class TerrainPickCatalog
 
     /// <summary>The terrain group a name belongs to; false for any other group.</summary>
     /// <summary>⭐ CE-6521 — the atlas stem of a block / house pick's picture: <c>terrain-block-&lt;id&gt;</c> / <c>terrain-house-&lt;id&gt;</c> (<c>scripts/thumbnails.py --terrain-picks</c> writes the same).</summary>
-    public static string AtlasStem(TerrainPick p) => "terrain-" + (p.Kind == TerrainPickKind.Block ? "block" : "house") + "-" + p.Id;
+    public static string AtlasStem(TerrainPick p) => "terrain-" + (p.Kind == TerrainPickKind.Block ? "block" : "house") + "-" + p.Id;   // a station's tile is its building's
 
     public static bool IsTerrainGroup(string group) { foreach (var g in Groups) if (g == group) return true; return false; }
 
@@ -182,18 +202,22 @@ public static class TerrainPickCatalog
                 catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
             }
         }
+        // ⭐ CE-6702 (found walking T117) — a template an EARTHWORK places (underground garage / post, bunker) is not a house tile: the same
+        //   name stood twice in the picker and the house one put the deck on the surface.
+        var buried = FeaturePicks().Where(p => p.Group == Earthworks).Select(p => p.Template).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var root in buildingRootList)
         {
             if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
             foreach (var file in Directory.EnumerateFiles(root, "*" + TerrainAssets.TemplateSuffix))
             {
                 string id = Path.GetFileName(file); id = id.Substring(0, id.Length - TerrainAssets.TemplateSuffix.Length);
-                if (!seen.Add("b:" + id)) continue;
+                if (!seen.Add("b:" + id) || buried.Contains(id)) continue;
                 try { list.Add(OfTemplate(id, File.ReadAllText(file))); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
             }
         }
         list.AddRange(FeaturePicks());
+        list.AddRange(StationPicks());
         // ⭐ the area scatter is placeable as soon as ONE shipped recipe carries a `scatter` section (backend's T-3): its pick is then lit and starts on that recipe; until then it stays greyed with its reason
         if (scatter.Count > 0)
             for (int i = 0; i < list.Count; i++)
@@ -277,7 +301,7 @@ public static class TerrainPickCatalog
         if (storeys > 0) facts.Add(("Storeys", storeys.ToString()));
         if (material.Length > 0) facts.Add(("Walls", material));
         facts.Add(("Placed as", "one house, fitted to the ground"));
-        return new TerrainPick(TerrainPickKind.House, id, Title(id), Buildings, null, line, facts);
+        return new TerrainPick(TerrainPickKind.House, id, Title(id), Buildings, null, line, facts, VehiclePart: obj?["frameZ"] != null);
     }
 
     /// <summary>

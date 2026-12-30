@@ -1,12 +1,13 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
-updated: 2026-12-25 (§23 regression at scale — smoke canaries, mechanism groups, bisection, history; R-4441) · 2026-12-25 (a terrain import inside a run is progress; a void run is reported VOID — CE-3876) · 2026-12-23 (a flaky row is judged on the CLUSTER tier — repeating the bit-deterministic editor tier is ONE sample; drone, CE-2341) · 2026-12-05 (§3 the scripted aim looks from the weapon sight head for a WeaponSight console, CE-8333) · 2026-12-03 (§10-3b an episode run under H5 — RuleEdit recorded, the trainee's identity derived, every verify child staged privately; CE-4792, CE-4819) · 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §23 regression at scale (R-4441, DESIGN) · ⭐ §7a is a verdict repeatable (CE-4853, measured) · ⭐ §19 the gunner's handles in a scripted station (CE-4777, READY-TO-BUILD) · ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+updated: 2026-12-28 (§3 a scenario's story never lives in `do` orders — the Trigger + the catalogue rail, CE-2618) · 2026-12-28 (§24 a dry run's exit is a counted world reset, CE-6686) · 2026-12-26 (§24 the run's time across a mid-run world load, CE-6655) · 2026-12-25 (§23 regression at scale — smoke canaries, mechanism groups, bisection, history; R-4441) · 2026-12-25 (a terrain import inside a run is progress; a void run is reported VOID — CE-3876) · 2026-12-23 (a flaky row is judged on the CLUSTER tier — repeating the bit-deterministic editor tier is ONE sample; drone, CE-2341) · 2026-12-05 (§3 the scripted aim looks from the weapon sight head for a WeaponSight console, CE-8333) · 2026-12-03 (§10-3b an episode run under H5 — RuleEdit recorded, the trainee's identity derived, every verify child staged privately; CE-4792, CE-4819) · 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
+current-answer: ⭐ §25 Living City S0 cues (CE-13290, READY-TO-BUILD) · ⭐ §24 the run's time across a mid-run load (CE-6655, BUILT) · ⭐ §23 regression at scale (R-4441, DESIGN) · ⭐ §7a is a verdict repeatable (CE-4853, measured) · ⭐ §19 the gunner's handles in a scripted station (CE-4777, READY-TO-BUILD) · ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
 related-designs:
+  - designs/urban-incident/DESIGN_Urban_Incident_Response.md — its §5 rows marked (G) need new grammar: share of units within a radius, distance change, inside a building, facing, SUMO edge state, a wire bit
   - designs/group-maneuvers/DESIGN_Combat_Realism_Pack.md — OWNS the `realism` / `realismOff` keys (rows merged by ScenarioChecks.Parse) and the `flicker` / `slow` cues
   - designs/training/DESIGN_Marksmanship_Training.md — §25 is the first feature judged by §11.6's multi-process tier (the brain's records and the muscle's pop-up state across CGF + SimHost)
   - DESIGN_Simulated_User_Input.md — OWNS driving the REAL UI (injected input, HUD / ImGui by name); its §8 moves the scripted station's and the fake replica's input into the presentation world A (TI-1) and adds the `ui:` do-row (TI-4)
@@ -250,10 +251,11 @@ the verdict leaves the process **by its exit code** — the command line and a C
 
 | key | meaning |
 |---|---|
-| `runFor` | seconds of sim time from the load |
+| `runFor` | seconds of sim time from the load — ⭐ CE-6655 (§24): monotonic across a mid-run world load |
 | `golden` | `{"every": s}` — a snapshot every s seconds and at the end; `false` — conditions only (§5) |
 | `anchors` | named cues whose first time other entries refer to (`"after": "riot"`, `"at": "contact+2"`) — the take's anchors |
 | `do` | `{"name"?, "at": t, "set": {"who", "component", "patch"}}` — what the old live checks did by hand (17 of 81 wound a man or set an attribute); a named action's time is a name too · ⭐ CE-3494 F3: `"order": {"who", "kind", …}` — an operator order, the item `POST /orders` takes (the same service); `"resume": "<who>"` — resume a held mission plan (`POST /missions/{id}/resume`). ⭐ CE-11061: `"revive": "<who>"` — revive the unit (the Unit form's Revive, `POST /entities/{id}/revive`). Exactly one of `set` / `order` / `resume` / `revive`. ⭐ CE-13146 (ship, `2026-12-22`): in an order's `params` a unit is named `"unit:<name>"` (`"vehicle": "unit:Blue Bus"`) — a scenario GUID is resolved only at a load and named nobody in an order. ⭐ The verifier applies an action between steps — a paused frame — so an order takes effect at the next step (Unit Intent R1). 📌 `intent-order-while-paused`, `plan-held-by-order` · ⭐ CE-13143 (aero, `2026-12-22`): `"report": {"who", "kind", "subtype"?, "at"?: [x, y, z], …}` — the unit reports to its superior as its staff would (the body of `POST /entities/{id}/reports`), 📌 `af-hq-sortie`: a platoon asks for fire support again at a set time |
+| ⭐ `$doOrdersAreOperatorInputs` | ⛔⛔ **CE-2618 (`2026-12-28`, user: *"triggers are fine, convert the rest and add the check"*) — a scenario's STORY never lives in `do` rows.** A `do` row plays only under `--verify`; a live run (editor, cluster, Unreal) reads only scenario.json, so a demo whose boats are sent by timed `do` orders stood idle there (📌 12 of the 13 the user watched in Unreal). ⭐ A timed order to a unit (`order` kind `behavior` / `move`, numeric `at`, no `after`) belongs in a scenario **Trigger** ([DESIGN_Scenario_Rules](DESIGN_Scenario_Rules.md) §10: `when` ScenarioTime ≥ t, `do` Order) — `scripts/do-orders-to-triggers.py` moves them (a `move` becomes `Order.Move`). ⭐ `"$doOrdersAreOperatorInputs": "<why>"` is the opt-out for a scenario whose orders ARE the test (an operator's order between steps, an order holding a plan). ⭐ Enforced: `ChecksJson.StoryOrderRows` (the one definition) + rail `ScenarioChecksTests.CE2618_NoScenarioCarriesItsStory_InTimedDoOrders` over every checks.json |
 | `expect` | `{"name", <cue>, "after"?, "before"?}` holds once in the window · `{"name", "never": <cue>, …}` never holds in it · `{"name", <cue>, "atEnd": true}` holds when the run ends |
 | `listener` | ⭐ R-4277: `[x, y, z]` — where an `audio` cue listens from (required by one; with `"windowed": true`) |
 | `variant` | ⭐ CE-2511 (`2026-12-04`, [DESIGN_Scenario_Macros](DESIGN_Scenario_Macros.md) §17.2): with `"live": true`, the RUN VARIANT the live load uses (`$variant`; a whole number ≥ 0) — a scenario that proves a variant's draw names the variant it proves, so the run is the same every time. Absent = 0 (as authored, AQ108 D24); a preview run is always as authored (refused without `live`). ⭐ Both tiers load it: the editor's live load and the cluster tier (`ClusterVerifyRunner` now sends `variant` too — before, the cluster tier's live load DREW one, so the two tiers judged different runs). 📌 `dt-variant-pick`, `dt-variant-only-faults` |
@@ -276,19 +278,22 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `report` | ⭐ `CE-4676` (backend, `2026-11-22`; the LLM commander): the n-th report the brain node's inbox SAW (`SquadReportLog`) — sent `by` a unit (the sender), `target` the addressee, `is` its kind or kinds (`Contact` · `Spot` · `Sitrep` · `Lace` · `Progress` · `Request`) — at the time the inbox took it. 📌 `"anchors": {"spotted": {"on": "report", "target": "Platoon", "is": ["Spot", "Contact"]}}` — the first SPOT into the platoon. ⚠ the editor tier only (a live repository; a cluster node's log is not served) | `ScenarioVerification.ReadReports` over `SquadReportLog` |
 | `request` | ⭐ CE-2504 (`2026-12-04`, [DESIGN_Malfunctions](designs/malfunctions/DESIGN_Malfunctions.md) §8b): the LATEST outcome of a `malfunction` request a do-row sent to `who` has a status in `is` (`Applied` · `Refused` · `Pending`, or a list) and, with `reason: [op, text]`, a matching reason — `{"on": "request", "who": "Rangefinder", "is": "Refused", "reason": ["contains", "not in this type"]}` | the world's outcome log (`GET /edits/{requestId}`) |
 | `blast` | the n-th burst `by` a unit, `where` it matches (`"warheadSource": ["contains", "M67"]`) | `CombatReport.Detonations` rows |
-| `field` | `who`'s component value at `path` (`Health.Current`, `CivilianState.Mode`) compares by `op` (`== != < <= > >= in contains`; value `"$now"` = the sim time) — for `any` (default), `all` or `atLeast:n` of the units named | the `/entities/{id}` dump |
+| `field` … `sinceEach` | ⭐ CE-13049 (the trench realism steer, row 2): `"sinceEach": {field cue}` — each unit is judged only FROM the first sample at which the inner field cue held FOR HIM, and from then on whatever it does (sticky per unit); `never {field z > 1.4, sinceEach {FightingPositionOccupant.Depth > 0.5}}` = "an attacker who got in never stands on top again". ⛔ Not `since` — that key names a TIME on `heading` / `grows` (CE-4774, CE-13290) | `ConditionBook.SinceOpen` |
+| `blast` … `victims` | ⭐ CE-13049 (the trench realism steer): `"victims": {"who": names, "within": m}` — only the bursts with a LIVE unit of that name within `m` (0…15) of the burst point when it was first seen, hurt or not; `never {blast by Squad 2, victims Squad 2 within 5}` = "no friend in its radius" | the verifier records the live units within 15 m of each burst as it reads it (`ConditionBook.NearBurst`) |
+| `field` | `who`'s component value at `path` (`Health.Current`, `CivilianState.Mode`) compares by `op` (`== != < <= > >= in contains`; value `"$now"` = the sim time) — for `any` (default), `all`, `atLeast:n` or ⭐ CE-13290 `atLeast:P%` of the units named (one parser, every cue that takes a `quantifier`) | the `/entities/{id}` dump |
 | `near` `task` `side` `health` `embark` `gesture` `hit` | as in a take (Film Director §4) | `AnchorBook.HoldsFor` |
 | ⭐ `near` with a HEIGHT — `"point": [x, y, z]`, optional `"dz"` | ⭐ (terrain, CE-3712, `2026-12-20`) — a row that gives a third coordinate is judged in 3-D: within `within` in plan AND within `dz` (default 1.5 m) of z; `[x, y]` stays 2-D. 📐 `ug-underground-post` F1 once "passed" with the man on the ground over the room (the cue was 2-D though the row wrote −3.8). ⚠ R-3150: z = 0 is a real height — a row that means "this spot on the ground" writes `[x, y]` (the 24 rows that wrote `[x, y, 0]` were made 2-D, their generators too: `gen-agg-scenarios.py`, `gen-front-line-terrain-scenario.py`). ONE test, `AnchorSpec.NearHolds` (the verifier, the live director, the recording's explanation). Rail `ScenarioChecksTests.CE3712_*` |
-| `far` / `close` | some unit `who` names is more than / within `m` metres of the unit `from` names (3-D, the nearest) or of `point` (horizontal) — CE-10002 (air lane) | ⭐ CE-9009: one position reader for both tiers (`ConditionBook.PositionOf`) — ⛔ before, these read only a live repository and never held in the cluster tier |
+| `far` / `close` | ⭐ CE-13290: `quantifier` counts the units (`any` default · `all` · `atLeast:n` · `atLeast:P%`; the counted forms skip the dead), `for` is per unit; `from` may be `"@Key"`. With `any`: some unit `who` names is more than / within `m` metres of the unit `from` names (3-D, the nearest) or of `point` (horizontal) — CE-10002 (air lane) | ⭐ CE-9009: one position reader for both tiers (`ConditionBook.PositionOf`) — ⛔ before, these read only a live repository and never held in the cluster tier |
 | `between` | ⭐ CE-9009 (convoy lane, cross-lane): some unit `who` names lies in the CORRIDOR from the unit `from` names to the unit `to` names — strictly between them along the line joining them (`margin` m at each end left to their own bodies, default 3) and within `m` m of it (horizontal). 📌 `"never": {"on": "between", "who": "*SUMO ", "from": "Escort 1", "to": "Escort 2", "m": 1.6}` — no traffic car in a convoy's gap; a car in the next lane (≈3.2 m aside) is outside a half-lane corridor | `ConditionBook.BetweenHolds` over `PositionOf` — the same reading in both tiers |
 | `cover` | ⭐ CE-4672 (terrain, the street fight): for the LIVE units `who` names, `is: "in"` holds for a unit with a point of the terrain's cover database (the world's `ICoverProvider`, what the EQS cover search reads) within `m` (horizontal, within 2 m in height), `is: "open"` for one with none; `quantifier` counts them (`any` · `all` · `atLeast:n`). 📌 `"never": {"on": "cover", "who": "*Red Squad 1 ", "is": "open", "m": 3, "quantifier": "atLeast:2"}, "after": 60` — the line is in cover within its first minute. ⭐ `CE-8316` `"upright": true` — a unit lying PRONE uses the ground: it counts as in cover, never as standing in the open (📌 pc-corridor-fight's "never STANDS wholly in the open": a fire-and-movement half lies prone to suppress while the other bounds). ⚠ editor tier only (the cluster tier has no cover database: false there) | `ConditionBook.CoverHolds` |
+| `fire` | ⭐ `CE-3904` (📄 [DESIGN_Flame_Weapons §9](designs/weapons/DESIGN_Flame_Weapons.md)): some fire spot burns within `within` (default 3) of `point` — its disc reaches that far; every `FireState` holder counts (a ground record, a building record, a wreck), through `FireZones.Collect` (the one formula). Under `never` it reads "no fire there". 📌 `{"on": "fire", "point": [304, 303], "within": 1, "before": 15}` — the house caught fire; `"never": {"on": "fire", "point": [304, 303], "within": 1}, "after": 60` — put out. ⚠ editor tier only (the cluster tier reports it `skipped`) | `ScenarioVerification.FireHolds` |
 | `exists` | ⭐ `CE-13113` (Water & Boats §10.6a rows 1 / 7): the LIVE entities `who` names — one with no health (a boat, a squad) counts while it exists, a dead man does not; `quantifier` counts them (`any` · `atLeast:n`); under `never` it reads "gone". 📌 `{"on": "exists", "who": "*W1 LCM", "quantifier": "atLeast:2"}` — two landing craft created; `"never": {"on": "exists", "who": "*W1 LCM"}, "after": …` — both gone. Both tiers | `ScenarioVerification.ExistsHolds` |
 | `land` | ⭐ `CE-13113` (§10.6a row 5): for the LIVE units `who` names, `is: "dry"` holds for a unit whose position is NOT in the terrain's water (`BridgeLaying.InWater` — `TerrainWater`, the one water rule), `is: "water"` for one that is; `quantifier`, `for` per unit. 📌 `{"on": "land", "who": "*Alpha 1 ", "is": "dry", "quantifier": "all"}` — the squad is ashore. ⚠ editor tier only (the terrain) | `ScenarioVerification.LandHolds` |
 | `bunched` | ⭐ CE-4672: at least two LIVE units `who` names, and every one within `m` of their centre (horizontal) — a squad standing in a knot. ⭐ `men: N` (CE-2466, default 2): fewer than N live units is no knot — 📐 U2: the last two Red sharing one corner 2.8 m apart is a buddy pair, not a squad collapsed | `ConditionBook.BunchedHolds` over `PositionOf` — both tiers |
 | `still` | ⭐ `CE-2455` (the urban fight suite): for the LIVE units `who` names, a unit holds once he has stayed within `m` (horizontal) of where he settled for `for` s — moving further settles him again and restarts his time; `quantifier` counts them. 📌 `"never": {"on": "still", "who": "*Blue", "m": 1, "for": 20, "fighting": true}, "after": "contact"` — nobody in the fight stands frozen 20 s | `ConditionBook.StillHolds` over `PositionOf` — both tiers |
 | `for` (any STATE cue) | ⭐ `CE-2455`: the cue holds only once it has held at every sample for `for` s; on a cue over units (`cover`, `still`, `field`) EACH unit counts only once IT has held that long — "a man stood in the open 15 s", never "the squad was open for 15 s, a different man each sample". ⛔ Not on an event (`shot` / `blast` / `hit`) | `ConditionBook.Lasted` |
 | `fighting: true` (`cover` · `still` · `field` · `bunched` · ⭐ `far` / `close`, CE-2466) | ⭐ `CE-2455`: judge only units still IN THE FIGHT — alive and not incapacitated (`Injury.IsInTheFight`; on dumped components the same rule from `Health` + `InjuryThresholds`). 📌 A downed man lies still in the open: without it he reads as idle — the stair "stand-off" of `2026-11-20` was a dead man | `ConditionBook.InTheFight` |
-| `exposed` | ⭐ `CE-2456` (the urban fight suite U1): for the LIVE units `who` names, a unit holds when some live enemy `by` names, still in the fight, SEES him now — the AI's own rule (`SightNow.Sees`, what the weapon fires on); `upright`: a prone man is not counted; `quantifier`, `for` per unit, `fighting`. 📌 Why not `cover` in a town: a man inside or behind a building is safe with no cover point near — exposure is the doctrine's sin. ⭐ `CE-2459` `m`: only a man with NO cover point within `m` counts (terrain or a standing vehicle — the `cover` cue's own test, `NearCover`): firing over a car is seen, and is a firing position, not the sin. ⚠ The editor tier only (live sensor tracks) | `ConditionBook.ExposedHolds` |
+| `exposed` | ⭐ `CE-2456` (the urban fight suite U1): for the LIVE units `who` names, a unit holds when some live enemy `by` names, still in the fight, SEES him now — the AI's own rule (`SightNow.Sees`, what the weapon fires on); `upright`: a prone man is not counted, ⭐ nor a man in a fighting position (CE-13206, user `2026-12-26`: *"firing over the trench lip counts as a firing position"* — his `FightingPositionOccupant`, written only while he stands in a bay or hole, feet below the ground); `quantifier`, `for` per unit, `fighting`. 📌 Why not `cover` in a town: a man inside or behind a building is safe with no cover point near — exposure is the doctrine's sin. ⭐ `CE-2459` `m`: only a man with NO cover point within `m` counts (terrain or a standing vehicle — the `cover` cue's own test, `NearCover`): firing over a car is seen, and is a firing position, not the sin. ⚠ The editor tier only (live sensor tracks) | `ConditionBook.ExposedHolds` |
 | `by` in a broken `never` verdict | ⭐ `CE-2458`: a `never` row over units (`cover` · `still` · `exposed` · `field`) that breaks NAMES the unit that broke it — the report prints `← broken by <name>`, the JSON carries `by`. A realism row is only actionable when it says WHO | `ConditionBook.Lasted` → `Verdict.By` |
 | `dead: true` (on a `field` cue) | ⭐ CE-4672: judge only the DEAD units the name matches (`Health.Current` ≤ 0) — 📌 `"never": {"on": "field", "who": "*", "dead": true, "path": "BehaviorState.ActiveBehaviorHash", "op": "!=", "value": 0}`: a dead man runs no behaviour | `ConditionBook` field case |
 | `also` (on a `field` cue) | ⭐ CE-2443 (terrain, `mf-clear-lane-and-cross`): more conditions the SAME unit must meet too — `"also": [{"path", "op", "value"}, …]`. 📌 `"never": {"on": "field", "who": "*Man", "path": "SimTransform.Position.1", "op": ">", "value": 83, "also": [{"path": "SimTransform.Position.0", "op": ">", "value": 120}, …]}` — no man in the field AND outside the lane | `ConditionBook` field case |
@@ -309,6 +314,13 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `bearing` | ⭐ CE-13146 (ship, `2026-12-22`): `{"on": "bearing", "who": "<boat>", "of": "<enemy>", "min", "max", "within"?, "beyond"?}` — the absolute angle (0..180°) between its heading and the horizontal direction to the nearest live unit `of` names is in [min, max] | `ConditionBook.BearingHolds` — editor tier only |
 | `route` | ⭐ zones CE-5130 (cross-lane row; 📄 [Sparse Terrain §7a](designs/terrain/DESIGN_Sparse_Terrain_Build.md)): the SHAPE of the path the unit's mover holds for its CURRENT order, without travel. `{"on": "route", "who", "planned"?: true, "length"?: [op, m], "ends"?: [x, y], "passes"?: [x, y], "avoids"?: [x, y], "within"?: m, "quantifier"?}` — every key given must hold; `ends` / `passes` / `avoids` need `within`. `planned` = the path's end is at the order's point: within max(arrival radius, 5 m) for a ground mover (a vehicle's plan may be partial and read the same), max(arrival radius, 250 m) for a boat's or aircraft's `AirPath`. Never a second plan | `ScenarioVerification.RouteHolds` — editor tier only; a host with no world (the cluster tier) reports the row `skipped` (CE-5103) |
 | `share` | ⭐ CE-13146 (ship, `2026-12-22`): `{"on": "share", "cue": {state cue}, "while"?: {state cue}, "op": ">=", "value": 0.5, "atLeast"?: s, "atEnd": true}` — the share of the row's `after`/`before` window (weighted by the sim time between samples) in which `cue` held, among the time `while` held; with less than `atLeast` s of it (default 5) it reads false. `atEnd` only | `ConditionBook.SampleShares` / `ShareHolds` |
+| `"@Key"` (in `point`, `from`, `to`, `of`) | ⭐ CE-13290 (§25): the entity carrying that `RefKey`, resolved each sample — as `point` a horizontal point (`near`, `close`, `bearing`, `grows`, `fire`, `window`), in `from` / `to` / `of` that entity (3-D, as any unit). A key no entity carries is a LOAD problem (`no entity with RefKey '@X'`) | `ConditionBook.PointOf` / `UnitsNamed` · `IVerifyWorld.KeyedUnit` |
+| `grows` | ⭐ CE-13290: `{"on": "grows", "who", "from": [x, y] \| "@Key" \| unit (or `point`), "since": "<name>", "by": m, "quantifier"?}` — a unit holds when its distance now minus its distance at `since` is at least `by` (from a unit 3-D, from a place horizontal); `for` per unit | `ConditionBook.GrowsHolds` |
+| `indoors` | ⭐ CE-13290: `{"on": "indoors", "who", "building"?: "<label>", "quantifier"?}` — the LIVE unit is inside a non-solid building (the named one, else any). Editor tier | `ConditionBook.IndoorsHolds` · `BuildingLayoutCache.BuildingAt` |
+| `bearing` + `point` | ⭐ CE-13290: `point` (pair or `"@Key"`) instead of `of` (exactly one) — `min` 90…180 reads "facing away from it" | `ConditionBook.BearingHolds` |
+| `edge` | ⭐ CE-13290: `{"on": "edge", "edge": "<sumo edge id>", "is": "closed" \| "open"}` — the traffic runtime's closed set. Holds nothing on a host with no traffic. ⚠ An unknown id reads `open`. ⛔ No "has vehicles" | `ConditionBook.EdgeHolds` · `IVerifyWorld.ClosedEdges` |
+| `door` | ⭐ CE-13290: `{"on": "door", "building": "<label>", "door": "<doorId>", "is": "Closed" \| "Open" \| "Locked" \| "Destroyed"}` — the live `DoorState` of the door entity. Editor tier. ⚠ A mistyped door holds nothing (a `never` row then passes) | `ConditionBook.DoorHolds` |
+| ordering ("all A before any B") | ⭐ CE-13290: no cue — row A a state cue with `"quantifier": "all"`, row B `{"never": {…}, "before": "A"}` | rail `CE13290_AllABeforeAnyB_*` |
 | `while` (any row) | ⭐ CE-13146 (ship, `2026-12-22`): `"while": {state cue}` beside a cue (or a `never`) — a state cue holds only at a sample where the inner one holds too (its `for` starts again when it does not); an event (`shot` `hit` `blast` `report`) counts only when its time falls in a sample interval in which the inner one held, and `n` counts only those. The inner cue is a state cue with no `while` of its own | `ConditionBook.When` / `RecordSpan` / `InWhile` |
 | `shot` … `through` / `notThrough` | ⭐ CE-13146 (ship, `2026-12-22`): a PASSED crossing of the round's row has (has not) this text in its `kind` or `material` — `"through": "glass"`. ⚠ a host whose rows carry no `crossings` reads `through` false. The golden's shot rows are unchanged | `ConditionBook.ThroughOk` over the `/combat/shots` rows' `crossings` |
 | `gizmo` | ⭐ U-3: `{"on": "gizmo", "path": "<layer>[.<shape>\|.active]", "count": [op, n], "inReview"?: true\|false}` — how many primitives of a debug LAYER (`DebugTraceLayers` name or number, e.g. `TrainingAim`), optionally of one SHAPE (`Sphere`, `Line` …), the host's PUBLISHED gizmo frame holds — the frame the layer mask has already filtered, so it is "what this view draws"; `.active` reads the layer's bit in the mask that frame carries (1 / 0: a gate that hides a layer shows there even when nothing would be drawn). `inReview` ties the row to the review frames (a product review freezes the sim time and `rel` reads the recording's axis, so no `after` row can name them): the same read as the `training` cue's `flow(n).review`. One source: `DebugApiService.GizmoCount` (the `hud` cue's feed, `HudRun`); `GizmoCue` only parses the path. Windowed editor. 📌 `mk-gizmo-visibility` | `ScenarioVerification` `case "gizmo"` · `GizmoCue` |
@@ -317,6 +329,36 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `hud` | ⭐ S1e-2: `{"on": "hud", "source": "<device or unit>" \| "station:1", "text": [op, v] , "count": [op, n]}` — the frame's PUBLISHED gizmo primitives as a view bound to the source draws them (`HudScopes.Keep`): some text compares, and / or the source's run size; `"station:1"` = whatever the station's view is bound to NOW (the eye ⇒ no run). Editor tier only (the local gizmo feed; touches the headless gizmo gate, CE-11045). ⭐ **CE-4754 `"element": "hud.own-evaluation"`**: reads the PLAYER HUD's element instead — `PlayerHudLayer.Compose` for the man the source drives (`station:n` ⇒ the station's body): `count` = its rows, `text` = a row's `"<name> <value>"`; a station driving no man reads 0 rows | `HudRuns.Read` · `ScenarioVerification.HudElementHolds` |
 
 A unit is a name or `*part` (any whose name contains it) — the take anchors' rule.
+
+## 3a. ⛔⛔⛔ THE ONCE-ROW TRAP — **a row true at t 0 passes FOR EVER** *(aero, `2026-12-27`, after backend's `CE-3905`)*
+
+⚠ **Measured THREE times in one day, by one lane, in three different scenarios.** ⭐ It is written here, in the grammar's own design, because it is a property of
+the grammar and not of any one feature.
+
+| ⭐ the two shapes, and they are NOT interchangeable | |
+|---|---|
+| ⭐ **a ONCE row** — a bare cue — asks *"did this EVER hold?"* | ✅ right for **"it reached 25 m/s"**, *"it got aboard"*, *"a ladder crossing happened"* |
+| ⭐⭐ **a `never` cue** — `{"name": …, "never": { …cue… }, "after": N}` — asks *"did this NEVER hold?"* | ✅ right for **"it never exceeds its top speed"**, *"it never swings more than 20 m"*, *"it never leaves the deck"* |
+
+⛔⛔ **Write the first where you mean the second and the row measures NOTHING**, because the condition is true in the opening instant — before the craft moves,
+before the order is given — ⭐ and the report prints a cheerful **`(t 0 s)`** next to it.
+
+### 📌 The three, all the same shape
+
+| the row I wrote | what I believed | what it did |
+|---|---|---|
+| `SimVelocity.Linear.1 > -10` as *"never above 10 m/s"* | a craft was capped | ⛔ true while it stood still ⇒ **a 10 m/s "cap" that did not exist**; backend measured the craft at 29.98 m/s |
+| `Position.0 < 10000+W` as *"never swings more than W"* | a 1.07 g turn | ⛔ same ⇒ **a g-figure that was never measured** |
+| `on: near … within: R` with no `atEnd` | *"it got within R of the spot"* | ⛔ passed at SPAWN, when it was parked there |
+
+### ⭐⭐ The checkable habit
+
+| | |
+|---|---|
+| ⭐⭐⭐ **read the `t` in the report** | 🔒 **a row that passes at `t 0 s` and was meant to describe something that happens LATER is a defect, not a pass** |
+| ⭐⭐ **add `after: N`** to a `never` cue that should ignore the run-in | 📌 the carve rows take `after: 28` so they see the reversal, not the approach |
+| ⭐ **`atEnd: true`** when you mean *"at the end"*, not *"at any time"* | |
+| ⚠ **a suspiciously clean sweep of rows is the tell** | ⭐ six brackets that ALL pass usually means none of them measured anything |
 
 ## 4. The golden
 
@@ -1686,6 +1728,14 @@ walks 30 % of the trench — 194 s of sim instead of 480.
 once before handing back or merging; `--group <FEATURE>` for a red canary; the full set only with `ALL=1` (no names now prints these tiers and
 stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row 9).
 
+⭐ **CI (`2026-12-26`, user: *"run the small set (canaries) and not those more than 700 scenarios"*):** `.github/workflows/scenario-regression.yml`'s NIGHTLY run is the smoke list, editor tier only, on `coordinator`; the full set (`scenarios=all`), a group (`group:FEATURE`) and the cluster tier run only on a manual dispatch. ⚠ A schedule runs the DEFAULT branch's copy of the file (`main`).
+
+⭐ **`--macro <name>…` (ML-G5, CE-13301, built `2026-12-28`) — run it after editing a macro.**
+
+| tier | when | selects |
+|---|---|---|
+| `scripts/scenario-regression.sh --macro forces/red-qrf` | on any macro edit | every checked `scenario.json` that names the macro (a `Macro` / `macro` key: an instance or an `InsertMacro` step), directly or through a macro under `macros/` that contains it; no user ⇒ exit 2. ⚠ a macro named only by a `checks.json` row (the `course` of an episode) is not selected |
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |
@@ -1704,3 +1754,157 @@ stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row
 - **First version (2026-10-22, R-4065):** a Python runner over HTTP (`scripts/scenario-check.py`) as phase 1, the engine as phase 2. ⛔
   SUPERSEDED the same day by R-4066 — the engine is the product; the Python runner was deleted once the engine verifier ran (it measured
   the HTTP-stepped pace — ~10 steps a second in a windowed editor — and nothing else of note).
+
+## 24. The run's time across a mid-run world load *(ui, `2026-12-26`; CE-6655 / CE-3892; build-state: BUILT — editor tier)*
+
+A training course's `CommitLoad` resets the clock (`OrchestratorCore`, `clock reset to SimTime=…`). The course's own time rules count from that load (right for a
+trainee); ⛔ the KEY's time must not: its `at` / `after` / `before` / `runFor` are session time. Before: `rel = SimTime − t0` with `t0` taken once, so `rel` jumped back and the
+takes fired late.
+
+```mermaid
+sequenceDiagram
+  participant O as OrchestratorCore
+  participant R as DirectorRunner
+  participant X as ScenarioVerifyRun
+  participant B as ConditionBook
+  O->>O: scenario load committed: ScenarioLoads++ , SnapTo(loaded clock)
+  R->>R: each playing frame: loads changed -> load pending
+  R->>R: SimTime < highest seen -> shift = high - SimTime, t0 -= shift
+  R->>X: ClockRebased(shift)
+  X->>B: ClockRebased(shift): rows stamped by the new world (firedAt, $now) map onto the same line
+```
+*What the picture shows: the rebase is driven by the COUNTED load, never by the clock dropping alone — a review's jump back counts no load and stays with the §22 clamp.*
+
+| piece | where |
+|---|---|
+| `OrchestratorCore.ScenarioLoads` (count of committed loads) | the editor director reads it as `IDirectorHost.WorldLoads` (default 0) |
+| `DirectorRunner.RebaseAfterLoad` (non-seeking hosts) | `IRunExtension.ClockRebased` → `ScenarioVerifyRun`, `ConditionBook` |
+| ⚠ NOT the multi-process tier | `LiveVerifyDriver` runs on a brain node that does not hold the master's count; its `rel` still rebases only by the §22 rules (no training key runs there today) |
+
+Rail `DirectorRunnerTests.CE6655_AMidRunLoad_KeepsTheRunsTimeMonotonic_TakesStayInSessionTime`.
+
+⭐ **CE-6686 (backend, `2026-12-28`) — a DRY RUN'S EXIT is counted too.** A verify run without `"live"` is a dry run (§15); `scenario.close` from it leaves through
+UnloadingPreview, and `ClusterMaster` → `PreviewClockProcessManager.OnExitAccepted` puts the clock back to the editing time — a world rewind, like a load. ⛔ Uncounted,
+`tr-start-self-training` hung at simTime 0.0167: the director held ~60 issued steps as unanswered (`masterBehind`) and never stepped again. ⭐ `OrchestratorCore` now
+increments `ScenarioLoads` in its `DryRunExitAccepted` hook, so the same rebase applies. A review's jump back still counts nothing (the §22 clamp). Rail
+`OrchestratorCoreWiringTests.CE6686_ADryRunsExit_IsCountedLikeALoad`.
+
+⭐ **CE-6686 backstop (ui, `2026-12-28`):** whatever the cause, a director whose asked steps stay untaken (`masterBehind`) with none retired for `DirectorRunner.StepStallSeconds` (60 wall s)
+fails the item by name (*"the master took no step for 60 s: N asked, M taken…"*); a pause or a taken step restarts the count. Rail `DirectorRunnerTests.CE6686_AMasterThatStopsSteppingFailsTheItemByName`.
+
+## 25. Living City S0 — the new cues *(backend, `2026-12-28`; CE-13290; build-state: BUILT `2026-12-29` — R-4453, [PLAN_Living_City §2 S0](designs/city-life/PLAN_Living_City.md))*
+
+⭐ Measured first (graph + grep over `ScenarioChecks` / `ScenarioVerification`, `2026-12-28`): three of the eight asked-for sentences can already be said, five need a cue.
+Every new cue is an EDITOR-tier cue judged by `ConditionBook` (`ScenarioVerification.cs`), parsed in `ScenarioChecks.cs` beside its nearest sibling.
+
+| sentence | already says it? | the row |
+|---|---|---|
+| near a NAMED entity | ⛔ a cue's `point` is a number pair only | ⭐ **`"@Key"` wherever a point is taken** (`point`, `from`, `of`): resolved through the entity's `RefKey` (as the training deploy row does) to its position each sample; an unknown key is a load problem |
+| a SHARE of units within R of a point / `@Key` | ⛔ `share` is a share of TIME; `close` / `far` ignore `quantifier` | ⭐ **`close` / `far` honour `quantifier`** (`any` default · `all` · `atLeast:N` · ⭐ new `atLeast:P%`), counted per unit like `land` |
+| a distance GROWING between two times | ⛔ | ⭐ **`{"on":"grows","who":X,"from":P|"@Key"|unit,"since":"<time>","by":d}`** — the distance now minus the distance captured at `since` ≥ `d` (the `heading` + `since` capture pattern) |
+| INSIDE a building | ⛔ (`building` is a window / solid key) | ⭐ **`{"on":"indoors","who":X,"building":"<label>"?}`** — `BuildingLayout.BuildingAt`; no `building` ⇒ any |
+| FACING AWAY from a point | ✅ from a unit / named entity (`bearing`, `min` 90…180) | ⭐ `bearing` also takes `point` (a pair or `"@Key"`) |
+| a SUMO EDGE's state | ⛔ | ⭐ **`{"on":"edge","edge":"<sumo edge id>","is":"closed"|"open"}`** — the closed set `TrafficRuntime.ClosedEdges`, read through a new `IVerifyWorld` member. ⛔ "has vehicles" is not offered: a car's pose carries no edge id |
+| an ORDERING ("all A before any B") | ✅ composable — row A a state cue with `quantifier: "all"`, row B `never` with `before: "A"` | ⭐ no new cue; a rail proves the pattern and the grammar table says it |
+| a DOOR's state | ⛔ (door entities carry no unit name) | ⭐ **`{"on":"door","building":"<label>","door":"<doorId>","is":"Open"|"Closed"|"Locked"|"Destroyed"}`** — `TerrainObjects.Find` on the door key, `DoorState.State` |
+
+```mermaid
+classDiagram
+  class ScenarioChecks { +Kinds += grows, indoors, edge, door  +ParseCue takes "@Key"  +IsQuantifier }
+  class ConditionBook { +DistanceHolds per unit then Quantified  +GrowsHolds  +IndoorsHolds  +EdgeHolds  +DoorHolds  +BearingHolds point branch  +PointOf }
+  class IVerifyWorld { +KeyedUnit(key)  +ClosedEdges() NEW }
+  class RefKey { scenario @Key }
+  class BuildingLayoutCache { +BuildingAt(world, p, z) }
+  class TrafficRuntime { +ClosedEdges }
+  class TerrainObjects { +Find(repo, key) }
+  ScenarioChecks --> ConditionBook : rows
+  ConditionBook --> IVerifyWorld
+  IVerifyWorld ..> RefKey
+  IVerifyWorld ..> TrafficRuntime
+  ConditionBook ..> BuildingLayoutCache
+  ConditionBook ..> TerrainObjects
+```
+*What the picture shows: every new cue is a judge method on the one `ConditionBook`, fed through the one `IVerifyWorld` seam — no second verifier. The two new
+world reads are a key's entity and the closed-edge set.*
+
+**As built** *(prior §25 lines that differ are superseded by these)*
+
+| | |
+|---|---|
+| `"@Key"` | parsed in `ChecksJson.ParseCue` (`PointKey`), ⛔ not in `TakeJson.ParseAnchor` — the film's takes do not take keys. The seam is `IVerifyWorld.KeyedUnit(key)` → network id (not `PositionOfKey`): position then comes from the one `PositionOf`. Implemented by the editor, recorded-run and cluster worlds; the deploy row uses the same lookup (`VerifyWorldNames.Keyed`). ⚠ The cluster tier reads `RefKey` from the dump; not run on a live cluster |
+| unknown key | a load problem: `ScenarioVerification.MissingNames(checks, units, keys)` + `ScenarioChecks.Keys()` |
+| `close` / `far` | `for` is now per unit (no existing row uses `for` or `quantifier` there); `all` / `atLeast` skip the dead, `any` is unchanged |
+| door key | `TerrainObjects.DoorKey` (public now; the expander calls it) |
+| `edge` | `EditorVerifyWorld` gets the set from `TrafficPack.Runtime.ClosedEdges`; the cluster and recorded tiers answer null |
+| parse / judge | `ScenarioChecks.cs:1452` `ParseCue` · `ScenarioVerification.cs` `ConditionBook`: `DistanceHolds:710` · `PointOf:737` · `GrowsHolds:768` · `IndoorsHolds:784` · `EdgeHolds:801` · `DoorHolds:810` · `BearingHolds:1478` |
+| a reference that does not resolve | ⭐ an unknown `indoors` / `door` building label, door id or SUMO edge (or no traffic net) FAILS every row that reads it, the reason in the verdict's `note` — never a vacuous `never` pass (`ConditionBook.ResolveReferences` / `UnresolvedOf`; `IVerifyWorld.TrafficEdge`). Resolution is latched at the first sample that finds it |
+| rails | `ScenarioChecksTests.CE13290_*` |
+
+Rejected: a dedicated `order` cue — rows already name each other's times (`after` / `before`), and a state set's "all" says when A is done; a share-of-units
+`share` variant — `share` keeps one meaning (time), the count lives in the quantifier every distance cue already parses.
+
+## 26. ⛔⛔⛔ FOUR CUE TRAPS measured in ONE batch — **a cue row that cannot be RED-PROVED is not evidence** *(ship, `2026-12-30`; `CE-13348` / `CE-13332` / `CE-13350`)*
+
+⚠ All four are ROW defects that produced a confident WRONG verdict. ⭐ **Only two were caught by the grammar gate; the other two ran and lied.**
+
+| # | the row I wrote | what the cue actually does | caught by the gate? |
+|---|---|---|---|
+| ① | `{"on":"health","who":…,"is":"alive"}` | ⛔ the `health` cue takes **`below`** — a FRACTION of max (`ScenarioChecksTests:1157`). My man was staged at 45 / 100, so the row never meant what its name said | ⛔ **NO.** It ran, went red, and I reported a phantom regression and a false green from it |
+| ② | `{"on":"aboard",…,"is":false}` to prove a man was UNLOADED | ⛔ the admission **destroys** him; `UnitsNamed` then resolves ZERO units and `Quantified` returns **false for an empty set** ⇒ it can express neither *aboard* nor *not aboard*. ⚠ `exists` and `health` never see a PASSENGER at all | ⛔ **NO.** It ran and stayed red while the admission demonstrably worked |
+| ③ | `{"on":"close",…,"to":[…],"within":12}` | ⛔ a `close` cue needs **`point`** and **`m`**; `to`/`margin` belong to a `between` cue | ✅ yes — refused before the run |
+| ④ | `{"never":{…},"atEnd":true}` | ⛔ `never` and `atEnd` cannot combine | ✅ yes — refused before the run |
+
+| ⭐⭐ the habits that found them, worth copying | |
+|---|---|
+| ⭐⭐⭐ **RUN THE SCENARIO WITH THE CAUSE REMOVED** | 📌 ①'s row still failed with **no incendiary in the scenario at all** ⇒ the ROW was broken, not the world. ⛔ Nothing else had told me that in three hours |
+| ⭐⭐ **instrument the code rather than reason about it** | 📌 ② was settled by one probe line: `before=3 admitted=1 after=2` — which ALSO exposed a real defect (the crew were being hospitalised) that six green rails had missed |
+| ⭐⭐ **a row that passes while its subject cannot move is VACUOUS** | 📌 *"he ends near where he started"* passed because he never moved; *"he leaves the scene"* passed with no hospital in the scenario | 
+| ⭐ **pick an observable that SURVIVES the thing you are testing** | ⭐ the carrier's `PassengerBuffer.Count`, not the man who is destroyed |
+
+### ⛔⛔ `2026-12-30` — **A FIFTH TRAP, AND THE ONLY ONE THAT FAILS RATHER THAN PASSES: a TRANSIENT component is invisible**
+
+| | |
+|---|---|
+| ⛔ **the row** | `{"on":"field","who":…,"path":"LinkTraversal.To.X","op":"<","value":240}` — **accepted by the gate**, then **always red**, while a live probe at the same instant reads `To = [234, 989.2, 0.85]`, which satisfies it |
+| 🔒 **the cause** | `field` does not resolve a path into a component that exists only briefly (a crossing lives ~3 s). ⛔ And `ScenarioVerification.cs` mentions `LinkTraversal` **nowhere** — ⚠ the `route` cue reports a planned path's LENGTH, not an off-mesh crossing |
+| ⚠ **why it is the worst shape** | the other four traps here were false PASSES, which hide a defect. ⭐ This one is a **false FAIL**, which MANUFACTURES one — the next reader chases a green simulation |
+| ⭐⭐ **the cost, measured** | `pc-side-climb` stayed **4 / 4** across **five different boarding behaviours**, four of which changed nothing ⇒ 🔒 **four scenario runs, zero signal.** ⭐ A rail on the two constants settled the same question in **one second** |
+| ⭐ **the habit** | ⛔ before using a cue on a component, check it is one the verifier can SEE — ⭐ and for anything transient, prefer a RAIL |
+## ⚠⚠ A BACKGROUNDED SUITE THAT DIES ON A BUILD ERROR LOOKS EXACTLY LIKE ONE THAT PASSED *(drone, `2026-12-30`)*
+
+📌 **Measured, and I reported the wrong thing from it before catching it.** `scripts/scenario-regression.sh --smoke` was backgrounded; it exited after
+**45 s** with **exit code 0** because the BUILD failed (`TrenchAlert` referenced but not yet defined — a merge had brought the callers ahead of the file).
+⛔ No scenario ran. ⚠ **Every signal a reader normally trusts was innocent:** the task reported *completed, exit code 0*; `artifacts/scenario-regression/`
+held a fresh `summary.json`; and that summary said **`pass 5 of 5`** — ⛔ **from the PREVIOUS run**, because the newest directory by mtime was not the smoke's.
+
+| ⭐ the checkable habit | |
+|---|---|
+| ⭐⭐⭐ **read the scenario COUNT, not the exit code** | smoke is **76**; a tier that reports 1 or 5 did not run. 📐 The count is what exposed this |
+| ⭐⭐ **a suite that finishes far too fast is a build failure until proved otherwise** | ~45 s for a tier whose honest wall time is ~50 min. ⭐ `grep -c "Error(s)"` the output before reading any tally |
+| ⚠ **do not take `summary.json` from the newest directory** | a dead run writes none, so the newest is an EARLIER run's — name the directory, or match the count you expect |
+| ⭐ **after merging another lane, BUILD before launching a long suite** | this is the third stale-binary trap's sibling: there the dependency graph was stale, here the CODE was half-merged — the callers arrived before the file |
+
+
+
+## ⭐⭐ `crossing` — **a cue that sees a LINK TRAVERSAL happen** *(ship, `2026-12-30`, `CE-13366`, coordinator steer)*
+
+⭐ Boarding, a ladder, a shore link, a lift and the boat-side climb all cross by **`LinkTraversal`**, and until this cue **nothing in the grammar could see one**.
+
+```json
+{ "name": "he crosses the side", "on": "crossing", "who": "Swimmer Low", "is": "OverSide" }
+{ "name": "someone goes up the ladder near the window", "on": "crossing", "who": "*Rifleman", "is": "Ladder", "point": [120, 300], "m": 3 }
+```
+
+| key | |
+|---|---|
+| `who` | the units, as every cue |
+| `is` | the `TraversalKind` by name — `OverSide`, `Ladder`, `Climb`, `Door`, `Jump`, `Fly`, `Walk` (case-insensitive). Omit for any |
+| `point` + `m` | ⭐ **either END** of the crossing within `m` (default 2 m). ⚠ The grammar has ONE point per cue and `to` is already a NAME elsewhere, so a row says *"he crossed near HERE"* — ⛔ it cannot pin both ends at once |
+
+| ⛔ why it is LATCHED, and it matters | |
+|---|---|
+| ⭐⭐⭐ **a crossing is TRANSIENT (~3 s)** | the cue records every one **the tick it appears** and keeps it, so a row can ask about one long finished. ⭐ It is therefore true EVER AFTER — ⛔ it is not a "is he crossing now?" cue |
+| 📌 **the trap it replaces** | a `field` row on `LinkTraversal.To.X` is accepted by the gate and then **ALWAYS RED** — a false FAIL, because the component is usually absent when the row is judged (§26's fifth trap) |
+| ⚠ **keyed by NETWORK id** | 📌 measured: keying the latch by `Entity.Index` made it unfindable (`UnitsNamed` yields network ids, resolved with `new EntityRef(id).Resolve(world)`) and every row a silent false FAIL |
+
+⭐ **Red-proved** on `pc-side-climb`: `is: OverSide` ⇒ 1/1 PASS at t 7 s · `is: Ladder` ⇒ 0/1 FAIL.

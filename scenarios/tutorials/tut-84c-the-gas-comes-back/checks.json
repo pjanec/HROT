@@ -1,0 +1,53 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T84_The_Riot.md - the answer key of tutorial T84's third scene (CE-13254), built in the editor UI only on test-town. What: a policeman puts one gas canister down in front of a riot; one rioter is hardened (Panic at 1.5). Judge: he picks it up, suffers from it, and throws it back (A); he does not run instead (R). Rows from the model ua-armed-gas-throwback.",
+  "runFor": 30,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the policeman puts the canister down",
+      "on": "shot",
+      "by": "SecurityLauncher 1"
+    },
+    {
+      "name": "A2 a rioter picks it up while it burns",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "HeldFuze.BurnSeconds",
+      "op": ">",
+      "value": 0,
+      "after": "A1 the policeman puts the canister down"
+    },
+    {
+      "name": "A3 the gas bites him while he holds it",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "EffectState.IrritatedUntil",
+      "op": ">",
+      "value": "$now",
+      "after": "A2 a rioter picks it up while it burns"
+    },
+    {
+      "name": "A4 he throws it back",
+      "on": "shot",
+      "by": "CivilianAdultMale 1",
+      "after": "A2 a rioter picks it up while it burns"
+    },
+    {
+      "name": "R1 he does not run from it",
+      "never": {
+        "on": "field",
+        "who": "CivilianAdultMale 1",
+        "path": "CivilianState.Mode",
+        "op": "in",
+        "value": [
+          "Panic",
+          "Shelter",
+          "Cower"
+        ]
+      },
+      "before": "A2 a rioter picks it up while it burns"
+    }
+  ]
+}

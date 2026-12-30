@@ -1,0 +1,178 @@
+{
+ "$doc": "lc-new-types.",
+ "runFor": 65,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "the Hospital station exists after load",
+   "on": "exists",
+   "who": "Hospital station",
+   "before": 2
+  },
+  {
+   "name": "the Fire station post exists after load",
+   "on": "exists",
+   "who": "Fire station post",
+   "before": 2
+  },
+  {
+   "name": "the Police station post exists after load",
+   "on": "exists",
+   "who": "Police station post",
+   "before": 2
+  },
+  {
+   "name": "the News station post exists after load",
+   "on": "exists",
+   "who": "News station post",
+   "before": 2
+  },
+  {
+   "name": "the Ambulance exists after load",
+   "on": "exists",
+   "who": "Ambulance",
+   "before": 2
+  },
+  {
+   "name": "the News van exists after load",
+   "on": "exists",
+   "who": "News van",
+   "before": 2
+  },
+  {
+   "name": "the Air ambulance exists after load",
+   "on": "exists",
+   "who": "Air ambulance",
+   "before": 2
+  },
+  {
+   "name": "the Police helicopter exists after load",
+   "on": "exists",
+   "who": "Police helicopter",
+   "before": 2
+  },
+  {
+   "name": "the News helicopter exists after load",
+   "on": "exists",
+   "who": "News helicopter",
+   "before": 2
+  },
+  {
+   "name": "the ambulance reaches its point",
+   "on": "near",
+   "who": "Ambulance",
+   "point": [
+    130,
+    55
+   ],
+   "within": 6,
+   "before": 50
+  },
+  {
+   "name": "the news van reaches its point",
+   "on": "near",
+   "who": "News van",
+   "point": [
+    105,
+    150
+   ],
+   "within": 6,
+   "before": 50
+  },
+  {
+   "name": "the Air ambulance reaches its point at altitude",
+   "on": "field",
+   "who": "Air ambulance",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 25,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 105
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 135
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 95
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 125
+    }
+   ],
+   "before": 60
+  },
+  {
+   "name": "the Police helicopter reaches its point at altitude",
+   "on": "field",
+   "who": "Police helicopter",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 25,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 185
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 215
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 185
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 215
+    }
+   ],
+   "before": 60
+  },
+  {
+   "name": "the News helicopter reaches its point at altitude",
+   "on": "field",
+   "who": "News helicopter",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 25,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 85
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 115
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 185
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 215
+    }
+   ],
+   "before": 60
+  }
+ ]
+}

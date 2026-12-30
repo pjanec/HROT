@@ -191,6 +191,18 @@ public static class AttributeCompilerFactory
                 "Health.Current",
                 (ref Fdp.Toolkit.Combat.Components.Health c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => FormAttributes.SetHealth(ref c, r.GetDouble()),
                 kind: KindOf("Health.Current"))
+            .RegisterValuePath<Fdp.Toolkit.Motion.DroneBattery>(   // ⭐ CE-18051
+                "Energy.Left",
+                (ref Fdp.Toolkit.Motion.DroneBattery c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Remaining01 = (float)Math.Clamp(r.GetDouble(), 0.0, 1.0),
+                kind: KindOf("Energy.Left"))
+            .RegisterValuePath<Fdp.Toolkit.Motion.CargoRig>(   // ⭐ CE-18061 — the JSON arm, missed with the binary one
+                "Cargo.DeRigSeconds",
+                (ref Fdp.Toolkit.Motion.CargoRig c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.DeRigSeconds = (float)Math.Clamp(r.GetDouble(), 0.0, 3600.0),
+                kind: KindOf("Cargo.DeRigSeconds"))
+            .RegisterValuePath<Fdp.Toolkit.Motion.AirCombatState>(   // ⭐ CE-18067
+                "AirCombat.Skill",
+                (ref Fdp.Toolkit.Motion.AirCombatState c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { if (FormAttributes.TryEnum<Fdp.Toolkit.Motion.PilotSkill>(ref r, out var skill)) c.Skill = skill; },
+                kind: KindOf("AirCombat.Skill"))
             .RegisterValuePath<Hrot.Common.Playable>(
                 "Playable.Side",
                 (ref Hrot.Common.Playable c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Side = FormAttributes.Force(ref r),
@@ -207,6 +219,14 @@ public static class AttributeCompilerFactory
                 "SpawnArea.FacingDeg",
                 (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.FacingDeg = (float)r.GetDouble(),
                 kind: KindOf("SpawnArea.FacingDeg"))
+            .RegisterValuePath<Hrot.Common.SpawnArea>(
+                "SpawnArea.Mode",
+                (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Mode = r.GetInt32() == 1 ? Hrot.Common.SpawnAreaMode.Point : Hrot.Common.SpawnAreaMode.Area,
+                kind: KindOf("SpawnArea.Mode"))
+            .RegisterValuePath<Hrot.Common.SpawnArea>(
+                "SpawnArea.Site",
+                (ref Hrot.Common.SpawnArea c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Site = FormAttributes.LinkOf(r.GetInt64()),
+                kind: KindOf("SpawnArea.Site"))
             // ⭐ the mount index is indices[0]; mount 0 is this component. A mount CHILD (1–3) is another entity — a component setter cannot reach it, and a creation request has none yet;
             //   mounts 1–3 are written by the BINARY handler only (it has the world).
             .RegisterValuePath<Fdp.Toolkit.Combat.Components.WeaponState>(
@@ -247,6 +267,13 @@ public static class AttributeCompilerFactory
                     if (FormAttributes.TryEnum<Fdp.Toolkit.Combat.Components.HeldItemKind>(ref r, out var item)) c.HeldItem = item;
                 },
                 kind: KindOf("Weapon.HeldItem"))
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Components.VehicleLights>(
+                "Lights.Discipline",
+                (ref Fdp.Toolkit.Behavior.Components.VehicleLights c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) =>
+                {
+                    if (FormAttributes.TryEnum<Fdp.Toolkit.Behavior.Components.LightDiscipline>(ref r, out var discipline)) c.Discipline = discipline;
+                },
+                kind: KindOf("Lights.Discipline"))
             // ⚠ a creation request cannot aim at a LIVE unit (no world to resolve the id in): the path is registered so the edge carries it, and the
             //   value is applied only by the binary handler on a live entity (FormAttributeInstaller) — on a creation request it is consumed and ignored
             .RegisterValuePath<Fdp.Toolkit.Combat.Components.WeaponPosture>(
@@ -263,6 +290,14 @@ public static class AttributeCompilerFactory
                 "Device.Controls.*",
                 (ref Fdp.Toolkit.Behavior.Devices.ControlledEntities c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
                 kind: KindOf("Device.Controls.*"))
+            // ⭐ CE-6672 — a device's own params: a managed record, REPLACED whole (the JSON's string, or an inline object's raw text)
+            .RegisterReplacePath<Fdp.Toolkit.Behavior.Devices.DeviceParams>(
+                "Device.Params",
+                (Fdp.Toolkit.Behavior.Devices.DeviceParams old, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => new Fdp.Toolkit.Behavior.Devices.DeviceParams
+                {
+                    Json = r.TokenType == JsonTokenType.String ? r.GetString() ?? "{}" : JsonDocument.ParseValue(ref r).RootElement.GetRawText(),
+                },
+                kind: KindOf("Device.Params"))
             // ⭐ CE-6624 — a coupling names a LIVE car: as Weapon.AimTarget, the creation request consumes and ignores it; the binary handler applies it
             .RegisterValuePath<Fdp.Toolkit.Terrain.TrackCoupling>(
                 "Track.CoupleTo",
@@ -322,11 +357,29 @@ public static class AttributeCompilerFactory
                 kind: def.Kind);
         }
 
+        foreach (var id in FormAttributeInstaller.TrafficIds)   // ⭐ CE-18040 — the traffic settings
+        {
+            ushort attribute = id;
+            var def = AttributeVocabulary.All.Single(d => d.AttributeId == attribute);
+            builder.RegisterValuePath<Fdp.Toolkit.Traffic.TrafficDemand>(
+                def.JsonPath,
+                (ref Fdp.Toolkit.Traffic.TrafficDemand c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => FormAttributes.SetTraffic(ref c, attribute, r.GetDouble()),
+                kind: def.Kind);
+        }
+
         {   // ⭐ CE-13022 (FS-5) — the world's fibre-optic share (0..1)
             var def = AttributeVocabulary.All.Single(d => d.AttributeId == AttributeIds.WorldFibreOpticShare);
             builder.RegisterValuePath<Fdp.Toolkit.Motion.FibreOpticShare>(
                 def.JsonPath,
                 (ref Fdp.Toolkit.Motion.FibreOpticShare c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Share = (float)Math.Clamp(r.GetDouble(), 0.0, 1.0),
+                kind: def.Kind);
+        }
+
+        {   // ⭐ CE-6677 — the world's respawn delay (s, never negative; 0 = observe for good)
+            var def = AttributeVocabulary.All.Single(d => d.AttributeId == AttributeIds.WorldRespawnDelaySeconds);
+            builder.RegisterValuePath<Hrot.Common.GameplaySettings>(
+                def.JsonPath,
+                (ref Hrot.Common.GameplaySettings c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.RespawnDelaySeconds = (float)Math.Clamp(r.GetDouble(), 0.0, FormAttributes.MaxRespawnDelaySeconds),
                 kind: def.Kind);
         }
 
@@ -401,6 +454,7 @@ public static class AttributeCompilerFactory
             .AddInstaller(new CivilianFrightAttributeInstaller())   // ⭐ CE-4024 — a civilian's fright (AQ93 §15 K5)
             .AddInstaller(new RuleControlAttributeInstaller())      // ⭐ rules V-4 — a rule entity's runtime control
             .AddInstaller(new MalfunctionControlAttributeInstaller())   // ⭐ CE-2503 — a malfunction request (the RuleControl twin)
+            .AddInstaller(new DeviceParamsAttributeInstaller())      // ⭐ CE-6672 — a device's own params (managed, replaced whole)
             .AddInstaller(new RuleEditAttributeInstaller())         // ⭐ rules ② — a live edit of a rule's params (managed, replaced whole)
             .AddInstaller(new FormAttributeInstaller());            // ⭐ B-4 / Details forms D2 — strength, playable, spawn area, ammunition, stance, weather
 

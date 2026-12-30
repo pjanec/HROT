@@ -116,6 +116,22 @@ namespace Fdp.Toolkit.Vis2D.Tests.Layers
             Assert.Equal(90210L, hit!.Value);
         }
 
+        // SC-GZ026-5f: ⭐ CE-18083 — a segment made with the DEFAULTS (as every outline is) is clickable along its WHOLE length at every zoom, and nowhere past its ends. ⛔ The default size
+        //   mode was ScreenPixels, so its length in metres was read as pixels: at 8 px/m a 36 m edge answered only on its middle 6 m; zoomed out it answered far past its ends. The rails above
+        //   pass WorldMeters and zoom 1, where the two read alike.
+        [Theory]
+        [InlineData(0.1f)]
+        [InlineData(1f)]
+        [InlineData(8f)]
+        public void SC_GZ026_5f_PickSegment_ByDefault_IsClickableAlongItsWholeLength_AtEveryZoom(float zoom)
+        {
+            var p = DebugPrimitive.MakePickSegment(new Vector2(0f, 0f), new Vector2(400f, 0f), networkId: 90210);
+            foreach (float x in new[] { 2f, 60f, 200f, 340f, 398f }) Assert.Equal(90210L, Pick(p, new Vector2(x, 0f), zoom));
+            float past = 400f + 8f / zoom;   // beyond the 5 px grace
+            Assert.Null(Pick(p, new Vector2(past, 0f), zoom));
+            Assert.Null(Pick(p, new Vector2(200f, 8f / zoom), zoom));
+        }
+
         // SC-GZ026-5b: and a click well off the diagonal misses — the corridor is narrow, not a square.
         // ⚠ NOT a red-proof: these miss with or without the rotation (see SC-GZ026-5's note). They pin
         //   the thickness, which is worth pinning on its own.

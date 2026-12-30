@@ -1880,6 +1880,16 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(UnderFirePhase.Moving, Reflex(seen).Phase);   // 3.5 s down: up and on
             Assert.Equal(0, Reflex(seen).Bounding);
 
+            // ⭐ CE-13206 — his drop STARTS its blend before his BoundUp is out, so he is down (the blend done) within the 3–5 s up
+            var timed = Moving(UnderFire.ExposureSeen);
+            double due = 5.0 + UnderFire.BoundUp(timed.Unit, 5.0), downAt = double.NaN;
+            for (double t = 7.0; t <= 11.0 && double.IsNaN(downAt); t += 0.05)
+            {
+                StepAt(timed, t);
+                if (Reflex(timed).Phase == UnderFirePhase.Down) downAt = t;
+            }
+            Assert.InRange(downAt, due - UnderFire.DropBlendSeconds - 0.06, due - UnderFire.DropBlendSeconds + 0.06);
+
             var open = Moving(UnderFire.ExposureNoThreat);   // no known threat position: the open ground (no cover at hand) decides
             StepAt(open, 10.5);
             Assert.Equal(UnderFirePhase.Down, Reflex(open).Phase);
@@ -1888,6 +1898,22 @@ namespace Hrot.SimHost.Tests
             StepAt(hidden, 10.5);
             StepAt(hidden, 15.0);
             Assert.Equal(UnderFirePhase.Moving, Reflex(hidden).Phase);
+
+            // ⭐⭐ CE-2614 (user 2026-12-28: "a man who has been fired on recently counts as seen") — hidden by his knowledge, but a round came near him 2.5 s ago
+            //   (already reacted to: no fresh drop) ⇒ being shot at proves someone sees him ⇒ he BOUNDS. 🔴 Red-proof: the fired-on rule dropped from Exposed ⇒ he walks on.
+            var firedOn = Moving(UnderFire.ExposureHidden);
+            if (!firedOn.Repo.HasComponent<RecentSenses>(firedOn.Unit)) firedOn.Repo.AddComponent(firedOn.Unit, new RecentSenses());
+            ShotAt(firedOn, 8.0);
+            firedOn.Repo.GetComponentRW<UnderFireMove>(firedOn.Unit).ReactedFireAt = new SimInstant(8.0);   // the drop for that round is spent
+            StepAt(firedOn, 10.5);
+            Assert.Equal(UnderFirePhase.Down, Reflex(firedOn).Phase);   // ★ fired on 2.5 s ago: seen ⇒ the bound
+            Assert.Equal(1, Reflex(firedOn).Bounding);
+            var stale = Moving(UnderFire.ExposureHidden);
+            if (!stale.Repo.HasComponent<RecentSenses>(stale.Unit)) stale.Repo.AddComponent(stale.Unit, new RecentSenses());
+            ShotAt(stale, 1.0);
+            stale.Repo.GetComponentRW<UnderFireMove>(stale.Unit).ReactedFireAt = new SimInstant(1.0);
+            StepAt(stale, 10.5);
+            Assert.Equal(UnderFirePhase.Moving, Reflex(stale).Phase);   // ★ fired on 9.5 s ago (past the 5 s window), hidden: he walks on
         }
 
         /// <summary>
@@ -2436,6 +2462,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — ON A TRENCH'S BOARDS a near miss does not drop him either (the earth is beside him): his move stays the crouched rush along them. A
+        /// man at the same spot but on the GROUND beside the trench (2 m above the bay's floor) is in the open and drops. 📐 logged on front-trench-clear: the file
+        /// dropped flat on the boards at the first near miss and never rose under the remnant's fire. Neither the near-miss drop nor the bound (CE-13015) takes him
+        /// down there. 🔴 Red-proof: the boards test dropped from the drop ⇒ Down.
+        /// </summary>
+        [Theory]
+        [InlineData(0.5f, false)]   // on the boards, at the bay's floor
+        [InlineData(2.5f, true)]    // on the ground beside the trench: in the open
+        public void CE13049_ANearMissOnTheTrenchBoards_DoesNotDropHim(float z, bool drops)
+        {
+            var w = new World();
+            var at = new Vector3(10f, 0f, z);
+            w.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new Fdp.Toolkit.Spatial.Eqs.ManualCoverProvider(new[]
+            {
+                new CoverPoint { PositionX = 11f, PositionY = 0f, PositionZ = 0.5f, DirectionX = 0f, DirectionY = 1f, Quality = 1f, Kind = CoverKind.FightingPosition },
+            }));
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.Contact(armed: true);
+            Mover(w, at + new Vector3(20f, 0f, 0f));
+            ShotAt(w, 20.0);
+            StepAt(w, 20.1);
+            Assert.Equal(drops ? UnderFirePhase.Down : UnderFirePhase.Moving, Reflex(w).Phase);
+        }
+
+        /// <summary>
         /// ⭐⭐ AQ96 A + B — a soldier who set off unthreatened (upright, the order's 2 m/s) crouches and rushes when a threat appears MID-MOVE,
         /// and the play's move is the same move (its instance unchanged). 🔴 Red before: the gait and the pace were fixed at issue (CE-2319).
         /// ✅ Red-proof: the threat re-check removed from <c>UnderFire.Step</c> ⇒ he stays upright at 2 ⇒ red.
@@ -2813,6 +2864,36 @@ namespace Hrot.SimHost.Tests
             w.Repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(w.Unit);
             IdleAt(w, Restlessness.StillSeconds + 30.0 + Restlessness.HeldRecheckSeconds + 0.1);
             Assert.NotEqual(before, Intent(w).IntentId);                    // off the frame: idle life again
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-16031</c> — an idle soldier standing BESIDE a bus (its side 0.2 m from him) goes on taking idle steps, and none of them ends inside it. 📐 bus-stand-and-sit: just out of the bus, he stepped
+        /// back in through its open door. 🔴 Red-proof: the vehicle not looked at ⇒ a step into the bus.
+        /// </summary>
+        [Fact]
+        public void CE16031_AnIdleSoldierBesideABus_NeverStepsIntoIt()
+        {
+            var w = new World();
+            Idler(w);
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[]}", "beside", assets));
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            var bus = w.Repo.CreateEntity();
+            w.Repo.AddComponent(bus, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") });
+            w.Repo.AddComponent(bus, new SimTransform { Position = new System.Numerics.Vector3(0f, 1.45f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            uint last = Intent(w).IntentId;
+            int steps = 0;
+            for (double t = 0; t < 900; t += 0.5)
+            {
+                IdleAt(w, t);
+                if (Intent(w).IntentId == last) continue;
+                last = Intent(w).IntentId;
+                steps++;
+                var to = (System.Numerics.Vector3)Intent(w).FinalDestination;
+                Assert.False(to.Y > 0f && to.Y < 2.9f && System.Math.Abs(to.X) < 5.7f, $"step {steps} at {t} s ends in the bus: {to}");
+            }
+            Assert.True(steps > 5, $"he stands like a statue beside it: {steps} steps in 15 minutes");
         }
 
         [Fact]

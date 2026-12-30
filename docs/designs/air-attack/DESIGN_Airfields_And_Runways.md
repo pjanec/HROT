@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — medical and police helicopters returning to a station pad via ReturnToBase (§16, §18)
   - ../naval/DESIGN_Shipboard_Aviation.md — OWNS the framed runway: a runway that belongs to a FRAME (a carrier's deck) instead of the terrain, and the aircraft that lands on it
   - ../eqs-2/EQS_Design_v1.3_final.md — OWNS the query machinery (templates, flag bits §4.2, the shared answer) the runway queries plug into
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — the drones' RETURN HOME and ENDURANCE, extended for planes (§12a B1)
@@ -743,6 +744,10 @@ graph TD
 | ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
 
 Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.
+
+⭐ **Found walking tutorial T82** *(drone, `2026-12-27`)*: **CE-15031** — `Airfields.Ahead` looked 2 s ahead at a crossing body's own movement while the plane needs 4 s to stop from taxi speed, so a jet stopped with its nose
+on a crossing jeep's track (7.6 m between centres); it now looks as far ahead in time as its reach at that speed (2–5 s). **CE-15029** — a plane put on a parking spot (any aircraft born *on the ground* or on a deck) stands on
+its gear: `SpawnLevels.Apply` adds `FlightGround.RestHeightOf`. Keys: `tut-82-busy-airfield`, `tut-82b-shot-down`, `tut-82c-ground-traffic`.
 
 ## ⭐ CE-14033 — **ui's geometry is NOT the cause: it is the AUTHORED runway** *(aero, `2026-12-25`)*
 

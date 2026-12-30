@@ -105,9 +105,12 @@ namespace Fdp.Toolkit.Replication.Edits
             //    Orders and interactions are not world authoring (and are refused in Edit mode anyway).
             bool step = op.Kind is not (EditKind.Command or EditKind.Interact);
             if (step) EditSteps.Begin(repo, op.Label);
+            // ⭐ CE-6592 — a rename: read the old name before the write, then carry it to the members and the playable slot (RenameFollow), same undo step.
+            string? renamed = RenameFollow.RenameOf(op);
+            string oldName = renamed != null ? RenameFollow.NameOf(repo, op.Target) : string.Empty;
             try
             {
-                return op.Kind switch
+                var routed = op.Kind switch
                 {
                     EditKind.Write when op.IsCommanderWrite => WriteCommander(repo, op, netId, id),
                     EditKind.Write when op.Changes != null => EditRequests.Write(repo, op.Target, op.Changes, id),
@@ -124,6 +127,8 @@ namespace Fdp.Toolkit.Replication.Edits
                     EditKind.MoveToLevel => MoveToLevel(repo, op, netId, id),
                     _ => throw new NotSupportedException($"Edits.Submit: the {op.Kind} kind is not built yet (edit framework F2–F6)."),
                 };
+                if (renamed != null && routed.Route != EntityWriteRoute.Refused) RenameFollow.Apply(repo, op.Target, oldName, renamed);
+                return routed;
             }
             finally
             {
@@ -257,7 +262,7 @@ namespace Fdp.Toolkit.Replication.Edits
                         EditOutcomes.Report(repo, id, netId, EditStatus.Refused, "the commander is gone", node);
                         return new EditTicket(id, EntityWriteRoute.Refused);
                     }
-                    repo.Bus.Publish(new CmdAssignSubordinate { Subordinate = sub, Commander = op.Commander, Designation = op.Designation });   // ⭐ CE-4951 — the role the user gave (was a hard-coded Undefined)
+                    repo.Bus.Publish(new CmdAssignSubordinate { Subordinate = sub, Commander = op.Commander, Designation = op.Designation, FireTeam = TeamFor(repo, sub, op.Commander, op.FireTeam) });   // ⭐ CE-4951 — the role the user gave (was a hard-coded Undefined)
                 }
                 else if (repo.IsComponentTypeRegistered<UnitSubordinate>() && repo.HasComponent<UnitSubordinate>(sub))
                 {
@@ -275,7 +280,8 @@ namespace Fdp.Toolkit.Replication.Edits
             }
             bool sent = EntityAttributeChangeRequests.TryPublishJsonPatch(repo, sub,
                 "{\"CommanderId\":" + commanderNetId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + (op.Commander.IsNull ? "" : ",\"" + CommanderRoleKey + "\":" + ((int)op.Designation).ToString(System.Globalization.CultureInfo.InvariantCulture)) + "}", id, wantOutcome: true);   // ⭐ CE-4951 — the role rides the same patch
+                + (op.Commander.IsNull ? "" : ",\"" + CommanderRoleKey + "\":" + ((int)op.Designation).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"" + CommanderTeamKey + "\":" + ((int)TeamFor(repo, sub, op.Commander, op.FireTeam)).ToString(System.Globalization.CultureInfo.InvariantCulture)) + "}", id, wantOutcome: true);   // ⭐ CE-4951 — the role rides the same patch
             if (!sent)
             {
                 EditOutcomes.Report(repo, id, netId, EditStatus.Refused, "nothing was sent — this node has no way to ask the owner", node);
@@ -286,6 +292,14 @@ namespace Fdp.Toolkit.Replication.Edits
 
         /// <summary>⭐ CE-4951 — the patch key carrying the man's role (a <c>TacticalDesignation</c> number) beside <c>"CommanderId"</c>; the owner's intercept reads and strips it.</summary>
         public const string CommanderRoleKey = "CommanderRole";
+
+        /// <summary>⭐ CE-18048 — the patch key carrying his fire team (a <c>FireTeam</c> number) beside <see cref="CommanderRoleKey"/>.</summary>
+        public const string CommanderTeamKey = "CommanderTeam";
+
+        /// <summary>⭐ CE-18048 — the fire team an assignment to <paramref name="commander"/> gives <paramref name="sub"/>: the one asked for; else the one he HAS when he stays under the same commander (🔴 a change of
+        /// his role used to clear it); else none — another squad's team is not his.</summary>
+        public static FireTeam TeamFor(EntityRepository repo, Entity sub, Entity commander, FireTeam? asked)
+            => asked ?? (repo.IsComponentTypeRegistered<UnitSubordinate>() && repo.HasComponent<UnitSubordinate>(sub) && repo.GetComponentRO<UnitSubordinate>(sub) is var s && s.Commander == commander ? s.FireTeam : FireTeam.None);
 
         /// <summary>Does this node own <paramref name="e"/>'s hierarchy? An entity with no authority component (a networkless world) is owned here.</summary>
         private static bool OwnsHierarchy(EntityRepository repo, Entity e)

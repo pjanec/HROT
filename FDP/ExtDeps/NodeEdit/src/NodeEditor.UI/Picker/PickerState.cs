@@ -118,6 +118,9 @@ internal sealed class PickerState
     /// so mouse-wheel scrolling isn't snapped back on subsequent frames.</summary>
     public bool ScrollToFocus;
 
+    /// <summary>⭐ CE-6694 — frames the pre-selected row is still scrolled to: on the first frame ImGui clamps a scroll to the PREVIOUS frame's (empty) content height, so one request is lost.</summary>
+    public int RevealScrollFrames;
+
     // ── Initial selection (PickerRequest.InitialSelectionId) ─────────────────
     /// <summary>Category path whose folders the Tree layout force-opens on its next draw, then clears.</summary>
     public string? RevealCategory;
@@ -170,6 +173,7 @@ internal sealed class PickerState
         RevealCategory = Filtered[idx].Entry.Category;
         FocusLeafOnDraw = idx;
         ScrollToFocus = true;
+        RevealScrollFrames = 3;
         return true;
     }
 
@@ -300,7 +304,10 @@ internal sealed class PickerState
             int recentRank = Recent.RankOf(RecentContextOf(entry), entry.Id);
             bool isRec = recentRank >= 0;
 
-            Filtered.Add(new RankedEntry(entry, result.Score, adjustedPositions, isFav, isRec, recentRank) { Order = order });
+            Filtered.Add(new RankedEntry(entry, result.Score, adjustedPositions, isFav, isRec, recentRank)
+            {
+                Order = order, ByName = result.Score >= StrongMatchScore && FuzzyMatcher.Score(q, entry.Name, entry.Keywords).Score >= StrongMatchScore,
+            });
             if (result.Score >= StrongMatchScore) anyStrong = true;
             else if (IsScatteredAcrossFolders(q, fullPath, result) && !FuzzyMatcher.Score(q, entry.Name).HasMatch) (scattered ??= new()).Add(order);
         }
@@ -319,6 +326,9 @@ internal sealed class PickerState
             {
                 bool sa = a.Score >= StrongMatchScore, sb = b.Score >= StrongMatchScore;
                 if (sa != sb) return sa ? -1 : 1;
+                // ⭐ CE-15018 (tutorial T68) — an entry whose own NAME matches is above one found only through its FOLDER: `route` listed every item of
+                //   "Areas & routes", a recent Point first, Route somewhere among them. Favourites and recents lead within each.
+                if (a.ByName != b.ByName) return a.ByName ? -1 : 1;
             }
             if (a.IsFavorite != b.IsFavorite) return a.IsFavorite ? -1 : 1;
             if (a.IsRecent   != b.IsRecent)   return a.IsRecent   ? -1 : 1;
@@ -364,6 +374,7 @@ internal sealed class PickerState
         FocusLeafOnDraw         = -1;
         TreeFocusRow            = 0;
         ScrollToFocus           = false;
+        RevealScrollFrames      = 0;
         Confirmed               = false;
         FocusSearchNextFrame    = true;
         IsFirstFrame            = true;
@@ -381,4 +392,7 @@ internal sealed record RankedEntry(
 {
     /// <summary>The entry's index in the request's list (⭐ CE-4359 — the order a request that keeps its order sorts by).</summary>
     public int Order { get; init; }
+
+    /// <summary>⭐ CE-15018 — the entry's own name (or a keyword) matches the query, not only the folder it is filed in.</summary>
+    public bool ByName { get; init; }
 }

@@ -1,0 +1,31 @@
+{
+ "$doc": "CE-13354 \u2014 the dead go to the hospital too. \u26a0 The observable is the AMBULANCE's PassengerBuffer (the admitted are DESTROYED, so aboard/exists/health cannot see them \u2014 DESIGN_Scenario_Regression \u00a726). She carries 3 and two crew; all three casualties leave, the crew stay.",
+ "runFor": 180,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) she sets out carrying all three \u2014 two wounded and a body (the crew board as she starts, so this counts at least the three)",
+   "on": "field",
+   "who": "Ambulance 1",
+   "path": "PassengerBuffer.Count",
+   "op": ">=",
+   "value": 3,
+   "before": 10
+  },
+  {
+   "name": "(R) the ambulance runs the one shared EmergencyRun",
+   "on": "task",
+   "who": "Ambulance 1",
+   "is": "EmergencyRun"
+  },
+  {
+   "name": "(R) ALL THREE are taken in \u2014 the wounded AND the body; only the crew drive away",
+   "on": "field",
+   "who": "Ambulance 1",
+   "path": "PassengerBuffer.Count",
+   "op": "==",
+   "value": 2,
+   "atEnd": true
+  }
+ ]
+}

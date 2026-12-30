@@ -27,6 +27,21 @@ namespace CarKinem.Systems
         /// <summary>The predicate this system holds (a rail reads it: the pack's module must not be built with null).</summary>
         public System.Func<EntityRepository, bool>? TerrainSettling => _terrainSettling;
 
+        /// <summary>⭐ <c>CE-6707</c> (found walking tutorial T116) — a PERSON out of his depth rides the water, as the movement model has it: the clamp landed him on
+        /// <paramref name="bedZ"/>, so a swimmer placed on the sea lay on its bed in the editor, and was saved there. Only from the bed (a deck or a tunnel
+        /// is not the bed).</summary>
+        private static float SwimmersSurface(EntityRepository repo, Entity e, System.Numerics.Vector3 at, float bedZ)
+        {
+            if (!repo.HasComponent<CarKinem.Core.VehicleParams>(e) || repo.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class != CarKinem.Core.VehicleClass.Pedestrian) return bedZ;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } world) return bedZ;
+            var water = Fdp.Toolkit.Terrain.TerrainWater.Of(world);
+            var p = new System.Numerics.Vector2(at.X, at.Y);
+            if (!water.Any || !water.Contains(p) || !Fdp.Toolkit.Terrain.Swim.Deep(world, water, p)) return bedZ;
+            if (System.MathF.Abs(bedZ - world.GroundHeightAt(p.X, p.Y)) > CarKinem.Controllers.HumanGait.OnFloorTolerance) return bedZ;
+            float level = water.LevelAt(world, p);
+            return float.IsNaN(level) ? bedZ : level;
+        }
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (deltaTime > 0f || view is not EntityRepository repo) return;   // advancing: the movement model clamps
@@ -47,6 +62,7 @@ namespace CarKinem.Systems
                 Fdp.Toolkit.Terrain.TerrainWorld.Asker = e;
                 try { z = terrain.SurfaceZ(at.Position.X, at.Position.Y, at.Position.Z); }
                 finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
+                z = SwimmersSurface(repo, e, at.Position, z);
                 if (z != at.Position.Z) repo.GetComponentRW<SimTransform>(e).Position.Z = z;
             }
         }

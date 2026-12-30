@@ -276,6 +276,46 @@
         "Params": {},
         "Origin": "Superior"
       }
+    },
+    "6bef9900-8fea-5443-a508-92020187fe40": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "support by fire on the cove",
+            "subject": "5c0f0000-0000-4000-8000-000000000310"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5c0f0000-0000-4000-8000-000000000310",
+                "behavior": "BoatSupportByFire",
+                "params": {
+                  "Target": [
+                    1700,
+                    813.0,
+                    3.1
+                  ],
+                  "Seconds": 280
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

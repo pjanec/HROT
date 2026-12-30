@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — a DRAFT (recorded direction, not a buildable design)
-updated: 2026-12-11
+updated: 2026-12-30
 current-answer: the whole file; the measured results in "Measured on Windows `2026-11-17`"
 stale-below: none
 known-rot: none
@@ -9,6 +9,7 @@ related-designs:
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); the drone size moves into the TKB body (DW-6)
   - ../../DESIGN_Ned_As_The_Client_Wire.md — PROPOSES that the client reads simulation STATE from NED (cluster or editor) and only looks + the player station from DPS
   - ../../reference/NED_DDS_Protocol.md — OWNS the wire an outside node reads and writes (its first outside reader is the DIS/HLA gateway)
+  - ../naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md (on acro) — acro: the harbour demo as built in HROT (the scene U-56 draws)
   - DESIGN-IG.md — the image-generator node role (IG) inside HROT, today raylib / the 3-D map; the Unreal client is another IG
   - ../thermal/DESIGN_Thermal_Drivers.md — the external INFRARED image generator connects the same way (DDS, the drivers on the entities)
   - ../weapons/DRAFT_Weapon_Malfunctions_And_Physical_Devices.md — physical devices in the loop: another outside node on the same bus
@@ -1386,6 +1387,321 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
+## ⭐ U-57 The client's free camera starts at the scenario's saved camera *(unreal-ig, `2026-12-26`; build-state: BUILT, live ✅ `nv-carrier-heli-return-she-is-MOORED`)*
+
+🔒 User: *"Can we position the initial camera to what hrot is (hopefully) publishing as map camera?"* · then: *"It should not depend on what camera hrot is
+switched to. Hrot saves the initial camera location to scenario and this is the starting location for unreals camera when starting in its free flight mode"*.
+⭐ Answers [`NOTE_Ui_To_UnrealIg_Scenario_Initial_Camera.md`](../../blueprints/batches/NOTE_Ui_To_UnrealIg_Scenario_Initial_Camera.md) (ui, `2026-12-22`) ask ①; its ask ② (how the gateway keys it) needs nothing: the client keys on the TKB type.
+
+| decision | why |
+|---|---|
+| ⭐ the free camera starts at HROT's **Map Camera entity** (TKB **7201**, "the view the scenario opens in", R-260, `DESIGN_Map_3D_Mode.md` §3.12): its `SimTransform` eye, body +X the look, +Z up - once (`AHrotDpsCamera::TakeStationViewOnce` → `UHrotDpsWorld::MapCameraNow`) | it is saved with the scenario by the node that saves it, and the gateway sends it as an ordinary entity: ⛔ no new wire, no DIS type (the client already reads `Entity.TypeId` = the TKB type) |
+| ⭐ never drawn (`SpawnIfReady` skips 7201) | a view, not a body - HROT draws none either (`EntityBodyLayer3D.cs:2467`) |
+| ⭐ the field of view stays the client's own | the entity carries no lens |
+| ⭐ no saved camera ⇒ the level's start; the client stops waiting 5 s after the first entity (`MapCameraWaitSeconds`) | 📐 25 of 660 committed scenarios carry one (the note) |
+| ⭐ skipped when the command line places the camera (`HrotIgView=`, `HrotIgFollow=`, `-HrotIgDirector`) or the user has already flown | an explicit camera wins |
+
+📐 Live (`nv-carrier-heli-return-she-is-MOORED`, saved camera (926.67, −36.94, 2639.56) m looking straight down): the client logged *"started at the scenario's saved camera X=92666.669 Y=3693.701 Z=263955.591, looking P=-89.897"* = the saved eye, y flipped; 12 entities, 11 drawn (the camera is not).
+
+⛔ **SUPERSEDED (same day):** the first build (`a0be99a13c`) took the first `DPS_View` sample (HROT's live map camera, `CameraSuggestions.Write`) - that is
+whatever HROT's map shows at that moment, and HROT writes it only while its map is 3-D (`MapViewModeLayer.cs:82`; the editor starts 2-D). V's director
+mode still follows `DPS_View`.
+
+## ⭐ U-56 The harbour demo drawn — standing guns, the Damen's gangway, white water, the sea drones' wakes *(unreal-ig, `2026-12-26`; build-state: BUILT, live ✅ `usv-harbour-attack`; HrotUnreal `b77d664`, `9898cc1`)*
+
+🔒 User, after watching `usv-harbour-attack` (acro's [demo design](https://github.com/pjanec/HROT/blob/acro/docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md)): *"ramp from damen to quay not shown.
+static guns (MG on damen and some other on quay) not rendered as the models with tripod/stand i provided … no wake after the magura boats when they move.
+ram boat burst happened, ordinary ground burst, water burst would be nice."* — then, on the result: *"nice!"*.
+Note to acro: [NOTE_UnrealIg_To_Acro_M2_And_Zu23_Standing_Guns](../../blueprints/batches/NOTE_UnrealIg_To_Acro_M2_And_Zu23_Standing_Guns.md).
+
+```mermaid
+graph LR
+  WS["HROT weapon system (DIS land 42/43): 600 M2 · 615 ZU-23"] --> D{"1 s after first seen: another vehicle (not a person, not a standing gun) within 4 m 2D?"}
+  D -->|"no ⇒ bStanding"| SK["StandingKitsByType: Weapons/DA_Ws_HmgM2Tripod · DA_Ws_Zu23 (turret = traverse, gun = elevation, crew seats)"]
+  D -->|"yes"| RM["the roof MG (SM_HrotRoofMg) via GunOnCarrier - as before"]
+  EX["HROT Explosion, Surface = Water, a Mortar / TankHE look"] --> WB["AddWaterBurst: dome · column leaning AwayFromHull · smoke · fall-back · foam ring"]
+  EX --> FL["ExplodeWith(bScorch = false): flash + sound only"]
+  O0["HROT opening 0 of 163 Damen LSV"] --> GW["kit part Gangway: openAngle 112° about its port hinge (U-39 hinged part)"]
+  MT["144 / 145 / 161 / 162 Magura · 146 Sea Baby"] --> KB["KitsByType ⇒ NC/DA_Usv_* · Boats/DA_Usv_SeaBaby"] --> IB["IsBoat ⇒ the U-44 wake"]
+```
+
+*What the picture shows: the one new decision is the standing test - everything else routes an existing HROT value into an existing mechanism (the U-39
+hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
+
+| decision | why |
+|---|---|
+| ⭐ a weapon system is STANDING when no vehicle stands within 4 m 2D — decided ONCE, 1 s after it first appears (`HrotDpsWorld.cpp:2069-2085`; `KitFor` :2046) | 📐 an HMMWV's M2 is type 600 too, so the type cannot decide; the gateway's `Entity.ParentId` is not a mount link. The second's wait lets the carrier arrive first (`DeferredSpawns`); deciding once keeps a gun from swapping models as a vehicle drives past |
+| ⭐ the standing kits are ordinary weapon kits (U-54): turret = traverse, gun = elevation, crew on seats | M2 (Ilshat52, CC-BY): ring (0,0,0.96), trunnion (0,0,1.27), gunner STANDING at the grips; ZU-23-2 (LuckySkink9661, CC-BY): ring (−0.20,0,0.45), trunnion (−0.25,0,0.97), two seated gunners turning with the mount — every number in the note |
+| ⭐ the Damen's gangway is opening 0 as a kit part (HROT: hinge (0, +5.06, +3.7) m, 5.0 × 1.5 m, progress 1 = 112°) | ⛔ no new code: `AHrotVehicle::ApplyState` turns a part with an `OpenAngle` by the opening (U-39) |
+| ⭐ a large burst on the WATER is white water (`AddWaterBurst`, `HrotShotRenderer.cpp:164`), and the explosion keeps only its flash and sound (`bScorch` false, no fireball) | the ground burst's dirt and scorch decal on a water sheet read as a land hit. The column leans away from a ship's hull within 25 m (`AwayFromHull` :1053) - the blast vents outward. Rifle rounds and grenades keep U-45's splash |
+| ⭐ `IsBoat` = a kit under `/Vehicles/Boats/` OR named `/DA_Usv_` (`:3404`) | the sea drones' kits are under `NC/` (CC-BY-NC models, U-50) - the folder test missed them, so they had no wake |
+
+| ✅ live `2026-12-26` (HROT-live at acro `e65d532e19`) | log: 1004 (615), 1005 / 1006 (600) *"standing on its own - its standing kit"*; the gangway lowered to the quay; wakes behind the Maguras; the ram boat's burst as white water. User: *"nice!"* |
+|---|---|
+| ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
+| ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
+
+## ⭐ U-76 Turning on the spot, dying where he lies, the wounded voice *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ tut-25 (turns), u75-carry-probe (voice))*
+
+| what | as built | measured |
+|---|---|---|
+| turn on the spot (user's Mixamo "Turn — weapon aimed", stand / crouch / prone × L / R) | roles `Rifle.<Stance>.TurnL/R` on every kit; `HrotDpsPeople::Look`: armed, idle gait, not seated → the loop of his stance and side while the drawn heading turns faster than **30°/s** (off under 12°/s), played at \|rate\| / 90°/s (0.6 – 1.8); a kit without it falls back to its idle | ⭐ the clips are IN-PLACE step loops of 0.83 – 1.33 s: the pelvis keeps its heading (±7°), so HROT keeps the turning, no double turn; pelvis / head yaw within 8° of the idles (no twist at the switch). tut-25: TurnL 2, TurnR 1 among 93 standing idles |
+| dying where he lay (user: "it goes into face down pose which turns him wildly") | `DeadLying` (face up / face down) captured when Incapacitated → Dead; the dead man holds frame 0 of `Wounded.Lying.5` (lying still) or `Wounded.FaceDown`, crossfaded 1.2 s — never `Death.Prone` (face down) for a man on his back | ⏳ no bleed-out seen in a probe yet |
+| ⚠ two defects found on the way | `bDownProne` was assigned INSIDE a comment (never set: a man down from prone lay face up); `DownSince = SimTime` was 0 for a man authored down at the start, and `> 0` is the "down" test (he was never down: no lying loop, no voice) — both fixed | carry probe: `Wounded.FaceDown` drawn after the fix |
+| the wounded voice (user's five freesound takes, all **CC0**: 592988 JalynCatbtg, 867172 Lord_Bennelengtone, 166943 qubodup — credit asked on his profile, 556006 Morshuman, 811265 M0nsterHD; raw `D:\Work\Unreal\sounds\wounded_cc0`) | `sound_cut.py --set wounded` (shots): `pain/moan` 4, `pain/moan_b` 3, `pain/moan_c` 1, `pain/scream` 1, `pain/cough` 6. ⚠ HROT has no pain utterance (`Speech.cs` `UtteranceKind`), so `UHrotDpsWorld::VoiceWounded` voices HROT's STATE: Incapacitated and alive → a scream as he goes down, then a moan (15 % a cough) every 4 – 12 s at random per man, heard to 60 m | carry probe: scream 1, moans 8 in ~60 s |
+
+## ⭐ U-75 The bomber drone, animal voices, riders, the carry *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ front-bomber-drop, rabbit-hunt, ua-animal-guard-dog, u75-carry-probe)*
+
+| what | as built | measured |
+|---|---|---|
+| the bomber (HROT TKB 408, span 1.2 m) | a hexacopter from engine shapes at HROT's span (`DroneSpanM ≥ 1`): hub, battery, six arms, motors, prop discs, skids, a drop rack; buzz pitch by size (bomber ×0.5, heard 500 m; FPV up to ×1.6) | ✅ front-bomber-drop (city_battle): it released **munition 6002, the 81 mm bomb the scenario's `AmmoLoadout` authored** — the payload is per scenario; detonation, crater, the foxhole man down |
+| ⚠ the rack | `RackShells` (2, the type's M67 rack); HROT's `AmmoShare` when known, else the rack less the rounds HROT says this drone released (`Round.ShooterId`) | HROT sends −1 (not known) for a drone — first read as 0 (empty rack); fixed. ⏳ the authored load (3 × 81 mm) is not on the wire: the rack still draws the type's 2 |
+| ⚠ crash | a `static` raw material pointer (`M_HrotRotorDisc`) went stale between two spawns (GC) — the second bomber crashed the client; loaded per spawn now | ✅ no crash since |
+| riders | `SitOn` given the body's yaw / height against the US soldier the seats were fitted on | war-party, cp-moto-attack: −90° / −90 cm corrected |
+| animal voices (dogs CC0 / CC-BY crazymonke9; cows CC0; hens CC-BY dobroide; pigs CC0 / CC-BY yottasounds) | HROT's `Bark` / `AnimalCall` / `AnimalAlarm` utterances → the family's set at the animal (`HrotVoiced`: the soundscape's own calls leave it) | rabbit-hunt: hunting dogs bark 2 in the chase; guard dog: bark 17, attack 4 |
+| the carry (user's Mixamo Carry Walking / Carrying / Being Carried / Tender Placement pair / Lifting Object / Getting Up — shocked) | `PersonState.CarryRole`: Carrying → `Carry.Walk` (moving) / `Carry.Stand`; Carried → `Carry.Carried` (its first 0.9 s, held), drawn on the carrier **0.8 m ahead** (the pair's roots differ, measured); put down → both play the Tender Placement pair from 1.8 s (`Carry.PutDown` / `Carry.LaidDown`), the casualty 0.6 m ahead of the carrier for its length | ✅ u75-carry-probe (`carry: true`; `ce15035-carry-authored` DRAGS him): carried in the arms, laid down kneeling. ⚠ he then jumps ~1.5 m to HROT's spot; HROT's pick-up / put-down are instant and the carry runs ≈ 2.5 m/s (clip 0.89 m/s) → `NOTE_UnrealIg_To_Backend_Carry_And_GetUp_Timing.md`. ⏳ the pick-up (`Carry.PickUp` / the pair reversed) and `GetUp.Shocked` wait for HROT's time and the gateway's `KnockedDownUntil` (`NOTE_UnrealIg_To_Backend_Blast_Knockdown.md`; gateway `f0125fe`) |
+| probe tools | `-HrotIgFollowDist=<m>`, `-HrotIgFollowYaw=<deg>` (a side view), `-HrotIgCarryFwd=<cm>`; every EventCount logged at quit (`HROT IG count:`) | — |
+
+## ⭐ U-73 Beacon, siren and the type's light groups from the gateway *(unreal-ig, `2026-12-30`; gateway DD-051 / T-117 `093560c`; build-state: BUILT — live ✅ lc-beacon)*
+
+| what | as built | measured |
+|---|---|---|
+| light groups (`TkbType.Json` `VehicleLightsDto`, P-4: HROT's effective list) | `OnTkbType` → `LightGroupKinds[type]`; HROT `EmergencyBeacon` = the kits' `Beacon` | police car 166: Head, Tail, Brake, Interior, Beacon |
+| ⚠ which bit | **bit i = the i-th group in id order** (HROT `LightRuleSystem.MaskOf`), ⛔ not "the group whose Id is i" as the DPS guide says — noted to the gateway (`NOTE-2026-12-30-Unreal-LightMask-Bit-Is-The-Place`, gateway `eee548b`) | beacon lit ⇒ mask `0x10` = the 5th group (Id 9) |
+| the Defender police kit (166) | its blue roof dome split out (`SM_DefenderMilicija_Beacon`, 414 tris) as a flashing `Beacon` part + a blue flashing light | `vehicle (Police 2): Beacon on` 12.7 s while it drives with right of way, off when it stops |
+| `VehicleLook.Siren` | a looping `veh/siren` on the vehicle while HROT says it sounds — ⭐ only the Siren flag, never the beacon (HROT `LightRuleSystem.EmergencyOf`: beacon = the crew's switch OR a priority drive; siren = a priority drive AND > 0.5 m/s, so a car standing at the scene keeps its beacon, silent). U-74: the sound is freesound pack 3714 (guitarguy1985, **CC0**; raw `D:\Work\Unreal\sounds\sirens_cc0`): `sound_cut.py --set siren`, new mode `cycle` (whole pitch sweeps from a pitch minimum, 60 ms crossfade): `veh/siren` = the wail, 2 × 7.7 s; `veh/siren_yelp`, `veh/siren_hilo` kept, unused (the wire says on / off only); each car starts at a random point in the first 15 s | ✅ lc-beacon: Police 2 beacon 1 siren 1 for 11.5 s, the sound found (no `no veh/siren` warning), off with the beacon at the end of its priority drive. ⏳ not heard by ear in the probe (HROT_AUDIO=0, client recorded nothing); a car standing at the scene with its beacon on not yet seen live |
+| `M_HrotBeacon` | + used with instanced meshes (U-71's lamp heads drew the default material) | the warning is gone |
+| gestures 11–13 | already mapped in U-71 (the enum now names them) | — |
+
+## ⭐ U-72 The ladder drawn on HROT's feet, its top over the rim *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ lt-ladder-roof, measured)*
+
+🔒 User: *"the ladder climbing now visually ends more than 1 meter ABOVE the ladder end … could it be that HROT climbs to the ladder end and unreal adds
+'crawl over the rim' animation on top? I think it would look way better if the final phase of the climb started around 1.5 m lower."*
+
+| measured | before | after |
+|---|---|---|
+| HROT's feet at the top (trace, `-HrotIgTrace`) | 8.2 m on an 8.0 m roof — ⭐ **not HROT's fault** | — |
+| drawn feet over HROT's height on the rungs (`ladder drawn` log) | 105–160 cm — Mixamo's ladder loop is authored ON the rungs (its lower foot 102–148 cm over the clip origin, sampled) | 0–47 cm (a foot on a rung) |
+| the top | the ladder loop played on through HROT's 1 s dismount, ~1.3 m high | `Cross.RimCrouch` (U-46 b's trench clip) over the last 1.45 m of the rise + the dismount, root 2.45 m under the top ⇒ ends crouched on the roof, then the trench's 0.5 s blend into his next pose |
+
+⚠ Down a ladder: lowered the same way; its top still plays the reversed loop (no climb-onto-the-ladder clip yet). Code: `HrotDpsWorld.cpp` `U-72`.
+
+## ⭐ U-71 The user's scenario walk-through, fixed on the IG side *(unreal-ig, `2026-12-30`; build-state: BUILDING — rails ✅ `Hrot.Dps.People.*` 3/3, labs ✅, live ⏳)*
+
+🔒 User, `2026-12-30`, going over the scenarios in Unreal (27 notes) — the IG items below; the HROT ones went to HROT, not fixed here (*"if they are really HROT errors, we will fix it in HROT"*).
+
+```mermaid
+graph LR
+  T["HROT TKB id"] --> K{"KitsByType has it?"}
+  K -->|"was no: 132 147-155 168-178 427 2001 107"| BOX["grey 5 m box"]
+  K -->|"U-71: routed"| KIT["the kit we built (stand-in where no model)"]
+  SP["a kit seat's pose clip (Anims_USSoldier)"] --> OC{"rider's skeleton = the clip's?"}
+  OC -->|"no (Sketchfab / Mixamo bodies)"| OWN["UHrotRiding::OwnClip: Anims_body/same name"]
+  OC -->|"yes"| SAME["played as is"]
+```
+*What the picture shows that prose hid: two causes produced most of the "not rendered" and "lying on his back" notes — one missing table and one foreign skeleton.*
+
+| user note | cause (measured) | fix |
+|---|---|---|
+| jet ski, tanker, nv-deck-cover ship, convoy APC, Shell Gun drawn as grey blocks / missing | HROT gave our kits TKB ids (CE-13187, CE-3899, CE-3908, CE-13296, CE-3924) and the routing was never added | `KitsByType` for 147–154, 168/169, 171–176, 178, 427; stand-ins 132 → feeder, 2001 / 143 → VAB, 107 → Leclerc, 155 → M-ATV, 177 → city van |
+| mortar crew, horse rider, motorcycle riders lie on their backs | every kit seat names the USSoldier's `RTG_Driving`; the U-68 bodies are on other skeletons | the rider's own copy (`Anims_<body>/<same name>`) — the lab reproduced it on the EC 135 and showed it fixed |
+| ramps start down and rise | a never-moved opening arrives Closed with `ChangedAt` 0; the edit clock stands at ~0 ⇒ the lerp drew it from the other end | `ChangedAt` ≤ 0 or `Progress` = `TargetProgress` ⇒ settled, drawn at its target |
+| STOP keeps the destruction | the gateway disposes each house's damage at a rewind (measured "alive 0") — the client never restored a house | `PutBack`: the house back into its tile, rubble / cracks / its fire gone, its doors shown |
+| unit cards blurred while moving | a translucent card writes no velocity: the background's blur | `M_HrotCard` writes its own velocity (After-Motion-Blur would drop the depth test) |
+| boat gunner / driver run | an exposed seat's speed is the boat's | in a seat the gait is idle (rail) |
+| jets sound like propellers | the pack's "aircraft idle loop" is in its HELICOPTERS folder (a 59 Hz beat) | `veh/jet_idle` = the steady 3 s of a jet pass |
+| drone silent | the quadcopter is not an `AHrotVehicle` — the soundscape never saw it | its own `veh/drone` loop, ~250 m |
+| no splash at the stream's end (fw-*) | the mist path pointed at `Particles/Hit/` (the asset is under `Smoke/`) | the path, plus a spray thrown every 0.25 s where the water lands |
+| dust clears too slowly | — | the dust puffs' life halved (55 … 18 s → 27.5 … 9 s) |
+| Stechovice 1 FPS | every fire spot ran its full look (≤ 24 flame emitters + embers) | detail by camera distance, 500-emitter budget, the far ones step down first |
+| UH-60 rotor eccentric | the kit's rotor pivot was at x 0, the rotor mesh shifted −87 | pivot (−87, 0, 360) — lab ✅ |
+| EC 135: keep the pilots (user) | HROT seats two real men up front (backend note §4) | the modelled pilots kept; the kit has no seats ⇒ HROT's men there are drawn as inside |
+
+Also built in U-71 — the Living City handoff ([HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals](../../blueprints/batches/HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals.md)):
+row 1 (CE-13306 B) the index carries each door's `doorKind`; a Double swings two half leaves from both jambs, a Garage rolls its panel up — needs each look level re-exported;
+row 2 (CE-13335) `PanicRun` 11 (a panic run, the plain run until a clip exists), `Treating` 12 (`Medic.Treat` / `.1`, kneeling), `PhoneCall` 13 (the phone) — the gateway
+asked to append them to the DPS enum by HROT's numbers (`NOTE-2026-12-30-Unreal-Living-City-Gestures`); row 3 (CE-13336, night) BUILT (`HrotDpsNight.cpp`): a lamp
+every 30 m along HROT's own road net (`Data/<terrain>/<terrain>.roads.json`, carried by `terrain-to-unreal.py` → `look.py`), alternating sides past the kerb, none
+on a road under 5 m, lit below −4° of sun, 16 real lights on the nearest; windows lit by `MPC_HrotNight.LitShare` (`hrot_night_assets.py`: a per-window hash
+in `M_HrotGlass` — ~55 % in the evening, 12–30 % after midnight, by the sun's azimuth) — ✅ live `2026-12-30` (test-town at 22:30: lamps on at sun −6.6°, 42 % of windows lit; 600 cd / 18 m after the first look read as floodlights); the windows' glow not yet seen up close.
+
+**Measured by the new sample trace** (`-HrotIgTrace=<entity id>`: every EntityState as it arrives) — three user notes are HROT's data, sent as notes, not masked:
+
+| user note | measured on the wire | note |
+|---|---|---|
+| the carrier jet jumps above the deck and flutters | on the deck z stays 19.54 m while `LinearVelocity.z` is 98–117 m/s (the IG dead-reckons by it); it also circles 360° on the deck | [NOTE_UnrealIg_To_Aero_Carrier_Jet_Deck_Velocity](../../blueprints/batches/NOTE_UnrealIg_To_Aero_Carrier_Jet_Deck_Velocity.md) |
+| the lift ride is not smooth | the height rises smoothly (2 → 8 m in 4.3 s) but the velocity stays his walk's (6.8 m/s horizontal, 0 vertical) | [NOTE_UnrealIg_To_Backend_Lift_Rider_Velocity](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Lift_Rider_Velocity.md) |
+| the ferry does not carry the jeep when moved | in edit the jeep is a plain entity; the editor moves only the one dragged | [NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck](../../blueprints/batches/NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck.md) |
+| os-ships-cross: the ships pass through each other | the scenario's own description: expected red until ships give way (CE-5088, backend S-5) | — (known) |
+
+Missing levels (air-range, beach-deep, cqb-village, indirect-fire-range, living-town, roadblock-street, sparse-sea-tiny, te-osm-bridge) and stale ones (coast: the
+brook and the deep sea beyond the quay, CE-5104 / CE-5105; bt-range: tiles and walls HROT added) rebuilt by the terrain chain. The netted road: the 30 net parts ARE
+drawn (measured) — near-black at a 35 % far veil they were lost on the asphalt: now olive grey at 50 %.
+
+## ⭐ U-69 The wounded lie ALIVE, the stretcher, the medic's treating pose *(unreal-ig, `2026-12-29`; build-state: BUILT — lab ✅, the medic waits for HROT's Treating gesture)*
+
+🔒 User: *"animations laying for wounded people"* · *"usable as a medic treating the wounded lying patient"* · *"the Laying Sleeping might fit also the
+laying on the medical stretcher"*. HROT's half: [NOTE_UnrealIg_To_Backend_Wounded_And_Medic](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Wounded_And_Medic.md).
+
+| HROT `PersonState` | role (`HrotDpsPeople::Look`) | clip (the user's Mixamo set, `Retargeted_U68`) |
+|---|---|---|
+| `Injury` Incapacitated, under `FallSeconds` (3 s) since he went down | `Dying` / `Death.<stance>` (as before) | — |
+| `Injury` Incapacitated, after it | ⭐ `Wounded.Lying.<id % 6>` (crossfade 1.2 s) | Laying Breathless · Laying Nodding · Laying Moaning · Writhing In Pain · Picking At Shirt · Laying Idle |
+| `CarryMode` Stretcher, alive | `Wounded.Stretcher` | Laying Sleeping |
+| ⏳ `Gesture` Treating (HROT IR-9, not on the wire) | `Medic.Treat` | the user's tree-planting clip |
+| unused yet | `Wounded.Seizure` · `Wounded.Dying` · `Wounded.Unconscious` | Tonic Seizure · Dying (renamed "Dying Lying": the older `Dying` stays) · Sleeping Idle |
+
+⭐ **U-70** (user: *"shocked people walking out of blast scene before the character finally drops down"*, the injured walk, a trip, face down, a lie-down, a
+second treating clip): a civilian `Casualty` (`CivilianMode` 7) on his feet staggers (`Shock.Walk.<id % 3>`: Walking-uncontrolled · Drunk Walking Turn ·
+Walking-drunk-2); `Injury` Wounded walking limps (`Wounded.Walk`: Walking-broken-leg). HOW he went down is recorded at that moment: moving ⇒ `Fall.Trip`
+(Tripping) then `Wounded.FaceDown` (lying-face-down); prone ⇒ face down; a casualty standing still ⇒ `Transition.LieDown` = Idle To Situp played
+BACKWARDS (`FLook.bReverse` → `BaseTimeForced` from its end) then on his back; else the old fall, then on his back (`Wounded.Lying.<id % 7>`, Laying-head-
+tilted-up added). `Medic.Treat.1` = Working On Device. The falls get the lying ground contact; the kneeling medic his lowest bone on the ground.
+
+⭐ Fallbacks: a kit without the set holds the fall (`Wounded.*` → `Dying`). The same pass retargeted the later Mixamo batches (`U42` … `U49`: climbing,
+ladder, rope, sitting, swimming, the trench steps) onto every body that lacked them — every soldier / special kit now 50 roles, the crowd kits 45
+(their missing five fall back as before). The DPS `CarryMode` is read now (it was not). Rail: `Hrot.Dps.People.Look` (the U-69 block).
+
+## ⭐ U-68 City bodies, the ambulance with rear doors, the police car, the stretcher — and the BEACON *(unreal-ig, `2026-12-29`; build-state: BUILT — lab pictures ✅, live ⏳ waits for HROT's types and the light groups on the wire)*
+
+🔒 User: *"few more soldier variation characters for rigging"* · *"ambulance - that one would need to cut openable rear doors to move stretcher with
+patients inside"* · *"the police car and ambulance have beacon on the roof - i will need it to be flashing when HROT says so - please prepare the
+effects and tell HROT"*. HROT's half: [NOTE_UnrealIg_To_Backend_City_Models](../../blueprints/batches/NOTE_UnrealIg_To_Backend_City_Models.md);
+the gateway's: `docs/clients/NOTE-2026-12-29-Unreal-Light-Groups-And-Openings.md` (SimNetGateway main).
+
+```mermaid
+graph TD
+  VL["VehicleLook.LightMask (bit i = type group i)"] --> AL["UHrotDpsWorld::ApplyLights"]
+  TK["DPS_TkbType light groups (⏳ not on the wire)"] -.-> GK["LightGroupKinds[type] = Kind per bit"]
+  GK --> AL
+  AL -->|SetLightKindOn Beacon| V["AHrotVehicle"]
+  V --> LENS["glowing lens parts (M_HrotBeacon: Colour, Glow) flashing by FlashHz / FlashPhase"]
+  V --> PL["kit point lights of that kind, flashing"]
+  OP["VehicleLook.Openings (every OpeningId)"] --> TO["TickOpenings"] -->|SetOpening id| V
+  V --> HP["hinged parts by FHrotVehiclePart.Opening (the ambulance: 0 left leaf, 1 right leaf)"]
+```
+*What the picture shows that prose hides: the beacon has no path from the wire until the type's groups arrive (dashed) — the client never guesses a bit.*
+
+| piece | as built |
+|---|---|
+| bodies | 7 Sketchfab CC-BY bodies that come **Mixamo-rigged in the glTF** (doctortex; Box Games): bone names cleaned (`mixamorig:LeftHand_011` → `LeftHand`), parts merged into ONE skinned mesh (`hrot_gltf_clips.py --merge`), each on its own skeleton (`hrot_person.py` BODY_MESHES, hand `RightHand`), the clip set retargeted (`retarget.py`, arms aligned as the firefighter's), kits `DA_Person_<name>` (27 roles) |
+| 📐 trap | ⛔ Unreal's glTF import applies a PARENT node's scale to the skinned MESH but not to its SKELETON ⇒ the body 100× tall in play (the mesh's import bounds looked right). ⭐ The centimetre scale is baked INTO the data (vertex positions, joint translations, inverse bind matrices × 0.01) and stripped from the nodes above — the source files' 0.01 node or none |
+| routing | ⭐ `Swat` → HROT's Security police **1201 / 1202 / 1203** (`PersonKitsByType`); the others wait for HROT's types (the note's ②) |
+| ambulance | `DA_Car_Ambulance` (Shvan '92, 5.9 m): the rear door leaves cut from the body (box cuts, `hrot_gltf_kit.py`), hinged on their outer edges (z axis, ±160°), opening 0 = left, 1 = right; the lightbar split in two red lenses flashing alternately at 2 Hz + a point light each |
+| police car | `DA_Car_PoliceCruiser` (Murphy '97, 5.3 m): red left / blue right lenses at 2.5 Hz + point lights |
+| stretcher | `DA_Prop_Stretcher` (2.0 m, Nanite) — a one-part kit, so HROT can place it as an entity |
+| air ambulance | `DA_Air_EC135` ("EC 135", GRIP420, ADAC livery): a SKINNED glTF whose two rotors are their own meshes — cut by node (`#7` tail, `#9` main) onto MAIN_ROTOR / TAIL_ROTOR pivots, the body Nanite (199k triangles); its two seated pilots kept (user). [NOTE_UnrealIg_To_Backend_Air_Ambulance](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Air_Ambulance.md) |
+| beacon | ⭐ `FHrotVehiclePart` / `FHrotVehicleLight` gain `LightKind` + `FlashHz` / `FlashPhase` (+ the part's `GlowColour`); `AHrotVehicle::SetLightKindOn` lights them, the actor ticks only while one flashes, a wreck's is dark. `M_HrotBeacon` (`scripts/unreal/hrot_beacon_material.py`) |
+| openings | ⭐ `FHrotVehiclePart.Opening` (HROT's OpeningId) + `AHrotVehicle::SetOpening`; the world drives EVERY opening by id (the old first-opening rule stays for opening 0's parts: the C-130's ramp) |
+
+⏳ the beacon on the wire (the type's light groups — the gateway note; `EmergencyBeacon` groups on the types — HROT IR-10) · the siren · the climbing / rope /
+sitting clips (as the firefighter: they exist on the US soldier's skeleton only) · the lens colours and flash rates are the IG's own until HROT sends a pattern.
+
+## ⭐ U-67 A scenario's own bridge draws its deck *(unreal-ig, `2026-12-28`; build-state: BUILT — live ✅ br-boat-under-bridge)*
+
+🔒 User: *"br-boat-under-bridge … boat stands idle, only the pylon is rendered from the bridge"*
+([NOTE](../../blueprints/batches/NOTE_Behaviors_To_UnrealIg_Bridge_Deck_Not_Drawn.md)) · *"whatever makes the bridge visible in unreal"*
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ the cause (`UHrotDpsWorld::OnTerrainPart`) | every `GroundRelative` part was dropped, and every part with no material | 📐 the gateway already sends a scenario bridge (DD-036, DPS-Client-Guide "A scenario's own terrain") as `Slab` + `Ramp` parts with `Structure` = the bridge, `GroundRelative`, material `''`; the pier is an absolute prism (`<bridge>/pier/<k>`) and was drawn ⇒ the pier stood alone. ⛔ No gateway change |
+| ⭐ kept: a `Slab` / `Ramp` with a `Structure` | `FPartIn::bGroundRel`, `Structure` | ⭐ log `bridge part <label> (<structure>): slab/ramp, N points, ground-relative` |
+| ⭐ drawn (`TickParts`) | each corner's Z = the DRAWN ground under it (`GroundCmAt`: the landscape + the scenario's reshaping) + the point's Z (DD-036: height above the ground); a 0.6 m slab: top `M_HrotBridgeDeck`, sides and underside `M_HrotBridgeConcrete` (sections 11, 12 — the offline bridges' materials, `hrot_add_bridges.py`); no ground under a corner ⇒ not drawn, a warning | ⭐ the client's own ground, so the deck meets the bank it draws. Log `drawn: top z … m, centre HROT (x, y) = Unreal …`; summary `N bridge parts` |
+| ✅ live `2026-12-28` (HROT-live `2cf0a37a5a`) | the deck 3.0–3.5 m over the river, ramps 1.5 → 3.2 m to both banks, on the pier; the boat under way to it (CE-2618 trigger) | still sent in chat |
+| ⏳ | the deck's thickness / railings are the client's (HROT states no thickness for a scenario bridge); a material HROT names would win once it sends one | |
+
+## ⭐ U-64 / U-65 / U-66 Night sky, jungle green, the hose's water arc — and the wake's lost material *(unreal-ig, `2026-12-28`; build-state: BUILT — U-66 live ✅ bt-range, U-64 stills, U-65 levels rebuilding)*
+
+🔒 User: *"could we have some moon and celestial bodies at night? can we add some ambient light at night so it is never pitch black"* · *"the island
+vegetation (the trees, not the palms) is very light green almost light gray"* · *"hrot added water spray arc, gateway implemented it, unreal needs to
+render it"* ([NOTE CE-11139](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Liquid_Stream.md), gateway DD-050 `0e8d7db`) · *"the moving speed boat
+was missing wake - how to make sure the wake is present for any moving ship?"*
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ U-64 night FLOOR (`UHrotSky::Apply`) | a transient overhead directional light (no shadow, `SpecularScale` 0, no fog shaft, blue-white), `hrot.sky.NightFill` lux (0.6) × (1 − smooth(−4°, +2°, sun)); night exposure bias `hrot.sky.NightBias` (−1.5, was −3) | 📐 a moonless night was BLACK: the sky light re-lights from the captured sky, black once the sun is down. ⚠ a floor that came in only by −10° left a −6° twilight darker than the night (stills `2026-12-28`) |
+| ⭐ U-64 STARS | a transient 100 km dome (`/Engine/EngineSky/SM_SkySphere`) with `M_HrotStars` (`hrot_sky_assets.py`: additive, unlit, no fog; the engine's `T_Sky_Stars` ×10, cubed; masked below the horizon by the view ray), `HrotStars` = `hrot.sky.Stars` (10) × (1 − smooth(−12°, −6°, sun)) × (1 − 0.9 cover) | the moon was already HROT's (a light + the atmosphere's disc) — it shows when HROT puts it up |
+| U-64 `hrot.sky.Test sunEl moonEl lit [octas sunAz moonAz]` | poses the sky with no HROT — stills by `-ExecCmds` on a look level (`?game=/Script/HrotDps.HrotDpsGameMode`, or the game mode's timers never start) | tuning by measurement |
+| ⭐ U-65 jungle leaves (`hrot_look.py jungle_leaves / leaf_override`) | `/Game/Hrot/Flora/M_HrotJungleLeaves` on the pack's own jacaranda textures: luminance × `HrotLeafTint` (0.40, 0.85, 0.20) mixed 0.85, two-sided foliage, rougher, specular 0.3 — set on the jacaranda's LEAF slot of its scattered instances | the pack's leaf material is a plain DefaultLit texture (no parameters) of a pale grey-green leaf; ⚠ `ScatterInstances` sets slot 0 only (the branches) |
+| ⭐ U-66 the WATER arc (`AHrotLiquidStream`, `UHrotDpsWorld::OnLiquidStream / TickLiquids`) | HROT's arc as sent, never further: 20 bent `/Engine/BasicShapes/Cylinder` pieces (spline meshes) through `P(t)`, radius 3 cm + tan(half) per cm (≤ 150 cm), `M_HrotLiquidStream` (`hrot_stream_assets.py`: translucent, the foam texture running along it); a mist puff where it lands (steam when it lands on / in a building), none on `Aim` | 📐 live `fw-hose-through-window`: water 0.6 s, Inside House A room 1, 8 l/s — the arc ends in the window, the room goes out |
+| U-66 the FLAME stream | drawn ONCE by the existing flamethrower look, aimed at the stream's `Landing` (`FEnt::bFlameStream`) | the gateway: a flamethrower arrives on both `FlameJet` and `LiquidStream` |
+| ⭐ the WAKE's material | `M_HrotWake` rebuilt; `hrot_water_waves.py mpc()` KEEPS the collection's parameters and only adds missing ones | 📌 the U-61 surf rebuild re-made `MPC_HrotWaves`'s parameters (new ids) ⇒ `M_HrotWake` failed to compile (`CollectionParameter has invalid parameter None`) and every wake drew as the default material — the speedboat's wake WAS made (logged) and invisible. Only the water and the wake use the collection (measured) |
+
+⏳ the firefighter holds no hose model · a submerged sub (its kit is under `Boats/`) would draw a surface wake.
+
+## ⭐ U-60 / U-61 / U-63 The islands look and sound tropical — plants, surf, island beds *(unreal-ig, `2026-12-27`…`28`; build-state: BUILT, levels rebuilt — no live run yet)*
+
+🔒 User: *"tried to add to the project some tropical and other vegetation for the islands … Tropical Island Environment project … seems interesting"* →
+*"yes pls use the tropical island, import from there"* · *"what about the waves on the beach"* → *"ok"* · *"oh yes the ambient sound would be great"*.
+⭐ Terrain's shore sand (CE-5511, [NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Shore_Sand.md)) built the beaches (Ko Phawt 1.9 → 36 ha); the IG draws them as before.
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ U-60 `"flora": "tropical"` (look option) | `look.py find_tropical`: woods = 2 of 5 the pack's ORIGINAL jacaranda + coconut / royal palm + a 5 m island tree; lone trees = 4 palms; shrubs = Megascans cat / Alexandra / tropical palm + 2 small island trees; ferns = the pack's (×2), leather fern (×1.4), zamia (×1.2) (`hrot_look PLANT_SCALE`, specific names first). A set missing from the project keeps the beech | 📐 measured (bounds, LOD0 tris): the pack's "island trees" are 2.6–5 m (bushes); pachira 20–28 k tris (left out); Fab "Tropical Plant" is 193 m (left out). ⚠ all-palm woods read as a plantation over bare ground ⇒ the jacaranda's 24 m crown closes the canopy. ⚠ the pack's "New" jacaranda never drew (its base 2.4 m above its origin) ⇒ the original (`E11_TreeRestore`) |
+| the pack in the project | `/Game/E11_TropicalIsland` copied whole (not its Demo / Maps / HLOD / Promo; its outside `/Game/` strings are import notes); `.gitignore`d like every bought pack | 📌 its materials lacked the instanced-mesh usage flag ⇒ `scripts/unreal/hrot_material_usage.py` ("folders" mode) set it on 22 |
+| ⭐ U-61 the SURF (`hrot_water_waves.py`, look only) | white foam over the water colour: the BREAKERS = the crests of HROT's live wave sum (h / Σ amplitudes > 0.35) where 0.2–3 m deep; the SWASH = a lapping edge < ~0.5 m deep, two slow pulses (8 s, 13 s); both broken by the Water plugin's tiled foam (4 m, 1.6 m, drifting). Standard nodes only | ⛔ the pack's shore foam is Custom-HLSL bands over a distance map baked for ITS island, and its ocean is the Water plugin's (its own waves, not HROT's) ⇒ ours rides what every tile already carries (UV1 = HROT's shoal, sea / lake) |
+| ⭐ U-63 the ISLAND BEDS (`UHrotSoundscape`) | the pack's four loops as beds: `amb/jungle` (Amazon forest: in the woods), `amb/birds_insects` (land by day), `amb/surf_breaking` (½ the ground within 60 m is sea: a beach), `amb/surf_lapping` (150 m); only where the pack's trees stand (`bTropical`); the sea = 12 traces on a ring, the ground below the sea tiles' level (the median of the `_Water_` meshes). Own volume `IslandVolume` = 1 (`hrot.snd.Island`), ⛔ the library's beds stay at 0 (user `2026-11-21`) | a finished island bed restarts (the pack's waves may not be flagged as loops) |
+
+⏳ a live run on `archipelago` (the surf on HROT's waves, the beds by ear) · the pack's ocean / shore-foam materials not used.
+
+## ⭐ U-59 The sea past the terrain's edge, and HROT's paved surfaces *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only)*
+
+🔒 User: *"Terrain lane remove apron for some cases where it does not make sense"* → *"Go"*. Terrain (`33b7d6b436`): CE-5505 the band past a sea edge is
+the sea bed (`band.seaLevel`), CE-5506 `hrot-ig-export surfaces` (a runway's strip and pads), CE-5507 / R-5081 no band past a sparse terrain's outer
+(`"beyond": "edge-held"`, top-level `seaLevel`). Our v2 reader needed no change (a part with no `over` is a root; the composite ranks by kind).
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ `seaApron` | `terrain-to-unreal` writes `frame.json` `seaApron {level, cell, inner, outer}` (local m): v1 — the band's rectangle round the core when `band.seaLevel` is set (cell = band cell / 2); v2 — the outer grown by `--sea-beyond` (default 8 000 m) when `seaLevel` is set and there is no band | HROT draws nothing past a sparse outer now — a 20 km sea would end on an edge in the sky. Look only: HROT's sea polygon stays the terrain's |
+| water sheet | `hrot_water_mesh.py` lays four strips round `inner` (each its own lattice from the terrain's edge outwards, the last cell clamped), flat at `level`, waves on; every body with a `level` is clipped (cells clamped) to `inner` | no coplanar overlap at the edge (two translucent sheets read as a darker line) |
+| wet bed outside the cover | `hrot_look` `textured_ground(uv=)`: with `--sea-bed-level`, ground OUTSIDE the cover map's UV square is the wet bed wherever it is under the sheet | 📌 the band past Peleliu's sea edge drew as a green meadow under clear water — the cover's clamped edge pixel is not the sea there |
+| ⭐ paved | `terrain-to-unreal --surfaces <surfaces.geojson>`: its `kind: paved` polygons (else the world's own `paved` surfaces) join the roads mask as asphalt areas | Peleliu's runway was a grass clearing; now HROT's strip — 45 m since CE-5509 (terrain `5a35ac6c59`: the runway fills its treeless band, capped at 45 m, woods 20 m back), re-imported the same day |
+| ⭐ the cover's PADDING is sea | `terrain-to-unreal` `write_look(apron=)`: cover-mask pixels outside `inner` get water (G) — the material still keeps a bed above `--sea-bed-level` dry | 📌 user: *"what are the green bands where there should be plain sea?"* — the cover map is padded 40–100 m past the core and that margin had no water drawn, so the bed under the apron sheet read as a green frame round every terrain |
+| `look.py --water-args` | the 20 km map passes its `--fine` boxes here as well as to the separate water run | look.py re-runs `hrot_water_mesh.py` itself, so its arguments decide the sheet the level gets |
+
+⏳ HROT's side ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Band_Past_A_Dry_Edge.md)): past a DRY core edge the band holds the land 4 km out —
+`arch-peleliu` 37 km² of invented land (a ribbon off the south tip, a plain to the north).
+
+## ⭐ U-58 The archipelago drawn — `arch-phawt` (was `arch-karst`), `arch-peleliu`, `arch-lipe`, `archipelago` *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only — no live run yet)*
+
+🔒 User: *"Archipelago ready, pls import"* (terrain's [landed note](../../blueprints/batches/NOTE_Terrain_To_UnrealIg_Archipelago_Landed.md), on `terrain`). Real islands
+(Phang Nga karst, Peleliu, Ko Lipe) from OSM + Copernicus + ESA WorldCover; built in HROT-live at `terrain` `9f10d54676` (`hrot-terrain-synth --preset`,
+`hrot-terrain-import` — ⚠ needs `netconvert`: `HROT_SUMO_HOME`, else no roads), then the usual chain (`look.py --sea-bed-level 0`).
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ `sand` | `terrain-to-unreal`: cover **B = 51** (0.2) under HROT's `surface: sand` (below the meadow's 128..255); `hrot_look`: `sand_mask` (1 at 0.2, 0 by ±0.08) mixes the **soil surface paled** (×2.5 / 2.3 / 1.8) over the ground; no landscape grass and no near-view grass on it | CE-5503 (HROT's new kind); no sand surface among the installed Megascans |
+| ⭐ objects on the FINEST ground | `terrain-to-unreal` `refine`: forest trees, lone trees, shrubs, clutter, near grass, building bases and views take their height from the 1 m inset under them; the composite only places the masks | the 20 km outer forces a **5 m** look composite (`--look-cell-max 5`, as `sparse-sea-mini`) — 1 000 houses and the karst-top woods would sit on 5 m heights. Ko Lipe draws the same in `archipelago` as in `arch-lipe` |
+| ⭐ several fine water boxes | `hrot_water_mesh.py --fine "box;box;box"` (each snapped out to the far lattice; the far grid skips every box) | one box round three insets 15 km apart was ~14 × 13 km of fine cells; built: 6.4 M cells, 1 718 tiles, 92 s |
+| levels | ~~`arch_karst_look`~~ (SUPERSEDED, next row) (632 s), `arch_peleliu_look` (399 s), `arch_lipe_look` (461 s), `archipelago_look` (1 714 s) | HrotUnreal — the water pass exits 0xC0000005 after "saved" on two of them (as beach-yard) |
+| ⭐ `arch-phawt` replaces `arch-karst` (`2026-12-27`) | terrain CE-5510 ([NOTE](../../blueprints/batches/NOTE_Terrain_To_UnrealIg_Arch_Karst_Replaced_By_Arch_Phawt.md)): Ko Phawt, Mergui Archipelago, 5 393 × 6 580 m; built at `terrain` `5f36f1f0a9`: `arch_phawt_look` (765 s, 862 water tiles) and `archipelago_look` again (1 390 s; the phawt inset's collar 1250..6150 × 6950..13050 → its fine water box). `arch_karst_look` and every `arch_karst` asset deleted, with 25 `archipelago` tiles of the old inset no level references | User: *"Terrain lane updated the terrain please reimport"* · *"make sure there are no green bands instead of water"* — stills: plain sea round both |
+
+⏳ HROT's side ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Archipelago_Band_And_Runway.md)): the band around a sea terrain is LAND (median +12..+19 m:
+a meadow beyond a straight shore) · Peleliu's runway reaches us as a centreline only (expanded on load). ⏳ Ours: a tropical tree set + palms · a cliff material
+for the towers' walls (the top-down ground stretches) · a live run (`ar-*` scenarios; the editor and gateway in HROT-live need the rebuild first).
+
+## ⭐ U-55 Sparse terrains drawn — `sparse-sea-mini`, `sparse-land-mini` *(unreal-ig, `2026-12-24`…`26`; build-state: BUILT, live ✅ both; builds on U-29 v2)*
+
+🔒 User, live: *"a band cut out from the water surface"* · *"the shallows' bed drew as a second blue water"* · *"in low LOD from distance the inset seams are
+very visible"* · then on the cap tried for that: *"pls revert to previous, now the low LOD is way less detailed … completely smoothing out the cut in the
+mountain ridge where the road is"*. Note to zones (the v2 exporter): in the `37b130f4b7` commit — `hrot-ig-export ground` for terrains WITH INSETS
+(schemaVersion 2, frozen), from the COMPILED terrain in the compiled frame, the collar on both lattices.
+
+| piece | as built | why |
+|---|---|---|
+| ground | U-29 v2 parts (band, outer, insets) from HROT's own v2 export (zones `810ac4111c`, CE-5094) | 📐 against the stand-in, 18 412 harbour posts differ by up to 0.97 m (HROT levels its roads) - the stand-in is retired |
+| composite order | the look composite paints by KIND — band, then outer, then insets — not by cell size alone (`03189e77d2`) | 📐 on HROT's export the band has the OUTER's cell, so the band (posts sunk under the outer) could paint last: 93 942 trees stood at 9.4 m under a 62–121 m hill. After: median 0.00 m against HROT's posts |
+| the sea | `look.py --sea-bed-level <m>` (opt-in): the ground under the sheet is a wet sand bed, wet only BELOW the sheet by the pixel's height, no grass there | the shallows' bed drew as a second blue water, grass showed through, a quay wall half blue. `sparse-land-mini` uses it too (60: its river bed) |
+| water mesh | `hrot_water_mesh.py` vectorised + a `--fine` box at 1 m inside a `--far-cell` sheet; the box snapped OUT to the far lattice (`5443f50f91`) | 📐 a 20 km sea was ~100 M cells at one cell size. The box edge at 17 150 on a 20 m lattice dropped the far cell it touched: a 10 m × 2.4 km strip had no sheet. A scan of every 50 m line now finds no gap |
+| size caps | `terrain-to-unreal --look-cell-max`; the roads texture capped at 8 192 px | 📐 a 20 400 px texture stopped the level half-built |
+
+| ⛔ rejected | the one fact |
+|---|---|
+| cap the insets' landscape LOD (`--inset-max-lod 3`, `18d899ca56`) | far away the inset lost its detail - it smoothed out the road cut through the ridge (user); reverted `f67d328fad` |
+
+⏳ The far-view inset seam (Unreal's landscape LOD drops the inset's edge vertices at distance; U-29 v2's skirt covers the near view) — next try: a skirt on
+the EDGE only, the inset's LOD untouched · `sparse-sea-mini` rebuilt with the kind order · its roads texture came out empty · U-29 v2's ②–③ still open.
+
 ## ⭐ U-54 Crew-served weapons as models — mortars, howitzer, minigun, Flak 88, sentry, the technical; five vehicles *(unreal-ig, `2026-12-25`; build-state: BUILT; 609–612 + the pickup wired, the gun-on-carrier kits ⏳)*
 
 🔒 User `2026-12-25`: *"could you please import these make them (the machine guns) turnable on their mounts and tell hrot their dimensions and types and
@@ -1428,7 +1744,11 @@ control it like one single"*. Note to HROT: [NOTE_UnrealIg_To_Backend_Magura_V7_
 | `NC/DA_Usv_MaguraV5` (one kit for the strike and the FPV types) | `BayDoorL` / `BayDoorR`: 100° about (125, ∓32, 70) cm of their meshes, axes ±X (the OBJ import flips y: the port leaf is at Unreal y < 0) | the deck's top skin (z > 0.6, normal up) clipped to the hatch x 0.85 … 1.65, \|y\| ≤ 0.32 and split at y 0 into the two leaves (the deck's own texture); a dark bay box under (floor 0.30 above the keel) |
 | `NC/DA_Usv_MaguraV7` | none (the missiles are fixed: no stores-left on the wire) | the V5 body scaled (x 1.257, y 1.40, z 1.30) to the published 7.2 × 2.1, its texture tinted blue-grey; a launcher (boxes); the Harpoon mesh scaled (x 0.648, across 0.45) to 3.0 m × Ø 0.12, twice, 8° up; water line 0.476 at 3400 kg |
 
-## ⭐ U-52 Two ferries and a cutter — the LCT's bow ramp, the cutter's aft turret *(unreal-ig, `2026-12-25`; build-state: BUILT, waits for HROT's types; HrotUnreal `b93c2b2`)*
+## ⭐ U-52 Two ferries and a cutter — the LCT's bow ramp, the cutter's aft turret *(unreal-ig, `2026-12-25`; build-state: BUILT, routed `2026-12-26` by TKB type 158 / 159 / 160; HrotUnreal `b93c2b2`)*
+
+⚠ **`2026-12-26`, live (user, `os-carrier-sails`: *"Cinderella is rendered as gray block"*):** HROT gave the kits their types after they were built (CE-5121: `TkbEntityTypes.Ship_CarFerryLct` 158, `Ship_CruiseFerry` 159, `Ship_Cutter` 160) and the client's type table never got them, so all three fell to the box. Now in `KitsByType` beside the carrier (139).
+
+⭐ **U-52b `2026-12-26` — the garage LIT** (user: *"There is no inner floor shown for cinderella … is that just Unreal is not rendering the inner floor?"*). HROT has the floor (`assets/buildings/cinderella-garage.building.json`: z +2.13, x −90.7 … +40, every piece *merged* = the model draws it), and the kit's `CarDeck` part drew it at the same height (8.73 above the keel = 6.60 + 2.13) — ⛔ but dark grey (0.12) in a closed, unlit box: it read black. ⭐ Fix on the drawing side: the deck 0.42 grey, the walls 0.70, the lanes brighter (`cin_cardeck.py`, scratch), and **kit lights** — `UHrotVehicleKit::Lights` (`FHrotVehicleLight`: hull-space point, candela, radius, colour; shadowless, attached to `Lift`), set by `hrot_vehicle_kit.py`'s `"lights"`: 14 at 500 cd, radius 14 m, ceiling height, x −85 … +35 m, y ±6.5 m. Checked in the vehicle lab through the open stern (HrotUnreal `5669536`).
 
 🔒 User: *"pls import the ferry ship. i will need its front ramp tiltable so that vehicles can go in/out. tell HROT the technical parameters."* ·
 *"also one small ship with a gun turret"*. Note to HROT: [NOTE_UnrealIg_To_Backend_Ferries_And_Cutter](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Ferries_And_Cutter.md).
@@ -1535,6 +1855,7 @@ sequenceDiagram
 | ⭐ asked `2026-12-23` | HROT types + DIS for the ten kits above | 📄 [NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md) |
 | ⭐ 26 kits / kinds, no HROT type yet (`2026-12-24`, HrotUnreal `b8a1512`, `54a0d0a`: + the FFG-7 and Type 054A frigates on their water line, the T-72B3, the Harpoon and Angel Arrow missile kinds) | USVs Magura V5 / V3 (`Vehicles/NC`, CC-BY-NC) and Sea Baby on their WATER LINE (from the hull: the lowest surface per 2 cm cell vs the displaced sea water of a mass); the Sea Trident UUV, the Type 209 and a generic submarine, the 533 mm torpedo (also a missile kind) on their HULL AXIS; Orion-E, Chaklun, P1-SUN (drawn in forward flight); Puma, M-ATV, EQ240, Tigr, HEMTT, Foxhound (NC), S-400 (NC), Su-75, UH-1Y, V-22, the Pelican (a game vehicle's fan model) | Puma turret / gun (the turret 0.43 m left of the centre line), M-ATV turret, UH-1Y / V-22 rotors - 📄 [NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles.md) |
 | ⭐ converter, `2026-12-24` | `hrot_gltf_kit.py`: a SKINNED mesh is baked in its bind pose through its joints (the node's own transform ignored, glTF spec - the Pelican); the size and the middle are measured on the vertices a triangle USES (a stray unreferenced vertex - the Sea Trident's 10 m spike - set the length); a part regex list is FIRST MATCH WINS, so the catch-all `.*` part goes LAST. `hrot_kit_assets.py` `"dest"` puts a kit's assets elsewhere (`Vehicles/NC/<name>`). A model turned per node in its file (the S-400: tractor and trailer yawed apart) is straightened by dropping those nodes' matrices | — |
+| ⭐ two jet skis (`2026-12-27`) | `Boats/DA_Boat_JetSki` ("Jet Ski (RWB)", KnightOwl, 3.40 m) · `DA_Boat_JetSki2` ("Jet-ski", COCO-3001, 3.30 m), 3 seats each (seat 0 the driver) from `hrot_small_boat_jobs.py`; ⭐ the water line now rasterises the hull's underside per 2 cm cell (📐 measured: sampling triangle centroids missed most cells of a low-poly hull — 0.37 → 0.27, the JetSki2 0.92 → 0.26) | 📄 [NOTE_UnrealIg_To_Backend_Jet_Ski.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Jet_Ski.md); ⏳ HROT type; ⚠ the 2026-12-23 small boats' water lines used the old sampling — to recheck |
 | ⏳ | C-RAM (stands on its end in its file - needs a pitch turn), the Kiev carrier, train carriages | not yet converted |
 
 Gaps: no horse death (only Horse2 has one, its mesh broken), no cow walk, no dog death.

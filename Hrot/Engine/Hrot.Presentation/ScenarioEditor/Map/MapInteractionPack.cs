@@ -400,6 +400,7 @@ namespace Hrot.ScenarioEditor.Map
                 //   draw: offered where drawn) and the overlay that draws each selected unit's designations.
                 orderForm = new Hrot.Presentation.Orders.OrderForm(ctx.World, () => menuOrders.PickService?.Invoke(),
                     () => authoringForForm?.Pickers);
+                orderForm.CanAddToPlans = () => menuOrders.Missions?.Invoke() != null;   // ⭐ CE-13289
                 long overlayId = GlobalGizmoManager.NewId();
                 globalManager.Register(overlayId, new Hrot.Presentation.Orders.DesignationOverlayGizmo(() => selection.SelectedEntities));
 

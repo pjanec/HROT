@@ -123,9 +123,14 @@ namespace Hrot.SimHost.Tests
                 Clock();
                 if (SeesFromX is float crest) See(Repo.GetComponentRO<SimTransform>(Self).Position.X >= crest);
                 if (SeesWhen is { } sight) See(sight());   // ⭐ CE-4691 — sight decided by the rail each step
+                if (BoreClearX is float bx)   // ⭐ CE-2635 — the muscle's bore answer on the turret task: masked short of bx
+                {
+                    var part = TurretParts.Ensure(Repo, Self, 0);
+                    var st = new Fdp.Toolkit.Combat.Components.WeaponTaskStatus { Reason = Repo.GetComponentRO<SimTransform>(Self).Position.X < bx ? Fdp.Toolkit.Combat.Components.WeaponTaskFailure.Masked : Fdp.Toolkit.Combat.Components.WeaponTaskFailure.NoFailure };
+                    if (Repo.HasComponent<Fdp.Toolkit.Combat.Components.WeaponTaskStatus>(part)) Repo.SetComponent(part, st); else Repo.AddComponent(part, st);
+                }
                 var status = VehicleFightFromCoverNodes.VehicleFightFromCover(ref P, ref Ws, Self, Repo);
                 Repo.FlushCommandBuffers();
-                AnswerLaneSurvey();
                 Body();
                 Weapon();
                 Time += dt;
@@ -180,7 +185,11 @@ namespace Hrot.SimHost.Tests
                     AimedAt.Add(Unsafe.As<byte, AimAndFireParams>(ref ch.Params[0]).Target);
                 }
                 ref var row = ref Repo.GetComponentRW<ActionStatus>(Self).Weapon;
-                if (Masked) { row.Reason = ActionReason.Masked; row.At = (SimInstant)Time; return; }   // ⭐ CE-2218 — the muzzle line runs into a wall: held
+                // ⭐ CE-2619 — the real executor's OutOfArc: the gun cannot depress onto the target while the hull is short of ArcBelowX — the action FAILS
+                if (ArcBelowX is { } arc && Repo.GetComponentRO<SimTransform>(Self).Position.X < arc
+                    && !(ArcBearsOffLaneY is { } oy && MathF.Abs(Repo.GetComponentRO<SimTransform>(Self).Position.Y) >= oy))   // ⭐ CE-13337 — the next slot's ground lets it bear
+                { row.ActionId = CombatConstants.ActionIdAimAndFire; row.Reason = ActionReason.OutOfArc; row.At = (SimInstant)Time; ch.Status = NodeStatus.Failure; return; }
+                if (Masked || (MaskedBelowX is { } mx && Repo.GetComponentRO<SimTransform>(Self).Position.X < mx)) { row.Reason = ActionReason.Masked; row.At = (SimInstant)Time; return; }   // ⭐ CE-2218 — the muzzle line runs into a wall: held
                 if (Aims) { row.Reason = ActionReason.Aiming; return; }   // ⭐ CE-4700 — still aiming / locking: no round yet
                 row.Reason = Guiding ? ActionReason.Guiding : ActionReason.Firing;
                 if (Guiding) return;   // a round in flight: the next is not granted
@@ -192,6 +201,15 @@ namespace Hrot.SimHost.Tests
 
             /// <summary>⭐ CE-2218 — the weapon holds Masked (its round would stop in front of the muzzle).</summary>
             public bool Masked;
+
+            /// <summary>⭐ CE-2619 — the gun refuses OutOfArc (and the action fails) while the hull's X is below this (the climb's pitch).</summary>
+            public float? ArcBelowX;
+            /// <summary>⭐ CE-13337 — the gun DOES bear (ArcBelowX notwithstanding) once the hull stands this far (m) off the ordered lane: the next slot's ground.</summary>
+            public float? ArcBearsOffLaneY;
+            /// <summary>⭐ CE-13337 — the crest masks the gun (the muscle refuses Masked) while the hull is short of this x: it sees before it can fire.</summary>
+            public float? MaskedBelowX;
+            /// <summary>⭐ CE-2635 — the turret task reports the bore masked by the crest while the hull is short of this x (the muscle's live answer).</summary>
+            public float? BoreClearX;
 
             /// <summary>⭐ CE-4700 — the weapon is still aiming (a missile locking): no round leaves.</summary>
             public bool Aims;
@@ -215,28 +233,6 @@ namespace Hrot.SimHost.Tests
             }
 
             public Entity Sensor(int site) => EqsChildSensor.Find(Repo, Self, site);
-
-            /// <summary>⭐ <c>CE-2576</c> — the MUSCLE's answer to the lane's ground survey (R-2037), from this ground; flat by default (no crest
-            /// ⇒ the order's cap, as before). <c>null</c> = the muscle never answers.</summary>
-            public System.Func<float, float, float>? Ground = (x, y) => 0f;
-
-            private void AnswerLaneSurvey()
-            {
-                if (Ground == null) return;
-                var child = EqsChildSensor.Find(Repo, Self, VehicleFightFromCoverNodes.CrestSite);
-                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasManagedComponent<Fdp.Toolkit.Perception.Survey.WorldSurveyRequest>(child)) return;
-                if (Repo.HasComponent<Fdp.Toolkit.Perception.Survey.WorldSurveyStatus>(child)
-                    && Repo.GetComponentRO<Fdp.Toolkit.Perception.Survey.WorldSurveyStatus>(child).Version != 0) return;
-                var request = ((Fdp.ModuleHost.Abstractions.ISimulationView)Repo).GetManagedComponentRO<Fdp.Toolkit.Perception.Survey.WorldSurveyRequest>(child);
-                var points = new List<Fdp.Toolkit.Perception.Survey.SurveyPoint>();
-                foreach (var q in request.Points)
-                    points.Add(new Fdp.Toolkit.Perception.Survey.SurveyPoint { X = q.X, Y = q.Y, GroundZ = Ground(q.X, q.Y) });
-                Repo.SetComponent(child, new Fdp.Toolkit.Perception.Survey.WorldSurveyStatus { LastUpdateTick = 1, LastUpdateTimeSeconds = (float)Time, Version = 1 });
-                Repo.SetManagedComponent(child, new Fdp.Toolkit.Perception.Survey.WorldSurveyAnswer
-                {
-                    Payload = new Fdp.Toolkit.Perception.Survey.WorldSurveyPayload { Kind = Fdp.Toolkit.Perception.Survey.WorldSurveyKind.PointSurvey, Points = points },
-                });
-            }
 
             /// <summary>Writes a sensor's answer: points in rank order (score falls by 0.1 per rank).</summary>
             public void Answer(int site, uint tick, params Vector3[] points)
@@ -347,55 +343,180 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-2576</c> — the lane's creep never passes the crest, read from the MUSCLE's answer (a point survey of the lane's ground,
-        /// R-2037 — the brain never reads the terrain): a ridge peaking 30 m past the lane start caps the creep 4 m short of it (26 m, not the
-        /// order's 50 m); flat ground (no crest) keeps the cap; ground still rising at the cap keeps the cap. 🔒 User, 2026-12-15: <i>"by no means
-        /// they should go down the hill towards the enemy"</i> · <i>"only the muscle knows the terrain"</i>. 📐 hill-attack (stechovice): Tanks 2 / 4
-        /// crept 20 m over the crest. 🔴 Red-proof: CrestCap returning the cap ⇒ 50 ⇒ red.
+        /// ⭐⭐⭐ <c>R-2180</c> (CE-2619) — VISION ONLY: the lane drive goes on until it SEES its target — here 30 m past the lane start, where a
+        /// target below a hill first shows — then aims, fires its one round and backs. 🔒 User, 2026-12-28: <i>"The tank should be going as far
+        /// until it sees the targets below the hill … There is no extra waiting on the top. This is all controlled by the vision to the target,
+        /// nothing else."</i> 📐 ua-hill-attack: the old crest cap (CE-2576) stopped the hull before it could see the T-72s; no M1 ever fired.
+        /// 🔴 Red-proof: a cap of 20 m ⇒ it backs off dry, never Engaging.
         /// </summary>
         [Fact]
-        public void CE2576_TheLaneCreep_StopsBehindTheCrest_NeverOverIt()
+        public void R2180_TheLaneDrive_GoesOnUntilItSeesTheTarget_ThenFiresOneRound()
         {
-            static System.Collections.Generic.List<Fdp.Toolkit.Perception.Survey.SurveyPoint> Lane(float cap, System.Func<float, float> ground)
-            {
-                var pts = new System.Collections.Generic.List<Fdp.Toolkit.Perception.Survey.SurveyPoint>();
-                int n = VehicleFightFromCoverNodes.CrestPoints;
-                for (int k = 0; k < n; k++)
-                {
-                    float y = 20f + cap * k / (n - 1);
-                    pts.Add(new Fdp.Toolkit.Perception.Survey.SurveyPoint { X = 50f, Y = y, GroundZ = ground(y) });
-                }
-                return pts;
-            }
-            static float Ridge(float y) => System.MathF.Max(0f, 10f - System.MathF.Abs(y - 50f) * 0.5f);
-            Assert.InRange(VehicleFightFromCoverNodes.CrestCap(Lane(50f, Ridge), new Vector2(50f, 20f), Vector2.UnitY, 50f), 25.5f, 26.5f);   // crest 30 m ⇒ 26
-            Assert.Equal(50f, VehicleFightFromCoverNodes.CrestCap(Lane(50f, _ => 3f), new Vector2(50f, 20f), Vector2.UnitY, 50f));         // flat: no crest
-            Assert.Equal(20f, VehicleFightFromCoverNodes.CrestCap(Lane(20f, Ridge), new Vector2(50f, 20f), Vector2.UnitY, 20f));           // still rising
+            var d = HillDuel(seesFromX: 70f);
+            Assert.Equal(VehiclePhase.Engaging, d.RunUntil(VehiclePhase.Engaging, 40));
+            Assert.InRange(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X, 70f, 71.5f);   // stopped where it first saw
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 600 && status == NodeStatus.Running; i++) status = d.Step();
+            Assert.Equal(NodeStatus.Success, status);
+            Assert.Equal(1, d.AimedRounds);
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-2576</c> (R-2037) — through the node: the lane's ground is ASKED of the muscle; with a ridge 20 m past the lane start (x 60)
-        /// and no sight, the hull creeps no further than 4 m short of it (x ≤ 56.5) and backs into its hide; with the muscle NEVER answering it
-        /// is held at the lane start (x ≤ 41.5), never the open 50 m cap. 🔴 Red-proofs: the cap read from the order alone ⇒ x ≈ 90 ⇒ red.
+        /// ⭐⭐⭐ <c>CE-13337</c> (R-4457: "go only as far as the tank starts seeing the targets … not be seen in full") — the hull SEES its target at x 70
+        /// but its gun refuses it OUT OF ARC there: the hull NEVER moves forward past where it first saw; it backs down to a lane start one slot to the
+        /// side (±<see cref="VehicleFightFromCoverNodes.NextSlotMetres"/>), climbs again, and where that slot's ground lets the gun bear it fires its ONE
+        /// round, then backs. ⛔ SUPERSEDES CE-2619's rail (the hull crept on until the gun bore). 🔴 Red-proof: the refusal branch removed ⇒ no round, it
+        /// backs off unfired; CE-2619's creep restored ⇒ the hull passes x 71.5.
         /// </summary>
         [Fact]
-        public void CE2576_TheLaneSurvey_IsAskedOfTheMuscle_NoAnswerHoldsTheCreepAtTheLaneStart()
+        public void CE13337_AGunThatCannotBear_NeverSendsTheHullForward_TheNextSlotOnce_ThenFires()
         {
-            float Furthest(System.Func<float, float, float>? ground)
+            var d = HillDuel(seesFromX: 70f);
+            d.ArcBelowX = 1000f;
+            d.ArcBearsOffLaneY = 10f;
+            float furthest = 0f, widest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
             {
-                var d = HillDuel(seesFromX: 1000f);
-                d.Ground = ground;
-                float furthest = 0f;
-                NodeStatus status = NodeStatus.Running;
-                for (int i = 0; i < 800 && status == NodeStatus.Running; i++)
-                {
-                    status = d.Step();
-                    furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
-                }
-                return furthest;
+                status = d.Step();
+                var at = d.Repo.GetComponentRO<SimTransform>(d.Self).Position;
+                furthest = MathF.Max(furthest, at.X);
+                widest = MathF.Max(widest, MathF.Abs(at.Y));
             }
-            Assert.InRange(Furthest((x, y) => MathF.Max(0f, 8f - MathF.Abs(x - 60f) * 0.4f)), 40f, 56.5f);   // a crest at x 60 ⇒ behind it
-            Assert.InRange(Furthest(null), 38f, 41.5f);                                                       // no answer ⇒ the lane start
+            Assert.True(furthest <= 71.5f, $"the hull went on to x {furthest:F1} past where it first saw (x 70)");
+            Assert.InRange(widest, 10f, VehicleFightFromCoverNodes.NextSlotMetres + 1.5f);   // one slot beside, no further
+            Assert.Equal(1, d.AimedRounds);
+            Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13337</c> (R-4457) — TURRET DOWN → HULL DOWN: it SEES at x 70 but the crest masks its gun until x 74 (📐 the ridge: eye 2.5 m over, bore
+        /// 2.2 m into the ground): it steps on <see cref="VehicleFightFromCoverNodes.HullDownStepMetres"/> at a time, fires its ONE round where the gun
+        /// clears, and never goes further. 🔴 Red-proof: the step branch removed ⇒ CE-2218's masked burn withdraws it unfired.
+        /// </summary>
+        [Fact]
+        public void CE13337_TheCrestMasksTheGun_ItStepsToHullDown_FiresOnce_NoFurther()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.MaskedBelowX = 74f;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
+            }
+            Assert.Equal(1, d.AimedRounds);
+            Assert.InRange(furthest, 74f, 74f + VehicleFightFromCoverNodes.HullDownStepMetres + 0.6f);
+            Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-2635</c> (user: <i>"aim and fire in less than 4 seconds"</i>) — it SEES at x 70 while the muscle says the bore is masked until x 74: the lay
+        /// starts AT the first sight (turret down) and the hull creeps on, stopping the tick the bore clears (hull down) — the round goes from there, under 4 s
+        /// after the first sight, the hull no further than hull down. 🔴 Red-proof: the creep-with-the-lay branch removed ⇒ it stops at 70, lays, steps.
+        /// </summary>
+        [Fact]
+        public void CE2635_TheLayStartsAtTurretDown_TheHullCreepsToHullDown_TheRoundUnder4s()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.BoreClearX = 74f;
+            d.MaskedBelowX = 74f;
+            double firstSight = -1, round = -1;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                float x = d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X;
+                furthest = MathF.Max(furthest, x);
+                if (firstSight < 0 && x >= 70f) firstSight = d.Time;
+                if (round < 0 && d.AimedRounds > 0) round = d.Time;
+            }
+            Assert.Equal(1, d.AimedRounds);
+            Assert.InRange(furthest, 74f, 74f + 1.5f);
+            Assert.True(round - firstSight < 4.0, $"the round {round - firstSight:F1} s after the first sight");
+            Assert.True(d.Moves.Count(m => m.To.X > 74f && m.To.X < 79f && !m.Reverse) == 0, "no hull-down STEP was needed");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> — a crest that masks the gun for good: at most <see cref="VehicleFightFromCoverNodes.HullDownSteps"/> steps, then the out-of-arc
+        /// fallback (one slot step, then back) — never a creep over the ridge. 🔴 Red-proof: no step limit ⇒ the hull passes x 80.
+        /// </summary>
+        [Fact]
+        public void CE13337_ACrestThatMasksForGood_LimitedSteps_ThenItBacksOffUnfired()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.Masked = true;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 3000 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
+            }
+            Assert.Equal(0, d.AimedRounds);
+            Assert.True(furthest <= 70f + VehicleFightFromCoverNodes.HullDownSteps * VehicleFightFromCoverNodes.HullDownStepMetres + 1.5f, $"x {furthest:F1}");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> — and where the next slot cannot bear either: it backs off unfired after that ONE step — never a second slot, never
+        /// forward. 🔴 Red-proof: no step limit ⇒ it keeps stepping sideways (|y| past 16 m).
+        /// </summary>
+        [Fact]
+        public void CE13337_NeitherSlotCanBear_OneStepOnly_ThenItBacksOffUnfired()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.ArcBelowX = 1000f;
+            float furthest = 0f, widest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                var at = d.Repo.GetComponentRO<SimTransform>(d.Self).Position;
+                furthest = MathF.Max(furthest, at.X);
+                widest = MathF.Max(widest, MathF.Abs(at.Y));
+            }
+            Assert.True(furthest <= 71.5f, $"x {furthest:F1}");
+            Assert.True(widest <= VehicleFightFromCoverNodes.NextSlotMetres + 1.5f, $"|y| {widest:F1}: more than one slot step");
+            Assert.Equal(0, d.AimedRounds);
+            Assert.True(new Vector2(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.Y).Length() <= 10f,
+                        "backed off toward its hide");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> (R-4457) — the gunner lays the gun on the target DURING THE CLIMB: the hide's track keeps running on the drive until the
+        /// aimed fire takes the gun, so the round goes soon after the stop. 🔴 Red-proof: the track stopped at the lane drive-out ⇒ no tracked step on the climb.
+        /// </summary>
+        [Fact]
+        public void CE13337_TheGunIsLaidOnTheTarget_DuringTheClimb()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            Assert.Equal(VehiclePhase.Exposing, d.RunUntil(VehiclePhase.Exposing, 20));
+            int before = d.TrackedSteps;
+            Assert.Equal(VehiclePhase.Engaging, d.RunUntil(VehiclePhase.Engaging, 40));
+            Assert.True(d.TrackedSteps - before > 10, $"tracked {d.TrackedSteps - before} steps on the climb");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>R-2180</c> — <i>"Of course, this only makes sense if there is any target."</i>: with nothing to see the drive ends at the ORDER's
+        /// limit (<c>MaxOvershootMetres</c>, 50 m past the lane start) and backs off — it never drives on for ever. 🔴 Red-proof: no limit ⇒ the
+        /// hull passes x 91.
+        /// </summary>
+        [Fact]
+        public void R2180_NothingToSee_TheDriveEndsAtTheOrdersLimit_AndBacksOff()
+        {
+            var d = HillDuel(seesFromX: 1000f);
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 900 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
+            }
+            Assert.InRange(furthest, 85f, 91f);   // the lane start (40) + the order's 50 m
+            Assert.Equal(0, d.AimedRounds);
+            Assert.True(new Vector2(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X, 0f).Length() <= 10f, "backed off toward its hide");
         }
 
         [Fact]
@@ -837,6 +958,34 @@ namespace Hrot.SimHost.Tests
             d.Answer(VehicleFightFromCoverNodes.HideSite, 9, HideA, HideB, hideC);   // the hide sensor still ranks A first
             Assert.Equal(VehiclePhase.MoveToHide, d.RunUntil(VehiclePhase.MoveToHide, GiveUpSeconds(p)));
             Assert.Equal((hideC, false), d.Moves[^1]);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2619</c> — A HIDE A FRIEND STANDS ON IS NOT TAKEN. 📐 <c>ua-hill-attack</c>: each T-72's best hide was the other T-72's own spot,
+        /// they swapped places through each other and the collision cost both 82 % of their health. A friendly tank parked on the best hide ⇒ the
+        /// next; a friend RIDING aboard (his carrier is the body) and an enemy standing there block nothing. 🔴 Red-proof: without the
+        /// <c>FriendStandsOn</c> skip the first move is <c>(HideA, forward)</c>.
+        /// </summary>
+        [Fact]
+        public void CE2619_AHideAFriendStandsOn_IsNotTaken_ARiderOrAnEnemyThereBlocksNothing()
+        {
+            var d = new Duel(Tank());
+            d.Repo.AddComponent(d.Self, new Fdp.Core.EntityInfo { ForceId = Fdp.Core.ForceId.Friend });
+            Entity Put(Vector3 at, Fdp.Core.ForceId force)
+            {
+                var e = d.Repo.CreateEntity();
+                d.Repo.AddComponent(e, new SimTransform { Position = at + new Vector3(3f, 0f, 0f), Rotation = Quaternion.Identity });   // within a hull's length
+                d.Repo.AddComponent(e, new Fdp.Core.EntityInfo { ForceId = force });
+                d.Repo.AddComponent(e, new Health { Current = 2500, Max = 2500 });
+                return e;
+            }
+            Put(HideA, Fdp.Core.ForceId.Friend);                                  // a friendly tank on the best hide
+            var rider = Put(HideB, Fdp.Core.ForceId.Friend);                      // a friend riding aboard something parked at B …
+            d.Repo.AddComponent(rider, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag());
+            Put(HideB, Fdp.Core.ForceId.Hostile);                                   // … and an enemy there: neither is a parked friend
+            d.See(false);
+            d.ToHide(HideA, HideB);
+            Assert.Equal((HideB, false), d.Moves[0]);
         }
 
         /// <summary>

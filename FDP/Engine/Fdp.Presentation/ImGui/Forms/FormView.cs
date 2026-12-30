@@ -44,6 +44,10 @@ public sealed class FormView
     /// <summary>The ONE write seam (default <see cref="Edits.Submit"/>); a rail captures the ops here.</summary>
     public Func<EntityRepository, EditOp, EditTicket> Submit { get; set; } = Edits.Submit;
 
+    /// <summary>⭐ CE-6672 — the run state of the host's view (set each frame, as <see cref="Trailer"/> / <see cref="Pick"/>): running or paused. It reaches a form's
+    /// own block as <see cref="FormAccess.Running"/>; the rows themselves stay editable.</summary>
+    public bool Running { get; set; }
+
     /// <summary>The panel's Expert switch (§2.3, D7): the expert rows open by default. Saved per panel by the host.</summary>
     public bool ExpertOpen { get; set; }
 
@@ -99,11 +103,23 @@ public sealed class FormView
     /// <summary>The last frame's field controls, in draw order: the field index and the control's screen rectangle (only while <see cref="CaptureLayout"/>).</summary>
     public IReadOnlyList<(int Field, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ItemRects => _itemRects;
 
+    private readonly List<(string Label, bool Chosen, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> _choiceRows = new();
+
+    /// <summary>
+    /// ⭐⭐ <b><c>CE-18109</c></b> — the rows of the <see cref="FieldKind.Choice"/> combo that is OPEN this frame, each with
+    /// its label, whether it is the chosen one, and its screen rectangle (only while <see cref="CaptureLayout"/>).
+    /// 📌 Found walking tutorial T90: a man's <c>Weapon</c> field is a Choice, and clicking it changed NOTHING in the
+    /// published model — the popup is a transient ImGui window the host does not list, so a walk could not pick a value on
+    /// ANY form. ⭐ Publishing the row rects is the same recipe that beat the Home runway pick and the tool strips.
+    /// ⚠ Empty when no combo is open.
+    /// </summary>
+    public IReadOnlyList<(string Label, bool Chosen, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ChoiceRows => _choiceRows;
+
     /// <summary>Draws <paramref name="decl"/> for <paramref name="selection"/>; <paramref name="editable"/> false ⇒ read-only (the run state / the seat decides — ONE function, §2.4).</summary>
     public void Draw(FormDecl decl, EntityRepository world, IReadOnlyList<Entity> selection, bool editable)
     {
         if (!ReferenceEquals(decl, _decl)) Bind(decl);
-        _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear(); _listButtonRects.Clear();
+        _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear(); _listButtonRects.Clear(); _choiceRows.Clear();
         _trailerOn = Trailer != null && Trailer.Available(selection);
         int stamp = Stamp(selection);
         if (stamp != _selectionStamp) { _selectionStamp = stamp; _editing = -1; foreach (var s in _state) { s.Known = false; s.Tickets.Clear(); s.Refusal = null; s.Problem = null; } Array.Clear(_listProblem); }   // ⭐ CE-4958 (U-7): a list's refusal (Put aboard / Commander) belongs to the selection it was said for
@@ -145,7 +161,7 @@ public sealed class FormView
         _listRows.Clear();
         if (selection.Count == 1)
             for (int li = 0; li < decl.Lists.Count; li++) { DrawList(li, decl.Lists[li], world, selection[0], editable); DrawAfterList(decl.Lists[li].Label, world, selection, editable); }
-        if (selection.Count == 1) decl.After?.Invoke(world, selection[0], editable);   // ⭐ CE-4346 — the form's own block (the weather layers)
+        if (selection.Count == 1) decl.After?.Invoke(world, selection[0], !editable ? FormAccess.ReadOnly : Running ? FormAccess.Running : FormAccess.Edit);   // ⭐ CE-4346 — the form's own block (the weather layers)
         if (_trailerOn) Trailer!.Footer(decl, selection);
         if (!editable) ImGui.EndDisabled();
     }
@@ -166,12 +182,20 @@ public sealed class FormView
 
     // ── ⭐ U-23 / D4 — a list with actions (the seats): rows, a per-row action, an add through the one pick context ───────────────────────────
 
+    private static readonly string[] WithParts = { Fdp.Presentation.Editing.IMapPickContext.PartsPreset };
+
     private void DrawList(int li, FormList list, EntityRepository world, Entity e, bool editable)
     {
         if (list.Has != null && !list.Has(world, e)) return;   // ⭐ SD-S5e — not this entity's list (a man with no kit station)
         string id = _listIds[li];
         if (editable && Pick != null && list.Add != null && Pick.TryConsumeEntityPick(id, out var picked) && picked.TryResolve(world, out var pickedEntity))
             _listProblem[li] = list.Add(world, e, pickedEntity);
+        if (editable && Pick != null && list.AddMany != null && Pick.TryConsumeEntityGroupPick(id, out var group))   // ⭐ CE-18047 — a row that stands for several (a fire team)
+        {
+            var several = new List<Entity>(group.Count);
+            for (int g = 0; g < group.Count; g++) if (new Fdp.Toolkit.Replication.EntityRef(group[g]).TryResolve(world, out var one)) several.Add(one);
+            _listProblem[li] = list.AddMany(world, e, several);
+        }
         if (editable && Pick != null && list.AddType != null && Pick.TryConsumeTypePick(id, out long pickedType))   // ⭐ SD-S5e — a type chosen in the gallery
             _listProblem[li] = list.AddType(world, e, pickedType);
         _items.Clear();
@@ -194,8 +218,15 @@ public sealed class FormView
             _listVersion[li]++;
         }
         ListBlock.Begin(_listGridIds[li], sums, _listOpts[li], _listVersion[li]);
-        for (int v = 0; v < ListBlock.VisibleCount; v++) { ListBlock.ItemBegin(ListBlock.VisibleIndex(v)); ListBlock.ItemEnd(); }
+        int opened = -1;
+        for (int v = 0; v < ListBlock.VisibleCount; v++)
+        {
+            int at = ListBlock.VisibleIndex(v);
+            if (ListBlock.ItemBegin(at) && list.Open != null) { ListBlock.SetOpen(at, false); opened = at; }   // ⭐ CE-18038 — a row with nothing of its own to unfold opens what it names
+            ListBlock.ItemEnd();
+        }
         var op = ListBlock.End();
+        if (opened >= 0 && opened < _items.Count) list.Open!(world, _items[opened]);
         if (editable)
         {
             if (op.Kind == ListOpKind.Delete && list.Remove != null && op.Index >= 0 && op.Index < _items.Count && !_items[op.Index].Passive) { list.Remove(world, _items[op.Index]); _listProblem[li] = null; }
@@ -214,7 +245,7 @@ public sealed class FormView
                 //   lists on one form that is whichever drew last, not the one you mean.
                 bool pressed = ImGui.SmallButton(list.ListLabel ?? "List...");
                 if (CaptureLayout) _listButtonRects.Add((list.ListLabel ?? "List...", ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
-                if (pressed) { Pick.RequestEntityListPick(id, null); _listProblem[li] = null; }
+                if (pressed) { Pick.RequestEntityListPick(id, list.AddMany != null ? WithParts : null); _listProblem[li] = null; }
             }   // ⭐ CE-18022 — the seats name it "From the ORBAT…": the only way to reach a UNIT, which has no body to click
         }
         if (_listProblem[li] is { } problem) RowMarks.ErrorLine(problem);
@@ -338,6 +369,7 @@ public sealed class FormView
         FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.ListChoice => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
+        _ when field.Percent => (number * 100).ToString("0.##", CultureInfo.InvariantCulture) + " %",   // ⭐ CE-18052
         _ => number.ToString("0.##", CultureInfo.InvariantCulture) + (field.Unit == null ? "" : " " + field.Unit),
     };
 
@@ -463,7 +495,12 @@ public sealed class FormView
                 {
                     var choices = field.Choices ?? Array.Empty<string>();
                     for (int c = 0; c < choices.Count; c++)
-                        if (ImGui.Selectable(choices[c], !s.Mixed && (int)s.Number == c)) Commit(i, world, sel, c, null);
+                    {
+                        bool chosen = !s.Mixed && (int)s.Number == c;
+                        if (ImGui.Selectable(choices[c], chosen)) Commit(i, world, sel, c, null);
+                        // ⭐ CE-18109 — the open row's own rectangle, so a walk clicks it instead of driving the popup
+                        if (CaptureLayout) _choiceRows.Add((choices[c], chosen, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+                    }
                     ImGui.EndCombo();
                 }
                 break;
@@ -580,6 +617,9 @@ public sealed class FormView
             float gx = p0.X + 4f;
             d.AddText(new System.Numerics.Vector2(gx, p0.Y + 1f), ImGui.GetColorU32(it.Icon.Color), it.Icon.Glyph);
             d.AddText(new System.Numerics.Vector2(gx + 22f, p0.Y + 1f), ImGui.GetColorU32(ImGuiCol.Text), word);
+            // ⭐ CE-18109 — the GROUPED menu's rows publish too. ⚠ The label is drawn by hand into the draw list, so the
+            //   Selectable's own id ("##m") says nothing: the WORD is the only name a walk can match on.
+            if (CaptureLayout) _choiceRows.Add((word, it.Choice == shownChoice, p0, ImGui.GetItemRectMax()));
             ImGui.PopID();
             if (pick) Commit(i, world, sel, it.Choice, null);
         }
@@ -666,9 +706,10 @@ public sealed class FormView
         double v = _editing == i ? _editNumber : s.Number;
         if (field.Slider)
         {
-            float f = (float)v;
-            ImGui.SliderFloat("##n", ref f, (float)field.Min, (float)field.Max, s.SliderFormat);
-            v = f;
+            float scale = field.Percent ? 100f : 1f;   // ⭐ CE-18052 — "(%)" rows showed 0.03 and refused a typed 3
+            float f = (float)v * scale;
+            ImGui.SliderFloat("##n", ref f, (float)field.Min * scale, (float)field.Max * scale, field.Percent ? "%.0f %%" : s.SliderFormat);
+            v = f / scale;
         }
         else ImGui.InputDouble("##n", ref v, 0, 0, s.NumberFormat ?? NumberInput.FormatFor(field.Unit));
         if (ImGui.IsItemActivated()) { _editing = i; _editNumber = s.Number; }

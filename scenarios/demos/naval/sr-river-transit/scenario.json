@@ -296,6 +296,133 @@
         "Name": "Blue Speedboat 2",
         "ForceId": "Friend"
       }
+    },
+    "deeee0a2-5a0a-58f9-ae4a-e99e988014dc": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Blue Swift in the column",
+            "subject": "5c0f0000-0000-4000-8000-000000000410"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5c0f0000-0000-4000-8000-000000000410",
+                "behavior": "PlatformConvoy",
+                "params": {
+                  "Destination": [
+                    725,
+                    770,
+                    0
+                  ],
+                  "Speed": 6,
+                  "Mode": "Route"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ba99befb-5c53-5b3d-8e0b-47d06baa3049": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Blue Speedboat 1 in the column",
+            "subject": "5c0f0000-0000-4000-8000-000000000441"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5c0f0000-0000-4000-8000-000000000441",
+                "behavior": "PlatformConvoy",
+                "params": {
+                  "Destination": [
+                    725,
+                    770,
+                    0
+                  ],
+                  "Speed": 6,
+                  "Mode": "Route",
+                  "Lead": "@swift",
+                  "Rank": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "1d04305b-51ff-5091-abc1-295ba4d702d7": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 3 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Blue Speedboat 2 in the column",
+            "subject": "5c0f0000-0000-4000-8000-000000000442"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5c0f0000-0000-4000-8000-000000000442",
+                "behavior": "PlatformConvoy",
+                "params": {
+                  "Destination": [
+                    725,
+                    770,
+                    0
+                  ],
+                  "Speed": 6,
+                  "Mode": "Route",
+                  "Lead": "@swift",
+                  "Rank": 2
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

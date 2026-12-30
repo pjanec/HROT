@@ -1,0 +1,121 @@
+{
+ "$doc": "ir-police-cordon (CE-13319, PD-4) - the posts half of the police cordon. The scene is the central junction of living-town (150, 150); the outer ring is 50 m, so the two streets through the junction cross it at (150, 100), (150, 200), (100, 150) and (200, 150), and each quarter arc is 78.5 m > the 60 m MaxGap, so four more posts are filled in between (eight in all, one per constable). The cordon's result is read from the commander's CordonState (22.1d): Posts, Held and Secure. NOT a 'do' row anywhere (CE-2618): the whole story is authored on the entities, so a live run in the editor, the cluster or Unreal plays it by itself. The squad forms up at y 80, clear of every crossing: the first draft had it 5 m from the south crossing and that row passed at t 0 s before anyone moved (the once-row trap, DESIGN_Scenario_Regression 3a). \u26d4 COMMITTED RED (2026-12-29): the four road rows, the plan, the hold and the secure row all fail on CE-14040 \u2014 the EQS solver's view carries NO ROAD GRAPH, so the cordon is told there are no roads and posts nothing. The graph itself is right (a stand-alone walk of living-town's roads.json gives exactly these four crossings) and the terrain log says it was published; the gap is where the solver's world comes from. See DECISIONS_Aero 2 and NOTE_Aero_To_Backend_Eqs_View_Has_No_Road_Graph.md. \u26d4 Do NOT weaken these rows to make it pass: they are the feature. \u2b50 CE-13320's warning rows: a sentry SAYS it (his own Utterance, a self-write) and the onlooker HEARS it and acts on his own side - nobody reaches into a civilian and pushes him. The mode is the checkable cue; the distance row is what the mode is FOR.",
+ "runFor": 180,
+ "golden": {
+  "every": 20
+ },
+ "expect": [
+  {
+   "name": "a constable stands on the south road crossing",
+   "on": "near",
+   "who": "*Constable",
+   "point": [
+    150.0,
+    100.0
+   ],
+   "within": 6
+  },
+  {
+   "name": "a constable stands on the north road crossing",
+   "on": "near",
+   "who": "*Constable",
+   "point": [
+    150.0,
+    200.0
+   ],
+   "within": 6
+  },
+  {
+   "name": "a constable stands on the west road crossing",
+   "on": "near",
+   "who": "*Constable",
+   "point": [
+    100.0,
+    150.0
+   ],
+   "within": 6
+  },
+  {
+   "name": "a constable stands on the east road crossing",
+   "on": "near",
+   "who": "*Constable",
+   "point": [
+    200.0,
+    150.0
+   ],
+   "within": 6
+  },
+  {
+   "name": "the plan is the four roads plus four fills",
+   "on": "field",
+   "who": "Police cordon",
+   "path": "CordonState.Posts",
+   "op": "==",
+   "value": 8
+  },
+  {
+   "name": "every post is held",
+   "on": "field",
+   "who": "Police cordon",
+   "path": "CordonState.Held",
+   "op": "==",
+   "value": 8
+  },
+  {
+   "name": "the scene is reported secure",
+   "on": "field",
+   "who": "Police cordon",
+   "path": "CordonState.Secure",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "no constable is still where the squad formed up",
+   "never": {
+    "on": "near",
+    "who": "*Constable",
+    "point": [
+     150.0,
+     80.0
+    ],
+    "within": 10
+   },
+   "after": 120
+  },
+  {
+   "name": "the outer ring is the authored 50 m",
+   "on": "field",
+   "who": "Police cordon",
+   "path": "CordonState.Outer",
+   "op": "==",
+   "value": 50
+  },
+  {
+   "name": "the node had its road graph when the cordon planned",
+   "on": "field",
+   "who": "Police cordon",
+   "path": "CordonState.NoRoadGraph",
+   "op": "==",
+   "value": 0
+  },
+  {
+   "name": "REALISM CE-13320: an onlooker near a post is warned off and disperses",
+   "on": "field",
+   "who": "*Onlooker",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Dispersing"
+  },
+  {
+   "name": "REALISM CE-13320: he ends FURTHER from the south post than he started",
+   "on": "far",
+   "who": "Onlooker 1",
+   "point": [
+    150.0,
+    100.0
+   ],
+   "m": 12.0,
+   "atEnd": true
+  }
+ ]
+}

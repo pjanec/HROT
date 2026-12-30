@@ -67,7 +67,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                                            bool Elderly = false, bool Toy = false, CarBodyStyle? Style = null,
                                            PersonSex Sex = PersonSex.Unspecified, Wardrobe? Wardrobe = null,
                                            Hrot.Look.Devices.DeviceKind Device = Hrot.Look.Devices.DeviceKind.Box,
-                                           Fdp.Toolkit.Tkb.Domain.ScoringFaceDto? Face = null, float FacePlane = 0f);   // ⭐ U-1b — a Target's face (THE face reader's) and where its plane lies in front of the prop's origin
+                                           Fdp.Toolkit.Tkb.Domain.ScoringFaceDto? Face = null, float FacePlane = 0f,   // ⭐ U-1b — a Target's face (THE face reader's) and where its plane lies in front of the prop's origin
+                                           bool Hose = false);   // ⭐ §9.7 V-6 — a man who carries a water cannon (a firefighter), soldier or not
 
     /// <summary>⭐ CE-1099 (§6q O-3) — a person shorter than this (m) is a child: drawn with a larger head.</summary>
     public const float ChildHeight = Hrot.Look.People.PersonLook.ChildHeight;   // ⭐ CE-4671 LK-S2
@@ -475,6 +476,12 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                     if (HeldWeapons.IsTube(inHands) && heldPosture == WeaponPostureKind.Aimed) _shouldering.Add(e);
                     else if (!heldLoad.IsNull) _loadInHands.Add(e);   // his carried launcher is in his hands: not drawn on his back
                 }
+                else if (look.Hose)   // ⭐ §9.7 V-6 — a firefighter is no soldier: his nozzle is drawn all the same
+                {
+                    heldPosture = PostureOf(world, e);
+                    inHands = HeldLook.Hose;
+                    parts = BlockFigure.Held(parts, inHands, heldPosture);
+                }
                 // ⭐ CE-1169 (People Display U7) — a pocket item or a throwable in his hand: the phone to his ear (in front while he
                 //   walks), the binoculars at his eyes, a stone or grenade low and ready; a gesture, a throw or a blow below wins
                 (parts, heldItem) = HeldItemShown(world, e, look.Soldier, carriage, parts, motion, tkb);
@@ -585,7 +592,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                 Outfits.Details(outfit.Value, seed, _details);
                 // ⭐ CE-1177 (People Display U16) — his face shows how he feels (pain, anger, fear, alarm), close up
                 _expression = BodySurface.Expression(Hrot.Common.Diagnostics.Gizmos.Marks.MoodOf(world, e));
-                if (look.Soldier) BlockFigure.WeaponDetails(inHands, slung, heldPosture, _details);   // ⭐ CE-1236
+                if (look.Soldier || inHands == HeldLook.Hose) BlockFigure.WeaponDetails(inHands, slung, heldPosture, _details);   // ⭐ CE-1236
                 if (look.Soldier && heldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.None)       // ⭐ CE-1173 / CE-1174 — a toy, a baton launcher
                     BlockFigure.MarkingDetail(HeldWeapons.MarkingOf(world, HeldWeapons.OwnMountInHands(world, e)), _details);
                 if (heldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Throwable
@@ -1993,9 +2000,10 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// destroyed door or a host with no terrain to place it in.</summary>
     private void DrawDoor(EntityRepository world, Entity e, LitShader shader, double simTime, bool hasSelection)
     {
-        if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state) || DoorLeaf3D.TargetAngle(state) is not { } target) return;
+        if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state, out var kind) || DoorLeaf3D.TargetAngle(state) is not { } target) return;
         _drawn.Add(e);
-        var (centre, rotation, half) = DoorLeaf3D.Box(leaf, _doors.Angle(e, target, simTime));
+        float angle = _doors.Angle(e, target, simTime);
+        var (centre, rotation, half) = DoorLeaf3D.Enclosing(leaf, angle, kind);   // ⭐ CE-13291 — the whole door (both leaves of a Double one): picked, culled and outlined as one
         if (_recordPick)   // ⭐ CE-4558 — picked by its leaf as drawn (TryGetBox's rule: a 5 cm leaf stays clickable edge-on), shown or too small to draw
             _pick.Add(e, NetOf(world, e), world.GetComponentRO<SimTransform>(e).Position, centre, rotation, Vector3.Max(half, new Vector3(0.1f)));
         // ⭐ CE-4557 (§6ak D-3) — a door less than DoorHiddenBelowPx on screen is not drawn (unless selected); its swing keeps running
@@ -2004,9 +2012,13 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             DoorsHidden++;
             return;
         }
-        var model = Matrix4x4.CreateScale(half * 2f) * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(centre);
-        Submit(_cube, HrotToRaylib.ModelFromHrot(model), DoorLeaf3D.ColourOf(state), BodySurface.PlainData);   // ⭐ CE-1069 — locked tinted; ⭐ CE-4555 (D-3) batched
-        PartsDrawn++;
+        for (int part = 0; part < DoorLeaf3D.PartCount(kind); part++)
+        {
+            var (partCentre, partRotation, partHalf) = DoorLeaf3D.Box(leaf, angle, kind, part);
+            var model = Matrix4x4.CreateScale(partHalf * 2f) * Matrix4x4.CreateFromQuaternion(partRotation) * Matrix4x4.CreateTranslation(partCentre);
+            Submit(_cube, HrotToRaylib.ModelFromHrot(model), DoorLeaf3D.ColourOf(state), BodySurface.PlainData);   // ⭐ CE-1069 — locked tinted; ⭐ CE-4555 (D-3) batched
+            PartsDrawn++;
+        }
         DoorsDrawn++;
         if (hasSelection && world.HasComponent<Hrot.Map.Common.Components.SelectionState>(e))
         {
@@ -2493,7 +2505,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     public static ShapeKit KitOf(in TypeLook look)
         => look.Family == VisualFamily.Device ? DeviceKits.For(look.Device)   // ⭐ SD-S5d — the device's kind
            : look.Family == VisualFamily.Target && look.Face is { } face ? TargetKits.Stand(face.Width, face.Height, face.FaceCentreZ)   // ⭐ CE-4806 (§5b U1-1, U-1b) — the stand from the FACE's own numbers
-           : look.Family == VisualFamily.WheeledCar && look.Style is { } style ? CarKits.For(style) : ShapeKits.For(look.Family);
+           : look.Family is VisualFamily.WheeledCar or VisualFamily.WheeledUtility && look.Style is { } style ? CarKits.For(style) : ShapeKits.For(look.Family);
 
     /// <summary>The look of a template (null ⇒ an unknown box). Pure — the rail runs it over the whole built-in catalog.</summary>
     public static TypeLook Resolve(TkbTemplate? t)
@@ -2555,9 +2567,10 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                             Elderly: facts?.Elderly ?? false,
                             // ⭐ CE-1173 (People Display U12) — a weapon-system type that looks like a gun and fires nothing: drawn orange
                             Toy: family == VisualFamily.WeaponSystem && t.GetDescriptor<WeaponSuiteDto>()?.Mounts.Any(HeldWeapons.IsToy) == true,
-                            Style: family == VisualFamily.WheeledCar ? CarKits.Parse(t.GetDescriptor<VisualDefinitionDto>()?.BodyStyle) : null,   // ⭐ CE-1457
+                            Style: family is VisualFamily.WheeledCar or VisualFamily.WheeledUtility ? CarKits.Parse(t.GetDescriptor<VisualDefinitionDto>()?.BodyStyle) : null,   // ⭐ CE-1457
                             Sex: facts?.Sex ?? PersonSex.Unspecified,
-                            Wardrobe: facts?.Wardrobe);
+                            Wardrobe: facts?.Wardrobe,
+                            Hose: family == VisualFamily.Person && t.GetDescriptor<WeaponSuiteDto>() is { } arms && arms.Mounts.Any(m => m.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.WaterCannon));
     }
 
     /// <summary>
@@ -2627,8 +2640,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         // ⭐ CE-1068 — a door is picked and selected by its LEAF, where it is drawn (shut, open, or nothing when destroyed)
         if (DoorLeaf3D.IsDoor(world, e))
         {
-            if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state) || DoorLeaf3D.TargetAngle(state) is not { } target) return false;
-            (centre, rotation, half) = DoorLeaf3D.Box(leaf, _doors.Current(e, target));
+            if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state, out var kind) || DoorLeaf3D.TargetAngle(state) is not { } target) return false;
+            (centre, rotation, half) = DoorLeaf3D.Enclosing(leaf, _doors.Current(e, target), kind);
             half = Vector3.Max(half, new Vector3(0.1f));   // a 5 cm leaf stays clickable edge-on
             return true;
         }
@@ -2728,6 +2741,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         VisualFamily.PlacedLadder => new Color(150, 106, 62, 255),   // ⭐ CE-3723 — timber (a ladder that finds no top is LadderKits.NoTopColour)
         VisualFamily.Ugv => new Color(75, 83, 32, 255),   // ⭐ CE-3781 — the TKB's own #4B5320 (it wins anyway)
         VisualFamily.DroneTeamPost => new Color(90, 74, 50, 255),   // ⭐ CE-3781 — log and earth, #5A4A32
+        VisualFamily.StationPost => new Color(138, 43, 226, 255),   // ⭐ CE-13294 — the TKB's own #8A2BE2 (it wins anyway)
         VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip => new Color(98, 107, 102, 255),   // ⭐ CE-3781 — a naval grey (the TKB's own wins)
         VisualFamily.Motorcycle => new Color(96, 104, 84, 255),   // ⭐ CE-4621 — a drab bike (the faction / TKB colour wins)
         VisualFamily.AirDefenceVehicle => new Color(92, 104, 76, 255),   // ⭐ CE-4618 — army olive (the faction / TKB colour wins)

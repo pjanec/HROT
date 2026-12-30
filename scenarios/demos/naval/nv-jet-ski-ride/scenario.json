@@ -1,0 +1,138 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: CE-3899 (NOTE_UnrealIg_To_Backend_Jet_Ski) - a JET SKI is ridden. On sparse-sea-mini's small harbour basin (the smallest terrain with deep water near a quay), a jet ski (TKB 168, 3 astride seats, seat 0 the driver) lies at (10000, 18120) and a soldier swims beside it at (10003, 18120). At 2 s he is ordered to board it as its DRIVER (Embark, role Driver); at 40 s the jet ski is ordered 420 m south to (10000, 17700) inside the basin. Judge: (F1) he is aboard before 40 s; (F2) the jet ski reaches the point within 20 m before 200 s; (R1) once aboard he never swims again (he rides it, he is not dragged); (R2) the jet ski's move never fails. Fail: he cannot board, takes a passenger seat, or the craft never arrives. Check: scripts/scenario-regression.sh nv-jet-ski-ride"
+ },
+ "entities": {
+  "c3899000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     10000,
+     18120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 168
+   },
+   "EntityInfo": {
+    "Name": "Blue Jet Ski",
+    "ForceId": "Friend"
+   }
+  },
+  "c3899000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     10003,
+     18120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rider",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "30d44a30-7260-52ba-ad44-d98199dafc90": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "board as driver",
+      "subject": "c3899000-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000002",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "c3899000-0000-4000-8000-000000000001",
+         "role": "Driver"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "9775dd5f-c025-5b36-953b-770bcc6aff00": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 40 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "ride south",
+      "subject": "c3899000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 40
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          10000,
+          17700,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

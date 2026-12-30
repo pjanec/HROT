@@ -67,7 +67,7 @@ public sealed class MalfunctionsDetailsViewTests
         Assert.True(d.AppliesTo(Context(e, VariableRunState.Running)));
         Assert.True(NodeEditor.Core.Widgets.Icons.TryGet("tab/malfunctions", out _));
         string src = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Subsystems", "Hrot.Editor", "EditorSubsystem.cs"));
-        Assert.Contains("MalfunctionsDetailsViewDescriptor.For(", src);
+        Assert.Contains("MalfunctionsDetailsViewDescriptor.For(() => _world, () => _tkbDatabase)", src);   // ⭐ CE-6659 — the host HAS the TKB, so it passes it
     }
 
     private static void Pos(float x, float y) { ImGui.GetIO().AddMousePosEvent(x, y); Raylib_cs.Raylib.SetMousePosition((int)Math.Round(x), (int)Math.Round(y)); }
@@ -113,9 +113,7 @@ public sealed class MalfunctionsDetailsViewTests
         Assert.False(r.ContainsKey("end.1"), "only the active row has End");
 
         frame.StepN(3, Draw);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 20; i++) frame.Step(Draw);
-        long perFrame = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+        long perFrame = frame.SteadyBytesPerFrame(Draw);
         Assert.True(perFrame < 256, $"a steady frame of the tab allocates {perFrame} B (the ImGui driver's own floor, not the tab's)");
 
         Click(frame, Draw, (r["end.0"].Min + r["end.0"].Max) * 0.5f);
@@ -126,6 +124,36 @@ public sealed class MalfunctionsDetailsViewTests
         Assert.Equal(MalfunctionState.Ended, row.State);
         Assert.Equal(MalfunctionExit.Repaired, row.EndedBy);
         Assert.True(view.Rects.ContainsKey("request.0"), "the verdict line shows");
+    }
+
+    /// <summary>⭐ CE-6659 (found walking tutorial T41) — the UI reads a PRESENTATION copy whose catalog nobody filled: the kinds come from the type's TKB record.
+    /// 🔴 Red-proof (compiles): <c>LoadKinds</c> not falling back to <c>KindsOfType</c> ⇒ no Start row ⇒ red.</summary>
+    [SkippableFact]
+    public void CE6659_AWorldWithAnEmptyCatalog_OffersTheTypesKinds_FromTheTkb()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var w = new EntityRepository();
+        w.RegisterComponent<TkbIdentity>(); w.RegisterComponent<Malfunctions>(); w.RegisterComponent<MalfunctionControl>();
+        var e = w.CreateEntity();
+        w.AddComponent(e, new TkbIdentity { TkbType = new TkbTypeId(Type) });
+        w.AddComponent(e, new Malfunctions { NextRowId = 1 });
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var t = new Fdp.Interfaces.TkbTemplate("Rangefinder", new TkbTypeId(Type));
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DeviceDefDto());
+        t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.MalfunctionsDto { Kinds = { new Fdp.Toolkit.Tkb.Domain.MalfunctionSupportDto { Kind = "device.video-loss", SeverityMin = 1, SeverityMax = 1, DurationMin = 1, DurationMax = 60 } } });
+        db.Register(t);
+        var view = new MalfunctionsDetailsView(() => w, () => db);
+        using var frame = UiFrameHarness.Begin(900, 700);
+        new EditorFontService().Initialize(1f, 1f);
+        frame.StepN(4, () =>
+        {
+            ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(870, 660));
+            ImGui.Begin("Details##mf6659");
+            view.Draw(Context(e, VariableRunState.Running), "rail");
+            ImGui.End();
+        });
+        Assert.True(view.Rects.ContainsKey("kind"), "the Start row offers the type's kinds");
+        Assert.True(view.Rects.ContainsKey("start"));
     }
 
     /// <summary>⭐ M3 — REPLAY: the same tables, read-only — no Start row, no End, no Requests strip. M4 — EDITING: no controls, the note.</summary>

@@ -418,7 +418,7 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
             float pickThickness = 0f,
             ushort subElementId = 0,
             Rgba32 color = default,
-            SizeMode sizeMode = SizeMode.ScreenPixels,
+            SizeMode sizeMode = SizeMode.WorldMeters,   // ⭐ CE-18083 — the ends are world points: in ScreenPixels the LENGTH was read as pixels (since CE-3147), so only an edge's middle could be clicked
             PipelineTarget target = PipelineTarget.Map2D,
             byte layer = 0)
         {

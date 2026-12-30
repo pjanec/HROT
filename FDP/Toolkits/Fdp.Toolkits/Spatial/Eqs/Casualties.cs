@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+
+namespace Fdp.Toolkit.Spatial.Eqs
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13329</c> (MD-2; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §3.2, §21.6) — TRIAGE AS AN ANSWER: the
+    /// casualties round the scene, ⭐ <b>the INCAPACITATED first and the wounded after, each group nearest the medic first</b> — which is the
+    /// order a medic works in, and the order the scenario's realism row asserts.
+    ///
+    /// <para>⛔ <b>Three kinds are left out, each for a reason a person would give:</b> the DEAD (nothing to do for them — a medic passes a
+    /// body by), the ALREADY STABILISED (someone has treated him; the next man has not), and anyone within <see cref="FireMarginMetres"/> of a
+    /// fire (⛔ a medic does not kneel in a burning room — the row *"no medic walks within 15 m of a fire"*).</para>
+    ///
+    /// <para>⚠ A casualty has no collider the spatial hash holds, so the query is built inside <see cref="Generate"/> — the
+    /// <see cref="CollectionPointGenerator"/> precedent. Asked once per casualty treated, never per frame.</para>
+    /// </summary>
+    public sealed class CasualtiesGenerator : IEqsGenerator
+    {
+        /// <summary>⛔ No casualty this close to a fire is offered (m): the medic would have to kneel beside it.</summary>
+        public float FireMarginMetres { get; set; } = 15f;
+
+        /// <summary>The context slot the search is centred on. Default 1 — the SCENE; the ORDER is still nearest the medic.</summary>
+        public byte AnchorSlot { get; set; } = 1;
+
+        /// <summary>⭐ <c>CE-13362</c> — true ⇒ the already STABILISED are offered too (skipped for treatment, never for TRANSPORT): the CCS hand-over's question
+        /// <i>"who waits here to be loaded?"</i> (<see cref="FindWaitingCasualties"/>). False (every treatment ask) ⇒ as before.</summary>
+        public bool OfferStabilised { get; set; }
+
+        [ThreadStatic] private static List<Vector3>? t_fires;   // ⭐ R-220 — per thread, reused, never a shared static
+
+        /// <inheritdoc/>
+        public int Generate(Entity observer, ref EqsSensor sensor, ISimulationView view, Span<EqsResult> candidates)
+        {
+            if (view is not EntityRepository repo || candidates.Length == 0) return 0;
+            if (!repo.IsComponentTypeRegistered<Health>() || !repo.IsComponentTypeRegistered<InjuryThresholds>()) return 0;
+            if (!EqsContext.AnchorPosition(view, observer, sensor, AnchorSlot, out var scene)) return -1;
+
+            // the medic orders the answer; with no placed self the scene does
+            var order = EqsContext.SelfPosition(repo, observer, sensor, out var me) ? new Vector2(me.X, me.Y) : new Vector2(scene.X, scene.Y);
+            var self = EqsContext.Self(repo, observer, sensor);
+
+            var fires = t_fires ??= new List<Vector3>();
+            fires.Clear();
+            FireZones.Collect(view, FireZones.NowOf(view), fires);
+
+            double now = Fdp.Toolkit.Time.SimClock.NowOf(view);
+            float limit = sensor.SearchRadius * sensor.SearchRadius;
+            Span<long> keys = stackalloc long[candidates.Length];   // (tier, distance) packed, ascending
+            int count = 0;
+
+            foreach (var e in repo.Query().With<Health>().With<InjuryThresholds>().With<SimTransform>().Build())
+            {
+                if (e == self) continue;
+                ref readonly var health = ref repo.GetComponentRO<Health>(e);
+                var state = Injury.StateOf(repo, e, in health);
+                // ⛔ the dead are passed by; a man who is Ok is no casualty
+                // ⭐⭐ CE-13354 (R-4462; 🔒 user: "i think they should be taken to hospital for simplicity") — THE DEAD ARE OFFERED TOO, and the
+                //   TIER in Key puts them LAST, so a medic reaches a body only once no living casualty is left. ⛔ No phase and no second
+                //   generator: the ordering alone is "after the living". ⚠ Was: Incapacitated or Wounded only (the dead "stay for police", C4).
+                if (state != InjuryState.Incapacitated && state != InjuryState.Wounded && state != InjuryState.Dead) continue;
+                // ⛔⛔ CE-14042 — another medic is already on his way to him: the next man has nobody. (The claim lives on the CLAIMER,
+                //   so this reads the medics, not the casualties — the CoverClaim pattern.)
+                if (ClaimedByAnother(repo, self, e, now)) continue;
+                // ⛔ someone has already stabilised him — the next man has not
+                if (!OfferStabilised && repo.IsComponentTypeRegistered<EffectState>() && repo.HasComponent<EffectState>(e)
+                    && repo.GetComponentRO<EffectState>(e).Stabilised != 0) continue;
+
+                var at = repo.GetComponentRO<SimTransform>(e).Position;
+                if ((at.X - scene.X) * (at.X - scene.X) + (at.Y - scene.Y) * (at.Y - scene.Y) > limit) continue;
+                // ⛔ not one a medic would have to kneel beside a fire to reach
+                if (fires.Count > 0 && FireZones.Inside(fires, at.X, at.Y, FireMarginMetres)) continue;
+
+                long key = Key(state, Vector2.Distance(new Vector2(at.X, at.Y), order));
+                if (count == candidates.Length && key >= keys[count - 1]) continue;
+
+                int i = count < candidates.Length ? count++ : count - 1;
+                while (i > 0 && keys[i - 1] > key) { keys[i] = keys[i - 1]; candidates[i] = candidates[i - 1]; i--; }
+                keys[i] = key;
+                candidates[i] = new EqsResult { EntityId = (long)e.PackedValue, PositionX = at.X, PositionY = at.Y, PositionZ = at.Z };
+            }
+            return count;
+        }
+
+        /// <summary>⛔ <c>CE-14042</c> — is another medic already coming for this man? A live claim on ANY other entity takes him out of
+        /// the answer, so the second medic goes to the next casualty instead of doubling up.</summary>
+        private static bool ClaimedByAnother(EntityRepository repo, Entity self, Entity casualty, double now)
+        {
+            if (!repo.IsComponentTypeRegistered<CasualtyClaim>()) return false;
+            long want = (long)casualty.PackedValue;
+            foreach (var medic in repo.Query().With<CasualtyClaim>().Build())
+            {
+                if (medic == self) continue;   // ⭐ my own claim never hides my own man from me
+                ref readonly var claim = ref repo.GetComponentRO<CasualtyClaim>(medic);
+                if (claim.Casualty == want && claim.Until > now) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ The triage order in one comparable number: the TIER dominates (incapacitated, then wounded, then ⭐ <c>CE-13354</c> the DEAD), distance breaks the tie.</summary>
+        internal static long Key(InjuryState state, float metres)
+        {
+            // ⭐ CE-13354 — 0 incapacitated · 1 wounded · 2 DEAD: the body is carried only when nothing living is waiting.
+            long tier = state == InjuryState.Incapacitated ? 0L : state == InjuryState.Dead ? 2L : 1L;
+            long near = (long)MathF.Round(MathF.Max(0f, metres) * 100f);   // cm, so the order is exact and has no float ties
+            return (tier << 40) | Math.Min(near, (1L << 40) - 1);
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13329</c> (MD-2) — THE CASUALTIES AT A SCENE, triaged: the incapacitated first, then the wounded, each nearest the medic
+    /// first; the dead, the already stabilised and anyone beside a fire left out. Entity results; the scene is context slot 1.
+    /// </summary>
+    [EqsTemplate(AssetId)]
+    public static class FindCasualties
+    {
+        public const string AssetId = "6b2d41af-9c05-4a7e-8d31-70e2b4133290";
+        public const uint BlueprintId = 0x21A8F2CBu;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new CasualtiesGenerator { AnchorSlot = 1 },
+            MaxCandidates = 16,
+        };
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13362</c> (📄 DESIGN_Urban_Incident_Response §21.6e; the CCS hand-over) — WHO WAITS AT THE CCS TO BE LOADED: the same generator and the same
+    /// triage order (incapacitated, then wounded, the dead last; claimed and beside-a-fire left out), the STABILISED included, round context slot 1 (the CCS).
+    /// 📐 Why: the treatment ask leaves the stabilised out, and a medic stretchered only the man HE had just treated ⇒ a P1 the police stabilised and carried to
+    /// the CCS was never loaded. ⛔ No second generator, no second ranking.
+    /// </summary>
+    [EqsTemplate(AssetId)]
+    public static class FindWaitingCasualties
+    {
+        public const string AssetId = "6b2d41af-9c05-4a7e-8d31-70e2b4133362";
+        public const uint BlueprintId = 0x29A52DCCu;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new CasualtiesGenerator { AnchorSlot = 1, OfferStabilised = true },
+            MaxCandidates = 8,
+        };
+    }
+}

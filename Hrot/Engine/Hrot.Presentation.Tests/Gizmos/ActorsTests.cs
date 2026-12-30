@@ -30,4 +30,18 @@ public sealed class ActorsTests
         Assert.Equal(EmbarkOffer.None, ctx.Unit.Embark);
         Assert.False(MapMenuActions.ContextFor(w, man).Unit.NotActor);
     }
+
+    /// <summary>⭐ CE-18096 (tutorial T88) — a rule and a placed macro have no body: no weapon, no seat, no orders. 🔴 Red-proof: the test left out ⇒ a rule is an actor.</summary>
+    [Fact]
+    public void CE18096_ARuleAndAMacro_AreNotActors()
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        Entity Of(long type) { var e = w.CreateEntity(); w.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type }); return e; }
+        Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.Trigger)));
+        Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.Objective)));
+        Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.ScenarioMacro)));
+        Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.AnimalArea)));
+        Assert.True(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman)));
+    }
 }

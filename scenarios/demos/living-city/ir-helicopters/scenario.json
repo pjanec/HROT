@@ -1,0 +1,111 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13317 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.3, IR-21 / IR-27, PD-1) - a police and a news helicopter WATCH an incident. Both enter from the map edge (IR-27: a service with no station on the map comes in from the nearest edge) and take up a watch orbit over the scene at (146, 161): the police machine circles at 110 m and 80 m up, the news machine wider and higher (170 m, 130 m up, its orbit centre pushed 50 m off the scene) so the two never share a circle. Neither lands - watching is all they do. Judge: each reaches its ring and HOLDS it - it is never over the middle and never outside its band - it is seen on BOTH sides of the scene (so it is circling, not hovering), the two stay well apart, and both stay in the air. Fail: one hovers on one side, sits over the scene, drifts away from the town, descends to the street, or the two close on each other. NOTE the radii are smaller than the design's defaults (400 m): the town is only ~170 x 190 m, so a 400 m orbit would leave it entirely. Check: scripts/scenario-regression.sh ir-helicopters"
+ },
+ "entities": {
+  "13317000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     146.0,
+     161.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Incident",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "incident"
+   }
+  },
+  "13317000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     60.0,
+     80.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 428
+   },
+   "EntityInfo": {
+    "Name": "Police heli",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "WatchOrbit",
+    "Params": {
+     "Scene": [
+      146.0,
+      161.0,
+      0.0
+     ],
+     "RadiusM": 110.0,
+     "HeightAgl": 80.0,
+     "StandoffM": 0.0
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13317000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     40.0,
+     330.0,
+     130.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 429
+   },
+   "EntityInfo": {
+    "Name": "News heli",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "WatchOrbit",
+    "Params": {
+     "Scene": [
+      146.0,
+      161.0,
+      0.0
+     ],
+     "RadiusM": 170.0,
+     "HeightAgl": 130.0,
+     "StandoffM": 50.0
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

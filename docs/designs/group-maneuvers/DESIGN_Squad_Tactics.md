@@ -747,6 +747,12 @@ more option. Nothing reaches a member except an order.*
 
 #### 7.5.3 Sequence — a man goes down, the squad decides, the medic goes
 
+⭐⭐ **`2026-12-26` (CE-13206) — a coverer POSTED by the squad's defence is not sent Suppress: he gets `Stay` and keeps fighting from his post**
+(his last order from the commander a CombatPosture with a post, `SquadCasualtyCarePlay.PostedDefender`, read from the commander's own order record).
+📐 `front-trench-assault-under-drone`: the coverers' "hold where you stand and suppress" stopped a man 4 m short of his trench bay, and its firing
+spot put him upright on the bank above it in an enemy's sight. Doctrine: the squad fights from its positions while the casualty is cared for. ⭐ The
+covering gate is unchanged — it reads his rounds, not his order. An unposted coverer (an attack, an open move) still gets Suppress, as drawn below.
+
 ```mermaid
 sequenceDiagram
   participant SS as SquadSensing (commander's node)
@@ -1150,6 +1156,16 @@ survivor fell to his "Idle" row and STOOD in the street 60–120 s, a wounded ma
 `Alert`** — it would pause an order that arrives meanwhile · **in each man's SOP** — the man under command never reacts for himself; the squad is
 the one that decides (CE-2123 S2). Rail `SquadManeuverTests.CE2457_ASquadWithNoTask_HoldsWhileItKnowsAnEnemy` (3 cases), red-proved.
 
+**⭐ `CE-2617` (behaviors, `2026-12-28`; build-state: BUILT) — the same hold for a squad UNDER A PLATOON, between the platoon's orders.** ⛔ The
+CE-2457 row above sits BELOW the `UnderCommand` row ("Under a platoon → the platoon reacts for the squad", R-2072), which wins first ⇒ a platoon's
+squad never reached it. 📐 `of-platoon-flank-contact` (journal + walker probes): Blue Squad 2's bound (`InfantrySquadMove`) ended with Success,
+`PlatoonBound` gave it no order for 5–20 s, the squad and its men had NO behaviour, and Grenadier 4 stood crouched in the open, seen by a known enemy,
+under three near misses (the L1 realism red). ⭐ Now a row ABOVE `UnderCommand`: under a platoon · an enemy known · **do-when-idle `SquadHold`** — the
+lowest rank, so the platoon's next order replaces it at once, and no contact reaction is taken from the platoon (the `UnderCommand` row still stands
+the squad's contact rows aside: `CE2358_*` green). Rail `SquadManeuverTests.CE2617_ASquadUnderAPlatoon_WithNoTask_HoldsWhileItKnowsAnEnemy`.
+Rejected: **fixing `PlatoonBound` alone** — every platoon play would need the same gap filled; the squad's own idle fallback covers all of them by
+construction · **moving the CE-2457 row above `UnderCommand`** — it would sit above a lone squad's contact rows and pre-empt `ReactToContact`.
+
 Rail `SquadManeuverTests.CE2158_ReactToContact_AFarContact_IsClosedByFireAndMovement_ThenFlanked` (one man left behind); the cluster rail
 `SquadTacticsScenarioTests.CE2123_ABoundingSquadMeetsTheEnemy_…` now expects kinds 2 → 7 → 12 → 3 → 2; the near case stays
 `CE2123_ReactToContact_HoldsAndReturnsFire_ThenAStrongSquadAssaults` (60 m ⇒ the flank at once).
@@ -1239,8 +1255,8 @@ own knowledge says he is seen.*
 | rule | value | why |
 |---|---|---|
 | when | a THREATENED move (`TacticalGait.Threatened`), on his feet, outdoors (`GrenadeRules.Indoors` false), not within `ArrivingMetres` of its end | the decision (D-16); indoors the crouched rush stays (CE-2366) |
-| exposed | the EQS `ThreatExposureTest` on his own spot: flagged exposed ⇒ yes, flagged hidden ⇒ no; no known threat (only heard, a near miss) ⇒ open ground (no cover at hand) | 🔒 user: *"How does he know he is in enemy sight?"* — by his own knowledge, never the check's ground truth, never a terrain ask from the brain |
-| up | seeded per man 3–5 s from `UpSince` | Squad Tactics §7.6: the rush 3–5 s |
+| exposed | the EQS `ThreatExposureTest` on his own spot: flagged exposed ⇒ yes, flagged hidden ⇒ no; no known threat (only heard, a near miss) ⇒ open ground (no cover at hand) · ⭐⭐ **`CE-2614` (`2026-12-28`, R-2179): FIRED ON within the bound's window (5 s — a near miss or a hit, `UnderFire.FiredOnSeenSeconds`), out of cover ⇒ SEEN, whatever the ask answered** | 🔒 user: *"How does he know he is in enemy sight?"* — by his own knowledge, never the check's ground truth, never a terrain ask from the brain · 🔒 user, `2026-12-28`: *"yes man who has been fired on recently counts as seen, so he moves in short rushes"* — being shot at IS his own knowledge: someone sees him. 📌 `village-street-mg-flank` (T94): the clearing stack walked 6 s+ to the gun house upright in the gunner's real sight while their ask said hidden — the row now passes |
+| up | seeded per man 3–5 s from `UpSince` — ⭐ the drop is issued its blend (`DropBlendSeconds` 0.3 s) EARLY, so he is DOWN within it (CE-13206, `2026-12-26`: 📐 `front-trench-assault-under-drone`, a 5 s bound stood the B Rifleman 5.4 s in an enemy's sight) | Squad Tactics §7.6: the rush 3–5 s |
 | down | seeded per man 2–3 s, then up and on — even under fire | a man who waits for the fire to lapse never arrives (the reactive drop keeps its own lapse rule) |
 | the ask | one `MoverExposure` child sensor per moving threatened man, re-asked every ~1 s; dropped when the move ends | the answer is a tick stale at most — a bound timer, not an instant |
 
@@ -1252,6 +1268,9 @@ creates an entity) keeps a ONE-SHOT ask on site `ExposureSite`: read once (`Expo
 threatened move; `UnderFireMove` gains `Bounding`, `Exposure`, `ExposureAskedAt`, `ExposureTick` (not replicated). The template is FDP's
 `MoverExposure` (asset `c1301502-…`, id `0x5CEEF63A`). Rails `TacticsTreesTests.CE13015_AManMovingUnderThreat_BoundsWhereHeIsSeen_NotWhereHeIsHidden`,
 `CE13015_TheExposureAsk_ReadsTheEqsFlags_OnceAndDropsTheSensor` (three compiling mutants red).
+⭐ **As built `2026-12-28` (CE-2614, R-2179):** `UnderFire.Exposed` — seen, or fired on within `FiredOnSeenSeconds` (= `BoundUpMaxSeconds`) out of cover
+(`StressModel.InCover`), or no known threat out of cover. The drop for a round is still spent once (`ReactedFireAt`); the new rule makes the NEXT bound
+come due while the fire is that recent. Rail: the CE13015 test's fired-on + stale cases (red-proved: the rule removed ⇒ he walks on).
 
 ⚠ **Measured gap `2026-12-23` (behaviors, CE-6595 — `tut-m1-ground` row 3, the ui lane's M1 tutorial):** the bound times ONE move, and a man's
 up-time in sight runs ACROSS moves. Probe of *Squad 1 B Automatic Rifleman*: his squad's first step is a 13 m `AdvanceTo` to its formation post

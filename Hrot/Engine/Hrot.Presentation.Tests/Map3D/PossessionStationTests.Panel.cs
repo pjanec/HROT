@@ -326,9 +326,12 @@ public sealed partial class PossessionStationTests
         var input = new Input { MousePosition = PanelRig.Range };
         r.Frame(input);
         for (int i = 0; i < 50; i++) r.Driver.Panel.Frame(r.W, input, r.Device, r.Station.PanelIo, r.Layer.ViewFrame(), Viewport);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++) r.Driver.Panel.Frame(r.W, input, r.Device, r.Station.PanelIo, r.Layer.ViewFrame(), Viewport);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>   // ⭐ CE-6689 — one runtime event is not a per-frame allocation (CE-6678)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) r.Driver.Panel.Frame(r.W, input, r.Device, r.Station.PanelIo, r.Layer.ViewFrame(), Viewport);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));
         Assert.NotNull(r.Driver.Panel.Hovered);
     }
 }

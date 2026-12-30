@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Terrain;
 
 namespace Fdp.Toolkit.Spatial.Eqs
@@ -90,6 +91,66 @@ namespace Fdp.Toolkit.Spatial.Eqs
     }
 
     /// <summary>
+    /// ⭐ <c>CE-13310</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §20.2, SD-4) — rejects a candidate inside a building that is ON FIRE:
+    /// any burning spot (<see cref="FireZones.CollectSpots"/>) standing within the footprint of the candidate's building. A burning building is never a shelter.
+    /// </summary>
+    public sealed class NotBurningBuildingTest : IEqsTest
+    {
+        /// <inheritdoc/>
+        public EqsTestPhase Phase => EqsTestPhase.FilterCheap;
+
+        [ThreadStatic] private static List<Vector4>? t_spots;   // the solver runs in parallel — no shared scratch
+
+        /// <inheritdoc/>
+        public void ExecuteBatch(Entity observer, ref EqsSensor sensor, ISimulationView view, Span<EqsResult> candidates)
+        {
+            if (view is not EntityRepository repo || !repo.HasSingletonManaged<TerrainWorld>()) return;
+            var world = repo.GetSingletonManaged<TerrainWorld>()!;
+            var spots = t_spots ??= new List<Vector4>();
+            spots.Clear();
+            if (FireZones.CollectSpots(view, FireZones.NowOf(view), spots) == 0) return;
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                ref var c = ref candidates[i];
+                if (c.EntityId == -1L || !InsideTest.IsInside(world, new Vector2(c.PositionX, c.PositionY), out int building)) continue;
+                var footprint = world.Buildings[building].Footprint;
+                for (int s = 0; s < spots.Count; s++)
+                    if (PolygonMath.Contains(footprint, new Vector2(spots[s].X, spots[s].Y))) { c.EntityId = -1; break; }
+            }
+        }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-13310</c> (§20.2, SD-3 / SD-4) — keeps the shelter away from the blast: the asker hands the blast's place as the sensor's point for context slot 1
+    /// (<see cref="EqsSensor.ContextPoint1"/> with <see cref="EqsSensor.Point1Bit"/>, the CE-3063 "hide from a point"). A candidate within
+    /// <see cref="ClearOfBlastMetres"/> (flat) of it is rejected, but ONLY when another surviving candidate is clear (a man with nowhere else still hides).
+    /// No point ⇒ nothing. ⚠ Runs after <see cref="NavmeshReachableTest"/>, so "another clears it" means one he can walk to.
+    /// </summary>
+    public sealed class AwayFromBlastTest : IEqsTest
+    {
+        /// <summary>SD-3 / SD-4 — how far from a blast a shelter must be when one is (m).</summary>
+        public float ClearOfBlastMetres { get; set; } = 60f;
+
+        /// <inheritdoc/>
+        public EqsTestPhase Phase => EqsTestPhase.FilterExpensive;
+
+        /// <inheritdoc/>
+        public void ExecuteBatch(Entity observer, ref EqsSensor sensor, ISimulationView view, Span<EqsResult> candidates)
+        {
+            if ((sensor.ContextPointMask & EqsSensor.Point1Bit) == 0) return;
+            var blast = new Vector2(sensor.ContextPoint1.X, sensor.ContextPoint1.Y);
+            float r2 = ClearOfBlastMetres * ClearOfBlastMetres;
+            bool anyClear = false;
+            for (int i = 0; i < candidates.Length && !anyClear; i++)
+                anyClear = candidates[i].EntityId != -1L && Vector2.DistanceSquared(blast, new Vector2(candidates[i].PositionX, candidates[i].PositionY)) >= r2;
+            if (!anyClear) return;
+            for (int i = 0; i < candidates.Length; i++)
+                if (candidates[i].EntityId != -1L && Vector2.DistanceSquared(blast, new Vector2(candidates[i].PositionX, candidates[i].PositionY)) < r2)
+                    candidates[i].EntityId = -1;
+        }
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-2236</c> (CV-7, §5e) — where a panicking civilian hides: just inside the nearest reachable building through a door that is
     /// not locked. Door candidates (<see cref="EnterableDoorGenerator"/>), indoors (<see cref="InsideTest"/>), reachable through the doors
     /// as they are now (<see cref="NavmeshReachableTest"/> — a locked door is a wall), nearest and cheapest to walk first. No enterable
@@ -105,8 +166,8 @@ namespace Fdp.Toolkit.Spatial.Eqs
         {
             BlueprintId     = BlueprintId,
             Generator       = new EnterableDoorGenerator { AnchorSlot = 0 },
-            FilterCheap     = new IEqsTest[] { new InsideTest() },
-            FilterExpensive = new IEqsTest[] { new NavmeshReachableTest() },
+            FilterCheap     = new IEqsTest[] { new InsideTest(), new NotBurningBuildingTest() },   // ⭐ CE-13310 — never a burning one
+            FilterExpensive = new IEqsTest[] { new NavmeshReachableTest(), new AwayFromBlastTest() },   // ⭐ CE-13310 — away from the blast when one can be
             ScoreCheap      = new IEqsTest[] { new DistanceScoreTest() },
             ScoreExpensive  = new IEqsTest[] { new PathCostScoreTest() },
             MaxCandidates   = 32,

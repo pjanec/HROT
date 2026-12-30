@@ -65,6 +65,7 @@ namespace Hrot.Editor.Director
 
         private ScenarioVerification? _verification;
         private bool _firstLoad;
+        private Dictionary<string, int>? _loadDropped;   // ⭐ CE-3887
         private double _t0;
         private string _phase = "";
         // ⭐ CE-3299 B5 — R1: the clock a restored checkpoint moves to, the frames waited for it, and whether the checkpoint was written
@@ -195,6 +196,13 @@ namespace Hrot.Editor.Director
             return false;
         }
 
+        /// <summary>⭐ CE-6655 — the runner moved t0 back across a mid-run world load: this run's t0 (event stamps, look-backs) moves with it.</summary>
+        public void ClockRebased(double shift)
+        {
+            _t0 -= shift;
+            _verification?.ClockRebased(shift);
+        }
+
         public void BeforeStep(double rel)
         {
             // ⭐ CE-3316 — on a step with no slot run in flight (as the recorder writes one), a few steps late at most
@@ -213,6 +221,7 @@ namespace Hrot.Editor.Director
             if (_look == LookMode.Branch && _branchStage == 2) { FinishBranch(r); return true; }   // ⭐ H3 — the branch ran to runFor
             if (_verification == null) return false;
             var v = _verification.Finish(_ctx.Rel, r.Steps);
+            if (_loadDropped != null) foreach (var (name, n) in _loadDropped) v.LoadWarnings.Add(Fdp.Toolkit.Scenario.ScenarioSerializer.DropText(name, n));   // ⭐ CE-3887
             if (!_firstLoad) v.MarkReload();
             if (Options.R1 is { } r1)   // ⭐ B5 — the run goes to the command line, which compares the two halves
             {
@@ -278,7 +287,7 @@ namespace Hrot.Editor.Director
             if (loaded.Value is not { } checks) { _ctx.Fail(string.Join("; ", loaded.Problems)); return null; }
             _ctx.Units.Reset();
             _verifyWorld?.BeginTrainingRun();   // ⭐ CE-4723 (TG-5) — a FRESH training host for this run: no check-in, attempt or moved clock inherited
-            var missing = ScenarioVerification.MissingNames(checks, _ctx.Units);
+            var missing = ScenarioVerification.MissingNames(checks, _ctx.Units, _verifyWorld);
             if (missing.Count > 0) { Report.Problems.AddRange(missing); _ctx.Fail("the checks name what this scenario does not have"); return null; }
             // ⭐ CE-4045 H1a — a replay check compares the run with its own recording, not with golden.json (a live run is not the preview
             //   the golden was recorded from — RH-2), every component in full, every second at least (📐 ua-tank-ammo's 10 s grid gave 7
@@ -299,6 +308,7 @@ namespace Hrot.Editor.Director
             if (Options.BranchAt is { } bt) _branchT = Math.Ceiling(bt / _every - 1e-4) * _every;
             _verification = new ScenarioVerification(checks, golden, Options.Capture, _verifyWorld!, _t0, startAt: at, snapshotEvery: every);
             if (restored) _verification.MarkDone(ReadSidecar(r1!).Done);
+            _loadDropped = _vhost.LastLoadDropped is { Count: > 0 } dropped ? new Dictionary<string, int>(dropped) : null;   // ⭐ CE-3887 — the load this run stands on
             if (checks.Load != null) _verification.Load = RunLoad.Now();   // ⭐ CE-3880 — the scenario is running now: its load's time and memory (a fresh child per scenario, VerifyCommand)
             return new RunStart(take, _t0);
         }

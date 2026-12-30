@@ -38,6 +38,9 @@ public sealed class ImportReport
     public int StairsSwitchBack { get; set; }
 
     public int WoodsPolygons { get; set; }
+    /// <summary>⭐ CE-5512 — wood polygons a road corridor cut, and lone trees dropped from a corridor.</summary>
+    public int WoodsCutByRoads { get; set; }
+    public int TreesOffRoads { get; set; }
     public int WoodsFromPoints { get; set; }
     public int LoneTrees { get; set; }
     public int WaterAreas { get; set; }
@@ -73,7 +76,7 @@ public sealed class ImportReport
     public long RoadPostsUnderHouses { get; set; }
     /// <summary>⭐ G-25 — the net's points re-elevated from the levelled store.</summary>
     public int NetPointsElevated { get; set; }
-    public int ScrubSkipped { get; set; }
+    public int ScrubPolygons { get; set; }
     public int UnassignedSkipped { get; set; }
 
     /// <summary>⭐ CE-4393 — the navmesh prefill (0 when none ran): tiles visited, baked, files written and their size.</summary>
@@ -115,7 +118,7 @@ public static class ImportReportText
             w.WriteLine(string.Create(inv, $"sparse: {r.Insets} insets, the heights above are the outer's; {r.BuildingsOutsideInsets} buildings outside every inset not written, {r.BridgesOutsideInsets} bridges laid on the outer"));
         w.WriteLine(string.Create(inv, $"buildings: {r.BuildingsEnterable} enterable, {r.BuildingsSolid} solid ({r.SolidBecauseNoStair} for want of a stair), {r.RoofCaps} roof caps, {r.EntranceSteps} entrance steps, {r.SharedWallsMerged} shared walls merged, {r.Stairs} stairs ({r.StairsSwitchBack} switch-back)"));
         w.WriteLine(string.Create(inv, $"openings: {r.OpeningsPlaced} placed, {r.OpeningsDropped} dropped (off wall {r.OpeningsDroppedOffWall}, party wall {r.OpeningsDroppedOnPartyWall}, overlap {r.OpeningsDroppedOverlap}, other {r.OpeningsDroppedOther}); {r.UnassignedSkipped} unassigned points ignored"));
-        w.WriteLine(string.Create(inv, $"vegetation: {r.WoodsPolygons} wood polygons + {r.WoodsFromPoints} clustered from points, {r.LoneTrees} lone trees, {r.WaterAreas} water areas ({r.WaterBodies} beds carved, {r.WaterPostsCarved} posts — CE-13092; {r.WaterBodiesMerged} merged into an overlapping one, {r.WaterOverlapsSplit} overlaps split (one level) — CE-5069; {r.BrookCulverts} stream bodies cut by a road — CE-5105), {r.Walls} walls, {r.ScrubSkipped} scrub skipped, {r.GroundFeatures} earthworks"));
+        w.WriteLine(string.Create(inv, $"vegetation: {r.WoodsPolygons} wood polygons ({r.WoodsCutByRoads} cut by roads, {r.TreesOffRoads} trees off roads — CE-5512) + {r.WoodsFromPoints} clustered from points, {r.LoneTrees} lone trees, {r.WaterAreas} water areas ({r.WaterBodies} beds carved, {r.WaterPostsCarved} posts — CE-13092; {r.WaterBodiesMerged} merged into an overlapping one, {r.WaterOverlapsSplit} overlaps split (one level) — CE-5069; {r.BrookCulverts} stream bodies cut by a road — CE-5105), {r.Walls} walls, {r.ScrubPolygons} scrub areas, {r.GroundFeatures} earthworks"));
         w.WriteLine(string.Create(inv, $"pads: {r.Pads} house pads, {r.PadPostsCut} posts cut, {r.PadsWidened} skirts widened for a deep cut"));
         w.WriteLine(string.Create(inv, $"roads: {r.RoadCorridors} corridors, {r.RoadJunctions} junctions levelled ({r.RoadPostsLevelled} posts; {r.RoadPostsKeptNatural} kept natural past 6 m; {r.RoadPostsUnderHouses} under houses); {r.NetPointsElevated} net points re-elevated; {r.Bridges} bridges ({r.Piers} piers)"));
         if (r.NavmeshTiles > 0)

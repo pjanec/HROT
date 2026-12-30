@@ -1653,6 +1653,11 @@ sequenceDiagram
 
 `build-state` for §4c: ✅ **BUILT (`aecbad03e` + `afaaaecba`) on the §4c.1 amendment (option A, user-approved); A8 not needed (§4c.2)** — ⛔ HISTORY: *BLOCKED — A0 FAILED as designed; an amendment that holds is measured and awaits the user* (QUESTION: NOTE_Backend_To_Coordinator_CE4099_A0_Failed). ⛔ HISTORY: *READY-TO-BUILD, gated on A0 (the review accepted A0–A7; A8 added at its request).*
 
+⭐ **Amended *(drone, `2026-12-26`, found walking tutorial T69)*.** `CE-15021`: the master's *current scenario* follows a completed save under another name (it kept the
+name the world was LOADED from, so a new scenario's autosave was filed in the terrain template's folder). `CE-15022`: a TEMPLATE (`recipes/scenarios/…`) never asks
+*Recover…?*, and a save-as asked for while the template's load still waits for the unload waits for that load too — before, the open world went into the new file and the
+next plain *Save* overwrote the template.
+
 #### 4c.1 ⛔ A0 MEASURED (`2026-11-08`, backend) — the designed gate FAILS; the amended one HOLDS
 
 📐 Rail `TheWorldChangeCheckOnTheEditorTests.CE4099_A0_ASaveOfAKeyframeSandbox_IsByteIdenticalToTheLiveSave` (Editor.Tests): each scenario loaded into a real

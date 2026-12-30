@@ -1,0 +1,98 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "What: the same over-the-side board as pc-side-climb, but onto a DAMEN LSV (TKB 163) \u2014 a 60 m hull with a WALKABLE DECK (damen-lsv-deck, pathsAboard: true) \u2014 instead of a Low Craft. A swimmer in the water climbs her side. Judge: he must reach her DECK, and he must NOT travel far through the air to get there: the climb's end is measured against her hull, not her seat. \u2b50 CE-16039's fixture. pc-side-climb CANNOT prove this row \u2014 it holds only a Low Craft, which has no walkable deck, so its climb-to-seat is correct by construction (DESIGN_Piracy_And_Ship_Defence \u00a7CE-16039)."
+ },
+ "entities": {
+  "f3fa34c0-7d7a-4160-a25f-b494aeb850aa": {
+   "SimTransform": {
+    "Position": [
+     250,
+     992.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "b6ea8cee-a471-4edf-9712-f7e7f825c24a": {
+   "SimTransform": {
+    "Position": [
+     250,
+     984.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Swimmer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "677fd75e-743f-5652-a45d-dd8be8ab1c91": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 1 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the low man is ordered aboard",
+      "subject": "b6ea8cee-a471-4edf-9712-f7e7f825c24a"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "b6ea8cee-a471-4edf-9712-f7e7f825c24a",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "f3fa34c0-7d7a-4160-a25f-b494aeb850aa",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

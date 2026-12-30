@@ -1,0 +1,331 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T76_Scoring_The_Shot.md - the shots of mk-face-zones / mk-engage-record on the authored targets. Live; no golden.",
+  "runFor": 20,
+  "live": true,
+  "anchors": {
+    "onsite": {
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "in",
+      "value": [
+        "running",
+        "onSite"
+      ]
+    }
+  },
+  "do": [
+    {
+      "name": "bound 1",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1.0,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "R-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "onsite+3.75",
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": "onsite+4.75",
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim round centre",
+      "at": "onsite+5.75",
+      "control": {
+        "station": 1,
+        "aim": [
+          104.85,
+          36,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press round centre",
+      "at": "onsite+6.2",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim round right",
+      "at": "onsite+6.5",
+      "control": {
+        "station": 1,
+        "aim": [
+          104.85,
+          35.9,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press round right",
+      "at": "onsite+6.95",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim chest",
+      "at": "onsite+7.25",
+      "control": {
+        "station": 1,
+        "aim": [
+          104.85,
+          44,
+          1.0841
+        ]
+      }
+    },
+    {
+      "name": "press chest",
+      "at": "onsite+7.7",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim torso line",
+      "at": "onsite+8",
+      "control": {
+        "station": 1,
+        "aim": [
+          104.85,
+          43.9143,
+          1.0841
+        ]
+      }
+    },
+    {
+      "name": "press torso line",
+      "at": "onsite+8.45",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim no-shoot",
+      "at": "onsite+8.75",
+      "control": {
+        "station": 1,
+        "aim": [
+          104.85,
+          28,
+          0.9541
+        ]
+      }
+    },
+    {
+      "name": "press no-shoot",
+      "at": "onsite+9.2",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim beside",
+      "at": "onsite+10",
+      "control": {
+        "station": 1,
+        "aim": [
+          105,
+          53,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "press beside",
+      "at": "onsite+10.5",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim man torso",
+      "at": "onsite+12",
+      "control": {
+        "station": 1,
+        "aim": [
+          105,
+          60,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "press man torso",
+      "at": "onsite+12.5",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim head",
+      "at": "onsite+14",
+      "control": {
+        "station": 1,
+        "aim": [
+          105,
+          52,
+          1.68
+        ]
+      }
+    },
+    {
+      "name": "press head",
+      "at": "onsite+14.5",
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "round face, centre: ring ten, score 10",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": "10",
+        "score": 10
+      },
+      "after": "press round centre",
+      "before": "press round centre+0.45"
+    },
+    {
+      "name": "round face, 100 mm right: a ring and its score",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": [
+          "!=",
+          null
+        ],
+        "faceX": [
+          ">",
+          80
+        ]
+      },
+      "after": "press round right",
+      "before": "press round right+0.45"
+    },
+    {
+      "name": "full silhouette, centre chest: score 10",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": "centre chest",
+        "score": 10
+      },
+      "after": "press chest",
+      "before": "press chest+0.45"
+    },
+    {
+      "name": "full silhouette, outside the chest line: torso, score 6",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": "torso",
+        "score": 6
+      },
+      "after": "press torso line",
+      "before": "press torso line+0.45"
+    },
+    {
+      "name": "no-shoot silhouette: a penalty",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": "torso",
+        "score": -1
+      },
+      "after": "press no-shoot",
+      "before": "press no-shoot+0.45"
+    },
+    {
+      "name": "the man, head: head zone, the part on the record",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": "head",
+        "score": 5,
+        "markPart": "Head"
+      },
+      "after": "press head",
+      "before": "press head+0.45"
+    },
+    {
+      "name": "the man, torso: torso zone",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": "torso",
+        "score": 4,
+        "markPart": "Torso"
+      },
+      "after": "press man torso",
+      "before": "press man torso+0.45"
+    },
+    {
+      "name": "beside the man: a miss that names him",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null,
+        "closest": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press beside",
+      "before": "press beside+0.45"
+    }
+  ],
+  "later": []
+}

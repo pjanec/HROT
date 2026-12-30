@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-06 (§2j the entity thumbnail atlas, embedded; scenario stills a small JPEG — CE-4271, R-4117, READY-TO-BUILD — coordinator) · 2026-11-05 (§2i entity framing by the drawn pixels — coordinator) · 2026-11-05 (§2i one thumbnail pipeline for both pickers, CE-4268 — DESIGN) · 2026-11-03 (§2h the gallery as built, CE-4142; §2f accepted 2026-11-01)
+updated: 2026-12-28 (§2l placing a station + a population area — CE-13305, READY-TO-BUILD, ui) · 2026-11-06 (§2j the entity thumbnail atlas, embedded; scenario stills a small JPEG — CE-4271, R-4117, READY-TO-BUILD — coordinator) · 2026-11-05 (§2i entity framing by the drawn pixels — coordinator) · 2026-11-05 (§2i one thumbnail pipeline for both pickers, CE-4268 — DESIGN) · 2026-11-03 (§2h the gallery as built, CE-4142; §2f accepted 2026-11-01)
 build-state: BUILT — all slices on Editor, CGF, SimHost and IG; Stride mode 2 deferred (CE-1030). Approved by the user 2026-10-07 (all leans, §2–§2e); CE-1031 is the terrain owner's follow-up; §2f–§2h the thumbnail gallery (CE-4142) BUILT `2026-11-03` GL1–GL4 — ⏳ the PNG snapshots (director stills) and G8 smart tactical symbols (CE-4169) are later
-current-answer: §2 every decision D1–D10 in its final wording (+ retired ids) · §2a–§2e the measured basis and the shapes (SpawnHeight, wire fields) · ⭐ §2f THE THUMBNAIL GALLERY G1–G10 (mockup docs/designs/add-entity-picker/) · §2h the gallery AS BUILT (read it before §2g: it lists where the build deviates) · ⭐ §2j THE ENTITY THUMBNAIL ATLAS (overrides §2i on where entity pictures and scenario stills live) · §3 diagrams · §5 slices and as-built
+current-answer: ⭐ §2l stations + population areas (Living City S1) · §2 every decision D1–D10 in its final wording (+ retired ids) · §2a–§2e the measured basis and the shapes (SpawnHeight, wire fields) · ⭐ §2f THE THUMBNAIL GALLERY G1–G10 (mockup docs/designs/add-entity-picker/) · §2h the gallery AS BUILT (read it before §2g: it lists where the build deviates) · ⭐ §2j THE ENTITY THUMBNAIL ATLAS (overrides §2i on where entity pictures and scenario stills live) · §3 diagrams · §5 slices and as-built
 stale-below: nothing — superseded revisions removed 2026-11-01; full history at commit de422e11b (`git show de422e11b:docs/DESIGN_Add_Entity_Picker.md`)
 known-rot: (2026-11-06, CE-4271) §2j's first scenario rule (stills on the NAS only) — SUPERSEDED the same day: scenario stills are committed beside scenario.json (user)
 known-rot: (2026-11-06, CE-4271) §2i "the PNGs go into the NAS root only — never the repository" — SUPERSEDED for ENTITY pictures by §2j (JPEG atlas pages in git, embedded; R-4117) and for scenario stills by preview.jpg 320×180; capture and resolve ①–③ unchanged
@@ -10,6 +10,8 @@ known-rot: (2026-10-19, CE-3271) §2e / §5 "NetworkSpawningSystem resolves" —
 known-rot: (2026-10-31, CE-259ax) §2e's "eleven direct SpawnEntityCommand publishers" was measured 2026-10-07; CE-259ax routed them through CreateEntityRequestSystem (docs/DESIGN_Scenario_Entity_Keys.md §00c)
 known-conflict: none
 related-designs:
+  - designs/urban-incident/DESIGN_Urban_Incident_Response.md §19 — OWNS the station model (terrain building + station entity linked by label); §2l here places both in one step
+  - designs/city-life/PLAN_Living_City.md §6 — OWNS the S1 defaults D-1…D-25 §2l follows
   - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.13 — OWNS placing a lift car and a train (two Map Graphics rows), a train car's born route, its couplings; and the rule that a car's cabin template is not a Building
   - docs/DESIGN_Unique_Dis_Entity_Types.md — owns R-1067: no two entity types share a DIS (Extra numbering), the ONE DisCodes file for every DIS value code branches on, and a TKB type's DIS comes from its template on load
   - designs/devices/DESIGN_Simulated_Devices.md — §3.10b (SD-S5e Equip): the picker gains a Devices filter, opened by the Unit form's Equip…; device types keep HiddenFromPalette for the map palette
@@ -697,6 +699,9 @@ sequenceDiagram
 | K-5 the carrier | `MembersBirth` in the pending JSON (as `MacroBirth`) → `SpawnEntityCommand.WithMembers` → `EntityCreationRequest.WithMembers` → wire `Flags` bit 2 | the existing per-placement carrier and the field the wire keeps for per-request booleans; ⛔ a marker component (would be created on the entity) |
 | K-6 save / reload | nothing new: the men are ordinary entities with `UnitSubordinate` (the save keeps it); a reload is a scenario load ⇒ no second set of men | — |
 
+⭐ **CE-15029** *(drone, `2026-12-27`, tutorial T82)* — *on the ground* / *on a deck* for an AIRCRAFT means on its gear (`SpawnLevels.Apply` + `FlightGround.RestHeightOf`): it was born with its reference point on the
+surface, a jet 1.75 m too low. ⭐ **CE-15026** — `AssetPickerLauncher.Open` refreshes the scenarios first (`IAssetCatalog.Refresh`): one saved since the start is in *Load Scenario* at once.
+
 ### 2k.1 AS BUILT *(backend, `2026-12-13`, CE-4953 — the diagrams above are TRUE as built, with the deviations below)*
 
 | ⭐ | as built |
@@ -1229,3 +1234,174 @@ north, the nine nearest bays; the same squad off the trench keeps K-3) — red-p
 
 ⭐ The resident lookup is now ONE class, `ResidentPickerImages` (atlas keys + `symbol/` keys); `EntityAuthoring.CreatePickers` passes it (the forwarding rail `CE4271_EveryProductionCaller_PassesTheSharedAtlas` asserts the atlas inside it). ⭐ **Size:** the atlas rail's budget 1.25 → **1.4 MB** (1.38 MB measured: page 2 grew 155 → 312 KB; JPEG q85 unchanged). ⛔ No other image in git.
 ⭐ **The rail:** `EntityTypeCatalogTests.CE4967_EveryTypeThePickerOffers_HasAPhotoASymbolOrAGlyph_NeverABareTile` counts the catalogue's entries with no `Thumbnail` and no `GlyphKey` — **0**; the same count over an atlas-less gallery is not 0 (the rail sees a missing photo). A NEW type with a model fails it with the capture command in the message.
+
+## 2l. Placing a STATION (building + station entity, one step) and a POPULATION AREA — CE-13305 *(ui, `2026-12-28`; Living City S1, R-4453; build-state: READY-TO-BUILD)*
+
+🔒 Handoff [`HANDOFF_Coordinator_To_Ui_Living_City_S1`](blueprints/batches/HANDOFF_Coordinator_To_Ui_Living_City_S1.md) row 1, defaults [PLAN_Living_City §6](designs/city-life/PLAN_Living_City.md) D-1…D-4, D-14, D-24.
+Owning engine designs: [Urban Incident §19](designs/urban-incident/DESIGN_Urban_Incident_Response.md) (IR-31 revised: the station = terrain building + station entity linked by label) ·
+[Scenario_Macros §19.5](DESIGN_Scenario_Macros.md) (crowds are a POPULATION AREA — `AnimalArea` generalised in place).
+
+🖼 Mockup (acceptance, R-4138): [station-placement.svg](designs/add-entity-picker/station-placement.svg) — generator `scripts/gen-station-placement-mockup.py`. In scope: the Stations group and its ghost, the Population area tile and form, the Details Station section; the gallery and the Details form around them are unchanged context.
+
+**INVENTORY** *(`scripts/cbm.sh search_graph` `.*(AnimalArea|AddEntity|PlaceHouse|HousePlacement|TerrainBlockAction|CompositePlace|PlaceAction).*` Class → 14, `has_more:false`; grep `house:`, `ArmPlacement`, `EditSteps`; ⚠ coverage not checkable through the CLI)*:
+`AddEntityAction` / `AddEntityPane` (the picker) · `ScenarioSpawnAdapter.ArmPlacement` (the ONE point commit every host passes) · `TerrainPicks` / `TerrainBirth` (a house = a terrain-feature entity 8818 born from the spec `house:<template>`, "one click = one entity") · `TerrainGhost` (the placing ghost) · `EditSteps` (`EditOp.cs:164`, the undo bracket) · `AnimalArea` / `AnimalAreaDto` / `AnimalAreaSystem` / `AnimalAreaOps` / `AnimalAreaDetailsView` (the area, its populating system, its form) · §2k's *with its men* (a composite + its members in ONE placement batch — the precedent for two entities, one step).
+⛔ Backend's pieces this row consumes are NOT on `backend` yet (measured `2026-12-28` 23:59): the four station TKB types + `StationDto` / `HospitalDto` (CE-13294) and `AnimalArea`'s appended civilian fields (CE-13300). Their names below follow D-2 / D-24 and are verified when they land.
+
+```mermaid
+classDiagram
+  class AddEntityPane { <<existing>> the picker }
+  class ScenarioSpawnAdapter { <<existing>> ArmPlacement() — the one point commit }
+  class TerrainBirth { <<existing>> house:template ⇒ TerrainFeature 8818 }
+  class EditSteps { <<existing>> one undo bracket }
+  class StationPlacement { <<new, ui>> Place(world, pick, point, heading) }
+  class StationPick { <<new, ui>> service · template · stationType }
+  class StationDto { <<backend CE-13294>> service · bay · pad(height) }
+  class HospitalDto { <<backend CE-13294>> beds by priority }
+  class DroneStock { <<existing, D-16 unchanged name>> the stock }
+  class StationDetailsView { <<new, ui>> stock rows · beds rows }
+  class AnimalArea { <<existing + appended fields CE-13300>> kind · 4 civilian types · behaviour · count · seed }
+  class AnimalAreaOps { <<existing, extended>> SetKind · SetTypes · SetBehaviour }
+  class AnimalAreaDetailsView { <<existing, extended>> the civilian half }
+  AddEntityPane --> StationPick : Stations group (4)
+  StationPick --> StationPlacement
+  StationPlacement --> EditSteps : one bracket
+  StationPlacement --> TerrainBirth : the building, label = key
+  StationPlacement --> ScenarioSpawnAdapter : the station entity at the bay
+  StationDetailsView ..> StationDto
+  StationDetailsView ..> HospitalDto
+  StationDetailsView ..> DroneStock
+  AddEntityPane --> AnimalAreaOps : Population area
+  AnimalAreaOps --> AnimalArea
+  AnimalAreaDetailsView ..> AnimalArea
+```
+*What the picture shows: ONE new placer and ONE new details view; the building is born exactly as a house is today and the station entity exactly as any
+entity — only the bracket around both is new. The population area adds no class: the animal area's ops and form grow a civilian half.*
+
+```mermaid
+sequenceDiagram
+  participant U as author
+  participant P as AddEntityPane (Stations ▸ Hospital)
+  participant S as StationPlacement
+  participant E as EditSteps (one bracket)
+  participant B as TerrainBirth (house:hospital)
+  participant A as entity creation (the one path)
+  U->>P: pick Hospital, click the map (ghost = the template)
+  P->>S: Place(point, heading)
+  S->>E: open bracket "Place hospital"
+  S->>B: the building, label = a fresh key (hospital-1)
+  S->>A: the station entity at the template's bay (offset rotated by heading), @Key = the same key
+  S->>E: close bracket ⇒ ONE undo step removes both
+```
+*What the picture shows: the link is the KEY (D-3 — no new component), written on both sides inside the same bracket, so undo, redo and save can never
+separate them.*
+
+```mermaid
+graph TD
+  MAP[ScenarioEditor map pack — EntityAuthoring, every host] --> P[AddEntityPane]
+  P --> S[StationPlacement — ui, called on the user's click only]
+  P --> AO[AnimalAreaOps — the outline tool, existing]
+  AS[AnimalAreaSystem — backend, generalised CE-13300] -->|run start, once| POP[civilians inside the outline]
+  S -.never per frame.-> X[nothing runs each frame]
+```
+*Who calls what: placement runs on a click (no per-frame cost); populating is backend's system at run start — the editor only writes the area.*
+
+| # | decision | lean (built so) | rejected — one line |
+|---|---|---|---|
+| **LP-1** | where a station sits in the picker | a **Stations** group: Hospital · Fire station · Police station · News station | under Buildings — a station is a role, the building only its body |
+| **LP-2** | the key | `<service>-<n>`, the first free n in the scenario | the template name alone — two hospitals would collide |
+| **LP-3** | the bay point | read from the station template (backend's bay marker); rotated with the building's heading | a second click for the bay — one action is the requirement (D-4) |
+| **LP-4** | deleting / moving | the station entity follows the building: moving or deleting the building moves / deletes it in the same bracket; deleting the station alone leaves the building | two independent entities — they would drift apart |
+| **LP-5** | Details | a **Station** section: service (read-only), stock rows (`DroneStock`, editable counts), a hospital's beds by priority | a new tab — the Details form already groups by section |
+| **LP-6** | the population area | Add Entity ▸ **Population area**: draw the outline (the animal-area tool), then the form: kind (Animals / Civilians), up to 4 civilian types (the type picker filtered to civilians), count (1…cap), behaviour + its params (`BehaviorParamsForm`), seed | a separate tool — D-24 generalises in place |
+
+**Acceptance:** rails — one Place ⇒ two entities sharing the key + ONE undo step (undo removes both, redo restores both); moving the building moves the
+station; the population area's form writes each field as one step; red-proved. ⭐ A walk through the UI only (`/ui/input`) on `living-town`: place a hospital
+and a population area, save, reload — both back.
+
+
+### 2l-1. AS BUILT — the STATION half *(ui, `2026-12-29`; the population area waits for backend's CE-13300)*
+
+⛔ SUPERSEDED above: the `StationPick` class and "label = a fresh key" as something the existing house placement could already take — a placed house was labelled `<guid>/0`
+(38 characters), longer than a `@Key` holds, so it could never equal one.
+
+```mermaid
+classDiagram
+  class TerrainPickCatalog { +StationPicks() Stations group }
+  class TerrainPick { +Kind Station · Id = template }
+  class PlacementToolRegistry { +ArmTerrain(spawn, pick, side) }
+  class ScenarioSpawnAdapter { -PlaceStation() }
+  class StationBirth { <<new>> All · NewKey() · TryBay() }
+  class TerrainFeature { <<existing>> Target names a house's building }
+  class FeatureExpander { +House(..., label) }
+  class StationSites { <<backend>> @Key = building label }
+  class StationDetailsView { <<new>> service · stock · beds }
+  class DroneStock { <<existing component>> }
+  TerrainPickCatalog --> TerrainPick
+  PlacementToolRegistry --> TerrainPick
+  ScenarioSpawnAdapter --> StationBirth
+  ScenarioSpawnAdapter --> TerrainFeature : Target = key
+  FeatureExpander --> TerrainFeature
+  StationSites ..> FeatureExpander : resolves the label
+  StationDetailsView ..> DroneStock
+```
+
+```mermaid
+sequenceDiagram
+  participant U as author
+  participant R as PlacementToolRegistry
+  participant A as ScenarioSpawnAdapter
+  participant S as StationBirth
+  participant E as EditSteps
+  U->>R: Add Entity ▸ Stations ▸ Hospital
+  R->>A: point tool, spec station:hospital + the menu's side
+  U->>A: click
+  A->>S: TryBay(template, at, heading) · NewKey
+  A->>E: Begin "Place hospital"
+  A->>A: Request(house, Target = hospital-1)
+  A->>A: Request(post 660 at the bay door, RefKey hospital-1)
+  A->>E: End — one undo step
+```
+
+```mermaid
+graph TD
+  PICK[Add Entity gallery, every map host] --> TOOL[point tool - ScenarioSpawnAdapter]
+  TOOL -->|on the click only| PLACE[PlaceStation]
+  OV[LiveOverlay and OverlayCompiler] -->|OfKind passes Target| LBL[house label = the key]
+  ED[EditorSubsystem details views] --> SD[StationDetailsView]
+  PLACE -.nothing per frame.-> X[ ]
+```
+
+| as built | note |
+|---|---|
+| four picks in a **Stations** group (after Buildings); the station templates also stay under Buildings as plain houses | the pick kind is `TerrainPickKind.Station`, spec `station:<template>` |
+| the post stands 1 m outside the first ground-storey Garage door whose id starts `bay`, facing out | vehicles appear `BayForwardM` further out |
+| ⭐ **cross-lane (backend / terrain), one line each:** `FeatureExpander.House` takes `TerrainFeature.Target` as the building's label · `FeatureKinds.OfKind` passes it · `LiveOverlay.SignatureOfWorld` mixes it | empty Target ⇒ `<key>/0`, unchanged |
+| Details: a **Station** tab (mockup panel B) — service, one editable stock row per type, beds **read-only** | ⚠ deviation: the mockup drew editable beds; they are the TYPE's (`Gen.Hospital`), not the entity's |
+| ⚠ the gallery pane says no *Placed as* for a station (terrain rows have no side); the post is born with the menu's side | deviation from the mockup |
+| ⭐ **CE-6695 (LP-4) built `2026-12-29`:** dragging the building carries its post, deleting it deletes the post, one undo step each | `StationBirth.PostsOf` (station TYPE, `@Key` = the house's `Target`) read by `GroupTransform` (the drag's group) and `SelectionInteractionSystem.DeleteUnits`; the post alone leaves the building · ⭐ **CE-6696:** turning the building (Terrain tab Heading, or the Rotate gizmo — which now writes a house's heading too) swings the post round the building's pivot and turns it, same step (`TerrainFeatureOps.WriteHeading`); a multi-selection group rotate is not covered · a house is picked on the map only while the Terrain toolbar is open |
+| rails | `CE13305_*` (`TerrainAuthoringPickerTests`, `StationSitesTests`), `StationDetailsViewTests` |
+
+**As built — the POPULATION AREA half** *(ui, `2026-12-29`; backend's CE-13300 fields, [Scenario_Macros §19.7](DESIGN_Scenario_Macros.md))*
+
+```mermaid
+classDiagram
+  class AnimalArea { <<existing, appended by backend>> Kind · Type0..3 · Behavior · Preset · Count · Seed }
+  class AnimalAreaOps { +SetKind() +SetType() +SetBehaviour() +CapOf() }
+  class AnimalAreaDetailsView { Population area tab: Kind · Types · Count · Behaviour · Seed }
+  class BehaviorPickerTree { <<existing>> the one behaviour combo }
+  class ScenarioMissionService { <<existing>> FittingBehaviours() }
+  class AnimalAreaSystem { <<backend>> populates at run start }
+  AnimalAreaDetailsView --> AnimalAreaOps
+  AnimalAreaDetailsView --> BehaviorPickerTree
+  AnimalAreaDetailsView --> ScenarioMissionService
+  AnimalAreaOps --> AnimalArea
+  AnimalAreaSystem --> AnimalArea
+```
+
+| as built | note |
+|---|---|
+| **Add Entity ▸ Map Graphics… ▸ Population area** (the former *Animal Area*, same area tool) · the placed one is named *Population area n* | ⚠ deviation from the mockup: it stays in Map Graphics, not the side windows' *Areas & routes* (which is empty there) |
+| Kind Animals keeps today's form; Civilians: up to 4 types (the TKB's civilians, the gallery's `3.1.*.120-139`), count 1…300, behaviour (those that fit the first type), seed | turning civilian with no type chosen gives adult men + `CivilianHsm`; each write one edit step through `AnimalAreaOps` |
+| ⛔ NOT built: the behaviour's PARAMS (LP-6, mockup "Wander parameters") | `AnimalArea` has no field for them, and the `Preset` it has is logged and ignored (backend, §19.7) |
+| walked on `living-town` | draw · two types · 30 · save · reload · Preview: 30 civilians (15 + 15) inside the outline |
+| rails | `AnimalAreaDetailsViewTests.CE13305_*` |

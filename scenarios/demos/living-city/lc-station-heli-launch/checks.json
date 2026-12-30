@@ -1,0 +1,192 @@
+{
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a719.2 (CE-3921) - a station's aircraft is launched at, and recovered to, its roof pad.",
+  "$doOrdersAreOperatorInputs": "the dispatch HQ is S3 (PLAN_Living_City)",
+  "runFor": 100,
+  "golden": false,
+  "later": [
+    "Hospital strike 1",
+    "Hospital strike 1 #1"
+  ],
+  "do": [
+    {
+      "name": "launch",
+      "at": 5,
+      "order": {
+        "who": "Hospital",
+        "kind": "behavior",
+        "behavior": "StationLaunch",
+        "params": {
+          "Type": 427,
+          "Count": 1
+        }
+      }
+    },
+    {
+      "name": "out",
+      "at": 10,
+      "order": {
+        "who": "Hospital strike 1 #1",
+        "kind": "behavior",
+        "behavior": "AirPlatformMove",
+        "params": {
+          "Location": [
+            82.8,
+            30.0,
+            30.0
+          ],
+          "Speed": 12,
+          "ArrivalRadius": 5
+        }
+      }
+    },
+    {
+      "name": "back",
+      "at": 30,
+      "order": {
+        "who": "Hospital strike 1 #1",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "target": [
+            82.8,
+            73.5,
+            7.0
+          ],
+          "speed": 8,
+          "arrivalRadius": 2
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the hospital's helicopter stock falls to 0",
+      "on": "field",
+      "who": "Hospital",
+      "path": "DroneStock.Count0",
+      "op": "==",
+      "value": 0,
+      "after": "launch",
+      "before": "launch+3"
+    },
+    {
+      "name": "it starts on the roof pad, not at the bay",
+      "on": "field",
+      "who": "Hospital strike 1 #1",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 6.8,
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": 7.5
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 80.0
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 85.5
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 71.0
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 76.0
+        }
+      ],
+      "after": "launch",
+      "before": "out"
+    },
+    {
+      "name": "its two crew are aboard",
+      "on": "aboard",
+      "who": "*",
+      "of": "Hospital strike 1 #1",
+      "how": "seated",
+      "quantifier": "atLeast:2",
+      "after": "launch",
+      "before": "out"
+    },
+    {
+      "name": "it flies out",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        82.8,
+        30.0
+      ],
+      "within": 10,
+      "after": "out",
+      "before": "back"
+    },
+    {
+      "name": "back on the pad it is taken into the stock",
+      "on": "field",
+      "who": "Hospital",
+      "path": "DroneStock.Count0",
+      "op": "==",
+      "value": 1,
+      "after": "back",
+      "before": "back+60"
+    },
+    {
+      "name": "it never goes below the roof over the hospital",
+      "never": {
+        "on": "field",
+        "who": "Hospital strike 1 #1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 6.0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": ">",
+            "value": 66.0
+          },
+          {
+            "path": "SimTransform.Position.0",
+            "op": "<",
+            "value": 92.0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 70.0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 85.0
+          }
+        ]
+      },
+      "after": "launch"
+    },
+    {
+      "name": "no helicopter is left",
+      "never": {
+        "on": "exists",
+        "who": "Hospital strike 1 #1"
+      },
+      "after": "back+60"
+    },
+    {
+      "name": "the stock is back at 1",
+      "on": "field",
+      "who": "Hospital",
+      "path": "DroneStock.Count0",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    }
+  ]
+}

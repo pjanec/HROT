@@ -1,0 +1,94 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3908 the 18 m patrol boat (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats). R-3130: the realism rows are strict; (O) is an outcome.",
+ "runFor": 160,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) it reaches (10000, 12000) within 30 m",
+   "on": "near",
+   "who": "Blue Patrol Boat",
+   "point": [
+    10000,
+    12000
+   ],
+   "within": 30,
+   "before": 100
+  },
+  {
+   "name": "(F2) it runs over 14 m/s eastward on the leg",
+   "on": "field",
+   "who": "Blue Patrol Boat",
+   "path": "SimVelocity.Linear.0",
+   "op": ">",
+   "value": 14.0,
+   "before": 90
+  },
+  {
+   "name": "(F3) its bow gun fires its fifth round within 30 s of the order",
+   "on": "shot",
+   "by": "Blue Patrol Boat",
+   "n": 5,
+   "before": 130
+  },
+  {
+   "name": "(R1) it never runs faster than its top (15.4 m/s)",
+   "never": {
+    "on": "field",
+    "who": "Blue Patrol Boat",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 15.9
+   }
+  },
+  {
+   "name": "(R2) it never strays 30 m north of the leg",
+   "never": {
+    "on": "field",
+    "who": "Blue Patrol Boat",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 12030
+   }
+  },
+  {
+   "name": "(R2b) it never strays 30 m south of the leg",
+   "never": {
+    "on": "field",
+    "who": "Blue Patrol Boat",
+    "path": "SimTransform.Position.1",
+    "op": "<",
+    "value": 11970
+   }
+  },
+  {
+   "name": "(R3) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Patrol Boat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R4) it never fires on the run, before the order",
+   "never": {
+    "on": "shot",
+    "by": "Blue Patrol Boat"
+   },
+   "before": 99
+  },
+  {
+   "name": "(O) the speedboat is hit",
+   "on": "field",
+   "who": "Red Speedboat",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 200,
+   "before": 160
+  }
+ ]
+}

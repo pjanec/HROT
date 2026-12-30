@@ -328,7 +328,8 @@ namespace Hrot.UI.Common.Audio
             var ac = AcousticCached(tkb, type);
             float moving = ac is { MovingAudibleRange: > 0f } a ? a.MovingAudibleRange
                          : _typeReach.TryGetValue(type, out float seen) ? seen : MaxDefaultRange;
-            return MathF.Max(moving, FlameRangeOf(ac));   // ⭐ CE-4635 — a flamer is heard roaring beyond his steps (a man's 60 m)
+            float reach = MathF.Max(moving, FlameRangeOf(ac));   // ⭐ CE-4635 — a flamer is heard roaring beyond his steps (a man's 60 m)
+            return IsEmergencyCached(tkb, type) ? MathF.Max(reach, SirenRange) : reach;   // ⭐ CE-13297 — a siren carries past the engine
         }
 
         /// <summary>⭐ CE-4635 — how far this type's FLAME roar is heard (m): its firing audible range when its firing class is <see cref="Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Flame"/>
@@ -337,6 +338,16 @@ namespace Hrot.UI.Common.Audio
             => a is { FiringClass: Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Flame, FiringAudibleRange: > 0f } ? a.FiringAudibleRange : 0f;
 
         private readonly Dictionary<long, float> _typeReach = new();
+        private readonly Dictionary<long, bool> _emergency = new();
+
+        private bool IsEmergencyCached(ITkbDatabase? tkb, long type)
+        {
+            AcousticCached(tkb, type);   // the caches follow the TKB database together
+            if (_emergency.TryGetValue(type, out bool e)) return e;
+            e = tkb != null && tkb.TryGetByType(type, out var t) && t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto>() != null;
+            _emergency[type] = e;
+            return e;
+        }
 
         /// <summary>⭐ CE-4560 — how often the per-type reach is forgotten and learned again (s): a type whose bodies change locomotion (a man boarding a
         /// helicopter is embarked — skipped — but a new kind of body could share a type) is heard by its widest range again within this.</summary>
@@ -347,7 +358,7 @@ namespace Hrot.UI.Common.Audio
 
         private AcousticSignatureDto? AcousticCached(ITkbDatabase? tkb, long type)
         {
-            if (!ReferenceEquals(tkb, _acousticTkb)) { _acoustic.Clear(); _acousticTkb = tkb; }
+            if (!ReferenceEquals(tkb, _acousticTkb)) { _acoustic.Clear(); _emergency.Clear(); _acousticTkb = tkb; }
             if (_acoustic.TryGetValue(type, out var a)) return a;
             a = Acoustic(tkb, type);
             _acoustic[type] = a;
@@ -406,6 +417,12 @@ namespace Hrot.UI.Common.Audio
                     float rg = Spatializer.Gain(d, rs.ReferenceM, flameRange) * Volume(rs) * (e == own ? OwnMoverShare : 1f);
                     if (rg > 1e-3f) _movers.Add((e, TkbEntityTypes.Sound_FlameRoar, rg, at, vel, rs.Priority, LoopFlame, 0f));
                 }
+                // ⭐ CE-13297 — a sounding siren is a loop of its own, beside the engine's and past the engine's range
+                if (SirenOn(w, e) && SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_Siren) is { } ss)
+                {
+                    float sg = Spatializer.Gain(d, ss.ReferenceM, ss.RangeM > 0f ? ss.RangeM : SirenRange) * Volume(ss) * (e == own ? OwnMoverShare : 1f);
+                    if (sg > 1e-3f) _movers.Add((e, TkbEntityTypes.Sound_Siren, sg, at, vel, ss.Priority, LoopSiren, 0f));
+                }
                 if (a == null) continue;
                 if (d >= a.MovingAudibleRange) continue;
                 // ⭐ CE-4624 (MS-U4) — a mine clearer's FLAIL is a loop of its own while the flail is ON (FlailActivity, the one reader — the drum spins on the same answer), heard even standing,
@@ -453,6 +470,7 @@ namespace Hrot.UI.Common.Audio
                 // ⭐ CE-4635 — the roar follows the JET, not the search: the moment it goes out (≤ 0.25 s after the last fuel shot) the loop is no longer held
                 Fdp.Toolkit.Combat.FlameJets.Jet jetNow = default;
                 if (m.Loop == LoopFlame && !Fdp.Toolkit.Combat.FlameJets.TryGet(w, m.E, simNow, out jetNow)) continue;
+                if (m.Loop == LoopSiren && !(w.IsAlive(m.E) && SirenOn(w, m.E))) continue;   // ⭐ CE-13297 — silent the frame the siren goes out
                 if (m.Loop == LoopSteps) { Footfalls(w, ear, m); continue; }
                 // between searches the held few follow their source: where it is now and how fast it moves (pan, Doppler) — at most MaxMovers reads
                 if (dt > 0f && w.IsAlive(m.E) && w.HasComponent<SimTransform>(m.E))
@@ -462,7 +480,7 @@ namespace Hrot.UI.Common.Audio
                     _movers[i] = m = m with { At = now, Vel = vel };   // (_lastPos keeps the search's sample: the next search measures over its own span)
                 }
                 float doppler = m.E == own ? 1f : Spatializer.Doppler(ear, m.At, m.Vel);
-                float pitch = (m.Loop == LoopFlame ? 1f : 0.9f + 0.25f * MathF.Min(1f, m.Vel.Length() / 15f)) * doppler;   // ⭐ CE-4635 — the roar keeps its own pitch (+ Doppler)
+                float pitch = (m.Loop is LoopFlame or LoopSiren ? 1f : 0.9f + 0.25f * MathF.Min(1f, m.Vel.Length() / 15f)) * doppler;   // ⭐ CE-4635 — the roar keeps its own pitch (+ Doppler)
                 // ⭐ CE-4624 — the flail loop: its own mixer key (FlailKey, beside the engine's), the engine clip a third higher and louder; ⭐ CE-4635 — the flame roar: FlameKey
                 float pan = m.E == own ? 0f : Spatializer.Pan(ear, m.At);
                 if (m.Ref != 0f && SoundTkbCatalog.LayersOf(m.Clip) is { } layers)
@@ -474,7 +492,7 @@ namespace Hrot.UI.Common.Audio
                     MoversHeard++;
                     continue;
                 }
-                long key = m.Loop == LoopFlail ? FlailKey(m.E) : m.Loop == LoopFlame ? FlameKey(m.E) : m.E.Index + 1L;
+                long key = m.Loop == LoopFlail ? FlailKey(m.E) : m.Loop == LoopFlame ? FlameKey(m.E) : m.Loop == LoopSiren ? SirenKey(m.E) : m.E.Index + 1L;
                 float hold = m.Gain;
                 if (m.Loop == LoopFlame) hold *= FlameSequence(m, simNow, jetNow.BurstStartedAt);   // ⭐ PM-F — the ignition plays as the jet lights; the held jet fades in under its end
                 _mixer.Hold(output, key, m.Clip, hold, pan, m.Loop == LoopFlail ? pitch * FlailPitch : pitch, m.Priority);
@@ -607,6 +625,16 @@ namespace Hrot.UI.Common.Audio
         public const float FlailLoudness = 1.5f, FlailPitch = 1.7f;
 
         /// <summary>The mixer key of an entity's flail loop (a key range apart from the engines' <c>Index + 1</c> and the beds' negatives).</summary>
+        /// <summary>⭐ CE-13297 — the siren's own mixer key, beside the engine's.</summary>
+        public static long SirenKey(Entity e) => (7L << 40) + e.Index;
+
+        /// <summary>⭐ CE-13297 — how far a siren is heard (m); the sound type's own range when it names one.</summary>
+        public const float SirenRange = 600f;
+
+        private static bool SirenOn(EntityRepository w, Entity e)
+            => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(e)
+               && w.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(e).Siren;
+
         private static long FlailKey(Entity e) => (1L << 40) + e.Index;
 
         /// <summary>⭐ PM-6 — the mixer key of a mover's k-th layer loop (k ≥ 1): one key space per layer, beside the engine's own key.</summary>
@@ -616,7 +644,7 @@ namespace Hrot.UI.Common.Audio
         public static long FlameKey(Entity e) => (2L << 40) + e.Index;
 
         /// <summary>The kind of a held mover loop: its body's engine / steps, a mine clearer's flail (CE-4624), a flamethrower's roar (CE-4635).</summary>
-        private const byte LoopEngine = 0, LoopFlail = 1, LoopFlame = 2, LoopSteps = 3;
+        private const byte LoopEngine = 0, LoopFlail = 1, LoopFlame = 2, LoopSteps = 3, LoopSiren = 4;
 
         public static AcousticSignatureDto? MovingDefault(LocomotionClass loco, bool tracks = false) => loco switch
         {

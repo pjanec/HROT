@@ -314,6 +314,9 @@ public sealed class ScenarioDoor
     private void OfferRecovery(string scenarioName, IDoorAsker asker, Action<bool> open)
     {
         if (AutosaveOf is not { } lookup || !asker.CanPrompt) { open(false); return; }
+        // ⭐ CE-15022 (found walking tutorial T69) — a TEMPLATE is opened to make something new from it, never to go on with someone's work on it. 📌 A stray autosave in its folder asked here; "Open the saved one"
+        //   then left the TEMPLATE as the open document (the new name's save-as lost its race with the load it follows), and the next plain Save overwrote the template.
+        if (Fdp.Toolkit.Orchestration.ContentLayout.IsScenarioRecipeName(scenarioName)) { open(false); return; }
         Fdp.Toolkit.Orchestration.AutosaveFiles.Status st;
         try { st = lookup(scenarioName); }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { open(false); return; }   // a name that has no folder of its own (a recipe, a macro) or an unreadable share: no offer

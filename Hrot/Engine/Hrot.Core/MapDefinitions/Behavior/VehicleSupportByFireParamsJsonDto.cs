@@ -16,7 +16,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The stand-off point the vehicle drives to (world m).</summary>
         [JsonPropertyName("Position")]
-        public Vector3 Position;
+        public Fdp.Toolkit.Replication.PointLink Position;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>Drive speed (m/s); 0 = the vehicle's own.</summary>
         [JsonPropertyName("Speed")]
@@ -29,6 +29,6 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-2436</c> AU-4 (A-4, blind fire) — the REPORTED posts' centre (world m): while its own sensors find nothing, the vehicle
         /// fires cannon bursts at it; (0, 0, 0) = none (the cycle alone).</summary>
         [JsonPropertyName("Posts")]
-        public Vector3 Posts;
+        public Fdp.Toolkit.Replication.PointLink Posts;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
     }
 }

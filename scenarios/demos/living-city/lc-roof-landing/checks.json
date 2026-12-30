@@ -1,0 +1,106 @@
+{
+ "$doc": "lc-roof-landing.",
+ "runFor": 75,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "it lands on the roof pad",
+   "on": "field",
+   "who": "Ambulance heli",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 6.5,
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": "<",
+     "value": 7.5
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 74
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 81
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 75.5
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 82.5
+    }
+   ],
+   "after": 3
+  },
+  {
+   "name": "it comes to the hospital pad",
+   "on": "near",
+   "who": "Ambulance heli",
+   "point": "@hospital-pad",
+   "within": 3,
+   "before": 30
+  },
+  {
+   "name": "it never goes below the roof over the hospital",
+   "never": {
+    "on": "field",
+    "who": "Ambulance heli",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 6.0,
+    "also": [
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 70
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 85
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 66
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 92
+     }
+    ]
+   },
+   "after": 5
+  },
+  {
+   "name": "it lifts off the roof again",
+   "on": "field",
+   "who": "Ambulance heli",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 15,
+   "after": "it lands on the roof pad"
+  },
+  {
+   "name": "it reaches its next point",
+   "on": "near",
+   "who": "Ambulance heli",
+   "point": [
+    150,
+    110
+   ],
+   "within": 15,
+   "after": "it lands on the roof pad"
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T64_Crossing_Danger.md - the answer key of tutorial T64 (CE-13234), built in the editor UI only on test-town. What: a soldier crosses two roads on a 'Danger crossing' order; an enemy on sentry sees the second one and later walks away. Judge: he goes over the unwatched road (A2), waits at the watched one (R1), and crosses once the watcher has gone (A3). Rows from the model ua-danger-crossing.",
+  "runFor": 300,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "A1 he takes the danger crossing",
+      "on": "task",
+      "who": "InfantrySoldier 1",
+      "is": "DangerCrossing"
+    },
+    {
+      "name": "A2 the unwatched road: he goes over",
+      "on": "near",
+      "who": "InfantrySoldier 1",
+      "point": [
+        213,
+        166
+      ],
+      "within": 8
+    },
+    {
+      "name": "B1 the watcher walks away",
+      "on": "near",
+      "who": "InfantrySoldier 2",
+      "point": [
+        395,
+        290
+      ],
+      "within": 6
+    },
+    {
+      "name": "R1 he does not set foot on the watched road before that",
+      "never": {
+        "on": "field",
+        "who": "InfantrySoldier 1",
+        "path": "SimTransform.Position.1",
+        "op": ">",
+        "value": 195
+      },
+      "before": "B1 the watcher walks away"
+    },
+    {
+      "name": "A3 then he crosses and arrives",
+      "on": "near",
+      "who": "InfantrySoldier 1",
+      "point": [
+        285,
+        220
+      ],
+      "within": 6,
+      "after": "B1 the watcher walks away"
+    }
+  ]
+}

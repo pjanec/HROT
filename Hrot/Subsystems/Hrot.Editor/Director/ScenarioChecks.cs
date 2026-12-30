@@ -38,6 +38,16 @@ namespace Hrot.Editor.Director
         /// when within it. From a unit: 3-D; from a point: horizontal.</summary>
         public string? From { get; init; }
         public float M { get; init; }
+        /// <summary>⭐ <c>CE-13290</c> (§25) — <c>"point": "@Key"</c>: the point is the position, each sample, of the entity whose <c>RefKey</c> is this (without the <c>@</c>); <see cref="AnchorSpec.Point"/> is then null.</summary>
+        public string? PointKey { get; init; }
+        /// <summary>⭐ <c>CE-13290</c> <c>grows</c>: <c>"from": [x, y]</c> — the place the distance is measured from (else <see cref="From"/> or the point).</summary>
+        public System.Numerics.Vector2? FromPoint { get; init; }
+        /// <summary>⭐ <c>CE-13290</c> <c>grows</c>: <c>"by"</c> — the metres the distance must have grown since <see cref="Since"/>.</summary>
+        public double GrowBy { get; init; }
+        /// <summary>⭐ <c>CE-13290</c> <c>edge</c>: the SUMO edge id.</summary>
+        public string? Edge { get; init; }
+        /// <summary>⭐ <c>CE-13290</c> <c>door</c>: the door's <c>doorId</c> in the building <see cref="Building"/>.</summary>
+        public string? Door { get; init; }
         /// <summary>⭐ <c>CE-9009</c> <c>between</c>: the corridor's far end (a name or <c>*part</c>); <see cref="From"/> is its near end, <see cref="M"/> its
         /// half-width (m), <see cref="Margin"/> the length at each end left to the two units' own bodies (m, default 3).</summary>
         public string? To { get; init; }
@@ -127,6 +137,10 @@ namespace Hrot.Editor.Director
         public float Max { get; init; } = 180f;
         /// <summary><c>bearing</c>: the distance to that unit is at most this (m); null = any.</summary>
         public float? WithinM { get; init; }
+        /// <summary>⭐ <c>CE-13049</c> (the trench realism steer row 3) — <c>blast</c>: the burst counts only when a live unit named <see cref="VictimsWho"/>
+        /// stood within <see cref="VictimsWithinM"/> of its point when it burst (hurt or not) — <c>never</c> it says "no friend in its radius".</summary>
+        public string? VictimsWho { get; init; }
+        public float VictimsWithinM { get; init; }
         /// <summary><c>bearing</c>: the distance to that unit is at least this (m); null = any.</summary>
         public float? BeyondM { get; init; }
         /// <summary><c>share</c>: the state cue whose share of the window's time is judged.</summary>
@@ -134,6 +148,9 @@ namespace Hrot.Editor.Director
         /// <summary>The cue counts only while THIS state cue holds (for an event cue: the event's time falls in a sample interval in which it held);
         /// on a <c>share</c> cue, the time that counts.</summary>
         public CheckCue? While { get; init; }
+        /// <summary>⭐ <c>CE-13049</c> (the trench realism steer, row 2) — <c>field</c> <c>sinceEach</c>: each unit is judged only FROM the first sample at which this field cue held FOR
+        /// HIM (and from then on, whatever it does) — "an attacker who has entered (FightingPositionOccupant.Depth &gt; 0.5) never stands on top again".</summary>
+        public CheckCue? SinceEach { get; init; }
         /// <summary><c>share</c>: the least sim seconds of counted time the verdict needs (else false).</summary>
         public double AtLeastSeconds { get; init; } = 5d;
         /// <summary><c>shot</c>: a PASSED crossing of the round's row has this text in its kind or material.</summary>
@@ -168,9 +185,13 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route", "fire", "grows", "indoors", "edge", "door", "crossing" }).ToArray();   // ⭐ CE-13366 — a crossing (LinkTraversal): board, climb, ladder, shore, lift
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
+        /// <summary>⭐ <c>CE-13290</c> — what an <c>edge</c> cue's <c>is</c> may say: the SUMO edge is closed (a fallen bridge, a block) or open.</summary>
+        public static readonly IReadOnlyList<string> EdgeStates = new[] { "closed", "open" };
+        /// <summary>⭐ <c>CE-13290</c> — what a <c>door</c> cue's <c>is</c> may say.</summary>
+        public static readonly IReadOnlyList<string> DoorStateNames = Enum.GetNames<Fdp.Toolkit.Terrain.TerrainDoorState>();
         /// <summary>⭐ <c>CE-13113</c> — a <c>land</c> cue's states: on DRY ground, or standing in WATER (the terrain's water, the one rule <c>BridgeLaying.InWater</c>).</summary>
         public static readonly IReadOnlyList<string> LandStates = new[] { "dry", "water" };
 
@@ -186,14 +207,29 @@ namespace Hrot.Editor.Director
         public static readonly IReadOnlyList<string> Ops = new[] { "==", "!=", "<", "<=", ">", ">=", "in", "contains" };
 
         public IEnumerable<string> Names() => Spec.Names().Concat(Hit != null ? new[] { Hit } : Array.Empty<string>())
-            .Concat(From != null ? new[] { From } : Array.Empty<string>())
-            .Concat(To != null ? new[] { To } : Array.Empty<string>())
+            .Concat(From != null && !IsKey(From) ? new[] { From } : Array.Empty<string>())   // ⭐ CE-13290 — "@Key" is checked by Keys()
+            .Concat(To != null && !IsKey(To) ? new[] { To } : Array.Empty<string>())
             .Concat(Source != null && On is not ("view" or "audio") && StationViewOf(Source) is null ? new[] { Source } : Array.Empty<string>())   // ⭐ CE-4751 — a view cue's source is a LABEL, not a unit
             .Concat(YawOf != null && !TraineeRef.Is(YawOf) && !CabinRef.Is(YawOf) ? new[] { YawOf } : Array.Empty<string>())
             .Concat(In != null ? new[] { In } : Array.Empty<string>())   // ⭐ CE-13146 — the vehicles and the inner cues' units
-            .Concat(Of != null ? new[] { Of } : Array.Empty<string>())
+            .Concat(Of != null && !IsKey(Of) ? new[] { Of } : Array.Empty<string>())
             .Concat(While?.Names() ?? Array.Empty<string>())
             .Concat(Inner?.Names() ?? Array.Empty<string>());
+
+        /// <summary>⭐ <c>CE-13290</c> — <c>"@Key"</c>: the entity whose <c>RefKey</c> is <c>Key</c>, where <c>point</c>, <c>from</c>, <c>to</c> or <c>of</c> is taken.</summary>
+        public static bool IsKey(string? s) => s is { Length: > 1 } && s[0] == '@';
+
+        /// <summary>⭐ <c>CE-13290</c> — every <c>@Key</c> this cue (and its <c>while</c> / inner cue) measures against, without the <c>@</c>.</summary>
+        public IEnumerable<string> Keys()
+        {
+            foreach (var c in Tree())
+            {
+                if (c.PointKey != null) yield return c.PointKey;
+                if (IsKey(c.From)) yield return c.From![1..];
+                if (IsKey(c.To)) yield return c.To![1..];
+                if (IsKey(c.Of)) yield return c.Of![1..];
+            }
+        }
 
         /// <summary>⭐ S1e-2 — a <c>hud</c> cue's source naming the station's VIEW (whatever it is bound to now), not a unit. Station 1's; see <see cref="StationViewOf"/>.</summary>
         public const string StationView = "station:1";
@@ -334,7 +370,7 @@ namespace Hrot.Editor.Director
     /// ⭐ CE-3567 (training §50, backend; cross-lane: the checks grammar) — the <c>instructor</c> row: <c>{as, call, plan, draft?, on?, trainee?, step?, reason?}</c>. It logs in as <see cref="As"/> with the dev seed's password and makes
     /// the ONE call through the run host's embedded service (the one the HTTP face forwards to); the answer (<c>ok</c> or the refusal code) is kept under the row's name (<c>instructor(&lt;row&gt;).result</c>).
     /// </summary>
-    public sealed record InstructorAction(string As, string Call, string Plan, JsonObject? Draft, bool? On, string? Trainee, string? Step, string? Reason);
+    public sealed record InstructorAction(string As, string Call, string Plan, JsonObject? Draft, bool? On, string? Trainee, string? Step, string? Reason, string? Name = null);
 
     /// <summary>
     /// ⭐ backend — the <c>deploy</c> row: <c>{station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}</c> or <c>{station, leave: true}</c>.
@@ -386,6 +422,10 @@ namespace Hrot.Editor.Director
         public JsonObject? Report { get; init; }
         /// <summary>⭐ CE-11061 — REVIVE the unit (the Unit form's Revive, <c>POST /entities/{id}/revive</c>): back in the fight, through the edit framework.</summary>
         public bool Revive { get; init; }
+        /// <summary>⭐ Living City S1 — an operator's door command (<c>"door": {building, door, verb}</c>): one <c>DoorCommandEvent</c> with no actor, as an operator's.</summary>
+        public (string Building, string Door, Fdp.Toolkit.Terrain.DoorVerb Verb)? DoorCommand { get; init; }
+        /// <summary>⭐ Living City S1 — an operator switches the unit's emergency beacon (<c>"lights": {who, beacon: "On"|"Off"}</c>): <c>VehicleRequests.SwitchBeacon</c>.</summary>
+        public bool? Beacon { get; init; }
         /// <summary>⭐ S1e-2 — a trainee's action at a station (possess · control · view · pause) instead of a world edit.</summary>
         public StationAction? Station { get; init; }
         /// <summary>⭐ S1e-2 — applied on the n-th paused frame of a <c>do: pause</c> instead of at <see cref="At"/> (the sim time stands still there).</summary>
@@ -403,7 +443,17 @@ namespace Hrot.Editor.Director
         public EpisodeAction? Episode { get; init; }
         /// <summary>⭐ CE-1996 / TI-4 — a person's input on the REAL UI (DESIGN_Simulated_User_Input §11): through the <c>/ui</c> service, in a windowed run.</summary>
         public UiAction? Ui { get; init; }
+        /// <summary>⭐ CE-13322 — a PROBE: one EQS question asked of the production solver, its ranked answers put on named marker entities (IR-37, what the scene
+        /// planner will do); a tester's input, never the scenario's story.</summary>
+        public AskAction? Ask { get; init; }
     }
+
+    /// <summary>
+    /// ⭐ CE-13322 — <c>{"ask": {"template", "asker"?, "scene": [x, y, z?], "radius", "keepOut"?, "toward"?, "lane"?: [units], "mark": [units]}}</c>: the EQS template by class
+    /// name, the sensor's context (asker = slot 0, scene = slot-1 point, toward = slot 2, lane = the sensor's context points). The i-th answer moves the i-th marker.
+    /// </summary>
+    public sealed record AskAction(string Template, string? Asker, System.Numerics.Vector3 Scene, float Radius, float KeepOut, string? Toward,
+                                   IReadOnlyList<string> Lane, IReadOnlyList<string> Mark);
 
     /// <summary>
     /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of <c>{"command":"scenario.close"}</c> (⭐ CE-4814: a registered SHELL command by id — what a menu click runs; the <c>POST /editor/commands/{id}/invoke</c> code) ·
@@ -500,10 +550,14 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ RT-3 — the component paths the expectations read (a golden keeps them as visible state).</summary>
         public IEnumerable<string> Paths() => Expect.Where(e => e.Cue.Memory == null).Select(e => e.Cue.Path).Where(p => !string.IsNullOrEmpty(p)).Select(p => p!).Distinct(StringComparer.Ordinal);
 
+        /// <summary>⭐ <c>CE-13290</c> — every <c>@Key</c> the cues measure against (to validate against the scenario's <c>RefKey</c>s at the start).</summary>
+        public IEnumerable<string> Keys() => Anchors.Values.Concat(Expect.Select(e => e.Cue)).SelectMany(c => c.Keys()).Distinct(StringComparer.Ordinal);
+
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null && a.DoorCommand == null && a.Ask == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Ask != null).SelectMany(a => a.Ask!.Mark.Concat(a.Ask.Lane).Append(a.Ask.Asker ?? "").Append(a.Ask.Toward ?? "").Where(n => n.Length > 0)))   // ⭐ CE-13322 — a probe names its units; a door row (above) names a door, not a unit
                 .Concat(Do.Where(a => a.Ui?.Who != null).Select(a => a.Ui!.Who!))   // ⭐ CE-1996 — a ui menu row names its unit; the other ui rows name none   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
                 .Select(n => SideRef.Is(n) ? SideRef.NamePart(n) : n)   // ⭐ CE-2524 — "side:<Force>[:<name>]" validates only the name it narrows by
@@ -517,11 +571,33 @@ namespace Hrot.Editor.Director
     {
         public const string FileName = "checks.json";
 
+        /// <summary>⭐ <c>CE-2618</c> — checks.json's opt-out: <c>"$doOrdersAreOperatorInputs": "&lt;why&gt;"</c> says this scenario's timed
+        /// orders ARE what it tests (an operator's order — its refusal, its pause, its hold on a plan), not its story.</summary>
+        public const string OperatorOrdersKey = "$doOrdersAreOperatorInputs";
+
+        /// <summary>⭐ <c>CE-2618</c> — the timed <c>do</c> rows that carry a scenario's STORY: an <c>order</c> (<c>kind</c> behavior / move)
+        /// at a fixed second with no <c>after</c> anchor. ⛔ A <c>do</c> row plays only under <c>--verify</c>; a live run (editor, cluster,
+        /// Unreal) reads only scenario.json, so such a story does nothing there — the order belongs in a scenario Trigger
+        /// (<c>scripts/do-orders-to-triggers.py</c>, which applies this same test). Empty when <see cref="OperatorOrdersKey"/> is set.</summary>
+        public static List<string> StoryOrderRows(JsonObject json)
+        {
+            var rows = new List<string>();
+            if (json.ContainsKey(OperatorOrdersKey) || json["do"] is not JsonArray doRows) return rows;
+            for (int i = 0; i < doRows.Count; i++)
+            {
+                if (doRows[i] is not JsonObject r || r["order"] is not JsonObject o || r.ContainsKey("after")) continue;
+                if (r["at"] is not JsonValue at || !at.TryGetValue(out double _)) continue;
+                string kind = (string?)o["kind"] ?? "";
+                if (kind is "behavior" or "move") rows.Add($"do[{i}] {(string?)r["name"] ?? (string?)o["who"] ?? "?"}");
+            }
+            return rows;
+        }
+
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
             json = RealismPack.Merge(json, problems);   // ⭐ CE-2539 — "realism": "combat" adds the shared pack's rows (every tier passes through here)
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later" or "listener" or "load"))
+                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later" or "listener" or "load" or OperatorOrdersKey))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;
@@ -585,11 +661,12 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report" or "door" or "lights" or "ask")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1) + (a["report"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1) + (a["report"] is null ? 0 : 1)
+                              + (a["door"] is null ? 0 : 1) + (a["lights"] is null ? 0 : 1) + (a["ask"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report, door, lights, ask"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -652,6 +729,26 @@ namespace Hrot.Editor.Director
                         continue;
                     }
                     if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action (possess, control, view)"); continue; }
+                    if (a["door"] is not null)   // ⭐ Living City S1 — the operator's door command
+                    {
+                        if (a["door"] is not JsonObject dc || dc["building"]?.ToString() is not { Length: > 0 } db || dc["door"]?.ToString() is not { Length: > 0 } dd
+                            || !Enum.TryParse<Fdp.Toolkit.Terrain.DoorVerb>(dc["verb"]?.ToString(), out var dv) || !Enum.IsDefined(dv) || dc.Count != 3)
+                        { problems.Add($"{where}: door is {{building, door, verb: {string.Join(" | ", Enum.GetNames<Fdp.Toolkit.Terrain.DoorVerb>())}}}"); continue; }
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, DoorCommand = (db, dd, dv) });
+                        continue;
+                    }
+                    if (a["lights"] is not null)   // ⭐ Living City S1 — the operator's beacon switch
+                    {
+                        if (a["lights"] is not JsonObject lc || lc["who"]?.ToString() is not { Length: > 0 } lw || lc["beacon"]?.ToString() is not ("On" or "Off") || lc.Count != 2)
+                        { problems.Add($"{where}: lights is {{who, beacon: \"On\" | \"Off\"}}"); continue; }
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = lw, Beacon = lc["beacon"]!.ToString() == "On" });
+                        continue;
+                    }
+                    if (a["ask"] is not null)   // ⭐ CE-13322
+                    {
+                        if (AskActionOf(a["ask"]!, where, problems) is { } ask) Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Ask = ask });
+                        continue;
+                    }
                     if (a["order"] is not null)
                     {
                         if (a["order"] is not JsonObject ord || ord["who"] is null || ord["kind"] is null)
@@ -1026,15 +1123,15 @@ namespace Hrot.Editor.Director
             return null;
         }
 
-        public static readonly string[] InstructorCalls = { "saveDraft", "publish", "discard", "retire", "releaseStep" };
+        public static readonly string[] InstructorCalls = { "create", "saveDraft", "publish", "discard", "retire", "releaseStep", "assign" };   // ⭐ CE-6654 — create / assign: the web app's New plan and a trainee's Plans card
 
-        /// <summary>⭐ CE-3567 — <c>training: {instructor: {as, call, plan, draft?, on?, trainee?, step?, reason?}}</c> (a named row).</summary>
+        /// <summary>⭐ CE-3567 — <c>training: {instructor: {as, call, plan, draft?, on?, trainee?, step?, reason?, name?}}</c> (a named row). ⭐ CE-6654: <c>create</c> takes <c>name</c>; <c>assign</c> takes <c>trainee</c> and <c>on</c> (default true).</summary>
         private static TrainingAction? InstructorActionOf(JsonObject a, JsonObject t, string where, List<string> problems)
         {
             foreach (var (k, _) in t) if (k != "instructor") problems.Add($"{where}: training: unknown key '{k}' beside instructor");
             if (a["name"]?.ToString() is not { Length: > 0 }) problems.Add($"{where}: an instructor row needs a name (its answer is kept under it: instructor(<row>).result)");
-            if (t["instructor"] is not JsonObject io) { problems.Add($"{where}: instructor is {{as, call, plan, draft?, on?, trainee?, step?, reason?}}"); return null; }
-            foreach (var (k, _) in io) if (k is not ("as" or "call" or "plan" or "draft" or "on" or "trainee" or "step" or "reason")) problems.Add($"{where}: instructor: unknown key '{k}'");
+            if (t["instructor"] is not JsonObject io) { problems.Add($"{where}: instructor is {{as, call, plan, draft?, on?, trainee?, step?, reason?, name?}}"); return null; }
+            foreach (var (k, _) in io) if (k is not ("as" or "call" or "plan" or "draft" or "on" or "trainee" or "step" or "reason" or "name")) problems.Add($"{where}: instructor: unknown key '{k}'");
             string? S(string key) => io[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
             string? who = S("as"), call = S("call"), plan = S("plan");
             if (who is null) problems.Add($"{where}: instructor.as is a dev-seed instructor login (dev-admin, dev-instructor)");
@@ -1047,8 +1144,11 @@ namespace Hrot.Editor.Director
             if (call == "retire" && on is null) problems.Add($"{where}: instructor.on is true (retire) or false (restore)");
             string? trainee = S("trainee"), step = S("step"), reason = S("reason");
             if (call == "releaseStep" && (trainee is null || step is null || reason is null)) problems.Add($"{where}: releaseStep needs trainee, step and reason");
+            string? name = S("name");
+            if (call == "create" && name is null) problems.Add($"{where}: create needs name (the plan's shown name)");
+            if (call == "assign" && trainee is null) problems.Add($"{where}: assign needs trainee");
             if (who is null || call is null || plan is null) return null;
-            return new TrainingAction { Kind = "instructor", Instructor = new InstructorAction(who, call, plan, draft, on, trainee, step, reason) };
+            return new TrainingAction { Kind = "instructor", Instructor = new InstructorAction(who, call, plan, draft, on, trainee, step, reason, name) };
         }
 
         /// <summary>⭐ backend — <c>training: {deploy: {station, stationId?, role | implicit, point?, kit?, side?, trainee?, checkIn? | checkInId?, twice?}}</c> or <c>{deploy: {station, leave: true}}</c>.</summary>
@@ -1354,6 +1454,23 @@ namespace Hrot.Editor.Director
             return names;
         }
 
+        /// <summary>⭐ CE-13322 — an <c>ask</c> do-row (see <see cref="AskAction"/>); ⛔ a missing template, scene, radius or marker list is a named problem.</summary>
+        private static AskAction? AskActionOf(JsonNode node, string where, List<string> problems)
+        {
+            string shape = $"{where}: ask is {{template, asker?, scene: [x, y, z?], radius, keepOut?, toward?, lane?: [units], mark: [units]}}";
+            if (node is not JsonObject q) { problems.Add(shape); return null; }
+            foreach (var (k, _) in q)
+                if (k is not ("template" or "asker" or "scene" or "radius" or "keepOut" or "toward" or "lane" or "mark")) { problems.Add($"{where}: ask: unknown key '{k}'"); return null; }
+            string? template = q["template"]?.ToString();
+            var scene = q["scene"] is JsonArray s && s.Count is 2 or 3 ? s.Select(v => v!.GetValue<float>()).ToArray() : null;
+            float radius = q["radius"]?.GetValue<float>() ?? 0f;
+            var mark = q["mark"] is JsonArray m ? m.Select(v => v!.ToString()).ToArray() : Array.Empty<string>();
+            if (string.IsNullOrEmpty(template) || scene is null || radius <= 0f || mark.Length == 0) { problems.Add(shape); return null; }
+            return new AskAction(template!, q["asker"]?.ToString(), new System.Numerics.Vector3(scene[0], scene[1], scene.Length > 2 ? scene[2] : 0f), radius,
+                q["keepOut"]?.GetValue<float>() ?? 0f, q["toward"]?.ToString(),
+                q["lane"] is JsonArray l ? l.Select(v => v!.ToString()).ToArray() : Array.Empty<string>(), mark);
+        }
+
         /// <summary>⭐ CE-2504 — a <c>malfunction</c> do-row: who + the request body; ⛔ an op other than start / end, a start with no kind, an end with neither kind nor row.</summary>
         private static (string Who, JsonObject Body)? MalfunctionActionOf(JsonNode node, string where, List<string> problems)
         {
@@ -1373,6 +1490,16 @@ namespace Hrot.Editor.Director
         }
 
         /// <summary>⭐ CE-13146 — the cue inside <c>while</c> / <c>cue</c>: a STATE cue through the same parser.</summary>
+        /// <summary>The ONE quantifier parse (every cue that takes one): <c>any</c> · <c>all</c> · <c>atLeast:n</c> · ⭐ CE-13290 <c>atLeast:P%</c> (1..100).</summary>
+        private static bool IsQuantifier(string q)
+        {
+            if (q is "any" or "all") return true;
+            if (!q.StartsWith("atLeast:", StringComparison.Ordinal)) return false;
+            bool percent = q.EndsWith('%');
+            return int.TryParse(q.AsSpan(8, q.Length - 8 - (percent ? 1 : 0)), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n)
+                && (!percent || n is >= 1 and <= 100);
+        }
+
         private static CheckCue InnerCue(JsonNode v, string where, List<string> problems)
         {
             if (v is not JsonObject io) { problems.Add($"{where}: is a cue object"); return new CheckCue(); }
@@ -1405,8 +1532,9 @@ namespace Hrot.Editor.Director
             JsonNode? value = null;
             string? inVehicle = null, of = null, how = null, throughText = null, notThrough = null;   // ⭐ CE-13146
             float min = 0f, max = 180f; bool minGiven = false, maxGiven = false, atLeastGiven = false;
-            float? withinM = null, beyondM = null; double atLeast = 5d;
+            CheckCue? sinceCue = null; string? victimsWho = null; float victimsWithin = 0f; float? withinM = null, beyondM = null; double atLeast = 5d;
             CheckCue? inner = null, gateCue = null;
+            string? pointKey = null, edge = null, door = null; System.Numerics.Vector2? fromPoint = null; double growBy = 0d;   // ⭐ CE-13290 (§25)
             foreach (var (k, v) in o)
             {
                 if (extra.Contains(k)) continue;
@@ -1414,6 +1542,20 @@ namespace Hrot.Editor.Director
                 {
                     case "in": inVehicle = v?.ToString(); break;                  // ⭐ CE-13146
                     case "of": of = v?.ToString(); break;
+                    case "point" when v is JsonValue kv && kv.ToString().StartsWith('@'):   // ⭐ CE-13290 — "@Key": the keyed entity's position
+                        if (CheckCue.IsKey(kv.ToString())) pointKey = kv.ToString()[1..]; else problems.Add($"{where}: point '@' names no key");
+                        break;
+                    case "from" when v is JsonArray fa:
+                        if (on != "grows") problems.Add($"{where}: from is a unit or \"@Key\" (a pair belongs to a grows cue)");
+                        else if (fa.Count == 2 && fa[0] is JsonValue fx && fx.TryGetValue<double>(out var fxd) && fa[1] is JsonValue fy && fy.TryGetValue<double>(out var fyd)) fromPoint = new((float)fxd, (float)fyd);
+                        else problems.Add($"{where}: from is [x, y], a unit or \"@Key\"");
+                        break;
+                    case "by" when on == "grows":
+                        if (v is JsonValue growV && growV.TryGetValue<double>(out var growD) && growD > 0d) growBy = growD;
+                        else problems.Add($"{where}: by is metres (> 0)");
+                        break;
+                    case "edge": edge = v?.ToString(); break;
+                    case "door": door = v?.ToString(); break;
                     case "how": how = v?.ToString(); break;
                     case "min" or "max":
                         if (v is JsonValue mm && mm.TryGetValue<double>(out var mmd) && mmd >= 0d && mmd <= 180d)
@@ -1430,6 +1572,7 @@ namespace Hrot.Editor.Director
                         break;
                     case "cue": if (v != null) inner = InnerCue(v, where + " cue", problems); break;
                     case "while": if (v != null) gateCue = InnerCue(v, where + " while", problems); break;
+                    case "sinceEach": if (v != null) sinceCue = InnerCue(v, where + " sinceEach", problems); break;   // ⭐ CE-13049 — per unit, from when it held for him (⛔ not "since": that names a time, CE-4774)
                     case "notThrough": notThrough = v is JsonValue ntv && ntv.TryGetValue<string>(out var nts) ? nts : ""; break;
                     case "through" when on == "shot":
                         throughText = v is JsonValue thv && thv.TryGetValue<string>(out var ths) ? ths : "";
@@ -1523,6 +1666,13 @@ namespace Hrot.Editor.Director
                     case "elements":
                         if (v is JsonValue ev && ev.TryGetValue<int>(out var en) && en >= 1) elements = en; else problems.Add($"{where}: elements is an integer >= 1");
                         break;
+                    case "victims":   // ⭐ CE-13049 — {"who": names, "within": m}: only the bursts with such a unit that near
+                        if (v is not JsonObject vo || vo["who"]?.ToString() is not { Length: > 0 } vw
+                            || vo["within"] is not JsonValue vwv || !vwv.TryGetValue<double>(out var vwd) || vwd <= 0d || vwd > ConditionBook.VictimsReachMetres
+                            || vo.Count != 2)
+                        { problems.Add($"{where}: victims is {{\"who\": names, \"within\": m (0..{ConditionBook.VictimsReachMetres})}}"); break; }
+                        victimsWho = vw; victimsWithin = (float)vwd;
+                        break;
                     case "where":
                         if (v is not JsonObject w) { problems.Add($"{where}: where is an object"); break; }
                         foreach (var (f, c) in w)
@@ -1536,7 +1686,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share" or "route") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share" or "route" or "fire" or "grows" or "indoors" or "edge" or "door" or "crossing") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1579,7 +1729,7 @@ namespace Hrot.Editor.Director
                 if (frame != null && frame is not ("mount" or "world")) problems.Add($"{where}: a heading cue's frame is mount or world");
                 if (value is not JsonValue hv || !hv.TryGetValue<double>(out var hd) || hd < 0d || hd > 180d) problems.Add($"{where}: a heading cue's value is a number of degrees, 0..180");
             }
-            else if (frame != null || since != null) problems.Add($"{where}: frame and since belong to a heading cue");
+            else if (frame != null || (since != null && on != "grows")) problems.Add($"{where}: frame and since belong to a heading cue (since also to a grows cue)");
             if (on == "route")   // ⭐ CE-5130 — the path the unit's mover holds
             {
                 if (parsed.Who == null) problems.Add($"{where}: a route cue needs who");
@@ -1607,18 +1757,43 @@ namespace Hrot.Editor.Director
                 var state = parsed.Is is JsonValue sv ? sv.ToString() : null;
                 if (state == null || !CheckCue.SolidStates.Contains(state)) problems.Add($"{where}: a solid cue's is is one of {string.Join(", ", CheckCue.SolidStates)}");
             }
-            else if (building != null) problems.Add($"{where}: building belongs to a window or a solid cue");
+            else if (building != null && on is not ("indoors" or "door")) problems.Add($"{where}: building belongs to a window, solid, indoors or door cue");
+            // ⭐ CE-13290 (§25) — the Living City cues
+            bool hasPoint = parsed.Point != null || pointKey != null;
+            if (on == "grows")
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a grows cue needs who");
+                if (from == null && fromPoint == null && !hasPoint) problems.Add($"{where}: a grows cue needs from ([x, y], a unit or \"@Key\") or point");
+                if (string.IsNullOrWhiteSpace(since)) problems.Add($"{where}: a grows cue needs since (an action, anchor or expectation name)");
+                if (growBy <= 0d) problems.Add($"{where}: a grows cue needs by (metres, > 0)");
+            }
+            if (on == "indoors" && parsed.Who == null) problems.Add($"{where}: an indoors cue needs who");
+            if (on == "edge")
+            {
+                if (string.IsNullOrWhiteSpace(edge)) problems.Add($"{where}: an edge cue needs edge (the SUMO edge id)");
+                var state = parsed.Is is JsonValue ev ? ev.ToString() : null;
+                if (state == null || !CheckCue.EdgeStates.Contains(state)) problems.Add($"{where}: an edge cue's is is one of {string.Join(", ", CheckCue.EdgeStates)}");
+            }
+            else if (edge != null) problems.Add($"{where}: edge belongs to an edge cue");
+            if (on == "door")
+            {
+                if (string.IsNullOrWhiteSpace(building) || string.IsNullOrWhiteSpace(door)) problems.Add($"{where}: a door cue needs building (its terrain label) and door (its doorId)");
+                var state = parsed.Is is JsonValue dv ? dv.ToString() : null;
+                if (state == null || !CheckCue.DoorStateNames.Contains(state)) problems.Add($"{where}: a door cue's is is one of {string.Join(", ", CheckCue.DoorStateNames)}");
+            }
+            else if (door != null) problems.Add($"{where}: door belongs to a door cue");
             // ⭐⭐ CE-13146 — fighting aboard
             if (on is "aboard" or "throughwall" or "bearing")
             {
                 if (parsed.Who == null) problems.Add($"{where}: {(on == "aboard" ? "an" : "a")} {on} cue needs who (the units judged)");
-                if (string.IsNullOrWhiteSpace(of)) problems.Add($"{where}: {(on == "aboard" ? "an" : "a")} {on} cue needs of ({(on == "bearing" ? "the enemy" : "the vehicle")})");
+                if (on == "bearing" && string.IsNullOrWhiteSpace(of) == !hasPoint) problems.Add($"{where}: a bearing cue needs of (the enemy) or point, exactly one");
+                else if (on != "bearing" && string.IsNullOrWhiteSpace(of)) problems.Add($"{where}: {(on == "aboard" ? "an" : "a")} {on} cue needs of (the vehicle)");
             }
             else if (of != null && on != "window") problems.Add($"{where}: of belongs to an aboard, throughwall, window or bearing cue");
             if (inVehicle != null)
             {
                 if (on != "near") problems.Add($"{where}: in belongs to a near cue");
-                if (parsed.Who == null || parsed.Point == null) problems.Add($"{where}: a near cue with in needs who and point");
+                if (parsed.Who == null || parsed.Point == null) problems.Add($"{where}: a near cue with in needs who and point (a pair in the vehicle's frame, not a key)");
             }
             if (how != null && (on != "aboard" || how is not ("standing" or "seated" or "any"))) problems.Add($"{where}: how is standing, seated or any, on an aboard cue");
             if (on == "bearing")
@@ -1645,6 +1820,7 @@ namespace Hrot.Editor.Director
                 if (state == null || !CheckCue.CoverStates.Contains(state)) problems.Add($"{where}: a cover cue's is is one of {string.Join(", ", CheckCue.CoverStates)}");
                 if (m <= 0f) problems.Add($"{where}: a cover cue needs m (metres from the nearest cover point, > 0)");
             }
+            if (on == "fire" && !hasPoint) problems.Add($"{where}: a fire cue needs point (where a fire burns, within `within` m)");   // ⭐ CE-3904
             if (on == "exists")   // ⭐ CE-13113 (Water & Boats §10.6a rows 1 / 7) — live entities the name matches; the quantifier counts them, never ⇒ gone
             {
                 if (parsed.Who == null) problems.Add($"{where}: an exists cue needs who");
@@ -1712,7 +1888,7 @@ namespace Hrot.Editor.Director
                     if (!Enum.TryParse<Fdp.Toolkit.Squad.Command.ReportKind>(k, ignoreCase: true, out var rk) || rk == Fdp.Toolkit.Squad.Command.ReportKind.NoReport)
                         problems.Add($"{where}: a report cue's is is a report kind (Contact, Spot, Sitrep, Lace, Progress, Request), not '{k}'");
             }
-            if (fighting && inVehicle == null && on is not ("cover" or "still" or "field" or "bunched" or "exposed" or "close" or "far" or "flicker" or "slow" or "aboard" or "throughwall" or "bearing")) problems.Add($"{where}: fighting belongs to a cover, still, field, bunched, exposed, close, far, flicker or slow cue (or an aboard, throughwall, bearing or near-in cue)");
+            if (fighting && inVehicle == null && on is not ("cover" or "still" or "field" or "bunched" or "exposed" or "close" or "far" or "flicker" or "slow" or "aboard" or "throughwall" or "bearing" or "grows" or "indoors")) problems.Add($"{where}: fighting belongs to a cover, still, field, bunched, exposed, close, far, flicker or slow cue (or an aboard, throughwall, bearing or near-in cue)");
             if (men != 2 && on != "bunched") problems.Add($"{where}: men belongs to a bunched cue");
             if (dead && on != "field") problems.Add($"{where}: dead belongs to a field cue");
             if (upright && on is not ("cover" or "exposed")) problems.Add($"{where}: upright belongs to a cover or exposed cue");
@@ -1751,7 +1927,7 @@ namespace Hrot.Editor.Director
             else if (on is "far" or "close")
             {
                 if (parsed.Who == null) problems.Add($"{where}: a {on} cue needs who");
-                if (from == null && parsed.Point == null) problems.Add($"{where}: a {on} cue needs from (a unit) or point");
+                if (from == null && !hasPoint) problems.Add($"{where}: a {on} cue needs from (a unit or \"@Key\") or point");
                 if (m <= 0f) problems.Add($"{where}: a {on} cue needs m (metres, > 0)");
             }
             else if (on == "between")
@@ -1761,18 +1937,18 @@ namespace Hrot.Editor.Director
                 if (m <= 0f) problems.Add($"{where}: a between cue needs m (the corridor's half-width, metres, > 0)");
                 if (margin < 0f) problems.Add($"{where}: a between cue's margin is metres (>= 0)");
             }
-            else if (from != null) problems.Add($"{where}: from belongs to a far / close / between cue");
+            else if (from != null && on != "grows") problems.Add($"{where}: from belongs to a far / close / between / grows cue");
             if (on != "between" && (to != null || margin != 3f)) problems.Add($"{where}: to and margin belong to a between cue");
             if (!CheckCue.Ops.Contains(op)) problems.Add($"{where}: op '{op}' is not one of {string.Join(" ", CheckCue.Ops)}");
-            if (quantifier is not ("any" or "all") && !(quantifier.StartsWith("atLeast:", StringComparison.Ordinal)
-                && int.TryParse(quantifier[8..], NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
-                problems.Add($"{where}: quantifier is any, all or atLeast:n");
+            if (!IsQuantifier(quantifier)) problems.Add($"{where}: quantifier is any, all, atLeast:n or atLeast:P% (1..100)");
             if (where_.Count > 0 && on is not ("shot" or "blast" or "field")) problems.Add($"{where}: where filters a shot or a blast row (or, on a field cue, the elements of a * path)");
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
+            if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
+            if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
-                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
+                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }
     }
 }

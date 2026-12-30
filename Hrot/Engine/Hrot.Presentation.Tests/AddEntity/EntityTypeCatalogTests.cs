@@ -404,8 +404,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(237, idx.Count);   // ⭐ CE-19040 — + the LSV, the Shilka, the Fennek, the police Defender, the F/A-18C, the Flak 88, the M-10; ⭐ CE-19037 — + the sea drone charge; ⭐ CE-19027 — + the two Maguras; ⭐ CE-5121 — + the two ferries and the cutter (page 3); ⭐ CE-13187 — + the 19 new unreal-ig types (page 3); ⭐ merge 2026-12-24 — acro's MB-339 (CE-19003) and backend's AAV7A1 (CE-3856) both took page 3 slot (5,0); the AAV7A1 repacked to (0,1); ⭐ CE-19003 — + the MB-339 (page 3); ⭐ CE-3856 — + the AAV7A1 (page 3); ⭐ CE-6616 — + the ten weapon systems listed for the first time (page 2-3); ⭐ CE-13178 — + the three small boats; ⭐ CE-3818 — + the aircraft carrier (page 2); ⭐ CE-3816 — + the ten unreal-ig vehicle models (page 2); ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(237, ThumbnailAtlas.Shared.Count);   // ⭐ CE-19040 — + 7; ⭐ CE-19037 — + 1; ⭐ CE-19027 — + 2; ⭐ CE-5121 — + the two ferries and the cutter (page 3); ⭐ CE-13187 — + 19; ⭐ CE-19003 — + the MB-339; ⭐ CE-3856 — + the AAV7A1   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
+        Assert.Equal(262, idx.Count);   // ⭐ CE-13349 — + the incendiary device (632, page 3); ⭐ CE-13351 — + the patrol policeman (page 3); ⭐ CE-13294 / CE-13296 — + the ambulance, the news van, three helicopters and four station posts (page 3); ⭐ CE-3908 — + the two tankers, the feeder and the two patrol boats (page 3); ⭐ CE-3902 — + the fire engine and the firefighter (page 3); ⭐ CE-3899 — + the two jet skis (page 3); ⭐ CE-3890 — + 2029, the soldier with human eyes (page 3); ⭐ CE-3884 — + the binocular observer (217, page 3); ⭐ CE-19040 — + the LSV, the Shilka, the Fennek, the police Defender, the F/A-18C, the Flak 88, the M-10; ⭐ CE-19037 — + the sea drone charge; ⭐ CE-19027 — + the two Maguras; ⭐ CE-5121 — + the two ferries and the cutter (page 3); ⭐ CE-13187 — + the 19 new unreal-ig types (page 3); ⭐ merge 2026-12-24 — acro's MB-339 (CE-19003) and backend's AAV7A1 (CE-3856) both took page 3 slot (5,0); the AAV7A1 repacked to (0,1); ⭐ CE-19003 — + the MB-339 (page 3); ⭐ CE-3856 — + the AAV7A1 (page 3); ⭐ CE-6616 — + the ten weapon systems listed for the first time (page 2-3); ⭐ CE-13178 — + the three small boats; ⭐ CE-3818 — + the aircraft carrier (page 2); ⭐ CE-3816 — + the ten unreal-ig vehicle models (page 2); ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ CE-3924 — + the police cruiser and the paramedic (page 3); ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(262, ThumbnailAtlas.Shared.Count);   // ⭐ CE-13349 — + the incendiary device; ⭐ CE-13351 — + 1; ⭐ CE-13294 / CE-13296 — + the ambulance, the news van, three helicopters and four station posts (page 3); ⭐ CE-3908 — + 5; ⭐ CE-3902 — + 2; ⭐ CE-3899 — + 2; ⭐ CE-3890 — + 2029; ⭐ CE-3884 — + 217; ⭐ CE-19040 — + 7; ⭐ CE-19037 — + 1; ⭐ CE-19027 — + 2; ⭐ CE-5121 — + the two ferries and the cutter (page 3); ⭐ CE-13187 — + 19; ⭐ CE-19003 — + the MB-339; ⭐ CE-3856 — + the AAV7A1   // ⭐ CE-3924 — + the police cruiser and the paramedic (page 3); ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -431,7 +431,7 @@ public sealed class EntityTypeCatalogTests
             Assert.True(bytes!.Length > 1000 && bytes[0] == 0xFF && bytes[1] == 0xD8, pg + " is not a JPEG");
             total += bytes.Length;
         }
-        Assert.True(total < 2_050_000, "the shipped atlas grew to "   // ⭐ CE-19040 — 1.95 → 2.05 MB for the 7 new type photos (1.96 MB measured); ⭐ CE-13187 — 1.8 → 1.95 MB for the 19 new type photos (1.87 MB measured, page 3); ⭐ CE-6616 — 1.7 → 1.8 MB for the 10 weapon-system photos (1.73 MB measured, page 3 = 86 KB); ⭐ CE-13178 — 1.6 → 1.7 MB for the 3 small-boat photos (1.62 MB measured); ⭐ CE-3781 — 1.4 → 1.6 MB for the 9 renders of the boats, robots, drone team post and drone carriers (1.50 MB measured); ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured); ⭐ CE-4967 (W-2) — 1.25 → 1.4 MB for the 30 type photos (1.38 MB measured, page 2 grew 155 → 312 KB; JPEG q85 unchanged)
+        Assert.True(total < 2_150_000, "the shipped atlas grew to "   // ⭐ CE-13296 — 2.05 → 2.15 MB for the 9 station / emergency photos (2.10 MB measured, page 3); ⭐ CE-19040 — 1.95 → 2.05 MB for the 7 new type photos (1.96 MB measured); ⭐ CE-13187 — 1.8 → 1.95 MB for the 19 new type photos (1.87 MB measured, page 3); ⭐ CE-6616 — 1.7 → 1.8 MB for the 10 weapon-system photos (1.73 MB measured, page 3 = 86 KB); ⭐ CE-13178 — 1.6 → 1.7 MB for the 3 small-boat photos (1.62 MB measured); ⭐ CE-3781 — 1.4 → 1.6 MB for the 9 renders of the boats, robots, drone team post and drone carriers (1.50 MB measured); ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured); ⭐ CE-4967 (W-2) — 1.25 → 1.4 MB for the 30 type photos (1.38 MB measured, page 2 grew 155 → 312 KB; JPEG q85 unchanged)
              + total + " bytes");
     }
 
@@ -520,6 +520,7 @@ public sealed class EntityTypeCatalogTests
     [InlineData(TkbEntityTypes.TerrainZone, "zone")]
     [InlineData(TkbEntityTypes.WeatherRegion, "area:8811")]   // ⭐ CE-1161 — an area born as a Weather Region
     [InlineData(TkbEntityTypes.StoneSource, "area:8812")]     // ⭐ CE-3235 — an area born as a Stone Source
+    [InlineData(TkbEntityTypes.AnimalArea, "area:712")]       // ⭐ CE-18057 — an area born with animals in it. 🔴 Red-proof: its row out of Graphics ⇒ the point tool is armed ⇒ red
     [InlineData(TkbEntityTypes.SpawnArea, "area:8814")]       // ⭐ Player Join S2-b — an area born as a Spawn Area
     public void CE1017_Arm_AGraphic_ArmsItsOwnTool_NoSideAsked(long tkbType, string expected)
     {
@@ -676,6 +677,20 @@ public sealed class EntityTypeCatalogTests
         Assert.False(new AddEntityAction(() => tkb, () => (_, _) => { }, () => null).OpenTypePick("Devices", "t", "a", _ => { }));   // no gallery data ⇒ nothing opens
     }
 
+    /// <summary>⭐ CE-6665 — the device chooser offers EVERY device, palette-hidden ones included (the RWS console: T56 authors a man holding one), and nothing
+    /// that is not a device; the Add Entity palette still hides the console. 🔴 Red-proof: <c>TypePickRequest</c> not passing <c>devicesOnly</c> ⇒ red.</summary>
+    [Fact]
+    public void CE6665_TheDeviceChooser_OffersEveryDevice_AndOnlyDevices()
+    {
+        var tkb = BuiltIn();
+        var offered = AddEntityAction.TypePickRequest(tkb, ShippedGallery(), "Devices", "Equip a device", "Equip").ItemsProvider!()
+            .Select(p => p.Tag).OfType<EntityTypeEntry>().ToList();
+        Assert.Contains(offered, e => e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole);
+        Assert.Contains(offered, e => e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_Binoculars);
+        Assert.All(offered, e => Assert.NotNull(tkb.GetByType(e.TkbType.Value)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>()));
+        Assert.DoesNotContain(EntityTypeCatalog.Build(tkb, gallery: ShippedGallery()), e => e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole);
+    }
+
     // ── CE-2138 C2 — the class table must not move a built-in type (handoff Track C §3: a golden taken BEFORE C2) ─────────
 
     /// <summary>Every built-in type's 3-D family, picker folder and fallback icon, one line each, ordered by type.</summary>
@@ -787,6 +802,18 @@ public sealed class EntityTypeCatalogTests
         164 ZSU-23-4 Shilka | dis 1.1.222.2.202.0.0 | family Afv | folder Platform/Land/Russia/Armored Fighting Vehicle | icon _afv
         165 Fennek | dis 1.1.78.2.201.0.0 | family Afv | folder Platform/Land/Germany/Armored Fighting Vehicle | icon _afv
         166 Police car (Defender 110) | dis 1.1.0.81.210.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        167 Submarine (Type 209) | dis 1.4.120.5.200.0.0 | family SmallShip | folder Platform/Subsurface/South Korea/Attack Submarine (conventional) | icon -
+        168 Jet ski | dis 1.3.0.84.200.0.0 | family Motorboat | folder Platform/Surface/Private Motorboat | icon -
+        169 Jet ski (swim platform) | dis 1.3.0.84.201.0.0 | family Motorboat | folder Platform/Surface/Private Motorboat | icon -
+        170 Fire engine | dis 1.1.0.7.210.0.0 | family WheeledUtility | folder Platform/Land/Large Wheeled Utility Vehicle | icon _wheeled
+        171 Crude tanker (Suezmax) | dis 1.3.0.82.200.0.0 | family SmallShip | folder Platform/Surface/Tanker | icon -
+        172 Crude tanker (VLCC) | dis 1.3.0.82.201.0.0 | family SmallShip | folder Platform/Surface/Tanker | icon -
+        173 Container feeder (coaster) | dis 1.3.0.81.200.0.0 | family SmallShip | folder Platform/Surface/Dry Cargo Ship | icon -
+        174 Patrol boat (18 m) | dis 1.3.0.7.201.0.0 | family CombatBoat | folder Platform/Surface/Patrol Craft | icon -
+        175 Patrol boat (M21) | dis 1.3.0.7.202.0.0 | family CombatBoat | folder Platform/Surface/Patrol Craft | icon -
+        176 Ambulance | dis 1.1.0.81.211.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        177 News van | dis 1.1.0.81.212.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        178 Police cruiser | dis 1.1.0.81.213.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -804,6 +831,7 @@ public sealed class EntityTypeCatalogTests
         214 Hunter (12-gauge) | dis 3.1.225.130.25.38.0 | family Person | folder Life Form/Land/United States/Civilian | icon _person
         215 Observer (thermal sight) | dis 3.1.225.11.151.0.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         216 Rifleman (grenadier) | dis 3.1.225.11.1.20.0 | family Person | folder Life Form/Land/United States/Army | icon _person
+        217 Observer (binoculars) | dis 3.1.225.11.150.0.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         301 Tank Platoon | dis 11.1.225.2.4.1.0 | family Unit | folder Units/Land/United States/Armor | icon _unit
         302 Infantry Squad | dis 11.1.225.1.2.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         303 Tank Platoon (Auto Spawn) | dis 11.1.225.2.4.2.0 | family Unit | folder Units/Land/United States/Armor | icon _unit
@@ -838,6 +866,9 @@ public sealed class EntityTypeCatalogTests
         424 UH-1Y Venom | dis 1.2.225.21.200.0.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
         425 V-22 Osprey | dis 1.2.225.23.200.0.0 | family Helicopter | folder Platform/Air/United States/Cargo Helicopter | icon -
         426 F/A-18C Hornet | dis 1.2.225.1.9.3.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
+        427 Air ambulance (H135) | dis 1.2.0.21.210.0.0 | family Helicopter | folder Platform/Air/Utility Helicopter | icon -
+        428 Police helicopter (H135) | dis 1.2.0.21.211.0.0 | family Helicopter | folder Platform/Air/Utility Helicopter | icon -
+        429 News helicopter (AS350) | dis 1.2.0.21.212.0.0 | family Helicopter | folder Platform/Air/Utility Helicopter | icon -
         600 M2 HMG | dis 1.1.0.42.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         601 DShK HMG | dis 1.1.0.42.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         602 M134 minigun | dis 1.1.0.42.2.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
@@ -870,6 +901,7 @@ public sealed class EntityTypeCatalogTests
         629 Sea drone charge | dis 1.1.0.43.4.1.0 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
         630 88 mm Flak 18/36 | dis 1.1.78.42.200.0.0 | family WeaponSystem | folder Platform/Land/Germany/Fixed Gun | icon -
         631 152 mm M-10 howitzer | dis 1.1.222.5.200.0.0 | family WeaponSystem | folder Platform/Land/Russia/Towed Artillery | icon -
+        632 Incendiary device | dis 1.1.0.43.4.0.7 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
         640 Laser rangefinder | dis - | family Device | folder Devices | icon -
         641 Binoculars | dis - | family Device | folder Devices | icon -
         642 Drone station | dis - | family Device | folder Devices | icon -
@@ -883,6 +915,10 @@ public sealed class EntityTypeCatalogTests
         650 Driver controls | dis - | family Device | folder Devices | icon -
         651 Heart-rate belt | dis - | family Device | folder Devices | icon -
         652 Hand jammer | dis - | family Device | folder Devices | icon -
+        660 Hospital station | dis 5.1.0.30.210.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
+        661 Fire station | dis 5.1.0.30.211.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
+        662 Police station | dis 5.1.0.30.212.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
+        663 News station | dis 5.1.0.30.213.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
@@ -907,9 +943,12 @@ public sealed class EntityTypeCatalogTests
         1114 CivilianAfghanGirl | dis 3.1.1.130.0.0.130 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
         1115 CivilianAfghanElderlyMan | dis 3.1.1.130.0.0.90 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
         1116 CivilianAfghanElderlyWoman | dis 3.1.1.130.0.0.190 | family Person | folder Life Form/Land/Afghanistan/Civilian | icon _person
+        1117 Firefighter | dis 3.1.0.130.200.0.70 | family Person | folder Life Form/Land/Civilian | icon _person
+        1118 Paramedic | dis 3.1.0.130.201.0.70 | family Person | folder Life Form/Land/Civilian | icon _person
         1201 SecurityShield | dis 3.1.0.50.150.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
         1202 SecurityBaton | dis 3.1.0.50.1.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
         1203 SecurityLauncher | dis 3.1.0.50.30.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
+        1204 SecurityPatrol | dis 3.1.0.50.13.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
         2001 MilitaryAPC | dis 1.1.0.2.0.0.0 | family Afv | folder Platform/Land/Armored Fighting Vehicle | icon _afv
         2002 InfantrySoldier | dis 3.1.0.10.5.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
         2003 Insurgent | dis 3.1.0.102.45.110.0 | family Person | folder Life Form/Land/Insurgent | icon _person
@@ -936,6 +975,7 @@ public sealed class EntityTypeCatalogTests
         2026 HeadTarget | dis 5.1.0.5.25.204.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
         2027 NoShootSilhouette | dis 5.1.0.5.25.205.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
         2028 InfantryMachineGunner | dis 3.1.0.10.35.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2029 InfantrySoldierHumanEyes | dis 3.1.0.10.5.0.201 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
         8801 TacGraphic_FireLine | dis - | family Unknown | folder Other | icon -
         8802 TacGraphic_Route | dis - | family Unknown | folder Other | icon -
         8803 TacGraphic_Area | dis - | family Unknown | folder Other | icon -
@@ -1029,9 +1069,12 @@ public sealed class EntityTypeCatalogTests
         1.3.*.50 Unmanned Surface Vehicle
         1.3.*.65 Inflatable Boat
         1.3.*.80 Passenger Vessel
+        1.3.*.81 Dry Cargo Ship
+        1.3.*.82 Tanker
         1.3.*.84 Private Motorboat
         1.3.*.101 Life-Saving Equipment
         1.4 Subsurface
+        1.4.*.5 Attack Submarine (conventional)
         1.5 Space
         2 Munition
         3 Life Form
@@ -1100,6 +1143,21 @@ public sealed class EntityTypeCatalogTests
     {
         var db = new TkbDatabase(); Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(db);
         return (EntityTypeCatalog.Build(db, gallery: g, symbolSide: GizmoMap.Contracts.Symbology.SymbolAffiliation.Friend), db);
+    }
+
+    /// <summary>
+    /// ⭐ CE-18076 (found walking tutorial T60) — whoever the picker places can be HURT: every person, vehicle, aircraft and boat it offers gets its health from its type (a scenario file
+    /// used to write it by hand; a man placed in the editor stood in a flame unharmed). 🔴 Red-proof: the UnarmedFighter's health out ⇒ he is named here.
+    /// </summary>
+    [Fact]
+    public void CE18076_EveryPersonAndPlatformThePickerOffers_HasHealth()
+    {
+        var db = new TkbDatabase(); Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(db);
+        var without = EntityTypeCatalog.Build(db).Where(e => e.HasSide && e.Terrain is null && e.MacroPath is null)
+            .Select(e => db.TryGetByType(e.TkbType, out var t) ? t : null)
+            .Where(t => t is not null && t.DisType.Kind is 1 or 3 && !(t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto>() is { MaxHealth: > 0 }))
+            .Select(t => $"{t!.TkbType} {t.Name} {t.DisType}").ToList();
+        Assert.True(without.Count == 0, "placed without health: " + string.Join(" · ", without));
     }
 
     /// <summary>The types the picker offers (every built-in TKB type and map graphic) whose tile has NO picture: no photo (the atlas / a loose capture), no unit symbol, no glyph. ⭐ The count is the rail; the list is the message.</summary>

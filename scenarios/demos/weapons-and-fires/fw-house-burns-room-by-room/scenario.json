@@ -1,0 +1,61 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: a BRICK house burns room by room (CE-3906, user ruling R-3135: any house burns — its rooms' contents, not its walls; docs/designs/weapons/DESIGN_Flame_Weapons.md §10). On bt-range, House A (house-2f, brick, SW corner 100, 100: a west and an east room below joined by the open hall door, a stair in the east room up to the one room above). A FlamethrowerSoldier north-east of the open back door flames INTO the east room past the stair (FireAtPoint through the door, 6 s). Judge: the east room's contents catch fire; the fire climbs the stair to the room above (a stair up is the fastest way: 30 s of fire) and crosses the open hall door into the west room (60 s); it never burns on the bare ground around the house."
+ },
+ "entities": {
+  "c3906000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     110.6,
+     118,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 105.8,
+     "y": 103,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

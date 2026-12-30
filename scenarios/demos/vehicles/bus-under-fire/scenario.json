@@ -359,6 +359,46 @@
       "TargetMemory": {
         "Entries": []
       }
+    },
+    "fa33430a-ac19-518f-8da6-b5665b736837": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 4 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the gunner rakes the windows",
+            "subject": "fb376101-0000-4000-8000-000000000011"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 4
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb376101-0000-4000-8000-000000000011",
+                "behavior": "FireAtPoint",
+                "params": {
+                  "x": 600,
+                  "y": 111.2,
+                  "z": 1.4,
+                  "mount": 0,
+                  "rounds": 120,
+                  "cooldownSeconds": 0.1
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

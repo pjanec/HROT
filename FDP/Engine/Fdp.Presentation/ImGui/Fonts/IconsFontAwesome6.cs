@@ -26,6 +26,7 @@ public static class IconsFontAwesome6
 
 
     // Tools
+    public const string Tv                  = "\uf26c";   // the colour-icon key malfunction/display-fault
     public const string ArrowPointer        = "\uf245"; // ⭐ CE-1977 — the Select (no tool) tile
 
     // File / document
@@ -78,6 +79,7 @@ public static class IconsFontAwesome6
     public const string TriangleExclamation = "\uf071"; // warning
     public const string BatteryFull         = "\uf240"; // ⭐ CE-2512 — a drone's battery margin (indicator)
     public const string Signal              = "\uf012"; // ⭐ CE-2512 — a drone's link losses (indicator)
+    public const string PlaneDeparture      = "\uf5b0"; // ⭐ CE-13144 — a runway (terrain/runway): baked into the canvas face
     public const string PlaneArrival        = "\uf5af"; // ⭐ CE-2512 — a drone's landing accuracy (indicator)
     public const string CircleInfo          = "\uf05a";
     public const string Eye                 = "\uf06e";
@@ -189,4 +191,26 @@ public static class IconsFontAwesome6
     public const string Compass             = "\uf14e"; // Miss bias
     public const string Hand                = "\uf256"; // Steadiness
     public const string ArrowsToDot         = "\ue4be"; // Group size
+
+    // ⭐ CE-6680 — the colour-icon keys whose glyphs had no named constant here
+    public const string ObjectGroup         = "\uf247";
+    public const string CodeMerge           = "\uf387";
+    public const string TowerBroadcast      = "\uf519";
+    public const string Satellite           = "\uf7bf";
+    public const string BatteryQuarter      = "\uf243";
+    public const string Fan                 = "\uf863";
+    public const string Wind                = "\uf72e";
+    public const string KitMedical          = "\uf479";
+    public const string Truck               = "\uf0d1";
+    public const string Helicopter          = "\uf533";
+    public const string Skull               = "\uf54c";
+    public const string Globe               = "\uf0ac";
+    public const string LadderWater         = "\uf5c5";
+    public const string Elevator            = "\ue16d";
+    public const string Train               = "\uf238";
+    public const string Microchip           = "\uf2db";
+    public const string WandMagicSparkles   = "\uf0d0";
+    public const string DoorOpen            = "\uf52b";
+    public const string DoorClosed          = "\uf52a";
+    public const string Unlock              = "\uf09c";
 }

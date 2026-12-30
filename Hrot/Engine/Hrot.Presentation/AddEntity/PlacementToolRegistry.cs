@@ -53,6 +53,8 @@ public static class PlacementToolRegistry
         // ⭐ Player Join S2-b (D-11) — an area born as a Spawn Area (8814); the arm gives it SpawnArea { Friend, 0° }.
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.SpawnArea),           "Spawn Area",   PlacementToolKind.Area, "_area"),
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(Fdp.Toolkit.Terrain.Minefields.TkbType), "Minefield",  PlacementToolKind.Area, "_area"),   // ⭐ CE-4624 MS-U3 — the ONE area tool; born with a Minefield, never the generic overlay (MR-8)
+        // ⭐ CE-18057 (AU-7, found walking tutorial T45) — an ANIMAL AREA (712): the ONE area tool; the arm births it with a pasture of cattle, Details changes species and count. The tool, the birth and the form existed; nothing armed them
+        new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.AnimalArea),          "Population area", PlacementToolKind.Area, "_area"),
         // ⭐ Player Join S2-a (D-10) — a Deploy Role (8815): placed with the point tool, born with DeployRole (GameplayBirth); its position means nothing.
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.DeployRole),          "Deploy Role",  PlacementToolKind.Point, "_area"),
         // ⭐ U-25 / S4 (DESIGN_Initial_State §3) — a named Point (8816): placed with the point tool, drawn by NamedPointGizmo; pickers resolve it to its position (PointLink, SR-130)
@@ -130,7 +132,7 @@ public static class PlacementToolRegistry
     /// ⭐ Terrain authoring U-2 — arms the ordinary point tool for a terrain block / house: the block (8817) or feature (8818) type with the pick's spec riding in the placement JSON
     /// (<see cref="TerrainBirth"/> reads it at the tool's commit, in the ONE adapter every host's point commit passes, and gives the new entity its <c>TerrainBlock</c> / <c>TerrainFeature</c>).
     /// </summary>
-    public static bool ArmTerrain(ISpawnController spawn, TerrainPick pick)
+    public static bool ArmTerrain(ISpawnController spawn, TerrainPick pick, eForceIdentifier side = eForceIdentifier.FORCE_NEUTRAL)
     {
         ArgumentNullException.ThrowIfNull(spawn);
         ArgumentNullException.ThrowIfNull(pick);
@@ -142,7 +144,8 @@ public static class PlacementToolRegistry
             spawn.NameArmedTool(pick.Name);   // ⭐ CE-1977 — the cursor label says "Ditch", not "Draw Area"
             return true;
         }
-        spawn.StartPlacementMode(pick.Kind == TerrainPickKind.Block ? TkbEntityTypes.TerrainBlock : TkbEntityTypes.TerrainFeature, TerrainBirth.PlacementJson(pick));
+        spawn.StartPlacementMode(pick.Kind == TerrainPickKind.Block ? TkbEntityTypes.TerrainBlock : TkbEntityTypes.TerrainFeature,
+            pick.Kind == TerrainPickKind.Station ? TerrainBirth.PlacementJson(pick, side) : TerrainBirth.PlacementJson(pick));   // ⭐ CE-13305 — only a station has a side
         spawn.NameArmedTool(pick.Name);
         return true;
     }

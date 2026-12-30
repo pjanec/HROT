@@ -191,6 +191,9 @@ namespace Hrot.AI.Behaviors.Brains
                     {
                         Kind = MemberOrderKind.CarryCasualty, Target = p.Casualty, Point = CoverPoint(ref p, ref ws), Speed = p.Speed,
                         Cover = ws.HasAnswer == 1 ? (byte)1 : (byte)0, RoleId = CasualtyCareManeuver.RoleMedic, Keep = p.Keep,
+                        // ⭐⭐ CE-13328 (MD-3) — THE SQUAD MEDIC TREATS BEFORE HE CARRIES: he kneels beside the man and stabilises him, then
+                        //   lifts. ⛔ The step is the ONE treatment step (§20.1), inside CarryCasualty's own tree — never a second one here.
+                        TreatSeconds = TreatCasualtyNodes.DefaultTreatSeconds,
                     };
                 if (phase == CasualtyCareManeuver.PhaseRecall)
                     return new MemberOrder
@@ -200,6 +203,11 @@ namespace Hrot.AI.Behaviors.Brains
                     };
                 return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = CasualtyCareManeuver.RoleMedic };
             }
+            // ⭐⭐ CE-13206 — a coverer POSTED by the squad's defence keeps fighting from his post (Stay: he keeps his posture, fire and all — the
+            //   covering gate reads his rounds, not his order). ⛔ Was: "hold where you stand and suppress" stopped a man 4 m short of his trench
+            //   bay and sent him to a firing spot on the bank above it, upright in an enemy's sight (📐 front-trench-assault-under-drone). Doctrine:
+            //   the squad fights from its positions while the casualty is cared for
+            if (PostedDefender(in ctx, member)) return new MemberOrder { Kind = MemberOrderKind.Stay, RoleId = CasualtyCareManeuver.RoleCoverer };
             if (ws.ThreatId == 0) return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = CasualtyCareManeuver.RoleCoverer };
             return new MemberOrder
             {
@@ -209,6 +217,21 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         public void Release(ref SquadPlayState ws, EntityRepository world) => SquadManeuverRunner.DropSensor(ref ws, world);
+
+        /// <summary>⭐ <c>CE-13206</c> — the member's last order from this commander is a CombatPosture with a POST (its defence's: a bay, a window,
+        /// a cover post). Read from the commander's own order record (no cross-entity read); asked when the drill issues, never per frame.</summary>
+        internal static bool PostedDefender(in SquadPlayContext ctx, int member)
+        {
+            var m = ctx.Roster.SubordinateEntities[member];
+            if (!CommandOrders.LastOrder(ctx.World, ctx.Commander, m, out var behaviour, out var json)
+                || behaviour != BehaviorNames.CombatPosture || json.Length == 0) return false;
+            try
+            {
+                var dto = System.Text.Json.JsonSerializer.Deserialize<Hrot.Map.Definitions.Behavior.CombatPostureParamsJsonDto>(json, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+                return dto.Post.Radius > 0f;
+            }
+            catch (System.Text.Json.JsonException) { return false; }
+        }
 
         /// <summary>Where the medic brings him: the cover query's answer, else where the medic waited.</summary>
         private static Vector3 CoverPoint(ref CasualtyCareParams p, ref SquadPlayState ws)

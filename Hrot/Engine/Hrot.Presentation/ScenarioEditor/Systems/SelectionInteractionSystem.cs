@@ -361,7 +361,7 @@ public sealed class SelectionInteractionSystem
         if (subUnits > 0) menWord = (subUnits == 1 ? "1 unit" : $"{subUnits} units") + (soldiers > 0 ? " and " + menWord : "");
         ask(new DeleteQuestion(
             Title: units.Length == 1 ? $"Delete {who}" : "Delete the units",
-            Text: units.Length == 1 ? $"{who} has {menWord} under it." : $"{who} have {menWord} under them.",
+            Text: units.Length == 1 ? $"{who} has {menWord} {(CommandsAnyone(_world, units) ? "under it" : "aboard")}." : $"{who} have {menWord} under them.",
             WithMen: units.Length == 1 ? $"Delete {who} and its {menWord}" : $"Delete {who} and the {menWord} under them",
             WithMenDetail: "everyone goes — one undo step puts them all back",
             OnlyUnits: $"Only {who} (the men stay)",
@@ -373,28 +373,68 @@ public sealed class SelectionInteractionSystem
             }));
     }
 
-    /// <summary>⭐ CE-4976 — how many live men are under <paramref name="units"/> (recursively) who are not among them.</summary>
+    /// <summary>⭐ CE-4976 — how many live men are under <paramref name="units"/> (recursively) or aboard them (CE-15030) who are not among them.</summary>
     public static int MenUnder(EntityRepository world, IReadOnlyList<Entity> units)
     {
-        var seen = new HashSet<Entity>(); var under = new List<Entity>();
-        foreach (var u in units) seen.Add(u);
-        foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, under, seen);
+        var under = new List<Entity>();
+        CollectWith(world, units, under, null);
         return under.Count;
     }
+
+    /// <summary>
+    /// ⭐ CE-15030 (found walking tutorial T82) — everything that goes with <paramref name="units"/>: into <paramref name="men"/> (null = the men stay) those they command and those ABOARD
+    /// them; into <paramref name="weapons"/> the weapon systems on them — a truck's cannon, a gunner's missile — which are never anything on their own. 📐 Before, a deleted gun truck left its
+    /// gunner and its cannon hanging in the air. A carrier comes before what it carries. A user action, so it may allocate.
+    /// </summary>
+    private static void CollectWith(EntityRepository world, IReadOnlyList<Entity> units, List<Entity>? men, List<Entity>? weapons)
+    {
+        var seen = new HashSet<Entity>(units);
+        var carriers = new List<Entity>(units);
+        if (men is not null)
+        {
+            foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, men, seen);
+            carriers.AddRange(men);
+        }
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) return;
+        for (int c = 0; c < carriers.Count; c++)   // grows as it goes: a jeep aboard a ferry has its own crew
+        {
+            if (!world.IsAlive(carriers[c]) || !world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(carriers[c])) continue;
+            var seats = world.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(carriers[c]).Passengers;
+            for (int i = 0; i < Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity; i++)
+            {
+                var p = seats[i];
+                if (p.IsNull || !world.IsAlive(p) || seen.Contains(p)) continue;
+                var into = Fdp.Toolkit.Combat.WeaponSystems.IsWeaponSystem(world, p) ? weapons : men;
+                if (into is null) continue;
+                seen.Add(p); into.Add(p); carriers.Add(p);
+            }
+        }
+    }
+
+    private static bool CommandsAnyone(EntityRepository world, IReadOnlyList<Entity> units)
+    {
+        var seen = new HashSet<Entity>(units); var under = new List<Entity>();
+        foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, under, seen);
+        return under.Count > 0;
+    }
+
+    /// <summary>A vehicle aboard another is no man.</summary>
+    private static bool IsVehicle(EntityRepository world, Entity e)
+        => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)
+           && !(world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(e));
 
     /// <summary>⭐ CE-4982 (P3) — who is under <paramref name="units"/>, split: the sub-units (they command someone alive) and the men (the rest).</summary>
     public static (int Units, int Men) UnitsAndMenUnder(EntityRepository world, IReadOnlyList<Entity> units)
     {
-        var seen = new HashSet<Entity>(); var under = new List<Entity>();
-        foreach (var u in units) seen.Add(u);
-        foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, under, seen);
+        var under = new List<Entity>();
+        CollectWith(world, units, under, null);
         int sub = 0;
         var probe = new List<Entity>(); var none = new HashSet<Entity>();
         foreach (var m in under)
         {
             probe.Clear(); none.Clear(); none.Add(m);
             Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, m, probe, none);
-            if (probe.Count > 0) sub++;
+            if (probe.Count > 0 || IsVehicle(world, m)) sub++;
         }
         return (sub, under.Count - sub);
     }
@@ -402,14 +442,17 @@ public sealed class SelectionInteractionSystem
     /// <summary>⭐ CE-4976 — deletes <paramref name="units"/>, and with <paramref name="withMembers"/> everyone under them (the men before their commander), as ONE undo step.</summary>
     public static void DeleteUnits(EntityRepository world, IReadOnlyList<Entity> units, bool withMembers)
     {
-        var seen = new HashSet<Entity>(); var all = new List<Entity>();
-        if (withMembers)
-        {
-            foreach (var u in units) seen.Add(u);
-            foreach (var u in units) Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(world, u, all, seen);
-            all.Reverse();   // the deepest first
-        }
-        foreach (var u in units) all.Add(u);
+        var all = new List<Entity>(); var weapons = new List<Entity>();
+        CollectWith(world, units, withMembers ? all : null, weapons);
+        all.Reverse();   // the deepest first
+        weapons.Reverse();
+        all.InsertRange(0, weapons);   // ⭐ CE-15030 — a weapon goes with what carries it
+        // ⭐ CE-18058 (ship; found walking tutorial T45) — what a placement brought goes with it (a deleted APC left its driver and gun): before their host, once each
+        var came = new List<Entity>();
+        foreach (var u in units) Hrot.Common.EntityCreation.SeatPresets.CameWith(world, u, came);
+        foreach (var u in units) Hrot.UI.Common.AddEntity.StationBirth.PostsOf(world, u, came);   // ⭐ CE-6695 (LP-4) — a station's building takes its post
+        foreach (var c in came) if (!all.Contains(c)) all.Add(c);
+        foreach (var u in units) if (!all.Contains(u)) all.Add(u);
         bool bracket = all.Count > 1;
         if (bracket) Fdp.Toolkit.Replication.Edits.EditSteps.Begin(world, "Delete");
         try { foreach (var e in all) DeleteEntity(world, e); }

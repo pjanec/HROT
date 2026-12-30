@@ -57,6 +57,87 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "88644552-e743-5f8a-9594-459866a35d85": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 3 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "a smoke grenade below deck",
+      "subject": "fe376801-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe376801-0000-4000-8000-000000000002",
+        "behavior": "FireAtPoint",
+        "params": {
+         "x": 299.0,
+         "y": 252.0,
+         "z": 0.4,
+         "mount": 1,
+         "rounds": 1,
+         "cooldownSeconds": 1,
+         "round": 1
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "4d2f5de8-dbd1-5327-ac3b-ee0fc6647f8d": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 15 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the ship sails",
+      "subject": "fe376801-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe376801-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          1000,
+          250,
+          0
+         ],
+         "arrivalRadius": 20
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

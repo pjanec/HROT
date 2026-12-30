@@ -79,6 +79,42 @@
         ],
         "IsLoop": false
       }
+    },
+    "1a90d257-55eb-5dc5-9c74-f8b59512b32e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "start",
+            "subject": "c5132001-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5132001-0000-4000-8000-000000000001",
+                "behavior": "FollowRoute",
+                "params": {
+                  "routeEntityId": "c5132001-0000-4000-8000-000000000002",
+                  "speed": 6
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

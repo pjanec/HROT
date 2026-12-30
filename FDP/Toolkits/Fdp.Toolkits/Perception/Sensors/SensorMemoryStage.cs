@@ -55,7 +55,10 @@ namespace Fdp.Toolkit.Perception.Sensors
             _heard.Clear();
             _enabled = repo.IsComponentTypeRegistered<SensorContactList>() && repo.IsComponentTypeRegistered<SensorTag>();
             _tracing = repo.IsComponentTypeRegistered<HeardTraces>();
-            _now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+            // ⭐ CE-2620 — the lost rule is TIME: a world with no clock (a unit test, a tool) has only its step counter (PerceptionClock's own
+            //   fallback), read at the nominal step rate — ⛔ was 0 forever, which never lost anything once the rule moved to seconds
+            _now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime
+                 : Fdp.Toolkit.Perception.Systems.ContactHysteresis.NominalTimeOf(Fdp.Toolkit.Perception.PerceptionClock.Now(repo));
             // ⭐ CE-13025 fix — the live TKB and occupancy for the concealment factor: Observe runs on a SNAPSHOT view that has no singletons
             _tkb = TkbSource?.Invoke() ?? (repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null);
             _holes = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
@@ -128,7 +131,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                     Observer = unit, X = r.PositionX, Y = r.PositionY, Z = r.PositionZ,
                     Radius   = r.Score,   // the radius the generator drew the error in (AcousticSensorGenerator)
                     Kind     = (byte)((r.Flags & AcousticPerception.KindMask) >> AcousticPerception.KindShift),
-                    SourceClass = (byte)((r.Flags & AcousticPerception.ClassMask) >> AcousticPerception.ClassShift),
+                    SourceClass = AcousticPerception.ClassOf(r.Flags),
                     Family      = (byte)((r.Flags >> AcousticPerception.FamilyShift) & 0x7),   // ⭐ CE-3283 — the top 3 bits (the mask keeps the sign out)
                     Signature   = ring?.TypeOf(r.SignatureToken) ?? 0L,
                     Via         = (r.Flags & AcousticPerception.ViaMask) != 0 ? (byte)1 : (byte)0,   // ⭐ CE-4666 (D-8)

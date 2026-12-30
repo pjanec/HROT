@@ -135,6 +135,19 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
                     v = default;
                     return IsMatch(d, typeof(Fdp.Toolkit.Behavior.Components.MissionPlanQueue), nameof(Fdp.Toolkit.Behavior.Components.MissionPlanQueue.OrdersDone), out double lo, out double hi) && lo == 1 && hi == 1;
                 }));
+            // ⭐ CE-15007 (drone; found walking tutorial T55) — "when the missile boat has finished task 3, sound the alarm": ONE task of a unit's plan ended, the same
+            //   leaf a plan's own "when a unit finishes a task" stores. ⛔ Before it, a rule could wait only for the WHOLE plan. A leaf that names its unit itself
+            //   (a plan's) stays Custom here: the row says its unit as WHO.
+            Add(new FactEntry("task-done", "tab/orders", ConditionContexts.Everywhere, false,
+                (v, neg) => (neg ? "has not finished task " : "has finished task ") + Num(Math.Max(1, v.Number)),
+                v => new TaskFinishedPredicateDto { Task = (int)Math.Max(1, v.Number) },
+                (SearchPredicateDto d, out FactValues v) =>
+                {
+                    v = default;
+                    if (d is not TaskFinishedPredicateDto t || t.Task < 1 || !t.Unit.Equals(Fdp.Toolkit.Replication.EntityLink.None)) return false;
+                    v = new FactValues(Number: t.Task);
+                    return true;
+                }));
             // ⭐ P-7 / CE-4303 (Mission plan §5.6 "after N min") — how long the unit's CURRENT task has run: the SAME shape the runtime translates an old
             //   TimerElapsed entry into (PlanConditionCache.Translate), so an authored and a translated "after N" are one condition. Mission tasks only.
             Add(new FactEntry("task-time", "kind/time", ConditionContexts.Mission, true,

@@ -14,7 +14,7 @@ namespace Fdp.Toolkit.Terrain
 
     /// <summary>The ground cover of a flat surface area.</summary>
     /// <summary>A ground surface's type. ⛔ <c>Road = 1</c> retired with CE-3128 (R-231): roads are the terrain's road graph.</summary>
-    public enum TerrainSurfaceType : byte { Open = 0, Forest = 2, Water = 3, /* ⭐ T-2 (CE-4429) — low brush: drawn, walkable, no concealment (yet) */ Scrub = 4, /* ⭐ CE-13133 — a runway's strip and pads: driven as a road, drawn and sensed as asphalt */ Paved = 5 }
+    public enum TerrainSurfaceType : byte { Open = 0, Forest = 2, Water = 3, /* ⭐ T-2 (CE-4429) — low brush: drawn, walkable, no concealment (yet) */ Scrub = 4, /* ⭐ CE-13133 — a runway's strip and pads: driven as a road, drawn and sensed as asphalt */ Paved = 5, /* ⭐ CE-5503 — beach sand: drawn and walked, no concealment */ Sand = 6 }
 
     /// <summary>
     /// A SOLID extruded polygon — a building or a wall: blocks movement and sight from <see cref="BaseZ"/>
@@ -99,6 +99,8 @@ namespace Fdp.Toolkit.Terrain
         public float Density { get; init; } = TerrainWoods.DefaultDensity;
         /// <summary>⭐ CE-4369 (R-4190 T-7) — a forest's canopy top above the ground, m (<c>canopy</c>; <see cref="TerrainWoods.DefaultCanopy"/>).</summary>
         public float Canopy { get; init; } = TerrainWoods.DefaultCanopy;
+        /// <summary>⭐ <c>CE-5506</c> — the world file's <c>label</c> (a feature's part key, e.g. <c>runway-0/2</c>); null when it has none.</summary>
+        public string? Label { get; init; }
         /// <summary>⭐ <c>CE-13092</c> (DESIGN_Water_And_Boats §3a) — a water body's kind (<c>river</c> · <c>lake</c> · <c>pond</c> · <c>sea</c>; the world file's <c>water</c>, else the
         /// label's first word); null on a non-water surface or an unknown kind.</summary>
         public string? WaterKind { get; init; }
@@ -351,7 +353,7 @@ namespace Fdp.Toolkit.Terrain
             var g = bare ? near!.SimHeight : near!.Height;
             float edge = g.Sample(Math.Clamp(x, near.Min.X, near.Max.X), Math.Clamp(y, near.Min.Y, near.Max.Y));
             if (_outer is { } outer) return OuterHeightAt(outer, x, y, edge, nd);   // ⭐ CE-5093 — between and round the insets: the coarse ground, blended over the seam
-            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, nd);
+            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, nd, SeaLevel);
         }
 
         private float GroundHeightOf(TerrainHeightGrid? grid, float x, float y)
@@ -364,27 +366,45 @@ namespace Fdp.Toolkit.Terrain
             float edge = grid?.Sample(cx, cy) ?? GroundZ;
             float dx = x - cx, dy = y - cy;
             if (_outer is { } outer) return OuterHeightAt(outer, x, y, edge, MathF.Sqrt(dx * dx + dy * dy));   // ⭐ CE-5093 — the coarse ground round the rectangle
-            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, MathF.Sqrt(dx * dx + dy * dy));
+            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, MathF.Sqrt(dx * dx + dy * dy), SeaLevel);
         }
 
         /// <summary>
         /// ⭐ <c>CE-5093</c> (sparse terrain B2 ①, §2.1) — outside the fine rectangle with an <see cref="OuterGround"/>: within ONE outer cell of the rectangle the fine
-        /// edge blends into the outer (so the ground never steps at the edge); then the outer grid; past the outer's own rectangle, <see cref="BeyondGround"/> from
-        /// the OUTER's edge.
+        /// edge blends into the outer (so the ground never steps at the edge); then the outer grid; ⭐ CE-5507 (R-5081) past the outer's own rectangle, the outer's
+        /// EDGE height held — the outer is the end of the world (⛔ before: <see cref="BeyondGround"/>'s invented hills, 4 km of them round a 20–40 km outer).
         /// </summary>
         private float OuterHeightAt(OuterGround outer, float x, float y, float fineEdge, float distanceFromFine)
         {
             if (!outer.Covers(x, y))
-            {
-                float ox = Math.Clamp(x, outer.Min.X, outer.Max.X), oy = Math.Clamp(y, outer.Min.Y, outer.Max.Y);
-                float odx = x - ox, ody = y - oy;
-                return (_beyond ?? BeyondGround.Default).HeightAt(x, y, outer.Grid.Sample(ox, oy), MathF.Sqrt(odx * odx + ody * ody));
-            }
+                return outer.Grid.Sample(Math.Clamp(x, outer.Min.X, outer.Max.X), Math.Clamp(y, outer.Min.Y, outer.Max.Y));
             float o = outer.Grid.Sample(x, y);
             if (distanceFromFine >= outer.SeamM) return o;
             float t = distanceFromFine / outer.SeamM;
             return fineEdge + (o - fineEdge) * t;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-5505</c> — the terrain's SEA level (m): the highest stored level of its <c>sea</c> water surfaces, or the outer ground's sea; NaN = no sea. The ground
+        /// beyond the terrain (<see cref="BeyondGround"/>) holds the sea bed where the edge is under it.
+        /// </summary>
+        public float SeaLevel
+        {
+            get
+            {
+                if (_surfaceSea is not { } sea)
+                {
+                    sea = float.NaN;
+                    for (int i = 0; i < Surfaces.Count; i++)
+                        if (Surfaces[i] is { Type: TerrainSurfaceType.Water, WaterKind: WaterBed.Sea } s && float.IsFinite(s.WaterLevel) && !(s.WaterLevel <= sea))
+                            sea = s.WaterLevel;
+                    _surfaceSea = sea;
+                }
+                float outer = _outer?.SeaLevel ?? float.NaN;
+                return float.IsNaN(outer) || sea >= outer ? sea : outer;
+            }
+        }
+        private float? _surfaceSea;
 
         private BeyondGround? _beyond;
         private OuterGround? _outer;
@@ -417,6 +437,14 @@ namespace Fdp.Toolkit.Terrain
                 throw new InvalidOperationException("The ground beyond this terrain is already attached (set once).");
         }
 
+        private IRoadNetSnap? _roadNet;
+
+        /// <summary>⭐ <c>CE-13309</c> — the terrain's road net as a move asks it (<see cref="AttachRoadNet"/>), or null (no net). Forwarded by every copy of the world.</summary>
+        public IRoadNetSnap? RoadNet => _roadNet;
+
+        /// <summary>Attach the road net (set once, before the world is published; a second call is ignored).</summary>
+        public void AttachRoadNet(IRoadNetSnap roadNet) => Interlocked.CompareExchange(ref _roadNet, roadNet ?? throw new ArgumentNullException(nameof(roadNet)), null);
+
         private string? _overlayJson;
 
         /// <summary>
@@ -447,6 +475,13 @@ namespace Fdp.Toolkit.Terrain
         /// bounds, their minimum snapped down to the height grid's cells. Valid is false for degenerate bounds.</summary>
         public (Vector2 Min, Vector2 Max, bool Valid) GroundRect => (new Vector2(Rect.MinX, Rect.MinY), new Vector2(Rect.MaxX, Rect.MaxY), Rect.Valid);
 
+        /// <summary>⭐ CE-18058 ② — whether (x, y) is on this terrain: its own rectangle, or the outer ground round it. A terrain with no rectangle has no edge ⇒ true.</summary>
+        public bool OnTerrain(float x, float y)
+        {
+            var r = Rect;
+            return !r.Valid || (x >= r.MinX && x <= r.MaxX && y >= r.MinY && y <= r.MaxY) || (_outer?.Covers(x, y) ?? false);
+        }
+
         private GroundRectInfo Rect => _rect ??= ComputeRect();
         private GroundRectInfo? _rect;
 
@@ -473,6 +508,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ <c>CE-13133</c> (AF-16) — the RUNWAY TABLE: every runway of the base and of the scenario's overlay, by label (<see cref="TerrainRunway"/>). Terrain data: the muscle and the EQS solver read it; the brain asks EQS (AF-17, R-4405).</summary>
         public IReadOnlyList<TerrainRunway> Runways { get; init; } = Array.Empty<TerrainRunway>();
+
+        /// <summary>⭐ <c>CE-13304</c> (R-4453) — the terrain's points of interest (the <c>poi</c> features).</summary>
+        public IReadOnlyList<TerrainPoi> Pois { get; init; } = Array.Empty<TerrainPoi>();
 
         /// <summary>⭐ <c>CE-4592</c> (P-5, G-24) — the base's road corridors an overlay's ground change touches (its <c>corridor</c> parts): re-levelled where the world is merged, after the shapes and the pads.</summary>
         public IReadOnlyList<RoadCorridor> RoadCorridors { get; init; } = Array.Empty<RoadCorridor>();
@@ -665,6 +703,9 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < Prisms.Count; i++) m = Math.Max(m, Prisms[i].Footprint.Length);
             return m;
         }
+
+        /// <summary>⭐ <c>CE-13291</c> — door <paramref name="door"/>'s kind, read from its opening (the one source).</summary>
+        public TerrainDoorKind DoorKindOf(int door) => Panels[Doors[door].Panel].Openings[Doors[door].Opening].DoorKind;
 
         /// <summary>The index of the door whose terrain-object key is <paramref name="key"/>, or −1.</summary>
         public int DoorIndexOf(string key) => _doorIndex.Value.TryGetValue(key, out int i) ? i : -1;
@@ -1431,6 +1472,23 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public bool InEarth(Vector3 p, DoorStates? doors = null)
             => p.Z < GroundHeightAt(p.X, p.Y, doors) - TerrainHeightGrid.EndTolerance && !InVolume(p);
+
+        /// <summary>
+        /// ⭐ CE-3425 — an UPPER BOUND of <see cref="GroundHeightAt(float, float, DoorStates?)"/> over the ground shadow of <paramref name="a"/>→<paramref name="b"/> (its bounding box): a point above it is
+        /// never <see cref="InEarth"/>. ONE grid, the box inside the terrain's rectangle and no crater under the segment ⇒ the grid's block maxima; any other case (several insets, the outer / beyond
+        /// ground, a crater) ⇒ +∞ (no bound — the caller samples as before). No allocation.
+        /// </summary>
+        public float GroundCeiling(Vector3 a, Vector3 b, DoorStates? doors)
+        {
+            if (doors?.Craters is { } craters && !craters.Misses(a, b)) return float.PositiveInfinity;
+            var r = Rect;
+            if (r.Valid && (MathF.Min(a.X, b.X) < r.MinX || MathF.Max(a.X, b.X) > r.MaxX || MathF.Min(a.Y, b.Y) < r.MinY || MathF.Max(a.Y, b.Y) > r.MaxY)) return float.PositiveInfinity;
+            var ins = Insets;
+            if (ins.Count == 0) return GroundZ;
+            if (!ins[0].Whole) return float.PositiveInfinity;
+            var grid = doors == null ? ins[0].Height : ins[0].SimHeight;   // the grid GroundHeightAt(x, y, doors) samples: no view ⇒ the cache, a view ⇒ the bare ground
+            return grid.HighestIn(a.X, a.Y, b.X, b.Y);
+        }
 
         private bool GroundCrossesBuried(Vector3 from, Vector3 to, DoorStates? doors, out float tHit, out float crest, bool wholeCrest)
         {

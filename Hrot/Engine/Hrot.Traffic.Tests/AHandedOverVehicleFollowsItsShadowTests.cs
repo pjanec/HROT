@@ -24,6 +24,26 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Equal<Vector3>(new Vector3(10, 10, 0), world.GetComponent<SimTransform>(e).Position);
     }
 
+    /// <summary>⭐ <c>CE-13364</c> — SUMO never spawned its shadow and the vehicle got ANOTHER order: the wait's hold ends with it. 📐 Before, IsBlocked stayed 1 and the car
+    /// stood for good, its new move Running. 🔴 Red-proof (compiles): the release in the "not following" loop dropped ⇒ still 1.</summary>
+    [Fact]
+    public void CE13364_AnotherOrderWhileItWaitsForItsShadow_ReleasesTheHold()
+    {
+        using var world = World(out var e);
+        var follow = new TrafficShadowFollowSystem();
+        Frame(world, cars: Array.Empty<TrafficCarPose>(), now: 1.0);
+        follow.Execute(world, 0.05f);
+        Assert.Equal(1, world.GetComponent<NavState>(e).IsBlocked);
+
+        var nav = world.GetComponent<NavState>(e);
+        nav.Mode = KinematicsMode.Direct;
+        world.SetComponent(e, nav);
+        Frame(world, cars: Array.Empty<TrafficCarPose>(), now: 1.1);
+        follow.Execute(world, 0.05f);
+
+        Assert.Equal(0, world.GetComponent<NavState>(e).IsBlocked);
+    }
+
     [Fact]
     public void G4_TheBody_TakesTheShadowsPose_AndItsSpeed()
     {
@@ -83,6 +103,42 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.False(world.HasComponent<TrafficShadowFollow>(e));
     }
 
+    /// <summary>⭐ <c>CE-2633</c> — a PRIORITY drive (beacon and siren) standing in SUMO's queue — behind a lane obstacle SUMO never passes — leaves the traffic
+    /// after <see cref="TrafficShadowFollowSystem.PriorityStallSeconds"/>: the leg ends where it stands (arrived — <c>MoveToExecutor</c> drives on by our own
+    /// planner). A civilian's waits; a priority one still creeping on waits. 🔴 Red-proof: no stall exit ⇒ it stands for ever (📌 ir-dispatch, both vehicles
+    /// behind cars abandoned at the burst).</summary>
+    [Theory]
+    [InlineData(Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority, 0f, true)]
+    [InlineData(Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority, 1f, false)]   // headway: 4 m each step
+    [InlineData(Fdp.Toolkit.Navigation.RoadUse.InTraffic, 0f, false)]           // a civilian waits
+    public void CE2633_APriorityDriveStandingInTheQueue_LeavesTheTraffic(Fdp.Toolkit.Navigation.RoadUse use, float creep, bool leaves)
+    {
+        using var world = World(out var e);
+        world.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+        world.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent
+        {
+            Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, IntentId = 1,
+            Flags = Fdp.Toolkit.Navigation.NavigationConstants.WithRoadUse(0, use),
+        });
+        var follow = new TrafficShadowFollowSystem();
+        double stall = TrafficShadowFollowSystem.PriorityStallSeconds;
+        double[] times = { 1.0, 1.0 + stall * 0.5, 1.0 + stall - 0.1 };
+        for (int i = 0; i < times.Length; i++)
+        {
+            Frame(world, new[] { Shadow(100 + i * 4 * creep, 50, 0f) }, times[i]);
+            follow.Execute(world, 0.05f);
+        }
+        Assert.Equal(KinematicsMode.Traffic, world.GetComponent<NavState>(e).Mode);   // not yet
+
+        Frame(world, new[] { Shadow(100 + 3 * 4 * creep, 50, 0f) }, 1.0 + stall + 0.1);
+        follow.Execute(world, 0.05f);
+
+        var nav = world.GetComponent<NavState>(e);
+        Assert.Equal(leaves ? KinematicsMode.None : KinematicsMode.Traffic, nav.Mode);
+        Assert.Equal(leaves ? 1 : 0, nav.HasArrived);
+        Assert.Equal(leaves, !world.HasComponent<TrafficShadowFollow>(e));
+    }
+
     /// <summary>⭐ <c>CE-9020</c> ② — the destination (400, 400) is 100 m off the only road (y = 300): the hand-over sent SUMO the nearest road
     /// point (400, 300), and a shadow gone THERE is the traffic leg's arrival (the executor drives on); gone elsewhere it is still lost.
     /// 🔴 Red-proof: the follow judging only the destination ⇒ "lost" at the road point ⇒ red.</summary>
@@ -135,6 +191,47 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.True(TrafficRoadPoint.Near(model, place, new Vector2(400, 305), out road, out onNet, from: new Vector2(550, 320)));
         Assert.True(onNet);                                                  // on the net: as it is
         Assert.Equal(new Vector2(400, 305), road);
+    }
+
+    /// <summary>⭐ <c>CE-13309</c> (📄 DESIGN_City_Pattern_Of_Life.md §8.1.1) — the near end's snap: a vehicle off the net is given the lane heading toward where it goes;
+    /// one on the net is not moved. 🔴 Red-proof: the nearest lane only ⇒ the westbound carriageway.</summary>
+    [Fact]
+    public void CE13309_TheAccessLeg_GoesToTheCarriagewayThatLeadsOn()
+    {
+        var model = Sim.Ingest.NetworkParser.ParseXml(
+            "<net><location netOffset=\"0,0\" convBoundary=\"0,0,600,600\" projParameter=\"!\"/>"
+            + "<edge id=\"east\" from=\"a\" to=\"b\"><lane id=\"east_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"0,300 600,300\"/></edge>"
+            + "<edge id=\"west\" from=\"b\" to=\"a\"><lane id=\"west_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"600,315 0,315\"/></edge></net>");
+        var snap = new TrafficRoadSnap(model, SumoNetPlacement.For(model, new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null));
+
+        Assert.True(snap.TryRoadStart(new Vector2(100, 380), new Vector2(500, 300), out var road, out float metres));
+        Assert.Equal(300f, road.Y, 1);   // eastbound: toward the destination, though the westbound lane is nearer
+        Assert.Equal((float)TrafficRoadPoint.SnapRadius, metres);
+        Assert.False(snap.TryRoadStart(new Vector2(100, 305), new Vector2(500, 300), out _, out _));   // on the net
+    }
+
+    /// <summary>⭐ <c>CE-13298</c> — the snap never chooses a CLOSED edge: a destination nearest a closed road (or on it) goes to the nearest OPEN one, and every
+    /// road closed ⇒ no road point. 🔴 Red-proof: the closed set ignored ⇒ the westbound (closed) carriageway ⇒ red.</summary>
+    [Fact]
+    public void CE13298_TheRoadPoint_SkipsAClosedEdge_ForTheNearestOpenOne()
+    {
+        var model = Sim.Ingest.NetworkParser.ParseXml(
+            "<net><location netOffset=\"0,0\" convBoundary=\"0,0,600,600\" projParameter=\"!\"/>"
+            + "<edge id=\"east\" from=\"a\" to=\"b\"><lane id=\"east_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"0,300 600,300\"/></edge>"
+            + "<edge id=\"west\" from=\"b\" to=\"a\"><lane id=\"west_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"600,320 0,320\"/></edge></net>");
+        var place = SumoNetPlacement.For(model, new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null);
+        var closed = new[] { "west" };
+
+        Assert.True(TrafficRoadPoint.Near(model, place, new Vector2(400, 380), out var road, out bool onNet, closed: closed));
+        Assert.False(onNet);
+        Assert.Equal(300f, road.Y, 1);
+        Assert.True(TrafficRoadPoint.Near(model, place, new Vector2(400, 320), out road, out onNet, closed: closed));   // ON the closed road: not "as it is"
+        Assert.False(onNet);
+        Assert.Equal(300f, road.Y, 1);
+        Assert.True(TrafficRoadPoint.Near(model, place, new Vector2(400, 300), out road, out onNet, closed: closed));   // on the open one: as it is
+        Assert.True(onNet);
+        Assert.Equal(80.0, TrafficRoadPoint.OffNet(model, place, new Vector2(400, 380), closed), 1);
+        Assert.False(TrafficRoadPoint.Near(model, place, new Vector2(400, 380), out _, out _, closed: new[] { "east", "west" }));
     }
 
     /// <summary>⭐ <c>CE-9019</c> — a NEW Traffic intent replaces the shadow (the traffic node takes the old one back; the new one spawns a step later):

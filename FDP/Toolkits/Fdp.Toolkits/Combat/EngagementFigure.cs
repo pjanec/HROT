@@ -380,8 +380,9 @@ namespace Fdp.Toolkit.Combat.Systems
         /// </summary>
         private void SampleTracking(EntityRepository repo, double now)
         {
-            if ((_consoleQuery is null && _rifleQuery is null) || now < _nextTrack) return;
             double slot = 1d / EngagementFigure.TrackHz;
+            if (now < _nextTrack - slot) _nextTrack = 0d;   // ⭐ CE-18089 — the clock went back (a second Preview, a repeated attempt): sample again at once
+            if ((_consoleQuery is null && _rifleQuery is null) || now < _nextTrack) return;
             _nextTrack = _nextTrack <= 0d || now - _nextTrack > 4d * slot ? now + slot : _nextTrack + slot;   // anchored on its own slots (no drift: 4 Hz, not 1 / (4 Hz rounded up to the tick)); far behind (a pause, a seek) ⇒ restart
             if (_consoleQuery is not null)
                 foreach (var console in _consoleQuery)

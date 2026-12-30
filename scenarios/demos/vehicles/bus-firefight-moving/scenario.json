@@ -451,6 +451,376 @@
       "TargetMemory": {
         "Entries": []
       }
+    },
+    "c49a10f5-fa4d-5d91-9989-69a8d16f7576": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the bus pulls in",
+            "subject": "fb131465-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    400,
+                    110,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "bdb09793-d5b1-5b7c-983d-aaf9ec5c378c": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 1 boards",
+            "subject": "fb131465-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000003",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "c4e81d5a-2c3b-5593-bc13-16606ab8532e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 3 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 2 boards",
+            "subject": "fb131465-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000004",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "bf3bf2dd-63a8-5de7-a57c-eb2ec124e4ce": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 4 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 3 boards",
+            "subject": "fb131465-0000-4000-8000-000000000005"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000005",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "0ed94d92-43a2-5bd7-b1be-32dff668e0a7": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 5 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 4 boards",
+            "subject": "fb131465-0000-4000-8000-000000000006"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000006",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "e446ab7c-c5b4-5508-8b02-ab12a80c3ee8": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 6 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 5 boards",
+            "subject": "fb131465-0000-4000-8000-000000000007"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000007",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "e1ea91a2-71e0-5fa0-944b-4663547a7c38": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 7 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 6 boards",
+            "subject": "fb131465-0000-4000-8000-000000000008"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000008",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "d764c82e-c07a-515c-8777-51f625e6dab3": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 8 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 7 boards",
+            "subject": "fb131465-0000-4000-8000-000000000009"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000009",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ac722b73-ece3-5e30-842b-ef78e2327a50": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 9 (t = 14 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Trooper 8 boards",
+            "subject": "fb131465-0000-4000-8000-000000000010"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000010",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "fb131465-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "96d3ca25-0121-507d-b9b0-5e4e234114a7": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 10 (t = 50 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the bus drives off",
+            "subject": "fb131465-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 50
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131465-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    860,
+                    110,
+                    0
+                  ],
+                  "speed": 10,
+                  "arrivalRadius": 8
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

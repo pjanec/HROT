@@ -1082,6 +1082,13 @@ namespace Hrot.Map.Definitions.Tkb
                     AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_ExplosiveCharge) },
                 turret: null, new(0.05f, 0f, 20f));
             // ⭐ CE-19037 — a sea drone's charge: 250 kg (the Magura V5 carries up to 320), only ever a boat's hold; nobody lifts it
+            // ⭐ CE-13349 — the incendiary device: placed and fired exactly as the charge is (a Trigger, or the attack macros' Detonate)
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_IncendiaryDevice, "Incendiary device",
+                new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground | MountKinds.Carried | MountKinds.Cargo,
+                                      Charge = true, CarrySpeedFactor = 0.98f, DeploySeconds = 0f, PackSeconds = 0f },
+                new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_IncendiaryDevice) },
+                turret: null, new(0.02f, 0f, 5f));
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_SeaDroneCharge, "Sea drone charge",
                 new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Cargo, Charge = true, DeploySeconds = 0f, PackSeconds = 0f },
                 new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
@@ -2536,6 +2543,199 @@ namespace Hrot.Map.Definitions.Tkb
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13294</c> / <c>CE-13296</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.1) — the ambulance, the news van, the three civil
+        /// helicopters and the four STATION posts. A station is a small static MARKER (0.6 × 0.6 m, no physical body, no health — CE-3920) with <c>Gen.Station</c>, a stock (<c>Gen.DroneStock</c>, the ONE stock)
+        /// and launch offsets (<c>Gen.DroneHq</c>, = its bay point). Crew seats carry PRESETS, so one creation request brings the vehicle and its crew (WS-4).
+        /// ⚠ All figures are STARTER design values, not sourced: sizes, health, speeds, stocks, beds, the pads (the building template decides).
+        /// </summary>
+        private static void EmergencyServices(NedTkbBuilder builder, TkbDatabase tkbDb)
+        {
+            const byte Civil = 3;
+            // ⭐ no police officer type yet (§19.1): a civilian man stands for him (and the news and helicopter crews) until one exists
+            const long Crew = TkbEntityTypes.Civilian_AdultMale;
+            const long Medic = TkbEntityTypes.Civilian_Paramedic;   // ⭐ CE-3924 — the ambulance's two
+            static SeatDto Sit(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y, float z, long startWith = 0L)
+                => new() { Role = role, X = x, Y = y, Z = z, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = startWith };
+            void Emergency(long type, Fdp.Toolkit.Tkb.Domain.EmergencyService service)
+            {
+                var t = tkbDb.GetByType(type)!;
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = service });
+                if (service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Police) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.SecondaryStandOffDto());   // ⭐ CE-13321 (SP-4)
+                // ⭐ CE-13297 (§6g) — its beacon: one more light group beside its class's (id 9, merged by id), ⛔ not the aircraft's light_beacon
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleLightsDto
+                {
+                    Lights = { new() { Id = 9, Kind = Fdp.Toolkit.Tkb.Domain.LightKind.EmergencyBeacon, Socket = "light_emergency" } },
+                });
+            }
+
+            // ── the ground vehicles: a van's box (Sprinter class), a soft skin, a driver and his partner up front ──
+            void Van(long type, string name, string color, float mass, float length, float width, float height, Fdp.Toolkit.Tkb.Domain.CarrierDefDto seats)
+                => builder
+                    .DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = color; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Van); })
+                    .WithPhysics(type, p =>
+                    {
+                        p.Mass = mass; p.Length = length; p.Width = width; p.Height = height;
+                        p.MaxSpeed = 30f; p.MaxSpeedRev = 5f; p.Acceleration = 2.5f; p.TurnRate = 30f; p.Mobility = TerrainMobility.Wheeled;
+                        p.Preset = CarKinem.Core.VehicleClass.PersonalCar;
+                    })
+                    .WithCombat(type, c =>
+                    {
+                        c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
+                        c.MaxHealth = 320; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.9f; c.SensorRange = 500;
+                    })
+                    .WithCarrier(type, seats)
+                    .WithFaction(type, Civil)
+                    .WithBehavior(type)
+                    .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+
+            var ambulance = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.4f, 0.45f, 1.2f, Medic));
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1.4f, -0.45f, 1.2f, Medic));
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -0.8f, 0.4f, 1.0f));
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -0.8f, -0.4f, 1.0f));
+            // ⭐ CE-3924 — unreal-ig's Type II van: 5.90 long, 2.62 high; the width stays the BODY's (their 2.76 is over the mirrors)
+            Van(TkbEntityTypes.Truck_Ambulance, "Ambulance", "#F5F5F5", 3_800, 5.9f, 2.2f, 2.62f, ambulance);
+            Emergency(TkbEntityTypes.Truck_Ambulance, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance);
+            // ⭐ CE-3924 (NOTE_UnrealIg_To_Backend_City_Models ②A) — its two REAR LEAVES: opening 0 the LEFT (+y), 1 the RIGHT, the IG's part ids. The class Car's openings are
+            //   1 (driver's door), 2 (front right), 3 (one rear door): the leaves take 0 and 1, the driver's door moves to 4, and 3 is dropped
+            var passengers = new[] { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger };
+            Fdp.Toolkit.Tkb.Domain.OpeningDto Leaf(byte id, string socket)
+                => new() { Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new(passengers), OpenSeconds = 1.5f, Socket = socket };
+            tkbDb.GetByType(TkbEntityTypes.Truck_Ambulance)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings =
+                {
+                    Leaf(0, "door_rear_left"), Leaf(1, "door_rear_right"),
+                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 3, Remove = true },
+                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 4, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Driver }, Socket = "door_front_left" },
+                },
+            });
+
+            var newsVan = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            newsVan.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.3f, 0.45f, 1.15f, Crew));
+            newsVan.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1.3f, -0.45f, 1.15f, Crew));
+            Van(TkbEntityTypes.Car_NewsVan, "News van", "#3A6EA5", 3_000, 5.3f, 2.0f, 2.5f, newsVan);
+            Emergency(TkbEntityTypes.Car_NewsVan, Fdp.Toolkit.Tkb.Domain.EmergencyService.News);
+
+            // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
+            var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
+            // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
+            cruiser.Seats[0] = cruiser.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };
+            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
+            builder
+                .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")
+                .WithVisual(TkbEntityTypes.Car_PoliceCruiser, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
+                .WithPhysics(TkbEntityTypes.Car_PoliceCruiser, p =>
+                {
+                    p.Mass = 1_900; p.Length = 5.30f; p.Width = 2.18f; p.Height = 1.64f;
+                    p.MaxSpeed = 45f; p.MaxSpeedRev = 6f; p.Acceleration = 4f; p.TurnRate = 35f; p.Mobility = TerrainMobility.Wheeled;
+                    p.Preset = CarKinem.Core.VehicleClass.PersonalCar;
+                })
+                .WithCombat(TkbEntityTypes.Car_PoliceCruiser, c =>
+                {
+                    c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
+                    c.MaxHealth = 300; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.3f; c.SensorRange = 500;
+                })
+                .WithCarrier(TkbEntityTypes.Car_PoliceCruiser, cruiser)
+                .WithFaction(TkbEntityTypes.Car_PoliceCruiser, Civil)
+                .WithBehavior(TkbEntityTypes.Car_PoliceCruiser)
+                .WithSignatures(TkbEntityTypes.Car_PoliceCruiser, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(TkbEntityTypes.Car_PoliceCruiser, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_PoliceCruiser));
+            Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
+
+            // ⭐ CE-13296 — the police car, the fire engine (the CE-13296 emergency types that exist) and SUMO's type list (weight 0: never random demand)
+            Emergency(TkbEntityTypes.Car_DefenderPolice, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
+            Emergency(TkbEntityTypes.Truck_FireEngine, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire);
+            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
+                builder.WithTraffic(type, new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "emergency", Weight = 0f });
+
+            // ── the civil helicopters: a light utility airframe on skids; pilot and crewman preset, two seats behind ──
+            void Helicopter(long type, string name, string color, Fdp.Toolkit.Tkb.Domain.EmergencyService service, float length, float rotor, float height, float maxSpeed)
+            {
+                var body = new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+                {
+                    ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre,
+                    Length = length, Width = rotor, Height = height, BodyCentreZ = height * 0.5f,
+                    GroundContacts =
+                    {
+                        new() { Name = "skid left front",  X = 1.4f,  Y = 1.0f,  Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                        new() { Name = "skid left rear",   X = -1.0f, Y = 1.0f,  Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                        new() { Name = "skid right front", X = 1.4f,  Y = -1.0f, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                        new() { Name = "skid right rear",  X = -1.0f, Y = -1.0f, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                    },
+                };
+                DefineAircraft(builder, type, name, "SNAPCH---------", color, Hrot.Core.Tkb.BuiltInDisTypes.Of(type), body);
+                var seats = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+                seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.6f, -0.45f, 1.2f, Crew));       // the pilot
+                seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 1.6f, 0.45f, 1.2f, Crew));     // the crewman / medic / cameraman
+                seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 0.4f, 0.5f, 1.1f));
+                seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 0.4f, -0.5f, 1.1f));
+                builder
+                    .WithCarrier(type, seats)
+                    .WithFaction(type, Civil)
+                    .WithCombat(type, c =>
+                    {
+                        c.MaxHealth = 500; c.BlastSusceptibility = 0.9f;
+                        c.ArmorFront = 3; c.ArmorSide = 2; c.ArmorRear = 2; c.ArmorTop = 2;
+                    })
+                    .WithBehavior(type)
+                    .WithFlight(type, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
+                    {
+                        MaxSpeedMps = maxSpeed, ClimbMps = 8f, TurnRateDeg = 40f, EnduranceSeconds = 7200f,
+                        ContactRadiusM = 0.5f, BodyRadiusM = 1f, BodyHeightM = 3.3f, HoverHeightM = 30f, TurnRadiusM = 40f, AccelMps2 = 3.5f,
+                    })
+                    .WithSignatures(type, Heard(RotorRange, SoundSourceClass.Rotor))
+                    .WithRadarCrossSection(type, 2f);
+                Emergency(type, service);
+            }
+            Helicopter(TkbEntityTypes.Heli_AirAmbulance, "Air ambulance (H135)", "#D8D83A", Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, 12.2f, 10.4f, 3.9f, 65f);
+            Helicopter(TkbEntityTypes.Heli_Police,       "Police helicopter (H135)", "#2A4B8D", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, 12.2f, 10.4f, 3.9f, 65f);
+            Helicopter(TkbEntityTypes.Heli_News,         "News helicopter (AS350)", "#C0392B", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, 11.0f, 10.7f, 3.3f, 60f);
+
+            // ── the STATION posts (D-2): a post at the bay; its bay point 3.5 m ahead of it (the post stands at the bay's back wall) ──
+            void Station(long type, string name, Fdp.Toolkit.Tkb.Domain.EmergencyService service, bool pad, params (long Type, int Count)[] stock)
+            {
+                builder
+                    .DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.SymbolCode = "SNGPI----------"; v.ColorHex = "#8A2BE2"; v.ShowLabel = true; })
+                    .WithFaction(type, Civil)
+                    .WithBehavior(type)
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+                const float bayAhead = 3.5f;
+                var t = tkbDb.GetByType(type)!;
+                // ⭐ CE-3920 — a MARKER, not an obstacle: no WithPhysics (no VehicleParams, no locomotion ⇒ no hull, no avoidance) and no WithCombat
+                //   (the combat translator gives every combat platform a collider, 2.5 m by default) ⇒ no body at all, like a named Point: it has no
+                //   health and a round passes it. Its SIZE only (the map symbol, the look).
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+                {
+                    ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre,
+                    Length = 0.6f, Width = 0.6f, Height = 1.2f, BodyCentreZ = 0.6f,
+                });
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto
+                {
+                    Service = service, BayForwardM = bayAhead, BayLeftM = 0f,
+                    Pad = pad ? new Fdp.Toolkit.Tkb.Domain.StationPadDto { ForwardM = 0f, LeftM = -10f, HeightM = 10f } : null,   // ⚠ starter: the template decides
+                });
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = bayAhead, LaunchSideM = 0f });
+                if (service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Police) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.SecondaryStandOffDto());   // ⭐ CE-13321 (SP-4)
+                var held = new Fdp.Toolkit.Tkb.Domain.DroneStockDto();
+                foreach (var (item, count) in stock) held.Entries.Add(new() { Type = item, Count = count });
+                t.AddDescriptor(held);
+            }
+            Station(TkbEntityTypes.Station_Hospital, "Hospital station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, pad: true,
+                    (TkbEntityTypes.Truck_Ambulance, 4), (TkbEntityTypes.Heli_AirAmbulance, 1));
+            Station(TkbEntityTypes.Station_Fire, "Fire station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, pad: false,
+                    (TkbEntityTypes.Truck_FireEngine, 3));
+            Station(TkbEntityTypes.Station_Police, "Police station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, pad: true,
+                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1));
+            Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
+                    (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
+            tkbDb.GetByType(TkbEntityTypes.Station_Hospital)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = 4, BedsP2 = 8, BedsP3 = 20 });
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4692</c> BL-1 (📄 docs/designs/engineering/DESIGN_Bridge_Laying.md §0, §9 Q-6) — the LAID BRIDGES: walkable-deck static obstacles (Length = the span between the deck
         /// ends, Width = the deck, Height = the deck above the bank; a ramp at each end at the authored 1 : 4). ⚠ PLACEHOLDER figures, said: an assault span of 18 m × 4 m, 1.2 m
         /// above the bank; a floating span of 60 m × 4.5 m, 0.6 m above the bank. Destructible by the obstacle blast law (100 hp per kg at contact): 600 hp, a concrete block's ⇒ the 8 kg demolition charge
@@ -2741,6 +2941,81 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(cutter, 1)
                 .WithBehavior(cutter)
                 .WithDisType(cutter, Hrot.Core.Tkb.BuiltInDisTypes.Of(cutter));
+
+            // ── ⭐ CE-3908 (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships. The note's frame is HROT's (x forward, y LEFT, z up, origin
+            //    mid-length mid-beam on the water line); its seat z is the HIPS, a Stand seat here is the FEET ⇒ hips − 0.95 (each lands on the deck the note gives).
+            //    ⚠ DESIGN values, not sourced: the merchants' bridge seats (the note gives none), armour, health, turn and acceleration; speeds are the class's service
+            //    speeds (a tanker ~15 kn, a feeder ~12 kn, a patrol boat ~30 kn). The guns: one M2-class 12.7 mm (Hmg) per mount, the turret ring and trunnion the IG's
+            const float Hips = 0.95f;
+            var suez = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            suez.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -132f, 0f, 26f));
+            suez.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -132f, 1.5f, 26f));
+            Ship(TkbEntityTypes.Ship_SuezTanker, "Crude tanker (Suezmax)", "SNSP-----------", "#9E3B32", 3, 7.7f, 0.8f, 0.04f, 14.0f, 322f, 40f, 39.9f, 12, 60000, 28f, suez);
+            var vlcc = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            vlcc.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -108f, 0f, 32f));
+            vlcc.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -108f, 1.5f, 32f));
+            Ship(TkbEntityTypes.Ship_Tanker, "Crude tanker (VLCC)", "SNSP-----------", "#2F4F7A", 3, 7.7f, 0.7f, 0.04f, 19.0f, 303.3f, 49.5f, 49.8f, 12, 60000, 34f, vlcc);
+            var feeder = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            feeder.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -22f, 0f, 10.5f));
+            feeder.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -22f, 1.5f, 10.5f));
+            Ship(TkbEntityTypes.Ship_Coaster, "Container feeder (coaster)", "SNSP-----------", "#3F6E4A", 3, 6.2f, 3f, 0.2f, 5.0f, 64f, 14f, 14.2f, 10, 6000, 12f, feeder);
+
+            void PatrolBoat(long type, string name, float length, float beam, float draft, float top, int health, float eye, TurretDto[] turrets, float[] muzzles,
+                            CarrierDefDto crew)
+                => builder.DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.SymbolCode = "SFSPCP---------"; v.ColorHex = "#6E767E"; v.ShowLabel = true; })
+                    .WithHull(type, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 15.4f, TurnRateDeg = length < 20f ? 15f : 12f, AccelMps2 = length < 20f ? 1.2f : 1f, DraughtM = draft })
+                    .WithBodyGeometry(type, Afloat(length, beam, draft, top))
+                    .WithCombat(type, c =>
+                    {
+                        c.ArmorFront = 6; c.ArmorSide = 6; c.ArmorRear = 6; c.ArmorTop = 4;
+                        c.MaxHealth = health; c.BlastSusceptibility = 0.6f; c.EyeHeight = eye; c.SensorRange = 3000;
+                        for (int i = 0; i < turrets.Length; i++)
+                        {
+                            var gun = Hmg("12.7mm_M2");
+                            gun.TurretIndex = i;
+                            gun.MuzzleOffset = new System.Numerics.Vector3(muzzles[i], 0f, 0f);
+                            c.Weapons.Add(gun);
+                        }
+                    })
+                    .WithTurrets(type, turrets)
+                    .WithCarrier(type, crew)
+                    .WithSignatures(type, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine, HmgReport))
+                    .WithFaction(type, 1)
+                    .WithBehavior(type)
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+
+            // the 18 m boat: the bow MG's ring (6.09, 0, 2.90), its bore 0.26 above, the muzzle 1.64 ahead; it cannot fire through its own wheelhouse (±150°)
+            PatrolBoat(TkbEntityTypes.Boat_Patrol18, "Patrol boat (18 m)", 18f, 5.5f, 1.72f, 7.4f, 800, 4.0f,
+                new[] { new TurretDto { PivotX = 6.09f, PivotZ = 2.90f, TrunnionZ = 0.26f, TraverseMinDeg = -150f, TraverseMaxDeg = 150f,
+                                        ElevationMinDeg = -10f, ElevationMaxDeg = 70f, TraverseRateDegPerSec = 90f, ElevationRateDegPerSec = 45f } },
+                new[] { 1.64f },
+                new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
+                    Seats =
+                    {
+                        Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 2.08f, 0f, 2.41f - Hips, TkbEntityTypes.Infantry_Rifleman),   // 0 the coxswain, at the helm
+                        Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 4.96f, 0f, 2.97f - Hips, TkbEntityTypes.Infantry_Rifleman),   // 1 the bow gunner, behind the MG
+                    },
+                });
+            // the M21: the shielded bow gun's ring (8.88, 0, 2.61), its bore 0.46 above, the muzzle 1.80 ahead; the aft gun (−8.55, 0, 2.59), bore +0.37, FACING AFT —
+            // the cutter's convention: its turret frame turned 180°, traverse ±150° about astern (30° … 330°). ⚠ The aft muzzle (1.6, the Hmg's) is not in the note
+            var m21 = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
+            m21.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.25f, 0f, 2.60f - Hips, TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
+            m21.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 7.90f, 0f, 2.79f - Hips, TkbEntityTypes.Infantry_Rifleman));   // 1 the bow gunner
+            var aftGunner = Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, -7.60f, 0f, 2.60f - Hips, TkbEntityTypes.Infantry_Rifleman);
+            m21.Seats.Add(aftGunner with { FacingDegrees = 180f });                                                                                  // 2 the aft gunner, facing aft
+            PatrolBoat(TkbEntityTypes.Boat_PatrolM21, "Patrol boat (M21)", 22f, 5.4f, 2.22f, 7.7f, 1000, 4.0f,
+                new[]
+                {
+                    new TurretDto { PivotX = 8.88f, PivotZ = 2.61f, TrunnionZ = 0.46f, TraverseMinDeg = -150f, TraverseMaxDeg = 150f,
+                                    ElevationMinDeg = -10f, ElevationMaxDeg = 70f, TraverseRateDegPerSec = 90f, ElevationRateDegPerSec = 45f },
+                    new TurretDto { PivotX = -8.55f, PivotZ = 2.59f, TrunnionZ = 0.37f, TraverseMinDeg = 30f, TraverseMaxDeg = 330f,
+                                    ElevationMinDeg = -10f, ElevationMaxDeg = 70f, TraverseRateDegPerSec = 90f, ElevationRateDegPerSec = 45f },
+                },
+                new[] { 1.80f, 1.6f },
+                m21);
         }
 
         /// <summary>
@@ -2980,6 +3255,24 @@ namespace Hrot.Map.Definitions.Tkb
                     (-1.45f, 0.25f, 0.44f), (-1.45f, -0.25f, 0.44f),     // the stern bench
                     (1.40f, 0.62f, 0.57f), (1.40f, -0.62f, 0.57f),       // the tubes forward
                 }, standingHelm: 0);
+
+            // ── ⭐⭐ CE-3899 (NOTE_UnrealIg_To_Backend_Jet_Ski) the two JET SKIS, civilian, unarmed: the same SmallBoat pattern and frame (origin on the water line, y to the LEFT, a Sit
+            //    seat's z the rider's hips). Sizes, water lines (the keel's depth) and the three astride seats are the IG kits'; the top is the grips. ⚠ DESIGN values: ~30 m/s flat
+            //    out (a real one makes 60-65 kn), quick to turn and to accelerate; ~10 m/s cruising is a driver's choice, not the craft's ──
+            SmallBoat(TkbEntityTypes.Boat_JetSki, "Jet ski", "#C0392B", 3,
+                new() { MaxSpeedMps = 30f, TurnRateDeg = 60f, AccelMps2 = 4f, DraughtM = 0.27f },
+                3.40f, 1.31f, 0.27f, 0.98f, 1.55f, new[]
+                {
+                    (-0.35f, 0f, 0.78f),                                 // 0 the driver, astride behind the bars
+                    (-0.75f, 0f, 0.83f), (-1.05f, 0f, 0.90f),            // 1, 2 passengers astride (the raised rear saddle)
+                });
+            SmallBoat(TkbEntityTypes.Boat_JetSki2, "Jet ski (swim platform)", "#2E86C1", 3,
+                new() { MaxSpeedMps = 30f, TurnRateDeg = 60f, AccelMps2 = 4f, DraughtM = 0.26f },
+                3.30f, 1.24f, 0.26f, 0.86f, 1.50f, new[]
+                {
+                    (-0.35f, 0f, 0.75f),
+                    (-0.70f, 0f, 0.78f), (-1.00f, 0f, 0.81f),
+                });
 
             // ── ⭐⭐ CE-3818 the AIRCRAFT CARRIER (USS Enterprise, CVN-65; NOTE_UnrealIg_To_Backend_Carrier_Deck): 342.3 × 43.3 at the water line, draught 11.0, the hull up to the
             //    flight deck at +19.54 — the body a round meets (the island, mast and overhanging deck are not in it; the island stands on the deck as template walls). A bridge
@@ -3730,7 +4023,9 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── the police DEFENDER 110: an unarmed car, a driver and four; the civilian car's soft skin ──
             var police = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
-            police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            police.Seats[0] = police.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13351 (§19.1) — his partner, a patrol policeman (was a civilian until the type existed, CE-13296)
+            police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+                StartWith = TkbEntityTypes.Security_Patrol });
             builder
                 .DefineVehicle(TkbEntityTypes.Car_DefenderPolice, "Police car (Defender 110)")
                 .WithVisual(TkbEntityTypes.Car_DefenderPolice, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; })
@@ -3750,6 +4045,46 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(TkbEntityTypes.Car_DefenderPolice)
                 .WithSignatures(TkbEntityTypes.Car_DefenderPolice, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Car_DefenderPolice, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_DefenderPolice));
+
+            // ── ⭐ CE-3902 (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE (a 4×2 pumper, ~9.5 × 2.5 × 3.3 m, ~18 t; a driver and four): its ROOF MONITOR is a
+            //    water cannon on a turret (the monitor turns and elevates; 32 m/s, 30 L/s, munition 6082), fired by the ordinary FireAtPoint order; the civilian car's soft skin ──
+            //    ⭐ CE-3908 (NOTE_UnrealIg_To_Backend_Fire_Truck) — the IG's Ural AC-40 (6×6, double cab): 7.27 × 2.64 × 2.89; four passengers then the driver at the
+            //    model's seats (z = the hips; the note's frame is HROT's: y LEFT, left-hand drive), the monitor's pivot on the cab-roof post (0.98, 0, 2.6)
+            var engine = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            foreach (var (sx, sy) in new[] { (1.22f, -0.40f), (0.25f, 0.45f), (0.25f, -0.45f), (0.25f, 0f) })
+                engine.Seats.Add(new SeatDto { X = sx, Y = sy, Z = 1.78f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 1.22f, Y = 0.49f, Z = 1.78f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            builder
+                .DefineVehicle(TkbEntityTypes.Truck_FireEngine, "Fire engine")
+                .WithVisual(TkbEntityTypes.Truck_FireEngine, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#B22222"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.FireEngine); })
+                .WithPhysics(TkbEntityTypes.Truck_FireEngine, p =>
+                {
+                    p.Mass = 18_000; p.Length = 7.27f; p.Width = 2.64f; p.Height = 2.89f;
+                    p.MaxSpeed = 25f; p.MaxSpeedRev = 5f; p.Acceleration = 1.5f; p.TurnRate = 15f; p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(TkbEntityTypes.Truck_FireEngine, c =>
+                {
+                    c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
+                    c.MaxHealth = 400; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 2.4f; c.SensorRange = 500;
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        WeaponType = "roof monitor", Category = WeaponCategory.WaterCannon, TurretIndex = 0,
+                        Ammunition = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShots, MagazineSize = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShots,
+                        RateOfFire = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShotsPerMinute,
+                        Range = Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps * Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps / 9.81f,
+                        MuzzleVelocity = Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps, MuzzleOffset = new System.Numerics.Vector3(0.6f, 0f, 0f),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_MonitorWater),
+                    });
+                })
+                .WithTurrets(TkbEntityTypes.Truck_FireEngine, new TurretDto { PivotX = 0.98f, PivotZ = 2.6f, TrunnionX = 0.1f,
+                    ElevationMinDeg = -15f, ElevationMaxDeg = 75f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f })
+                .WithCarrier(TkbEntityTypes.Truck_FireEngine, engine)
+                .WithFaction(TkbEntityTypes.Truck_FireEngine, 3)
+                .WithBehavior(TkbEntityTypes.Truck_FireEngine, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithSignatures(TkbEntityTypes.Truck_FireEngine, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(TkbEntityTypes.Truck_FireEngine, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Truck_FireEngine));
+
+            EmergencyServices(builder, tkbDb);
 
             // ── the S-400 launcher — the Patriot trailer's copy (static, canisters erect; RadarSam_Launcher stands for its missiles) ──
             builder

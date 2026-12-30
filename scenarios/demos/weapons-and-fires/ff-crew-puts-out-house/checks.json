@@ -1,0 +1,72 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - firefighting (docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md \u00a76, CE-2615). R-3130: (R) realism strict, (F) feature, (O) outcome.",
+ "runFor": 320,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F) the house catches fire",
+   "on": "fire",
+   "point": [
+    304,
+    303
+   ],
+   "within": 1,
+   "before": 15
+  },
+  {
+   "name": "(F) the engine stops within 40 m of the house",
+   "on": "near",
+   "who": "Fire Engine",
+   "point": [
+    304,
+    303
+   ],
+   "within": 40,
+   "before": 90
+  },
+  {
+   "name": "(F) at least two firemen are out, near the house",
+   "on": "near",
+   "who": "*Firefighter",
+   "point": [
+    304,
+    303
+   ],
+   "within": 20,
+   "quantifier": "atLeast:2",
+   "before": 150
+  },
+  {
+   "name": "(F) the crew spends water",
+   "on": "field",
+   "who": "*Firefighter",
+   "path": "WeaponAmmo.Ammo0",
+   "op": "<",
+   "value": 6000,
+   "quantifier": "atLeast:1",
+   "before": 180
+  },
+  {
+   "name": "(O) the house is out by 300 s",
+   "never": {
+    "on": "fire",
+    "point": [
+     304,
+     303
+    ],
+    "within": 3
+   },
+   "after": 300
+  },
+  {
+   "name": "(R) no fireman is ever hurt (never inside the fire)",
+   "never": {
+    "on": "field",
+    "who": "*Firefighter",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 99
+   }
+  }
+ ]
+}

@@ -126,6 +126,48 @@
     },
     "Origin": "Superior"
    }
+  },
+  "c2356ccd-a157-56a3-b10f-d16c045f59ea": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Swimmer: ford the river",
+      "subject": "c3824002-0000-4000-8000-000000000010"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3824002-0000-4000-8000-000000000010",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 2,
+         "arrivalRadius": 3,
+         "ford": true,
+         "target": [
+          530,
+          800,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

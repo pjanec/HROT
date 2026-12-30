@@ -192,6 +192,32 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3425</c> — a world with NO framed building, where men move every frame (transforms written each tick), fills its table ONCE: asked 20 times a frame for 10 frames it is never
+        /// re-read; the moment a framed building is ADDED it is (and holds it). 📐 1 000 men on the CGF: every <c>DoorStates.Of</c> re-filled — 7.1 s of a 15 s trace. 🔴 Red-proof (compiles): the
+        /// fast path dropped ⇒ 200 fills ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3425_NoFramedBuilding_MenMovingEveryFrame_FillsOnce_UntilOneIsAdded()
+        {
+            using var repo = FramedWorld(0, out _);
+            var assets = Assets();
+            var men = new Entity[100];
+            for (int i = 0; i < men.Length; i++) { men[i] = repo.CreateEntity(); repo.AddComponent(men[i], new SimTransform { Position = new Vector3(i, 0f, 0f) }); repo.AddComponent(men[i], new SimVelocity { Linear = Vector3.UnitX }); }
+            FramePoses.Of(repo, assets);
+            int fills = FramePoses.FillsOnThisThread;
+            for (int f = 0; f < 10; f++)
+            {
+                MoveFrames(repo, men, 0.05f);
+                for (int k = 0; k < 20; k++) Assert.Equal(0, FramePoses.Of(repo, assets).Count);
+            }
+            Assert.Equal(fills, FramePoses.FillsOnThisThread);
+            var frame = repo.CreateEntity();
+            repo.AddComponent(frame, new FramedBuilding { Template = new FixedString32(Template) });
+            repo.AddComponent(frame, new SimTransform { Position = new Vector3(10f, 10f, 0f) });
+            Assert.Equal(1, FramePoses.Of(repo, assets).Count);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3606</c> — a table handed out for one view is never refilled for ANOTHER view on the same thread: a <see cref="DoorStates"/> built for the
         /// live world keeps its frames while the thread asks about a second world with none. 📌 Found by the C2 sight rail (one table per thread: the
         /// second view's empty table emptied the first's). 🔴 Red-proof: every view on a thread given the first slot ⇒ red.

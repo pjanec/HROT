@@ -280,6 +280,16 @@ namespace Hrot.Map.Common.Systems
                 return;
             }
 
+            // 3-. ⭐⭐ CE-13328 (MD-1, Urban Incident §20.1a) — {"$stabilise":true}: a MEDIC asks the node that APPLIES his Health to stabilise him,
+            //     through the ONE body (CombatLife.Stabilise). ⛔ Not a heal: he is still Incapacitated and still needs a stretcher.
+            if (!string.IsNullOrEmpty(req.AttributePatchJson) && req.AttributePatchJson.Contains(Fdp.Toolkit.Replication.Edits.StabiliseEdits.PatchKey, StringComparison.Ordinal))
+            {
+                if (!Fdp.Toolkit.Combat.HealthOwnership.AppliesHere(repo, entity)) return;
+                string? why = Fdp.Toolkit.Combat.CombatLife.Stabilise(repo, entity);
+                if (req.WantOutcome) ReportOutcome(repo, entity, req, why is null ? EditStatus.Applied : EditStatus.Refused, why ?? "stabilised");
+                return;
+            }
+
             // 3-.. ⭐ CE-4961 (Add Entity D6c) — {"$level":n}: the node that owns his POSITION moves him to level n of the building he stands in through the ONE body
             //     (SpawnLevels.MoveToLevel, as Edits.Submit does where it owns the position); a bystander is silent.
             if (!string.IsNullOrEmpty(req.AttributePatchJson) && req.AttributePatchJson.Contains(Fdp.Toolkit.Replication.Edits.LevelEdits.PatchKey, StringComparison.Ordinal))
@@ -380,7 +390,7 @@ namespace Hrot.Map.Common.Systems
                     FdpLog<UpdateEntityAttributeRequestSystem>.Debug(
                         "[UpdAttrReq] Not authoritative for the hierarchy of entity {0}; bystander, ignoring CommanderId.",
                         entityNetId);
-                    return RebuildJsonWithout(root, "CommanderId", RoleKey);
+                    return RebuildJsonWithout(root, "CommanderId", RoleKey, TeamKey);
                 }
 
                 intercepted = true;
@@ -397,6 +407,8 @@ namespace Hrot.Map.Common.Systems
                             Subordinate = entity,
                             Commander   = commander,
                             Designation = role,
+                            FireTeam    = Fdp.Toolkit.Replication.Edits.Edits.TeamFor(repo, entity, commander,   // ⭐ CE-18048 — absent (an older sender) ⇒ he keeps his team under the same commander
+                                root.TryGetProperty(TeamKey, out var teamProp) && teamProp.TryGetInt32(out int tm) && tm >= 0 && tm <= (int)FireTeam.D ? (FireTeam)tm : null),
                         });
                     }
                     else
@@ -414,7 +426,7 @@ namespace Hrot.Map.Common.Systems
                 }
 
                 // Rebuild JSON without "CommanderId" (and its role).
-                return RebuildJsonWithout(root, "CommanderId", RoleKey);
+                return RebuildJsonWithout(root, "CommanderId", RoleKey, TeamKey);
             }
             catch (JsonException ex)
             {
@@ -425,8 +437,9 @@ namespace Hrot.Map.Common.Systems
         }
 
         private const string RoleKey = Fdp.Toolkit.Replication.Edits.Edits.CommanderRoleKey;
+        private const string TeamKey = Fdp.Toolkit.Replication.Edits.Edits.CommanderTeamKey;   // ⭐ CE-18048
 
-        private static string RebuildJsonWithout(JsonElement root, string excludeProperty, string? alsoExclude = null)
+        private static string RebuildJsonWithout(JsonElement root, string excludeProperty, string? alsoExclude = null, string? andExclude = null)
         {
             using var ms = new MemoryStream();
             using (var writer = new Utf8JsonWriter(ms))
@@ -434,7 +447,7 @@ namespace Hrot.Map.Common.Systems
                 writer.WriteStartObject();
                 foreach (var prop in root.EnumerateObject())
                 {
-                    if (prop.Name == excludeProperty || prop.Name == alsoExclude) continue;
+                    if (prop.Name == excludeProperty || prop.Name == alsoExclude || prop.Name == andExclude) continue;
                     prop.WriteTo(writer);
                 }
                 writer.WriteEndObject();

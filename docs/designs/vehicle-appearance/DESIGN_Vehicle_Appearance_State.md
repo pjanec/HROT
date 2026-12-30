@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — a Beacon light kind and a siren bit on VehicleLights for emergency vehicles
   - ../naval/DESIGN_Gangway.md — a ship's gangway as one more opening (a side ramp)
   - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — adds DestructionKind.Crushed (a car a tank drove over: drawn flat)
@@ -288,6 +289,7 @@ order setting it) is the open half.
 | rails | `VehicleLightsTests` (the rule over discipline × darkness × engine; owner-only, on change, an authored Blackout holds, 0 B) · `EntityVehicleLightsTranslatorTests`-in-`EntityVehicleOpeningsTranslatorTests` (byte for byte to a late joiner) |
 | scenario | `scenarios/demos/platoons-and-vehicles/va-lights-night` — two crewed T-72s idling at 00:30: the Normal one lit (head + tail, `OnMask` 3), the authored Blackout one never |
 | ⭐ **a station's switch** *(`2026-11-18`)* | `LightsRequestEvent` { Vehicle · Actor · `LightDiscipline` } (event 5019), asked by `VehicleRequests.SwitchLights`; carried to the lights owner as interaction kind **16 `LightsRequest`** (owner test `LightRuleSystem.OwnsLights`); `LightRuleSystem.ApplyRequests` sets the discipline and the mask by the rule AT ONCE (not at the next 0.5 s step). ⛔ deviation from "the station's switches" as per-group switches: a switch sets the DISCIPLINE — the one input the rule reads — so the rule stays the one writer of the mask and an operator cannot light what the discipline forbids |
+| ⭐ **authoring** *(CE-6639, ui, `2026-12-26`)* | the attribute `Lights.Discipline` (518) and a Unit-tab *Lights* choice (Normal · Convoy · Blackout) on a type with light groups; the owner adds `VehicleLights` when the rule has not judged the vehicle yet (the rule sets the mask on its next step). ⛔ The station's `LightsRequestEvent` is not used for authoring: it needs a running world |
 | ⭐ **brake lights** *(`2026-11-18`)* | `VehicleLook.Lights(world, v, now, BrakeLights?)` — the stored mask + every `Brake` group while braking, under Normal only. ⛔ deviation from "a pure reader": the wire carries VELOCITY, not acceleration (`WorldPos`), so one sample cannot show a deceleration — each renderer owns ONE `BrakeLights` tracker (speed from `SimVelocity`, else the replica's `NetworkVelocity`; ≥ 0.8 m/s² over ≥ 0.25 s lights them, held 0.5 s; a seek back restarts it). 0 B steady |
 | rails *(switch, brakes)* | `VehicleLightsTests.CE4670_AStationsSwitch_SetsTheDiscipline_AndTheMaskFollowsAtOnce` · the transport rail above · `VehicleLookTests.CE4670_BrakeLights_AreDerivedFromDeceleration` / `_OnAReplica_ReadTheReceivedVelocity` / `CE4670_TheOpeningAndLightReaders_AllocateNothing` |
 | scenario *(switch)* | `va-crew-switches`: at 5 s a trigger blacks the lit T-72 out (OnMask 3 → 0), at 10 s switches the other to Convoy (OnMask 8) |
@@ -438,6 +440,41 @@ command missile then loses the tank by the existing rule (`GuidedRoundSystem`: a
 | scenario | ✅ `va-pop-smoke` 6/6 — a Bradley's TOW at an M1 in the open (11.37 s); the salvo 0.07 s later; the tank (hit, 1000 HP left) backs out of sight behind the block by 15.5 s and is never hit again. 📌 Measured: the first TOW still hits — at 170 m it arrives before the screen blooms (1.5 s fuze); the smoke denies the NEXT shot. ⛔ **`2026-11-26` (CE-4698): a survived-HIT salvo by a hull with no hide (`StandAndFight`, `ua-tank-ammo`'s open desert) blinds the hull itself — its sight to the threat stays blocked by its own cloud past 48 s, one round fired in the run; the salvo is only useful to a hull that can back out of sight** ✅ **BUILT `2026-11-26` (CE-4698, backend): `VehicleFightFromCover` mirrors `FiringPositionMemory.NoHide` while it STANDS AND FIGHTS; `SmokeByThreat` answers a survived HIT only when it is 0 (a launch at it always smokes). Rail `VehicleCrewNodesTests.CE4698_*`; `ua-tank-ammo` 7/7 (with the turret gate, Weapon Layers §5e)** |
 
 ⭐⭐ **CE-2575 (`2026-12-15`, behaviors, R-2174) — a FIGHT may HOLD the crew's smoke.** `FiringPositionMemory.HoldSmoke`, set from the fight's own `VehicleFightFromCoverParams.HoldSmoke` while it runs and cleared when it ends; `SmokeByThreat` honours it first (no salvo for a launch or a hit). The hill attack's hull-down run sets it: its cover is the crest it reverses behind (sight breaks in about a second), and a screen over the crest only blinds the platoon's next pair. 🔒 User: *"the hill attack behavior sets a no-smoke flag which is honored by the usual smoke-firing reflex"*. Rail `VehicleCrewNodesTests.CE2575_*` (red-proved).
+
+## 6g. The emergency beacon and siren *(backend, `2026-12-29`; CE-13297; build-state: BUILT `2026-12-29` — R-4453, PLAN_Living_City §6.5 D-20 / D-21; Urban Incident §3.5, IR-10)*
+
+```mermaid
+classDiagram
+  class VehicleLights { <<existing component, topic 244>> OnMask · Discipline · Since · SearchAz · SearchEl · +Emergency byte APPENDED (bit 0 beacon, bit 1 siren, bit 2 crew switch) }
+  class LightKind { <<enum>> ... Landing = 8 · +EmergencyBeacon = 9 }
+  class LightDto { socket light_emergency for EmergencyBeacon }
+  class LightsRequestEvent { <<existing request, extended>> vehicle · discipline · +Beacon Keep/On/Off }
+  class SoundSources { <<map audio>> a Siren loop while bit 1 is set }
+  class LightRuleSystem { <<the ONE writer>> beacon = switched on OR driving InTrafficPriority · siren = beacon AND moving with priority }
+  class EmergencyServiceDto { <<CE-13296>> only these types carry a beacon }
+  LightsRequestEvent ..> LightRuleSystem : to the dtVehicleLights owner
+  SoundSources ..> VehicleLights : reads the siren bit
+  LightRuleSystem --> VehicleLights : writes on a change
+  LightRuleSystem ..> EmergencyServiceDto
+  LightDto --> LightKind
+```
+*What the picture shows: the beacon is one more light group and one appended byte on the existing lights topic; the switch is the same request the
+lights switch uses, so `LightRuleSystem` stays the only writer.*
+
+| | rule |
+|---|---|
+| wire | `Emergency` (byte) APPENDED at the end of `VehicleLights` — nothing reordered; the IDL regenerated; `wire-id-check.py --ref origin/<lane>` for every lane |
+| beacon | on while the vehicle is switched on (bit 2, the request; engine off too) OR has an unfinished move with `RoadUse.InTrafficPriority` · ⭐ `CE-3918` (`2026-12-29`): a traffic leg that ends short (or no traffic at all) goes on as our own path WITH the priority road use kept, so the beacon and siren stay on (⛔ SUPERSEDED: the drive-on stepped priority down to `StronglyPrefer` and both went dark) |
+| siren | on while it has such a priority move AND moves faster than 0.5 m/s; off once it stops |
+| blackout | `Discipline` Blackout / Off: neither lit nor sounding; the switch is kept |
+| types | only a type carrying `Gen.EmergencyService`; it gets light group id 9 `EmergencyBeacon` (socket `light_emergency`) beside its class's groups |
+| request | `LightsRequestEvent.Beacon` (Keep · On · Off; not Keep ⇒ the discipline is ignored) — the existing interaction kind 16 with one appended byte; `VehicleRequests.SwitchBeacon` |
+| sound | `SoundSynth.Siren` (sound type 7396, a generated two-tone placeholder, heard to 600 m), a loop of its own beside the engine in `SoundSources`; a model / file replaces it |
+| DIS | ⚠ the mapping lives in the gateway (pjanec/SimNetGateway): two rows added to `docs/reference/NED_DDS_Protocol.md`'s lights table + a NOTE for the gateway; the S1 proof reads the HROT field (D-21) |
+| ⛔ | `light_beacon` stays the aircraft anti-collision socket |
+
+⏳ **Proof:** rails `CE13297_*` (the rule, the translator byte, the request, the siren loop). The `lc-beacon` scenario is not built: its terrain `living-town` is on
+`coordinator` / `terrain`, not yet on `backend`, and it also needs an operator way to switch the beacon and a check that reads the byte.
 
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 
@@ -729,6 +766,7 @@ each frame (a late joiner and a replay draw the same), and the only memory is th
 | `ramp_rear` | hull rear face | hinge at the bottom, the hull's width × 0.7, up to 80 % of its height |
 | `door_front_left` / `_right` · `door_cockpit` · `door_cabin` · `door_crew` | hull side (left unless `_right`) | x +25 % (front) · +60 % (cockpit) · 0 (cabin, crew) of the half-length |
 | `door_rear` · `canopy` | rear face · the cab's top (else the hull's front top) | — |
+| `door_rear_left` · `door_rear_right` *(`CE-3924`, the ambulance's `Gen.Openings` 0 / 1)* | half the rear face each, hinged at its OUTER edge | out, 160° |
 | `light_head` / `_tail` / `_brake` | front / rear face, a pair at ± 70–75 % of the half-width | mid height (brake a little higher) |
 | `light_convoy` · `light_beacon` · `light_landing` · `light_search` · `light_interior` | rear low centre · the top centre · under the front · front top right · the cab's centre | single |
 | `light_nav` | the hull's sides at the widest | a pair, red left, green right |

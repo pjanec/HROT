@@ -106,6 +106,9 @@ Byte-identical output for the same terrain (the panels tool's rails are the mode
 | D-2 | the two old projects are REMOVED and their callers switched in the same change | keeping both names: two ways to do one thing |
 | D-3 | the verbs call the existing rules; the only new rule is `GroundExport` in `Fdp.Toolkits` (testable without the exe) | the grid walk in the exe: untestable, and Unreal's Python would be the only other copy |
 | D-4 | `all` writes every output for one terrain into one folder, one call per level build | Unreal's script calling three verbs: fine, but `all` is the common case |
+| D-5 | ⭐ `CE-5505` (`2026-12-27`, unreal-ig's ask) — beyond a SEA edge the band is the sea bed: `BeyondGround`'s hills fade out where the edge is under the terrain's sea level, and `ground.json` names that level (`band.seaLevel`) so the IG may lay its water sheet over the band (look only; HROT's sea polygon stays the terrain's) | masking the band in the IG: the band must be what a node stands units on · a shelf down to a fixed depth: invents a bed HROT never asks |
+| D-6 | ⭐ `CE-5506` — a `surfaces` verb (in `all` too) writes the LOADED world's surfaces with their kind and level, so the runway is HROT's own expansion | the IG expanding the centreline: a second runway maker · reading `world.geojson`: it holds the runway unexpanded and no kinds the IG can map one-to-one |
+| D-7 | ⭐ `R-5081` / `CE-5507` (user, `2026-12-27`; ✅ BUILT `2026-12-27`, §7.2) — the band is exported only where HROT draws one. A terrain with insets writes NO `band` part (`ground.json` v2: the outer is the last part, with no `over` / `collar`; the top level says `"beyond": "edge-held"` and `seaLevel` when there is a sea). A dense terrain's band is unchanged — a dry edge's hills, a sea edge's flat depth with `seaLevel` (D-5 as built): ⭐ measured, HROT's 3-D view past a sea edge is EMPTY SKY without its apron, so the sea edge keeps it (⛔ `"beyond": "open-sea"` not taken) | a 4 km fringe past a 40 km outer: invisible in the haze, pure cost · hills past a sea edge: a pond in a meadow (CE-5505) |
 
 ## 7. As built
 
@@ -131,3 +134,53 @@ Byte-identical output for the same terrain (the panels tool's rails are the mode
 **Rails.** `Fdp.Toolkits.Tests/Terrain/GroundExportTests` (basic-desert core is 1 m and every post equals `GroundHeightAt`; a finer-stored terrain keeps its cell; a carved ground appears; the band is the apron's lattice, collar margin 20..60 m, skipped posts hold the core's edge height, the rest the world's ground; sloped offset-bounds terrain; deterministic; manifest; HRTH round trip), `Hrot.Tools.IgExport.Tests/IgExportToolTests` (the exe as a process: panels / roads hashes of the retired tools, ground two runs identical and = in-process `GroundHeightAt`, `ground` alone = `ground` inside `all` on city-battle, `all` on a net-less terrain, usage exit 1), and the existing `BuildingPanelDumpTests`. **Mutations (each red, restored):** the band's skip-the-core dropped (2 rails), the core at the stored cell (2), the collar's margin dropped (1), the core-edge clamp dropped (1), `ground` without the net prepare (1).
 
 **Callers switched (D-2).** `scripts/terrain-to-unreal.py` (the `--panels` help names `hrot-ig-export panels`), `scripts/terrain_look.py`, `scripts/demo-city-green.py`, `scripts/unreal/hrot_add_roads.py`, `scripts/unreal/hrot_look.py`, `scripts/unreal/look.py` — all were COMMENTS / help strings naming the old tools (none ran an exe by name: Unreal's pipeline takes the output folders as inputs); `BuildingPanelDump.cs` and `BuildingPanelDumpTests.cs` doc comments; one cross-lane pointer line at the top of [DRAFT_Unreal_Image_Generator.md](DRAFT_Unreal_Image_Generator.md) (Unreal's lane's file; its older lines keep the names they were written with, and the U-28 section names no tool). The dated NOTE / HANDOFF files under `docs/blueprints/batches/` are history and are left as written.
+
+### 7.2 No band past a terrain's outer *(terrain, `2026-12-27`, CE-5507 / R-5081)*
+
+| | as built |
+|---|---|
+| `GroundExport.Parts(world)` | ⛔ was `Parts(world, bandCell, extent)` with a `band` part round the outer. Now the insets, then the outer — LAST, `Over` and `Collar` null; `SparsePart` carries a grid only (the band constructor gone) |
+| `GroundExport.PartsManifest` | top level `"beyond": "edge-held"`, plus `"seaLevel"` when the terrain has a sea (⛔ was the band part's `seaLevel`) |
+| `hrot-ig-export ground` | a terrain with insets: `WriteParts(folder, name, world, outDir)` — `--band-cell` / `--band-extent` do not apply to it. A dense terrain: `core` + `band` exactly as before |
+| rails | `SparseGroundExportTests.CE5094_TheParts_…` — names without `band`, `beyond` = `edge-held`, the outer last with no `over` |
+
+### 7.1 Sea band and surfaces *(terrain, `2026-12-27`, CE-5505 / CE-5506, unreal-ig's ask)*
+
+```mermaid
+classDiagram
+  direction LR
+  class TerrainWorld { <<exists>> SeaLevel NEW · GroundHeightAt }
+  class BeyondGround { <<exists>> HeightAt(…, seaLevel) NEW arg }
+  class GroundExport { <<exists>> band.seaLevel NEW }
+  class SurfaceExport { <<NEW, Fdp.Toolkits>> Write(stream, world, commit) }
+  class TerrainSurface { <<exists>> Label NEW }
+  class SurfacesVerb { <<NEW, hrot-ig-export>> surfaces and all }
+  TerrainWorld --> BeyondGround : outside the bounds
+  GroundExport ..> TerrainWorld
+  SurfaceExport ..> TerrainSurface
+  SurfacesVerb ..> SurfaceExport
+```
+
+```mermaid
+sequenceDiagram
+  participant T as hrot-ig-export
+  participant F as TerrainFolderWorld.ReadWorld
+  participant X as SurfaceExport
+  participant G as GroundExport
+  T->>F: folder
+  F->>F: parse, BaseFeatures.Expand (the runway becomes paved parts)
+  T->>X: surfaces.geojson from world.Surfaces
+  T->>G: ground (the band reads GroundHeightAt, hence BeyondGround with SeaLevel)
+```
+
+| piece | as built |
+|---|---|
+| why the band rose | ⚠ D-5 named the hills; 📐 the larger cause was the SUMO ground field (a terrain with roads attaches it): `arch-karst`'s band median was +20 m with an edge median of −36 m, more than the 25 m hills can do. Both are now scaled by how dry the edge is (0 at or under the sea, 1 from 3 m above) |
+| band medians after | `arch-karst` −43 m · `arch-peleliu` −38 m · `arch-lipe` −38 m · composed −45 m (the sparse path had the same fault: +13 m before) |
+| `seaLevel` | the highest stored level of the `sea` surfaces, or the sparse outer's sea; a sea surface with no stored level does not count. `ground.json` `band.seaLevel` (v2: on the `band` part), omitted on land, so a land manifest is byte-identical |
+| `surfaces.geojson` | format `hrot-surfaces/1`, terrain frame, world order (later over earlier); `kind`, `label`, `water` + `level`, and on a runway's strip and pads `runway` + `runwayWidth`. No markings: HROT has none |
+| Peleliu's runway | 12 m wide: OSM's way says `width=12`, `surface=gravel`; HROT's expansion paves it (`paved`) |
+| roads need netconvert | the export recipe is `hrot-terrain-synth` → `hrot-terrain-import` → `hrot-ig-export all`, with SUMO's `netconvert` present (`scripts/install-sumo.sh`, or `HROT_SUMO_HOME`); without it the archipelago is composed with NO roads, now a `WARNING:` line (CE-5133, this terrain only) |
+
+Rails: `GroundExportTests.CE5505_*` (a sea-edge world with a field at +20 m; a land world unchanged), `CE5506_*` (a runway read from a folder).
+

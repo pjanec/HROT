@@ -131,7 +131,8 @@ public sealed class FrameInteriorTests
     private sealed class Recorder
     {
         public int Interiors, Leaves;
-        public Matrix4x4 LastInterior, LastLeaf;
+        public Matrix4x4 LastInterior;
+        public long LeafSum;   // the hash of every leaf pose drawn, summed (no allocation)
     }
 
     private static (FrameInteriorLayer3D Layer, Recorder Seen) Layer(EntityRepository repo)
@@ -142,7 +143,7 @@ public sealed class FrameInteriorTests
         layer.Meshes.UploadMesh = _ => new Raylib_cs.Mesh { VaoId = ++ids };
         layer.Meshes.UnloadMesh = _ => { };
         layer.DrawInterior = (_, model) => { seen.Interiors++; seen.LastInterior = model; };
-        layer.DrawLeaf = (_, model) => { seen.Leaves++; seen.LastLeaf = model; };
+        layer.DrawLeaf = (_, model) => { seen.Leaves++; seen.LeafSum += model.GetHashCode(); };
         return (layer, seen);
     }
 
@@ -181,26 +182,34 @@ public sealed class FrameInteriorTests
 
         for (int k = 0; k < 5; k++) Move(repo, a, k);
         for (int k = 0; k < 3; k++) { Move(repo, a, k); layer.Draw3D(default!); }
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int k = 0; k < 200; k++) layer.Draw3D(default!);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        long moved = 0;
-        for (int k = 0; k < 50; k++)
+        // ⭐ CE-6689 — the least of three windows: one runtime event is not a per-frame allocation (CE-6678)
+        Assert.Equal(0, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
         {
-            Move(repo, a, k);
-            long b = GC.GetAllocatedBytesForCurrentThread();
-            layer.Draw3D(default!);
-            moved += GC.GetAllocatedBytesForCurrentThread() - b;
-        }
-        Assert.Equal(0, moved);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int k = 0; k < 200; k++) layer.Draw3D(default!);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));
+        Assert.Equal(0, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long moved = 0;
+            for (int k = 0; k < 50; k++)
+            {
+                Move(repo, a, k);
+                long b = GC.GetAllocatedBytesForCurrentThread();
+                layer.Draw3D(default!);
+                moved += GC.GetAllocatedBytesForCurrentThread() - b;
+            }
+            return moved;
+        }));
 
-        var shut = seen.LastLeaf;
+        seen.LeafSum = 0; layer.Draw3D(default!);
+        var shut = seen.LeafSum;
         var door = repo.CreateEntity();
         repo.AddComponent(door, new DoorState { State = TerrainDoorState.Open });
         repo.SetManagedComponent(door, new TerrainObjectKey { Key = FrameDoors.KeyOf(2, 0) });
         repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });   // a long gap: it stands open, no swing
-        layer.Draw3D(default!);
-        Assert.NotEqual(shut, seen.LastLeaf);
+        seen.LeafSum = 0; layer.Draw3D(default!);
+        Assert.NotEqual(shut, seen.LeafSum);   // ⭐ CE-13159 — the C-130s' para doors are drawn last: the shed's leaf is judged among all of them
 
         static void Move(EntityRepository r, Entity e, int k)
         {

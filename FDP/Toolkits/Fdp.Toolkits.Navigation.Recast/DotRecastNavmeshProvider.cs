@@ -433,7 +433,8 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         foreach (var kv in old.Layers) layers[kv.Key] = kv.Value;
         var doorPolys = NavDoorways.DoorPolys(mesh, doorways);
         var filter = new DoorAwareQueryFilter(doorPolys, DoorStates.Authored(world), canOpenDoors: layer == NavLayerMask.Infantry,
-            NavDoorways.MinefieldPolys(mesh, world), NavDoorways.CountArea(mesh, NavDoorways.TrenchArea)).WithHulls(NavDoorways.HullPolys(mesh, hulls));
+            NavDoorways.MinefieldPolys(mesh, world), NavDoorways.CountArea(mesh, NavDoorways.TrenchArea)) { GarageDoors = NavDoorways.GarageDoors(world) }   // ⭐ CE-13292
+            .WithHulls(NavDoorways.HullPolys(mesh, hulls));
         layers[layer] = new LayerState(mesh, filter);
         _snapshot = new Snapshot(layers, unchecked(old.Version + 1));
         TileMetres = from.TileMetres;
@@ -468,7 +469,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                 doorPolys, DoorStates.Authored(world), canOpenDoors: kv.Key == NavLayerMask.Infantry,
                 NavDoorways.MinefieldPolys(kv.Value, world),   // ⭐ CE-4624 MS-T3 — the minefield polygons → (field, cells, lane), priced per side
                 NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea))   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
-            { CrossingMap = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings) });
+            { CrossingMap = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings), GarageDoors = NavDoorways.GarageDoors(world) });   // ⭐ CE-13292 — the doorways a vehicle uses
             // ⭐ CE-2468 UF-5 (K4) — the mesh's route cost under fire, built per side by the serial sight pass (UnderFireSight), keyed by this layer's door-poly map
             Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(world, domain == null ? kv.Key : (domain, kv.Key), new UnderFirePolyMap(kv.Value, doorPolys));   // ⭐ CE-5096 — (domain, layer)
         }
@@ -615,6 +616,14 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     }
 
     // ⭐ CE-3427 — the navmesh's cost per query kind (docs/DESIGN_Scale_Rig.md §6)
+    /// <summary>⭐ CE-3914 — is this corridor polygon an off-mesh link (a jump, climb, ladder, lift, shore crossing)?</summary>
+    private static bool IsOffMesh(DtNavMesh nav, long polyRef)
+    {
+        if (polyRef == 0) return false;
+        nav.GetTileAndPolyByRefUnsafe(polyRef, out _, out var poly);
+        return poly != null && poly.GetPolyType() == 1;   // DT_POLYTYPE_OFFMESH_CONNECTION
+    }
+
     /// <summary>⭐ CE-3720 / CE-3721 — the crossing kind of the off-mesh connection <paramref name="linkRef"/>, from its flag: a CLIMB (an earthwork's edge,
     /// <c>ClimbLinks</c>), a LADDER (<c>LadderLinks</c>), else a jump.</summary>
     private static TraversalKind LinkKindOf(DtNavMesh nav, long linkRef)
@@ -955,6 +964,12 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                         : (straightBuf[taken].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0
                             ? LinkKindOf(ls.NavMesh, straightBuf[taken].refs) : TraversalKind.Walk,
                 };
+                // ⭐ CE-3914 — a start ON an off-mesh link's own start: Detour merges the link point into the start and keeps only the START flag, so the
+                //   corridor's first step being the link is the one trace left. 📐 front-trench-exit e=33 (behaviors' note): the Climb mark was lost and the man
+                //   stood at the wall's foot. Only when Detour did NOT emit the link point itself (else the start would be marked though the link is further on).
+                if (taken == 0 && waypoints[0].Traversal == TraversalKind.Walk && pathCount > 1 && IsOffMesh(ls.NavMesh, polyPathBuf[1])
+                    && (straightCount < 2 || (straightBuf[1].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) == 0))
+                    waypoints[0] = waypoints[0] with { Traversal = LinkKindOf(ls.NavMesh, polyPathBuf[1]) };
                 // ⭐⭐ CE-5096 (B5 ③) — a crossing is driven along its ROAD: its points between the ends, from the end the path came in by
                 if (CrossingAt(ls.NavMesh, in straightBuf[taken]) is { } crossing)
                 {

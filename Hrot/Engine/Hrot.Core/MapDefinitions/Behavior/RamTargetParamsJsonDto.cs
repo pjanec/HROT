@@ -20,10 +20,14 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The crowd's place (world m), when there is no <see cref="Target"/>.</summary>
         [JsonPropertyName("At")]
-        public Vector3 At;
+        public Fdp.Toolkit.Replication.PointLink At;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>The ram's speed (m/s); 0 = 16.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;
+
+        /// <summary>⭐ <c>CE-13364</c> — 1 = an ACCIDENT: he runs into it without meaning to, so no hostile act is committed.</summary>
+        [JsonPropertyName("Accident")]
+        public byte Accident;
     }
 }

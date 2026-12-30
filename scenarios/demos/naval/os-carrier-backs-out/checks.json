@@ -2,21 +2,6 @@
  "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); backing out of a berth (CE-5087, an extra to the design's five).",
  "runFor": 1400,
  "golden": false,
- "do": [
-  {
-   "name": "start",
-   "at": 1,
-   "order": {
-    "who": "Carrier",
-    "kind": "behavior",
-    "behavior": "FollowRoute",
-    "params": {
-     "routeEntityId": "c5084005-0000-4000-8000-000000000009",
-     "speed": 6
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "moors",

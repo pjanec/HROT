@@ -24,6 +24,9 @@ namespace Fdp.Toolkit.Replay
     {
         private volatile bool _active;
         private volatile bool _listening;
+        // ⭐ CE-3907 — a review's return: the live point the clock is coming back to, and how many returns there have been
+        private double _returnSim;
+        private volatile int _returns;
 
         /// <summary>Creates the world's flag (off) if it has none. Call where the world is built or the controller is composed.</summary>
         public static ReplayState Ensure(EntityRepository world)
@@ -40,6 +43,25 @@ namespace Fdp.Toolkit.Replay
         public static void Leave(EntityRepository world)
         {
             if (world.HasSingletonManaged<ReplayState>() && world.GetSingletonManaged<ReplayState>() is { } s) { s._active = false; s._listening = false; }
+        }
+
+        /// <summary>⭐ CE-3907 — a review is about to END and this world's clock will come back to <paramref name="liveSimSeconds"/> only some frames after the
+        /// flag clears (the put-back, then the master's snap). Whoever runs on world time and must not see it go backwards (the device clock) holds until it has
+        /// (<see cref="LivePointGate"/>). Call BEFORE the replay is torn down.</summary>
+        public static void ExpectReturn(EntityRepository world, double liveSimSeconds)
+        {
+            var s = Ensure(world);
+            System.Threading.Volatile.Write(ref s._returnSim, liveSimSeconds);
+            s._returns++;
+        }
+
+        /// <summary>⭐ CE-3907 — the latest return (<paramref name="number"/> counts them, 0 = never) and its live point.</summary>
+        public static bool LastReturn(ISimulationView view, out int number, out double liveSimSeconds)
+        {
+            var s = view is EntityRepository repo && repo.HasSingletonManaged<ReplayState>() ? repo.GetSingletonManaged<ReplayState>() : null;
+            number = s?._returns ?? 0;
+            liveSimSeconds = s == null ? 0 : System.Threading.Volatile.Read(ref s._returnSim);
+            return number != 0;
         }
 
         /// <summary>⭐ R-4012 — the replay's moment is outside this node's recording: the world is the owners' flood from the wire

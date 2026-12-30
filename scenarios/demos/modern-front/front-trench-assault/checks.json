@@ -1,50 +1,87 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md \u00a79, R-4406). R-4402: written BEFORE the feature, red until it lands. R-3130: realism rows strict; outcomes not judged. CE-13018 (MF-6).",
- "runFor": 420,
- "golden": false,
- "anchors": {
-  "redIn": {
-   "on": "field",
-   "who": "*Squad 2 ",
-   "path": "FightingPositionOccupant.Depth",
-   "op": ">",
-   "value": 0.5
-  }
- },
- "expect": [
-  {
-   "name": "(1) the attackers fire",
-   "on": "shot",
-   "by": "*Squad 2 ",
-   "before": 200
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000, docs/designs/modern-front/PLAN_Modern_Front.md \u00a79, R-4406). R-4402: written BEFORE the feature, red until it lands. R-3130: realism rows strict; outcomes not judged. CE-13018 (MF-6).",
+  "runFor": 420,
+  "golden": false,
+  "anchors": {
+    "redIn": {
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5
+    },
+    "lost3": {
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "quantifier": "atLeast:3"
+    }
   },
-  {
-   "name": "(2) a grenade bursts at the trench before the first attacker enters it (CE-13018)",
-   "on": "blast",
-   "by": "*Squad 2 ",
-   "before": "redIn"
-  },
-  {
-   "name": "(3) an attacker gets into the trench (CE-13018)",
-   "on": "field",
-   "who": "*Squad 2 ",
-   "path": "FightingPositionOccupant.Depth",
-   "op": ">",
-   "value": 0.5,
-   "before": 400
-  },
-  {
-   "name": "(4) the trench is cleared: no defender alive in a fighting position 120 s after entry (CE-13018)",
-   "never": {
-    "on": "field",
-    "who": "*Squad 1 ",
-    "path": "FightingPositionOccupant.Depth",
-    "op": ">",
-    "value": 0.5,
-    "fighting": true
-   },
-   "after": "redIn+120",
-   "if": "redIn"
-  }
- ]
+  "expect": [
+    {
+      "name": "(1) the attackers fire",
+      "on": "shot",
+      "by": "*Squad 2 ",
+      "before": 200
+    },
+    {
+      "name": "(2) when the attack gets in, a grenade bursts at the trench before the first attacker enters it (the drill)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "before": "redIn",
+      "if": "redIn"
+    },
+    {
+      "name": "(3) OUTCOME (R-4464): the attack carries on to the trench \u2014 an attacker gets in \u2014 unless it breaks contact under losses (3 men down)",
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5,
+      "unless": "lost3"
+    },
+    {
+      "name": "(4) OUTCOME: once in, the trench is cleared \u2014 no defender alive in a fighting position 120 s after entry",
+      "never": {
+        "on": "field",
+        "who": "*Squad 1 ",
+        "path": "FightingPositionOccupant.Depth",
+        "op": ">",
+        "value": 0.5,
+        "fighting": true
+      },
+      "after": "redIn+120",
+      "if": "redIn"
+    },
+    {
+      "name": "(R3) realism: no attacker within 5 m of his own squad's burst (Trench Fighting steer row 3)",
+      "never": {
+        "on": "blast",
+        "by": "*Squad 2 ",
+        "victims": {
+          "who": "*Squad 2 ",
+          "within": 5
+        }
+      }
+    },
+    {
+      "name": "(R2) realism: an attacker who got in stays IN the trench - his feet never above 1.4 m again (the ground is 2.0, the boards 0.5) (Trench Fighting steer row 2)",
+      "never": {
+        "on": "field",
+        "who": "*Squad 2 ",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 1.4,
+        "sinceEach": {
+          "on": "field",
+          "who": "*Squad 2 ",
+          "path": "FightingPositionOccupant.Depth",
+          "op": ">",
+          "value": 0.5
+        }
+      }
+    }
+  ]
 }

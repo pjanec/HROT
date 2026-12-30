@@ -57,6 +57,48 @@
         "Current": 300,
         "Max": 300
       }
+    },
+    "3f26a1ec-062b-583c-bd3a-fbabfa84b888": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the jeep onto the car deck",
+            "subject": "c5123001-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5123001-0000-4000-8000-000000000002",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c5123001-0000-4000-8000-000000000001",
+                  "target": [
+                    4,
+                    0,
+                    0.85
+                  ],
+                  "speed": 4,
+                  "arrivalRadius": 1
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

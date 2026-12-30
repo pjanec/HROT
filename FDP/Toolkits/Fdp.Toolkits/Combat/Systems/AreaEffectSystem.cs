@@ -77,6 +77,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 var (warhead, source, _) = ParameterResolver.Warhead(db, evt.Ammo);
                 if (warhead == null) continue;
                 if (warhead.HasCloud) RequestCloud(repo, in evt, warhead);   // ⭐ CE-3219 part 3 — tear gas / smoke: a cloud that drifts
+                if (warhead.IgnitesWithinM > 0f) IgniteRooms(repo, in evt, warhead);   // ⭐ CE-13311 (IR-6)
                 if (!warhead.HasAreaEffect) continue;
                 if (!built)
                 {
@@ -91,6 +92,14 @@ namespace Fdp.Toolkit.Combat.Systems
                 Assess(repo, view.GetCommandBuffer(), in evt, warhead, source, world, terrain, doors);
                 Assessed++;
             }
+        }
+
+        /// <summary>⭐ <c>CE-13311</c> (Urban Incident §20.4) — a warhead with an ignition reach lights the burnable rooms near its burst (the one house-fire rule;
+        /// the record's writer, <c>BuildingDamageSystem</c>, runs after this in the same module).</summary>
+        private static void IgniteRooms(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w)
+        {
+            if (!repo.Bus.IsRegistered<BuildingFireEvent>() || !repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { } terrain) return;
+            BuildingFires.IgniteWithin(terrain, new Vector3(evt.HitX, evt.HitY, evt.HitZ), w.IgnitesWithinM, Fdp.Toolkit.Time.SimClock.Of(repo).TotalTime, repo.Bus);
         }
 
         /// <summary>
@@ -193,7 +202,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (repo.GetComponentRO<Health>(e).Current <= 0f) continue;
                 var tf = repo.GetComponentRO<SimTransform>(e);
                 if (nearMiss > 0f && e != evt.Target && Vector3.Distance(burst, tf.Position) <= nearMiss && IsPerson(repo, e))
-                    HitModel.NearMiss(repo, cmd, e, burst, origin);   // ⭐ CE-4584 — before the damage reach: the near-miss ring may be the wider one
+                    HitModel.NearMiss(repo, cmd, e, burst, origin);
+                Knockdown(repo, in evt, w, burst, e, in tf);   // ⭐ CE-3930 — before the damage reach: the knockdown ring is the wider one   // ⭐ CE-4584 — before the damage reach: the near-miss ring may be the wider one
                 if (Vector2.Distance(new Vector2(burst.X, burst.Y), ReachPoint(repo, e, in tf, burst)) > reach + 2f) continue;
                 // ⭐⭐ CE-6003 (city battle O-1, Peek and Fire §9.9) — a destructible OBSTACLE is terrain: blast by charge and closeness, never the
                 //   person / hull law below (its own prism would shield its body points, and that law's blast is the same for every warhead)
@@ -297,6 +307,9 @@ namespace Fdp.Toolkit.Combat.Systems
                 }
                 float total = fragDamage + blastDamage;
                 if (!split && total > 0f) repo.Bus.Publish(new DamageAssessedEvent { HitEntity = e, TotalDamage = total, Effect = dmgEffect, Source = evt.Shooter, OriginalSource = evt.OriginalShooter });   // ⭐ CE-3237 (B-15, DS-1) — every burst event names who fired it
+                // ⭐ CE-13339 — a burst that HURT a HULL put it under fire (only a man in the near-miss ring was stamped): the stamp is how a
+                //   sensed Hit is told from a bump (VehicleCrewNodes.SmokeByThreat) — a shell bursting beside a tank still makes its crew smoke.
+                if (total > 0f && !split && !IsPerson(repo, e)) HitModel.StampUnderFire(repo, e, HitModel.Now(repo));   // a man: the near-miss ring above governs his suppression (CE-4584)
                 // ⭐ CE-3219 (civilians B-1, CV-6) — a STUN burst stuns everyone its blast reaches, for its EffectSeconds scaled by the same blast
                 //   fall-off, barrier and shadow (a wall between a man and the flash spares him). Health is untouched; the owner stores it.
                 float stunSeconds = w.Kind == Fdp.Toolkit.Tkb.Domain.WarheadKind.Stun ? w.EffectSeconds * blastFall * barrier * shadow : 0f;
@@ -911,6 +924,38 @@ namespace Fdp.Toolkit.Combat.Systems
 
         /// <summary>⭐ <c>CE-4584</c> — a person in the sense <see cref="FragmentTargetOf"/> uses: no stated presented area (equipment) and no hull,
         /// and not a destructible obstacle.</summary>
+        /// <summary>⭐ <c>CE-3930</c> — the shocked rise (s): a man a burst threw down is ON HIS FEET only after this, whatever else (the IG's "Getting Up — shocked", 5.0 s).</summary>
+        public const float ShockRiseSeconds = 5f;
+
+        /// <summary>⭐ <c>CE-3930</c> — a lethal warhead's <see cref="Tkb.Domain.WarheadDto.KnockdownSeconds"/> when it names none (s).</summary>
+        public const float DefaultKnockdownSeconds = 9f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3930</c> (unreal-ig's NOTE_UnrealIg_To_Backend_Blast_Knockdown; 🔒 user 2026-12-30) — A LETHAL BURST THROWS THE MEN NEAR IT DOWN: every person within the
+        /// warhead's knockdown ring (<see cref="Tkb.Domain.WarheadDto.KnockdownRadiusM"/>, default the near-miss ring) is knocked down through the ONE rule that writes it
+        /// (<see cref="HitEffect.Push"/> → <c>EffectState.KnockedDownUntil</c>, <c>Effects.Apply</c>), longer the closer — never shorter than the shocked rise. ⭐ Pure
+        /// geometry: no draw, so a replay repeats it. ⛔ A non-lethal warhead keeps its own effect (a stun burst stuns); a hull or a hidden man is not thrown.
+        /// 📐 Before: a survivor of an HE burst was hurt or untouched, never down and back up (and a bomb on living-town left everyone 12–26 m off standing).
+        /// </summary>
+        private static void Knockdown(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w, Vector3 burst, Entity e, in SimTransform tf)
+        {
+            if (NonLethalEffectOf(w.Kind) != HitEffect.Kinetic || w.ExplosiveKg <= 0f || !IsPerson(repo, e)) return;
+            float ring = w.KnockdownRadiusM > 0f ? w.KnockdownRadiusM : 2f * w.BlastInjuryRadiusM;
+            if (ring <= 0f) return;
+            float d = Vector2.Distance(new Vector2(burst.X, burst.Y), new Vector2(tf.Position.X, tf.Position.Y));
+            if (d > ring) return;
+            float atCentre = w.KnockdownSeconds > 0f ? w.KnockdownSeconds : DefaultKnockdownSeconds;
+            float seconds = MathF.Max(ShockRiseSeconds, atCentre * (1f - d / ring));
+            repo.Bus.Publish(new DamageAssessedEvent { HitEntity = e, TotalDamage = 0f, Effect = HitEffect.Push, EffectSeconds = (SimDuration)seconds,
+                                                       Source = evt.Shooter, OriginalSource = evt.OriginalShooter });
+            // ⭐ and UNSTEADY on his feet after it (the clip's hand to the head, 2.6 s): the existing stun — no aimed fire, no move — running past the knockdown
+            repo.Bus.Publish(new DamageAssessedEvent { HitEntity = e, TotalDamage = 0f, Effect = HitEffect.Stun, EffectSeconds = (SimDuration)(seconds + UnsteadySeconds),
+                                                       Source = evt.Shooter, OriginalSource = evt.OriginalShooter });
+        }
+
+        /// <summary>⭐ <c>CE-3930</c> — how long a man a burst threw down stays unsteady once on his feet (s): the IG's "Getting Up — shocked" from 5.0 to 7.6 s.</summary>
+        public const float UnsteadySeconds = 2.6f;
+
         internal static bool IsPerson(EntityRepository repo, Entity e)
             => !TerrainObstacles.IsObstacle(repo, e)
                && PhysicsColliderReaders.HullHeight(repo, e) <= 0f

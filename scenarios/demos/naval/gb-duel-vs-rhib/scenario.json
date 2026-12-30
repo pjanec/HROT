@@ -275,6 +275,82 @@
         "Current": 100000,
         "Max": 100000
       }
+    },
+    "513a48b9-ab35-51b3-a0d1-4b2365b2a2a1": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Blue attacks",
+            "subject": "fb131492-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131492-0000-4000-8000-000000000001",
+                "behavior": "BoatDuel",
+                "params": {
+                  "target": "fb131492-0000-4000-8000-000000000009"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "2cdd4d23-843b-5b39-964f-da8c49a2ed53": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the RHIB runs west on its errand",
+            "subject": "fb131492-0000-4000-8000-000000000009"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131492-0000-4000-8000-000000000009",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    150,
+                    100,
+                    0
+                  ],
+                  "speed": 7,
+                  "arrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -61,6 +61,41 @@ namespace Fdp.Toolkit.Behavior.Tests
             world.Dispose();
         }
 
+        /// <summary>⭐⭐ <c>CE-18054</c> (R-4447) — a man in a crew seat takes the rule SET on his vehicle, before his commander's; his own order still wins; a passenger
+        /// and a vehicle type's default change nothing. 🔴 Red-proofs: ① the vehicle never asked ⇒ red; ② its unset default read too ⇒ red; ③ any seat counted ⇒ red.</summary>
+        [Fact]
+        public void CE18054_ASeatedCrewman_TakesTheRuleSetOnHisVehicle()
+        {
+            var world = World();
+            foreach (var register in new Action[] { () => world.RegisterComponent<PassengerBuffer>(), () => world.RegisterComponent<CarrierSeats>(), () => world.RegisterComponent<IsEmbarkedTag>(),
+                                                    () => world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>() })
+                try { register(); } catch (InvalidOperationException) { }   // already registered by the factory
+            var sys = new RoeSystem();
+            var boat = world.CreateEntity();
+            world.AddComponent(boat, new Roe { Fire = RoeFire.HoldFire });                 // its TYPE's default: SetBy = Unmarked
+            var seats = new CarrierSeats { SeatCount = 3 };
+            seats.Roles[0] = SeatRole.Driver; seats.Roles[1] = SeatRole.Gunner; seats.Roles[2] = SeatRole.Passenger;
+            world.AddComponent(boat, seats);
+            var squad = world.CreateEntity();
+            Entity Man(int seat)
+            {
+                var m = world.CreateEntity();
+                world.AddComponent(m, new IsEmbarkedTag { VehicleEntity = boat, Seat = (byte)seat });
+                world.AddComponent(m, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad });
+                return m;
+            }
+            Entity gunner = Man(1), rider = Man(2);
+
+            Assert.Equal(RoeFire.FireAtWill, RoeOf.Fire(world, gunner));                   // ★ a type's default is never read
+            Set(world, sys, squad, RoeFire.FireAtWill, RoeReactions.ReactionsUnset, BehaviorOrigin.Superior);
+            Set(world, sys, boat, RoeFire.HoldFire, RoeReactions.ReactionsUnset, BehaviorOrigin.Superior);
+            Assert.Equal(RoeFire.HoldFire, RoeOf.Fire(world, gunner));                     // ★ the boat's, before his commander's
+            Assert.Equal(RoeFire.FireAtWill, RoeOf.Fire(world, rider));                    // ★ a passenger keeps his squad's
+            Set(world, sys, gunner, RoeFire.FireAtWill, RoeReactions.ReactionsUnset, BehaviorOrigin.Superior);
+            Assert.Equal(RoeFire.FireAtWill, RoeOf.Fire(world, gunner));                   // ★ his own order wins
+            world.Dispose();
+        }
+
         /// <summary>⭐ <c>CE-3251</c> (BR-13) — on a node holding a REPLICA of the unit's brain the ROE is left to the owner (the
         /// tactical-intent egress forwards it); only the brain's owner writes <see cref="Roe"/>. ✅ Red-proof: drop the replica skip
         /// in <c>RoeSystem.Execute</c> ⇒ the replica's Fire turns HoldFire.</summary>

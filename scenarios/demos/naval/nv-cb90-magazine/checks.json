@@ -2,42 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a magazine blows on enough damage (CE-3752; Vehicles_With_Decks §3d). R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 90,
  "golden": false,
- "do": [
-  {
-   "name": "fifteen rounds into the pilot house",
-   "at": 3,
-   "order": {
-    "who": "Gunner",
-    "kind": "behavior",
-    "behavior": "FireAtPoint",
-    "params": {
-     "x": 303.0,
-     "y": 650.0,
-     "z": 1.6,
-     "mount": 0,
-     "rounds": 15,
-     "cooldownSeconds": 0.2
-    }
-   }
-  },
-  {
-   "name": "the gunner fires at the magazine",
-   "at": 15,
-   "order": {
-    "who": "Gunner",
-    "kind": "behavior",
-    "behavior": "FireAtPoint",
-    "params": {
-     "x": 302.4,
-     "y": 650.0,
-     "z": 0.1,
-     "mount": 0,
-     "rounds": 150,
-     "cooldownSeconds": 0.2
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the technical fires",

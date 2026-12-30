@@ -80,6 +80,10 @@ public sealed class DirectorRunnerTests : IDisposable
         public void Pause() => Paused = true;
         public void StepBy(float seconds) { _askedStep = seconds; _askedSteps++; }
         public double SimTime { get; private set; }
+        /// <summary>⭐ CE-6655 — the master's committed loads; a mid-run one resets the clock.</summary>
+        public long WorldLoads { get; private set; }
+        /// <summary>A course load in the middle of a run: the clock goes back to 0 (as OrchestratorCore's CommitLoad does).</summary>
+        public void MidRunLoad() { WorldLoads++; SimTime = 0d; _inFlight.Clear(); }
         public double WallNow => Wall;
         public void Hold(double seconds) { Holds.Add(seconds); Wall += seconds; }
         public string? BehaviourName(int hash) => null;
@@ -772,6 +776,62 @@ public sealed class DirectorRunnerTests : IDisposable
 
         var counting = new LoadWait();   // entities arriving count as progress
         for (int i = 0; i < 20; i++) Assert.Null(counting.GiveUp(i * 20, null, i));
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-6655</c> — a mid-run world load (a training course's CommitLoad) resets the sim clock; a verify run's time stays MONOTONIC: a
+    /// take written in session time (2.0 s) lands at session time, not 2 s after the load, and the run is not stretched by the reset. 🔴 Red-proof:
+    /// drop the <c>RebaseAfterLoad()</c> call ⇒ the edit lands about 1 s of session time late (2 s of the new world's clock) and the run lasts 4 s.
+    /// </summary>
+    [Fact]
+    public void CE6655_AMidRunLoad_KeepsTheRunsTimeMonotonic_TakesStayInSessionTime()
+    {
+        var store = Store();
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "s-a", ChecksJson.FileName),
+            """
+                 { "runFor": 3, "do": [{"name": "hurt", "at": 2.0, "set": {"who": "Runner", "component": "Health", "patch": {"Current": 40}}}],
+                 "expect": [{"name": "hurt by 2.5 s", "on": "field", "who": "Runner", "path": "Health.Current", "op": "==", "value": 40, "after": 1.9, "before": 2.5}] }
+                 """);
+        var host = new FakeEditor(store);
+        var runner = new DirectorRunner(host, new Cinema(), new Layers(), extension: new ScenarioVerifyRun(host, u => host.Verifier = new FakeVerifyWorld(host, u)));
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "_verify"), Plan: new VerifyOptions())));
+
+        double session = 0d, last = 0d; bool loaded = false;
+        double? editedAt = null;
+        for (int f = 0; f < 4000 && runner.Busy; f++)
+        {
+            runner.Tick(); host.EndFrame();
+            if (host.SimTime > last) session += host.SimTime - last;
+            last = host.SimTime;
+            if (editedAt == null && host.Verifier?.Edits.Count > 0) editedAt = session;
+            if (!loaded && runner.Phase == DirectorPhase.Playing && session >= 1d) { host.MidRunLoad(); loaded = true; last = 0d; }
+        }
+        Assert.False(runner.Busy);
+        Assert.True(loaded);
+        Assert.Equal("pass", runner.Reports.Single().Status);
+        Assert.InRange(editedAt!.Value, 1.9, 2.1);   // ⭐ the take landed at session time 2 s, not 2 s after the load
+        Assert.InRange(session, 2.9, 3.2);            // ⭐ runFor counts the session, not the new world's clock alone
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-6686</c> — the backstop: a master that stops taking the asked steps fails the item by name after <see cref="DirectorRunner.StepStallSeconds"/> wall seconds,
+    /// ⛔ never a hang until the kill. 🔴 Red-proof (compiles): <c>StepsStalled</c> answering false ⇒ the item is still playing after 500 wall seconds.
+    /// </summary>
+    [Fact]
+    public void CE6686_AMasterThatStopsSteppingFailsTheItemByName()
+    {
+        var host = new FakeEditor(Store());
+        var runner = new DirectorRunner(host, new Cinema(), new Layers());
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "main"))));
+        for (int f = 0; f < 500 && runner.Busy; f++)
+        {
+            runner.Tick(); host.EndFrame();
+            if (runner.Phase == DirectorPhase.Playing && host.SimTime >= 0.5) host.Lag = 1_000_000;   // from here nothing is taken
+            host.Wall += 1.0;
+        }
+        Assert.False(runner.Busy, $"still {runner.Phase}");
+        Assert.Equal("failed", runner.Reports.Single().Status);
+        Assert.Contains(runner.Reports.Single().Problems, p => p.Contains("the master took no step for 60 s"));
     }
 
     private static void Run(DirectorRunner runner, FakeEditor host, int maxFrames = 20000)

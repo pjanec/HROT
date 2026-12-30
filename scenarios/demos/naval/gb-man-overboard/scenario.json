@@ -173,6 +173,84 @@
         "Params": {},
         "Origin": "Superior"
       }
+    },
+    "6ed5db31-c40f-5c47-85ae-e4599b946a5b": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 1 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the Swift east along the shore",
+            "subject": "fb131493-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131493-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    800,
+                    600,
+                    0
+                  ],
+                  "speed": 4,
+                  "arrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "f764b95b-ed03-57b8-8ace-df6dc4c688d6": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 3 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the gunner fires at the man on the side deck",
+            "subject": "fb131493-0000-4000-8000-000000000009"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 3
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131493-0000-4000-8000-000000000009",
+                "behavior": "FireAtTarget",
+                "params": {
+                  "targetNetworkId": "fb131493-0000-4000-8000-000000000007",
+                  "maxRounds": 0,
+                  "cooldownSeconds": 0.2
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

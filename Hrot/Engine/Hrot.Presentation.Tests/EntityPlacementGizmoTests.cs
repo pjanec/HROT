@@ -66,6 +66,27 @@ public class EntityPlacementGizmoTests
         return (repo, tank, jet);
     }
 
+    /// <summary>⭐ CE-18058 ② (tutorial T43) — off the terrain a ground unit's ghost turns red and says why; on it, and for an aircraft anywhere, it does not. The click still places.
+    /// 🔴 Red-proof: <c>OnTerrain</c> answering true ⇒ no word.</summary>
+    [Fact]
+    public void CE18058_AGroundUnitOffTheTerrain_IsSaidSo_AnAircraftIsNot()
+    {
+        var (repo, _, _) = RepoWithTemplates();
+        repo.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { BoundsMin = new Vector2(0f, 0f), BoundsMax = new Vector2(600f, 600f) });
+        (bool Off, bool Said) At(long type, float x)
+        {
+            var (_, gizmo) = CreateGizmo(type);
+            gizmo.OnDragUpdate(new Vector3(x, 300f, 0f));
+            var buffer = new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer();
+            gizmo.UpdateAndDraw(repo, 0f, buffer);
+            return (gizmo.OffTerrain, buffer.GetFrame().ToArray().Any(p => p.Color.R == 239));
+        }
+        Assert.Equal((false, false), At(777, 599f));
+        Assert.Equal((true, true), At(777, 601f));
+        Assert.True(At(777, -5f).Off);
+        Assert.False(At(778, 601f).Off);   // the jet
+    }
+
     /// <summary>
     /// ⭐ B-17 P7 ① — the ghost is the type's FOOTPRINT, by <see cref="EntityFootprint"/>'s ONE rule read from the template (the same length × width the 2-D symbol and the pick area use): a translucent (α100), DASHED-outline Box2D in world metres, turned to the heading
     /// (north until a drag), plus ONE small notch triangle at the front. A heading drag turns the box and moves the notch. 🔴 Red-proof (compiles): <c>DrawFootprint</c> not called ⇒ no box ⇒ red; the dims hard-coded ⇒ the 8 × 3.4 assert red.
@@ -365,6 +386,32 @@ public class EntityPlacementGizmoTests
         public bool TryStandAt(float x, float y, float zHint, out float z) { z = 0f; return true; }
         public bool SightBlocked(Vector3 from, Vector3 to) => false;
         public void Trace(Vector3 from, Vector3 to, Fdp.Toolkit.World.TracePurpose purpose, List<Fdp.Toolkit.World.TraceCrossing> into) { }
+    }
+
+    /// <summary>⭐ CE-6592 — a location pick chooses a level with PgUp / PgDn, in placement's words, and returns that level's height; no choice: the point as
+    /// clicked. ✅ Red-proof: <c>Chosen(worldPos)</c> replaced by <c>worldPos</c> ⇒ z 0 ⇒ red.</summary>
+    [Fact]
+    public void CE6592_ALocationPick_ChoosesTheLevelWithPgUp()
+    {
+        var picked = new List<Vector3>();
+        var house = new StackedFloors();
+        var pick = Fdp.Toolkit.Vis2D.Gizmos.FdpLocationPickerGizmo.WithHeight(picked.Add, () => { });
+        pick.WorldOf = _ => house;
+        var repo = new Fdp.Core.EntityRepository();
+        var draw = new DebugPrimitiveBuffer();
+        pick.UpdateAndDraw(repo, 0f, draw);                                   // learns the world
+        pick.OnDragUpdate(new Vector3(-5f, 0f, 0f));
+        pick.OnKeyEvent((MapKeyboardKey)Fdp.Toolkit.World.LevelChoice.KeyPageUp, true);
+        pick.UpdateAndDraw(repo, 0f, draw);
+        Assert.Equal("1st floor above ground (1 of 3)   PgUp / PgDn", pick.LevelHint);
+        pick.OnMouseEvent(MapMouseButton.Left, false, new Vector3(-5f, 0f, 0f));
+
+        pick.OnDragUpdate(new Vector3(5f, 0f, 0f));                           // open ground: no choice
+        pick.UpdateAndDraw(repo, 0f, draw);
+        Assert.Null(pick.LevelHint);
+        pick.OnMouseEvent(MapMouseButton.Left, false, new Vector3(5f, 0f, 0f));
+
+        Assert.Equal(new[] { new Vector3(-5f, 0f, 3f), new Vector3(5f, 0f, 0f) }, picked);
     }
 
     /// <summary>⭐ CE-4309 — a type that FLIES is placed in the air: AboveLevel with its height (the A-10C's 300 m, CE-4272 measured it flies on from there); Shift places it

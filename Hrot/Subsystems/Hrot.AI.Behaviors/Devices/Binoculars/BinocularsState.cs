@@ -28,6 +28,8 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
         public Fdp.Toolkit.Replication.EntityRef TargetFrom;
         /// <summary>⭐ SD-S5b (R3-10) — the last applied message seq per sender.</summary>
         public DeviceMessageTracker Messages;
+        /// <summary>⭐ CE-6672 — the params' <c>zoom</c> the step was set from: a restart with another value (the Device form's Apply) sets the step again.</summary>
+        public float StartZoom;
     }
 
     /// <summary>

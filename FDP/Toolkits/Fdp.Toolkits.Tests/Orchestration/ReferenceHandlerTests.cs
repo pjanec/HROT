@@ -378,6 +378,9 @@ public sealed class ReferenceHandlerTests
             recording.RegisterSystems(registry);
             void Frame() { world.Tick(); foreach (var sys in registry.Systems) sys.Execute(world, 0f); }
             Frame();   // the recording's first (key)frame
+            var deviceClock = Fdp.Toolkit.Behavior.Devices.DeviceClock.Of(world);   // ⭐ CE-3907 — it must not move through the review
+            deviceClock.Wall = () => 0;
+            deviceClock.Advance(world);
 
             var controller = new SeekCapturingController();
             var gates = new ReferenceReplayLoadHandler(controller, null, null, null, null, null, dir);
@@ -411,6 +414,14 @@ public sealed class ReferenceHandlerTests
             var exit = new ExecuteNodeOpIntent { TransactionId = Guid.NewGuid(), TargetNodeId = (Fdp.Core.NodeId)(1), Operation = NodeOpType.FinalizeReview };
             await review.PrepareAsync(exit, CancellationToken.None);
             review.Commit(exit, null);
+            // ⭐ CE-3907 — the handler announced the return: the review's clock in the frames after it does not move the device clock
+            Assert.True(Fdp.Toolkit.Replay.ReplayState.LastReturn(world, out _, out double returnAt));
+            Assert.Equal(12.0, returnAt);
+            var live = world.GetSingletonUnmanaged<GlobalTime>();
+            world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 3.5, TotalWallTicks = 6_000 });
+            Assert.False(deviceClock.Advance(world));
+            Assert.Equal(12.0, deviceClock.Now);
+            world.SetSingletonUnmanaged(live);
 
             Assert.False(review.InReview);
             Assert.Equal(1, controller.ExitReleases);                                                // ⭐ W5 — the gates' release discards the readers

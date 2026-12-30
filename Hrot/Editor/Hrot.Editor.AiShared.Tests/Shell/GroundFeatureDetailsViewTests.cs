@@ -192,12 +192,32 @@ public sealed class GroundFeatureDetailsViewTests
     [InlineData("underground-post", GroundFeatureDetailsView.FormShape.Underground, true)]
     [InlineData("underground-post-zigzag", GroundFeatureDetailsView.FormShape.Underground, true)]
     [InlineData("buried-room", GroundFeatureDetailsView.FormShape.Underground, true)]
+    [InlineData("underground-garage", GroundFeatureDetailsView.FormShape.Underground, true)]   // ⭐ CE-13303
     [InlineData("bunker", GroundFeatureDetailsView.FormShape.Underground, true)]   // ⭐ CE-6588 — it got the shaping form (the M1 walk)
     public void CE3715_EveryTemplate_GetsItsForm_NoBuriedKindANormalGroundPatch(string template, GroundFeatureDetailsView.FormShape shape, bool point)
     {
         Assert.Equal(shape, GroundFeatureDetailsView.ShapeOf(template));
         Assert.Equal(point, GroundFeatureDetailsView.IsPointKind(template));
         if (shape == GroundFeatureDetailsView.FormShape.Underground) Assert.NotEmpty(GroundFeatureDetailsView.UndergroundFacts(template).What);
+    }
+
+    /// <summary>⭐ CE-13303 — the garage's facts are its shipped template's: a 20 × 30 m deck, one 3 m storey under 1 m of earth. Also its placed name and its palette row.
+    /// 🔴 Red-proof: the arm removed from <c>UndergroundFacts</c> ⇒ "Infantry tunnel" ⇒ red.</summary>
+    [Fact]
+    public void CE13303_TheUndergroundGarage_IsNamed_Offered_AndSaysItsTemplatesDeck()
+    {
+        var (what, size, wayIn) = GroundFeatureDetailsView.UndergroundFacts("underground-garage");
+        Assert.Equal(("Underground garage", "20 × 30 m deck, floor 4 m down", "a 5 m vehicle ramp at 10° toward the heading"), (what, size, wayIn));
+
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "assets", "buildings", "underground-garage.building.json"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir!.FullName, "assets", "buildings", "underground-garage.building.json")));
+        var corners = doc.RootElement.GetProperty("footprint").EnumerateArray().Select(p => (X: p[0].GetSingle(), Y: p[1].GetSingle())).ToList();
+        Assert.Equal((20f, 30f), (corners.Max(c => c.X), corners.Max(c => c.Y)));
+        Assert.Equal(GroundFeatureDetailsView.GarageDeckHeight, doc.RootElement.GetProperty("storeys")[0].GetProperty("height").GetSingle());
+
+        Assert.Equal("Underground garage", Hrot.UI.Common.AddEntity.TerrainBirth.FeatureName((TerrainFeature.Ground, "underground-garage", Hrot.UI.Common.AddEntity.TerrainShape.Point)));
     }
 
     /// <summary>The frame: a dugout shows the Preset row with Dugout selected (Foxhole and Dugout enabled, the lines greyed) and the thin-roof effect row; a buried room shows NO Mode and NO Preset button and its Floor depth.</summary>

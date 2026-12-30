@@ -621,8 +621,11 @@ namespace Hrot.Editor.DebugApi
             // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host (/training/*). ⛔ The editor HOLDS it; ⛔ a player node has none (it answers "not hosted here").
             Func<Hrot.Training.Hosting.TrainingHost?>? training = null,
             // ⭐ CE-4726c (§34 FC-1) — the editor's training seats (the station flows /training/login … drive). ⛔ The editor HOLDS them.
-            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null)
+            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null,
+            // ⭐ CE-5517 (PLAN_Build_OSM_Coarse_Insets 9a) — the editor's OSM import wizard, for GET /ui/osm-wizard. ⛔ The editor HOLDS it (the silent-default rule).
+            Func<Hrot.UI.Common.TerrainOsm.OsmTerrainWizardWindow?>? osmWizard = null)
         {
+            _osmWizard = osmWizard;
             _training = training;
             _trainingSeats = trainingSeats;
             _editorClusterView = clusterView;
@@ -3256,6 +3259,10 @@ namespace Hrot.Editor.DebugApi
             // ⭐ Seats H7 — an HTTP session is a virtual station: its seat passes the SAME gate a person's station would (no seat set ⇒ Author).
             if (SessionRefusal() is { } refused) return (null, refused);
 
+            // ⭐ CE-6592 — a rename carries to the unit's members and the playable slot: the old name is read before the write.
+            string? renamed = Fdp.Toolkit.Replication.Edits.RenameFollow.NameIn(patchJson);
+            string oldName = renamed != null ? Fdp.Toolkit.Replication.Edits.RenameFollow.NameOf(_world, entity) : string.Empty;
+
             EcsPatchContext ctx;
             try
             {
@@ -3287,6 +3294,8 @@ namespace Hrot.Editor.DebugApi
                         $"Entity {networkId} has no network identity on this node, so its owner cannot be addressed. Nothing was requested." +
                         (ctx.HasAppliedAny ? " The components this node owns WERE applied." : ""));
             }
+
+            if (renamed != null && (ctx.HasAppliedAny || ctx.HasRefusedAny)) Fdp.Toolkit.Replication.Edits.RenameFollow.Apply(_world, entity, oldName, renamed);
 
             // ⭐ CE-2380 part 2 — an id for the answer: the request's own when one went out, else a fresh one whose outcome is reported here (applied here / nothing matched)
             var requestId = requestTicket.RequestId;

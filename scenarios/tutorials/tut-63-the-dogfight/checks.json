@@ -1,0 +1,61 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T63_The_Dogfight.md - an answer key of tutorial T63 (CE-13233), built in the editor UI only on air-range. What: (A) an Ace in an F-16 meets a Rookie in a MiG head on; (B) 30 km north two Veteran MiGs start 2.5 km behind one Veteran F-16. Judge: skill decides the duel (A, R1); the lone F-16 has two missiles on him at once and defends (B). Whether he lives is not judged (R-3130). Rows from the models ac-skill-decides, ac-two-missiles.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the ace fires",
+      "on": "shot",
+      "by": "F-16C Fighting Falcon 1"
+    },
+    {
+      "name": "A2 the rookie is shot down",
+      "on": "field",
+      "who": "MiG-29 Fulcrum 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "name": "R1 the ace is never lost",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "B1 the first MiG fires",
+      "on": "shot",
+      "by": "MiG-29 Fulcrum 2"
+    },
+    {
+      "name": "B2 the second MiG fires",
+      "on": "shot",
+      "by": "MiG-29 Fulcrum 3"
+    },
+    {
+      "name": "B3 two missiles are inbound at once",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 2",
+      "path": "FighterPilotState.Inbound",
+      "op": "==",
+      "value": 2
+    },
+    {
+      "name": "B4 he turns across the first",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 2",
+      "path": "MissileDefenceState.Phase",
+      "op": "in",
+      "value": [
+        "Beam",
+        2
+      ]
+    }
+  ]
+}

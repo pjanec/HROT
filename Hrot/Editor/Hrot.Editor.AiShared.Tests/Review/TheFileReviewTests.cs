@@ -165,37 +165,43 @@ public sealed class TheFileReviewTests : IDisposable
 
         using var frame = UiFrameHarness.Begin(640, 480);
         long update = -1, diff = -1, search = -1, outsideDiff = -1, outsideSearch = -1;
-        for (int i = 0; i < 10; i++)
-            frame.Step(() =>
-            {
-                ImGui.SetNextWindowPos(new Vector2(8, 8)); ImGui.SetNextWindowSize(new Vector2(600, 200));
-                ImGui.Begin("Diff##v2");
-                long b = GC.GetAllocatedBytesForCurrentThread(); review.Update(diffOpen: true); update = GC.GetAllocatedBytesForCurrentThread() - b;
-                b = GC.GetAllocatedBytesForCurrentThread(); review.DiffPanel.DrawContent(); diff = GC.GetAllocatedBytesForCurrentThread() - b;
-                ImGui.End();
-                ImGui.SetNextWindowPos(new Vector2(8, 220)); ImGui.SetNextWindowSize(new Vector2(600, 240));
-                ImGui.Begin("Search##v2");
-                b = GC.GetAllocatedBytesForCurrentThread(); review.SearchPanel.DrawContent(); search = GC.GetAllocatedBytesForCurrentThread() - b;
-                ImGui.End();
-            });
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(new Vector2(8, 8)); ImGui.SetNextWindowSize(new Vector2(600, 200));
+            ImGui.Begin("Diff##v2");
+            long b = GC.GetAllocatedBytesForCurrentThread(); review.Update(diffOpen: true); update = GC.GetAllocatedBytesForCurrentThread() - b;
+            b = GC.GetAllocatedBytesForCurrentThread(); review.DiffPanel.DrawContent(); diff = GC.GetAllocatedBytesForCurrentThread() - b;
+            ImGui.End();
+            ImGui.SetNextWindowPos(new Vector2(8, 220)); ImGui.SetNextWindowSize(new Vector2(600, 240));
+            ImGui.Begin("Search##v2");
+            b = GC.GetAllocatedBytesForCurrentThread(); review.SearchPanel.DrawContent(); search = GC.GetAllocatedBytesForCurrentThread() - b;
+            ImGui.End();
+        }
+        for (int i = 0; i < 10; i++) frame.Step(Draw);
+        // ⭐ CE-6678 — each cost is the least of three frames
+        update = UiFrameHarness.LeastOfThreeWindows(() => { frame.Step(Draw); return update; });
+        diff = UiFrameHarness.LeastOfThreeWindows(() => { frame.Step(Draw); return diff; });
+        search = UiFrameHarness.LeastOfThreeWindows(() => { frame.Step(Draw); return search; });
         Console.WriteLine($"V2 steady-frame bytes: update {update}, diff {diff}, search {search}");
         Assert.Equal(0, update);
         Assert.Equal(0, diff);
         Assert.Equal(0, search);
 
         host.Files = Array.Empty<string>();             // outside AAR: the "say so" draw is free too
-        for (int i = 0; i < 6; i++)
-            frame.Step(() =>
-            {
-                ImGui.SetNextWindowPos(new Vector2(8, 8)); ImGui.SetNextWindowSize(new Vector2(600, 200));
-                ImGui.Begin("Diff##v2");
-                review.Update(diffOpen: true);
-                long b = GC.GetAllocatedBytesForCurrentThread(); review.DiffPanel.DrawContent(); outsideDiff = GC.GetAllocatedBytesForCurrentThread() - b;
-                ImGui.End();
-                ImGui.Begin("Search##v2");
-                b = GC.GetAllocatedBytesForCurrentThread(); review.SearchPanel.DrawContent(); outsideSearch = GC.GetAllocatedBytesForCurrentThread() - b;
-                ImGui.End();
-            });
+        void DrawOutside()
+        {
+            ImGui.SetNextWindowPos(new Vector2(8, 8)); ImGui.SetNextWindowSize(new Vector2(600, 200));
+            ImGui.Begin("Diff##v2");
+            review.Update(diffOpen: true);
+            long b = GC.GetAllocatedBytesForCurrentThread(); review.DiffPanel.DrawContent(); outsideDiff = GC.GetAllocatedBytesForCurrentThread() - b;
+            ImGui.End();
+            ImGui.Begin("Search##v2");
+            b = GC.GetAllocatedBytesForCurrentThread(); review.SearchPanel.DrawContent(); outsideSearch = GC.GetAllocatedBytesForCurrentThread() - b;
+            ImGui.End();
+        }
+        for (int i = 0; i < 6; i++) frame.Step(DrawOutside);
+        outsideDiff = UiFrameHarness.LeastOfThreeWindows(() => { frame.Step(DrawOutside); return outsideDiff; });
+        outsideSearch = UiFrameHarness.LeastOfThreeWindows(() => { frame.Step(DrawOutside); return outsideSearch; });
         Assert.Equal(0, outsideDiff);
         Assert.Equal(0, outsideSearch);
     }

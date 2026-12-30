@@ -16,21 +16,9 @@ namespace Hrot.Map.Definitions
     {
         // ── Application-level descriptor components (160–199) ────────────────────
 
-        /// <summary><c>EntityDamage</c> — DDS damage descriptor stored as an ECS component for IG rendering.</summary>
-        public const byte EntityDamage        = GlobalComponentIds.EntityDamage;
-
         /// <summary><c>ActiveMissionPlan</c> — domain POCO mission plan (replaces EntityMissionHolder).</summary>
         public const byte ActiveMissionPlan = GlobalComponentIds.ActiveMissionPlan;
 
-
-        /// <summary>
-        /// ⛔ RETIRED (CE-196) — was <c>IgHealthState</c>, an IG-internal damage percentage derived from
-        /// the <c>EntityDamage</c> descriptor. That component is deleted: the descriptor now carries
-        /// <c>Current</c>+<c>Max</c> and every consumer reads the real <c>Health</c> component.
-        /// ⚠ The id is kept RESERVED rather than freed — reusing 165 for a different component would
-        /// silently mis-decode any persisted or recorded data that still carries the old one.
-        /// </summary>
-        public const byte RetiredPlayerHealthState = GlobalComponentIds.RetiredPlayerHealthState;
 
         /// <summary>
         /// <c>ActivePerspective</c> — managed singleton component selecting the active presentation

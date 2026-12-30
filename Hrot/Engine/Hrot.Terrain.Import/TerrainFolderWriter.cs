@@ -35,7 +35,10 @@ internal static class TerrainFolderWriter
                                   IReadOnlyList<GroundFeature>? ground = null,
                                   IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier> Piers)>? piers = null,
                                   SparseGround? sparse = null,
-                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? builtUp = null)
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? builtUp = null,
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? sand = null,
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? scrub = null,
+                                  IReadOnlyList<PoiFeature>? pois = null)
     {
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         using var w = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
@@ -95,6 +98,12 @@ internal static class TerrainFolderWriter
 
         foreach (var ring in builtUp ?? Array.Empty<IReadOnlyList<(double X, double Y)>>())   // ⭐ CE-5096 — the outer's built-up areas (a sparse terrain)
             Feature(() => w.WriteString("kind", "builtup"), "Polygon", () => Ring(ring));
+        int sn = 0;
+        foreach (var ring in sand ?? Array.Empty<IReadOnlyList<(double X, double Y)>>())   // ⭐ CE-5503 — beaches: before the water, which wins where both hold a point
+            Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "sand"); w.WriteString("label", "sand " + sn++); }, "Polygon", () => Ring(ring));
+        int sc = 0;
+        foreach (var ring in scrub ?? Array.Empty<IReadOnlyList<(double X, double Y)>>())   // ⭐ CE-5502 — the set's scrub areas (read and dropped before)
+            Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "scrub"); w.WriteString("label", "scrub " + sc++); }, "Polygon", () => Ring(ring));
         int i = 0;
         foreach (var body in water)
             Feature(() =>
@@ -193,6 +202,14 @@ internal static class TerrainFolderWriter
                 foreach (var (x, y) in g.Points) { w.WriteStartArray(); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); }
                 w.WriteEndArray();
             });
+        // ⭐ CE-13304 (DESIGN_Terrain_From_OSM §16) — the points of interest, terrain-local
+        foreach (var p in pois ?? Array.Empty<PoiFeature>())
+            Feature(() =>
+            {
+                w.WriteString("kind", "poi"); w.WriteString("poiKind", p.Kind); w.WriteString("tag", p.Tag);
+                if (p.Name != null) w.WriteString("name", p.Name);
+                if (p.Entrance is { } e) { w.WriteStartArray("entrance"); w.WriteNumberValue(e.X); w.WriteNumberValue(e.Y); w.WriteEndArray(); }
+            }, "Point", () => { w.WriteStartArray("coordinates"); w.WriteNumberValue(p.X); w.WriteNumberValue(p.Y); w.WriteEndArray(); });
         foreach (var (x, y) in trees)
             Feature(() => w.WriteString("kind", "tree"), "Point", () => { w.WriteStartArray("coordinates"); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); });
         w.WriteEndArray();
@@ -205,7 +222,7 @@ internal static class TerrainFolderWriter
     public static (double Lat, double Lon) OriginOf(UtmFrame frame, double swX, double swY) => Utm.ToGeodetic(frame.E0 + swX, frame.N0 + swY, frame.Zone, frame.South);
 
     public static void WriteTerrainJson(string path, string name, string worldFile, UtmFrame frame, double swX, double swY, string? netFile, double anchorX, double anchorY, string? roadsFile = null, string? inputManifestSha256 = null, int importerRevision = 0,
-                                        IReadOnlyList<Fdp.Toolkit.Terrain.OverlayBridge>? bridges = null)
+                                        IReadOnlyList<Fdp.Toolkit.Terrain.OverlayBridge>? bridges = null, IReadOnlyList<string>? warnings = null)
     {
         var (lat, lon) = OriginOf(frame, swX, swY);
         using var ms = new MemoryStream();
@@ -245,6 +262,12 @@ internal static class TerrainFolderWriter
                     w.WriteStartArray("sumoEdges"); foreach (var e in b.SumoEdges) w.WriteStringValue(e); w.WriteEndArray();
                     w.WriteEndObject();
                 }
+                w.WriteEndArray();
+            }
+            if (warnings is { Count: > 0 })   // ⭐ CE-5133 — what the import went on without; TerrainDefinition.Warnings
+            {
+                w.WriteStartArray("warnings");
+                foreach (var x in warnings) w.WriteStringValue(x);
                 w.WriteEndArray();
             }
             w.WriteEndObject();

@@ -46,6 +46,7 @@ namespace Hrot.UI.Common.Audio
                 SoundSynth.Crash => Finish(Explosion(ref r, 1.8f, 0.04f, 0.3f, 48f, 0.35f, debris: 28)),   // ⭐ CE-4600 (B-3b) — a dull blow (no blast's crack), then rubble falling
                 SoundSynth.Glass => Finish(Glass(ref r)),   // ⭐ CE-5034 — a crack, then tinkling
                 SoundSynth.FlameRoar => Loop(FlameRoar(ref r, 1f + LoopFade)),   // ⭐ CE-4635 — a held roar
+                SoundSynth.Siren => Loop(Siren(2f + LoopFade)),   // ⭐ CE-13297
                 SoundSynth.DragonWhoosh => Finish(DragonWhoosh(ref r)),                 // ⭐ CE-4634 — one down-stroke
                 SoundSynth.DragonRoar => Finish(BeastRoar(ref r, 2.2f, 70f, 98f, 58f)),   // ⭐ CE-4634 — a growl that swells and drops
                 SoundSynth.DragonDeathRoar => Finish(BeastRoar(ref r, 3.6f, 105f, 80f, 32f)),   // ⭐ CE-4634 — long, falling away
@@ -558,6 +559,20 @@ namespace Hrot.UI.Common.Audio
                 int at = (int)(r.Unit() * (b.Length - 400)), len = 60 + (int)(r.Unit() * 240);
                 float amp = 0.25f + 0.5f * r.Unit();
                 for (int i = 0; i < len; i++) b[at + i] += amp * r.Next() * Env(T(i), 0.004f);
+            }
+            return b;
+        }
+
+        /// <summary>⭐ CE-13297 — a two-tone siren: 0.5 s at 650 Hz, 0.5 s at 850 Hz, repeating (2 s holds whole cycles), with a little third harmonic.</summary>
+        private static float[] Siren(float seconds)
+        {
+            var b = Buf(seconds);
+            float phase = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                phase += ((int)(T(i) * 2f) % 2 == 0 ? 650f : 850f) / SampleRate;
+                float w = MathF.Tau * phase;
+                b[i] = 0.6f * MathF.Sin(w) + 0.2f * MathF.Sin(3f * w);
             }
             return b;
         }

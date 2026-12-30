@@ -1,0 +1,80 @@
+using System;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-2; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — WHO A WITNESS CALLS, and what he can tell them.
+    /// <para>⭐ The dispatch HQ is not linked to a civilian (a drone has its <c>DroneHqLink</c>; a passer-by has nothing), so it is RECOGNISED: the
+    /// LC-1 macro gives its HQ the <c>SupportCommand</c> SOP, so an entity running that behaviour IS a dispatch HQ. With several, the NEAREST.</para>
+    /// <para>⚠ The scan is per CALL, not per frame — a witness calls once in his life — and the query is per thread (R-4212).</para>
+    /// </summary>
+    public static class EmergencyDispatch
+    {
+        private static readonly int SupportCommandHash = BehaviorHash.FromName(BehaviorNames.SupportCommand);
+
+        [ThreadStatic] private static EntityQuery? t_hqs;
+        [ThreadStatic] private static EntityRepository? t_hqsFor;
+
+        /// <summary>⭐ The dispatch HQ for <paramref name="self"/>: the nearest entity running <c>SupportCommand</c>. <c>Entity.Null</c> when the city has none
+        /// (a scenario with no services — the witness still stands and tries, he simply reaches nobody).</summary>
+        public static Entity HqFor(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<BehaviorState>() || !world.HasComponent<SimTransform>(self)) return Entity.Null;
+            if (!ReferenceEquals(t_hqsFor, world) || t_hqs == null)
+            {
+                t_hqs = world.Query().With<BehaviorState>().With<SimTransform>().Build();
+                t_hqsFor = world;
+            }
+            var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            Entity best = Entity.Null;
+            float bestM = float.MaxValue;
+            foreach (var e in t_hqs)
+            {
+                if (!world.IsAlive(e) || world.GetComponentRO<BehaviorState>(e).ActiveBehaviorHash != SupportCommandHash) continue;
+                var p = (Vector3)world.GetComponentRO<SimTransform>(e).Position;
+                float m = new Vector2(at.X - p.X, at.Y - p.Y).LengthSquared();
+                if (m < bestM) { bestM = m; best = e; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13333</c> (WC-2) — what he can TELL them: how many people he can see lying hurt near the place he is reporting. Counted within
+        /// <paramref name="radiusM"/> of <paramref name="from"/>, capped at 255. ⚠ It is what HE knows, not the truth: a man inside a building is not counted,
+        /// and the count decides whether the call is a <c>Casevac</c> or just <c>Police</c>.
+        /// </summary>
+        public static byte WoundedHeNoticed(EntityRepository world, Entity self, Vector3 from, float radiusM)
+            => Noticed(world, self, from, radiusM, walkingToo: false);
+
+        /// <summary>⭐ <c>CE-13364</c> — as <see cref="WoundedHeNoticed"/>, the walking wounded counted too: at a car crash he says who is hurt, not only who is down.</summary>
+        public static byte HurtHeNoticed(EntityRepository world, Entity self, Vector3 from, float radiusM)
+            => Noticed(world, self, from, radiusM, walkingToo: true);
+
+        private static byte Noticed(EntityRepository world, Entity self, Vector3 from, float radiusM, bool walkingToo)
+        {
+            if (!world.IsComponentTypeRegistered<Health>() || radiusM <= 0f) return 0;
+            if (!ReferenceEquals(t_hqsFor, world) || t_hqs == null)
+            {
+                t_hqs = world.Query().With<BehaviorState>().With<SimTransform>().Build();
+                t_hqsFor = world;
+            }
+            int n = 0;
+            float r2 = radiusM * radiusM;
+            foreach (var e in t_hqs)
+            {
+                if (e == self || !world.IsAlive(e) || !world.HasComponent<Health>(e)) continue;
+                if (!Injury.IsIncapacitated(world, e) && !(walkingToo && Injury.StateOf(world, e) == InjuryState.Wounded)) continue;
+                var p = (Vector3)world.GetComponentRO<SimTransform>(e).Position;
+                if (new Vector2(from.X - p.X, from.Y - p.Y).LengthSquared() <= r2 && ++n >= byte.MaxValue) break;
+            }
+            return (byte)Math.Clamp(n, 0, byte.MaxValue);
+        }
+    }
+}

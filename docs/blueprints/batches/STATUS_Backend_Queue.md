@@ -73,6 +73,16 @@ need decision, record that, skip that item and go to the next one. Enable the us
 ⭐ `2026-11-23` (user: *"do the CE-3494 follow-ups next"*): ✅ **F1** `8c602982e` (the order form says the order holds the plan; edit-mode orders author the intent; a planned unit is refused `DrivenByPlan`) · ✅ **F2** `36d6c7a8b` (Brain tab: *Next* + the staged-edit-lost warning, frame rail) · ✅ **F3** `29ecdccd5`…`f77250b7a` (checks `do` takes `order` / `resume`; `scenarios/tests/intent-order-while-paused` and `plan-held-by-order` PASS with goldens; `ScenarioChecksTests` 29/29, red-proved). ⚠ The map menu's edit-mode grey-out was not built — orders are Running-only (D15).
 NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-2440**. ⭐ `2026-11-18`: ui's `Hrot.Look` EXISTS (NOTE_Ui_To_Backend_Hrot_Look_Exists) ⇒ VA-S1 ✅, CE-2450 ✅, then CE-2440 (not reproduced, `2026-11-19`), then **CE-3445**, CE-2448, CE-3449, then (user `2026-11-19`) VA-S4 / VA-S5 / VA-S6 and CE-4674, then CE-3425 / CE-4395 / CE-3460 / CE-167. ⭐ (user `2026-11-19`) after CE-3425, before CE-4395 / CE-3445: CE-4665 (not reproduced) and the flame design (approved, FL-0 built) ⇒ **FL-1**, then CE-4395, CE-3445.
 
+## S4 — Living City scene queries *(`2026-12-29`; [handoff](HANDOFF_Coordinator_To_Backend_Living_City_S4_Scene_Queries.md), dispatched `7efbd178bf`)*
+
+| row | state |
+|---|---|
+| CE-13321 the new EQS pieces | ✅ rails `SceneQueryTests` 9 / 9, each red-proved; `KeepOutRadius` replicated; the road graph now in the solver's snapshot (CE-3927) |
+| CE-13322 the templates | ✅ 4 templates + `FindLandingZone` people-clear; `scenarios/tests/ir-scene-queries` PASS 13 rows (red-proved by dropping the stand filters) · ⚠ the engine stand answers nothing on living-town ([DECISIONS_Backend](DECISIONS_Backend.md)) |
+| CE-13323 the golden reds | ✅ both reds are CE-5048's deliberate change (re-captured); 16 goldens added (12 missing + 4 new); `EqsFlatTerrainGoldenTests` 39 / 39 (before: 20 / 23, 12 templates without one) |
+
+Smoke at `b3e4e32503`: 74 / 76 + 2 / 2 windowed, 0 VOID (the two reds are behaviors', red before). ✅ Report: [REPORT](REPORT_Backend_To_Coordinator_Living_City_S4_Scene_Queries.md). Done.
+
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |
 |---|---|---|---|---|
@@ -284,7 +294,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-25 09:xx` CE-5114 fixed — queue empty
 - ✅ **CE-5114 / CE-3875** (`56c2ec1347`): an embark onto a vessel in the water with no seat for his role and no deck for him is REFUSED before the first step (warning logged; he stays on the quay) — Swimmers §8.5 rule ⑫. `os-carrier-loads` realism rows pass ("nobody in the water"); its F row "all marines aboard" stays red on zones' CE-5112 (no ship takes passengers from a quay — outcome, R-3130). Gap left for CE-5112: a ship with a seat but a deck too high to climb from the water still draws a swim.
-- 💤 **idle — waiting for a handoff.** Open, not ours to build now: CE-3840 (drone's cut), CE-3869 (terrain), CE-5112 (zones), CE-3873 (intermittent), unordered-wade decision (lean keep).
+- 💤 Behaviors built row 6 (merged `24a05d68fc`); their note found two on backend's station types ⇒ ✅ CE-3920 `7c62062e0c` (the post a marker) · ✅ CE-3921 `e01f3f0688` (aircraft at the roof pad; `lc-station-heli-launch` 8/8) · SMOKE 76/76 + 2/2 (`20261229-044043`) · ✅ CE-3922 `c102118044` (the pad height = the surface under the pad: the air ambulance starts on the 7 m roof). **idle — waiting for a handoff.** Open, not ours to build now: CE-3840 (drone's cut), CE-3869 (terrain), CE-5112 (zones), CE-3873 (intermittent), unordered-wade decision (lean keep).
 
 ### `2026-12-25 10:xx` new notes to backend taken
 - ⭐ **H-1** harness: a terrain import (~170–220 s) voids scenario runs (30 s no-progress kill; our Revision 14→15 bump triggered it for everyone) — import counts as progress, a void run says VOID (aero's `NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness.md`).
@@ -316,3 +326,203 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - 🔧 **P-1** ui's `NOTE_Ui_To_Backend_Preview_Stop_Marks_Dirty.md` (CE-6592): Play then Stop leaves the scenario "unsaved" with no edit — the preview restore's half. Ids from CE-3885.
 - ✅ **P-1 / CE-3885** Play then Stop leaves an unedited scenario unchanged (the dry run re-baselines a world clean at Play; edited worlds keep D20) — rail red-proved both ways; NOTEs to ui and drone. ✅ **CE-3886** `CE1446B2`: a stale pin (four new systems, insert-only) + a port race with the world-change rails (that class now runs alone) — 18/18.
 - `2026-12-26 13:xx` idle — waiting for a handoff (second backend session; the hourly self-wake-up stays on).
+- `2026-12-26 12:2x` ✅ behaviors' 217-photo note: picture + golden row + atlas count (CE-3884). Idle — waiting for a handoff.
+
+### `2026-12-26 13:xx` STARTED (second backend session) — coordinator `HANDOFF_Coordinator_To_Backend_Silent_Drops_And_Notes.md` (scope frozen at `9e547dfb5e`)
+- 🔧 merged `coordinator` — **K-4** the loader names what it drops (CE-15005) · **K-5** the dropped-component audit · **K-6** `PostureScenarioTests.CE3094_*` · **K-7** V-trench boards (verify first) · **K-8** swimming on the wire (verify first) · then the decks queue. ⛔ nothing about drone attacks (R-4445). Ids from CE-3887.
+- ✅ **K-4 / CE-3887** the load names its CE-168 drops (log + verify warnings) · ✅ **K-6** `PostureScenarioTests.CE3094_*` PASSES as is (65 s) — nothing to reword · ✅ **K-8** swimming already on the wire (`PersonState.Swimming`, 12-21); the slide was never filed → **CE-3888** · ⏳ **K-7** boards stay (user ruling); the player-in-a-trench questions → **CE-3889**, DECISIONS (open) · 🔧 **K-5** the audit: 10 scenarios whose dropped receptor differs from its type — running them.
+- ✅ **K-5 / CE-3890** the audit: stale blocks removed (13 files, a no-op), the sentry's 200° → type 2029, mission-demo-bp reworded · ⚠ **CE-3891** → behaviors (the hill-attack platoon's wave churn, made visible by CE-168) · SMOKE 76/76. ✅ **HANDED BACK** — `NOTE_Backend_To_Coordinator_Silent_Drops_Done.md`. ⏳ open: CE-3889 (user decision). NEXT: ui's CE-6655 note (course time counts from the session start — measure first), then CE-3763 (the last open deck item).
+- `2026-12-26 15:0x` 🔧 **CE-6655** (ui's course-time note) — measuring first: the T39 key on a `ui` worktree (`origin/ui`), reading whether the station's course load logs the orchestrator's clock snap. Two wake-ups (13:09, 14:09) fired mid-work and were ignored.
+- ✅ **CE-6655 answered → CE-3892** (NOTE to ui): the course load DOES reset the clock (the end rule fires 18 s after it — right for a trainee); it is the VERIFY key's `rel` (`SimTime − _t0`) that jumps back with it. Lean (ui's): `rel` stays monotonic across a load. NEXT: CE-3763.
+- 🟡 **CE-3763 part built** (§5o): ① a low bridge strikes a standing rider, ③ a hard stop knocks him down — `RiderJolts`, the ordinary knock-down event; rails red-proved. Groups: MOVING-PLATFORMS 11/11 · VEHICLE-PASSENGERS 5/6 (`bus-stand-and-sit` red without the change too = CE-16031, ship's). ⏳ ② (leaving keeps the frame's speed, touches the walker step) + `bus-roof-bridge` remain. CE-3889 waits on the user.
+- `2026-12-26 16:1x` ✅ **CE-3889 DECIDED + MEASURED** (coordinator's answer): a possessed man in the board slot walks back onto the boards (rail red-proved by no input) ⇒ nothing to build; ② was already built (CE-3726). unreal-ig's note corrected. ⏳ NEXT: CE-3763 ② (leaving keeps the frame's speed).
+- `2026-12-26 17:1x` ⏸ **CE-3763 ②** (leaving keeps the frame's speed) → a DECISION (`DECISIONS_Backend.md`, four leans): it lives in the walker's parallel step and needs a fence against walls. ⭐ Queue otherwise empty — **idle — waiting for a handoff** (the hourly self-wake-up stays on).
+
+### `2026-12-26 18:1x` STARTED (second backend session) — coordinator `HANDOFF_Coordinator_To_Backend_Tutorial_Findings.md` (scope frozen at `c0379a6172`), merged `coordinator` + `tutorial`
+- 🔧 **K-9 CE-18053** agg-defend-fires / agg-battalion-fight (what a unit is made of) — first: is it CE-168? · then **K-10 CE-18059** (the motion / yielding half of the panicked cattle; behaviors owns the flee).
+- ✅ **CE-3763 ② DECIDED (user, R-4446): all four leans** — queued after K-9: build it, then K-10. K-9 status: not CE-168; the squad's roster (CE-4953: 2 of 9 automatic riflemen, 800 m) — rows being reworded; one real disagreement under probe (the Blue HQ reads its uncommitted assault company Black).
+- ✅ **K-9 / CE-18053** done (rows reworded to the new roster, goldens re-captured; pushed `4e8f66bb1a`). ✅ **CE-3763 ② BUILT** (user R-4446): a person stepping off a frame faster than 0.5 m/s keeps its speed (`FrameMomentum` 243), fading over 1 s, cut at walls; > 3 m/s knocked down. Gates: rails red-proved · walker + carry suites 330/330 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` · MOVING-PLATFORMS 11/11 · BOAT-BOARDING 20/22 (`sr-raid-opposed`, `sr-ship-raid-quiet` red the same with ② switched off = behaviors' unbuilt raids, CE-13125) · `stepped-hash.py --threads 1,4,8 nv-landing-craft-beach-standing` STATE EQUAL. ⚠ found, not mine: `EveryComponentTypeDeclaresItsDataPolicyTests` (6 drone / mooring types) and `RecordedManagedComponentsAreImmutableTests` (`CourseDefinition.Rows`) are red after the coordinator + tutorial merge. NEXT: K-10.
+- 🟡 **K-10 / CE-18059** split + reproduced 3 / 3: the yield's way out → DECISIONS (open; lean: nudge at a walk after 8 s, no harm); the flee that never moves → NOTE to behaviors. SMOKE 76/76. ✅ **HANDED BACK** — `NOTE_Backend_To_Coordinator_Tutorial_Findings_Done.md`. ⏸ open: CE-18059 (decision).
+
+### `2026-12-26 22:4x` self-wake-up (second backend session) — new notes to backend
+- ✅ behaviors' attribute-id 505 note: already resolved (ui `c708a3e21d` renumbered SpawnAreaSite to 516; behaviors holds backend's CE-18040). ui's recovery-load note: FYI.
+- 🔧 **CE-18078** (tutorial) a man on foot stops at a parked car and gives up — a regression (`fl-napalm-strike`'s golden steps aside and goes on). Then **CE-18064** the open-water detour sees every ship as a 3.5 m square (yours to decide).
+- ⏸ **CE-18064** measured: sizing vessel boxes by the TKB hull is right, but then CE-5088's two 120 m ships close to 0.1 m — the detour has only ever met 3.5 m squares ⇒ a detour rework (ships, swimmers, amphibians), reverted, needs its design. 🔧 CE-18078 bisecting.
+- 🔧 **CE-18078 bisected**: first bad = `1a4a190e90` (basic-desert remade at 1 m, CE-11122 / CE-11123) — the walker code unchanged; ⏳ NEXT: root cause on the 1 m ground. NOTE to tutorial. ⏸ CE-18059 (decision) · CE-18064 (needs a detour design).
+
+### `2026-12-26 23:1x` self-wake-up (second backend session) — merged coordinator + tutorial
+- 🔧 **CE-18059** DECIDED (coordinator): the yielding vehicle nudges at a walk after 8 s, no harm — building. Then **K-11** (the two registry rails: six `[DataPolicy]` choices + `CourseDefinition.Rows` immutable), **CE-18078** root cause, ui's `mk-qualification` / `mk-positions` reds, tutorial's **CE-18079** (8× weave).
+- ✅ **CE-18059** backend half built (pushed `3bbdcfb7af`) · ✅ **K-11 / CE-3894** registry rails green (pushed `b105676e69`) · 🐞 found **CE-3893** ua-animal-guard-dog red (older than today's work) · 🔧 **CE-3895** ui's mk-qualification / mk-positions: the course episode never counts an entity, so no shot runs — NOT K-4 (red before it); ⏳ NEXT: bisect it from the 12-04 golden, then CE-18078's root cause on the 1 m ground, then CE-18079 (8× weave).
+- `2026-12-27 00:1x` 🔧 **CE-3895** bisecting (good-end check at `6b1811cdfb`, 12-04). 📥 queued: ui-integration's FYI `NOTE_UiIntegration_To_Backend_Review_Has_Two_Sim_Clocks.md` (in a review the controller's time and the world's `GlobalTime` differ — is that intended? a time-system question, after the reds).
+- ✅ **CE-3895** FIXED: bisected to CE-168 — the course macros' empty `CourseProgress` marker is ignored on load; the definition now brings its progress (rail red-proved; all 7 mk-* courses PASS); NOTE to ui. NEXT: CE-18078 root cause (the man and the parked car on the 1 m ground), then CE-18079 (8× weave), then the review-clock question.
+- 🔧 **CE-18078** half-rooted: the car stands on the wadi's west bank, 17° since the 1 m remake (§5d's "plain under every entity" broken). ⏳ NEXT: a rail — the walker stepping round a car on a 17° cross-slope; then CE-18079, the review-clock question.
+- ✅ tutorial's `agg-prepared-defence` reworded (green). 🔧 **CE-18078** corrected: fl-napalm-strike's car is on the map's EAST EDGE (the 1 m store ends at x 600; the old 10 m grid reached 605) — the common factor with tut-60's wadi bank: the man's avoidance picks the side his step refuses and never tries the other. ⏳ NEXT: that rail + the side-choice fix.
+- 🔧 **CE-18078** narrowed: kinematics alone never steps round a parked car (a probe rail stalls him in both cases) ⇒ the step-aside was the navmesh path's; the suspect is the 1 m terrain's navmesh at the map edge / the bank. ⏳ NEXT: read the man's path in fl-napalm-strike.
+- 🔧 **CE-18078** navmesh measured: it ends at x 600 (fl's edge is real) but tut-60's bank is walkable; the static path runs straight through the car ⇒ NEXT: the dynamic vehicle carve + replan on the 1 m terrain (CE-3828's layer).
+- ✅ **CE-3896** (tutorial's CE-18088): a unit placed as one obeys its ROE (Hold / Return fire) — rail + scenario `agg-hold-fire`, both red-proved; NOTE to tutorial. 📝 Filed **CE-3897** (tutorial: a fortified platoon falls before a prepared one inside 300 m). ⏳ NEXT: CE-18078 (the dynamic vehicle carve), then CE-3897.
+- 🔧 **CE-18078** tracks measured (fl-napalm-strike, deterministic): in the golden the man walked THROUGH the car; now he walks the mesh edge (x ≈ 599.9) and stands 0.8 m from the car for 90 s. No vehicle carve exists (vessels only). ⏳ NEXT: what keeps a walker out of a hull, and make him pass on the walkable side (a realism fix); then CE-3897.
+- 🔧 **CE-18078** map edge REFUTED (shifted 10 m west, he still stops at the car); the golden's path bent round the car ⇒ lead: the bake STAMP's navmesh no longer has the parked car cut from it. ⏳ NEXT: does a stamped load skip the obstacle carve (`StaticObstacleBakeSystem` / `NavBakeStamp`)?
+- ✅ **CE-18078** FIXED: a symmetry deadlock in walker avoidance (his path dead through the car's centre on the 1 m mesh) — a walker held up head-on steps aside (`RVOAvoidance` byIntent, pedestrians); rail red-proved, fl-napalm-strike PASS; NOTE to tutorial (re-check T60). ⏳ NEXT: CE-3897 (fortified platoon falls first), CE-18079 (8× weave), the review-clock question.
+- 📐 **CE-3897** not reproduced (tut-73c in a verify run: the Prepared platoon falls faster throughout); asked tutorial for the run that shows it (the companies' Attack objective is `[0,0,0]`). ⏳ NEXT: CE-18079 (8× weave), then the review-clock question.
+
+### `2026-12-27 08:4x` ⏸ PAUSED (user: "Pause hourly wakeup. Write resumption doc")
+- ⏸ the hourly self-wake-up `trig_01Tiv57vi46ehyxagfrY9one` is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) §0 — the open items in order: CE-18079 (8× weave), the review's two sim clocks, CE-3897 (waiting on tutorial), CE-3893, CE-18064.
+
+### `2026-12-27` merged coordinator (`7451ceaf9c`) — new notes to backend triaged
+- ✅ already done by the second backend session (RESUME_Backend_Lane §0.1): mk courses (CE-3895) · Hold fire (CE-3896 / CE-18088) · `agg-prepared-defence` row reworded (K-9) · CE-3897 asked tutorial, waiting.
+- ✅ resolved elsewhere: attribute id 505 — ui renumbered to 516–518 (`c708a3e21d`); `Cargo.DeRigSeconds` already in `TheFourRoutingTablesAgreeTests` · course time (CE-6655, fixed by ui) · ui's recovery load CE-6636 and coordinator's duplicate-fixes note: FYI.
+- ⭐ **M-1 = CE-3552** (drone's `NOTE_Drone_To_Backend_And_Ui_CE3552_Fix_Is_Backends.md`): `TraineeEvaluation.CloseFor` closes every instance on a dead subject, even one whose course says `onDeath: continue` — taken; proof `tr-episode-death-continue` 6/6; ui's T49 death case waits on it.
+- ⏳ still open from §0.2: CE-18079 (8× weave) · the two review clocks FYI (CE-11138) · CE-3893 · CE-18064.
+- ✅ **M-1 / CE-3898** (fixes CE-3552, `10a1b4e960`, reviewed): `TraineeEvaluation.CloseFor` takes the closing course's id (`parent` arg) and closes only that course's instances; a check-out / lost station (no course) still closes all. `tr-episode-death-continue` 6/6, the other 12 tr-episode-* green, rail red-proved; TDR-11 / §45 as-built; ui told T49's death case can return. §33's scenario-path note is a different seam (lean L-6 kept).
+- ▶ **CE-18079** (8× weave) — taken by the main backend session (judgment: the motion step design).
+- ✅ **CE-18079** (8× weave): the sim step at 8× is the wall frame × 8, uncapped (`MasterSyncController.cs:223`); the ground path followers weave from a 0.4 s step (tank 3 m off its path 10 → 5.49 m/s, man 6 → 5.43) and are stable to 0.2 s. A long tick is now integrated in substeps of at most 0.1 s, at most 8, inside `CarKinematicsSystem` (a crossing keeps one step; a structural change ends the tick's substeps). DESIGN_Motion_Domains §5m; rails `CE18079_*` red-proved; CarKinem 507/507 serial and with PARALLEL_SIM + READ_CHECK + WORLD_GUARD. Regression runs step 1/60 ⇒ unchanged. Tutorial asked to re-check T62.
+
+### `2026-12-27` jet ski
+- ▶ **J-1** two jet skis (unreal-ig `NOTE_UnrealIg_To_Backend_Jet_Ski.md`, merged `2f01784a05`): TKB type(s) + DIS + water line + 3 seats (seat 0 the driver), mirroring the small boats CE-13178 — worker.
+
+### `2026-12-27` aero merged (`07f42280c3`)
+- ⭐ **F-1** aero `HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md` — TAKEN (user: "take it"): W1 ballistic stream (flame design v2) · W2 douse (mirror event to the cell-record writer) · W3 fire engine + fireman types · W5 fire spread; W4 push is NOT ours. Design first (Flame Weapons / fire spread), then stages.
+- ⭐ **F-2** aero `NOTE_Aero_To_Backend_The_Jet_Ski_Will_Not_Run_At_Its_Top_Speed.md` — our CE-3899: never above 10 m/s even with speed 30 — investigating.
+- 📥 aero `NOTE_Aero_To_Terrain_Backend_The_Maze_Is_Not_In_The_Routing.md` — the 50 m open-water grid (CE-5092) drops channels under ~100 m; owner check below.
+- ▶ F-1 → a background design+build session (Opus). F-2 → the worker.
+- 📥 aero maze note: `CE-5092` / `CE-14038` belong to the 5000 block (zones/terrain) — not ours, nothing taken.
+- ⭐ **F-3 = CE-3906** filed (user ruling R-3135): any house burns (its rooms' contents), fire spreads room to room through `BuildingPortal`s — next after CE-3903 spread lands.
+- ✅ **F-1 done** (reviewed report): `4d9b9dc803` W1–W3 (CE-3900–3902, CE-3904: hose 1117, fire engine 170, `WaterCannon` category, one stream reader, `StreamArc`) · `ae8ad3a64a` W5 spread (CE-3903, deterministic: age × intensity × wind, no dice). Douse cuts INTENSITY by L/m² (out < 5 %), fuel untouched; building + ground + wreck fire are ONE `FireState`. Scenarios fw-hose-douses-house 6/6, fw-fire-engine-monitor 6/6, fw-fire-spreads-wood 8/8; smoke 75/75; stepped-hash 1/4/8 equal. ⚠ `fl-timber-house` "never caught by the jet" red at base `e56dfbddbf` too (pre-existing).
+- ▶ **F-3 / CE-3906** dispatched to the same session.
+
+## 2026-12-27 — F-3 / CE-3906 done (room-by-room house fire, R-3135)
+
+- `d090267213`: any house burns its rooms' assumed contents (900 s, timber shell +600); one fire spot per room on the building's damage record; spread through portals by age × intensity ≥ delay (open door 60 s · shut 600 · stair up 30 · down 180, door state live); rooms vent onto the ground through windows / gaps / open doors after 90 s; a timber shell also burns through its walls. Design: `DESIGN_Flame_Weapons.md` §10 (supersedes §7c B-1 / B-4).
+- Scenarios: `fw-house-burns-room-by-room` ✅, `fw-hose-holds-at-door` ✅, `fw-fire-spreads-wood` ✅ (house rows re-read at floor height). `fl-timber-house` red is older (fails at `e56dfbddbf`).
+- Gates (worker's report): `RoomFireTests` 6/6, 6 mutations red · fire rails 39/39, 25 with the parallel checks · stepped-hash 1/4/8 identical · smoke 75/75 · rulings 894/894.
+- Review note: `BuildingFires.Burnable(world)` now builds every building's layout on its first call (cached per thread) — watch the first-call cost on big terrains.
+- Notes sent to ui and unreal-ig: one fire spot per burning room, each at its own height.
+
+## 2026-12-27 — CE-3907 filed, CE-3908 done, CE-3909 dispatched
+
+- CE-3907 (OPEN): `DeviceInputMerge` times "heard" on the wall clock (ui T76) — lean: sim time.
+- CE-3908 `3f36eac0f5`: fire engine 170 at the IG's Ural size (seats, monitor pivot), the hand line's muzzle on 1117, five IG ships 171–175 (Suezmax, VLCC, coaster, Patrol18, PatrolM21). Scenarios `nv-tanker-holds-course`, `nv-patrol-boat-engages` + the four fw-* pass. Notes to unreal-ig (DIS types) and ui.
+- CE-3909 → the fire fork: HROT computes and PUBLISHES each water stream's arc + end point (one unmanaged recorded component on the thrower: origin, velocity, flight time, landing, landed-on, building, room) — user ruling to be recorded as R-3136; the gateway forwards it, computes nothing.
+
+## 2026-12-28 — CE-3910 done, CE-11138 answered, CE-3909 done (one liquid stream, R-3136)
+
+- CE-3910 `e51d747b67`: a unit that splits gives each man its effective ROE (SetBy Unmarked); rail `UnitResolutionRails.CE3910_*`, scenario `agg-hold-fire-split`. Note to behaviors: the stochastic squad should lift an operator's hold by the `SquadDefendBehavior.LiftOwnHold` rule (one shared predicate).
+- CE-11138 `a5e21f5554` (answered for ui-integration): in a review the controller time is the wall-axis playhead and `GlobalTime` the recorded sim time — intended (`DESIGN_Replay_Time_Axis_And_Review` §0, R-4012); no engine change; `DESIGN_Time_Architecture` §12 ① corrected.
+- CE-3909 `a5ae7700e6`: `LiquidStream` (component 510, `dtLiquidStream` 284, muscle group, recorded) — origin, velocity, flight time, landing, landed-on, building, room, flow/splash/intensity. Brain = intent (`WeaponPosture`, shots in `WeaponAmmo`); `LiquidStreamSystem` (DamageAssessmentModule, Simulation, on the node that moves the unit) traces each lit stream once; water and flame both on `StreamArc`. Design `DESIGN_Flame_Weapons` §9.8; R-3136 recorded.
+- Scenarios: `fw-hose-through-window`, `fw-hose-at-solid-wall`, `fw-monitor-upstairs-window` ✅. R-3130 rewords (a stream now ends where it lands): `fl-flamethrower-cone`, `dr-dragon-breath`, `fl-clear-the-bunker`, `ah-flame-attack`, `dr-dragon-attack`.
+- Gates (worker's report): fire/combat rails 844/846 under the parallel checks (`CE2166` cooldown red at base; laser allocation green alone) · 3 mutations red · NED ownership 34/34 · stepped-hash 1/4/8 equal · replay keyframe rail ✅ · **smoke 75/75, 0 VOID** · rulings 895/895. Red at base: `player-station`; two stechovice showcases VOID.
+- Filed CE-3911 (behaviors): an air flame attack should sweep its breath across a group. Notes: unreal-ig (ui copied) `NOTE_Backend_To_UnrealIg_Liquid_Stream.md`.
+
+## 2026-12-28 — CE-3912, CE-6677, CE-6686, CE-3914 done; CE-3913 filed
+
+- CE-3912 `1f96b493ce`: a stochastic unit lifts an operator's own hold on contact (behaviors' option A, `RoeOf.IsOwnLiftableHold`); scenario `agg-hold-fire-lifts-on-contact` ✅.
+- CE-6677 `789a09c49d`: `dtGameplaySettings` = 285 for ui's respawn-delay field; composition goldens re-captured (`469c19d9dc`, 284/285 + other lanes' missing rows).
+- CE-6686 `640554f195`: a dry run's exit is a counted world reset ⇒ `tr-start-self-training` no longer hangs (DirectorRunner rebases); §24 row; note to ui (they re-run the scenario).
+- CE-3914 `cb60cae42e`: a start on a climb link's foot keeps the Climb mark (front-trench-exit e=3 / e=33; provider + RoutePlanner merge); note to behaviors (they re-run front-trench-exit).
+- CE-3913 OPEN: SimVelocity ~1.6× high at 8× (tutorial); straight-path substeps ruled out.
+- **SMOKE after CE-3914: 75/75, 0 VOID** (`artifacts/scenario-regression/20261228-035102`).
+
+## 2026-12-28 — CE-3915 done (water reach), CE-3916 (fixed-wing UAV hit boxes)
+
+- CE-3915 `06283c4e33` (user: "shorten the water reach to realistic distances"): hose 15.7 m/s ≈ 25 m, monitor 24.3 m/s ≈ 60 m, by nozzle speed (drag-free arc = what the IG draws); all 8 fw-* pass unmoved; FLAME-WEAPONS 23/26 (the 3 reds red at base `65a3680003`); note to unreal-ig.
+- CE-3916: `bodies.json` `FixedWingUav` for Orion-E (420) and Chaklun (421), on the Jet kit (ui's CE-6680 ask); note to ui.
+- Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
+- **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).
+
+## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — ✅ DONE (backend's rows); split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
+
+| # | row | owner | state |
+|---|---|---|---|
+| 1 | CE-13291 door kinds | backend | ✅ `f068284d66` |
+| 2 | CE-13293 vehicle ramps | backend | ✅ `2462cfc69d` (a wide stairs already bakes on the vehicle layer) |
+| 4 | CE-13290 S0 grammar | backend | ✅ `34c5779050` + `ad7be60bd8` (an unresolved door / building / edge fails, never passes vacuously) |
+| 3 | CE-13292 vehicles through a Garage door | behaviors | ✅ `e13789873b` (merged `4143888f5b`) |
+| 12 | CE-13301 `--macro` tier | behaviors | ✅ `8783d57a10` |
+| 5 + 7 | CE-13294 station types · CE-13296 new types | backend | ✅ `c038f2058e` (ids 176, 177, 427–429, 660–663; note to behaviors + unreal-ig) |
+| — | a station is not a drone target | backend | ✅ `e103feb3dc` |
+| 9 | CE-13298 one closed-road set | backend | ✅ `feabf631a2` |
+| 8 | CE-13297 beacon and siren | backend | ✅ `2370952893` (IDL: one field appended per topic; note to the gateway) |
+| 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
+| 10 | CE-13299 roof landing | backend | ✅ `61513a790b` (no motion change: the landing already asks Surface) |
+| 11 | CE-13300 population area | backend | ✅ `e75afbff36` (`Preset` saved but inert — DECISIONS_Backend.md) |
+| S1 scenarios | the seven lc-* on living-town | backend | ✅ 7/7 (`b0c6678a9c`; CE-3918, CE-3919 fixed) |
+| smoke | `--smoke` | backend | ✅ 76/76 + 2/2, 0 VOID |
+
+✅ CE-3917 `d1dd577554` (an armoured hull keeps its armour's share of a contact's harm). CE-3913 ⛔ refuted `bf1d0c6870` (SimVelocity agrees with the ground; the M1's type speed is 20 m/s). CE-3907 chain measured `dd43b70d97` — owner decision with ui (note sent). Behaviors built row 6 (merged `24a05d68fc`); their note found two on backend's station types ⇒ ✅ CE-3920 `7c62062e0c` (the post a marker) · ✅ CE-3921 `e01f3f0688` (aircraft at the roof pad; `lc-station-heli-launch` 8/8) · SMOKE 76/76 + 2/2 (`20261229-044043`) · ✅ CE-3922 `c102118044` (the pad height = the surface under the pad: the air ambulance starts on the 7 m roof). **idle — waiting for a handoff.**
+
+Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
+
+## 2026-12-29 morning — follow-ups
+
+- CE-3907 `87578261d9`: a review / replay holds the device clock (agreed with ui); `ReplayState.Enter` before the install; note to ui (remove the exemption, re-run T76).
+- CE-3923 `252fd1ab63`: a test fixture held production id 510 — moved to 506.
+- **idle — waiting for a handoff.**
+
+## 2026-12-29 — CE-5524, CE-3922 revised
+
+- CE-5524 `c7d538211f` + report `61c6424684`: `lc-beacon` had no `TrafficDemand` (AQ93: no demand, no SUMO — design, DECISIONS) ⇒ the scenario gained traffic; the drive is taken by SUMO and a row proves it; a one-time log for a traffic drive with no demand. SMOKE 75/76, 1 VOID (`tut-65b`, passes alone).
+- CE-3922 revised `98e0ca7533` (user + R-3151): the brain asks the EQS (`FindPadSurface`, solved on the SimHost) for the pad's surface; `StationPadSurface` / topic 286 removed. Both station scenarios pass.
+- Pre-existing at `61c6424684` (measured in a clean worktree): `EqsFlatTerrainGoldenTests` — `FindVehicleHide`, `FindVehicleFiringPoint` fewer results, `RegisteredTemplates_AllHaveAGoldenScenario` (9 templates without a golden). Not backend's change.
+- **idle — waiting for a handoff.**
+
+## 2026-12-29 — unreal-ig's city models
+
+- CE-3924 `a35c9849c4`: the ambulance's two rear door leaves (openings 0 / 1), the city police cruiser 178, the paramedic 1118 (the ambulance's crew), the beacon group on 166 / 170 / 176 / 178; reply to unreal-ig (C stretcher, E soldier variants: leans, not built).
+- Bay door by EQS (behaviors CE-2624): agreed, kept separate from the pad query.
+- **SMOKE 76/76 + 2/2, 0 VOID** (`20261229-101208`).
+
+## 2026-12-29 — Living City S3 (HANDOFF_Coordinator_To_Backend_Living_City_S3, R-4456) — ✅ DONE
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-13308 gestures PanicRun / Treating, ambulance doors on load, notes to unreal-ig (U-68 / U-69, air ambulance) | ✅ DONE `2fb825daa2` |
+| 2 | CE-13309 drive onto the road before SUMO | ✅ DONE (this commit) — `MoveToExecutor` drives our path to the road point first; `ir-station-run` PASS; 8 traffic scenarios PASS |
+| 3 | CE-13310 the shelter query keeps away from the blast and burning buildings | ✅ DONE (this commit) — behaviors passes the blast as `ThreatAim(Entity.Null, 1, FrightFrom)` (Urban §20.2); SMOKE after rows 1–3: 76/76 (+2/2 windowed), 0 VOID |
+| 4 | CE-13311 a burst ignites burnable rooms | ✅ DONE (this commit) — the explosive charge lights every indoor room within 10 m; `ir-blast-fire` PASS; report [REPORT_Backend_To_Coordinator_Living_City_S3](REPORT_Backend_To_Coordinator_Living_City_S3.md) |
+
+SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-celebration`, `ua-armed-gas-throwback`) pass with behaviors' CE-2629 / CE-13312 reverted; noted to behaviors. **idle — waiting for a handoff.**
+
+## 2026-12-29 — Living City blockers ([handoff](HANDOFF_Coordinator_To_Backend_Living_City_Blockers.md), dispatched `c67783a77e`)
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-2633 a priority drive stalls before an off-road point | ✅ cause: SUMO's queue behind cars abandoned at the burst; a priority vehicle standing 10 s drives on by itself (Q93 §14) |
+| 2 | CE-2630 a blast breaks stepped repeatability | ⛔ stopped: 1 differing pair in 32, source not found ([DECISIONS_Backend](DECISIONS_Backend.md)) |
+| 3 | CE-3926 `WarheadDto.FlameRangeM` not serialised | ✅ `e5fd0a437c` |
+- CE-3926 ✅ (the warhead's flame reach is saved again; `[JsonIgnore]` back on the derived `HasAreaEffect`).
+
+## 2026-12-29 — Trench stage 1 ([handoff](HANDOFF_Coordinator_To_Backend_Trench_Stage_1.md), dispatched `bbf9d12167`) · user: *"run autonomously overnight"* (the hourly self-wake-up re-enabled)
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-13042 the grenade check counts the earth | ✅ measured first: fragments round a bend were never vetoed; the STUN prediction lacked the burst's terrain shadow — added (to a standing man's top, errs safe). Rails red-proved; NOTE to behaviors |
+| 2 | CE-13043 trench corners as EQS answers | ✅ `TrenchSections` + ONE `TrenchPointsGenerator` behind `TrenchAhead` / `TrenchCornersNear` / `TrenchDistance`; cover kinds 3–6; heading in `SignatureToken`; nearest first; goldens; NOTE to behaviors. ⏳ SMOKE + the report |
+- ✅ Trench stage 1 DONE — [REPORT](REPORT_Backend_To_Coordinator_Trench_Stage_1.md). SMOKE 77/78: `ua-rpg-window` red, not this work (red with both commits reverted) — NOTE to behaviors. **idle — waiting for a handoff.**
+
+## 2026-12-30 — coordinator's notes: emergency vehicles stop short of their last off-road point (`ir-dispatch` ambulance, `ir-blast-fire` engine) — backend leads
+- 🔧 started: coordinator merged; measuring `ir-dispatch` first.
+- 📐 `ir-dispatch` measured: the ambulance is not in a jam — it drives to its RVP (263.6, 150.1; 118 m east, by design IR-13 / §16a `AtRvp`) and is never CALLED IN; the police car reaches the blast. ⛔ drone's `7ef2acb2` ruled out (red with it reverted). Slice C (`431c21171a`, CE-13315) had it 8/8 ⇒ 🔧 bisecting `431c21171a..HEAD`.
+- 📐 **CE-3928** filed + DECISIONS: `ir-dispatch` — the scene is never secured (nothing orders `SecureScene`; a 2-man crew could not hold its 8 posts), so the staged ambulance waits for the standoff. Not a commit (CE-2633 × slice C). ⏸ two questions (behaviors' HQ, aero's cordon) — NOTE to coordinator. `ir-blast-fire` is a different case (no HQ) — waiting for ship's measurement. **idle — waiting for answers / a handoff.**
+- ✅ **CE-3929** (unreal-ig): a lift rider is sent with the car's velocity, not his last walk's — rail red-proved, `mb-lift-ride` PASS; NOTE to unreal-ig. 📖 read: coordinator withdrew the fire-engine half (ship's own scenario); ship split `ir-blast-fire` (6/6 again). ⏸ CE-3928 still waits for the answer. **idle — waiting for answers / a handoff.**
+
+## 2026-12-30 — CE-3928 dispatch cordon ([handoff](HANDOFF_Coordinator_To_Backend_Dispatch_Cordon.md), dispatched `c44473512f`; both leans approved by the coordinator)
+- 🔧 started: coordinator merged. ① the HQ orders the police group SecureScene · ② a small crew secures the posts it can hold.
+- 🟡 **CE-3928** ① + ② BUILT ([REPORT](REPORT_Backend_To_Coordinator_Dispatch_Cordon.md)): the HQ orders the police group's cordon; a small crew (its car's riders, out first) secures the posts it can hold. `ir-police-cordon` + `ir-no-run-over` PASS. ⛔ `ir-dispatch` still red on a BLOCKER: the cruiser's crew are `Civilian_AdultMale` (they flee the blast) and the driver isn't a rider — a police-officer type is content, reported. NOTE to aero (an undeclared `Utterance` read, theirs). **idle — waiting for the blocker's answer / a handoff.**
+- `2026-12-30 05:1x` self-wake-up: nothing new addressed to backend. **idle — waiting for a handoff** (CE-3928's crew-type blocker with the coordinator).
+
+## 2026-12-30 — CE-13351 the patrol policeman ([handoff](HANDOFF_Coordinator_To_Backend_Police_Officer_Crew.md), dispatched `135a984d4d`)
+- 🔧 started: coordinator merged. One new person type (the `Security(...)` template), the crew of the cruiser (178), the police Defender (166) and the police station.
+- ✅ **CE-13351** the patrol policeman (1204) crews the police cars ⇒ **`ir-dispatch` 10 / 10** (CE-3928 closed; its ambulance row 20 → 25 m: the stand is 20.2 m off). The other four scenarios PASS. SMOKE 78 / 78; [REPORT](REPORT_Backend_To_Coordinator_Police_Officer_Crew.md). **idle — waiting for a handoff.** NOTE to ship (632 reddens the picker rails).
+
+## 2026-12-30 — the incident's missing links ([handoff](HANDOFF_Coordinator_To_Backend_Incident_Missing_Links.md), dispatched `6d84549042`)
+- 🔧 started: coordinator merged. Order 1 → 2 → 3: **CE-13355** medics + stretchers · **CE-13356** the fire service (+ CE-13315's rest) · **CE-13357** the helicopters.
+- ✅ **CE-13356** the fire service starts itself (`ir-incident-fire` 9/9) · 🟡 **CE-13357** police + news helicopters watch (`ir-incident-helicopters` 11/11), ⏳ the air ambulance (C4) not built — lean: own row · 🟡 **CE-13355** the HQ starts the medics; `ir-incident-medics` KNOWN RED on two mechanics outside the HQ (a walking wounded civilian; P1 bleed-out vs secure-then-call-in) — leans in the [REPORT](REPORT_Backend_To_Coordinator_Incident_Missing_Links.md). SMOKE 78/78.
+
+## 2026-12-30 — police first aid + the CCS chain ([handoff](HANDOFF_Coordinator_To_Backend_Police_First_Aid.md), dispatched `b5e5eddc2f`) · then CE-15042 ([steer](STEER_Coordinator_To_Backend_CE15042_After_The_Links.md))
+- 🔧 started: coordinator merged. **CE-13360** police first aid + carry to the CCS · **CE-13361** walking wounded to the CCS · **CE-13362** the CCS hand-over · then **CE-15042**.
+- ✅ **CE-13360** police first aid (the P1 never dies, stabilised and at the CCS before any medic) · 🟡 **CE-13361** the walking wounded go to the published CCS when told · 🟡 **CE-13362** the police's P1 is loaded from the CCS — ⛔ the ambulance then cannot leave its scene-plan stand (pre-existing, reported); ⛔ the walking man not yet treated at the CCS. [REPORT](REPORT_Backend_To_Coordinator_Police_First_Aid.md). SMOKE 78/78. Next: CE-15042.
+- ✅ **CE-15042** a call near a patrolling car sends THAT car (`ir-patrol` rows reworded to it). Next: merge coordinator (its NOTE), re-run the incident scenarios; then unreal-ig's two notes (blast knockdown, carry/get-up timings).
+- 🔀 merged `coordinator` (its NOTE): rails 134/134; six incident scenarios green; ⛔ `ir-incident-medics` C1 broken by drone's bay-into-traffic line (A/B proved) and `ir-incident-fire` stand-off red (cause not isolated) — [NOTE](NOTE_Backend_To_Drone_And_Coordinator_Post_Merge_Reds.md). Queued: unreal-ig's blast knockdown and carry/get-up timings.
+- ✅ **CE-3930** (unreal-ig) a blast throws the men near it down (≥ 5 s, then 2.6 s unsteady). ⏳ the round hit shock's floor put to the user. Next: unreal-ig's carry / put-down timings. ⏳ SMOKE.
+- ✅ **CE-3931** (user: "floor head torso leg, keep arm") a round that throws a man down keeps him down the 5 s rise, then 2.6 s unsteady; the arm stays a stagger. Next: unreal-ig's carry / put-down timings.
+- ✅ **CE-3932** (unreal-ig) a man carried in the arms: lifted over 4.4 s, laid over 6.6 s at 1.2 m ahead / 0.55 m right, carried at ≈ 1.1 m/s. Queue empty after it; ⏳ SMOKE on CE-3931 + CE-3932.

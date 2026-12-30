@@ -2,60 +2,6 @@
   "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - zones' D3 acceptance on the outer mesh (CE-3863). R-3130: realism rows (R) strict.",
   "runFor": 150,
   "golden": false,
-  "do": [
-    {
-      "name": "HMMWV sent across",
-      "at": 2,
-      "order": {
-        "who": "HMMWV",
-        "kind": "behavior",
-        "behavior": "MoveToLocation",
-        "params": {
-          "arrivalRadius": 8,
-          "target": [
-            2900,
-            6000,
-            0
-          ]
-        }
-      }
-    },
-    {
-      "name": "Ford Man sent across",
-      "at": 2,
-      "order": {
-        "who": "Ford Man",
-        "kind": "behavior",
-        "behavior": "MoveToLocation",
-        "params": {
-          "arrivalRadius": 8,
-          "target": [
-            2850,
-            6008,
-            0
-          ],
-          "ford": true
-        }
-      }
-    },
-    {
-      "name": "Dry Man sent across",
-      "at": 2,
-      "order": {
-        "who": "Dry Man",
-        "kind": "behavior",
-        "behavior": "MoveToLocation",
-        "params": {
-          "arrivalRadius": 8,
-          "target": [
-            2850,
-            5996,
-            0
-          ]
-        }
-      }
-    }
-  ],
   "expect": [
     {
       "name": "(F1) the HMMWV reaches the far side (2900, 6000) within 15 m",

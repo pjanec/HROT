@@ -69,6 +69,8 @@ public sealed class TerrainPlan2D
     public static readonly Rgba32 LaneFill = new(112, 112, 120, 235);
     /// <summary>⭐ CE-13133 — a runway's strip and pads: asphalt, darker than a lane.</summary>
     public static readonly Rgba32 PavedFill = new(78, 80, 86, 240);
+    /// <summary>⭐ CE-5503 — a beach: pale sand.</summary>
+    public static readonly Rgba32 SandFill = new(214, 196, 140, 230);
     /// <summary>⭐ T-3 — low scrub: a darker olive than the forest.</summary>
     public static readonly Rgba32 ScrubFill = new(120, 160, 80, 80);   // ⭐ CE-6515 S-4 — the mockup's light scrub (was a darker olive at α220)
 
@@ -130,6 +132,7 @@ public sealed class TerrainPlan2D
                     TerrainSurfaceType.Scrub  => ScrubFill,   // ⭐ T-3 — scrub (a bush, a patch) and an open strip (a block's lane / street / trench) are drawn; plain open ground is not a surface the base writes
                     TerrainSurfaceType.Open   => LaneFill,
                     TerrainSurfaceType.Paved  => PavedFill,   // ⭐ CE-13133 — a runway
+                    TerrainSurfaceType.Sand   => SandFill,    // ⭐ CE-5503 — a beach (⛔ never the water default below)
                     _                         => WaterFill,
                 };
                 FillPolygon(draw, s.Polygon, s.Triangles, fill);
@@ -137,6 +140,18 @@ public sealed class TerrainPlan2D
             // ⭐ CE-4593 (P-6; mockup ground-shaping-and-ditches.svg D — "the ditch drawn as a dug band") — every ditch / anti-tank ditch / foxhole strip: its banks, then its floor darker
             foreach (var g in world.GroundShapes)
             {
+                // ⭐ CE-13036 — a trench / foxhole dug for people is a V along its centreline (Polygon): a dug band as wide as the V; its board floor is a walkable, drawn dark below
+                if (g.Mode == Fdp.Toolkit.Terrain.GroundShapeMode.V)
+                {
+                    for (int i = 0; i + 1 < g.Polygon.Length; i++)
+                    {
+                        Vector2 from = g.Polygon[i], to = g.Polygon[i + 1], run = to - from;
+                        if (run.LengthSquared() < 1e-6f) continue;
+                        var side = Vector2.Normalize(new Vector2(-run.Y, run.X)) * Fdp.Toolkit.Terrain.GroundShapes.VHalfWidth;
+                        draw.DrawFilledTriangle(from + side, from - side, to - side, DitchBank, TerrainLayer); draw.DrawFilledTriangle(from + side, to - side, to + side, DitchBank, TerrainLayer);
+                    }
+                    continue;
+                }
                 if (g.Mode != Fdp.Toolkit.Terrain.GroundShapeMode.Ditch || g.Polygon.Length != 4) continue;
                 var q = g.Polygon;
                 draw.DrawFilledTriangle(q[0], q[1], q[2], DitchBank, TerrainLayer); draw.DrawFilledTriangle(q[0], q[2], q[3], DitchBank, TerrainLayer);
@@ -153,6 +168,7 @@ public sealed class TerrainPlan2D
             mark?.Invoke(w.Building);
             var plan = new Vector2[w.Vertices.Length];
             for (int i = 0; i < plan.Length; i++) plan[i] = new Vector2(w.Vertices[i].X, w.Vertices[i].Y);
+            if (w.Material == Fdp.Toolkit.Terrain.DitchPresets.BoardMaterial) { FillPolygon(draw, plan, w.Triangles, DitchFloor); continue; }   // ⭐ a trench's board floor, not a deck
             FillPolygon(draw, plan, w.Triangles, w.Kind == TerrainWalkableKind.Ramp ? RampFill : SlabFill);
             Outline2(draw, plan, SlabOutline, w.Kind == TerrainWalkableKind.Ramp ? LineStyle.Dashed : LineStyle.Solid);
             // ⭐ CE-6515 S-5 — NO height text on the plan any more (the deck's / ramp's metres): 🔒 user, 2026-12-07 — "the height labels are not needed, they belong to contour lines only"

@@ -452,13 +452,22 @@ public sealed class Map3DTests
     [InlineData(TkbEntityTypes.Boat_RescueInflatable, VisualFamily.AssaultRhib)]   // ⭐ CE-13178
     [InlineData(TkbEntityTypes.Boat_Crrc, VisualFamily.AssaultRhib)]
     [InlineData(TkbEntityTypes.Boat_FastRib, VisualFamily.AssaultRhib)]
+    [InlineData(TkbEntityTypes.Boat_JetSki, VisualFamily.Motorboat)]   // ⭐ CE-3899 — the speedboat's family (Private Motorboat, 1.3.*.84) until ui gives them a kit
+    [InlineData(TkbEntityTypes.Boat_JetSki2, VisualFamily.Motorboat)]
     [InlineData(TkbEntityTypes.Ship_Small, VisualFamily.SmallShip)]
     [InlineData(TkbEntityTypes.Ship_CarFerryLct, VisualFamily.SmallShip)]   // ⭐ CE-5121
     [InlineData(TkbEntityTypes.Ship_CruiseFerry, VisualFamily.SmallShip)]
     [InlineData(TkbEntityTypes.Ship_Cutter, VisualFamily.CombatBoat)]
+    [InlineData(TkbEntityTypes.Ship_SuezTanker, VisualFamily.SmallShip)]   // ⭐ CE-3908 — the nearest hull until the tankers have their own
+    [InlineData(TkbEntityTypes.Ship_Tanker, VisualFamily.SmallShip)]
+    [InlineData(TkbEntityTypes.Ship_Coaster, VisualFamily.SmallShip)]
+    [InlineData(TkbEntityTypes.Boat_Patrol18, VisualFamily.CombatBoat)]    // ⭐ CE-3908 — patrol craft with a turret to turn
+    [InlineData(TkbEntityTypes.Boat_PatrolM21, VisualFamily.CombatBoat)]
     [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Ugv_Kamikaze, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Facility_DroneTeamPost, VisualFamily.DroneTeamPost)]
+    [InlineData(TkbEntityTypes.Station_Hospital, VisualFamily.StationPost)]   // ⭐ CE-13294
+    [InlineData(TkbEntityTypes.Station_News, VisualFamily.StationPost)]
     public void CE3781_TheNewTypes_MapToTheirFamily_AndTheirKitIsDrawn(long type, VisualFamily expected)
     {
         var t = BuiltIn().GetByType(type);
@@ -745,6 +754,8 @@ public sealed class Map3DTests
                         if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84 or 18 or 16 or 1 or 65 or 101) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84) and the raid's (.18 the Assault RHIB, .16 the small ship — CE-6579), likewise
                         if ((now == VisualFamily.SmallShip && d.Category == 6 || now == VisualFamily.Motorboat && d.Category == 50) && d.Kind == 1 && d.Domain == 3) continue;   // ⭐ CE-13187 — the frigates (1.3.*.6) and the strike USVs (1.3.*.50), the nearest families, on purpose
                         if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category == 80) continue;   // ⭐ CE-5121 — the passenger vessels (1.3.*.80), the nearest family, on purpose
+                        if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 81 or 82) continue;   // ⭐ CE-3908 — the feeder (1.3.*.81) and the tankers (1.3.*.82), the nearest family, on purpose
+                        if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 4 && d.Category == 5) continue;   // ⭐ CE-18074 — the submarine (1.4.*.5), the nearest hull, on purpose
                         if (now == VisualFamily.Jet && d.Kind == 1 && d.Domain == 2 && d.Category == 85) continue;   // ⭐ CE-3816 — the civil light aircraft (SISO air 85, the Cessna) are drawn as the nearest family, on purpose
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
@@ -808,6 +819,68 @@ public sealed class Map3DTests
     }
 
     /// <summary>
+    /// <summary>
+    /// ⭐ CE-18063 — every boat and ship of the catalogue is drawn on the 2-D map at its TKB hull (they have no <c>VehicleParams</c>; a 191 m ferry drew 5 m long), and the placement
+    /// ghost shows the same size. The click area is NOT the hull: a ship's would swallow the clicks on the men aboard. 🔴 Red-proof: either branch out ⇒ 0 or 5 m.
+    /// </summary>
+    [Fact]
+    public void CE18063_EveryBoatIsDrawnAtItsHull_AndItsGhostToo()
+    {
+        var db = BuiltIn();
+        using var world = new EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        world.SetSingletonManaged<ITkbDatabase>(db);
+        var shapes = new Hrot.Presentation.Map.EntityClassShapeLibrary();
+        int hulls = 0;
+        foreach (var t in db.GetAll().Where(t => t.GetDescriptor<HullParamsDto>() is not null))
+        {
+            var body = t.GetDescriptor<BodyGeometryDto>()!;
+            var e = world.CreateEntity();
+            world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = t.TkbType });
+            world.AddComponent(e, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            Hrot.ScenarioEditor.Gizmos.EntityPresentationGizmoShared.TryGetVehicleDimensions(world, e, out float length, out float width);
+            Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(t, out float ghostLength, out float ghostWidth);
+            Assert.Equal((t.Name, body.Length, body.Width), (t.Name, length, width));
+            Assert.Equal((t.Name, body.Length, body.Width), (t.Name, ghostLength, ghostWidth));
+            var outline = shapes.GetShape(null, t.DisType.Value);
+            Assert.True(outline.Name == Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel && outline.Elements.Count == 1, $"{t.Name}: drawn as '{outline.Name}'");
+            Assert.True(Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.InteractionRadiusMetres(world, e) < 4f, $"{t.Name}: the click area stays small");
+            hulls++;
+        }
+        Assert.True(hulls >= 5, $"{hulls} hull types");
+    }
+
+    /// ⭐ <c>CE-15025</c> (tutorial T80) — a ship, a boat and a transport plane are drawn on the 2-D map at their type's own hull, not at the 5 × 2.5 m default, and the placement ghost is the same
+    /// size; a soldier and a rifleman's gun keep the default symbol, and the area that picks the ship stays small (men are placed on her deck).
+    /// 🔴 Red-proof: drop the <c>HullDimensions</c> branch in <c>TryGetVehicleDimensions</c> ⇒ 0 (the renderer's default) ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(TkbEntityTypes.Ship_Small, true)]
+    [InlineData(TkbEntityTypes.Boat_Swift, true)]
+    [InlineData(TkbEntityTypes.Cargo_C130, true)]
+    [InlineData(TkbEntityTypes.Infantry_Grenadier, false)]
+    public void CE15025_AShipIsDrawnAtHerHullsSize(long type, bool hull)
+    {
+        var db = BuiltIn();
+        using var world = new EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var e = world.CreateEntity();
+        world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+        Hrot.ScenarioEditor.Gizmos.EntityPresentationGizmoShared.TryGetVehicleDimensions(world, e, out float length, out float width);
+        var body = db.GetByType(type)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>();
+        Assert.Equal(hull ? (body!.Length, body.Width) : (0f, 0f), (length, width));
+        if (!hull) return;
+        if (type != TkbEntityTypes.Cargo_C130)   // … and as a vessel, not as the unknown type's magenta box
+            Assert.Equal(Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel, new Hrot.Presentation.Map.EntityClassShapeLibrary().GetShape(null, db.GetByType(type)!.DisType.Value).Name);
+        Assert.True(length > 10f);
+        Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(db.GetByType(type)!, out float ghostL, out float ghostW);
+        Assert.Equal((length, width), (ghostL, ghostW));
+        Assert.True(Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.InteractionRadiusMetres(world, e) < 4f);
+    }
+
+    /// <summary>
     /// ⭐ terrain's note (NOTE_Terrain_To_Ui_Obstacle_Drawing, CE-4656) — a baked CULTURAL-FEATURE obstacle (DIS kind 5: sandbags, block, crate,
     /// barrel, jersey barrier, guard booth, wreck) has ONE drawer, the terrain mesh's material box: the 3-D body layer draws nothing for it (the
     /// no-body look). The parked car (kind 1) stays a car the body layer draws (CE-4656 took it off the terrain side).
@@ -844,9 +917,12 @@ public sealed class Map3DTests
                 {
                     var d = new DISEntityType { Kind = kind, Domain = (byte)domain, Category = (byte)category, Country = 225 };
                     if (VisualFamilies.IsAnimal(VisualFamilies.Of(d))) continue;   // ⭐ CE-4623 — an animal has its own outline now (AnimalModelRail), not the man's line the DIS switch gives Kind 3
+                    if (kind == 1 && (domain is 3 or 4)) { Assert.Equal(Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel, byClass.GetShape(null, d.Value).Name); continue; }   // ⭐ CE-18063 — a boat has its own outline; the DIS switch has none
                     string a = byClass.GetShape(null, d.Value).Name, b = bySwitch.GetShape(null, d.Value).Name;
                     // ⭐ SR-178 — the ONE deliberate difference: the class table's ScenarioMacro (5.0.*.90) has its own marker profile; GizmoMap's
                     //   DIS switch (the non-HROT hosts' fallback) cannot know an HROT class and keeps the cultural-feature footprint.
+                    // ⭐ CE-15025 — a vessel (1.3, 1.4) has her own hull outline; the switch knows none and answers its fallback box.
+                    if (kind == 1 && domain is (3 or 4) && a == Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel && b == GizmoMap.Presentation.Shapes.DefaultEntityShapeLibrary.Fallback) continue;
                     if (a != b && !(kind == 5 && category == 90 && a == GizmoMap.Presentation.Shapes.DefaultEntityShapeLibrary.ScenarioMacro))
                         moved.Add($"{d}: {b} -> {a}");
                 }
@@ -4676,13 +4752,13 @@ public sealed class Map3DTests
         var (hinge, closedTip) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.Leaf(leaf.Footprint);
         float width = Vector2.Distance(hinge, closedTip);
 
-        var (c0, r0, h0) = DoorLeaf3D.Box(leaf, 0f);
+        var (c0, r0, h0) = DoorLeaf3D.Box(leaf, 0f, TerrainDoorKind.Single);
         Assert.Equal(width / 2f, h0.X, 3);
         Assert.Equal((leaf.TopZ - leaf.BaseZ) / 2f, h0.Z, 3);
         Assert.InRange(h0.Y, 0.01f, 0.05f);                                            // a 5 cm leaf
         Assert.InRange(Vector2.Distance(new Vector2(c0.X, c0.Y), (hinge + closedTip) / 2f), 0f, 1e-3f);   // shut: in the doorway
 
-        var (c1, r1, _) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle);
+        var (c1, r1, _) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle, TerrainDoorKind.Single);
         var farEdge = new Vector2(c1.X, c1.Y) + (new Vector2(c1.X, c1.Y) - hinge);      // the edge opposite the hinge
         var openTip = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.OpenTip(hinge, closedTip);
         Assert.InRange(Vector2.Distance(farEdge, openTip), 0f, 1e-3f);                 // the same side the 2-D layer opens it to
@@ -4692,6 +4768,45 @@ public sealed class Map3DTests
         Assert.Equal(0f, DoorLeaf3D.TargetAngle(TerrainDoorState.Locked));
         Assert.Equal(DoorLeaf3D.OpenAngle, DoorLeaf3D.TargetAngle(TerrainDoorState.Open));
         Assert.Null(DoorLeaf3D.TargetAngle(TerrainDoorState.Destroyed));
+    }
+
+    /// <summary>⭐ CE-13291 (docs/DESIGN_Building_Interiors.md §3m) — a Double door is two half leaves hinged at its jambs, swinging to the same side; a Garage door fills its
+    /// doorway shut and rolls UP into the head open. The 2-D lines follow the same rule. 🔴 Red-proof: draw part 1 from the first jamb ⇒ red.</summary>
+    [Fact]
+    public void CE13291_ADoubleDoorIsTwoHalfLeaves_AndAGarageDoorRollsUp()
+    {
+        var leaf = BtRange().DoorLeaves[0];
+        var (hinge, closedTip) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.Leaf(leaf.Footprint);
+        float width = Vector2.Distance(hinge, closedTip);
+        var open = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.OpenTip(hinge, closedTip);
+        var side = Vector2.Normalize(open - hinge);
+        Assert.Equal(2, DoorLeaf3D.PartCount(TerrainDoorKind.Double));
+        Assert.Equal(1, DoorLeaf3D.PartCount(TerrainDoorKind.Garage));
+
+        for (int part = 0; part < 2; part++)
+        {
+            var jamb = part == 0 ? hinge : closedTip;
+            var (shut, _, half) = DoorLeaf3D.Box(leaf, 0f, TerrainDoorKind.Double, part);
+            Assert.Equal(width / 4f, half.X, 3);                                                                             // half a leaf
+            Assert.InRange(Vector2.Distance(new Vector2(shut.X, shut.Y), Vector2.Lerp(jamb, part == 0 ? closedTip : hinge, 0.25f)), 0f, 1e-3f);
+            var (swung, _, _) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle, TerrainDoorKind.Double, part);
+            Assert.InRange(Vector2.Distance(new Vector2(swung.X, swung.Y), jamb + side * (width / 4f)), 0f, 1e-3f);           // on its own jamb, the same side
+            var (from, to) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.OpenLine(hinge, closedTip, TerrainDoorKind.Double, part);
+            Assert.InRange(Vector2.Distance(from, jamb), 0f, 1e-3f);
+            Assert.InRange(Vector2.Distance(to, jamb + side * (width / 2f)), 0f, 1e-3f);
+        }
+        var (both, _, enclosing) = DoorLeaf3D.Enclosing(leaf, 0f, TerrainDoorKind.Double);
+        Assert.Equal(width / 2f, enclosing.X, 3);                                                                            // shut, the two fill the doorway
+        Assert.InRange(Vector2.Distance(new Vector2(both.X, both.Y), (hinge + closedTip) / 2f), 0f, 1e-3f);
+
+        var (gc, _, gh) = DoorLeaf3D.Box(leaf, 0f, TerrainDoorKind.Garage);
+        Assert.Equal(leaf.BaseZ, gc.Z - gh.Z, 3);
+        Assert.Equal(leaf.TopZ, gc.Z + gh.Z, 3);
+        Assert.Equal(width / 2f, gh.X, 3);
+        var (oc, _, oh) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle, TerrainDoorKind.Garage);
+        Assert.Equal(leaf.TopZ, oc.Z + oh.Z, 3);
+        Assert.True(oc.Z - oh.Z >= leaf.TopZ - DoorLeaf3D.RolledHeight - 1e-3f, $"rolled up under the head: {oc.Z - oh.Z} of {leaf.TopZ}");
+        Assert.InRange(Vector2.Distance(new Vector2(oc.X, oc.Y), (hinge + closedTip) / 2f), 0f, 1e-3f);                       // it never leaves the wall
     }
 
     /// <summary>⭐ CE-1069 — a LOCKED door is told apart in 3-D by colour: its wood tinted half-way to the 2-D door layer's locked
@@ -4757,7 +4872,7 @@ public sealed class Map3DTests
         Assert.Equal(VisualFamily.Unit, bodies.LookOf(Hrot.Map.Common.TkbEntityTypes.Door, BuiltIn()).Family);   // no kit, never Unknown
 
         Assert.True(bodies.TryGetBox(world, e, BuiltIn(), out var centre, out var rotation, out var half));
-        var (c0, r0, _) = DoorLeaf3D.Box(terrain.DoorLeaves[0], 0f);
+        var (c0, r0, _) = DoorLeaf3D.Box(terrain.DoorLeaves[0], 0f, TerrainDoorKind.Single);
         Assert.InRange(Vector3.Distance(centre, c0), 0f, 1e-3f);
         Assert.Equal(r0, rotation);
         Assert.True(half.Z > 0.9f, $"the pick box is the door's height: {half}");
@@ -6118,7 +6233,7 @@ public sealed class Map3DTests
         Assert.All(kits, k =>
         {
             Assert.Contains(k.Parts, p => p.Colour == ColourRole.Glass);
-            Assert.Equal(4, k.Parts.Count(p => p.Shape == PartShape.Cylinder));   // four wheels
+            Assert.Equal(4, k.Parts.Count(p => p.Shape == PartShape.Cylinder && p.Axis == PartAxis.Y));   // four wheels (the fire engine's monitor barrel lies along x)
         });
         Assert.NotSame(ShapeKits.WheeledCar, CarKits.Bus);
 

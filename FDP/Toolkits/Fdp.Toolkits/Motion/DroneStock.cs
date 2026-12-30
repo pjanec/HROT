@@ -36,6 +36,7 @@ namespace Fdp.Toolkit.Motion
     /// writer. ⛔ Never per-drone entities authored in a scenario: the counts are the scenario's.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
+    [DataPolicy(DataPolicy.Default)]   // world state: recorded, saved (the counts are the scenario's — its design, CE-13088) — K-11
     [ComponentId(GlobalComponentIds.DroneStock)]
     public struct DroneStock
     {

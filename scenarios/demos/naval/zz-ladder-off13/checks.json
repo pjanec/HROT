@@ -1,0 +1,30 @@
+{
+ "$doc": "M1 offset sweep, ladder 13 m off her centre line. Rows report; they do not grade.",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "L1 a LADDER crossing happened",
+   "on": "field",
+   "who": "Boarder 1",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "Ladder"
+  },
+  {
+   "name": "L2 he is aboard her at the end",
+   "on": "aboard",
+   "who": "Boarder 1",
+   "of": "Blue LSV",
+   "atEnd": true
+  },
+  {
+   "name": "L3 he never ends up in the water",
+   "on": "field",
+   "who": "Boarder 1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": -0.5
+  }
+ ]
+}

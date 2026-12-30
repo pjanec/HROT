@@ -159,5 +159,93 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal((core.Origin, core.Cell, core.Cols, core.Rows), (origin, cell, back.Cols, back.Rows));
             Assert.Equal(core.Tiles[300, 300], back[300, 300]);
         }
+
+        // A 400 m square, 10 m posts: the south under a sea (-30 m), the north edge land (+10 m); the field beyond it (a SUMO net's ground) stands at +20 m.
+        private static TerrainWorld Shore(bool sea)
+        {
+            const int n = 41;
+            var z = new float[n * n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) z[r * n + c] = sea && r * 10 < 300 ? -30f : 10f;
+            var surfaces = !sea ? Array.Empty<TerrainSurface>() : TerrainWorldParser.Parse(
+                """{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0},"geometry":{"type":"Polygon","coordinates":[[[0,0],[400,0],[400,290],[0,290],[0,0]]]}}]}""", "shore").Surfaces;
+            var w = new TerrainWorld { Name = "shore", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(400f), Surfaces = surfaces, Height = new TerrainHeightGrid(Vector2.Zero, 10f, n, n, z) };
+            w.AttachBeyond(new BeyondGround((x, y) => 20f, new[] { new Vector2(100, 100), new Vector2(200, 100), new Vector2(200, 200), new Vector2(100, 200) }));
+            return w;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5505</c> — beyond a sea edge the band is the sea bed (the edge's own depth, never a rise toward the field or into hills), and the manifest names the
+        /// sea level; beyond the land edge it is as with no sea. 🔴 Red-proof: <c>BeyondGround.HeightAt</c> ignoring the sea level ⇒ band posts off the sea edge stand above it.
+        /// </summary>
+        [Fact]
+        public void CE5505_BeyondASeaEdge_TheBandIsTheSeaBed_AndTheManifestNamesTheSeaLevel()
+        {
+            var w = Shore(sea: true);
+            var core = GroundExport.Core(w, 1f);
+            var band = GroundExport.Band(w, 40f, 800f);
+            var dry = GroundExport.Band(Shore(sea: false), 40f, 800f);
+            int sea = 0, land = 0;
+            for (int r = 0; r < band.Rows; r++)
+                for (int c = 0; c < band.Cols; c++)
+                {
+                    float x = band.X(c), y = band.Y(r), h = band.Tiles[c, r];
+                    if (Math.Clamp(y, 0f, 400f) < 290f) { Assert.True(h == -30f, $"({x}, {y}): {h} off a sea edge"); sea++; }
+                    else if (y > 500f && x > 0f && x < 400f) { Assert.Equal(dry.Tiles[c, r], h); land++; }   // off the land edge: as with no sea
+                }
+            Assert.True(sea > 100 && land > 20, $"{sea} sea posts, {land} land posts");
+            using var doc = JsonDocument.Parse(GroundExport.Manifest(w, core, band, 800f, "abc"));
+            Assert.Equal(0.0, doc.RootElement.GetProperty("band").GetProperty("seaLevel").GetDouble());
+        }
+
+        /// <summary>⭐ <c>CE-5505</c> — a terrain with no sea: every post beyond it is the ground as it was (edge, the field's pull, the hills), and the manifest names no sea level.</summary>
+        [Fact]
+        public void CE5505_ALandTerrainsBand_IsUnchanged()
+        {
+            var w = Shore(sea: false);
+            var band = GroundExport.Band(w, 40f, 800f);
+            var beyond = w.Beyond!;
+            int checkedPosts = 0;
+            for (int r = 0; r < band.Rows; r++)
+                for (int c = 0; c < band.Cols; c++)
+                {
+                    float x = band.X(c), y = band.Y(r), cx = Math.Clamp(x, 0f, 400f), cy = Math.Clamp(y, 0f, 400f), d = Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy));
+                    if (d == 0f) continue;
+                    float level = 10f + (20f - 10f) * BeyondGround.Ramp(d);
+                    Assert.Equal(level + BeyondGround.Hills(x, y) * BeyondGround.Ramp(d) * BeyondGround.Ramp(beyond.DistanceToField(x, y)), band.Tiles[c, r]);
+                    checkedPosts++;
+                }
+            Assert.True(checkedPosts > 500);
+            Assert.DoesNotContain("seaLevel", GroundExport.Manifest(w, GroundExport.Core(w, 1f), band, 800f, "abc"));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5506</c> — a runway in a terrain folder, read the way a node reads it: the surfaces export holds HROT's own expansion, <c>paved</c> surfaces along the
+        /// whole centreline carrying the runway's key and width. 🔴 Red-proof: the parser not keeping a surface's label ⇒ no paved surface names its runway.
+        /// </summary>
+        [Fact]
+        public void CE5506_TheSurfacesExport_CarriesTheExpandedRunwayAsPaved()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ce5506-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                File.WriteAllText(Path.Combine(dir, "w.world.geojson"),
+                    """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,2000,400],"groundZ":0,"features":[{"key":"runway-0","kind":"Runway","pad":45,"points":[[200,200],[1800,200]]}]},"features":[{"type":"Feature","properties":{"kind":"surface","surface":"sand","label":"beach"},"geometry":{"type":"Polygon","coordinates":[[[0,0],[50,0],[50,50],[0,0]]]}}]}""");
+                File.WriteAllText(Path.Combine(dir, "terrain.json"), """{"schemaVersion":1,"name":"strip","world":"w.world.geojson"}""");
+                string def = Path.Combine(dir, "terrain.json");
+                var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "strip")!;
+
+                using var ms = new MemoryStream();
+                SurfaceExport.Write(ms, w, "abc");
+                using var doc = JsonDocument.Parse(ms.ToArray());
+                var features = doc.RootElement.GetProperty("features").EnumerateArray().ToList();
+                Assert.Contains(features, f => f.GetProperty("properties").GetProperty("kind").GetString() == "sand" && f.GetProperty("properties").GetProperty("label").GetString() == "beach");
+                var paved = features.Where(f => f.GetProperty("properties").GetProperty("kind").GetString() == "paved").ToList();
+                Assert.All(paved, f => Assert.Equal(45.0, f.GetProperty("properties").GetProperty("runwayWidth").GetDouble()));
+                var rings = paved.Select(f => f.GetProperty("geometry").GetProperty("coordinates")[0].EnumerateArray().Select(q => new Vector2(q[0].GetSingle(), q[1].GetSingle())).ToArray()).ToList();
+                for (float x = 201f; x < 1800f; x += 50f) Assert.Contains(rings, r => PolygonMath.Contains(r, new Vector2(x, 200f)));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
     }
 }

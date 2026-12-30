@@ -1,3 +1,4 @@
+using System;
 using Fdp.Core;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Replication.Patching;
@@ -19,6 +20,14 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         builder.RegisterHandler<Health>(AttributeIds.HealthCurrent, (ctx, r) =>
             FormAttributes.SetHealth(ref ctx.PatchContext.GetUnmanagedComponent<Health>(), FormAttributes.AsDouble(r.Value)));
 
+        builder.RegisterHandler<Fdp.Toolkit.Motion.DroneBattery>(AttributeIds.EnergyLeft, (ctx, r) =>   // ⭐ CE-18051
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.DroneBattery>().Remaining01 = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 1.0));
+        builder.RegisterHandler<Fdp.Toolkit.Motion.CargoRig>(AttributeIds.CargoDeRigSeconds, (ctx, r) =>   // ⭐ CE-18061
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.CargoRig>().DeRigSeconds = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 3600.0));
+        builder.RegisterHandler<Fdp.Toolkit.Motion.AirCombatState>(AttributeIds.AirCombatSkill, (ctx, r) =>   // ⭐ CE-18067
+        {
+            if (FormAttributes.TryEnum<Fdp.Toolkit.Motion.PilotSkill>(r.Value, out var skill)) ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.AirCombatState>().Skill = skill;
+        });
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSide, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<Playable>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSlotName, (ctx, r) =>
@@ -28,6 +37,23 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaFacingDeg, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().FacingDeg = (float)FormAttributes.AsDouble(r.Value));
+        builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaMode, (ctx, r) =>   // ⭐ CE-6662 — an area or a one-man spawn point
+            ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Mode = (int)FormAttributes.AsDouble(r.Value) == 1 ? SpawnAreaMode.Point : SpawnAreaMode.Area);
+        // ⭐ CE-6657 — the lane a spawn point belongs to; the site is a network id (0 clears)
+        builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaSite, (ctx, r) =>
+        {
+            long id = (long)FormAttributes.AsDouble(r.Value);
+            var link = FormAttributes.LinkOf(id);
+            var repo = ctx.Repo;
+            if (repo != null && !link.IsNone)
+            {
+                var site = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(repo, (int)id);
+                if (site.IsNull) { ctx.Refusal = $"network id {id} names nothing alive on this node"; return; }
+                link = FormAttributes.AuthoredLink(repo, site, (int)id);   // saved by GUID, resolved on load
+                FormAttributes.EnsureRefKey(repo, site);                    // an episode names its place by RefKey
+            }
+            ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Site = link;
+        });
 
         builder.RegisterHandler<WeaponState>(AttributeIds.Ammo, HandleAmmo);
         builder.RegisterHandler<StanceIntent>(AttributeIds.Stance, HandleStance);
@@ -62,16 +88,34 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             Fdp.Toolkit.Combat.HeldItems.Set(repo, ctx.Entity, item);
         });
 
+        // ⭐ CE-6639 — the light discipline (as the station's U, but authored: applied at once, paused or not). A vehicle the light rule has not judged yet gets
+        //   the component here, on its lights' owner (the rule computes the mask on its next step)
+        builder.RegisterHandler(AttributeIds.LightsDiscipline, (ctx, r) =>
+        {
+            if (!FormAttributes.TryEnum<Fdp.Toolkit.Behavior.Components.LightDiscipline>(r.Value, out var discipline)) return;
+            var repo = ctx.Repo;
+            if (repo != null)
+            {
+                if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>()) return;
+                if (!repo.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(ctx.Entity) && Fdp.Toolkit.Behavior.Systems.LightRuleSystem.OwnsLights(repo, ctx.Entity))
+                {
+                    repo.AddComponent(ctx.Entity, new Fdp.Toolkit.Behavior.Components.VehicleLights { Discipline = discipline });
+                    repo.SetAuthority<Fdp.Toolkit.Behavior.Components.VehicleLights>(ctx.Entity, true);
+                }
+            }
+            if (!ctx.PatchContext.CanWrite<Fdp.Toolkit.Behavior.Components.VehicleLights>()) return;
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>().Discipline = discipline;
+        });
+
         // ⭐ Initial state S5 — the damage per part; ONE body, FormAttributes.WriteDamage (no RegisterHandler<T>: it also ADDS the component, owner proven by Health)
         builder.RegisterHandler(AttributeIds.DamagePart, (ctx, r) => FormAttributes.WriteDamage(ctx, r.AttributeId, r.SubIndex1, FormAttributes.AsDouble(r.Value)));
         builder.RegisterHandler(AttributeIds.DamageMobilityKill, (ctx, r) => FormAttributes.WriteDamage(ctx, r.AttributeId, 0, FormAttributes.AsDouble(r.Value)));
 
         // ⭐ Initial state S6 — the AI character settings; a negative value resets (FormAttributes.SetProficiency / SetTemperament)
-        builder.RegisterHandler<Fdp.Toolkit.Behavior.Components.CombatProficiency>(AttributeIds.Proficiency, (ctx, r) =>
-            FormAttributes.SetProficiency(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(), FormAttributes.AsDouble(r.Value)));
+        // ⭐ CE-6687 — a unit with none yet gets one on its owner (Ensure), so the Unit form's Character rows work from placement
+        builder.RegisterHandler(AttributeIds.Proficiency, (ctx, r) => FormAttributes.WriteProficiency(ctx, FormAttributes.AsDouble(r.Value)));
         void Temperament(ushort id, FormAttributes.TemperamentField field)
-            => builder.RegisterHandler<Fdp.Toolkit.Behavior.Components.CombatTemperament>(id, (ctx, r) =>
-                FormAttributes.SetTemperament(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>(), field, FormAttributes.AsDouble(r.Value)));
+            => builder.RegisterHandler(id, (ctx, r) => FormAttributes.WriteTemperament(ctx, field, FormAttributes.AsDouble(r.Value)));
         Temperament(AttributeIds.TemperamentRiskAcceptance, FormAttributes.TemperamentField.RiskAcceptance);
         Temperament(AttributeIds.TemperamentObedience, FormAttributes.TemperamentField.Obedience);
         Temperament(AttributeIds.TemperamentNerve, FormAttributes.TemperamentField.Nerve);
@@ -88,8 +132,17 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
                 FormAttributes.SetAggregate(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Aggregate.AggregateUnit>(), attribute, FormAttributes.AsDouble(r.Value)));
         }
 
+        foreach (ushort id in TrafficIds)   // ⭐ CE-18040 — the traffic settings: only an entity that HAS them (they are created whole, never by one value)
+        {
+            ushort attribute = id;
+            builder.RegisterHandler<Fdp.Toolkit.Traffic.TrafficDemand>(attribute, (ctx, r) =>
+                FormAttributes.SetTraffic(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Traffic.TrafficDemand>(), attribute, FormAttributes.AsDouble(r.Value)));
+        }
+
         // ⭐ CE-13022 (FS-5) — the fibre share: the handler ADDS the component on the World Environment when absent (Ensure), then writes Share clamped 0..1
         builder.RegisterHandler(AttributeIds.WorldFibreOpticShare, (ctx, r) => FormAttributes.WriteFibreShare(ctx, FormAttributes.AsDouble(r.Value)));
+        // ⭐ CE-6677 — the respawn delay: the handler ADDS GameplaySettings on the World Environment when absent (Ensure)
+        builder.RegisterHandler(AttributeIds.WorldRespawnDelaySeconds, (ctx, r) => FormAttributes.WriteRespawnDelay(ctx, FormAttributes.AsDouble(r.Value)));
         // ⭐ CE-6624 (moving rooms §7.13 TE-4) — couple a train car behind the car in front: the handler ADDS TrackCoupling (Ensure), Behind measured here
         builder.RegisterHandler(AttributeIds.TrackCoupleTo, (ctx, r) => FormAttributes.WriteTrackCouple(ctx, (long)FormAttributes.AsDouble(r.Value)));
         // ⭐ CE-6641 (Building Interiors §3j 5f) — the author sets a door's state: the door's OWNER writes it (the gate is DoorState's), paused or not; an undefined value is refused
@@ -107,6 +160,12 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         }
     }
 
+    /// <summary>⭐ CE-18040 — the traffic settings' attribute ids (TrafficDemand).</summary>
+    public static readonly ushort[] TrafficIds =
+    {
+        AttributeIds.TrafficCars, AttributeIds.TrafficPedestrians, AttributeIds.TrafficSeed, AttributeIds.TrafficStepSeconds, AttributeIds.TrafficShotPanicRadius, AttributeIds.TrafficBlastPanicRadius, AttributeIds.TrafficMaxConverted, AttributeIds.TrafficCarsPerStep,
+    };
+
     /// <summary>⭐ CE-8015 — the stochastic unit's attribute ids (AggregateUnit).</summary>
     public static readonly ushort[] AggregateIds =
     {
@@ -121,6 +180,7 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         AttributeIds.WeatherGroundTemperatureC, AttributeIds.WeatherLapseRateKPerKm, AttributeIds.WeatherSeaLevelPressureHpa, AttributeIds.WeatherRelativeHumidity,
         AttributeIds.WeatherVisibilityM, AttributeIds.WeatherFogTopM, AttributeIds.WeatherFogVisibilityM, AttributeIds.WeatherPrecipitation,
         AttributeIds.WeatherPrecipitationMmPerHour, AttributeIds.WeatherFeatherM,
+        AttributeIds.WeatherWaveHeightM, AttributeIds.WeatherWavePeriodS, AttributeIds.WeatherWaveFromDeg,   // ⭐ CE-18107 — the sea state
     };
 
     /// <summary>

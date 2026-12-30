@@ -1,0 +1,75 @@
+{
+ "$doc": "CE-13331 / CE-13332 / CE-13350 \u2014 the fire service answers a blast fire and PUTS THE HOUSE OUT. Realism rows (R-3130). The DIAG rows are kept: they are what localised the engine-never-fires defect (DECISIONS_Ship \u00a74a) and they will localise a regression the same way.",
+ "runFor": 420,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) the fire commander runs the one shared FireResponse",
+   "on": "task",
+   "who": "Fire Commander",
+   "is": "FireResponse"
+  },
+  {
+   "name": "(R) the engine is NOT set to work before the house is alight",
+   "never": {
+    "on": "task",
+    "who": "Engine 1",
+    "is": "Firefight"
+   },
+   "before": 3
+  },
+  {
+   "name": "(R) and once it IS alight, the engine is set to work",
+   "on": "task",
+   "who": "Engine 1",
+   "is": "Firefight",
+   "after": 5
+  },
+  {
+   "name": "(R) and the HOUSE GOES OUT \u2014 the rescue services actually extinguish it (CE-13350, R-4460) \u2014 the design predicts a few minutes: 300 L a room, the monitor 30 L/s at half strength",
+   "never": {
+    "on": "fire",
+    "point": [
+     237.5,
+     260.5,
+     1
+    ],
+    "within": 3
+   },
+   "after": 380
+  },
+  {
+   "name": "(R) DIAG the engine ends WITHIN THE MONITOR'S REACH of the fire (~60 m)",
+   "on": "close",
+   "who": "Engine 1",
+   "atEnd": true,
+   "point": [
+    237.5,
+    260.5,
+    1
+   ],
+   "m": 60
+  },
+  {
+   "name": "(R) DIAG the engine at least LEFT its bay and came to the incident (150 m)",
+   "on": "close",
+   "who": "Engine 1",
+   "atEnd": true,
+   "point": [
+    237.5,
+    260.5,
+    1
+   ],
+   "m": 150
+  },
+  {
+   "name": "(R) DIAG does the engine SPEND WATER at all? (fw-fire-engine-monitor's own row)",
+   "on": "field",
+   "who": "Engine 1",
+   "path": "WeaponAmmo.Ammo0",
+   "op": "<",
+   "value": 6000,
+   "before": 120
+  }
+ ]
+}

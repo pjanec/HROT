@@ -1,0 +1,392 @@
+using System;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Fbt;
+using Fbt.Compiler;
+using Fbt.Kernel;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Navigation;
+using Hrot.AI.Behaviors.Orders;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13324</c> / <c>CE-13325</c> (<c>R-4456</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md **§16a** — the trip as §18.2
+    /// revised it) — ONE shared run for the ambulance, the police car and the fire engine.
+    /// <para>⛔⛔ <b>§16's own sequence diagram is SUPERSEDED for the trip</b>: it has no RVP and runs priority BOTH ways. ⭐ The live lean is §18.2's revised
+    /// <c>IR-28</c> — SUMO legs to the RVP and from the exit crossing, and <b>priority only while carrying a P1 / P2</b>.</para>
+    /// <para>⭐ The legs (§16a's state diagram): out of the bay · <see cref="RoadUse.InTrafficPriority"/> to the RVP · <b>WAIT</b> staged until called in ·
+    /// our own path to the stand (the cordon closes SUMO inside it) · the crew's work (another row) · our own path back to the exit road ·
+    /// <b>home, priority only with a casualty aboard</b> · into its own bay, where the station recovery takes it back to stock (<c>IR-29</c>).</para>
+    /// <para>⭐ Parallel rules (<c>R-4212</c>): it writes ONLY this vehicle (its own locomotion and its own <see cref="VehicleLights"/>); a passenger's
+    /// <c>InjuryState</c> is a DECLARED cross-entity READ served from the tick-start view — ⛔ never written. Hot path (<c>R-2084</c>): an index loop over the
+    /// fixed <see cref="PassengerBuffer"/>, no allocation, no LINQ.</para>
+    /// </summary>
+    public static class EmergencyRunBehavior
+    {
+        public const float DefaultSpeed = 12f;
+        /// <summary>How near a leg's goal counts as arrived (m) — the handover ends a SUMO route near it, not on it.</summary>
+        public const float ArriveM = 8f;
+        /// <summary>⭐ <c>CE-9017</c>'s shape — a leg whose move failed while the vehicle can still move is asked again after this long (s).</summary>
+        public const float RetrySeconds = 2f;
+
+        /// <summary>The legs of §16a's state diagram, in order. ⚠ Stored as a byte in the state: ⛔ never renumber.</summary>
+        public enum Leg : byte
+        {
+            OutOfBay = 0, ToRvp = 1, AtRvp = 2, ToStand = 3, Working = 4, ToExitRoad = 5, Home = 6, IntoBay = 7, Done = 8,
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct EmergencyRunParams
+        {
+            public Vector3 Rvp, Stand, ExitRoad, Home;
+            public float Speed;
+            /// <summary>1 ⇒ called in at once (a Trigger now; the dispatch HQ later, through the same entry).</summary>
+            public byte CalledIn;
+            /// <summary>⭐ <c>CE-13330</c> — 1 ⇒ hold the stand until a casualty is aboard (an ambulance); 0 ⇒ leave when the leg is reached.</summary>
+            public byte WaitsForCasualty;
+            /// <summary>⭐ <c>CE-13364</c> — 1 ⇒ it holds the stand until another order.</summary>
+            public byte HoldsStand;
+            /// <summary>⭐ <c>CE-13364</c> — the wrecks it goes round (<see cref="WayRound"/>).</summary>
+            public Vector3 RoundFrom, RoundTo, RoundStep;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct EmergencyRunState
+        {
+            /// <summary><see cref="Leg"/>.</summary>
+            public byte Leg;
+            /// <summary>1 once the current leg's move has been issued.</summary>
+            public byte Issued;
+            /// <summary>⭐ <c>CE-13325</c> — decided ONCE, on leaving the scene: 1 = a P1 / P2 is aboard ⇒ priority home. ⛔ Never re-read per frame: a
+            /// casualty who dies on the way must not stand the run down mid-street, and a flapping beacon is a realism defect (<c>R-3130</c>).</summary>
+            public byte CarriesCasualty;
+            /// <summary>⭐ <c>CE-13364</c> — 1 = the issued move ends beside the wrecks, not at the leg's goal.</summary>
+            public byte Round;
+            /// <summary>Where that move goes.</summary>
+            public Vector3 RoundAt;
+            /// <summary>When the current leg's move last failed while it could still move; 0 = not waiting.</summary>
+            public double BlockedSince;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct EmergencyRunBlackboard
+        {
+            public EmergencyRunParams Params;
+            public EmergencyRunState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.EmergencyRun)]
+        public static void Resolve(in EmergencyRunOrder order, ref EmergencyRunBlackboard block, EntityRepository world, Entity self)
+        {
+            block = default;
+            block.Params = new EmergencyRunParams
+            {
+                Rvp = (Vector3)order.Rvp, Stand = (Vector3)order.Stand, ExitRoad = (Vector3)order.ExitRoad, Home = (Vector3)order.Home,
+                Speed = order.Speed > 0f ? order.Speed : DefaultSpeed,
+                CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
+                WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
+                HoldsStand = order.HoldsStand != 0 ? (byte)1 : (byte)0,
+                RoundFrom = (Vector3)order.RoundFrom, RoundTo = (Vector3)order.RoundTo, RoundStep = order.RoundStep,
+            };
+        }
+
+        [Behavior(BehaviorNames.EmergencyRun, Params = typeof(EmergencyRunOrder), Fulfils = nameof(OrderKind.EmergencyRun), Categories = BehaviorCategory.Civilian,
+            Description = "An emergency service's run: out of its bay, in traffic with beacon and siren to the rendezvous, staged there until called in, its own path to its stand, then home - with priority only while carrying a casualty.")]
+        [BTreeDefinition(BehaviorNames.EmergencyRun, Curated = true, Group = "Library/Orders", ParamsType = typeof(EmergencyRunBlackboard))]
+        public static BTreeBuilder<EmergencyRunBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<EmergencyRunBlackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Params, bb => bb.State, Tick);
+
+        /// <summary>
+        /// ⭐ <c>CE-13325</c> — is a P1 (<c>Incapacitated</c>) or P2 (<c>Wounded</c>) aboard <paramref name="vehicle"/>? ⭐ An index loop over the fixed
+        /// buffer: ⛔ no allocation, no LINQ (<c>R-2084</c>). ⚠ A cross-entity READ of a passenger's injury, declared and served from the tick-start view.
+        /// </summary>
+        public static bool CarriesCasualty(EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
+            ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            if (buffer.Count == 0) return false;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var p = buffer.Passengers[i];
+                if (p.IsNull || !world.IsAlive(p)) continue;
+                // ⭐ MEASURED 2026-12-29: InjuryState is DERIVED, never stored — Injury.StateOf reads the replicated Health against the type's
+                //   InjuryThresholds (CE-2155, docs/DESIGN_Injury_States.md I1), so every node reads the same state. ⛔ There is no InjuryState
+                //   COMPONENT to read; a first draft of this method looked for one and did not compile.
+                var injury = Fdp.Toolkit.Combat.Injury.StateOf(world, p);
+                if (injury == Fdp.Toolkit.Combat.InjuryState.Incapacitated || injury == Fdp.Toolkit.Combat.InjuryState.Wounded) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ The road use of the leg <paramref name="leg"/>. ⛔ <c>InTraffic*</c> only where SUMO actually does work — 📌 <c>CE-9010</c> measured that a
+        /// vehicle asked <c>InTraffic</c> on a scenario with no traffic settings is handed to NOBODY and stands still for ever; so it falls back to our own
+        /// route. ⭐ Home is priority ONLY with a casualty aboard (§18.2 <c>IR-28</c>).
+        /// </summary>
+        public static RoadUse RoadUseOf(Leg leg, bool carriesCasualty, bool trafficRuns)
+        {
+            if (!trafficRuns) return RoadUse.StronglyPrefer;            // ⭐ CE-9010 — never strand on a map SUMO does not drive
+            return leg switch
+            {
+                Leg.ToRvp => RoadUse.InTrafficPriority,                  // out: always priority (beacon + siren)
+                Leg.Home  => carriesCasualty ? RoadUse.InTrafficPriority : RoadUse.InTraffic,   // ⭐ CE-13325
+                // ⭐ CE-18116 (user, 2026-12-30: "if the road leads to the incident, why the vehicles go different way?") — our own planner, but ALONG THE STREET. ⛔ Was Never: "SUMO is closed
+                //   in there" had become "stay off the road", so it drove along the shop fronts and caught on a corner (lc-showcase-square)
+                Leg.ToStand or Leg.ToExitRoad => RoadUse.StronglyPrefer,
+                _         => RoadUse.Never,                              // the bay legs: off the road, in and out of the building
+            };
+        }
+
+        /// <summary>⭐ Does the beacon burn on this leg? ⛔ OFF on an ordinary drive home — an empty ambulance with its beacon lit is what a viewer notices first.</summary>
+        public static bool BeaconOn(Leg leg, bool carriesCasualty)
+            => leg == Leg.ToRvp || leg == Leg.ToStand || leg == Leg.AtRvp || (leg == Leg.Home && carriesCasualty);
+
+
+        /// <summary>
+        /// ⭐ ONE TICK of the run — §16a's state diagram, one leg at a time. ⭐ Writes ONLY this vehicle (its locomotion, its own lights); a passenger's
+        /// injury is a declared READ (<c>R-4212</c>).
+        /// </summary>
+        public static NodeStatus Tick(ref EmergencyRunParams p, ref EmergencyRunState s, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
+            var leg = (Leg)s.Leg;
+            if (leg == Leg.Done) return NodeStatus.Success;
+
+            // ⭐⭐ CE-13364 — out of the bay is a SHORT way to the road (§16a), never the trip. Where SUMO drives, the traffic takes it from beside its lane, or refuses it and it
+            //   drives on by itself (CE-9020 ③), so the leg has nothing to do. 📐 Its goal was the rendezvous: every emergency vehicle drove its WHOLE way out by itself, across
+            //   yards, beacon and siren dark (`SUMO took vehicle` never named one)
+            //   ⚠ The roads keep out of a major incident's inner area from the call on (CordonClosureSource, CE-15046): 📐 the hospital's route ran through the bombed square
+            if (leg == Leg.OutOfBay && s.Issued == 0 && TrafficRuns(world)) { Advance(ref s, Leg.ToRvp); return NodeStatus.Running; }
+
+            // ⭐ AtRvp is a WAIT, not a move: staged, engine running, until CALLED IN. ⛔ Never a timer — the dispatch HQ (CE-13315) orders it
+            //   through the same entry, and a sleep would race it.
+            if (leg == Leg.AtRvp)
+            {
+                SetBeacon(world, self, BeaconOn(leg, s.CarriesCasualty != 0));
+                if (p.CalledIn == 0) return NodeStatus.Running;
+                Advance(ref s, Leg.ToStand);
+                return NodeStatus.Running;
+            }
+
+            // ⭐ Working is another row's; this run holds its stand until it is released (CalledIn cleared by the scene).
+            if (leg == Leg.Working)
+            {
+                // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
+                //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
+                //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)))
+                {
+                    SetBeacon(world, self, BeaconOn(leg, false));
+                    return NodeStatus.Running;
+                }
+                // ⭐ CE-13325 — the home leg is decided ONCE, HERE, on leaving. ⛔ Never re-read per frame (R-3130: a casualty dying mid-street
+                //   must not stand the run down, and a flapping beacon is the realism defect).
+                s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;
+                Advance(ref s, Leg.ToExitRoad);
+                return NodeStatus.Running;
+            }
+
+            bool carries = s.CarriesCasualty != 0;
+            SetBeacon(world, self, BeaconOn(leg, carries));
+
+            var goal = GoalOf(leg, in p);
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+
+            // ⭐ CE-13315 slice C (behaviors, cross-lane; ship's NOTE "call-in resets the run") — a leg whose goal he already stands at needs no move: it is
+            //   passed. 📐 The dispatch HQ calls a staged vehicle in by re-ordering the run (Resolve starts at OutOfBay): the vehicle stands ON its RVP, and a
+            //   traffic move to where it already is FAILS — it retried every RetrySeconds for good (ir-command-handover: the ambulance never went in).
+            if (s.Issued == 0 && world.HasComponent<SimTransform>(self)
+                && Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y),
+                                    new Vector2(goal.X, goal.Y)) <= ArriveM)
+            {
+                Advance(ref s, Next(leg));
+                if ((Leg)s.Leg == Leg.Done) { SetBeacon(world, self, false); return NodeStatus.Success; }
+                return NodeStatus.Running;
+            }
+
+            if (s.Issued == 0)
+            {
+                var use = RoadUseOf(leg, carries, TrafficRuns(world));
+                // ⭐ CE-13364 — its OWN driving goes round the wrecks (📐 a police car that came from ahead drove straight into the burning one)
+                var here = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : goal;
+                bool own = use is not (RoadUse.InTraffic or RoadUse.InTrafficPriority);
+                var next = own ? WayRound(here, goal, in p) : goal;
+                s.Round = next != goal ? (byte)1 : (byte)0;
+                s.RoundAt = next;
+                if (!LocomotionMoveTo.Issue(world, self, next, own && p.RoundStep != Vector3.Zero ? MathF.Min(p.Speed, SceneSpeed) : p.Speed, s.Round != 0 ? RoundArriveM : p.RoundStep != Vector3.Zero && leg == Leg.ToStand ? OnStandM + 1f : ArriveM, MoveGait.Keep,
+                        source: LocomotionMoveTo.OrderSource(world, self), roadUse: use))
+                {
+                    // ⭐ CE-9017's shape — a leg that cannot be issued is retried, not given up on: a queue or a closed road clears.
+                    if (s.BlockedSince <= 0) s.BlockedSince = Math.Max(now, 1e-6);
+                    return now - s.BlockedSince < RetrySeconds ? NodeStatus.Running : NodeStatus.Failure;
+                }
+                s.Issued = 1; s.BlockedSince = 0;
+                return NodeStatus.Running;
+            }
+
+            // ⭐ CE-13364 — near an accident the traffic leg ends where the traffic lets go of it (its queue, or the end of SUMO's part): from there it is the careful approach, round the
+            //   wrecks. 📐 Before, the same move drove straight on for the point, missed it, and ended in a yard with the hurt man aboard
+            if (leg == Leg.ToRvp && s.Issued != 0 && p.RoundStep != Vector3.Zero && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self)
+                && Vector3.Distance((Vector3)world.GetComponentRO<SimTransform>(self).Position, goal) <= SceneNearM)
+            {
+                Advance(ref s, Leg.AtRvp);
+                return NodeStatus.Running;
+            }
+
+            // ⭐ CE-13364 — AT its stand it stops there, whatever its move still wants. 📐 A police car 3 m from its stand was still "driving", the move failed on the queue beside it,
+            //   and the retry sent it round the block again
+            if (leg is Leg.ToRvp or Leg.ToStand && s.Issued != 0 && world.HasComponent<SimTransform>(self))
+            {
+                var now2 = world.GetComponentRO<SimTransform>(self).Position;
+                float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
+                // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
+                if (left <= OnStandM || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero 
+                    && (IncidentScene.WreckAhead(world, self) || IncidentScene.WreckOn(world, goal))))
+                {
+                    LocomotionMoveTo.Stop(world, self);
+                    Advance(ref s, Next(leg));
+                    return NodeStatus.Running;
+                }
+            }
+
+            // ⭐ CE-13364 — beside the wrecks it does not have to REACH the point: as soon as the next stretch is clear it drives on (📐 a car circled a point it could not turn onto)
+            if (s.Round != 0 && world.HasComponent<SimTransform>(self) && WayRound((Vector3)world.GetComponentRO<SimTransform>(self).Position, goal, in p) != s.RoundAt)
+            {
+                s.Issued = 0;
+                return NodeStatus.Running;
+            }
+
+            var status = world.GetComponentRO<LocomotionChannel>(self).Status;
+            if (status == NodeStatus.Failure)
+            {
+                if (s.BlockedSince <= 0) s.BlockedSince = Math.Max(now, 1e-6);
+                if (now - s.BlockedSince < RetrySeconds) return NodeStatus.Running;
+                s.Issued = 0;                                    // ask again
+                return NodeStatus.Running;
+            }
+            if (status != NodeStatus.Success) return NodeStatus.Running;
+            if (s.Round != 0) { s.Issued = 0; return NodeStatus.Running; }   // ⭐ CE-13364 — beside the wrecks: the next stretch
+
+            // ⭐⭐ CE-13348 (§10 admission) — ARRIVING HOME WITH A CASUALTY IS AN ADMISSION. ⭐ The ONE step every carrier calls
+            //   (HospitalAdmission.AdmitFrom): the ambulance here, the air ambulance from its own run — ⛔ never a second unload per vehicle kind.
+            //   ⚠ A hospital FULL for his priority leaves him aboard and admits nobody: the run then drives on rather than dropping him in the
+            //   car park (the "full hospital" case the handoff asked to be named).
+            if (leg == Leg.Home && carries)
+            {
+                var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
+                if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
+                    s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
+            }
+
+            Advance(ref s, Next(leg));
+            if ((Leg)s.Leg == Leg.Done)
+            {
+                SetBeacon(world, self, false);                   // ⭐ home and parked: the beacon is out
+                return NodeStatus.Success;
+            }
+            return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — this near an accident a vehicle the traffic let go of drives the careful approach (m).</summary>
+        public const float SceneNearM = 60f;
+
+        /// <summary>Its move is in SUMO's hands (its own intent, or its own kinematics while SUMO holds it).</summary>
+        private static bool InTheTraffic(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<NavigationIntent>() && world.HasComponent<NavigationIntent>(self)
+               && world.GetComponentRO<NavigationIntent>(self).Mode == NavigationMode.Traffic;
+
+        /// <summary>⭐ <c>CE-13364</c> — this near its goal it IS there, though its move has not ended (m).</summary>
+        public const float OnStandM = 4f;
+
+        /// <summary>⭐ <c>CE-13364</c> — this near its stand, a wreck in its way ends the drive (m).</summary>
+        public const float StopShortM = 30f;
+
+        /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
+        /// way may pass (m).</summary>
+        public const float SceneSpeed = 6f, RoundArriveM = 2.5f, RoundClearM = 2.7f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — where to drive next from <paramref name="here"/> toward <paramref name="goal"/>: the goal when
+        /// the straight way clears the wrecks, else first a point beside their near end, then one beside their far end — a step to the side the order names.
+        /// </summary>
+        public static Vector3 WayRound(Vector3 here, Vector3 goal, in EmergencyRunParams p)
+        {
+            var a = new Vector2(p.RoundFrom.X, p.RoundFrom.Y); var b = new Vector2(p.RoundTo.X, p.RoundTo.Y);
+            var step = new Vector2(p.RoundStep.X, p.RoundStep.Y);
+            float length = Vector2.Distance(a, b);
+            if (step.LengthSquared() < 0.01f || length < 0.1f) return goal;
+            var h = new Vector2(here.X, here.Y); var g = new Vector2(goal.X, goal.Y);
+            if (Clears(h, g, a, b)) return goal;
+            var way = (b - a) / length;
+            bool fromFront = Vector2.Dot(h - (a + b) * 0.5f, way) > 0f;
+            var near = fromFront ? b + way * RoundClearM : a - way * RoundClearM;
+            var far = fromFront ? a - way * RoundClearM : b + way * RoundClearM;
+            bool beside = Clears(h, far + step, a, b);
+            var at = (beside ? far : near) + step;
+            return new Vector3(at, goal.Z);
+        }
+
+        /// <summary>The straight way from <paramref name="p"/> to <paramref name="q"/> stays <see cref="RoundClearM"/> clear of the segment ab (sampled every half metre).</summary>
+        private static bool Clears(Vector2 p, Vector2 q, Vector2 a, Vector2 b)
+        {
+            int n = Math.Clamp((int)(Vector2.Distance(p, q) * 2f), 1, 400);
+            var ab = b - a;
+            for (int i = 0; i <= n; i++)
+            {
+                var x = Vector2.Lerp(p, q, (float)i / n);
+                float t = Math.Clamp(Vector2.Dot(x - a, ab) / ab.LengthSquared(), 0f, 1f);
+                if (Vector2.Distance(x, a + ab * t) < RoundClearM) return false;
+            }
+            return true;
+        }
+
+        /// <summary>The leg after <paramref name="leg"/> (§16a's state diagram).</summary>
+        public static Leg Next(Leg leg) => leg switch
+        {
+            Leg.OutOfBay => Leg.ToRvp,
+            Leg.ToRvp => Leg.AtRvp,
+            Leg.AtRvp => Leg.ToStand,
+            Leg.ToStand => Leg.Working,
+            Leg.Working => Leg.ToExitRoad,
+            Leg.ToExitRoad => Leg.Home,
+            Leg.Home => Leg.IntoBay,
+            _ => Leg.Done,
+        };
+
+        private static void Advance(ref EmergencyRunState s, Leg to) { s.Leg = (byte)to; s.Issued = 0; s.BlockedSince = 0; }
+
+        /// <summary>⭐ <c>CE-13297</c> — this vehicle's OWN beacon (and the siren with it; <c>LightRuleSystem</c> sounds it only above a speed).
+        /// ⭐ Written as a whole value, never mutated in place (CLAUDE.md "NEW COMPONENTS"), and only on this entity (<c>R-4212</c>).</summary>
+        public static void SetBeacon(EntityRepository world, Entity self, bool on)
+        {
+            if (!world.IsComponentTypeRegistered<VehicleLights>() || !world.HasComponent<VehicleLights>(self)) return;
+            var lights = world.GetComponentRO<VehicleLights>(self);
+            // ⭐ MEASURED 2026-12-29: the beacon and siren live in VehicleLights.Emergency (BeaconBit | SirenBit), NOT in a 'Bits' field — a first
+            //   draft guessed the name and did not compile. LightRuleSystem sounds the siren only above a speed (CE-13297).
+            byte want = (byte)(on ? (lights.Emergency | VehicleLights.BeaconBit | VehicleLights.SirenBit)
+                                  : (lights.Emergency & ~(VehicleLights.BeaconBit | VehicleLights.SirenBit)));
+            if (want == lights.Emergency) return;                // ⛔ no write when nothing changes: a chunk-version bump per frame is churn
+            lights.Emergency = want;
+            world.SetComponent(self, lights);
+        }
+
+        /// <summary>⭐ <c>CE-9010</c> — can a vehicle be handed to SUMO here (a SUMO net AND the scenario's traffic settings)? 📌 Measured there: a vehicle
+        /// asked <c>InTraffic</c> where SUMO does no work is handed to NOBODY and stands still for ever.</summary>
+        public static bool TrafficRuns(EntityRepository world) => PlatformConvoyBehavior.TrafficRuns(world);
+
+        /// <summary>The goal of <paramref name="leg"/> under <paramref name="p"/>.</summary>
+        public static Vector3 GoalOf(Leg leg, in EmergencyRunParams p) => leg switch
+        {
+            Leg.OutOfBay or Leg.ToRvp => p.Rvp,
+            Leg.ToStand => p.Stand,
+            Leg.ToExitRoad => p.ExitRoad,
+            Leg.Home or Leg.IntoBay => p.Home,
+            _ => Vector3.Zero,
+        };
+    }
+}

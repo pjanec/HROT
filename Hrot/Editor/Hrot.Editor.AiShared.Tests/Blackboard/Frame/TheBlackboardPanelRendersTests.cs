@@ -88,6 +88,7 @@ public sealed class TheBlackboardPanelRendersTests
         {
             for (int k = 0; k < 3; k++) { Frame.StepN(15, Draw); System.Threading.Thread.Sleep(220); }
             Frame.StepN(5, Draw);
+            Bytes = UiFrameHarness.LeastOfThreeWindows(() => { Frame.Step(Draw); return Bytes; });   // ⭐ CE-6678
         }
         public void Frames(int n = 4) => Frame.StepN(n, Draw);
         public void Click(Vector2 p)

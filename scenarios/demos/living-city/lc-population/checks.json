@@ -1,0 +1,103 @@
+{
+ "$doc": "lc-population — the square is axis-aligned, so inside the outline is four coordinate bounds.",
+ "later": [
+  "Square crowd 1"
+ ],
+ "runFor": 14,
+ "golden": {
+  "every": 5
+ },
+ "expect": [
+  {
+   "name": "30 civilians are on the square after load",
+   "on": "exists",
+   "who": "*Square crowd ",
+   "quantifier": "atLeast:30",
+   "before": 2
+  },
+  {
+   "name": "no civilian is outside the square's west side in the first 10 s",
+   "never": {
+    "on": "field",
+    "who": "*Square crowd ",
+    "path": "SimTransform.Position.0",
+    "op": "<",
+    "value": 130
+   },
+   "before": 10
+  },
+  {
+   "name": "no civilian is outside the square's east side in the first 10 s",
+   "never": {
+    "on": "field",
+    "who": "*Square crowd ",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 170
+   },
+   "before": 10
+  },
+  {
+   "name": "no civilian is outside the square's south side in the first 10 s",
+   "never": {
+    "on": "field",
+    "who": "*Square crowd ",
+    "path": "SimTransform.Position.1",
+    "op": "<",
+    "value": 130
+   },
+   "before": 10
+  },
+  {
+   "name": "no civilian is outside the square's north side in the first 10 s",
+   "never": {
+    "on": "field",
+    "who": "*Square crowd ",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 170
+   },
+   "before": 10
+  },
+  {
+   "name": "all 30 are inside the west side after load",
+   "on": "field",
+   "who": "*Square crowd ",
+   "path": "SimTransform.Position.0",
+   "op": ">=",
+   "value": 130,
+   "quantifier": "all",
+   "before": 2
+  },
+  {
+   "name": "all 30 are inside the east side after load",
+   "on": "field",
+   "who": "*Square crowd ",
+   "path": "SimTransform.Position.0",
+   "op": "<=",
+   "value": 170,
+   "quantifier": "all",
+   "before": 2
+  },
+  {
+   "name": "all 30 are inside the south side after load",
+   "on": "field",
+   "who": "*Square crowd ",
+   "path": "SimTransform.Position.1",
+   "op": ">=",
+   "value": 130,
+   "quantifier": "all",
+   "before": 2
+  },
+  {
+   "name": "all 30 are inside the north side after load",
+   "on": "field",
+   "who": "*Square crowd ",
+   "path": "SimTransform.Position.1",
+   "op": "<=",
+   "value": 170,
+   "quantifier": "all",
+   "before": 2
+  }
+ ]
+}

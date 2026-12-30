@@ -78,7 +78,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in DisembarkParamsJsonDto authored, ref DisembarkBlackboard block, EntityRepository world, Entity self)
             => block.Leave = new DisembarkNodeParams
             {
-                Exit = (Fdp.Toolkit.Motion.ExitKind)authored.Exit, AnchorIndex = authored.AnchorIndex, Landing = authored.Landing,
+                Exit = authored.Exit, AnchorIndex = authored.AnchorIndex, Landing = authored.Landing,
             };
 
         [Behavior(BehaviorNames.Disembark, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* CE-6558 */, Params = typeof(DisembarkParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Gets out of a vehicle.")]   // ⭐ CE-1118 — was NoParams (CE-2134)
@@ -106,6 +106,10 @@ namespace Hrot.AI.Behaviors.Brains
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         public struct CarryCasualtyBlackboard
         {
+            /// <summary>⭐ CE-13328 (MD-3) — the optional treatment before the lift; Seconds 0 ⇒ the node succeeds at once.</summary>
+            public TreatCasualtyNodes.TreatParams Treat;
+            /// <summary>⭐ CE-13328 — the treatment's own state.</summary>
+            public TreatCasualtyNodes.TreatState Treating;
             public PickUpNodeParams Take;
             public CgfNodes.MoveToLocationParams Bring;
             public PutDownNodeParams Leave;
@@ -126,6 +130,9 @@ namespace Hrot.AI.Behaviors.Brains
             float speed = authored.Speed > 0f ? authored.Speed : CarryNodes.DefaultSpeed;
             block.Bring = new CgfNodes.MoveToLocationParams { X = authored.X, Y = authored.Y, ArrivalRadius = ArrivalRadius, Speed = speed };
             block.Leave = new PutDownNodeParams { Skip = authored.Keep ? (byte)1 : (byte)0 };   // ⭐ CE-2173 slice 3c
+            // ⭐ CE-13328 (MD-3) — treat him first when the order asks for it; 0 (the default) leaves every other carry exactly as it was
+            block.Treat = new TreatCasualtyNodes.TreatParams { Casualty = block.Take.Casualty, Seconds = authored.TreatSeconds };
+            block.Treating = default;
         }
 
         [Behavior(BehaviorNames.CarryCasualty, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(CarryCasualtyParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Carries a casualty to safety.")]
@@ -133,6 +140,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static BTreeBuilder<CarryCasualtyBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<CarryCasualtyBlackboard, BTreeContext>()
                 .Sequence(seq => seq
+                    .StatefulAction(bb => bb.Treat, bb => bb.Treating, TreatCasualtyNodes.TreatStep)   // ⭐ CE-13328 (MD-3) — treat BEFORE the lift
                     .Action(bb => bb.Take, CarryNodes.PickUp)
                     .Action(bb => bb.Bring, CgfNodes.Action_WriteMoveToChannel)
                     .Action(bb => bb.Leave, CarryNodes.PutDown));
@@ -165,6 +173,50 @@ namespace Hrot.AI.Behaviors.Brains
         public static BTreeBuilder<LoadCasualtyBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<LoadCasualtyBlackboard, BTreeContext>()
                 .Sequence(seq => seq
+                    .Action(bb => bb.Load, CarryNodes.LoadCasualty)
+                    .Action(bb => bb.Board, EmbarkNodes.Embark));
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13318</c> (Living City S5 row 2, PD-3; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.4) — <c>StretcherToVehicle</c>, a library
+    /// behaviour: a bearer walks to a man who is DOWN, takes him, carries him to the vehicle, seats him in it and boards it himself.
+    /// <para>⭐ THREE EXISTING NODES, no new mechanism — <see cref="CarryNodes.PickUp"/> (<c>CarryCasualty</c>'s own first node), then
+    /// <see cref="CarryNodes.LoadCasualty"/> and <see cref="EmbarkNodes.Embark"/> (exactly <c>LoadCasualty</c>'s pair).</para>
+    /// <para>⚠ WHY IT EXISTS — measured: <c>LoadCasualty</c>'s node returns <i>Success at once</i> to a bearer carrying nobody, and
+    /// <c>CarryCasualty</c> ends by putting the man DOWN at a point. So neither could be ordered to a stretcher party standing over a
+    /// casualty at a landing site; this one can, and it is what the air ambulance's Pickup hold waits for.</para>
+    /// </summary>
+    public static class StretcherToVehicleBehavior
+    {
+        public struct StretcherToVehicleBlackboard
+        {
+            public PickUpNodeParams Take;
+            public LoadCasualtyNodeParams Load;
+            public EmbarkNodeParams Board;
+        }
+
+        [BehaviorResolver(BehaviorNames.StretcherToVehicle)]
+        public static void Resolve(in StretcherToVehicleParamsJsonDto authored, ref StretcherToVehicleBlackboard block, EntityRepository world, Entity self)
+        {
+            var vehicle = authored.Vehicle.Ref.Resolve(world);
+            block.Take = new PickUpNodeParams
+            {
+                Casualty = authored.Casualty.Ref.Resolve(world),
+                // ⭐ a stretcher party CARRIES by default; Seated means DRAGGED (PickUpNodeParams), which is the wrong picture for a medical lift
+                Mode = authored.Drag ? Fdp.Toolkit.Behavior.Components.CarryMode.Seated : Fdp.Toolkit.Behavior.Components.CarryMode.Carried,
+                Speed = authored.Speed,
+            };
+            block.Load = new LoadCasualtyNodeParams { Vehicle = vehicle, Speed = authored.Speed };
+            block.Board = new EmbarkNodeParams { Vehicle = vehicle, Speed = authored.Speed };
+        }
+
+        [Behavior(BehaviorNames.StretcherToVehicle, Classes = new[] { "Infantry", "SecurityForce", "Civilian" }, Params = typeof(StretcherToVehicleParamsJsonDto),
+                  Categories = BehaviorCategory.Infantry | BehaviorCategory.Civilian, Description = "Picks a casualty up and loads him into a vehicle.")]
+        [BTreeDefinition(BehaviorNames.StretcherToVehicle, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(StretcherToVehicleBlackboard))]
+        public static BTreeBuilder<StretcherToVehicleBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<StretcherToVehicleBlackboard, BTreeContext>()
+                .Sequence(seq => seq
+                    .Action(bb => bb.Take, CarryNodes.PickUp)
                     .Action(bb => bb.Load, CarryNodes.LoadCasualty)
                     .Action(bb => bb.Board, EmbarkNodes.Embark));
     }

@@ -7,6 +7,7 @@ stale-below: §4c-2 (the dugout's ramp / 2 m shelter / 0.7 m log-earth roof — 
 known-rot: §4c-2 only (marked inline)
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
+  - designs/urban-incident/DESIGN_Urban_Incident_Response.md — an incident cordon that closes SUMO's net only (not this design's both-nets blockage), so ambulances are not re-planned round their own scene
   - designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - designs/vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the FPV's flight and its impact (`DroneImpactSystem`); §4c-3's net adds one catch question to its terrain arm
   - designs/modern-front/DESIGN_Drone_War_Behaviours.md — §9.1 DW-8 reads a sight line's transmittance ("leaves"); §4c-3's net is one such surface
@@ -284,6 +285,7 @@ centreline z, level across — today it cuts into the uphill side and floats ove
 |---|---|---|
 | **G-21** | the importer reads the net BEFORE writing the store; per EDGE a `GroundPatch {Line, Corridor}`: the centreline profile = the ground along it, SMOOTHED over ~30 m (the 30 m DEM's ripple out, the real grade kept); LEVEL ACROSS the edge's full width (all its lanes + a 1 m shoulder); a 3 m skirt (cut uphill, fill downhill); a junction levelled flat at its z | the same patch along a line; one place for OSM and random |
 | ⭐ **G-21a** *(CE-4694 ②, as built `2026-11-25`)* | ⛔ "per EDGE" left a CLIFF down every two-way road on a cross-slope: SUMO writes a two-way road as TWO edges (one per direction), each became its own corridor levelled to its own profile, and "the nearest road wins" stepped between them along the centreline — 📐 0.6 m on Stechovice's west-bank secondary road (a vehicle climbs 0.2 m: the vehicle navmesh was cut along the road, and a bridge ramp landing on it was unreachable). ⭐ Opposite edges between the same two junctions are PAIRED into ONE corridor along their midline (half-width = both carriageways + the shoulder) when the carriageways are adjacent (mean gap ≤ their half-widths + 1 m); a divided road keeps two (its median is never levelled). Importer revision 4 (every imported terrain re-imports once). Rail `ImporterTests.CE4694_*` | one profile per ROAD, not per direction |
+| ⭐ **G-21b** *(CE-5523, R-5086, `2026-12-29`; ⛔ SUPERSEDES G-21's "a junction levelled flat at its z")* | ⛔ a FLAT junction on a hill swallowed the road's rise: each plate takes the centre's height over its whole outline, the edge's profile is pinned to the two centres' heights, so the rise between two junctions is squeezed into the road left between their plates — 📐 Štěchovice's old-town south main road rises 5.4 m between centres 28 m apart (≈ 11°) but the two plates (≈ 8 m and 5 m deep) left 16 m, ≈ 21° at its steepest ⇒ no vehicle navmesh for 6 m (the climb limit is 20°). ⭐ A junction is a TILTED PLANE: the least-squares plane of the natural posts under its outline, through the natural height at its centre, its tilt capped at **8°** (`RoadCorridors.MaxJunctionTiltDeg`); each edge's profile is pinned to its junctions' PLANES at the edge's own end points (not to the centres). A junction on level ground is unchanged. Importer Revision 17. ⭐ As built (`a1f7d1010f`): `RoadCorridors.JunctionPlate` / `FitTilt` (Fdp.Toolkits), the plates fitted in `Corridors.Apply` before `Level`; proved by rails `CE5523_*` and the scenario `osm-old-town-drive`. ⚠ Left as is: a plate's edge where NO road leaves still meets the natural ground with a step (smaller on a slope than the flat plate's) | the proven practice: a junction follows the grade of the roads through it, gently | raise the 20° climb (lets vehicles up real steps) · a profile ignoring the plate (a step at its edge, V-22) · smaller outlines (SUMO's are where cars turn) |
 | **G-22** | bridges and tunnels are skipped (the valley under a bridge stays) | — |
 | **G-23** | the corridor cut / fill is capped at ~6 m — beyond it the road keeps the natural cross-slope (no canyon) | real roads cut deep; a cap stops a pathological carve |
 | **G-24** | **road corridors are LOCKED** for every later patch: a house's skirt, a scenario shape, a ditch never alter a corridor cell (a shape that RAISES a hill across a road re-levels the touched corridors with the same function at compile, before re-elevating the net — G-16) | the road stays level whatever is added around it |
@@ -1253,3 +1255,57 @@ Rails `TheDynamicTerrainLooksTests.EveryDynamicTerrainChange_ReachesTheFrame` (3
 | found by | the terrain `front-line` (81 earthworks spread over 4 × 4 km at 1 m): its feature scenario never started — the node was ejected (heartbeat) 6 s into the load, every run; with the earthworks removed it loaded (longest silence 1.1 s) and ran. `GroundShapes.Apply` patched ONE box (the union of every shape ≈ the whole 16 M-post grid) and tested EVERY shape and EVERY house at every post, with no progress report — ~2.5 min of silent carve (the same carve made `hrot-ig-export all front-line` take 2 min 51 s) |
 | the change | shapes (box + skirt) and houses (box + `IslandMargin`) are put into 64 m buckets (`GroundShapes.BucketSize`); a post tests only its bucket's, in draw order; a post no shape reaches returns at once; the carve reports `LoadProgress.ReportDetail("ground shapes", …)` every 65 536 posts. ⭐ The same answer by construction — outside its box + skirt a shape's `Weight` is 0, outside its box + margin a house is no island |
 | rail | `GroundCarveOnLoadTests.CE12021_TheBucketCull_GivesTheBruteForceCarve_AtEveryPost` — 40 ditch strips + 12 raises / lowers + 15 houses on sloped ground, every one of 90 601 posts equal to the brute-force rule (red-proved: a shape bucketed without its skirt) |
+
+## 10. One closed-road set — closure SOURCES composed with the blockages *(backend, `2026-12-29`; CE-13298; build-state: BUILT `2026-12-29` — R-4453, PLAN_Living_City §6.5 D-22; Urban Incident §18 IR-38)*
+
+⭐ `TrafficRuntime.SetClosedEdges` REPLACES the set (`TrafficRuntime.cs:91`) ⇒ it may have ONE writer, `BridgeClosureSystem` (`:273`). A cordon, a scene, a
+scripted closure therefore never call it: they are SOURCES the one writer asks each recompute.
+
+```mermaid
+classDiagram
+  class IRoadClosureSource { <<Hrot.Traffic>> +int Version · +AddClosedEdges(repo, net?, into) }
+  class BridgeClosureSystem { <<existing, the ONE writer>> fallen bridges ∪ blockers ∪ walls ∪ every source }
+  class TrafficRuntime { +SetClosedEdges(string[]) replaces · +ClosedEdges }
+  class TrafficRoadPoint { +Near(model, placement, local, ..., closed?) skips a lane of a closed edge }
+  class TrafficHandover { passes runtime.ClosedEdges to Near }
+  class TestClosureSource { <<rails>> a fixed edge list }
+  BridgeClosureSystem o-- IRoadClosureSource : sources (constructor)
+  BridgeClosureSystem --> TrafficRuntime : one SetClosedEdges
+  TrafficHandover ..> TrafficRoadPoint
+  TrafficHandover ..> TrafficRuntime : reads ClosedEdges
+  TrafficShadowFollowSystem ..> TrafficRuntime : reads ClosedEdges
+  TrafficShadowFollowSystem ..> TrafficRoadPoint : Near / OffNet (arrival)
+  TestClosureSource ..|> IRoadClosureSource
+```
+*What the picture shows: every closure reaches SUMO through the one writer's union, so a cordon can never overwrite a fallen bridge (or the reverse), and the
+destination snap reads the same set the traffic drives by.*
+
+| | rule |
+|---|---|
+| a source | adds edge ids to the writer's list; it never removes another's; the union is sorted and pushed only when it changed (today's compare) |
+| when | sources are asked on every recompute the writer already does; a source whose answer changed raises its own version, the writer compares it (no per-frame allocation in the steady state) |
+| the snap | `TrafficRoadPoint.Near` gains an optional closed set; a lane whose edge is closed is not a destination — the next nearest open lane is chosen |
+| proof | a source closes edges and a fallen bridge's edges stay closed (union, never overwrite); the snap skips a closed edge for the nearest open one |
+
+Rejected: a second `SetClosedEdges` caller per closure kind — the set replaces, so the last writer would erase the others; a closed flag inside SUMO's lanes —
+SUMO's closure is per edge already (`TrafficSession.SetClosedEdges`), the snap is ours.
+
+```mermaid
+graph TD
+  Pack["TrafficPack.PopulateSystems<br/>every node with the pack"] -->|Simulation| Writer["BridgeClosureSystem<br/>sources: none yet (empty list)"]
+  Pack -->|Simulation| Follow["TrafficShadowFollowSystem"]
+  Pack -->|Input, SUMO node only| Hand["TrafficHandoverSystem"]
+  Writer -->|each frame: Version per source| Src["IRoadClosureSource"]
+  Writer -->|on change| Rt["TrafficRuntime (SUMO node only)"]
+  Hand -->|ClosedEdges| Rt
+  Follow -.->|no runtime: open net| Rt
+  style Follow stroke:#c00
+```
+*What it shows: the sources and the closed set exist only where SUMO runs; the dashed edge is dead on a node that moves a body but runs no SUMO.*
+
+**As built** *(`2026-12-29`)*
+- `IRoadClosureSource.Version`: the writer compares it each frame (allocation-free) and only where the node runs SUMO. No production source exists yet — `TrafficPack` passes an empty list; a cordon adds itself there.
+- A destination nearer a CLOSED lane than any open one is moved to the open lane even inside SUMO's snap radius (SUMO would otherwise take the closed lane).
+- The arrival judgement (`TrafficShadowFollowSystem`) skips the same edges, else a shadow stopping at the open-road point would read as "lost".
+- ⚠ A node that moves a body but runs no SUMO does not know the closed set and judges arrival over the open net.
+

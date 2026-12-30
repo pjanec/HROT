@@ -16,6 +16,8 @@ using Fdp.Toolkit.Motion;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.NetworkSpawning.Events;
 using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Spatial.Eqs;
+using Fdp.Toolkit.Terrain;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Squad.Command;
 using Fdp.Toolkit.Squad.Components;
@@ -213,11 +215,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// A boat of a wave, back home and empty: taken back into its ship's stock and removed with its crew (NV-18). A damaged boat is not taken back (R-6). Its
         /// way home is its wave's last order (a move to the launch point), so a boat just launched beside the ship — empty for the frames before its men are seated —
         /// is never taken back.
+        /// <para>⭐ <c>CE-13295</c> (Urban Incident §19.3) — the same rule for a STATION's vehicle (its HQ's type carries <c>StationDto</c>; a ground vehicle, or a
+        /// landed helicopter): its order's destination and itself within <see cref="StationRecoverMetres"/> of the bay, at rest, nobody aboard but its seat-preset
+        /// crew. Then the bay's Garage door is closed. ⭐ <c>CE-3921</c> — an aircraft of a station with a roof pad is home at the PAD
+        /// (<see cref="DroneStrikeGroups.TryPadOf"/>), and no door is shut after it.</para>
         /// </summary>
         public static bool TryRecover(EntityRepository world, Entity boat)
         {
             if (world.GetLifecycleState(boat) == EntityLifecycle.TearDown || !world.HasComponent<NavigationIntent>(boat) || !world.HasComponent<NavigationStatus>(boat)) return false;
-            if (Locomotions.DomainOf(Locomotions.Of(world, boat)) != MotionDomain.Naval || AirHolds.AnyLiveAboard(world, boat)) return false;
+            bool naval = Locomotions.DomainOf(Locomotions.Of(world, boat)) == MotionDomain.Naval;
+            if (naval && AirHolds.AnyLiveAboard(world, boat)) return false;
             if (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && world.HasComponent<Fdp.Toolkit.Combat.Components.Health>(boat))
             {
                 ref readonly var h = ref world.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(boat);
@@ -225,12 +232,15 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var ship = DroneHqs.HqOf(world, boat);
             if (ship.IsNull || !world.HasComponent<DroneStock>(ship) || !DroneHqs.Stands(world, ship) || !world.HasComponent<TkbIdentity>(boat)) return false;
-            float fwd = 6f, aside = 0f;
-            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) { fwd = dto.LaunchForwardM; aside = dto.LaunchSideM; }
-            var home = DroneHqs.LaunchPointOf(world, ship, fwd, aside);
+            bool station = DroneStrikeGroups.IsStation(world, ship);
+            if (!naval && (!station || !AtRestForTheStation(world, boat))) return false;
+            var home = DroneHqs.BayPointOf(world, ship);   // ⭐ CE-2624 — the ONE bay rule (the bay-door query uses it too)
+            bool atPad = false;
+            if (station && Locomotions.IsAircraft(world, boat) && DroneStrikeGroups.TryPadOf(world, ship, out var pad)) { home = pad; atPad = true; }
+            float radius = naval ? RecoverMetres : StationRecoverMetres;
             Vector3 to = world.GetComponentRO<NavigationIntent>(boat).FinalDestination;
-            if (Flat(to, home) > RecoverMetres) return false;   // not on its way home
-            if (Flat(world.GetComponentRO<SimTransform>(boat).Position, home) > RecoverMetres) return false;
+            if (Flat(to, home) > radius) return false;   // not on its way home
+            if (Flat(world.GetComponentRO<SimTransform>(boat).Position, home) > radius) return false;
             var stock = world.GetComponentRO<DroneStock>(ship);
             if (!DroneStocks.Put(ref stock, (long)world.GetComponentRO<TkbIdentity>(boat).TkbType, recovered: true)) return false;
             world.SetComponent(ship, stock);
@@ -241,11 +251,75 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int i = 0; i < PassengerBuffer.Capacity; i++)
                 {
                     var o = seats.Passengers[i];
-                    if (!o.IsNull && world.IsAlive(o)) Remove(world, o, "crew of a boat back in its ship's stock");
+                    if (!o.IsNull && world.IsAlive(o)) Remove(world, o, naval ? "crew of a boat back in its ship's stock" : "crew of a vehicle back in its station's stock");
                 }
             }
-            Remove(world, boat, "boat back in its ship's stock");
+            Remove(world, boat, naval ? "boat back in its ship's stock" : "vehicle back in its station's stock");
+            if (!naval && !atPad) AskBayDoor(world, ship);   // ⭐ CE-2624 — shut when the EQS answers (ShipToShoreSystem → ShutBayDoorWhenAnswered)
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-13295</c> — how near the bay point (m) a station's vehicle, and its order's destination, must be to be taken back.</summary>
+        public const float StationRecoverMetres = 6f;
+
+        /// <summary>⭐ <c>CE-13295</c> — slower than this (m/s) a station's vehicle is at rest.</summary>
+        public const float StationRestSpeed = 0.5f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13295</c> — a station's vehicle may be taken back: landed, at rest, and nobody alive rides in a seat that has no preset — the ambulance's
+        /// paramedic sits in a PASSENGER seat and is crew; a patient in the back is not.
+        /// </summary>
+        private static bool AtRestForTheStation(EntityRepository world, Entity vehicle)
+        {
+            if (world.IsComponentTypeRegistered<FlightState>() && world.HasComponent<FlightState>(vehicle) && world.GetComponentRO<FlightState>(vehicle).Airborne != 0) return false;
+            if (world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(vehicle)
+                && world.GetComponentRO<SimVelocity>(vehicle).Linear.LengthSquared() > StationRestSpeed * StationRestSpeed) return false;
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return true;
+            Fdp.Toolkit.Tkb.Domain.CarrierDefDto? carrier = null;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var t)) carrier = t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>();
+            var seats = world.GetComponentRO<PassengerBuffer>(vehicle);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var o = seats.Passengers[i];
+                if (o.IsNull || !world.IsAlive(o)) continue;
+                if (carrier == null || i >= carrier.Seats.Count || carrier.Seats[i].StartWith == 0) return false;
+            }
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-2624</c> — the context site of a station's bay-door ask (one per station).</summary>
+        public const int BayDoorSite = 0x26240001;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2624</c> (R-2037, R-3151; Urban Incident §19.3) — asks WHICH door shuts <paramref name="station"/>'s bay (<c>FindBayDoor</c>, solved where the terrain is) — ⛔ never
+        /// a walk of the brain's own terrain (it was, CE-13295). The pending child sensor on the station IS the state; <see cref="ShutBayDoorWhenAnswered"/> shuts the door on
+        /// the answer and removes the sensor. An ask already pending is not repeated.
+        /// </summary>
+        internal static void AskBayDoor(EntityRepository world, Entity station)
+        {
+            if (!world.Bus.IsRegistered<DoorCommandEvent>() || !world.IsComponentTypeRegistered<EqsSensor>()   // a host with no EQS cannot ask: the door stays as it is
+                || !EqsChildSensor.Find(world, station, BayDoorSite).IsNull) return;
+            var config = new EqsSensor
+            {
+                BlueprintId = FindBayDoor.BlueprintId, Epoch = 1, SearchRadius = 0f,
+                PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = station,
+            };
+            EqsChildSensor.Ensure(world, station, BayDoorSite, in config);
+        }
+
+        /// <summary>⭐ <c>CE-2624</c> — once <paramref name="station"/>'s bay-door ask is answered: <c>DoorCommandEvent Close</c> to the door it names (none: nothing to shut), and the
+        /// ask is removed. Allocation-free while nothing is pending.</summary>
+        internal static void ShutBayDoorWhenAnswered(EntityRepository world, Entity station)
+        {
+            if (!world.IsComponentTypeRegistered<EqsSensor>()) return;
+            var child = EqsChildSensor.Find(world, station, BayDoorSite);
+            if (child.IsNull || !world.HasComponent<EqsCognitiveBuffer>(child)) return;
+            ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(child);
+            if (!buffer.IsReady) return;
+            var door = buffer.Count > 0 && buffer.GetSpanRO()[0].EntityId > 0 ? new Entity((ulong)buffer.GetSpanRO()[0].EntityId) : Entity.Null;
+            EqsChildSensor.Destroy(world, child);
+            if (!door.IsNull && world.IsAlive(door) && world.Bus.IsRegistered<DoorCommandEvent>())
+                world.Bus.Publish(new DoorCommandEvent { Door = door, Verb = DoorVerb.Close, Actor = station });
         }
 
         private static void Remove(EntityRepository world, Entity e, string why)
@@ -264,11 +338,13 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 Lane, Home;
     }
 
-    /// <summary>⭐ <c>CE-13111</c> — the wave's state: the boats (roster slots) ordered to the lane, and those sent home.</summary>
+    /// <summary>⭐ <c>CE-13111</c> — the wave's state: the boats (roster slots) ordered to the beach, and those sent home; ⭐ CE-19052 — each slot's STRIP (4 bits a slot:
+    /// 8 + how many half spacings it lies off the lane), kept from the run in to the way back.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct BoatWaveState
     {
         public byte Out, Home;
+        public uint Strips;
     }
 
     /// <summary>
@@ -317,26 +393,62 @@ namespace Hrot.AI.Behaviors.Brains
                 byte bit = (byte)(1 << i);
                 if ((s.Out & bit) == 0)
                 {
-                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(p.Lane), newOrder: true);
+                    int half = StripOf(world, in roster, p.Lane, p.Home, i);
+                    s.Strips = (s.Strips & ~(0xFu << (4 * i))) | ((uint)(half + 8) << (4 * i));
+                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(Abreast(p.Lane, p.Lane, p.Home, half)), newOrder: true);
                     s.Out |= bit;
                     continue;
                 }
                 if ((s.Home & bit) != 0 || !Beached(world, boat) || AirHolds.AnyLiveAboard(world, boat)) continue;
-                CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(HoldingSpot(p.Lane, p.Home, i)), newOrder: true);
+                CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(Abreast(p.Home, p.Lane, p.Home, (int)((s.Strips >> (4 * i)) & 0xFu) - 8)), newOrder: true);
                 s.Home |= bit;
             }
             return any || roster.Count == 0 ? NodeStatus.Running : NodeStatus.Success;
         }
 
-        /// <summary>⭐ <c>CE-13124</c> — roster slot <paramref name="slot"/>'s own spot at the holding point: side by side across the run-in,
-        /// <see cref="DroneStrikeGroups.BoatSpacingM"/> apart (slot 0 on the point, then left, right, …) — ⛔ two hulls never park on one point.</summary>
-        public static Vector3 HoldingSpot(Vector3 lane, Vector3 home, int slot)
+        /// <summary>⭐⭐ <c>CE-19052</c> — how far apart (m) the boats of a wave run in, beach and hold: each its own strip of water and beach. ⛔ One beach point for all: 📐 the
+        /// second boat ran into the stern of the first as it braked for the beach (8 m/s), and the first sank on the way back. Room for a boat to turn after backing off.</summary>
+        public const float StripSpacingM = 25f;
+
+        /// <summary>⭐⭐ <c>CE-19052</c> — the strip of the boat in roster slot <paramref name="slot"/>, in half spacings off the lane (two boats: −1, +1; three: −2, 0, +2):
+        /// the boats keep the ORDER they lie in across the run-in now, so no two tracks cross. Same on every node; 0 B.</summary>
+        internal static int StripOf(EntityRepository world, in UnitRoster roster, Vector3 lane, Vector3 home, int slot)
+        {
+            var across = Across(lane, home);
+            float mine = Lateral(world, roster.SubordinateEntities[slot], across);
+            int rank = 0, count = 0;
+            for (int i = 0; i < roster.Count && i < 8; i++)
+            {
+                var other = roster.SubordinateEntities[i];
+                if (other.IsNull || !world.IsAlive(other) || world.GetLifecycleState(other) == EntityLifecycle.TearDown) continue;
+                count++;
+                if (i == slot) continue;
+                float at = Lateral(world, other, across);
+                if (at < mine || (at == mine && i < slot)) rank++;
+            }
+            return 2 * rank - (count - 1);
+        }
+
+        /// <summary>⭐ <c>CE-13124</c> / <c>CE-19052</c> — <paramref name="point"/> moved <paramref name="half"/> half spacings across the run-in: a boat's own strip at the beach
+        /// and at the holding point — ⛔ two hulls never park on one point.</summary>
+        public static Vector3 Abreast(Vector3 point, Vector3 lane, Vector3 home, int half)
+        {
+            var a = Across(lane, home) * (half * 0.5f * StripSpacingM);
+            return new Vector3(point.X + a.X, point.Y + a.Y, point.Z);
+        }
+
+        /// <summary>The unit vector across the run-in (from the holding point to the beach); X when the two coincide.</summary>
+        private static Vector2 Across(Vector3 lane, Vector3 home)
         {
             float dx = home.X - lane.X, dy = home.Y - lane.Y, len = MathF.Sqrt(dx * dx + dy * dy);
-            if (slot == 0 || len < 1e-3f) return home;
-            int k = (slot + 1) / 2;
-            float s = (slot % 2 == 1 ? -1f : 1f) * k * DroneStrikeGroups.BoatSpacingM / len;
-            return new Vector3(home.X - dy * s, home.Y + dx * s, home.Z);
+            return len < 1e-3f ? Vector2.UnitX : new Vector2(-dy / len, dx / len);
+        }
+
+        private static float Lateral(EntityRepository world, Entity boat, Vector2 across)
+        {
+            if (!world.HasComponent<SimTransform>(boat)) return 0f;
+            ref readonly var at = ref world.GetComponentRO<SimTransform>(boat);
+            return at.Position.X * across.X + at.Position.Y * across.Y;
         }
 
         /// <summary>The boat has beached on the lane (CE-13107: it holds <see cref="NavigationPhase.Unloading"/> with its bow on the bed).</summary>
@@ -516,7 +628,7 @@ namespace Hrot.AI.Behaviors.Brains
     public sealed class ShipToShoreSystem : IEcsModuleSystem
     {
         private readonly bool _gateOnAuthority;
-        private EntityQuery? _ships, _boats;
+        private EntityQuery? _ships, _boats, _stocks;
 
         public ShipToShoreSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
 
@@ -538,6 +650,10 @@ namespace Hrot.AI.Behaviors.Brains
                 foreach (var boat in _boats)
                     if (ShipToShore.TryRecover(world, boat)) Recovered++;
             }
+            // ⭐ CE-2624 — a station's bay door shuts on the EQS answer to the ask its recovery made
+            _stocks ??= world.Query().With<DroneStock>().Build();
+            foreach (var hq in _stocks)
+                if (!_gateOnAuthority || world.HasAuthority<DroneStock>(hq)) ShipToShore.ShutBayDoorWhenAnswered(world, hq);
         }
     }
 }

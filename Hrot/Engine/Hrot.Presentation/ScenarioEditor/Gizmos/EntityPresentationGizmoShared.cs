@@ -188,13 +188,13 @@ namespace Hrot.ScenarioEditor.Gizmos
                 var prim = DebugPrimitive.MakePickSegment(
                     a, b,
                     networkId: networkId,
-                    // ⭐ 0 world thickness: the corridor is the terminal's own ~5px grace radius, which
-                    //   with ScreenPixels stays 5px at every zoom. A world-unit thickness would get
+                    // ⭐ 0 world thickness: the corridor is the terminal's own 5 px grace, in screen space at
+                    //   every zoom whatever the size mode (CE-3147). A world-unit thickness would get
                     //   unclickably thin when zoomed out — the opposite of what an operator wants.
+                    // ⛔ CE-18083 — never ScreenPixels here: the ends are world points.
                     pickThickness: 0f,
                     subElementId: 0,          // ⛔ see the note above — NOT the edge index
                     color: default,           // fully transparent, exactly like EmitPickBox
-                    sizeMode: SizeMode.ScreenPixels,
                     target: PipelineTarget.Map2D,
                     layer: layer);
 
@@ -215,6 +215,15 @@ namespace Hrot.ScenarioEditor.Gizmos
                     ref readonly var shape = ref view.GetComponentRO<Fdp.Toolkit.Terrain.ObstacleShape>(entity);
                     length = shape.Length;
                     width = shape.Width;
+                }
+                // ⭐ CE-15025 (found walking tutorial T80) — a ship or an aircraft has no kinematics either, and drew at that same default: a 60 m ship was a 5 m box, and nobody could tell
+                //   where her deck is. Her type's own hull — for the DRAWING only (the pick area stays small: her deck is where men are placed); ⛔ never smaller than the default (a drone, a man).
+                else if (view is EntityRepository repo && Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.HullDimensions(repo, entity, out float hullL, out float hullW)
+                         && (hullL > Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.DefaultLengthMetres   // ⭐ CE-18063 (ship) — and every boat or ship, whatever its length
+                             || Fdp.Toolkit.Motion.Locomotions.DomainOf(Fdp.Toolkit.Motion.Locomotions.Of(repo, entity)) == Fdp.Toolkit.Motion.MotionDomain.Naval))
+                {
+                    length = hullL;
+                    width = hullW;
                 }
                 return;
             }

@@ -21,7 +21,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The search bay (world m); zero = beside the lane just past the stop line.</summary>
         [JsonPropertyName("SearchBay")]
-        public Vector3 SearchBay;
+        public Fdp.Toolkit.Replication.PointLink SearchBay;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>The stand-off (m) — how far the protected men stand behind the stop line; 0 = derived from <see cref="ExpectedCharge"/>.</summary>
         [JsonPropertyName("StandOff")]

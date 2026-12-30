@@ -1,0 +1,27 @@
+{
+ "$doc": "\u26a0\u26a0 THIS FIXTURE IS WRONG, not the code. A swimmer with no ladder CANNOT haul himself onto a 3.7 m deck, and TryBeginSideClimb refuses him BY DESIGN (OwnReachM 1.8 m; \"the two refusals ARE the design\"). To exercise CE-16039 he needs a LADDER (CarryReach.Of), as zz-ladder-on-a-hull gives one. Kept expected-red as the record of that measurement; see DESIGN_Piracy_And_Ship_Defence \u00a7CE-16039.",
+ "runFor": 90,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) he gets aboard her at all",
+   "on": "aboard",
+   "who": "Swimmer",
+   "of": "Blue LSV",
+   "is": true,
+   "before": 80
+  },
+  {
+   "name": "(R) DIAG he ends near where he started \u2014 \u26a0 VACUOUS while the row above fails: he never moves, so this proves nothing yet",
+   "on": "close",
+   "who": "Swimmer",
+   "point": [
+    250,
+    984,
+    0
+   ],
+   "m": 12,
+   "atEnd": true
+  }
+ ]
+}

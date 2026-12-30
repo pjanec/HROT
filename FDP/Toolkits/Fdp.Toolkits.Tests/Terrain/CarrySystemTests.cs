@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -22,6 +23,51 @@ namespace Fdp.Toolkit.Terrain.Tests
     /// </summary>
     public class CarrySystemTests
     {
+        /// <summary>
+        /// ⭐⭐ <c>CE-16042</c> — 🔒 the USER, of men boarding a speedboat from the water: <i>"they need to start climbing when at the side of the boat"</i> ·
+        /// <i>"they started their climb visually at least 1 meter far from the side of the ship"</i>.
+        /// 📐 Measured in a live run: the climb began <b>0.98 m</b> short of her boarding point, because he is seated as soon as he is within boarding range
+        /// of her ORIGIN and so stops swimming about a metre short. ⚠ <c>CE-16040</c>'s steep rise makes a start in open water MORE visible, not less.
+        /// ⭐ This pins that the crossing now starts AT her side — and that the correction is a SNAP of the start, never a carry across water.
+        /// </summary>
+        [Fact]
+        public void CE16042_TheOverSideClimb_StartsAtHerSide_NotAMetreOutInOpenWater()
+        {
+            // ⭐ the policy the fix encodes, asserted on the constant that encodes it: the snap is small on purpose
+            Assert.True(Fdp.Toolkit.Terrain.CarrySystem.StartSnapM > 0f, "CE-16042: the start must be allowed to move to her side at all");
+            Assert.True(Fdp.Toolkit.Terrain.CarrySystem.StartSnapM <= 2.5f,
+                $"CE-16042: the snap is {Fdp.Toolkit.Terrain.CarrySystem.StartSnapM} m — it corrects a START, it must never carry him across water he has not swum");
+            // ⚠ and it must comfortably cover the measured miss, or the defect the user saw returns
+            Assert.True(Fdp.Toolkit.Terrain.CarrySystem.StartSnapM >= 0.98f,
+                "CE-16042: the live run began the climb 0.98 m short of her side; a snap under that would leave the gap the user reported");
+        }
+
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16039</c> — **THE APPROACH MUST END INSIDE THE CLIMB'S OWN WINDOW.** The sibling of <c>CE-16042</c> (which pins where the climb
+        /// STARTS): this pins the relationship that decides whether the reach-gated side climb can fire at ALL.
+        /// <para>📐 MEASURED `2026-12-30` on `pc-side-climb`, by probing the brain: the approach parked him at **0.97 m** from her side while
+        /// <see cref="Fdp.Toolkit.Navigation.LinkTraversals.StartReachM"/> is **0.6 m** ⇒ 0.37 m too far, every tick, so <c>TryBeginSideClimb</c> never
+        /// fired and the un-gated seated crossing flew him to a seat ~16 m along the hull.</para>
+        /// ⚠ This rail does NOT assert the fix (it is not built — four attempts, none with a measured effect, DECISIONS_Ship §6). It pins the two
+        /// CONSTANTS and their relationship, so that whoever changes either SEES the gap instead of rediscovering it in a 20-minute scenario run.
+        /// </summary>
+        [Fact]
+        public void CE16039_TheClimbsOwnWindow_IsNarrowerThanTheBoardingSlack_WhichIsWhyTheApproachMustTighten()
+        {
+            float window = Fdp.Toolkit.Navigation.LinkTraversals.StartReachM;
+            float slack = Fdp.Toolkit.Behavior.Embarkation.BoardingSlack;
+
+            Assert.True(window > 0f, "the side climb must have a window at all");
+            // ⭐⭐ the measured gap, pinned: a man stopped at the BOARDING slack is OUTSIDE the climb's window
+            Assert.True(slack > window,
+                $"CE-16039: boarding slack {slack} m vs the climb's window {window} m — if this ever reverses, the approach reaches the climb " +
+                "by itself and the seated flight stops being the only route (that is the FIX, and this rail should then be reworded)");
+            // ⭐ and the measured live number sat between them, which is the whole defect
+            Assert.True(0.97f > window && 0.97f <= slack,
+                "CE-16039: the live approach parked him at 0.97 m — between the climb's window and the boarding slack, so neither route could claim him well");
+        }
+
         private static TerrainWorld Flat()
             => TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-2000,-2000,2000,2000],"groundZ":0},"features":[]}""", "c4",
                 TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
@@ -631,6 +677,194 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(sea.Y > 2.5f && MathF.Abs(sea.Z - 2f) < 0.05f, $"into the water beside the hull, not under it: {sea}");
             Assert.True(repo.HasComponent<Aboard>(aft) && repo.HasComponent<Aboard>(lying), "③");
             Assert.Equal(1, carry.Overboard);
+        }
+
+        // ── ⭐ CE-3763 (Vehicles_With_Decks §5o) — the carry meets the world ─────────────────────────────────────────────
+
+        private static (EntityRepository repo, Entity frame, Func<Fdp.Toolkit.Tkb.Domain.StanceId, Vector3, Entity> man) JoltWorld(TerrainWorld world)
+        {
+            var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 10.0 });
+            repo.SetSingletonManaged(world);
+            var frame = Frame(repo, 3763, new Vector3(0f, 0f, 0.6f), Quaternion.Identity);
+            repo.AddComponent(frame, new VehicleState());
+            Entity Man(Fdp.Toolkit.Tkb.Domain.StanceId stance, Vector3 local)
+            {
+                var m = repo.CreateEntity();
+                repo.AddComponent(m, new SimTransform { Position = Posed(repo, frame, local), Rotation = Quaternion.Identity });
+                repo.SetAuthority<SimTransform>(m, true);
+                repo.AddComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(m, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = stance });
+                repo.AddComponent(m, new Fdp.Toolkit.Combat.EffectState());
+                repo.AddComponent(m, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                repo.AddComponent(m, new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, frame), Local = local });
+                return m;
+            }
+            return (repo, frame, Man);
+        }
+
+        private static List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent> Jolted(EntityRepository repo)
+        {
+            repo.Bus.SwapBuffers();
+            var list = new List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            foreach (var e in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) list.Add(e);
+            return list;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ③ — a HARD STOP (the frame's <c>VehicleState.Accel</c> ≤ −4 m/s²) knocks a STANDING rider down through the ordinary knock-down event
+        /// (<c>Push</c>, no damage); ordinary braking (−2) does not; a crouched man holds to −8; a lying man and a seated man never; and a jolt is published once.
+        /// 🔴 Red-proof: the carry's <c>Jolts.Check</c> call removed ⇒ no event.
+        /// </summary>
+        [Fact]
+        public void CE3763_AHardStop_KnocksAStandingRiderDown_NotOnOrdinaryBraking_ACrouchedOneOnlyHarder()
+        {
+            var (repo, frame, man) = JoltWorld(Flat());
+            using var _ = repo;
+            var standing = man(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, new Vector3(1f, 0f, 0f));
+            var crouched = man(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, new Vector3(-1f, 0f, 0f));
+            man(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, new Vector3(0f, 1f, 0f));
+            var carry = new CarrySystem();
+            void Brake(float accel) { repo.GetComponentRW<VehicleState>(frame).Accel = accel; carry.Execute(repo, 1f / 60f); }
+
+            Brake(-2f);
+            Assert.Empty(Jolted(repo));
+            Brake(-6f);
+            var hits = Jolted(repo);
+            var hit = Assert.Single(hits);
+            Assert.Equal(standing, hit.HitEntity);
+            Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Push, hit.Effect);
+            Assert.Equal(0f, hit.TotalDamage);
+            Assert.Equal(frame, hit.Source);
+            Brake(-6f);
+            Assert.Empty(Jolted(repo));   // once: the event lands a frame later, he is not jolted again meanwhile
+            Brake(-9f);
+            Assert.Equal(crouched, Assert.Single(Jolted(repo)).HitEntity);
+            Assert.Equal(2, carry.Jolts.Stopped);   // the standing and the crouched man — never the lying one
+            Assert.Equal(0, carry.Jolts.Struck);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ① — a LOW BRIDGE: a rider STANDING on a frame that carries him under a world solid (a slab 2.2 m over the ground, his head at 2.4) is struck — the
+        /// ordinary knock-down (<c>Impact</c>, 5 % of his Health), once — and never carried through it standing; a crouched man (head 1.85) and a lying man pass under.
+        /// 🔴 Red-proof: the bridge test removed from <c>RiderJolts</c> ⇒ no event.
+        /// </summary>
+        [Fact]
+        public void CE3763_ALowBridge_StrikesAStandingRider_ACrouchedOrLyingOnePassesUnder()
+        {
+            var world = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-200,-200,200,200],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"building","height":1.0,"baseZ":2.2,"label":"bridge"},"geometry":{"type":"Polygon","coordinates":[[[10,-20],[14,-20],[14,20],[10,20],[10,-20]]]}}]}""", "c4",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            var (repo, frame, man) = JoltWorld(world);
+            using var _ = repo;
+            var standing = man(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, new Vector3(0f, 1f, 0f));
+            var crouched = man(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, new Vector3(0f, -1f, 0f));
+            man(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, new Vector3(0f, 0f, 0f));
+            var carry = new CarrySystem();
+            var all = new List<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            int firstAt = -1;
+            for (int i = 0; i < 240; i++)   // 4 s at 5 m/s: x 0 → 20, under the bridge from x 10 to 14
+            {
+                repo.Tick();
+                var t = repo.GetComponent<SimTransform>(frame); t.Position = t.Position.AsVector3 + new Vector3(5f / 60f, 0f, 0f); repo.SetComponent(frame, t);
+                carry.Execute(repo, 1f / 60f);
+                var got = Jolted(repo);
+                if (got.Count > 0 && firstAt < 0) firstAt = i;
+                all.AddRange(got);
+            }
+            var hit = Assert.Single(all);   // once (the knock-down window covers his time under it)
+            Assert.Equal(standing, hit.HitEntity);
+            Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Impact, hit.Effect);
+            Assert.Equal(5f, hit.TotalDamage, 3);
+            Assert.True(firstAt >= 0 && firstAt * 5f / 60f >= 9f && firstAt * 5f / 60f <= 10.5f, $"struck as he meets its edge, not before or deep under it: frame {firstAt}");
+            Assert.Equal(1, carry.Jolts.Struck);
+            Assert.NotEqual(crouched, hit.HitEntity);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ② (R-4446; Vehicles_With_Decks §5o) — THE HAND-OFF: a PERSON whose step takes his <see cref="Aboard"/> off a frame moving faster than 0.5 m/s keeps
+        /// its speed (<see cref="FrameMomentum"/>, from the frame's pose in the snapshot, fading by now + 1 s); a frame at 0.3 m/s gives nothing; a VEHICLE leaving gets nothing;
+        /// off a frame faster than 3 m/s he lands knocked down (the ordinary knock-down event, <c>Push</c>). 🔴 Red-proof: <c>KeepTheSpeed</c> not called ⇒ no momentum.
+        /// </summary>
+        [Theory]
+        [InlineData(5f, true, true, true)]
+        [InlineData(2f, true, true, false)]
+        [InlineData(0.3f, true, false, false)]
+        [InlineData(5f, false, false, false)]
+        public void CE3763_APersonSteppingOffAMovingFrame_KeepsItsSpeed(float speed, bool person, bool keeps, bool knockedDown)
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<FrameMomentum>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 20.0 });
+            var world = Flat();
+            repo.SetSingletonManaged(world);
+            var frame = Frame(repo, 3764, new Vector3(0f, 0f, 1f), Quaternion.Identity);
+            repo.AddComponent(frame, new SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(50f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(man, VehiclePresets.GetPreset(person ? VehicleClass.Pedestrian : VehicleClass.PersonalCar));
+            repo.AddComponent(man, new Aboard { Frame = EntityRef.Of(repo, frame), Local = new Vector3(1f, 0f, 0f) });
+            var frames = FramePoses.Of(repo, world.FrameAssets);
+            Assert.Equal(new Vector3(speed, 0f, 0f), frames[0].Velocity);   // the snapshot carries the frame's velocity
+
+            AboardMarking.Mark(repo, man, frames, new Vector3(50f, 0f, 0f), 0f, 0.05f);   // he stands on the world's ground, 49 m off the deck: off it
+
+            Assert.False(repo.HasComponent<Aboard>(man));
+            Assert.Equal(keeps, repo.HasComponent<FrameMomentum>(man));
+            if (keeps)
+            {
+                var m = repo.GetComponent<FrameMomentum>(man);
+                Assert.Equal(new Vector2(speed, 0f), m.Velocity);
+                Assert.Equal(21.0, (double)m.Until, 3);
+            }
+            repo.Bus.SwapBuffers();
+            int downs = 0;
+            foreach (var e in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) { downs++; Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Push, e.Effect); Assert.Equal(man, e.HitEntity); }
+            Assert.Equal(knockedDown ? 1 : 0, downs);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ② — THE DRIFT: a man standing on open ground with the speed he kept (5 m/s east, fading over 1 s) is carried ≈ 2.5 m by his OWN step, then the
+        /// component goes; a wall across his drift stops him short of it — never through. 🔴 Red-proof: <c>Drift</c> not applied ⇒ he does not move.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE3763_TheKeptSpeed_CarriesHimAbout2p5m_AndAWallStopsIt(bool wall)
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<FrameMomentum>();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 20.0 });
+            var feats = wall ? """{"type":"Feature","properties":{"kind":"wall","label":"w","height":3.0,"material":"concrete","thickness":0.4},"geometry":{"type":"LineString","coordinates":[[1.5,-10],[1.5,10]]}}""" : "";
+            repo.SetSingletonManaged(TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-200,-200,200,200],"groundZ":0},"features":[""" + feats + "]}", "c4",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"))));
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(man, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(man, new FrameMomentum { Velocity = new Vector2(5f, 0f), Until = (SimInstant)21.0 });
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            for (int i = 0; i < 90; i++)   // 1.5 s
+            {
+                repo.Tick();
+                var gt = repo.GetSingletonUnmanaged<GlobalTime>(); gt.TotalTime = 20.0 + i * dt; repo.SetSingletonUnmanaged(gt);
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+            }
+            float x = repo.GetComponent<SimTransform>(man).Position.X;
+            if (wall) Assert.True(x > 0.5f && x < 1.35f, $"stopped short of the wall (its face at x 1.3): {x:0.00}");
+            else Assert.True(x > 2.2f && x < 2.8f, $"carried about 2.5 m (5 m/s fading over 1 s): {x:0.00}");
+            Assert.False(repo.HasComponent<FrameMomentum>(man), "the kept speed is gone after it faded");
         }
 
         /// <summary>⭐ <c>CE-3747</c> (H-1, S1) — a type naming a deck layout gets its <see cref="FramedBuilding"/> from the translator (every node runs it: a ghost too);

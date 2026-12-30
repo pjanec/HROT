@@ -50,6 +50,26 @@ public sealed class EditorToolStripsTests : IDisposable
         return (w, spawn);
     }
 
+    /// <summary>⭐ CE-6592 (mockup docs/UX/terrain-strip-houses.svg) — the Buildings family: the three building edits unchanged, a separator, then the houses (no
+    /// vehicle deck, no lift / train cabin, not the Earthworks' bunker / underground post); a house row arms Add Entity's own house placement.
+    /// ✅ Red-proof: the house loop removed ⇒ three members ⇒ red.</summary>
+    [Fact]
+    public void CE6592_TheBuildingsFamily_HasTheHouses_AfterTheEdits()
+    {
+        var catalogue = TerrainPickCatalog.Build(Array.Empty<string?>(), new[] { System.IO.Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "buildings") });
+        var spawn = new Mock<ISpawnController>();
+        var w = new TerrainToolsWindow(() => _world, () => spawn.Object, () => _armed,
+            TerrainPickCatalog.FeaturePicks().Concat(TerrainPickCatalog.Houses(catalogue)).ToList(), Array.Empty<(string, string, float)>());
+
+        var buildings = w.StripEntries.Single(e => e.Id == "##ts_t_buildings");
+        Assert.Equal(new[] { "Remove building", "Make enterable", "Add door", "Barn", "Car park", "Courtyard house", "Cqb house", "Fire station", "Frame platform", "Hospital", "House 2f", "House 3f",
+            "House garage", "Ladder house", "Ladder tower", "Lift house", "Market hall", "News station", "Office 4f", "Police station", "Shed", "Shop 2f", "Timber house" }, buildings.Family!.Select(m => m.Label).ToArray());
+        Assert.Equal(new[] { "Barn" }, buildings.Family!.Where(m => m.SeparatorBefore).Select(m => m.Label).ToArray());
+
+        buildings.Pick(Array.IndexOf(buildings.Family!.Select(m => m.Label).ToArray(), "House 2f"));
+        spawn.Verify(s => s.StartPlacementMode(TkbEntityTypes.TerrainFeature, It.Is<string?>(j => j != null && j.Contains("house:house-2f"))), Times.Once);
+    }
+
     // ── Scenario tools ──────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>The strip has ONE family, Add Entity (Friendly · Hostile · Neutral · Map graphic), and Measure; each member runs ITS existing handler (203…206, 200) from the host registry with the editor's world and no target. 🔴 Red-proof: map Hostile to 203 ⇒ red.</summary>
@@ -129,7 +149,7 @@ public sealed class EditorToolStripsTests : IDisposable
         Assert.Equal(new[] { "wood", "trees", "walls", "obstacles", "earthworks", "buildings", "water", "scatter" }, w.StripEntries.Select(e => e.Id["##ts_t_".Length..]).ToArray());   // ⭐ CE-5030 the Buildings family
         Assert.Equal(new[] { "Remove building", "Make enterable", "Add door" }, Names("buildings"));
         Assert.Equal(new[] { "Wood", "Scrub" }, Names("wood"));
-        Assert.Equal(new[] { "Tree", "Tree row", "Tree group" }, Names("trees"));   // ⭐ CE-5008 (TE-3): One · Row · Group
+        Assert.Equal(new[] { "Tree", "Tree row", "Tree group", "Log" }, Names("trees"));   // ⭐ CE-18085 — the fallen trunk, last   // ⭐ CE-5008 (TE-3): One · Row · Group
         Assert.Equal(new[] { "Wall", "Wall around a plot", "Fence", "Netting", "Hedge" }, Names("walls"));   // ⭐ CE-5012 (TE-7) added the closed-wall pick
         // ⭐ CE-5008 (TE-5): every obstacle type of the ONE table, then the row tool (the table grows — 📐 water- and sand-filled barrels arrived; a hard-coded list went stale)
         Assert.Equal(TerrainToolsWindow.ObstacleMembers.Select(o => o.Label).Append("Row of obstacles…").ToArray(), Names("obstacles"));
@@ -156,6 +176,8 @@ public sealed class EditorToolStripsTests : IDisposable
         spawn.Verify(s => s.StartAreaAuthoringMode(TkbEntityTypes.TerrainFeature, It.Is<string>(j => j.Contains("feature:14:tree:Line"))), Times.Once);
         E("trees").Pick(2);
         spawn.Verify(s => s.StartAreaAuthoringMode(TkbEntityTypes.TerrainFeature, It.Is<string>(j => j.Contains("feature:15:tree:Area"))), Times.Once);
+        E("trees").Pick(3);   // ⭐ CE-18085 — the trunk: one click, a clutter feature of its own type
+        spawn.Verify(s => s.StartPlacementMode(TkbEntityTypes.TerrainFeature, It.Is<string?>(j => j != null && j.Contains("feature:8:log:Point"))), Times.Once);
         E("obstacles").Pick(TerrainToolsWindow.ObstacleMembers.Count());   // the obstacle ROW (the last member): a line tool whose spec is the row's, never a terrain feature
         spawn.Verify(s => s.StartAreaAuthoringMode(TkbEntityTypes.TerrainFeature, It.Is<string>(j => j.Contains(ObstacleRowOptions.Spec))), Times.Once);
         E("scatter").Pick(1);

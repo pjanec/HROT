@@ -14,6 +14,15 @@ namespace Hrot.Common.Actions
         public static bool IsActor(ISimulationView v, Entity e)
             => !(v is EntityRepository r
                  && ((r.IsComponentTypeRegistered<Fdp.Toolkit.Perception.MapGraphic>() && r.HasComponent<Fdp.Toolkit.Perception.MapGraphic>(e))
-                     || (r.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Track>() && r.HasComponent<Fdp.Toolkit.Terrain.Track>(e))));
+                     || (r.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Track>() && r.HasComponent<Fdp.Toolkit.Terrain.Track>(e))
+                     || HasNoBody(r, e)));
+
+        /// <summary>⭐ CE-18096 (tutorial T88) — an authored thing with no body at all: a RULE (objective, trigger), a course, a placed MACRO, a deploy role, the traffic settings. ⛔ A rule's Unit tab offered
+        /// a weapon, a seat to board and a commander.</summary>
+        private static bool HasNoBody(EntityRepository r, Entity e)
+            => r.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() && r.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
+               && (long)r.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType is Hrot.Map.Common.TkbEntityTypes.Objective or Hrot.Map.Common.TkbEntityTypes.Trigger
+                   or Hrot.Map.Common.TkbEntityTypes.Course or Hrot.Map.Common.TkbEntityTypes.ScenarioMacro or Hrot.Map.Common.TkbEntityTypes.DeployRole or Hrot.Map.Common.TkbEntityTypes.TrafficDemand
+                   or Hrot.Map.Common.TkbEntityTypes.AnimalArea;   // ⭐ CE-13352's walk — a population area was offered a seat, a commander and a second man
     }
 }

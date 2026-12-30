@@ -1,13 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Text.Json.Nodes;
+using Fdp.Diagnostics.Contracts.Panels;
 using ImGuiNET;
 using NodeEditor.Core.Widgets;
 
 namespace Fdp.Presentation.WindowManager;
 
 /// <summary>One member of a <see cref="ToolStripEntry"/> family: its glyph (own colour), the label of its popup row, tooltip and action.</summary>
-public sealed record ToolStripMember(IconGlyph Glyph, string Label, string Tooltip, Action OnClick);
+public sealed record ToolStripMember(IconGlyph Glyph, string Label, string Tooltip, Action OnClick)
+{
+    /// <summary>⭐ CE-6592 — a separator line above this row in its family's dropdown (a second group of members).</summary>
+    public bool SeparatorBefore { get; init; }
+}
 
 /// <summary>
 /// ⭐ CE-5006 W1 — one icon of a <see cref="ToolStripWindow"/>: a coloured glyph (docs/UX/DESIGN_Colour_Icons.md — the glyph wears its colour; lit = framed and full strength), a tooltip, whether it is lit, what a click does.
@@ -50,6 +56,46 @@ public sealed class ToolStripEntry
 /// ⭐ CE-5006 W1 (docs/DESIGN_Terrain_Editor_UX.md §5 TE-19, R-5038) — the SHARED dockable tool strip: a list of <see cref="ToolStripEntry"/> laid out by its OWN client size each frame (<see cref="ToolStripLayout"/>: tall ⇒ a column,
 /// wide ⇒ a row, wrapping). Nothing editor-specific: a host subclasses it and supplies <see cref="Entries"/>. The steady frame allocates nothing (the position buffer only grows).
 /// </summary>
+/// <summary>⭐ One tile of a strip as the frame drew it — its label, whether it is LIT (armed), and its rectangle so a walk can CLICK it.</summary>
+public sealed record ToolStripTileViewModel(string Id, string Label, bool Lit, bool HasFamily, float X, float Y, float X2, float Y2)
+{
+    /// <summary>The labels of a dropdown entry's members — what picking the tile would offer.</summary>
+    public IReadOnlyList<string> Members { get; init; } = Array.Empty<string>();
+
+    /// <summary>⭐ CE-18110 — the narrow ▾ BAR beside a family tile: the rect that OPENS the family. ⛔ Clicking
+    /// just right of the tile misses it (measured on the Terrain strip), so the bar publishes its own rectangle.</summary>
+    public float BarX { get; init; }
+    /// <inheritdoc cref="BarX"/>
+    public float BarY { get; init; }
+    /// <inheritdoc cref="BarX"/>
+    public float BarX2 { get; init; }
+    /// <inheritdoc cref="BarX"/>
+    public float BarY2 { get; init; }
+}
+
+/// <summary>
+/// ⭐⭐ <b><c>CE-18110</c></b> — what a tool strip drew, for <c>GET /panels</c> and the rails.
+/// 📌 Found walking T91: the Terrain strip could be OPENED and even driven blind by ImGui path, but
+/// <c>GET /panels/terrain_tools</c> answered "instrumented but has published no model" — so a walk could not
+/// enumerate the families, read a tile's label, or tell whether a tool had ARMED.
+/// ⭐ Published by the BASE class, so every strip (Terrain, Scenario, …) gains it by construction rather than
+/// each host remembering to wire it (CLAUDE.md "shared and unified").
+/// </summary>
+public sealed record ToolStripPanelViewModel(
+    string PanelId, string PanelKind, string Title, bool AnyToolArmed,
+    string Orientation, IReadOnlyList<ToolStripTileViewModel> Tiles) : IPanelViewModel
+{
+    /// <summary>⭐ CE-18110 — the rows of the family whose popup is OPEN this frame, each with its rectangle; empty
+    /// when none is open. ⛔ Without these a walk cannot pick a member: the popup is a transient ImGui window that
+    /// the host does not list.</summary>
+    public IReadOnlyList<ToolStripRowViewModel> OpenRows { get; init; } = Array.Empty<ToolStripRowViewModel>();
+
+    public JsonNode Dump() => PanelDump.Of(this);
+}
+
+/// <summary>⭐ One row of an OPEN family popup: its label, whether it is the chosen one, and its rectangle.</summary>
+public sealed record ToolStripRowViewModel(string Owner, string Label, bool Chosen, float X, float Y, float X2, float Y2);
+
 public abstract class ToolStripWindow : ManagedWindow
 {
     private Vector2[] _positions = new Vector2[16];
@@ -138,12 +184,63 @@ public abstract class ToolStripWindow : ManagedWindow
         for (int i = 0; i < entries.Count; i++) _widths[lead + i] = entries[i].Family is { Count: > 0 } ? split : tile.X;
         LastOrientation = ToolStripLayout.Compute(count, tile, spacing, Gui.GetContentRegionAvail(), _positions, out _, _widths);
         var origin = Gui.GetCursorPos();
-        if (lead == 1) { Gui.SetCursorPos(origin + _positions[0]); DrawEntry(SelectEntry, tile, scale, null); }
+        _tiles.Clear();
+        OpenFamilyRows.Clear();
+        if (lead == 1) { Gui.SetCursorPos(origin + _positions[0]); DrawEntry(SelectEntry, tile, scale, null); Record(SelectEntry); }
         for (int i = 0; i < entries.Count; i++)
         {
             Gui.SetCursorPos(origin + _positions[lead + i]);
             DrawEntry(entries[i], tile, scale, DisarmTool);
+            Record(entries[i]);
         }
+        Publish();
+    }
+
+    private readonly List<ToolStripTileViewModel> _tiles = new();
+
+    /// <summary>⭐ CE-18110 — remembers the tile just drawn: its label, whether it is lit, and its rectangle.</summary>
+    private void Record(ToolStripEntry e)
+    {
+        var min = Gui.GetItemRectMin();
+        var max = Gui.GetItemRectMax();
+        var members = Array.Empty<string>();
+        if (e.Family is { Count: > 0 } fam)
+        {
+            var list = new string[fam.Count];
+            for (int i = 0; i < fam.Count; i++) list[i] = fam[i].Label;
+            members = list;
+        }
+        _tiles.Add(new ToolStripTileViewModel(e.Id, e.Tooltip, e.IsLit?.Invoke() ?? false,
+            e.Family is { Count: > 0 }, min.X, min.Y, max.X, max.Y)
+        {
+            Members = members,
+            BarX = e.LastBar.Min.X, BarY = e.LastBar.Min.Y, BarX2 = e.LastBar.Max.X, BarY2 = e.LastBar.Max.Y,
+        });
+    }
+
+    /// <summary>⭐ CE-18110 — the strip's model, published every frame it draws.</summary>
+    private void Publish()
+    {
+        PanelSnapshot.DeclareInstrumented(Id);
+        if (!PanelSnapshot.CaptureEnabled) return;
+        PanelSnapshot.Register(new ToolStripPanelViewModel(
+            Id, "tool-strip", Title, AnyToolArmed?.Invoke() ?? false,
+            LastOrientation.ToString(), _tiles.ToArray())
+        {
+            OpenRows = Rows(),
+        });
+    }
+
+    private static ToolStripRowViewModel[] Rows()
+    {
+        if (OpenFamilyRows.Count == 0) return Array.Empty<ToolStripRowViewModel>();
+        var rows = new ToolStripRowViewModel[OpenFamilyRows.Count];
+        for (int i = 0; i < OpenFamilyRows.Count; i++)
+        {
+            var (owner, label, chosen, min, max) = OpenFamilyRows[i];
+            rows[i] = new ToolStripRowViewModel(owner, label, chosen, min.X, min.Y, max.X, max.Y);
+        }
+        return rows;
     }
 
     /// <summary>The pin does not fit beside a narrow strip's title.</summary>
@@ -177,6 +274,10 @@ public abstract class ToolStripWindow : ManagedWindow
         return clicked;
     }
 
+    /// <summary>⭐ CE-18110 — the rows of an OPEN family, as the frame drew them, so a walk clicks a published rect
+    /// instead of driving a transient ImGui popup (the recipe that beat the combo on the Home runway view).</summary>
+    internal static readonly List<(string Owner, string Label, bool Chosen, Vector2 Min, Vector2 Max)> OpenFamilyRows = new();
+
     private static void DrawEntry(ToolStripEntry e, Vector2 tile, float scale, Action? disarm)
     {
         bool lit = e.IsLit?.Invoke() ?? false;
@@ -194,10 +295,12 @@ public abstract class ToolStripWindow : ManagedWindow
                 // ⭐ a VERTICAL list: each row the member's glyph in its own colour, its label, a ✓ on the chosen one; each row has its own id scope (no clash with the face)
                 for (int i = 0; i < fam.Count; i++)
                 {
+                    if (fam[i].SeparatorBefore) Gui.Separator();
                     Gui.PushID(i);
                     Gui.TextColored(fam[i].Glyph.Color, fam[i].Glyph.Glyph);
                     Gui.SameLine();
                     bool picked = Gui.MenuItem(fam[i].Label, null, i == sel);
+                    OpenFamilyRows.Add((e.Tooltip, fam[i].Label, i == sel, Gui.GetItemRectMin(), Gui.GetItemRectMax()));
                     if (Gui.IsItemHovered() && fam[i].Tooltip.Length > 0) Gui.SetTooltip(fam[i].Tooltip);
                     Gui.PopID();
                     if (picked) e.Pick(i);

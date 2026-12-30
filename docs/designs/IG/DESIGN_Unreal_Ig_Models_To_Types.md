@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
-current-answer: §1 the inventory · §2 the plan with leans
+updated: 2026-12-27 (§3 CE-3908 the fire truck and the five ships)
+current-answer: §1 the inventory · §2 the plan with leans · §3 as built: the fire truck and the five ships (CE-3908)
 stale-below: nothing
 known-rot: none
 related-designs:
@@ -10,6 +10,8 @@ related-designs:
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS subsurface motion; the submarines, the UUV and the torpedo wait on its decisions
   - ../naval/DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS anti-ship missiles; Harpoon / Angel Arrow wait on it
   - ../naval/DESIGN_Vehicles_In_Water.md — VW-4: the fording-depth table the driven ground types are listed in
+  - ../naval/DESIGN_Water_And_Boats.md — OWNS the boats' hull model (HullParamsDto, NavalMotion) the five ships of §3 use
+  - ../weapons/DESIGN_Flame_Weapons.md — OWNS the fire engine (170) and the firefighter (1117); §3 only re-sizes them to the IG's models
 -->
 # Unreal-IG models → HROT types: the inventory and the plan *(CE-3878, backend, `2026-12-25`)*
 
@@ -39,3 +41,22 @@ which need only data, and which need machinery HROT does not have.
 
 Rejected: register the submarines as Surface hulls now, so the IG can draw them. They would sail surfaced for ever, and the DIS they took would later have to mean
 a diving boat. A TKB type is a permanent wire value, and one type has exactly one DIS (R-1068), so the type waits for the motion.
+
+## 3. As built — the fire truck and the five ships *(CE-3908, backend, `2026-12-27`)*
+
+From [Fire_Truck](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Fire_Truck.md) and [Tankers_Feeder_Patrol_Boats](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats.md).
+Both notes use HROT's frame (y LEFT), so no coordinate is negated; a note's seat z is the HIPS, a `Stand` seat is the FEET (hips − 0.95).
+
+| TKB | type | DIS | hull / size | crew and guns |
+|---|---|---|---|---|
+| 170 | `Truck_FireEngine` (kept, re-sized) | `1.1.0.7.210.0.0` | 7.27 × 2.64 × 2.89 | 4 passengers + driver (1.22, 0.49, 1.78); monitor pivot (0.98, 0, 2.6) |
+| 171 | `Ship_SuezTanker` | `1.3.0.82.200.0.0` | 322 × 40, draught 14.0, top 39.9; 7.7 m/s, 0.8°/s | bridge crew of two (⚠ placed by backend, x −132) |
+| 172 | `Ship_Tanker` (VLCC-like) | `1.3.0.82.201.0.0` | 303.3 × 49.5, draught 19.0, top 49.8; 7.7 m/s, 0.7°/s | bridge crew of two (⚠ x −108) |
+| 173 | `Ship_Coaster` (container feeder) | `1.3.0.81.200.0.0` | 64 × 14, draught 5.0, top 14.2; 6.2 m/s, 3°/s | bridge crew of two (⚠ x −22) |
+| 174 | `Boat_Patrol18` | `1.3.0.7.201.0.0` | 18 × 5.5, draught 1.72, top 7.4; 15.4 m/s, 15°/s | coxswain, bow gunner; turret 0 ring (6.09, 0, 2.90), bore +0.26, muzzle 1.64, ±150° |
+| 175 | `Boat_PatrolM21` | `1.3.0.7.202.0.0` | 22 × 5.4, draught 2.22, top 7.7; 15.4 m/s, 12°/s | coxswain, bow gunner, aft gunner (yaw 180); turret 0 ring (8.88, 0, 2.61); turret 1 aft (−8.55, 0, 2.59), 30°…330° |
+
+The guns are one 12.7 mm M2-class mount each (`Hmg`), the patrol boats' family `CombatBoat` (a turret). The merchants draw as `SmallShip` until they have kits
+(two new class rows: `DryCargoShip` 1.3.*.81, `Tanker` 1.3.*.82). ⚠ SISO's subcategories for 81 / 82 are not in the repo, so 200 / 201 are HROT's; the patrol
+boats take country 0 (no navy is named). The IG draws the M21's aft gun fixed (a kit turns one turret); HROT turns it.
+Rail `NedTkbBuilderCombatTests.CE3908_*`; scenarios `nv-tanker-holds-course`, `nv-patrol-boat-engages`.

@@ -204,7 +204,7 @@ namespace Fdp.Toolkit.Terrain
                     if (states && repo.HasComponent<global::CarKinem.Core.VehicleState>(A.E)) repo.GetComponentRW<global::CarKinem.Core.VehicleState>(A.E).Speed = 0f;
                     _hulls[a].C = new Vector2(was.P.X, was.P.Y); _hulls[a].U = wasU;
                     VehicleStops++;
-                    if (outcome != VehicleContact.Push) Damage(repo, A.E, B.E, closing, now);
+                    if (outcome != VehicleContact.Push) Damage(repo, A.E, B.E, closing, now, DefaultVehicleMassKg);   // ⭐ CE-19052 — two hulls: the mover is no 20 t frame
                     break;
                 }
             }
@@ -360,30 +360,57 @@ namespace Fdp.Toolkit.Terrain
             return MathF.Min(1.2f, r * r * 2f * otherKg / MathF.Max(1f, selfKg + otherKg));
         }
 
-        private void Damage(EntityRepository repo, Entity frame, Entity vehicle, float closing, double now)
+        private void Damage(EntityRepository repo, Entity frame, Entity vehicle, float closing, double now, float moverDefaultKg = DefaultFrameMassKg)
         {
             int lo = Math.Min(frame.Index, vehicle.Index), hi = Math.Max(frame.Index, vehicle.Index);   // ⭐ CE-5078 — a head-on pair is hurt ONCE (both movers decide it)
             long key = ((long)lo << 32) | (uint)hi;
             if (_lastHit.TryGetValue(key, out double last) && now - last < RepeatSeconds) return;
             _lastHit[key] = now;
             if (!repo.Bus.IsRegistered<DamageAssessedEvent>()) return;
-            float mf = MassOr(repo, frame, DefaultFrameMassKg), mv = MassOr(repo, vehicle, DefaultVehicleMassKg);
+            float mf = MassOr(repo, frame, moverDefaultKg), mv = MassOr(repo, vehicle, DefaultVehicleMassKg);
             Hit(repo, vehicle, HarmFraction(closing, mv, mf), frame);
             Hit(repo, frame, HarmFraction(closing, mf, mv), vehicle);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3917</c> (behaviors' note: two T-72s touching at ~9 m/s each lost 82 % of their health) — the share of a contact's harm an ARMOURED
+        /// hull keeps: 1 / (1 + armour / <see cref="ArmourReferenceMm"/>), the armour the struck face carries (RHA mm, kinetic). 0 mm (a car, a truck, a
+        /// frame) keeps all of it; a T-72's ~500 mm front keeps 1/6. 📐 The mass law alone made a 41 t tank lose a car's share at the same closing speed.
+        /// </summary>
+        public static float ArmourShare(float armourMm) => armourMm <= 0f ? 1f : 1f / (1f + armourMm / ArmourReferenceMm);
+
+        /// <summary>⭐ <c>CE-3917</c> — the armour (mm) at which a hull keeps half a contact's harm.</summary>
+        public const float ArmourReferenceMm = 100f;
+
         private static void Hit(EntityRepository repo, Entity target, float fraction, Entity source)
         {
             if (fraction <= 0f || !repo.HasComponent<Health>(target) || repo.GetComponentRO<Health>(target).Current <= 0f) return;
+            // ⭐ CE-3917 — the struck face's armour: the face the other hull came FROM (cold: once per contact, never per frame)
+            if (repo.HasComponent<SimTransform>(target) && repo.HasComponent<SimTransform>(source)
+                && CombatTkb.TryGetTemplate(repo, target, out var t) && t.GetDescriptor<CombatPlatformDefDto>() is { } platform)
+            {
+                var face = ArmorModel.FacingOf(repo.GetComponentRO<SimTransform>(target), repo.GetComponentRO<SimTransform>(source).Position);
+                fraction *= ArmourShare(ArmorModel.ArmourFor(platform, face));
+            }
             float max = MathF.Max(1f, repo.GetComponentRO<Health>(target).Max);
-            repo.Bus.Publish(new DamageAssessedEvent { HitEntity = target, TotalDamage = fraction * max, Effect = HitEffect.Kinetic, Source = source });
+            repo.Bus.Publish(new DamageAssessedEvent { HitEntity = target, TotalDamage = fraction * max, Effect = HitEffect.Collision, Source = source });
         }
 
         private static float MassOr(EntityRepository repo, Entity e, float otherwise)
         {
             float m = VehicleImpactSystem.MassOf(repo, e);
+            if (m <= 0f) m = DisplacementKg(repo, e);
             return m > 0f ? m : otherwise;
         }
+
+        /// <summary>The share of the box length × beam × draught a hull fills under water (its block coefficient; a design value between a planing boat's ~0.4 and a ship's ~0.6).</summary>
+        public const float BlockCoefficient = 0.5f;
+
+        /// <summary>⭐ <c>CE-19052</c> — what a boat or ship weighs (kg): the water it displaces, from its type's length, beam and draught (no boat states a mass); 0 for anything else.
+        /// 📐 Before, a 7 m RHIB, a landing craft and a ship all weighed the default, and of two equal boats the one that rammed counted 13 times heavier.</summary>
+        public static float DisplacementKg(EntityRepository repo, Entity e)
+            => CombatTkb.TryGetTemplate(repo, e, out var t) && t.GetDescriptor<HullParamsDto>() is { DraughtM: > 0f } hull && t.GetDescriptor<BodyGeometryDto>() is { Length: > 0f, Width: > 0f } g
+                ? 1000f * BlockCoefficient * g.Length * g.Width * hull.DraughtM : 0f;
 
         // ── ② a man left inside a frame: pushed out, or crushed ──────────────────────────────────
 

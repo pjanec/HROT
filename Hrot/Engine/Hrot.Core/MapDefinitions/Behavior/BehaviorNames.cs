@@ -43,6 +43,8 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>⭐ CE-2123 — a squad commander's suppress-and-manoeuvre: base of fire + flank + assault through (DESIGN_Squad_Tactics §3).</summary>
         public const string SuppressAndManeuver = "SuppressAndManeuver";
+        /// <summary>⭐ <c>CE-13049</c> / <c>CE-13018</c> — the squad gets into a trench the enemy holds and clears it (Trench Fighting §4; stage A: into it).</summary>
+        public const string TrenchClear = "TrenchClear";
 
         /// <summary>⭐ CE-2436 AU-1 (A-1) — a squad commander's base of fire: hold at the support point and keep SUSTAINED fire on the REPORTED
         /// posts, seen or not (DESIGN_Assault_Under_Fire §5).</summary>
@@ -202,6 +204,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-2173</c> slice 3 — a soldier carrying a casualty seats him in a vehicle, then boards it himself (Air Operations §9).</summary>
         public const string LoadCasualty = "LoadCasualty";
 
+        /// <summary>⭐ <c>CE-13318</c> (Living City S5 row 2, PD-3) — a bearer picks a man who is down UP and loads him into a vehicle: <c>PickUp</c> + <c>LoadCasualty</c>'s own two nodes. ⚠ <c>LoadCasualty</c> alone succeeds at once when the bearer carries nobody, so it cannot start a stretcher load.</summary>
+        public const string StretcherToVehicle = "StretcherToVehicle";
+
         /// <summary>⭐ <c>CE-2173</c> (B4, R-278) — MOVE for any aircraft: fly to the point at cruise height above the ground (Air Operations §7).</summary>
         public const string AirPlatformMove = "AirPlatformMove";
 
@@ -250,6 +255,11 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ CE-13120 / CE-13121 (Small Boat Raids §7a) — a gunboat supports by fire from a station on water that sees the target.</summary>
         public const string BoatSupportByFire = "BoatSupportByFire";
 
+        /// <summary>⭐ CE-2615 (DESIGN_Water_Jets_And_Firefighting §6) — a firefighter puts a burning house OUT: room by room, from where his hose's water lands inside each room.</summary>
+        public const string Extinguish = "Extinguish";
+        /// <summary>⭐ CE-2615 (Water_Jets §6.6) — a fire engine puts a house out with its riders: drive to a stand-off, the crew out, each man <c>Extinguish</c>, the roof monitor on the fire.</summary>
+        public const string Firefight = "Firefight";
+
         /// <summary>⭐ CE-1118 H-3 (§6, D-24) — an aircraft's crew ejects (interaction action 11); Success once the aircraft is down.</summary>
         public const string Eject = "Eject";
 
@@ -273,6 +283,19 @@ namespace Hrot.Map.Definitions.Behavior
         /// the line, fires at the nearest Hostile within <c>Reach</c> (his ROE's force level picks the weapon) and strikes with the baton
         /// within arm's reach. The security types run it by default.</summary>
         public const string HoldTheLine = "HoldTheLine";
+        /// <summary>⭐ <c>CE-13319</c> (PD-4; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.1) — the police cordon: the
+        /// commander plans an outer ring round the scene, puts one of his men on every road that crosses it facing OUT, fills a gap wider
+        /// than <c>MaxGap</c>, and reports the scene secure once EVERY post is held.</summary>
+        public const string SecureScene = "SecureScene";
+        /// <summary>⭐ <c>CE-13364</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a police GROUP closes one lane round an accident: its officers
+        /// stand at the two ends and wave the two sides past in turn.</summary>
+        public const string CloseLane = "CloseLane";
+        /// <summary>⭐ <c>CE-13364</c> — one officer at an end of a closed lane: he walks to his place, looks at his side and waves it on when it has its turn.</summary>
+        public const string DirectTraffic = "DirectTraffic";
+        /// <summary>⭐ <c>CE-13329</c> (MD-2; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6) — the civil medic at a
+        /// scene: he searches, triages (the incapacitated first, then the wounded, nearest first) and treats each in turn until nobody is
+        /// left; the dead, the already stabilised and anyone beside a fire are passed by.</summary>
+        public const string MedicalResponse = "MedicalResponse";
         /// <summary>⭐ <c>CE-2238</c> part 4 (AW-11, AW-16; docs/DESIGN_Civilians_And_Crowd_Control.md §5h.7 CO-2) — put the carried weapon in a
         /// carry station: Hands (draw), Back (sling) or Hidden (conceal); hold still <c>Seconds</c>, then finish.</summary>
         public const string StationWeapon = "StationWeapon";
@@ -355,6 +378,12 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DroneOperator = "DroneOperator";
         /// <summary>⭐ <c>CE-7028</c> (City Battle §11 R-1c) — a recon drone circles an area and watches it.</summary>
         public const string DroneRecon = "DroneRecon";
+
+        /// <summary>⭐ <c>CE-13317</c> (Living City S5, PD-1 / IR-21; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.3) — a police or news helicopter's WATCH ORBIT over an incident: it rides the ONE search circle (<c>AirAttackNodes.SearchCircle</c>), never a second orbit.</summary>
+        public const string WatchOrbit = "WatchOrbit";
+
+        /// <summary>⭐ <c>CE-13316</c> (IR-26 / SD-13; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24) — a police car PATROLS its district: road point to road point, in traffic, until the dispatch sends it somewhere.</summary>
+        public const string CityPatrol = "CityPatrol";
         /// <summary>⭐ <c>CE-13078</c> (Drone War §13, DW-18) — a drone clears a building from the air: room by room through open ways, looking (recon),
         /// or striking the first enemy it finds (an FPV).</summary>
         public const string DroneClearBuilding = "DroneClearBuilding";
@@ -370,11 +399,19 @@ namespace Hrot.Map.Definitions.Behavior
         public const string SwarmDefendArea = "SwarmDefendArea";
         /// <summary>⭐ CE-13089 — a launcher (truck, helicopter, post) launches its whole FPV stock as a swarm defending an area.</summary>
         public const string DroneLaunchSwarm = "DroneLaunchSwarm";
+        /// <summary>⭐ <c>CE-13295</c> — a station post sends vehicles of one type out with their crews (Urban Incident §19.2).</summary>
+        public const string StationLaunch = "StationLaunch";
         /// <summary>⭐ <c>CE-2347</c> (R-2069, Defend &amp; Attack §11a) — the platoon rides a route: the squads in their vehicles, a halt on
         /// contact, secure when it is quiet, remount and carry on.</summary>
         public const string PlatoonConvoy = "PlatoonConvoy";
         /// <summary>⭐ <c>CE-9004</c> (C-9, DESIGN_Road_Convoy) — a vehicle in a road convoy: the lead drives to the destination, the rest drive its path, never split.</summary>
         public const string PlatformConvoy = "PlatformConvoy";
+
+        /// <summary>⭐ <c>CE-13324</c> (`R-4456`, DESIGN_Urban_Incident_Response §16a) — an emergency service's run to an incident and home.</summary>
+        public const string EmergencyRun = "EmergencyRun";
+
+        /// <summary>⭐ <c>CE-13331</c> (`R-4456`, DESIGN_Urban_Incident_Response §16b) — the fire service at an incident: rescue first, then water.</summary>
+        public const string FireResponse = "FireResponse";
         /// <summary>⭐ <c>CE-2284</c> (DA-17) — a platoon moves through town on foot along legs (Defend and Attack §11b).</summary>
         public const string UrbanMovement = "UrbanMovement";
         /// <summary>⭐ <c>CE-2284</c> U-2 (UM-12) — the platoon SOP's answer to fire from a building on the move: the attack play, preset 2.</summary>

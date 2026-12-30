@@ -31,6 +31,7 @@ public sealed class AssetPickerLauncher
     private readonly Func<bool>? _hasInventory;
     private readonly Func<Hrot.UI.Common.RunMode.RunModeChoice?>? _runChoice;
     private readonly Func<IReadOnlyList<string>>? _macroPaths;
+    private readonly Func<CurrentPickerAsset>? _currentAsset;
     private readonly Func<string?>? _macrosRoot;
     private readonly Dictionary<string, int> _presetChosen = new(StringComparer.Ordinal);   // ⭐ CE-3392 — the preset picked per scenario, for one picker session
 
@@ -69,6 +70,8 @@ public sealed class AssetPickerLauncher
     /// SCENARIOS (the cluster's list) leads with the waiting row instead of looking empty; the other kinds (files on disk) list as before. Null ⇒ always arrived (a rail). ⭐ A host with a run choice must pass it.</param>
     /// <param name="runChoice">⭐ CE-4141 (AQ108 D25) — the host's run choice (read at use: it is built after the picker). It makes <i>Open and go live</i> run (<see cref="Hrot.UI.Common.RunMode.RunModeChoice.OpenAndGoLive"/>: the door asks D4's
     /// questions, then loads for live); without it the button is disabled with its reason. ⭐ A host that HAS a run choice must pass it (the forwarding rail checks the Editor, CGF and the Orchestrator).</param>
+    /// <param name="currentAsset">⭐ CE-6694 — what the host's ACTIVE PERSPECTIVE is working on (<see cref="CurrentPickerAsset.For"/>): the picker opens on it, unfolded and selected; nothing current ⇒ the newest
+    /// recent of that perspective's kind. ⭐ A host that has perspectives or a loaded scenario must pass it (the forwarding rail checks the Editor, CGF and the Orchestrator).</param>
     /// <param name="paramEditService">⭐ AQ108 D24 — the host's component edit service: the run setup's scenario-param rows are drawn by the ONE component drawer through it. ⭐ A host that HAS one must pass it (the forwarding rail checks the Editor and CGF).</param>
     public AssetPickerLauncher(
         Action<PickerRequest, Action<PickerResult>> openPicker,
@@ -80,8 +83,10 @@ public sealed class AssetPickerLauncher
         Func<Hrot.UI.Common.RunMode.RunModeChoice?>? runChoice = null,
         Func<IReadOnlyList<string>>? macroPaths = null,
         Func<string?>? macrosRoot = null,
-        Func<StructEdit.Core.IComponentEditService?>? paramEditService = null)
+        Func<StructEdit.Core.IComponentEditService?>? paramEditService = null,
+        Func<CurrentPickerAsset>? currentAsset = null)
     {
+        _currentAsset = currentAsset;
         // ⭐ CE-4210 MA-6 — a host that EDITS macros passes the listing of the NAS `macros/` root (the root the load resolves against); null ⇒ no Macros group (macro authoring is the editor's).
         _macroPaths = macroPaths;
         _macrosRoot = macrosRoot;
@@ -129,8 +134,11 @@ public sealed class AssetPickerLauncher
 
     public void Open(AssetKindFilter kinds, Action<IEditableAsset?>? onPicked = null)
     {
+        // ⭐ CE-15026 (found walking tutorial T80) — a scenario made or saved since the host started was not in the list until a restart: nobody told the catalog. Asked HERE, so every host's list is fresh.
+        if ((kinds & AssetKindFilter.Scenario) != 0) _catalog.Refresh(AssetKind.Scenario);
         var source = new AssetPickerSource(_catalog, kinds, _baseFolderResolver, _describe);
 
+        var current = _currentAsset?.Invoke() ?? default;   // ⭐ CE-6694
         var request = new PickerRequest
         {
             ContextKey = $"assets.open.{kinds}",
@@ -138,6 +146,8 @@ public sealed class AssetPickerLauncher
             Layout = PickerLayout.Tree,
             SelectionMode = PickerSelectionMode.Single,
             ItemsProvider = () => Entries(kinds, source),
+            InitialSelectionId = current.Asset is { } asset && AssetKindFilterMapping.PermittedKinds(kinds).Contains(asset.Kind) ? AssetRecents.ItemKey(asset) : null,
+            RecentFallback = current.Kind is { } kind ? e => e.Tag is IEditableAsset a && a.Kind == kind : null,
         };
         if ((kinds & AssetKindFilter.Scenario) != 0) request = ScenarioPane(request, kinds, source);
 
@@ -223,6 +233,8 @@ public sealed class AssetPickerLauncher
         Layout = basis.Layout,
         SelectionMode = basis.SelectionMode,
         ItemsProvider = basis.ItemsProvider,
+        InitialSelectionId = basis.InitialSelectionId,   // ⭐ CE-6694
+        RecentFallback = basis.RecentFallback,
         FolderOrder = ScenarioFolderOrder,   // ⭐ CE-4397
         HideToggle = new PickerHideToggle(HideTestsLabel, e => IsTestScenario(e)),   // ⭐ CE-4360 (Q-S3, §6) — the SAME tick the task picker uses (CE-4359): scenarios filed under tests/ are behind it, off
         ShowSidePane = true,

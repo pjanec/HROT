@@ -366,6 +366,40 @@ The one red (`tr-device-replica-drop`) fails on S too. The map (file:line): S is
 
 **AS BUILT (TI-1, CE-4778, `1e8cd04edc`, coordinator `2026-12-01`).** The measurement switch is gone. `DebugApiService.InputWorld` = `PresentationWorld ?? _editorWorld ?? _dispatcher?.World` (`DebugApiService.cs:~1178`) and the scripted stations' world is `ScriptedWorld()` = `PresentationWorld ?? _world` (`DebugApiService.Panels.cs:160,174`): A on a composed run (`PresentationWorld` is set only when `Staged`, `EditorSubsystem.cs:2024`), else today's world. ⭐ DCP-5's paused step is ONE process-wide value, `DeviceClock.RunPausedStep` (backend's, set in `ScenarioVerification.Observe`, `:1592`), so it reaches the clock of EVERY world, A and S alike; my interim `IVerifyWorld.SimWorld` / `EditorVerifyWorld.SimWorld` / `DebugApiService.SimWorld` (per-world setter) were removed as dead at the merge (ruling 9; the tests take S from `NodeForTest.World`). Without the step on S's clock the merge kept the wall step and `tr-device-replica-drop` failed deterministically. **Rails:** `ScenarioChecksTests.TI1_TheRunsPausedStep_ReachesBothWorldsClocks` (red-proved: the `RunPausedStep` assignment in `Observe` removed) · `TheTrainingSeatsTests.TestInput_EntersTheWorldAPersonsDoes` (composed ⇒ `InputWorld` and the scripted world are A, not S, and A's bus knows `DeviceInputEvent`; red-proved with `HROT_THREADED_KERNEL=3`: `InputWorld` pointed back at S). **Sweep** (82 dv-/tr- scenarios with checks, `JOBS=3`): all pass as at the base except `dv-lock-lost` (fails at the base too, no golden). **17 goldens re-recorded**, each the one-tick (1/60 s) shift or its knock-on — `firedAt` / verdict times +1 tick, drone and posture positions one tick later, `dv-rws-remote` truck health 140→170 (a tick fewer rounds in); in-place edits (25–81 lines each, equal +/−, except drone-jammed +6, rws-mg +5, rws-modes +5, view-cycle −1: an extra component hash line): dv-drone-battery-out, -fly, -jammed, -paused, dv-lock-fire, dv-nolink-fixed, dv-retarget-in-flight, dv-rws-lock, -mg, -modes, -point, -remote, -two-guns, -unlocked, dv-steer-paused, dv-steer-unsteered, dv-view-cycle. **Not re-recorded, differ at the base too** (`blasts: 1 difference` row, same at `e1dede9f50` with the old path): dv-ltd-guided-bomb, dv-sight-procedure, dv-steer-in-flight, dv-steer-manual, dv-steer-view-toggle. **CE-1993 through the scenario path:** registration at `HrotSharedComponentRegistry.cs:240` reverted ⇒ 7 of 8 device scenarios FAIL (all but `tr-checkin-spawn`, which presses nothing); restored.
 
+### 8.2 ⛔ SUPERSEDED by §8.1a — input during a REVIEW *(backend, `2026-12-29`; CE-3907; its cause and lean were overturned by ui's measurement below — the input is not lost, the hearing state is forgotten at the return. Backend's revised lean: a review does not move the device clock — tracker CE-3907)*
+
+Test input enters world A (`InputWorld`, this section's rule) and the A→S hop carries it. ⛔ While a `checks.review` shows the RECORDING in A (CE-6513), the
+scripted stations keep encoding into A each frame (`ScenarioVerification.cs:2708`) but A is not feeding the live sim ⇒ a device's `DeviceInputBinding` falls from
+`Script` to `Virtual` when its heal window expires, and the reviewed run records a different binding than the straight run. ⭐ Lean: hold test input (and a
+person's station) while a review shows A — buffered, or the review keeps the A→S input hop live — decided with ui (owner of the review); ⛔ never by sending
+the station to S (that skips A's bus, the CE-1993 trap this section closed).
+
+✅ Fixed `2026-12-29` (CE-3907, see §8.1a): the device clock is held through a review.
+
+### 8.1a Measured — the gap is NOT lost input; the hearing state is forgotten on the return *(ui, `2026-12-29`; CE-6671 / CE-3907)*
+
+✅ **FIXED at the cause `2026-12-29` (backend, CE-3907):** a review no longer moves the device clock ([DCP-8](designs/devices/DESIGN_Device_Clock_And_Pause.md)) ⇒ nothing is forgotten on the return. The H5 "not carried" exemption below is ui's to remove.
+
+⛔ SUPERSEDES the cause given above (input encoded into A during the review) **for the headless editor tier**, the only one measured. Repro: T76's `checks.json` plus
+`"review": {"at": 12.3}` (a temporary copy, temporary log lines, both removed).
+
+| measured | |
+|---|---|
+| the review lasts ~1.1 s wall (`[Review] entered` → `returned to the live point`) | the encoder published **nothing** in it — there is no input to hold |
+| at the return, `DeviceTickSystem.cs:71`: the device clock went backwards ⇒ `Merge.ForgetAll()` | logged 40 ms after `returned to the live point` |
+| the first differing H5 snapshot is the return instant (t = 12.0167 s): `DeviceInputBinding` `Script`/`Heard 1` → `Virtual`/`0` | it stays so until the source's next heal (≤ 1 s wall) |
+
+⇒ A hold buffer changes nothing here (built, measured: the same H5 diff; then removed).
+
+**DECIDED and BUILT *(coordinator + ui, `2026-12-29`; CE-6671)*:**
+
+| what | as built |
+|---|---|
+| the hearing state across a review | ⭐ backend (CE-3907, `87578261d9`; [Device Clock and Pause](designs/devices/DESIGN_Device_Clock_And_Pause.md) DCP-8): the device clock HOLDS while a review shows a recording and until the live point stands, so the merge no longer forgets |
+| `DeviceInputBinding` in H5 | **carried and compared** again. ⛔ SUPERSEDED: ui's exemption `ScenarioGolden.DerivedReadings` (decided, built and then removed the same day) |
+| the device behaviour restarting on the return (`InstanceId` 2 → 3) | real: ui's CE-6672 `RestartIfReconfigured` compared `DeviceParams` by REFERENCE and a restore gives a new, equal record ⇒ compared by VALUE now |
+| measured after | the T76 + `checks.review` repro: `return exact` with the binding compared. ⚠ `after different` stays: the trainee bodies' `SopState` / `RecentSenses` two ticks off — behaviors traced it to the asynchronous EQS module's harvest landing later BEFORE the review (CE-2623, backend's scheduling) |
+
 ## 9. AS BUILT — TI-2 (ui, `2026-11-30`) *(supersedes §2's class picture and §6 R-5 / R-6 / R-8 where they differ)*
 
 ```mermaid
@@ -601,7 +635,13 @@ a session of B + a click + text written and replayed at the same frame offsets (
 
 ⭐ It closes what the tutorial walk could not do (Lifecycle Review §2.9: the ORBAT drop, a plan marker, a gizmo handle). Rail: `WindowInputTests.CE4960_ADrag_*`.
 
-## ⛔⛔ A PICKER GIZMO cannot be completed by injected input *(measured `2026-12-25`, CE-18036)*
+## ✅ A PICKER GIZMO IS completed by an injected `mapClick` *(measured `2026-12-26` at `8e1f9fb891`, CE-18036 closed)*
+
+⭐ A unit pick (Device form ▸ *Controls 1* ▸ *Pick on the map*) and a location pick (*Move ▸ Pick Map*) both complete and are saved. The steps marked ⏸ for this in T10b / T26 / T27 can be walked.
+⭐⭐ **The walker is in the repo now: `scripts/ui_walk.py`** (pose, map menu, picker in both layouts, ORBAT, tabs, fields, tasks, picks, save). ⛔ Extend it; do not write another in a scratchpad — the last one died with its container.
+⭐ **`pose` checks the ZOOM too**: a scenario load re-frames the map after the pose, and at 1 px per metre a right-click finds nothing. ⭐ **An aircraft is placed in the AIR by a plain click; Shift+click parks it** (Map Interaction Q3).
+
+### ⛔ HISTORY — the section as written `2026-12-25`, superseded by the above
 
 📐 **The measurement.** A form's *Pick Map* calls `CanvasMapPickAdapter.PickLocalAsync` → `_pickers.RunPickAsync(ScenarioToolIds.PickLocation,
 FdpLocationPickerGizmo.WithHeight(onPicked …))`. With a log on both callbacks: pressing the button prints **`location pick ARMED`**, and then
@@ -666,4 +706,31 @@ the model's HMMWV is **tkb 102** — the walk would have built a different vehic
 ⇒ ⭐⭐⭐ **A `label:"Class"` query answers "which CLASSES exist", never "what governs this".** ⛔ Two of the three became claims in a design before
 another lane caught them. ⭐ **Run `scripts/find.sh <topic>` as well** — it runs graph AND grep and prints what each missed — and for anything that
 reads like a RULE, look for the owning `DESIGN_*.md` before writing "there is nothing to author".
+
+## ⛔⛔⛔ `rect2D` IS `[minX, minY, maxX, maxY]` — **NOT `[x, y, w, h]`** *(measured `2026-12-25`; it had been read wrong all along)*
+
+📌 **Source of truth:** `Hrot.Editor/DebugApi/DebugApiService.View.cs:40` —
+`camera["rect2D"] = new JsonArray(lo.X, lo.Y, hi.X, hi.Y)` where `lo = Rect2DMin`, `hi = Rect2DMax`. ⭐ **Two corners.**
+
+| ⚠ what the wrong reading did | |
+|---|---|
+| ⛔ **a "covers" test built as `r[0] <= x <= r[0]+r[2]`** silently answers for a DIFFERENT rectangle | 📐 measured: `rect2D [-1334, -860.9, 944.2, 381.7]` contains `(-300, -295)` — ⛔ the w/h reading makes it `x -1334 … -390`, which does not. **The right-click opened the menu anyway**, which is what exposed the error |
+| ⛔ **it made every pose loop give up silently** after its tries and carry on with a view it had judged wrong | ⇒ the walk then reports *"no row matched in the picker"* — ⚠ **which looks exactly like a catalogue problem and is not** |
+| ⚠ **it mis-attributed real failures** | 📌 T34's three unplaceable entities were read as *"the picker may not offer devices"*; ⭐ the picker was never the problem |
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **`covers(x,y)` is `r[0] <= x <= r[2] and r[1] <= y <= r[3]`** | ⛔ never `+ r[2]` / `+ r[3]` |
+| ⭐⭐ **print it as `x r[0] … r[2] · y r[1] … r[3]`** | ⛔ a printed range built the other way is wrong by the width |
+| ⭐⭐ **an EMPTY map menu after a right-click is the real "the click landed nowhere" signal** | ⭐ it is direct and needs no arithmetic — ⇒ **assert the menu has items**, and only then blame the picker |
+
+### ⭐⭐ The type rule gains a step — **a TKB type's NAME is not always the picker's LABEL** *(measured `2026-12-25`)*
+
+📐 `GET /tkb/types/2002` answers **`InfantrySoldier`** — ⛔ **no such row exists in the picker**, which offers `Rifleman`, `Officer`, `Pilot`,
+`Paratrooper`… ⭐ (642 → `Drone station` and 407 → `Recon drone` DO appear verbatim, so this is per-type, not a rule.)
+
+⇒ ⭐⭐⭐ **four steps now:** ① read the model's `TkbType` → ② `GET /tkb/types/{t}` for its name → ③ **confirm that name is in the picker's `listed`**
+*(and search by a word that is)* → ④ verify the placed entity's type against the model.
+⭐ **`listed` is the thing to read** — measured: `search "drone"` ⇒ `listedCount 54`, **54 of 54 with rectangles**, `rows 0` *(a Grid picker
+publishes no `rows`)*.
 

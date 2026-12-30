@@ -110,6 +110,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();   // ⭐ CE-3174 — the HUD's ammunition (dtWeaponAmmo)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Possession.OperatorUseStatus>();   // ⭐ CE-1153 — the use verdict (dtOperatorUseStatus)
         world.RegisterComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>();          // ⭐ CE-4617 (RS-10) — is a radar radiating (dtRadarEmission)
+        world.RegisterComponent<Fdp.Toolkit.Combat.LiquidStream>();   // ⭐ CE-3909 (flame §9.8, R-3136) — a unit's flame / water stream: its arc and where it ends (dtLiquidStream)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatSource>();       // ⭐ CE-4657 (TD-3) — an engine's / a body's heat state (dtHeatSource)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatTrack>();        // ⭐ CE-3565 (R-3039 S1) — HeatSourceSystem's per-entity timers (recorded, never on the wire)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
@@ -143,6 +144,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();                  // ⭐ CE-3219 part 3 — a gas / smoke cloud (dtAreaEffectCloud)
         world.RegisterComponent<Fdp.Toolkit.Ambient.Ambience>();                        // ⭐ CE-11034 (R-11014) — an ambience layer: a kind, intensity, radius, end time (dtAmbience; AUTHORED too: a scenario entity)
         world.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();                      // ⭐ CE-3219 — non-lethal effects (dtEffectState)
+        world.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();         // ⭐ CE-14042 — the casualty a medic has taken, so a second medic goes to the next man
         world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.PartDamage>();   // ⭐ CE-3210 — wounds per body part (dtPartDamage)
         world.RegisterComponent<Fdp.Toolkit.Perception.Look.LookState>();      // ⭐ CE-3252 — where a person looks (dtLookState)
         world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>();     // ⭐ CE-3210 — where rounds struck (dtHitMarks)
@@ -199,6 +201,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Terrain.CraterEvent>();
         // ⭐ CE-3487 (flame FL-3) — a ground fire spot a napalm burst lays: the local event the cell's fire-record writer turns into FireState (dtFireState)
         world.RegisterEvent<Fdp.Toolkit.Terrain.GroundFireEvent>();
+        world.RegisterEvent<Fdp.Toolkit.Terrain.FireDouseEvent>();   // ⭐ CE-3900 (flame §9 W2) — water landed: the local event every fire holder's writer (FireDouseSystem) cools its spots by
         // ⭐ CE-4624 (minefields §3a, MS-T1) — the minefield (authored: parameters + lanes), its ground-truth strikes record and the per-side knowledge record (every node: KG-9),
         //   and the local events the trigger and the recon brain raise for the writers (§6.1)
         world.RegisterComponent<Fdp.Toolkit.Terrain.Minefield>();
@@ -255,6 +258,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
         // ⭐ CE-3607 (underground stage C3) — a body standing in a moving building (design §7.2): set by its own step, carried by its frame (C4).
         world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.FrameMomentum>();   // ⭐ CE-3763 ② — the speed kept after stepping off a moving frame
         world.RegisterComponent<Fdp.Toolkit.Terrain.Track>();          // ⭐ CE-3613 (stage D, §7.6a) — a lift or a train car on its track
         world.RegisterComponent<Fdp.Toolkit.Terrain.TrackState>();
         world.RegisterComponent<Fdp.Toolkit.Terrain.TrackCoupling>();   // ⭐ CE-3617 — a train's trailing car

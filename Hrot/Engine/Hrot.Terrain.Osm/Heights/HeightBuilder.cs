@@ -103,9 +103,14 @@ public sealed class HeightBuilder
 
     /// <summary>Streams <c>heights/</c> — posts every metre over the bounds, north row first, with the TRUE source resolution (F-9).</summary>
     public void Write(string heightsDir, IProgress<double>? progress, CancellationToken cancellation)
+        => Write(heightsDir, _b.MinX, _b.MinY, _b.MaxX, _b.MaxY, 1.0, progress, cancellation);
+
+    /// <summary>⭐ CE-5516 (DESIGN_Terrain_From_OSM §15.3) — the same ground over ANY rectangle of the frame at ANY cell: a layout set's coarse outer (at its cell) and each
+    /// 1 m inset with its ring. Posts from (<paramref name="minX"/>, <paramref name="minY"/>) every <paramref name="cell"/> m, far enough to cover the max corner.</summary>
+    public void Write(string heightsDir, double minX, double minY, double maxX, double maxY, double cell, IProgress<double>? progress, CancellationToken cancellation)
     {
-        int cols = (int)Math.Round(_b.Width) + 1, rows = (int)Math.Round(_b.Height) + 1;
-        var info = new HeightsInfo(_b.MinX, _b.MinY, 1.0, cols, rows, _b.Frame) { SourceResolution = _dem.ResolutionMetres };
+        int cols = (int)Math.Ceiling((maxX - minX) / cell - 1e-9) + 1, rows = (int)Math.Ceiling((maxY - minY) / cell - 1e-9) + 1;
+        var info = new HeightsInfo(minX, minY, cell, cols, rows, _b.Frame) { SourceResolution = _dem.ResolutionMetres };
         var writer = new HeightsWriter(heightsDir, info);
         try
         {
@@ -113,8 +118,8 @@ public sealed class HeightBuilder
             for (int r = 0; r < rows; r++)
             {
                 cancellation.ThrowIfCancellationRequested();
-                double y = _b.MinY + (rows - 1 - r);
-                for (int c = 0; c < cols; c++) row[c] = (float)GroundAt(_b.MinX + c, y);
+                double y = minY + (rows - 1 - r) * cell;
+                for (int c = 0; c < cols; c++) row[c] = (float)GroundAt(minX + c * cell, y);
                 writer.WriteRow(row);
                 if ((r & 63) == 0) progress?.Report((double)r / rows);
             }

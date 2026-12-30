@@ -51,7 +51,20 @@ public sealed class MapPickBroker : IMapPickContext
     /// chosen entity's network id (<see cref="Hrot.Presentation.Orders.EntityListSource.Opener"/>); answers <c>false</c> when it
     /// cannot open now. Null ⇒ no <c>List…</c> button. 📄 <c>docs/DESIGN_Orders_Params_Entity_Classes.md</c> §13.12 O3.
     /// </summary>
-    public Func<string[]?, Action<int>, bool>? EntityList { get; set; }
+    /// ⭐ CE-18047 — the call back carries the network ids the chosen row stands for: one, or a part's several (<see cref="IMapPickContext.PartsPreset"/>).
+    public Func<string[]?, Action<IReadOnlyList<int>>, bool>? EntityList { get; set; }
+
+    private string? _groupPath;
+    private IReadOnlyList<int> _group = Array.Empty<int>();
+
+    /// <inheritdoc/>
+    public bool TryConsumeEntityGroupPick(string jsonPath, out IReadOnlyList<int> networkIds)
+    {
+        networkIds = _group;
+        if (_groupPath == null || _groupPath != jsonPath) return false;
+        _groupPath = null;
+        return true;
+    }
 
     /// <inheritdoc/>
     public bool CanListEntities => EntityList != null;
@@ -63,10 +76,12 @@ public sealed class MapPickBroker : IMapPickContext
     {
         var open = EntityList;
         if (open == null) return;
-        open(filterPresets, networkId =>
+        open(filterPresets, chosen =>
         {
+            if (chosen.Count == 0) return;
+            if (chosen.Count > 1) { _groupPath = jsonPath; _group = chosen; return; }   // ⭐ CE-18047 — a part: several entities, consumed as a group
             _pendingPath      = jsonPath;
-            _entityPickTask   = Task.FromResult(networkId);
+            _entityPickTask   = Task.FromResult(chosen[0]);
             _locationPickTask = null;
         });
     }
@@ -228,7 +243,16 @@ public sealed class MapPickBroker : IMapPickContext
     {
         if (_pickService() is not { } svc) return new PointLink(at);
         int net = svc.NamedPointAt(new System.Numerics.Vector2(at.X, at.Y));
-        return net > 0 && PointOf(net) is { } link ? link : new PointLink(at);
+        return net > 0 && PointOf(net) is { } link ? link : new PointLink(NotUnderTheGround(at));
+    }
+
+    /// <summary>⭐ CE-15019 (found walking tutorial T67) — a picked place is never UNDER the ground: the 2-D map's click has no height (Z 0), and on land 3 m up that is a point inside the hill —
+    /// a gunboat told to fire on a man there found no water that sees him and stayed. ⚠ Only raised: over the sea the bed lies lower and the point stays on the surface; a 3-D hit (a roof) is above.</summary>
+    private Fdp.Core.WorldPoint NotUnderTheGround(Fdp.Core.WorldPoint at)
+    {
+        if (References?.World is not { } world || Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain) return at;
+        float ground = terrain.GroundHeightAt(at.X, at.Y);
+        return ground > at.Z ? new Fdp.Core.WorldPoint(at.X, at.Y, ground) : at;
     }
 
     /// <summary>The named Point <paramref name="networkId"/> as a <see cref="PointLink"/> — its position and (when it has one) its GUID, the chip's exact form (resolved once, SR-130); null when it is not in the world. ONE

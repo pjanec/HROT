@@ -77,6 +77,34 @@ def find_assets(project):
     return found
 
 
+def find_tropical(project):
+    """U-60: the tropical plant set (look option "flora": "tropical") - the "Tropical Island Environment" pack (/Game/E11_TropicalIsland) and the
+    Megascans tropical plants, found by NAME. Keys as find_assets': trees (the woods, round-robin), loneTrees / shrubs (scaled to HROT's height), fernMeshes."""
+    import glob
+    content = os.path.join(os.path.dirname(os.path.abspath(project)), "Content")
+    def game(path):
+        rel = os.path.relpath(path, content).replace("\\", "/")[:-len(".uasset")]
+        return "/Game/" + rel + "." + os.path.basename(rel)
+    def g(*patterns):
+        return [game(p) for pat in patterns for p in sorted(glob.glob(os.path.join(content, pat), recursive=True))]
+    E = "E11_TropicalIsland"
+    # measured 2026-12-27 (bounds, LOD0 triangles): the pack's palms 11-19 m (1.0-1.6 k tris), its jacaranda 17 m (2.8 k), its "island trees" only 2.6-5 m
+    # (bushes); the Megascans palms are 1.5-2 m young plants (shrubs); pachira 20-28 k tris (left out: an undergrowth plant that heavy); Fab
+    # "Tropical Plant" is mis-scaled (193 m) - left out
+    palm = lambda n: g(f"{E}/E11_Palms/Meshes/SM_nature_palm_kit_tree_{n}_palm.uasset")
+    # the woods: 2 of 5 the jacaranda (its 24 m crown closes the canopy - all-palm woods read as a plantation over bare ground, Ko Phawt 2026-12-27)
+    # ⚠ the pack's "New" jacaranda never drew in the woods (Ko Phawt 2026-12-28: woods all palm; its lowest point 2.4 m above its origin) - the
+    # ORIGINAL one (E11_TreeRestore: base at 0, Nanite, 15.5 k tris)
+    jac = g(f"{E}/E11_TreeRestore/Meshes/E11_Original_jacaranda_tree.uasset")
+    return {"trees": jac + palm("coconut") + jac + palm("royal") + g(f"{E}/E11_Nature/Meshes/E11_IslandTree_01.uasset"),
+            "loneTrees": palm("coconut") + palm("royal") + palm("date") + palm("washington"),
+            "shrubs": g("Fab/Megascans/Plants/Cat_Palm_*/**/SM_*.uasset", "Fab/Megascans/Plants/Alexandra_Palm_*/**/SM_*.uasset",
+                        "Fab/Megascans/Plants/Tropical_Palm_*/**/SM_*.uasset", f"{E}/E11_Nature/Meshes/E11_IslandTree_03.uasset",
+                        f"{E}/E11_NewTrees/Meshes/E11_New_tree_small_02.uasset"),
+            "fernMeshes": g(f"{E}/E11_Nature/Meshes/E11_Fern_*.uasset", "Fab/Megascans/Plants/Leather_Fern_*/**/SM_*.uasset",
+                            "Fab/Megascans/Plants/Zamia_Palm_*/**/SM_*.uasset")}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("export"); ap.add_argument("--project", required=True); ap.add_argument("--shots", required=True)
@@ -129,6 +157,13 @@ def main():
     # 2026-11-25 put it back because the removal lived only in a later edit of the level)
     opts_path = os.path.join(folder, f"{name}.look-options.json")
     opts = json.load(open(opts_path, encoding="utf-8")) if os.path.exists(opts_path) else {}
+    # {"flora": "tropical"} (U-60, the archipelago; user 2026-12-27 "pls use the tropical island, import from there"): the woods, lone trees, shrubs and
+    # the forest floor's ferns drawn with the tropical set (find_tropical) instead of the European beech pack - a set missing from the project keeps the beech
+    if opts.get("flora") == "tropical" and job.get("assets"):
+        trop = find_tropical(a.project)
+        for k, v in trop.items():
+            if v: job["assets"][k] = v
+        print("flora: tropical -", {k: len(v) for k, v in trop.items()})
     # {"views": [...]}: extra camera views in HROT metres (a filming terrain's parks / streets), the same shape as views.json's -
     # "eye" + yaw/pitch, or "target" + yaw/pitch/distance (the camera behind the target, at least minAboveGround over the target's z)
     import math
@@ -191,6 +226,11 @@ def main():
         import shutil
         os.makedirs(data, exist_ok=True); shutil.copyfile(idx, os.path.join(data, f"{name}.buildings-index.json"))
         print(f"building index -> {data}")
+    rd = os.path.join(folder, f"{name}.roads.json")   # U-71: the road net for the client's street lamps (HrotDpsNight.cpp)
+    if os.path.exists(rd) and os.path.abspath(folder) != os.path.abspath(data):
+        import shutil
+        os.makedirs(data, exist_ok=True); shutil.copyfile(rd, os.path.join(data, f"{name}.roads.json"))
+        print(f"road net -> {data}")
     # the water (hrot_water_mesh.py tiles) is laid by its own pass into the finished level - run it whenever the terrain has water tiles, so a
     # rebuild never drops the river (2026-11-25: the Stechovice rebuild lost the Vltava, added by hand on 2026-11-23)
     wm = os.path.join(folder, f"{name}.water-mesh.json")

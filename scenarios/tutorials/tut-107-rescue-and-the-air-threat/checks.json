@@ -1,0 +1,119 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T107_Rescue_And_The_Air_Threat.md - the rescue built in the editor UI only on sparse-land-mini: a squad aboard a UH-60A, a wounded pilot, a three-waypoint route (Unload, Pickup, exit) and the squad's two orders (Squad recover, Squad embark).",
+  "runFor": 100,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the Black Hawk sets down within 15 m of the LZ",
+      "on": "near",
+      "who": "UH-60A Black Hawk (doors off) 1",
+      "point": [
+        2892,
+        2956
+      ],
+      "within": 15
+    },
+    {
+      "name": "it holds on the ground at the LZ",
+      "on": "field",
+      "who": "UH-60A Black Hawk (doors off) 1",
+      "path": "NavigationStatus.Phase",
+      "op": "in",
+      "value": [
+        "Unloading",
+        "Landed",
+        "Loading"
+      ],
+      "after": "the Black Hawk sets down within 15 m of the LZ"
+    },
+    {
+      "name": "the squad dismounts (the Leader is out)",
+      "on": "embark",
+      "who": "Infantry Squad 1 Leader",
+      "is": false,
+      "after": "the Black Hawk sets down within 15 m of the LZ"
+    },
+    {
+      "name": "a squad man picks up the wounded pilot (he is aboard a carrier)",
+      "on": "field",
+      "who": "InfantrySoldier 1",
+      "path": "IsEmbarkedTag.Seat",
+      "op": ">=",
+      "value": 0,
+      "after": "the squad dismounts (the Leader is out)"
+    },
+    {
+      "name": "everyone is aboard: 4 crew + 5 men + the pilot = 10",
+      "on": "field",
+      "who": "UH-60A Black Hawk (doors off) 1",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 10,
+      "after": "a squad man picks up the wounded pilot (he is aboard a carrier)"
+    },
+    {
+      "name": "Leader is back aboard",
+      "on": "embark",
+      "who": "Infantry Squad 1 Leader",
+      "is": true,
+      "after": "the squad dismounts (the Leader is out)"
+    },
+    {
+      "name": "A Team Leader is back aboard",
+      "on": "embark",
+      "who": "Infantry Squad 1 A Team Leader",
+      "is": true,
+      "after": "the squad dismounts (the Leader is out)"
+    },
+    {
+      "name": "A Automatic Rifleman is back aboard",
+      "on": "embark",
+      "who": "Infantry Squad 1 A Automatic Rifleman",
+      "is": true,
+      "after": "the squad dismounts (the Leader is out)"
+    },
+    {
+      "name": "A Grenadier is back aboard",
+      "on": "embark",
+      "who": "Infantry Squad 1 A Grenadier",
+      "is": true,
+      "after": "the squad dismounts (the Leader is out)"
+    },
+    {
+      "name": "A Rifleman is back aboard",
+      "on": "embark",
+      "who": "Infantry Squad 1 A Rifleman",
+      "is": true,
+      "after": "the squad dismounts (the Leader is out)"
+    },
+    {
+      "name": "it lifts off and leaves the LZ for the exit after the pilot is seated",
+      "on": "near",
+      "who": "UH-60A Black Hawk (doors off) 1",
+      "point": [
+        2860,
+        3060
+      ],
+      "within": 15,
+      "after": "everyone is aboard: 4 crew + 5 men + the pilot = 10"
+    },
+    {
+      "name": "it flies away with all ten aboard",
+      "on": "field",
+      "who": "UH-60A Black Hawk (doors off) 1",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 10,
+      "atEnd": true
+    },
+    {
+      "name": "the pilot is still alive",
+      "on": "field",
+      "who": "InfantrySoldier 1",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "atEnd": true
+    }
+  ]
+}

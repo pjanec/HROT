@@ -1,0 +1,20 @@
+{
+ "schemaVersion": 2,
+ "origin": {
+  "lat": 50.0,
+  "lon": 14.0,
+  "alt": 0.0
+ },
+ "name": "living-town",
+ "roadNetworks": [
+  "roads.json"
+ ],
+ "world": "living-town.world.geojson",
+ "sumoNet": {
+  "file": "living-town.net.xml",
+  "anchor": [
+   1000.0,
+   1000.0
+  ]
+ }
+}

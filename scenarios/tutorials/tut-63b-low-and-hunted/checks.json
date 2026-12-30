@@ -1,0 +1,43 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T63_The_Dogfight.md - an answer key of tutorial T63 (CE-13233), built in the editor UI only on air-range. What: a Veteran MiG 5.5 km behind a low Veteran F-16, in an air arena whose floor is 100 m. Judge: the F-16 turns across the missile (A2), drops chaff (A3) and is not hit (R1). Rows from the model ac-radar-chaff-beam.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the MiG fires his radar missile",
+      "on": "shot",
+      "by": "MiG-29 Fulcrum 1"
+    },
+    {
+      "name": "A2 the F-16 turns across it",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 1",
+      "path": "MissileDefenceState.Phase",
+      "op": "in",
+      "value": [
+        "Beam",
+        2
+      ]
+    },
+    {
+      "name": "A3 he drops chaff",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 1",
+      "path": "MissileDefenceState.DecoysTotal",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "R1 no missile hits him in the first 20 s",
+      "never": {
+        "on": "shot",
+        "by": "MiG-29 Fulcrum 1",
+        "n": 1,
+        "hit": "F-16C Fighting Falcon 1"
+      },
+      "before": 20
+    }
+  ]
+}

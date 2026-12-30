@@ -1,0 +1,56 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T74_Panic_In_The_Street.md - the answer key of tutorial T74 (CE-13244), built in the editor UI only on test-town. What: fifteen people stand in a line 6 m apart; at one end a soldier opens fire. Judge: the near ones hear it (A3), the far ones do not (A5) and still take fright, from the crowd (A4). Rows from the model ua-civ-contagion.",
+  "runFor": 50,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 they stand as one crowd",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "GroupMember.Group",
+      "op": "!=",
+      "value": "null",
+      "quantifier": "all"
+    },
+    {
+      "name": "A2 the soldier opens fire",
+      "on": "shot",
+      "by": "InfantrySoldier 1"
+    },
+    {
+      "name": "A3 at least five of them hear it",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "Fear.HeardAt",
+      "op": ">",
+      "value": 0,
+      "quantifier": "atLeast:5"
+    },
+    {
+      "name": "A4 at least three at the far end are frightened all the same",
+      "on": "field",
+      "who": "*CivilianAdultMale 1",
+      "path": "CivilianState.Mode",
+      "op": "in",
+      "value": [
+        "Panic",
+        "Shelter",
+        "Inside",
+        "Cower"
+      ],
+      "quantifier": "atLeast:3"
+    },
+    {
+      "name": "A5 at least four never hear anything",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "Fear.HeardAt",
+      "op": "==",
+      "value": 0,
+      "quantifier": "atLeast:4",
+      "atEnd": true
+    }
+  ]
+}

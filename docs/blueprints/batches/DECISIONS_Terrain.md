@@ -5,6 +5,22 @@ current-answer: the whole file
 -->
 # DECISIONS — terrain
 
+## R-5087 · CE-5074 — how a man leaves a moving building for a goal outside it
+**DECIDED `2026-12-29` (user: *"Yes, I'm approving lean B."*) — built, §7.6c.** Lean B: the path solver plans the exit only while the building is STOPPED — through its cheapest OPEN doorway: the frame-mesh leg to
+the doorway, posed to the world once (the frame is still), then the ground path from just outside; moving or every door shut ⇒ unreachable, he stays. Beside
+CE-3874's `TryDeckExit`. Rejected A: a two-stage behaviour step (works on a moving frame; nothing asks for that yet; the aircraft jump is AB-7's).
+Blast radius: men on any `pathsAboard` frame (train / lift cars, the C-130, ship decks); `KeepAboard` moves never leave. Proof: `mb-train` without its
+door workaround + a new scenario. 📄 DESIGN_Buried_Buildings_And_Moving_Rooms §7.4b / §7.6b.
+
+## R-5085 · CE-13326 / CE-13327 — street lights and lit windows are Unreal's picture, not HROT's
+**DECIDED `2026-12-29` (user: *"Yes, Unreal can render it itself, HROT doesn't need to."*).** Measured: nothing in the simulation reads a local light —
+the AI's sight at night is cut by one area-wide natural light level (`WeatherField` `RelativeLight`, `PerceptionWeather.cs:52`, detect ×0.25 in full dark);
+even vehicle headlamps light nothing for perception. ⇒ street lamps and lit windows would be pure picture, so HROT builds NONE of it (no poles, no
+schedule, no drawing, no `pl-night`) and the CE-1990 (`SceneLights`) dependency goes away. ⭐ Unreal may place lamps along the roads it already has and
+light windows from the time of day it already gets — an optional look item, NOTE to unreal-ig. Revisit only if light should change PERCEPTION (a man
+under a lamp seen further, a silhouette in a lit window): then a cheap "is this point lit?" query for perception, a separate realism decision. The draft
+design is parked on branch `terrain-wip-night-lights`.
+
 ## CE-5039 — may a run start before the scenario's own terrain overlay is baked?
 **DECIDED `2026-11-19` (user, via coordinator: "approved"): the run gate stays closed until the live overlay's FIRST commit for the loaded scenario (built by ui — `HANDOFF_Coordinator_To_Ui_Run_Gate.md`); the independent hardening — a path that failed for an off-mesh target retries when the navmesh version changes — is backend's (`HANDOFF_Coordinator_To_Backend_Path_Retry.md`)**
 

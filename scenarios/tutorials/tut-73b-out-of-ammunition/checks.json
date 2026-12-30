@@ -1,0 +1,57 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T73_Units_That_Fight_As_One.md - the answer key of tutorial T73's second scene (CE-13243), built in the editor UI only on basic-desert (the model uses berlin). What: a squad placed as one unit starts with 5 % of its ammunition and fires on a platoon that has none at all. Judge: it fires until the last man is empty, then stops (A). Rows from the model agg-out-of-ammo.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the squad fires",
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "FireAllocation.Count",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "A2 until every man has fired his last round",
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "UnitSlotTable.Slots.*.Ammo",
+      "op": "==",
+      "value": 0,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 9
+    },
+    {
+      "name": "A3 and then it fires no more",
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "FireAllocation.Count",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    },
+    {
+      "name": "R1 nobody in the squad is hurt: the platoon has nothing to fire",
+      "never": {
+        "on": "field",
+        "who": "Infantry Squad 1",
+        "path": "UnitSlotTable.Slots.*.Health",
+        "op": "<",
+        "value": 24.9,
+        "where": {
+          "CompositeSlot": [
+            ">",
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

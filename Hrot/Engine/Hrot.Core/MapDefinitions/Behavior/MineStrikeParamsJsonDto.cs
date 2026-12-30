@@ -20,7 +20,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>Where the mine went off (world m).</summary>
         [JsonPropertyName("At")]
-        public Vector3 At;
+        public Fdp.Toolkit.Replication.PointLink At;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>How long the unit holds before it may go on (s); 0 = <c>MineStrikeBehavior.DefaultHoldSeconds</c>. It goes on sooner once its
         /// side has MARKED the field.</summary>

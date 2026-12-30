@@ -115,7 +115,7 @@ namespace Fdp.Toolkit.Behavior
     /// capability on every node (B-13's pick-up runs there too).
     /// </summary>
     [UpdateInPhase(SystemPhase.Simulation)]
-    [TickMode(TickPolicy.WhenTimeAdvances)]
+    [TickMode(TickPolicy.EveryFrame)]   // ⭐ CE-6673 — like EmbarkationSystem: an author stows a weapon while the sim is paused / in Edit (the asks are the only input)
     public sealed class CarryStationSystem : IEcsModuleSystem
     {
         /// <summary>Moves applied on this node (rails read it).</summary>

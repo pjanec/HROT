@@ -68,6 +68,11 @@ public sealed class BridgeClosureSystem : IEcsModuleSystem
     private string[] _closed = Array.Empty<string>();
     private int _worldEpoch;
 
+    // ⭐ CE-13298 (§10) — the other kinds of closure; their SUMO edges are unioned with ours. The version each answered with at the last recompute.
+    private readonly IRoadClosureSource[] _sources;
+    [Fdp.Core.WorldDerived("closure source versions last judged: change detection")]
+    private readonly int[] _sourceVersions;
+
     // ⭐⭐ CE-4692 BL-7 (📄 docs/designs/engineering/DESIGN_Bridge_Laying.md §3) — the ROAD ADD: the published net is base − blocked + ADDED, the added part one segment per OPEN laid bridge
     //   (a WalkableDeck obstacle that is Active — its bake committed) whose deck ends snap to two base nodes (BridgeRoads.Plan, the authored bridges' own rule, over the run-time net).
     //   Base and added are kept apart: the net is always rebuilt from the base, so a recovered or fallen bridge leaves the base exactly as it was.
@@ -137,8 +142,11 @@ public sealed class BridgeClosureSystem : IEcsModuleSystem
 
     /// <param name="runtime">Where this node runs SUMO, else null.</param>
     /// <param name="trajectoryPool">The node's trajectory pool (null = no vehicle here to re-plan).</param>
-    public BridgeClosureSystem(TrafficRuntime? runtime, Func<TrajectoryPoolManager?>? trajectoryPool = null)
+    /// <param name="sources">⭐ CE-13298 — the other road closures (copied); only a node that runs SUMO asks them.</param>
+    public BridgeClosureSystem(TrafficRuntime? runtime, Func<TrajectoryPoolManager?>? trajectoryPool = null, IReadOnlyList<IRoadClosureSource>? sources = null)
     {
+        _sources = sources is null ? Array.Empty<IRoadClosureSource>() : sources.ToArray();
+        _sourceVersions = new int[_sources.Length];
         _runtime = runtime;
         _pool = trajectoryPool ?? (() => null);
     }
@@ -211,6 +219,14 @@ public sealed class BridgeClosureSystem : IEcsModuleSystem
             if (wallSig != _wallSig) { _wallSig = wallSig; changed = true; }
         }
 
+        // ⭐ CE-13298 — a closure source whose answer changed (SUMO only: the sources close SUMO edges)
+        if (_runtime != null)
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                int version = _sources[i].Version;
+                if (version != _sourceVersions[i]) { _sourceVersions[i] = version; changed = true; }
+            }
+
         if (!changed) return;
         Recompute(repo, holder);
     }
@@ -259,7 +275,15 @@ public sealed class BridgeClosureSystem : IEcsModuleSystem
         {
             var edges = new List<string>();
             if (_bridges != null) foreach (var b in _bridges.Items) if (_fallen.Contains(b.Key)) foreach (var e in b.SumoEdges) if (!edges.Contains(e)) edges.Add(e);
-            if (TrafficNetCache.Of(repo) is { } net)
+            var net = TrafficNetCache.Of(repo);
+            // ⭐ CE-13298 — every other closure's edges: a union, never an overwrite
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                _sources[i].AddClosedEdges(repo, net, _sumoScratch);
+                foreach (var e in _sumoScratch) if (!edges.Contains(e)) edges.Add(e);
+                _sumoScratch.Clear();
+            }
+            if (net != null)
             {
                 RoadBlockage.ClosedEdges(net.Model, net.Placement.ToLocal, _blockers, _sumoScratch);
                 foreach (var e in _sumoScratch) if (!edges.Contains(e)) edges.Add(e);

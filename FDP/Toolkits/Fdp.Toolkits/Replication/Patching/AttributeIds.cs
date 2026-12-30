@@ -232,6 +232,71 @@ public static class AttributeIds
     /// actor's verb (<c>DoorCommandEvent</c>, which keeps its rules, its time and its reach). 504 measured free on behaviors, backend, coordinator and ui <c>2026-12-26</c>. <c>Int32</c>.</summary>
     public const ushort DoorState = 504;
 
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetCars</c> on the traffic settings entity: how many cars SUMO keeps on the net. <c>Float64</c>.</summary>
+    public const ushort TrafficCars = 513;   // ⚠ was 504 until the merge: ui's DoorState has it
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetPedestrians</c> on the traffic settings entity: how many pedestrians SUMO keeps walking. <c>Float64</c>.</summary>
+    public const ushort TrafficPedestrians = 505;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.Seed</c> on the traffic settings entity: the trip generator's seed. <c>Float64</c>.</summary>
+    public const ushort TrafficSeed = 506;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.StepSeconds</c> on the traffic settings entity: SUMO's step (s). <c>Float64</c>.</summary>
+    public const ushort TrafficStepSeconds = 507;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.ShotPanicRadius</c> on the traffic settings entity: a shot panics pedestrians within this many metres (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficShotPanicRadius = 508;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.BlastPanicRadius</c> on the traffic settings entity: a blast panics pedestrians within this many metres (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficBlastPanicRadius = 509;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.MaxConverted</c> on the traffic settings entity: at most this many pedestrians become our civilians (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficMaxConverted = 510;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.CarSpawnPerStep</c> on the traffic settings entity: cars added per step while below the target (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficCarsPerStep = 511;
+
+    /// <summary>⭐ CE-18051 — <c>DroneBattery.Remaining01</c>: a drone's battery, a plane's fuel — the fraction it has left (0 … 1). <c>Float64</c>.</summary>
+    public const ushort EnergyLeft = 512;
+
+    /// <summary>⭐ CE-18061 — <c>Cargo.DeRigSeconds</c>: how long two men take to free an air-dropped vehicle (s; 0 = the default, <c>CargoRig.DefaultDeRigSeconds</c>). Carried by a vehicle rigged for a drop (<c>CargoRig</c>).</summary>
+    public const ushort CargoDeRigSeconds = 514;
+
+    /// <summary>⭐ CE-18067 — <c>AirCombatState.Skill</c> (a <c>PilotSkill</c>: 0 Rookie · 1 Veteran · 2 Ace): a fighter pilot's reactions, g and decisions. <c>Int32</c>.</summary>
+    public const ushort AirCombatSkill = 515;
+
+    /// <summary>⭐ CE-6657 — <c>SpawnArea.Site</c>: the training site (lane) a spawn point belongs to, as the site entity's NETWORK id (0 = none); a trainee spawned there is associated with it
+    /// (stations E-20 / E-23). <c>Int64</c>.</summary>
+    public const ushort SpawnAreaSite = 516;
+
+    /// <summary>⭐ CE-6662 (ui) — <c>SpawnArea.Mode</c>: an area (0, a random free point inside the outline) or a spawn point (1, exactly here, one man at a time). 517 (was 506 until the merge: backend's TrafficSeed holds it; 505 → 516 likewise) measured free on
+    /// behaviors, backend, coordinator and ui <c>2026-12-26</c>. <c>Int32</c>.</summary>
+    public const ushort SpawnAreaMode = 517;
+
+    /// <summary>⭐ CE-6639 (ui) — <c>VehicleLights.Discipline</c>, the crew's light discipline: a <c>LightDiscipline</c> (0 Normal · 1 Convoy · 2 Blackout · 3 Off) as a number or
+    /// its name; the owner adds the component when the vehicle has none yet. 518 (was 515: tutorial's AirCombatSkill holds it) measured free on every lane <c>2026-12-26</c>. <c>Int32</c>.</summary>
+    public const ushort LightsDiscipline = 518;
+
+    /// <summary>⭐ CE-6677 (ui) — <c>GameplaySettings.RespawnDelaySeconds</c> on the World Environment: how long a dead Player waits before he may deploy again (s; absent = 10, 0 = he observes for good).
+    /// 519 measured free on every origin branch <c>2026-12-28</c>. <c>Float64</c>.</summary>
+    public const ushort WorldRespawnDelaySeconds = 519;
+
+    // ⭐⭐ CE-18107 (tutorial; user: "how can i in the UI set the sea state? i do not see it in the global weather")
+    //   — the SEA STATE a scenario is authored with. The three fields have always existed on WeatherConditions and
+    //   DRIVE the simulation (Fdp.Toolkit.Terrain.SeaState.Of -> naval motion, ballistics, and the drawn water), but
+    //   no attribute path reached them, so no form row could write one.
+    //   ⚠⚠ 520-522, NOT 519: `ui` / `coordinator` took 519 for CE-6677 (WorldRespawnDelaySeconds) the SAME DAY, and my own
+    //   tree could not see it. ⛔ An attribute id is a ushort on the WIRE (EntityAttributeChange.AttributeId), so a collision
+    //   is a replication bug, not a merge conflict. ⇒ CHECK EVERY origin BRANCH before taking one (CE-18108).
+    /// <summary>⭐ <c>WeatherConditions.WaveHeightM</c> — the significant wave height, metres. <c>Float64</c>.</summary>
+    public const ushort WeatherWaveHeightM = 520;
+
+    /// <summary>⭐ <c>WeatherConditions.WavePeriodS</c> — seconds between crests. <c>Float64</c>.</summary>
+    public const ushort WeatherWavePeriodS = 521;
+
+    /// <summary>⭐ <c>WeatherConditions.WaveFromDeg</c> — the direction the swell comes FROM, degrees. <c>Float64</c>.</summary>
+    public const ushort WeatherWaveFromDeg = 522;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 
@@ -332,4 +397,8 @@ public static class AttributeIds
     /// <summary><c>ControlledEntities.Entity0…3</c> — what the device commands (a drone, a weapon); the slot (0–3) is <c>SubIndex1</c>. A network id that
     /// names nothing alive is refused. <c>Int64</c>.</summary>
     public const ushort DeviceControls = 327;
+
+    /// <summary>⭐ CE-6672 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10c P-3) — <c>DeviceParams.Json</c> (the whole params object of the device's
+    /// behaviour, as text); the applying node REPLACES the record (a device without one gets one). Mirrors <c>GlobalComponentIds.DeviceParams</c>. <c>String</c>.</summary>
+    public const ushort DeviceParams = 296;
 }

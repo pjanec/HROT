@@ -1,0 +1,72 @@
+{
+ "$doc": "Backend's blast + house-fire SPREAD scenario. \u2b50 2026-12-30 (CE-13350, ship): the fire-service half was SPLIT OUT to ir-fire-response and this scenario is back to its own six rows. Why: with the service present the engine got water on the fire at t 31 s and it never reached the stair (it spreads at t 34.25 s unfought), so the spread row and the suppression row cannot both hold in one scenario. R-3130: the working behaviour is not bent to restore an old ending \u2014 the two claims get one scenario each.",
+ "runFor": 240,
+ "golden": false,
+ "expect": [
+  {
+   "name": "the charge bursts",
+   "on": "blast",
+   "n": 1
+  },
+  {
+   "name": "the room within the burst's reach burns (house C, east)",
+   "on": "fire",
+   "point": [
+    237.5,
+    260.5,
+    1
+   ],
+   "within": 1,
+   "before": 5
+  },
+  {
+   "name": "the room beyond the reach is not lit (house C, west)",
+   "never": {
+    "on": "fire",
+    "point": [
+     232.5,
+     260.5,
+     1
+    ],
+    "within": 1
+   },
+   "before": 20
+  },
+  {
+   "name": "the room upstairs is beyond the reach too",
+   "never": {
+    "on": "fire",
+    "point": [
+     234.8,
+     260.5,
+     4
+    ],
+    "within": 1
+   },
+   "before": 20
+  },
+  {
+   "name": "a house beyond the reach never burns (house A)",
+   "never": {
+    "on": "fire",
+    "point": [
+     105,
+     260.5,
+     1
+    ],
+    "within": 6
+   }
+  },
+  {
+   "name": "the fire spreads up the stair by the house-fire model",
+   "on": "fire",
+   "point": [
+    234.8,
+    260.5,
+    4
+   ],
+   "within": 1,
+   "after": 25
+  }
+ ]
+}

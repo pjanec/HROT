@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — top-level, ✅ APPROVED Q1–Q9 by the user 2026-11-06 (R-4137); backend saves the state, ui builds the rows (R-4123)
-updated: 2026-11-07 (Q4a: the current knowledge is Brain-tab monitoring on the brain's node only — user, R-4157) · 2026-11-06 (✅ Q1–Q9 approved — R-4137) · 2026-11-06 (§3a the AI character overrides — user: "overriding the AI brain setting like the skill level or aggressivity"; measured; Q8–Q9) · 2026-11-06 (first version — coordinator; editing-UX design queue 7b: E15)
+updated: 2026-12-26 (§4.4 an aircraft's height and pilot — tutorial) · 2026-11-07 (Q4a: the current knowledge is Brain-tab monitoring on the brain's node only — user, R-4157) · 2026-11-06 (✅ Q1–Q9 approved — R-4137) · 2026-11-06 (§3a the AI character overrides — user: "overriding the AI brain setting like the skill level or aggressivity"; measured; Q8–Q9) · 2026-11-06 (first version — coordinator; editing-UX design queue 7b: E15)
 current-answer: §2 the model · §3 the rows · §4 stages · §5 questions with leans
 stale-below: nothing
 known-rot: none
@@ -9,7 +9,8 @@ known-conflict: none
 related-designs:
   - DESIGN_Editing_UX.md — §1.8 OWNS the user's topics and the first measurement; slice E15
   - DESIGN_Details_Forms.md — the forms these rows join (R-4136); the start-state pattern was first set there for posture (Q7)
-  - DESIGN_Map_Interaction.md — placing; airborne aircraft get their height from placement, not from a row (§1.2 here)
+  - DESIGN_Map_Interaction.md — placing: an aircraft is BORN at its type's flight height; the Unit form then changes it (§4.4 here, D16)
+  - ../designs/air-attack/DESIGN_Air_Combat.md — AC-12 OWNS a fighter pilot's skill (Rookie / Veteran / Ace); its row is §4.4 here
   - DESIGN_Edit_Framework.md — every row commits through Edits.Submit (Write / Command)
   - ../DESIGN_Entity_Interactions.md — §7 OWNS embarkation (EmbarkEntityCommand, EmbarkationSystem) and §7.5 team carry
   - ../DESIGN_Civilians_And_Crowd_Control.md — §7.13 OWNS the carry stations (Hands / Back / Hidden) and HeldItem
@@ -219,6 +220,8 @@ Rail `TheUnitFormDrawsTests.U24_S5_…` (a real frame).
 
 ⭐ **S5, *Damage* *(ui, `2026-11-07`, U-24 remainder)*:** expert rows on the Unit form (*Details for experts*), on backend's attributes **85 `Damage.Part.*`** (sub-index = the part id) and **86 `Damage.MobilityKill`**. One number row per part id 0..15 (`PartDamage.MaxParts`): the row key is *Damage N*, the label SHOWN is the part's name for THIS body's plan (`FormField.LabelFor`: a person's *ThighL … ForearmR*, a vehicle's *Hull · Turret · Gun …*, an aircraft's, a weapon system's), the value the 0..255 level (`Min 0 / Max 255`); a row is drawn when the body has that part (a zone's `PartMask`). **Mobility kill** is a Toggle, drawn only on a body with a Mobility zone (a person has none), reading "every Mobility-zone part at or past its `WoundedAt`", written as the Int32 1 / 0 the handler reads. **Has:** the unit has `Health` and a resolved body (`BodyZones.Of`), NOT merely `PartDamage` present — the owner adds the component on the first write, so keying on the component would offer no damage rows on a never-wounded unit, which is exactly the unit whose start state is being authored (a deviation from the request's "Has = PartDamage present"; the level reads 0 until the component exists). **New generic seams on `FormField`** (minimal): `SubIndex` (carried into `EntityAttributeChange.SubIndex1` by `ChangeFor`), `LabelFor` (the shown label from the entity; the declaration `Label` stays the key and the label column's width), and `ChangeFor` writes an Int32 *switch* attribute as 1 / 0 instead of a Bool. Rails `TheUnitFormDrawsTests.U24_S5_Damage_…` (part rows read the levels; a commit writes 85 with the right sub-index) and `…_MobilityKill_IsAToggleWrittenAsOneOrZero` (both red-proved).
 
+⭐ **CE-6687 *(ui, `2026-12-28`)* — the Character rows show from placement.** SUPERSEDES *a row is offered only where the component is*: a row is offered to any unit with the component **or a `BehaviorState`** (the Brain tab's test), shows the effective value (the default) with no type mark, and the first write ADDS the component on its owner — now in the binary handlers themselves (`FormAttributes.WriteProficiency` / `WriteTemperament` over `Ensure`), not only in the Brain tab's `AddComponent`. Rails `TheUnitFormDrawsTests.CE6687_…`, `TheFourRoutingTablesAgreeTests.CE6687_…` (both red-proved).
+
 ### 4.3 ⭐ AS-BUILT — S4, the ui half: the Point on the map *(ui, `2026-11-07`, U-25)*
 
 | piece | as built | ⏳ not yet |
@@ -231,6 +234,19 @@ Rails `NamedPointGizmoTests` (both red-proved), `EntityTypeCatalogTests` (the go
 
 ⭐ **The Points LIST *(ui, `2026-11-07`, U-25 part 5)*:** every location pick (`ReferenceLeafDrawers.DrawLocationPickButton`, the one button of the `PointLink` and `WorldPoint` leaves) now shows **List…** beside *Pick Map* where the context `CanListEntities`, asking the list for the preset `IMapPickContext.NamedPointsPreset` (`"tkb:8816"`); `EntityListSource.Entries` reads a `tkb:<type>` preset as "only entities of that TKB type" (the rest are layer names, as before), so the list offers only the scenario's named Points. The choice completes as an entity pick for the path; `MapPickBroker.TryConsumeLocationPick` converts it with the SAME `PointOf(networkId)` that `SnapToNamedPoint` now calls — `PointLink(the point's position, RefSpec.ByExact(its GUID))` — so a list choice and a click on the point give an identical link (one conversion; a point with no GUID stores its position only). A choice that is not in the world is not consumed. Rail `NamedPointGizmoTests.U25_ChoosingANamedPointFromTheList_…` (red-proved).
 
+### 4.4 ⭐ AS-BUILT — how an aircraft starts: height and pilot *(tutorial, `2026-12-26`, CE-18066 / CE-18067, found walking T52)*
+
+Mockup: [`img/aircraft-start-rows.svg`](../blueprints/img/aircraft-start-rows.svg) (`scripts/gen-aircraft-start-mockup.py`). Scope: the two new rows; the rest is context, unchanged.
+
+| row (*State*) | shown for | reads / writes |
+|---|---|---|
+| **Height above ground** (m) | anything that flies (`Locomotions.IsAircraft`; ⭐ CE-18082 `2026-12-27` and a bird, `AnimalSpeciesOf.IsBird`) | the unit's Z over the ground under it; writes `PositionZ` alone |
+| **Pilot**: Rookie · Veteran · Ace | a fighter (`Fighters.Is`: fixed wing with an air-to-air mount) | attribute 515 `AirCombat.Skill` → `AirCombatState.Skill` (AC-12); a fighter that has never fought gets the state first, in the same undo step |
+
+⚠ **Q6 below and D16 (`DESIGN_Editing_UX.md` §4.3, approved) read as if they disagreed; they do not.** Q6 refuses a row for the engine's *airborne flag* and it still has none. D16 asked for *"altitude + speed in the Unit form"* and the altitude was never built: every jet of every scenario made in the editor started 300 m up. **Speed** is still not a row: a placed plane starts at its type's cruise.
+
+A pilot's skill is not the man's *Skill* slider (`Proficiency`, §3a): an aircraft type has no crew entity, and AC-12 keeps three named levels. Rails `AircraftStartTests`, `TheFourRoutingTablesAgreeTests`.
+
 ## 5. Questions — ✅ all nine APPROVED (R-4137, user `2026-11-06`: *"Approved."*)
 
 | # | question | lean | rejected |
@@ -238,7 +254,7 @@ Rails `NamedPointGizmoTests` (both red-proved), `EntityTypeCatalogTests` (the go
 | **Q1** | one rule for every start state | **the five-step rule of §2.1** (saved · start in it · at once while paused · a request at run time · the brain may change it), as set for posture | a "start" copy of each component: two records of one state |
 | **Q2** | carry mode and assistant | **save them** (S1) | keep them unsaved: a carried casualty reloads seated |
 | **Q3** | weapon posture and held item | **save them**; aimed at a point or a unit | leave to behaviours: an idle unit could never start aimed or holding binoculars |
-| **Q4** | "knows about" | **a Unit form row through the existing `SeedTargetCommand`, applied on every brain node** | a TargetMemory editor: its scores and freshness are engine detail |
+| **Q4** | "knows about" | **a Unit form row through the existing `SeedTargetCommand`, applied on every brain node** (as built, CE-6675 `2026-12-27`: a person's seed scores `KnowledgeOrders.LastingSeedScore` = 500, about 83 min of memory; the earlier default 1 was forgotten after 5 s) | a TargetMemory editor: its scores and freshness are engine detail |
 | **Q4a** ✅ R-4157 | where the CURRENT knowledge is shown | ✏ **user: on the Brain tab, on the brain's node only** — *"monitoring only, kind of debug info, it is not even the 'public' report from subordinate"*; other nodes say where it is | read it on demand from the brain's node (backend's lean): a remote read for debug info |
 | **Q5** | the named point | **a new map-graphic type *Point* (name, position, optional heading), referenced through the existing `PointLink` entity form** | a point list in the scenario header: not on the map, not pickable |
 | **Q6** | alerted, airborne, single stones | **no rows**: alerted is a task's lease, airborne comes from placement height, stones come from a Stone Source | rows for each: state the engine owns elsewhere |

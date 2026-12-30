@@ -56,6 +56,32 @@ ROLES = {
     "Descent.Hang": "RTG_Hanging-parachute.*",
     # the free-fall ARCH (user 2026-12-22: "the same animation as for the dead soldier who is laying on the ground face down"): the prone death, held lying
     "Descent.Arch": "RTG_Prone_Death.*", "Descent.Rope": "RTG_Hanging-rope.*", "Descent.Seated": "RTG_Sitting-Idle.*",
+    # U-69 (user 2026-12-29: "animations laying for wounded people" · "usable as a medic treating the wounded lying patient" · "the Laying Sleeping
+    # might fit also the laying on the medical stretcher"): the user's Mixamo set. A man DOWN but alive (HROT Incapacitated) lies in one of the six
+    # Wounded.Lying.<k> loops, picked by his entity id so a group of casualties does not move in step
+    "Wounded.Lying.0": "RTG_Laying_Breathless.*", "Wounded.Lying.1": "RTG_Laying_Nodding.*", "Wounded.Lying.2": "RTG_Laying_Moaning.*",
+    "Wounded.Lying.3": "RTG_Writhing_In_Pain.*", "Wounded.Lying.4": "RTG_Picking_At_Shirt.*", "Wounded.Lying.5": "RTG_Laying_Idle.*",
+    "Wounded.Seizure": "RTG_Tonic_Seizure.*", "Wounded.Dying": "RTG_Dying_Lying.*", "Wounded.Unconscious": "RTG_Sleeping_Idle.*",
+    "Wounded.Stretcher": "RTG_Laying_Sleeping.*",   # lying on a stretcher (HROT CarryMode Stretcher)
+    "Medic.Treat": "RTG_Medic_Treating.*",          # kneeling over a casualty (a tree-planting clip) - HROT's Treating gesture, when it exists
+    # U-70 (user 2026-12-29: shocked people walking out of a blast scene before they drop; falling; face down; lying; injured walking; a second
+    # treating clip). Shock.Walk.<id % 3> = a civilian CASUALTY on his feet; Fall.Trip = down while moving, then Wounded.FaceDown;
+    # Transition.LieDown = Idle To Situp played BACKWARDS (a casualty standing still lowers himself onto his back)
+    "Shock.Walk.0": "RTG_Walking-uncontrolled.*", "Shock.Walk.1": "RTG_Drunk_Walking_Turn.*", "Shock.Walk.2": "RTG_Walking-drunk-2.*",
+    "Fall.Trip": "RTG_Tripping.*", "Wounded.FaceDown": "RTG_lying-face-down.*", "Wounded.Lying.6": "RTG_Laying-head-tilted-up.*",
+    "Transition.LieDown": "RTG_Idle_To_Situp.*", "Wounded.Walk": "RTG_Walking-broken-leg.*", "Medic.Treat.1": "RTG_Working_On_Device.*",
+    # U-75 (user 2026-12-30: "HROT supports a man carrying another man ... a man who carries someone on both hands and walking, and the guy being
+    # carried" - a Mixamo pair, one take): Carry.Walk = the carrier (HROT CarryRole Carrying), Carry.Carried = the casualty in his arms, then (its
+    # second part) laid down - the client plays its parts by time (HrotDpsPeople)
+    "Carry.Walk": "RTG_Carry_Walking.*", "Carry.Stand": "RTG_Carry_Standing.*", "Carry.Carried": "RTG_Being_Carried.*",
+    "Carry.PutDown": "RTG_Placement_Carrier.*", "Carry.LaidDown": "RTG_Placement_Carried.*",   # U-75: the matched put-down pair (Mixamo Tender Placement)
+    "Carry.PickUp": "RTG_Lifting_Object.*",   # U-75: the carrier lifts him (the casualty plays Carry.LaidDown backwards)
+    "GetUp.Shocked": "RTG_Getting_Up_Shocked.*",
+    # U-76 (user 2026-12-30: "now we play just smooth heading change with frozen posture which looks weird"): turning on the spot with the weapon
+    # aimed, per stance and side - looped while HROT turns him (HrotDpsPeople: the yaw rate)
+    "Rifle.Stand.TurnL": "RTG_Turn_Stand_Left.*", "Rifle.Stand.TurnR": "RTG_Turn_Stand_Right.*",
+    "Rifle.Crouch.TurnL": "RTG_Turn_Crouch_Left.*", "Rifle.Crouch.TurnR": "RTG_Turn_Crouch_Right.*",
+    "Rifle.Prone.TurnL": "RTG_Turn_Prone_Left.*", "Rifle.Prone.TurnR": "RTG_Turn_Prone_Right.*",   # U-75: back on his feet after being knocked down (HROT EffectState.KnockedDownUntil)
 }
 
 

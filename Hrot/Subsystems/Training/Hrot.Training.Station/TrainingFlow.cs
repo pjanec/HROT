@@ -546,7 +546,9 @@ namespace Hrot.Training.Station
                 if (_checkIn?.Position is { } position)
                 {
                     var cabinDef = _env.Host()?.Stations.Station(_checkIn.Station);
-                    int vehicleSpawn = cabinDef?.Vehicle?.Spawn is { } spawns && spawns.TryGetValue(_scenarioPath, out var key) ? NetOfRefKey(key) : 0;
+                    // ⭐ CE-6658 — a scenario the cabin's map does not list uses the course's own start (the training block's `start`, `pointNet`): the vehicle is made there and the
+                    //   men take its site (E-23). ⛔ 0 made the vehicle anywhere and left the men with no site, so no course's site evaluation counted them.
+                    int vehicleSpawn = cabinDef?.Vehicle?.Spawn is { } spawns && spawns.TryGetValue(_scenarioPath, out var key) ? NetOfRefKey(key) : pointNet;
                     if (!sf.RequestCabin(side, roleNet, _trainee, _checkIn.CheckIn, _checkIn.Station, position.VehicleSeat, cabinDef?.Vehicle?.Type ?? 0, vehicleSpawn, DevicesOf(_checkIn ?? _selfCheckInInfo)))
                     { FailSpawn("the deploy flow refused the cabin request"); return; }
                     _requested = true; return;
@@ -744,7 +746,9 @@ namespace Hrot.Training.Station
             if (_giveUp) { _draft = BuildDraft(world, aborted: true, "gave up"); State = TrainingFlowState.Debriefing; return; }
             if (ExerciseResult.PhaseOf(world) == ExercisePhase.Ended) { _draft = BuildDraft(world, aborted: false, "the exercise ended"); State = TrainingFlowState.Debriefing; return; }
             var sf = _seat.Flow;
-            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, TraineeEvaluation.Died); State = TrainingFlowState.Debriefing; return; }
+            if (_wasPlaying && sf.State == DeployFlowState.Dead) { _draft = BuildDraft(world, aborted: false, TraineeEvaluation.Died); State = TrainingFlowState.Debriefing; return; }
+            // ⭐ CE-6685: a RELEASE (Esc — the only way back to the mouse) is not a death: the server frees the slot (Choosing) and it is the trainee giving up
+            if (_wasPlaying && sf.State == DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: true, "released his man"); State = TrainingFlowState.Debriefing; return; }
             WatchReplicas(world);
         }
 

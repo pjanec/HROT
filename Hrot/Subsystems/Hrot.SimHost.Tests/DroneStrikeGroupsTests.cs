@@ -47,6 +47,10 @@ namespace Hrot.SimHost.Tests
             _w.Bus.RegisterManaged<EntityCreationRequest>();
             _w.Bus.RegisterManaged<AssignBehaviorEvent>();
             _w.Bus.Register<CmdAssignSubordinate>();
+            _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsSensor>();            // ⭐ CE-3922 — the pad query's child sensor
+            _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>();
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
+            _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorOwnedPart>();
         }
 
         public void Dispose() => _w.Dispose();
@@ -279,6 +283,287 @@ namespace Hrot.SimHost.Tests
             Assert.Empty(Asked());
             var b = new Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.LaunchState { Location = new Vector3(1000f, 0f, 0f), RadiusM = 300f };
             Assert.Equal(Fbt.NodeStatus.Failure, Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.Launch(ref b, post, _w));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13295</c> — <c>StationLaunch</c>: a station with two ambulances in stock sends one — asked once (one group, one vehicle linked to it), the stock
+        /// falls to 1; a type it does not hold (or more than it holds) fails with nothing changed. 🔴 Red-proof (compiles): <c>Asked</c> not set ⇒ a second ask.
+        /// </summary>
+        [Fact]
+        public void CE13295_AStationLaunches_OneVehicleOfItsStock_AskedOnce()
+        {
+            var station = Post(fpv: 0, recon: 0);
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 } } }));
+            var block = default(StationLaunchBehavior.Blackboard);
+            var order = System.Text.Json.JsonSerializer.Deserialize<StationLaunchParams>("{\"Type\":176}", Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            StationLaunchBehavior.Resolve(in order, ref block, _w, station);
+
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+            var asked = Asked();
+            Assert.Equal(2, asked.Length);
+            Assert.Single(asked, r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad);
+            var vehicle = Assert.Single(asked, r => (long)r.TkbType == TkbEntityTypes.Truck_Ambulance);
+            Assert.Contains(vehicle.InitialComponents!, c => c is DroneHqLink);
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Empty(Asked());
+
+            var tooMany = new StationLaunchBehavior.LaunchState { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 };
+            var none = new StationLaunchBehavior.LaunchState { Type = TkbEntityTypes.Car_NewsVan, Count = 1 };
+            Assert.Equal(Fbt.NodeStatus.Failure, StationLaunchBehavior.Launch(ref tooMany, station, _w));
+            Assert.Equal(Fbt.NodeStatus.Failure, StationLaunchBehavior.Launch(ref none, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+        }
+
+        /// <summary>⭐ <c>CE-6704</c> — an order with no type sends the station's first stocked one. 🔴 Red-proof: the default removed ⇒ Failure.</summary>
+        [Fact]
+        public void CE6704_AStationLaunchWithNoType_SendsItsFirstStockedType()
+        {
+            var station = Post(fpv: 0, recon: 0);
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 } } }));
+            var block = default(StationLaunchBehavior.Blackboard);
+            var order = default(StationLaunchParams);
+            StationLaunchBehavior.Resolve(in order, ref block, _w, station);
+
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-18114</c> (tutorial, the Living City showcase) — a STATION's launched group is a car and its crew, never an infantry squad: at the hand-over it gets <c>InertSop</c>, as a boat wave
+        /// does (CE-13122); a drone post's group keeps its type's SOP. 🔴 Red-proof: the station test dropped ⇒ no SOP order (live: the squad SOP's SquadHold took the police car off its EmergencyRun).
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE18114_AStationsGroup_GetsNoInfantryDrill_ADronePostsKeepsIts(bool isStation)
+        {
+            const long StationType = 9471, Van = 9472;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var st = new Fdp.Interfaces.TkbTemplate("post", StationType);
+            if (isStation) st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f });
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(st);
+            db.Register(new Fdp.Interfaces.TkbTemplate("test van", Van));
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.Bus.RegisterManaged<AssignSopEvent>();
+            var post = Post(fpv: 0, recon: 0);
+            _w.AddComponent(post, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.SetComponent(post, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Van, Count = 1 } } }));
+            Assert.True(DroneStrikeGroups.Request(_w, post, new[] { (Van, 1) }, "", ""));
+            Entity group = Entity.Null;
+            foreach (var r in Asked()) { var e = Create(r); if (r.TkbType == TkbEntityTypes.Unit_InfantrySquad) group = e; }
+
+            new DroneStrikeGroupSystem().Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            var sops = _w.Bus.ReadManaged<AssignSopEvent>().ToArray();
+            if (!isStation) { Assert.Empty(sops); return; }
+            var sop = Assert.Single(sops);
+            Assert.Equal((group, BehaviorNames.InertSop, BehaviorOrigin.Superior), (sop.Entity, sop.BehaviorName, sop.Origin));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3921</c> (Urban Incident §19.2) — a station's AIRCRAFT starts at its roof pad (the pad's local point, <c>HeightM</c> above the station), its
+        /// vehicle at the bay; a group of aircraft only starts at the pad too. 🔴 Red-proof (compiles): <c>Launch</c> ignoring the pad ⇒ the helicopter at the bay.
+        /// </summary>
+        [Fact]
+        public void CE3921_AStationsAircraft_StartsAtThePad_ItsVehicleAtTheBay()
+        {
+            const long StationType = 9467, Heli = 9468, Van = 9469;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var st = new Fdp.Interfaces.TkbTemplate("pad station", StationType);
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f, Pad = new() { ForwardM = 2f, LeftM = -10f, HeightM = 10f } });
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(st);
+            var heli = new Fdp.Interfaces.TkbTemplate("test heli", Heli);
+            heli.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            db.Register(heli);
+            var van = new Fdp.Interfaces.TkbTemplate("test van", Van);
+            van.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            db.Register(van);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var station = Post(fpv: 0, recon: 0);   // at (100, 100, 0), facing +x
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            {
+                Entries = new() { new() { Type = Heli, Count = 2 }, new() { Type = Van, Count = 1 } },
+            }));
+            static Vector3 At(EntityCreationRequest r) => ((SimTransform)r.InitialComponents!.Single(c => c is SimTransform)).Position;
+            var bay = new Vector3(103.5f, 100f, 0f);
+            var pad = new Vector3(102f, 90f, 10f);   // 2 m ahead, 10 m to its right, 10 m up
+
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1), (Van, 1) }, "", ""));
+            var mixed = Asked();
+            var h = At(mixed.Single(r => (long)r.TkbType == Heli));
+            var v = At(mixed.Single(r => (long)r.TkbType == Van));
+            Assert.Equal((pad.X, pad.Z), (h.X, h.Z));
+            Assert.InRange(h.Y, pad.Y - 2f, pad.Y + 2f);   // side by side at its point
+            Assert.Equal((bay.X, bay.Z), (v.X, v.Z));
+            Assert.InRange(v.Y, bay.Y - 2f, bay.Y + 2f);
+            Assert.Equal(bay, At(mixed.Single(r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad)));
+
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1) }, "", ""));
+            var air = Asked();
+            Assert.Equal(pad, At(air.Single(r => (long)r.TkbType == Heli)));
+            Assert.Equal(pad, At(air.Single(r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad)));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3922</c> (R-3151) — the SimHost's <c>FindPadSurface</c> places a station's pad at the surface under it, asked from above: 7 m on its building's roof,
+        /// the ground where nothing stands — never at the anchor's (street) height. 🔴 Red-proof (compiles): the generator placing at the anchor's height ⇒ 0 on the roof.
+        /// </summary>
+        [Theory]
+        [InlineData(-10f, 7f)]    // 10 m to its right: on the roof
+        [InlineData(30f, 0f)]     // 30 m to its left: bare ground
+        public void CE3922_ThePadQuery_AnswersTheSurfaceUnderThePad(float left, float surface)
+        {
+            var (station, _) = RoofStation(left);
+            _w.SetSingletonManaged(Town());   // the SimHost's world holds the terrain
+            var template = Fdp.Toolkit.Spatial.Eqs.FindPadSurface.Build(null!);
+            var sensor = new Fdp.Toolkit.Spatial.Eqs.EqsSensor { ContextSlot0 = station };
+            var results = new Fdp.Toolkit.Spatial.Eqs.EqsResult[template.MaxCandidates];
+            Assert.Equal(1, template.Generator.Generate(station, ref sensor, _w, results));
+            Assert.Equal(100f + left, results[0].PositionY, 3);
+            Assert.Equal(surface, results[0].PositionZ, 2);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3922</c> — <c>StationLaunch</c> of an aircraft ASKS first and launches at the answer (the brain's world holds no terrain); with no answer for
+        /// <c>PadWaitSeconds</c> it launches at the type's pad height; the sensor is gone either way.
+        /// </summary>
+        [Theory]
+        [InlineData(true, 7f)]
+        [InlineData(false, 10f)]
+        public void CE3922_AnAircraftLaunch_WaitsForThePadsSurface_ThenFallsBack(bool answered, float height)
+        {
+            var (station, heli) = RoofStation(-10f);
+            var block = new StationLaunchBehavior.LaunchState { Type = heli, Count = 1 };
+            _w.SetSingleton(new GlobalTime { TotalTime = 10.0 });
+            Assert.Equal(Fbt.NodeStatus.Running, StationLaunchBehavior.Launch(ref block, station, _w));
+            Assert.Empty(Asked());
+            var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, StationLaunchBehavior.PadSite);
+            Assert.Equal(Fdp.Toolkit.Spatial.Eqs.FindPadSurface.BlueprintId, _w.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child).BlueprintId);
+            if (answered)
+            {
+                var b = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = 1, LastUpdateTick = 1 };
+                b.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = 100f, PositionY = 90f, PositionZ = 7f };
+                _w.SetComponent(child, b);
+            }
+            else
+            {
+                Assert.Equal(Fbt.NodeStatus.Running, StationLaunchBehavior.Launch(ref block, station, _w));
+                _w.SetSingleton(new GlobalTime { TotalTime = 10.0 + StationLaunchBehavior.PadWaitSeconds });
+            }
+            Assert.False(_w.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>());
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block, station, _w));
+            var at = ((SimTransform)Asked().Single(r => (long)r.TkbType == heli).InitialComponents!.Single(c => c is SimTransform)).Position;
+            Assert.Equal(90f, at.Y, 3);
+            Assert.Equal(height, at.Z, 2);
+            ((EntityCommandBuffer)((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetCommandBuffer()).Playback(_w);
+            Assert.False(_w.IsAlive(child));
+        }
+
+        /// <summary>A station at (100, 100) with a roof pad <paramref name="left"/> m to its left and one helicopter in stock.</summary>
+        private (Entity Station, long Heli) RoofStation(float left)
+        {
+            const long StationType = 9470, Heli = 9471;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var st = new Fdp.Interfaces.TkbTemplate("roof station", StationType);
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Pad = new() { LeftM = left, HeightM = 10f } });
+            db.Register(st);
+            var heli = new Fdp.Interfaces.TkbTemplate("test heli", Heli);
+            heli.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            db.Register(heli);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var station = Post(fpv: 0, recon: 0);   // at (100, 100, 0), facing +x: its right is -y
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Heli, Count = 1 } } }));
+            return (station, Heli);
+        }
+
+        /// <summary>A building 90..110 x 80..95: two storeys of 3.5 m, a flat roof.</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld Town()
+        {
+            const string walls = """
+                [ { "from": [0,0], "to": [20,0], "thickness": 0.3, "material": "brick" }, { "from": [20,0], "to": [20,15], "thickness": 0.3, "material": "brick" },
+                  { "from": [20,15], "to": [0,15], "thickness": 0.3, "material": "brick" }, { "from": [0,15], "to": [0,0], "thickness": 0.3, "material": "brick" } ]
+                """;
+            return Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                { "type": "FeatureCollection", "features": [ { "type": "Feature", "properties": { "kind": "building", "label": "hospital",
+                  "building": { "footprint": [[0,0],[20,0],[20,15],[0,15]], "roof": "flat", "storeys": [ { "height": 3.5, "walls": WALLS }, { "height": 3.5, "walls": WALLS } ] } },
+                  "geometry": { "type": "Point", "coordinates": [90, 80] } } ] }
+                """.Replace("WALLS", walls), "town");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> (Urban Incident §21.4) — a station under a <c>SupportCommand</c> HQ hands its launched group to the HQ; a station under anyone else
+        /// keeps it. 🔴 Red-proof (compiles): <c>HeadquartersOf</c> returning the station ⇒ the group stays under the station ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13315_AStationUnderTheDispatchHq_HandsItsLaunchedGroupToIt(bool isHq)
+        {
+            _w.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+            const long StationType = 9466;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("test station", StationType);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto());
+            db.Register(t);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var hq = _w.CreateEntity();
+            _w.AddComponent(hq, new BehaviorState { ActiveBehaviorHash = Fdp.Toolkit.Behavior.BehaviorHash.FromName(isHq ? BehaviorNames.SupportCommand : BehaviorNames.MoveToLocation) });
+            var station = Post(fpv: 2);
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.AddComponent(station, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = hq });
+            var sys = new DroneStrikeGroupSystem();
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Fpv, 1) }, "", ""));
+            var asked = Asked();
+            var group = Create(asked[0]);
+            Create(asked[1]);
+            _w.Bus.SwapBuffers();
+            sys.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            var assign = _w.Bus.Read<CmdAssignSubordinate>().ToArray();
+            Assert.Contains(assign, a => a.Subordinate == group && a.Commander == (isHq ? hq : station));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2622</c> (PLAN_Living_City D-25) — a STATION's launched group settles UNDER the station (its vehicles under the group, as every group); a drone
+        /// post's group is under nobody. 🔴 Red-proof: the station test dropped ⇒ no group-to-station assignment ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2622_AStationsLaunchedGroup_SettlesUnderTheStation_ADronePostsDoesNot()
+        {
+            var station = Post(fpv: 2);
+            const long StationType = 9466;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("test station", StationType);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto());
+            db.Register(t);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            var sys = new DroneStrikeGroupSystem();
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Fpv, 1) }, "", ""));
+            var asked = Asked();
+            var group = Create(asked[0]);
+            var vehicle = Create(asked[1]);
+            _w.Bus.SwapBuffers();
+            sys.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            var assign = _w.Bus.Read<CmdAssignSubordinate>().ToArray();
+            Assert.Contains(assign, a => a.Subordinate == vehicle && a.Commander == group);
+            Assert.Contains(assign, a => a.Subordinate == group && a.Commander == station);
+
+            var post = Post(fpv: 2);
+            Assert.True(DroneStrikeGroups.Request(_w, post, new[] { (Fpv, 1) }, "", ""));
+            var asked2 = Asked();
+            var group2 = Create(asked2[0]);
+            Create(asked2[1]);
+            _w.Bus.SwapBuffers();
+            sys.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            Assert.DoesNotContain(_w.Bus.Read<CmdAssignSubordinate>().ToArray(), a => a.Subordinate == group2);
         }
 
         /// <summary>

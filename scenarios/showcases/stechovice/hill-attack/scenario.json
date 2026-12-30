@@ -255,27 +255,6 @@
    "TkbIdentity": {
     "TkbType": 100
    },
-   "NavigationIntent": {
-    "Mode": "None",
-    "Flags": 0,
-    "MaxReplans": 0,
-    "ReverseAllowed": 0,
-    "FinalDestination": [
-     0,
-     0,
-     0
-    ],
-    "TargetSpeed": 0,
-    "ArrivalRadius": 0,
-    "IntentId": 0,
-    "TargetNodeId": 0,
-    "TrajectoryId": 0,
-    "RouteHandle": 0,
-    "ReplanTimeBudget": 0,
-    "LayerMask": 0,
-    "BackendForce": 0,
-    "RouteEntityId": 0
-   },
    "MapDisplayComponent": {
     "LayerMask": 5
    },
@@ -288,11 +267,6 @@
    "EntityInfo": {
     "Name": "Tank 1",
     "ForceId": "Friend"
-   },
-   "PerceptionReceptor": {
-    "HearingRange": 12000,
-    "VisionRange": 8000,
-    "FieldOfViewCos": -1
    },
    "SensorMount": {
     "Standing": 2.5,
@@ -438,27 +412,6 @@
    "TkbIdentity": {
     "TkbType": 100
    },
-   "NavigationIntent": {
-    "Mode": "None",
-    "Flags": 0,
-    "MaxReplans": 0,
-    "ReverseAllowed": 0,
-    "FinalDestination": [
-     0,
-     0,
-     0
-    ],
-    "TargetSpeed": 0,
-    "ArrivalRadius": 0,
-    "IntentId": 0,
-    "TargetNodeId": 0,
-    "TrajectoryId": 0,
-    "RouteHandle": 0,
-    "ReplanTimeBudget": 0,
-    "LayerMask": 0,
-    "BackendForce": 0,
-    "RouteEntityId": 0
-   },
    "MapDisplayComponent": {
     "LayerMask": 5
    },
@@ -471,11 +424,6 @@
    "EntityInfo": {
     "Name": "Tank 2",
     "ForceId": "Friend"
-   },
-   "PerceptionReceptor": {
-    "HearingRange": 12000,
-    "VisionRange": 8000,
-    "FieldOfViewCos": -1
    },
    "SensorMount": {
     "Standing": 2.5,
@@ -621,27 +569,6 @@
    "TkbIdentity": {
     "TkbType": 100
    },
-   "NavigationIntent": {
-    "Mode": "None",
-    "Flags": 0,
-    "MaxReplans": 0,
-    "ReverseAllowed": 0,
-    "FinalDestination": [
-     0,
-     0,
-     0
-    ],
-    "TargetSpeed": 0,
-    "ArrivalRadius": 0,
-    "IntentId": 0,
-    "TargetNodeId": 0,
-    "TrajectoryId": 0,
-    "RouteHandle": 0,
-    "ReplanTimeBudget": 0,
-    "LayerMask": 0,
-    "BackendForce": 0,
-    "RouteEntityId": 0
-   },
    "MapDisplayComponent": {
     "LayerMask": 5
    },
@@ -654,11 +581,6 @@
    "EntityInfo": {
     "Name": "Tank 3",
     "ForceId": "Friend"
-   },
-   "PerceptionReceptor": {
-    "HearingRange": 12000,
-    "VisionRange": 8000,
-    "FieldOfViewCos": -1
    },
    "SensorMount": {
     "Standing": 2.5,
@@ -804,27 +726,6 @@
    "TkbIdentity": {
     "TkbType": 100
    },
-   "NavigationIntent": {
-    "Mode": "None",
-    "Flags": 0,
-    "MaxReplans": 0,
-    "ReverseAllowed": 0,
-    "FinalDestination": [
-     0,
-     0,
-     0
-    ],
-    "TargetSpeed": 0,
-    "ArrivalRadius": 0,
-    "IntentId": 0,
-    "TargetNodeId": 0,
-    "TrajectoryId": 0,
-    "RouteHandle": 0,
-    "ReplanTimeBudget": 0,
-    "LayerMask": 0,
-    "BackendForce": 0,
-    "RouteEntityId": 0
-   },
    "MapDisplayComponent": {
     "LayerMask": 5
    },
@@ -837,11 +738,6 @@
    "EntityInfo": {
     "Name": "Tank 4",
     "ForceId": "Friend"
-   },
-   "PerceptionReceptor": {
-    "HearingRange": 12000,
-    "VisionRange": 8000,
-    "FieldOfViewCos": -1
    },
    "SensorMount": {
     "Standing": 2.5,
@@ -983,27 +879,6 @@
    "TkbIdentity": {
     "TkbType": 103
    },
-   "NavigationIntent": {
-    "Mode": "None",
-    "Flags": 0,
-    "MaxReplans": 0,
-    "ReverseAllowed": 0,
-    "FinalDestination": [
-     0,
-     0,
-     0
-    ],
-    "TargetSpeed": 0,
-    "ArrivalRadius": 0,
-    "IntentId": 0,
-    "TargetNodeId": 0,
-    "TrajectoryId": 0,
-    "RouteHandle": 0,
-    "ReplanTimeBudget": 0,
-    "LayerMask": 0,
-    "BackendForce": 0,
-    "RouteEntityId": 0
-   },
    "MapDisplayComponent": {
     "LayerMask": 5
    },
@@ -1016,11 +891,6 @@
    "EntityInfo": {
     "Name": "Enemy Tank 1",
     "ForceId": "Hostile"
-   },
-   "PerceptionReceptor": {
-    "HearingRange": 9000,
-    "VisionRange": 6000,
-    "FieldOfViewCos": -1
    },
    "SensorMount": {
     "Standing": 2.2,
@@ -1162,27 +1032,6 @@
    "TkbIdentity": {
     "TkbType": 103
    },
-   "NavigationIntent": {
-    "Mode": "None",
-    "Flags": 0,
-    "MaxReplans": 0,
-    "ReverseAllowed": 0,
-    "FinalDestination": [
-     0,
-     0,
-     0
-    ],
-    "TargetSpeed": 0,
-    "ArrivalRadius": 0,
-    "IntentId": 0,
-    "TargetNodeId": 0,
-    "TrajectoryId": 0,
-    "RouteHandle": 0,
-    "ReplanTimeBudget": 0,
-    "LayerMask": 0,
-    "BackendForce": 0,
-    "RouteEntityId": 0
-   },
    "MapDisplayComponent": {
     "LayerMask": 5
    },
@@ -1195,11 +1044,6 @@
    "EntityInfo": {
     "Name": "Enemy Tank 2",
     "ForceId": "Hostile"
-   },
-   "PerceptionReceptor": {
-    "HearingRange": 9000,
-    "VisionRange": 6000,
-    "FieldOfViewCos": -1
    },
    "SensorMount": {
     "Standing": 2.2,

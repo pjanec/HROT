@@ -1,10 +1,30 @@
 <!--STATUS
 state: LIVE — the ui lane's open questions for the coordinator / user (PROTOCOL_Autonomous_Lanes §3), newest at the top
-updated: 2026-11-18
+updated: 2026-12-27
 current-answer: the whole file
 -->
 
 # DECISIONS — ui
+
+## CE-6668 — a scenario SAVED with a half-built rule cannot be opened again: admit it disabled on an EDIT load, or stop the save? *(ui, `2026-12-27`; found walking T59)*
+
+**DECIDED `2026-12-28` (user: *"approve CE-6668 lean"*) — R-1071:** (a) an **Edit** load admits a rule whose params are refused, DISABLED, listed in Problems (the CE-6636 recovery path); **Live / exercise loads stay strict**; (b) Save warns, never refuses. Yours to build (R-4436). *Same message: "keep save on the active document" — CE-6694's current-document rule (the active document of the kind) stays for Save.*
+
+**Question:** a *MemberEvaluation* rule added and saved without its *Library* — Ctrl+S accepts it, and every later load is refused (*'library' is required*);
+*Recover* does not reach a saved file, so only a hand edit of `scenario.json` gets the author back. **Lean: (a)** an **Edit** load admits a rule whose params are
+refused, DISABLED, and lists it in Problems (the recovery load's path) — the author is mid-edit; **Live / exercise loads stay strict**. Also (b) Save warns
+(*"1 rule is incomplete — it will not run"*) but does not refuse. **Why it needs you:** (a) narrows your CE-6636 ruling *"a normal load stays strict"*
+(`2026-12-26`) to *Live loads stay strict*. Blast radius: the scenario-load path's behaviour-problem gate (one switch on the load mode) + the Save warning;
+no file format change. What would change the lean: if a refused rule must never be in an authored world at all — then (b) as a refusal instead.
+
+## CE-6672 — how is a PLACED device's parameters block edited? *(ui, `2026-12-27`; found walking T78)*
+
+**DECIDED `2026-12-27` (user: *"approve CE-6672 lean"*): the lean below — a *Parameters* section on the *Device* tab, drawn by `BehaviorParamsForm` over the device behaviour's params DTO, saved as `DeviceParams`, checked by the behaviour's validator; READ-ONLY in a live run (no behaviour restart). Mockup first (R-4143). Yours to build (R-4436), after tutorial batch 9.**
+
+**Question:** a scenario-placed device keeps its own params (`"DeviceParams": {"zoom": 5}`, the top layer above the type) but no editor surface writes them. **Lean:** a
+*Parameters* section on the *Device* tab, drawn by `BehaviorParamsForm` over the device behaviour's params DTO (binoculars: zoom, sensors; rifle: sight height), saved
+as `DeviceParams`, checked by the behaviour's own validator; editor-only for now (in a live run the row is read-only, so no behaviour restart is needed). **The one call:**
+should a live edit restart the device's behaviour (lean: no — read-only while running). Needs a mockup first (R-4143). Nothing waits on it: T78 shows the type layer.
 
 ## CE-6605 — a squad marching trench → trench through a tunnel climbs out over the top and is stranded *(asked 2026-12-23)*
 
@@ -140,6 +160,8 @@ alone fixes nothing.
 
 ## CE-6636 — may a RECOVERY load admit a half-built rule? *(ui, `2026-12-25`; found walking T21)*
 
+**DECIDED `2026-12-26` (user: *"approved, go with your leans"*): A + B's visible refusal** — a RECOVERY load (`RecoverAutosave = true` only) admits a rule with problems DISABLED and lists them in Problems; the normal load stays strict; the Start screen says why a load was refused (needs the orchestrator → editor "last load failed" channel — built by ui as a said cross-lane edit, backend told by note).
+
 **Question:** an autosave holding a rule the author was still filling (no condition, a step with no macro) is refused whole by the scenario load
 (`ScenarioLoadStep.cs:189`, *N behaviour problem(s) — the load is refused*), and *Recover* silently does nothing — the work since the last save is lost.
 **Options:** A — a RECOVERY load (only `RecoverAutosave = true`) admits a rule with problems DISABLED and lists them in the Problems window; the normal
@@ -147,3 +169,15 @@ load stays strict · B — keep the load strict everywhere; only make the refusa
 **Lean: A + the visible refusal of B.** The author was mid-edit by definition; a strict normal load still guards every saved scenario. Blast radius: the
 load step's behaviour check (shared, backend-owned) gains a recovery mode — hence asking. ⏸ Until decided, ui builds only B's visible refusal. ⚠ Measured since (tracker row): B is itself cross-lane — the refusal's reason never reaches the UI (only `EditorDirector` reads `ClusterOpCompletedEvent`; a failed load's error is cleared on reaching Idle) — so B needs a small orchestrator → editor "last load failed" channel (backend) before ui can show it.
 
+
+## Batch of leans decided `2026-12-26` *(user: "approved, go with your leans")*
+
+| id | decision |
+|---|---|
+| CE-6639 | ⭐ BUILD: attribute `Lights.Discipline` (vocabulary + id + compiler + handler, as `Weapon.HeldItem`) and a Unit-tab *Lights* choice shown for a vehicle whose type has light groups (cross-lane: Fdp.Toolkits, said) |
+| CE-6656 | ⛔ NOT NOW: no browser step in `checks.json`; the bUnit rails (`Hrot.Training.Web.Tests`) guard the pages; reopen when a page regression slips past them |
+| CE-6592 houses | ⭐ BUILD: the house picks join the Terrain strip's *Buildings* family — design search + mockup first (R-4143) |
+| CE-6592 rename | ⭐ BUILD: renaming a squad renames the members whose name still starts with the old squad name; a man's Playable slot follows his rename |
+| CE-6592 minefield | ⛔ KEEP: a drawn area is picked by its outline (units inside stay clickable) — not a defect |
+| CE-6592 storey in a pick | ⭐ BUILD: PgUp / PgDn choose a level during a location pick, with placement's wording — design search first |
+| CE-6592 stochastic task name | ⭐ BUILD: *Add a task* shows the logical task name for a stochastic unit |

@@ -133,6 +133,26 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-19010</c> (docs/designs/undersea/DESIGN_Undersea_Warfare.md §10) — the Type 209 submarine, unreal-ig's <c>Boats/DA_Sub_Type209</c>. ⛔ A permanent wire value (167 measured free on every
         /// origin branch, 2026-12-26).</summary>
         public const long Sub_Type209 = 167;
+        /// <summary>⭐ <c>CE-3899</c> (NOTE_UnrealIg_To_Backend_Jet_Ski) — unreal-ig's two JET SKIS, one per IG kit (the IG maps by TKB id and their sizes differ): <c>DA_Boat_JetSki</c> (3.40 m) and
+        /// <c>DA_Boat_JetSki2</c> (3.30 m); three riders astride, seat 0 the driver. ⛔ Permanent wire values (168, 169 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Boat_JetSki = 168;
+        public const long Boat_JetSki2 = 169;
+        /// <summary>⭐ <c>CE-3902</c> (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE: a civilian pumper with a roof monitor (a water cannon on munition 6082). ⛔ Permanent wire value (170 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Truck_FireEngine = 170;
+        /// <summary>⭐ <c>CE-13296</c> (Urban Incident §19.1) — the AMBULANCE and the NEWS VAN. ⛔ Permanent wire values (176, 177 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Truck_Ambulance = 176;
+        public const long Car_NewsVan = 177;
+        /// <summary>⭐ <c>CE-3924</c> (unreal-ig's NOTE_UnrealIg_To_Backend_City_Models ②B) — a CITY POLICE CAR (a US cruiser); 166 stays the Land Rover police.
+        /// ⛔ Permanent wire value (178 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Car_PoliceCruiser = 178;
+        /// <summary>⭐ <c>CE-3908</c> (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships, one per IG kit (the IG maps by TKB id):
+        /// two crude TANKERS (Suezmax 322 m, VLCC-like 303 m), a small CONTAINER FEEDER (64 m) and two armed PATROL BOATS (18 m, 22 m; a 12.7 mm bow turret, the
+        /// M21 a second facing aft). ⛔ Permanent wire values (171–175 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-27).</summary>
+        public const long Ship_SuezTanker = 171;
+        public const long Ship_Tanker = 172;
+        public const long Ship_Coaster = 173;
+        public const long Boat_Patrol18 = 174;
+        public const long Boat_PatrolM21 = 175;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
@@ -198,6 +218,11 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-19037</c> (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3; user, 2026-12-25) — a SEA DRONE's charge, 250 kg, in its hold: a charge as 618, too heavy to carry.
         /// ⛔ A permanent wire value (629 measured free on every origin branch, 2026-12-25).</summary>
         public const long WeaponSystem_SeaDroneCharge = 629;
+
+        /// <summary>⭐ <c>CE-13349</c> (ship, <c>2026-12-29</c>; 📄 docs/blueprints/batches/DECISIONS_Ship.md §1) — an INCENDIARY DEVICE (arson /
+        /// molotov size): it lights the room it is in and hurts almost nobody. ⭐ It exists because the only room-igniting munition was the 8 kg
+        /// charge, which KILLS the man a fire-rescue scenario means to trap (measured four placements) — so no rescue could be staged at all.</summary>
+        public const long WeaponSystem_IncendiaryDevice = 632;
         /// <summary>⭐ <c>CE-19040</c> — two crewed guns: the 88 mm Flak on a pedestal, the 152 mm M-10 howitzer. ⛔ Permanent (630, 631 measured free, 2026-12-25).</summary>
         public const long WeaponSystem_Flak88 = 630;
         public const long WeaponSystem_HowitzerM10 = 631;
@@ -262,6 +287,13 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-13044</c> (docs/designs/modern-front/DESIGN_Trench_Fighting.md §6 TF-6) — the HAND-HELD drone JAMMER: a carried device with a 150 m <c>JammerDto</c>,
         /// silent until switched on (<c>JammerEmissions.Switch</c>). ⛔ A permanent wire value (652 measured free on every origin branch, 2026-12-21).</summary>
         public const long Device_HandJammer = 652;
+
+        /// <summary>⭐ <c>CE-13294</c> (Urban Incident §19.1) — one STATION type per emergency service (the post at its building's vehicle bay). ⛔ Permanent wire values
+        /// (660–663 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Station_Hospital = 660;
+        public const long Station_Fire = 661;
+        public const long Station_Police = 662;
+        public const long Station_News = 663;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
@@ -501,6 +533,10 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-19040</c> — the F/A-18C Hornet. ⛔ Permanent (426 measured free, 2026-12-25).</summary>
         public const long Jet_FA18C = 426;
         public const long Heli_UH1Y = 424;
+        /// <summary>⭐ <c>CE-13296</c> (Urban Incident §19.1) — the civil helicopters: air ambulance, police, news. ⛔ Permanent wire values (427–429 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Heli_AirAmbulance = 427;
+        public const long Heli_Police = 428;
+        public const long Heli_News = 429;
         public const long Tiltrotor_V22 = 425;
 
         // Composite Units
@@ -628,8 +664,13 @@ namespace Hrot.Map.Common
         public const long Munition_ExplosiveCharge = 6043;
         /// <summary>⭐ <c>CE-19037</c> — the sea drone charge's burst (the library's <c>"250 kg sea drone charge"</c>). ⛔ Permanent (6076 measured free on every origin branch, 2026-12-25).</summary>
         public const long Munition_SeaDroneCharge = 6076;
+
+        /// <summary>⭐ <c>CE-13349</c> — the incendiary device's load: it IGNITES like the charge and blasts like almost nothing.</summary>
+        public const long Munition_IncendiaryDevice = 6084;   // ⚠ 6077-6080 are the Flak 88 / howitzer / Hedp rounds, declared on ONE multi-constant line that a per-constant scan misses
         /// <summary>⭐ <c>CE-19040</c> — the rounds of the Flak 88, the M-10 and the Fennek's grenade launcher. ⛔ Permanent (6077–6080 measured free, 2026-12-25).</summary>
         public const long Munition_88mmHe = 6077, Munition_88mmAp = 6078, Munition_152mmHowitzerHe = 6079, Munition_40mmHedp = 6080;
+        /// <summary>⭐ <c>CE-3901</c> (flame §9 W-7) — the WATER of a fire hose (a hand line) and of a fire engine's roof monitor. ⛔ Permanent wire values (6081, 6082 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Munition_HoseWater = 6081, Munition_MonitorWater = 6082;
         /// <summary>⭐⭐ <c>CE-3247</c> (civilians B-17, TC-1…TC-5, R-3016; docs/DESIGN_Civilians_And_Crowd_Control.md §7.17) — a THROWING HATCHET: a
         /// <c>Kinetic</c> round on the throw's arc (the stone's path), struck by the first body on its line; it lies where it lands and is
         /// picked up again. ⛔ No throwing knife: a knife is melee (R-3016).</summary>
@@ -742,6 +783,10 @@ namespace Hrot.Map.Common
         public const long Urban_FlamethrowerSoldier = 2022;
         /// <summary>⭐ <c>CE-2562</c> — the regular infantry machine gunner: the InfantrySoldier with the squad's machine gun (2028 measured free repo-wide, 2026-12-14; ⛔ a permanent wire value).</summary>
         public const long Urban_InfantryMachineGunner = 2028;
+        /// <summary>⭐ <c>CE-3890</c> (coordinator K-5) — the InfantrySoldier with a HUMAN field of view (200°) instead of the type's 360°: what <c>ld-sentry-surprise</c>
+        /// authored as a <c>PerceptionReceptor</c> block, which CE-168 ignores on load (DESIGN_Entity_State_Sourcing §3.0). ⚠ LD-4 (narrow every human to ~200°) makes it
+        /// 2002 again. 2029 measured free on every lane, 2026-12-26; ⛔ a permanent wire value.</summary>
+        public const long Urban_InfantrySoldierHumanEyes = 2029;
         /// <summary>⭐ <c>CE-4649</c> (BW-11) — the ARCHERY TARGET prop: a straw boss on a stand (a thin box with an <see cref="ArcheryTargetDto"/> scoring face).</summary>
         public const long Urban_ArcheryTarget = 2015;
         /// <summary>⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the SCORING-FACE targets, beside 2015 (2023…2027 measured free on every lane's catalogue, repo-wide, <c>2026-12-02</c>; ⛔ permanent wire values): a round 10-ring face, a full and a half silhouette, a head target, a no-shoot silhouette.</summary>
@@ -763,6 +808,10 @@ namespace Hrot.Map.Common
         public const long Civilian_AfghanGirl = 1114;
         public const long Civilian_AfghanElderlyMan = 1115;
         public const long Civilian_AfghanElderlyWoman = 1116;
+        /// <summary>⭐ <c>CE-3902</c> (flame §9 W-7) — a FIREFIGHTER: a civilian man with a hand line (a water cannon, munition <see cref="Munition_HoseWater"/>). ⛔ Permanent wire value (1117 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Civilian_Firefighter = 1117;
+        /// <summary>⭐ <c>CE-3924</c> (unreal-ig's city models ②D) — a PARAMEDIC: an unarmed civilian man, the ambulance's crew. ⛔ Permanent wire value (1118 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Civilian_Paramedic = 1118;
         public const long Civilian_MiddleEastMan = 1105;
         public const long Civilian_MiddleEastWoman = 1106;
         public const long Civilian_MiddleEastBoy = 1107;
@@ -772,6 +821,10 @@ namespace Hrot.Map.Common
         public const long Security_Shield = 1201;
         public const long Security_Baton = 1202;
         public const long Security_Launcher = 1203;
+        /// <summary>⭐ <c>CE-13351</c> (DESIGN_Urban_Incident_Response §19.1) — the PATROL POLICEMAN: the crew of a police car (the cruiser 178, the Defender 166, the
+        /// police station's cars) — the <c>Security</c> template's non-lethal law-enforcement man with a SIDEARM and patrol dress, no shield or riot kit; he obeys the
+        /// dispatch HQ's cordon (CE-3928). 1204 measured free on every lane 2026-12-30.</summary>
+        public const long Security_Patrol = 1204;
 
         // ⭐ CE-6559 — and the presentation types: effects (71xx), sounds (73xx), the map camera (7201).
 
@@ -814,6 +867,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ CE-4635 (docs/designs/weapons/DESIGN_Flame_Weapons.md §8 U-5) — a flamethrower's JET: drawn from STATE (<c>FlameJets.TryGet</c>), never spawned
         /// as an effect entity; this type only carries its look (colour, the muzzle-end size in metres).</summary>
         public const long Effect_FlameJet = 7175;
+        /// <summary>⭐ CE-3901 look (flame weapons §9.7) — a water stream, drawn from state like the flame jet. 7176 (checked free on every lane, 2026-12-27).</summary>
+        public const long Effect_WaterStream = 7176;
 
         // ── from SoundTkbCatalog ──
         public const long Sound_ShotSmall = 7301;
@@ -891,6 +946,8 @@ namespace Hrot.Map.Common
         public const long Sound_WeaponPistol = 7393;
         public const long Sound_WeaponSniper = 7394;
         public const long Sound_WeaponHowitzer = 7395;
+        /// <summary>⭐ CE-13297 — an emergency vehicle's siren loop. Id 7396 checked free on every lane `2026-12-29`.</summary>
+        public const long Sound_Siren = 7396;
         public const long Sound_Wind = 7361;
         public const long Sound_Birds = 7362;
         public const long Sound_Insects = 7363;

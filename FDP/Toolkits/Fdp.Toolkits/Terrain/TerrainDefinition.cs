@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Fdp.Core;
 
@@ -61,6 +62,9 @@ namespace Fdp.Toolkit.Terrain
         /// retiring zone bundle's per-zone <c>RoadNetworkPath</c>.
         /// </summary>
         public IReadOnlyList<string> RoadNetworks { get; init; } = new List<string>();
+
+        /// <summary>⭐ <c>CE-5133</c> — what the terrain's import went on without (the file's <c>warnings</c>, e.g. no road net); empty when there is nothing to say.</summary>
+        public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
 
         /// <summary>
         /// ⭐ The name the scenario RESOLVED this terrain by (the header's <c>TerrainName</c>), set by the

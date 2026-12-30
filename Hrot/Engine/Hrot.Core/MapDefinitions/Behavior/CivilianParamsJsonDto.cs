@@ -91,5 +91,18 @@ namespace Hrot.Map.Definitions.Behavior
         /// alarmed only at twice the fear. 0 = none.</summary>
         [JsonPropertyName("BoldShare")]
         public float BoldShare;
+
+        /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the WITNESS CALL: how near the blast he must have been to phone it in (m); 0 ⇒ 150, and a NEGATIVE
+        /// value switches it off (a crowd that never calls).</summary>
+        [JsonPropertyName("WitnessHeardWithinM")]
+        public float WitnessHeardWithinM;
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-1) — his shock before he phones (s): the low and high ends of the span drawn per man. 0 ⇒ 20 and 90.</summary>
+        [JsonPropertyName("CallAfterMinSeconds")]
+        public float CallAfterMinSeconds;
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-1) — see <see cref="CallAfterMinSeconds"/>.</summary>
+        [JsonPropertyName("CallAfterMaxSeconds")]
+        public float CallAfterMaxSeconds;
     }
 }

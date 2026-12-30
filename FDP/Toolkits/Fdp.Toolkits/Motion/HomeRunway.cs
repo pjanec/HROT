@@ -11,6 +11,7 @@ namespace Fdp.Toolkit.Motion
     /// keeps it); the parking spot is not stored: after a load the brain re-claims the spot it stands on (B2). Brain-local, not replicated (AF-14).
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
+    [DataPolicy(DataPolicy.Default)]   // world state: recorded, SAVED (a scenario authors it — its design, CE-13141) — K-11
     [ComponentId(GlobalComponentIds.HomeRunway)]
     public struct HomeRunway
     {

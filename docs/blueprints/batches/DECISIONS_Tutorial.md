@@ -61,6 +61,8 @@ this flow.** That is now a question to drone, not an assumption.
 
 ## D-2 (`2026-12-24`, from T8a / CE-18033) — **a Bradley holds 6, the squad is 9, and a fire TEAM is not a thing you can name**
 
+✅ **DECIDED: A** — user, `2026-12-26`: *"Ok"*, to *"build the fire-team rows in the From the ORBAT… list now, and do the Fire team field on the soldier's form as a second step"*. Asked first: *"How do we know from the squad who belongs to fire team A and B"* (each man's `UnitSubordinate.FireTeam`, stamped by the squad's composition) and *"I guess it only touches ui, or do we need to extent the orders/commanda"* (UI only: boarding is already one order per man). ⛔ Out of scope: orders addressed to a team. **Built by tutorial.**
+
 📐 **Measured** (mine, then drone's, agreeing): *Crew & cargo ▸ **From the ORBAT…*** now lists the squad and its nine men, every row
 clickable. ⛔ Naming **`Infantry Squad 1`** is refused — *9 men, 6 free seats* — which is the ruled behaviour (D-1, option A) and correct.
 ⛔⛔ **And `Infantry Squad 1 A Team` cannot be offered:** every man's `UnitSubordinate.CommanderGuid` points **straight at the squad**;
@@ -80,3 +82,27 @@ lane builds what its walk finds); drone's note says *"if A is ruled, drone build
 I can build it, and drone is closer to the seam.
 
 ⛔ **Not guessed and not built.** T8a stays 4/6 with A1 marked; the rectangles half of CE-18033 is done and pushed.
+
+## D-3 (`2026-12-26`) — ⛔ **WITHDRAWN `2026-12-27` by this lane: a squad's man has 25 health ON PURPOSE. Nothing to decide**
+
+I asked whether a man of the picker's squad (25 health) should get 100 like a single *InfantrySoldier*, said nobody had chosen 25, and leaned to 100. ⛔ Both were wrong; I had not read
+the designs that own the number:
+
+- `DESIGN_Stochastic_Units_And_Resolution.md` (R-8009) calls him the STANDARD rifleman: 500 m eye, **25 HP**, vest. The whole ladder of unit fights is measured on him.
+- `DESIGN_Aggregate_Squad.md`: *"each rifle hit removes about one man (health 25 per man)"*. That is what makes squad against squad come out right.
+- CE-4987 (`2026-12-16`) brought the squad's one 100-health grenadier **down** to 25, to match the others.
+
+⇒ 100 would unbalance the unit fights. The odd one out is the urban *InfantrySoldier* family (100), which the older street scenarios are built on. No change.
+
+## D-4 (`2026-12-28`) — **CE-18107: which weather PRESETS, and named how?** *(asked; the build does not wait on it)*
+
+⭐ The user asked for a weather presets picker and ruled that **a preset covers everything** *(WX-1, settled)*.
+⛔ **What is NOT settled is the LIST** — WX-6's starting set is my judgement, not theirs:
+**Calm · Light airs · Fresh breeze · Gale · Storm · Fog · Overcast rain**.
+
+| | |
+|---|---|
+| ⭐ **my lean** | **plain-language names, not Beaufort numbers.** A person authoring a scenario says *"make it a gale"*, not *"force 8"* — ⭐ and the Beaufort figures are the VALUES in the table, so nothing is lost by labelling them in words |
+| ⚠ what would change it | if these presets are meant to line up with a doctrine or a customer's own weather classes, the names should be theirs. ⭐ Also worth a word: whether **Fog** and **Overcast rain** belong in the same list as the sea states, or in a second row — they vary *visibility*, not wind |
+| ⭐ **blast radius: tiny** | WX-5 keeps the list as **one static data table** ⇒ renaming or re-cutting it is a one-file edit, with no code per preset |
+| ⛔ **not blocking** | the design is `READY-TO-BUILD` on WX-1…WX-5; the list can be settled while WX-4's three attributes are built, or after |

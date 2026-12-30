@@ -92,6 +92,170 @@
         },
         "Origin": "Superior"
       }
+    },
+    "4ab07551-ae1c-5cff-a57d-1e9602eb68ca": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "A to CP1",
+            "subject": "c4a90000-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c4a90000-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 3,
+                  "arrivalRadius": 3,
+                  "target": [
+                    200,
+                    325,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "45194f8c-9ec9-538c-80f3-8f6e5f033720": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "B to CP1",
+            "subject": "c4a90000-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c4a90000-0000-4000-8000-000000000002",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 3,
+                  "arrivalRadius": 3,
+                  "target": [
+                    280,
+                    325,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "615579e7-9c88-5712-a49b-d5ebff89b5a9": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 3 (t = 24 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "A to CP2",
+            "subject": "c4a90000-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 24
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c4a90000-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 3,
+                  "arrivalRadius": 3,
+                  "target": [
+                    170,
+                    325,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "4ec3bd62-6161-51e0-a9fd-1a86aacbde00": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 4 (t = 24 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "B to CP2",
+            "subject": "c4a90000-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 24
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c4a90000-0000-4000-8000-000000000002",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 3,
+                  "arrivalRadius": 3,
+                  "target": [
+                    250,
+                    325,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

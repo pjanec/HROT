@@ -1,0 +1,72 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T84_The_Riot.md - the answer key of tutorial T84's second scene (CE-13254), built in the editor UI only on test-town. What: an instigator and two protesters stand on loose stones, 12 m from a policeman who does nothing. Judge: he picks a stone up and throws it (A2, A3); he counts as an enemy only once he has thrown (R1, A4); the policeman goes down and lives (A5, R2). Rows from the models ua-civ-riot-stone and ua-civ-melee.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the instigator riots",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Riot"
+    },
+    {
+      "name": "A2 he fills his hands with stones",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "WeaponState.Ammo",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "A3 he throws",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "CivilianState.HostileActAt",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "R1 he is no enemy before his throw",
+      "never": {
+        "on": "field",
+        "who": "CivilianAdultMale 1",
+        "path": "EntityInfo.ForceId",
+        "op": "==",
+        "value": "Hostile"
+      },
+      "before": "A3 he throws-0.1"
+    },
+    {
+      "name": "A4 and is one within 3 s of it",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "EntityInfo.ForceId",
+      "op": "==",
+      "value": "Hostile",
+      "after": "A3 he throws",
+      "before": "A3 he throws+3"
+    },
+    {
+      "name": "A5 the policeman is knocked down",
+      "on": "field",
+      "who": "SecurityBaton 1",
+      "path": "EffectState.KnockedDownUntil",
+      "op": ">",
+      "value": "$now",
+      "after": "A3 he throws"
+    },
+    {
+      "name": "R2 he survives",
+      "on": "field",
+      "who": "SecurityBaton 1",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "atEnd": true
+    }
+  ]
+}

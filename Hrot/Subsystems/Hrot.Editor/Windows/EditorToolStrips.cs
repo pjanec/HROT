@@ -99,7 +99,8 @@ internal sealed class TerrainToolsWindow : ToolStripWindow
             if (list.Count > 0) _entries.Add(Entry(id, name, list));
         }
         Family("wood", "Wood", "terrain/trees", feature.Where(p => p.FeatureKind is TerrainFeature.Wood or TerrainFeature.Scrub));
-        Family("trees", "Trees", "terrain/vegetation", feature.Where(p => p.FeatureKind is TerrainFeature.Tree or TerrainFeature.Row or TerrainFeature.Group));   // ⭐ CE-5008 (TE-3): One · Row · Group
+        Family("trees", "Trees", "terrain/vegetation", feature.Where(p => p.FeatureKind is TerrainFeature.Tree or TerrainFeature.Row or TerrainFeature.Group
+            || (p.FeatureKind == TerrainFeature.Clutter && p.Template == ClutterTypes.Log.Id)));   // ⭐ CE-18085 — and a fallen trunk: the one clutter type with no obstacle twin below, so nothing offered it · CE-5008 (TE-3): One · Row · Group
         Family("walls", "Walls", "terrain/walls", feature.Where(p => p.FeatureKind is TerrainFeature.Wall or TerrainFeature.Fence or TerrainFeature.Hedge));
         var obstacles = ObstacleMembers.Select(o => new ToolStripMember(Icons.Get(o.IconKey), o.Label, "Place a " + o.Label.ToLowerInvariant() + " (an obstacle entity)", () => { _lastArmed = "obstacles"; _spawn()?.StartPlacementMode(o.Type); })).ToList();
         // ⭐ CE-5008 (TE-5, R-4264 / R-5041) — the row: a LINE tool whose commit makes N obstacle entities in one undo step; its panel picks the type, the gap and the facing
@@ -109,6 +110,9 @@ internal sealed class TerrainToolsWindow : ToolStripWindow
         Family("earthworks", "Earthworks", "terrain/source", feature.Where(p => p.Group == TerrainPickCatalog.Earthworks));
         // ⭐ CE-5030 (BE-4, docs/DESIGN_Terrain_Base_Edits.md, mockup UX/terrain-base-edits.svg ①) — the BUILDINGS family: an armed tool, then a click on a BAKED building
         var edits = TerrainPick.EditPicks.Select(p => Member("buildings", p, p.Name, p.Template switch { "remove" => "terrain/remove-building", "enterable" => "terrain/make-enterable", _ => "terrain/add-door" })).ToList();
+        // ⭐ CE-6592 — then the HOUSES (mockup UX/terrain-strip-houses.svg): the same placement Add Entity ▸ Buildings arms
+        foreach (var house in picks.Where(p => p.Kind == TerrainPickKind.House))
+            edits.Add(Member("buildings", house, house.Name, "terrain/buildings") with { SeparatorBefore = edits.Count == TerrainPick.EditPicks.Count });
         _entries.Add(Entry("buildings", "Buildings", edits));
         Family("water", "Water", "terrain/water", feature.Where(p => p.FeatureKind is TerrainFeature.Water or TerrainFeature.Bridge));
         var scatterPick = feature.FirstOrDefault(p => p.FeatureKind == TerrainFeature.Scatter);

@@ -82,6 +82,43 @@ bool FHrotDpsPeopleLookTest::RunTest(const FString&)
 		TestEqual(TEXT("soldier kit: incapacitated standing -> Death.Stand"), ResolveRole(TEXT("Dying"), OnlyStand), FName(TEXT("Death.Stand")));
 		TestEqual(TEXT("a kit with no death at all ends"), ResolveRole(TEXT("Death.Prone"), [](FName) { return false; }), NAME_None);
 	}
+	{   // U-69: down but alive - the fall for FallSeconds, then a living lying loop per man; on a stretcher he lies; a kit without the set holds Dying
+		FIn W; W.Now = 200; W.Injury = InjuryIncapacitated; W.DownSince = 199; W.EntityId = 14;
+		TestEqual(TEXT("just down: the fall"), Look(W).Base, FName(TEXT("Dying")));
+		W.Now = 199 + FallSeconds + 0.1; FLook Lw = Look(W);
+		TestEqual(TEXT("then a lying loop by his id"), Lw.Base, FName(TEXT("Wounded.Lying.0"))); TestTrue(TEXT("it loops"), Lw.bLoops);
+		W.EntityId = 15; TestEqual(TEXT("another man, another loop"), Look(W).Base, FName(TEXT("Wounded.Lying.1")));
+		W.DownSince = 0; TestEqual(TEXT("no down time known: the fall"), Look(W).Base, FName(TEXT("Dying")));
+		W.CarryMode = CarryStretcher; TestEqual(TEXT("on a stretcher"), Look(W).Base, FName(TEXT("Wounded.Stretcher")));
+		W.Injury = InjuryDead; TestEqual(TEXT("dead on a stretcher: his death, not the living loop"), Look(W).Base, FName(TEXT("Death.Stand")));
+		auto OnlyDying = [](FName R) { return R == FName(TEXT("Dying")); };
+		TestEqual(TEXT("an old kit holds the fall"), ResolveRole(TEXT("Wounded.Lying.3"), OnlyDying), FName(TEXT("Dying")));
+		TestEqual(TEXT("an old kit: the stretcher -> Dying"), ResolveRole(TEXT("Wounded.Stretcher"), OnlyDying), FName(TEXT("Dying")));
+	}
+	{   // U-70: how he went down decides the fall and the lying; a limp and a shocked stagger on his feet
+		FIn W; W.Now = 300; W.Injury = InjuryIncapacitated; W.DownSince = 299; W.EntityId = 3;
+		W.bDownMoving = true;  TestEqual(TEXT("down while walking: a trip"), Look(W).Base, FName(TEXT("Fall.Trip")));
+		W.Now = 299 + FallSeconds + 0.1; TestEqual(TEXT("then face down"), Look(W).Base, FName(TEXT("Wounded.FaceDown")));
+		W.bDownMoving = false; W.bDownCasualty = true; W.Now = 300;
+		FLook Ld = Look(W); TestEqual(TEXT("a casualty standing still lies down"), Ld.Base, FName(TEXT("Transition.LieDown"))); TestTrue(TEXT("played backwards"), Ld.bReverse);
+		W.Now = 299 + FallSeconds + 0.1; TestEqual(TEXT("then on his back"), Look(W).Base, FName(TEXT("Wounded.Lying.3")));
+		FIn H; H.Now = 10; H.Speed = 1.2f; H.Injury = InjuryWounded; TestEqual(TEXT("wounded walking limps"), Look(H).Base, FName(TEXT("Wounded.Walk")));
+		H.Injury = InjuryOk; H.CivilianMode = CivCasualty; H.EntityId = 4; TestEqual(TEXT("a casualty walks in shock"), Look(H).Base, FName(TEXT("Shock.Walk.1")));
+		H.Held = HeldWeapon; TestEqual(TEXT("an armed man does not stagger"), Look(H).Base, FName(TEXT("Rifle.Stand.Walk")));
+		// U-71: a gunner in an exposed seat of a moving boat stands at his post - the boat's speed is not his legs'
+		FIn G; G.Now = 10; G.Speed = 9.f; G.Held = HeldWeapon; G.bInSeat = true; G.bSeatExposed = true;
+		TestEqual(TEXT("a seated gunner on a moving boat does not run"), Look(G).Base, FName(TEXT("Rifle.Stand.Idle")));
+		G.bInSeat = false; TestEqual(TEXT("off the seat, the same speed runs"), Look(G).Base, FName(TEXT("Rifle.Stand.Run")));
+		// U-71 (CE-13335): HROT's appended gestures - the panic run, the medic's treatment, the witness's phone call
+		FIn P; P.Now = 10; P.Speed = 4.f; P.Gesture = GesturePanicRun; P.EntityId = 3;
+		TestEqual(TEXT("a panicking civilian runs his panic run"), Look(P).Base, FName(TEXT("Panic.Run.1")));
+		TestEqual(TEXT("a kit without it runs"), ResolveRole(TEXT("Panic.Run.1"), [](FName R) { return R == FName(TEXT("Unarmed.Stand.Run")); }), FName(TEXT("Unarmed.Stand.Run")));
+		FIn T; T.Now = 10; T.Gesture = GestureTreating; T.EntityId = 4; TestEqual(TEXT("the medic treats"), Look(T).Base, FName(TEXT("Medic.Treat")));
+		T.EntityId = 5; TestEqual(TEXT("the other medic clip"), Look(T).Base, FName(TEXT("Medic.Treat.1")));
+		FIn C; C.Now = 10; C.Gesture = GesturePhoneCall; TestEqual(TEXT("the witness phones"), Look(C).Base, FName(TEXT("Phone")));
+		auto OnlyWalk = [](FName R) { return R == FName(TEXT("Unarmed.Stand.Walk")); };
+		TestEqual(TEXT("an old kit walks"), ResolveRole(TEXT("Shock.Walk.2"), OnlyWalk), FName(TEXT("Unarmed.Stand.Walk")));
+	}
 	return true;
 }
 

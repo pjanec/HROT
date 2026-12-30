@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Diagnostics.Gizmos;
 using Fdp.Toolkit.Replication.Components;
@@ -81,6 +82,19 @@ public sealed class NamedPointGizmoTests : IDisposable
         Assert.Equal(500f, elsewhere.Local.X);
     }
 
+    /// <summary>⭐ CE-15019 (found walking tutorial T67) — a click on the 2-D map (Z 0) where the land lies higher picks the place ON the ground, not a point inside the hill; a lower ground (a sea bed) and a
+    /// 3-D hit above it are left as picked. 🔴 Red-proof (compiles): the broker returning the click as it is ⇒ red.</summary>
+    [Fact]
+    public void CE15019_APickedPlaceIsNeverUnderTheGround()
+    {
+        var land = new float[] { 5f, 5f, 5f, 5f, 5f, 5f, 5f, 5f, 5f };
+        _repo.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Name = "t", BoundsMin = new Vector2(0), BoundsMax = new Vector2(200), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(0), 100f, 3, 3, land) });
+        var broker = new Hrot.Presentation.Facades.MapPickBroker(new PointsAt(-1)) { References = new Fdp.Toolkit.Scenario.LiveRefScope(_repo) };
+
+        Assert.Equal(new Vector3(50, 60, 5), (Vector3)broker.SnapToNamedPoint(new WorldPoint(50, 60, 0)).Local);
+        Assert.Equal(new Vector3(50, 60, 12), (Vector3)broker.SnapToNamedPoint(new WorldPoint(50, 60, 12)).Local);
+    }
+
     /// <summary>⭐ U-25 / S4 — a location pick offers <i>List…</i> with the scenario's named POINTS: the list is narrowed to TKB 8816 (the <c>tkb:8816</c> preset — a unit and a deploy role are not offered), and choosing one comes back through
     /// <c>TryConsumeLocationPick</c> as the SAME <c>PointLink</c> (the point's position + its GUID) a map click on it gives (<c>SnapToNamedPoint</c>); a choice that is not in the world is not consumed.
     /// 🔴 Red-proof (compiles): the broker not consuming a listed choice as a location ⇒ red.</summary>
@@ -98,7 +112,7 @@ public sealed class NamedPointGizmoTests : IDisposable
 
         var broker = new Hrot.Presentation.Facades.MapPickBroker(new PointsAt(41)) { References = new Fdp.Toolkit.Scenario.LiveRefScope(_repo) };
         string[]? asked = null; int choose = 41;
-        broker.EntityList = (presets, chosen) => { asked = presets; chosen(choose); return true; };
+        broker.EntityList = (presets, chosen) => { asked = presets; chosen(new[] { choose }); return true; };
         Assert.True(broker.CanListEntities);
 
         broker.RequestEntityListPick("$.at", new[] { Fdp.Presentation.Editing.IMapPickContext.NamedPointsPreset });

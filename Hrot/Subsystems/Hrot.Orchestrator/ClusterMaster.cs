@@ -867,6 +867,7 @@ public sealed partial class ClusterMaster : IDisposable
             // ⭐ CE-4087 — a scenario load WAITS on a closed latch (ProcessTransitionStateIntent holds it); anything else is rejected as before.
             //   ⭐ CE-3345 — and, while the cluster is in ERROR, a way back to Idle (Close): a way out is never gated.
             if (LatchRefuses(intent)) { NoteLoadAccepted(intent); PublishOpStatus(intent.TransactionId, OrchestrationStatusCode.Rejected, IsInError ? ErrorReason : null); continue; }   // ⭐ CE-3354 ⑦ — a refused load is still the current one (Rejected)
+            if ((FdpClusterState)(int)intent.TargetState != FdpClusterState.Idle) LastLoadError = string.Empty;   // ⭐ CE-6636 — a new move: the old failure is history
             try   { ProcessTransitionStateIntent(intent); }
             catch (InvalidOperationException ex)
             {
@@ -1362,7 +1363,7 @@ public sealed partial class ClusterMaster : IDisposable
                     "[Orchestrator] L8: the distribution of '{0}' FAILED — transition {1} is abandoned and "
                   + "nothing was fanned out.",
                     ev.ScenarioId, parked.RequestId);
-                PublishOpStatus(parked.RequestId, OrchestrationStatusCode.Failure);
+                PublishOpStatus(parked.RequestId, OrchestrationStatusCode.Failure, ev.Error);   // ⭐ CE-6636 — the stager's reason (a stale autosave, a missing scenario)
                 return;
             }
 
@@ -1796,7 +1797,8 @@ public sealed partial class ClusterMaster : IDisposable
                             RecordingOff: _runNotRecorded
                                        && tStep.TargetState is ClusterState.LoadingLive or ClusterState.OperatingLive,
                             // ⭐ macros S3a ⑦ (SR-41) · ⭐ CE-4326 (Presets §9a) — a Preview's run setup rides its LoadingPreview step: every node applies it IN PLACE after its keyframe
-                            ScenarioArgsJson: isLoadStep || tStep.TargetState == ClusterState.LoadingPreview ? intent.ScenarioArgsJson : null);
+                            ScenarioArgsJson: isLoadStep || tStep.TargetState == ClusterState.LoadingPreview ? intent.ScenarioArgsJson : null,
+                            RecoveryLoad: isLoadStep && intent.RecoverAutosave);   // ⭐ CE-6636
 
                         // ⭐ CE-3354 ③ — a LOAD step's prepare is stamped per node: a node named in the map-in-load set also waits for its 3-D map
                         if (isLoadStep) FanOutLoadPrepare(prepareOp, tx.TransactionId, preparePayload, activeNodeIds);
@@ -2105,7 +2107,7 @@ public sealed partial class ClusterMaster : IDisposable
 
                 FanOutSerializeLocal(scnTxId, scnNodeIds,
                     new Fdp.Toolkit.Orchestration.Handlers.ScenarioSaveHandlerPayload(intent.ScenarioName!, intent.OnlyGuids, intent.HeaderJson));   // ⭐ CE-4210 MA-9
-                if (scnNodeIds.Count > 0 && intent.OnlyGuids is not { Length: > 0 }) NoteSaveRoundStarted(scnTxId);   // ⭐ CE-4093 — a failed save makes the scenario unsaved (the check round). ⭐ CE-4210 MA-9 — ⛔ not a selection save: it is not a save of THE scenario, so it neither clears nor sets that check
+                if (scnNodeIds.Count > 0 && intent.OnlyGuids is not { Length: > 0 }) NoteSaveRoundStarted(scnTxId, intent.ScenarioName!);   // ⭐ CE-4093 — a failed save makes the scenario unsaved (the check round). ⭐ CE-4210 MA-9 — ⛔ not a selection save: it is not a save of THE scenario, so it neither clears nor sets that check
 
                 FdpLog<ClusterMaster>.Info("[Orchestrator] SaveScenario '{0}' → SerializeLocal fan-out to {1} node(s).",
                     intent.ScenarioName, scnNodeIds.Count);
@@ -2305,6 +2307,20 @@ public sealed partial class ClusterMaster : IDisposable
             StatusCode    = statusCode,
             ResultPayload = resultPayload,
         });
+        // ⭐ CE-6636 — the current LOAD refused, not staged or timed out before any round (a failed ROUND says it in CompleteRound)
+        if (requestId != Guid.Empty && requestId == LastLoadRequestId
+            && statusCode is OrchestrationStatusCode.Failure or OrchestrationStatusCode.Rejected or OrchestrationStatusCode.Timeout)
+            NoteLoadFailed(resultPayload as string is { Length: > 0 } why ? why
+                : statusCode == OrchestrationStatusCode.Timeout ? "it timed out - see the log"
+                : IsInError ? ErrorReason : "refused or failed - see the log");
+    }
+
+    /// <summary>⭐ CE-6636 — a failed load is a cluster FACT: the Idle it returns to clears the error state, so without this the reason reaches no station.</summary>
+    private void NoteLoadFailed(string why)
+    {
+        if (LastLoadError == why) return;
+        LastLoadError = why;
+        PublishClusterState(_currentDsmState);
     }
 
     /// <summary>
@@ -2368,6 +2384,7 @@ public sealed partial class ClusterMaster : IDisposable
             LastLoadMode = LastLoadMode,   // ⭐ R-1043
             LastLoadRequestId = LastLoadRequestId,   // ⭐ CE-3354 ⑦
             LastLoadScenario = LastLoadScenario,
+            LastLoadError = LastLoadError,   // ⭐ CE-6636
             WaitingFor = waitingFor,   // ⭐ CE-3344 R-3069
             ErrorReason = ErrorReason,   // ⭐ CE-3345 R-3073
             ClusterPlayReady = playReady,   // ⭐ CE-3345 R-3070
@@ -2389,6 +2406,7 @@ public sealed partial class ClusterMaster : IDisposable
             LastLoadMode = LastLoadMode,   // ⭐ R-1043
             LastLoadRequestId = LastLoadRequestId,   // ⭐ CE-3354 ⑦
             LastLoadScenario = LastLoadScenario,
+            LastLoadError = LastLoadError,   // ⭐ CE-6636
             WaitingFor = waitingFor,   // ⭐ CE-3344 R-3069
             ErrorReason = ErrorReason,   // ⭐ CE-3345 R-3073
             ClusterPlayReady = playReady,   // ⭐ CE-3345 R-3070
@@ -2633,6 +2651,7 @@ public sealed partial class ClusterMaster : IDisposable
 
             NoteRoundCompletedForUnsavedCheck(txId, failed: true, aggregated: null);   // ⭐ CE-4093
             PublishOpStatus(tracker.RequestId, tracker.FailureCode, tracker.FailureReason);   // ⭐ CE-3345 — with the failing node's reason
+            if (tracker.IsLoadRound) NoteLoadFailed(tracker.FailureReason ?? "a node failed it - see the log");   // ⭐ CE-6636
             // ⭐⭐ CE-3345 (R-3070, AQ91 §4-H: "the cluster goes to the initial default state") — a failed LOAD ends in Idle: abort on every node, then the round to Idle. ⭐ BEFORE the broadcast below,
             //   so it says Idle (the optimistic advance had moved the master to the load's target). ⛔ Not for any other round: a failed checkpoint or save leaves the world as it is.
             if (tracker.IsLoadRound)

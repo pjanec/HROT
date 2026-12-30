@@ -60,6 +60,8 @@ namespace Hrot.Look.Vehicles
         public const float HatchSide = 0.6f, HatchOpenDegrees = 100f;
         /// <summary>A ramp opens down about its bottom edge (95°); a side door out about its front edge (70°); a rear door out (100°); a canopy up (50°).</summary>
         public const float RampOpenDegrees = 95f, DoorOpenDegrees = 70f, RearDoorOpenDegrees = 100f, CanopyOpenDegrees = 50f;
+        /// <summary>⭐ CE-3924 — one leaf of a double rear door swings out about its outer edge (160°, unreal-ig's ambulance).</summary>
+        public const float RearLeafOpenDegrees = 160f;
         /// <summary>Panel thickness (m).</summary>
         public const float LidThickness = 0.05f;
         /// <summary>A light's core and halo radius (m).</summary>
@@ -84,6 +86,8 @@ namespace Hrot.Look.Vehicles
                 case "door_cockpit": panel = SideDoor(hull, +1f, 0.6f); return true;
                 case "door_cabin": case "door_crew": panel = SideDoor(hull, +1f, 0f); return true;
                 case "door_rear": panel = RearDoor(hull); return true;
+                case "door_rear_left": panel = RearLeaf(hull, +1f); return true;
+                case "door_rear_right": panel = RearLeaf(hull, -1f); return true;
                 case "canopy": panel = Canopy(boxes.Cab ?? new BodyBox(new Vector3(hull.Centre.X + hull.Half.X * 0.5f, hull.Centre.Y, hull.Centre.Z), hull.Half * new Vector3(0.3f, 0.6f, 1f))); return true;
             }
             switch (kind)   // an unknown socket name: by kind
@@ -138,6 +142,14 @@ namespace Hrot.Look.Vehicles
             return new HingedPanel(hinge, new Vector3(0f, 0f, height * 0.5f), new Vector3(0f, -width, 0f), -Vector3.UnitZ, RearDoorOpenDegrees * Rad, LidThickness, false);
         }
 
+        private static HingedPanel RearLeaf(in BodyBox hull, float side)
+        {
+            // half the rear face, hinged at its OUTER edge (side +1 left, −1 right) and running to the middle; opens outward
+            float height = hull.Half.Z * 2f * 0.7f, width = hull.Half.Y * 0.9f;
+            var hinge = new Vector3(hull.Rear - LidThickness * 0.5f, hull.Centre.Y + side * width, hull.Bottom + hull.Half.Z * 0.2f + height * 0.5f);
+            return new HingedPanel(hinge, new Vector3(0f, 0f, height * 0.5f), new Vector3(0f, -side * width, 0f), side * -Vector3.UnitZ, RearLeafOpenDegrees * Rad, LidThickness, false);
+        }
+
         private static HingedPanel Canopy(in BodyBox cab)
         {
             // the cab's top, hinged at its rear; opens up
@@ -165,7 +177,7 @@ namespace Hrot.Look.Vehicles
             {
                 "light_head" => LightKind.Head, "light_tail" => LightKind.Tail, "light_brake" => LightKind.Brake, "light_convoy" => LightKind.Convoy,
                 "light_nav" => LightKind.Nav, "light_beacon" => LightKind.AntiCollision, "light_landing" => LightKind.Landing,
-                "light_search" => LightKind.Searchlight, "light_interior" => LightKind.Interior, _ => kind,
+                "light_search" => LightKind.Searchlight, "light_interior" => LightKind.Interior, "light_emergency" => LightKind.EmergencyBeacon, _ => kind,
             };
             float mid = h.Centre.Z - h.Half.Z * 0.1f;
             switch (k)
@@ -176,6 +188,7 @@ namespace Hrot.Look.Vehicles
                 case LightKind.Nav: return Pair(into, new Vector3(h.Centre.X, h.Centre.Y, h.Centre.Z), h.Half.Y, ColourOf(k, true), ColourOf(k, false));
                 case LightKind.Convoy: into[0] = new LightPoint(new Vector3(h.Rear, h.Centre.Y, h.Centre.Z - h.Half.Z * 0.3f), ColourOf(k, true), LightRadius); return 1;
                 case LightKind.AntiCollision: into[0] = new LightPoint(new Vector3(roof.Centre.X, roof.Centre.Y, roof.Top + LightRadius), ColourOf(k, true), LightRadius, boxes.Turret.HasValue); return 1;
+                case LightKind.EmergencyBeacon: return Pair(into, new Vector3(roof.Centre.X, roof.Centre.Y, roof.Top + LightRadius), roof.Half.Y * 0.6f, ColourOf(k, true), ColourOf(k, false));   // ⭐ CE-13297 — a roof bar: blue left, red right
                 case LightKind.Landing: into[0] = new LightPoint(new Vector3(h.Centre.X + h.Half.X * 0.6f, h.Centre.Y, h.Bottom), ColourOf(k, true), LightRadius); return 1;
                 case LightKind.Searchlight: into[0] = new LightPoint(new Vector3(h.Centre.X + h.Half.X * 0.8f, h.Centre.Y - h.Half.Y * 0.6f, h.Top + LightRadius), ColourOf(k, true), LightRadius); return 1;
                 case LightKind.Interior:
@@ -201,6 +214,7 @@ namespace Hrot.Look.Vehicles
             LightKind.Convoy => new Rgba(120, 140, 255, 255),
             LightKind.Nav => left ? new Rgba(230, 30, 30, 255) : new Rgba(30, 220, 60, 255),
             LightKind.AntiCollision => new Rgba(255, 30, 30, 255),
+            LightKind.EmergencyBeacon => left ? new Rgba(40, 90, 255, 255) : new Rgba(235, 30, 30, 255),
             LightKind.Landing or LightKind.Searchlight => new Rgba(255, 255, 255, 255),
             LightKind.Interior => new Rgba(255, 190, 90, 255),
             _ => new Rgba(255, 255, 255, 255),

@@ -23,9 +23,17 @@ BODY_MESHES = {"Fighter": (FIGHTER_DIR + "/Afghan_Vest_Low", "/Game/Hrot/People/
                "InsurgentSkin2": ("/Game/Modern_Insurgent_7/Mesh/SK_Insurgent_P7_Skin2", "/Game/Hrot/People/Anims_Insurgent", 0.0),
                "InsurgentSkin3": ("/Game/Modern_Insurgent_7/Mesh/SK_Insurgent_P7_Skin3", "/Game/Hrot/People/Anims_Insurgent", 0.0),
                # Fab "Modular Insurgent 2" (same maker; its own skeleton asset ⇒ its own clip copies): the merged preset
-               "Insurgent2": ("/Game/Insurgent_2/Mesh/SK_Preset3", "/Game/Hrot/People/Anims_Insurgent2", 0.0)}
+               "Insurgent2": ("/Game/Insurgent_2/Mesh/SK_Preset3", "/Game/Hrot/People/Anims_Insurgent2", 0.0),
+               # U-62 (2026-12-27): "Character (Type Fire Fighter)" (Sketchfab, LokitoBlu, CC-BY), rigged on Mixamo by the user (its own Mixamo skeleton; the importer drops the "mixamorig:" prefix - LeftArm, RightHand)
+               "Firefighter": ("/Game/Hrot/People/Firefighter/SK_Firefighter", "/Game/Hrot/People/Anims_Firefighter", 0.0)}
+# U-68 (2026-12-29, user: "few more soldier variation characters for rigging"): Sketchfab CC-BY bodies that come Mixamo-RIGGED (doctortex; the
+# doctor by Nasser) - imported from glTF (bones renamed "mixamorig:LeftHand_011" -> "LeftHand", parts merged into one skinned mesh), each on its
+# own skeleton with its own clip copies, like the firefighter
+for _n in ("UkrSoldier", "RusSoldier", "Swat", "Marine", "Sailor", "SoldierB", "Doctor"):
+    BODY_MESHES[_n] = (f"/Game/Hrot/People/{_n}/SK_{_n}", f"/Game/Hrot/People/Anims_{_n}", 0.0)
 # the right-hand bone, where it is not the mannequin family's hand_r (Rigify: DEF-hand_R)
-HAND = {"Fighter": "DEF-hand_R"}
+HAND = {"Fighter": "DEF-hand_R", "Firefighter": "RightHand",
+        **{_n: "RightHand" for _n in ("UkrSoldier", "RusSoldier", "Swat", "Marine", "Sailor", "SoldierB", "Doctor")}}
 # a body's OWN weapon meshes, hidden: the weapon is the person state's (measured: the US_Soldier Blueprint shows its "Gun" in play)
 BODY_HIDE = {"US_Soldier": ["Gun"]}
 # ⭐ the fighting SIDES at first glance: each a tint of the soldier pack's camo material (M_Master: "Color" × the camo tile), put on the

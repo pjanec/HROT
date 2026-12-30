@@ -26,6 +26,11 @@ namespace Hrot.Presentation.Orders;
 /// </summary>
 public sealed class OrderForm : IOrderForm
 {
+    /// <summary>⭐ CE-13289 — set by the map pack: whether this station's menu has a mission service to append with.</summary>
+    public Func<bool>? CanAddToPlans { get; set; }
+
+    bool IOrderForm.AddsToPlans => CanAddToPlans?.Invoke() == true;
+
     private readonly EntityRepository _world;
     private readonly MapPickBroker _picks;
     private readonly IComponentEditService _edit = ComponentEditServices.CreateBuilder().Build();
@@ -62,7 +67,7 @@ public sealed class OrderForm : IOrderForm
     }
 
     /// <summary>The scoped pick context of <paramref name="entry"/> (one broker, one pending pick, keyed per form).</summary>
-    public IMapPickContext PicksFor(OrderFormEntry entry) => new ScopedMapPickContext(_picks, "$.orderForm" + entry.Id);
+    public IMapPickContext PicksFor(OrderFormEntry entry) => entry.Picks ??= new ScopedMapPickContext(_picks, "$.orderForm" + entry.Id);   // ⭐ CE-18097 — one per form, not one per frame
 
     /// <summary>Closes <paramref name="entry"/> without sending.</summary>
     public void Close(OrderFormEntry entry)

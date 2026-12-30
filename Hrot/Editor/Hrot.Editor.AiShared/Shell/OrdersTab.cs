@@ -33,8 +33,8 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// filled in, bound by the RulesBundle on every host); null ⇒ the entry is greyed.</param>
     public OrdersTab(Func<IMissionEditorService?> missions, Func<EntityRepository?> world,
                      Func<Fdp.Presentation.Editing.IMapPickContext?>? pick = null, Func<string, Type?>? paramsTypeOf = null, Func<Hrot.Common.Interactions.HostActions?>? host = null,
-                     Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null)
-    { _missions = missions; _world = world; _pick = pick; _paramsTypeOf = paramsTypeOf; _host = host; _pickers = pickers; }
+                     Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null, Func<int>? openings = null)
+    { _openings = openings; _missions = missions; _world = world; _pick = pick; _paramsTypeOf = paramsTypeOf; _host = host; _pickers = pickers; }
 
     // ⭐ CE-4359 — the host's picker registry: with one, <i>+ Add task</i> opens the TASK PICKER (the ONE PickerWindow); without (a rail, a lightweight host) the plain popup below stays.
     private readonly Func<NodeEditor.UI.Picker.PickerRegistry?>? _pickers;
@@ -89,12 +89,15 @@ public sealed class OrdersTab : IDetailsViewInstance
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         var (plan, _) = svc.GetMissionSnapshot(net);
         MissionPlanQueue? queue = w.IsComponentTypeRegistered<MissionPlanQueue>() && w.HasComponent<MissionPlanQueue>(entity) ? w.GetComponentRO<MissionPlanQueue>(entity) : null;
-        return OrdersPlanModel.RowsOf(plan, queue);
+        RefreshChoices(w);
+        return OrdersPlanModel.RowsOf(plan, queue, Fdp.Toolkit.Scenario.LiveRefScope.Of(w), RuleWords);
     }
 
     // ── 7b: the draft the user edits (one per selected unit), applied as ONE plan with its base version ─────────────────────
     private int _draftNet;
     private Guid _draftGuid;   // ⭐ CE-6640
+    private int _draftOpening;   // ⭐ CE-18091
+    private readonly Func<int>? _openings;
     private MissionPlan? _draft;
     private long _baseVersion;
     private bool _dirty;
@@ -113,14 +116,33 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// scenario switch — ids restart at 1001 in every scenario, so the new scenario's #1007 (a Bradley) showed the old #1007's order (a rifleman's Move), and Apply
     /// would have sent it. <paramref name="guid"/> is the entity's <c>EntityGuid</c> (unique across scenarios); <see cref="Guid.Empty"/> = none known.
     /// </summary>
+    /// <remarks>⭐ CE-18091 (tutorial T84) — and to ONE opening of the scenario (the host's count): the SAME scenario loaded again with its edits discarded has the same ids, GUIDs and even entity
+    /// handles, so the old draft came back over the fresh plan and its Apply was a conflict. A Preview is no opening: a draft survives it.</remarks>
     public MissionPlan EnsureDraft(int net, Guid guid)
     {
-        if (_draft != null && _draftNet == net && _draftGuid == guid) return _draft;
-        _draftGuid = guid;
+        int opening = _openings?.Invoke() ?? 0;
+        if (_draft != null && _draftNet == net && _draftGuid == guid && _draftOpening == opening) return _draft;
+        if (_draftOpening != opening) Conflicted = false;
+        _draftGuid = guid; _draftOpening = opening;
         var (plan, version) = _missions()?.GetMissionSnapshot(net) ?? (null, 0);
         _draft = plan is null ? new MissionPlan() : OrdersPlanEdits.Copy(plan);
         _draftNet = net; _baseVersion = version; _dirty = false; _status = null;
         return _draft;
+    }
+
+    private int _seenNet;
+    private long _seenVersion;
+
+    /// <summary>
+    /// ⭐ CE-18041 (found walking tutorial T35) — an UNEDITED draft follows its unit's plan: when the plan's version moved (a <i>Paste plan</i>, another station, an undo) the draft is dropped and
+    /// re-read. ⛔ An edited one is kept — its Apply answers the conflict (7c: Reload / Overwrite). 📐 Before: a right-click selects the unit, the tab read its empty plan, the paste landed, and
+    /// the tab went on saying "No plan". Called each frame with the executor's own version: 0 B, and one re-read per change.
+    /// </summary>
+    public void FollowPlan(int net, long version)
+    {
+        if (_seenNet == net && _seenVersion == version) return;
+        _seenNet = net; _seenVersion = version;
+        if (_draft != null && _draftNet == net && !_dirty && _pending is null && !Conflicted && version != _baseVersion) _draft = null;
     }
 
     /// <summary>Marks the draft changed (a rail calls it after an edit it made).</summary>
@@ -175,11 +197,13 @@ public sealed class OrdersTab : IDetailsViewInstance
         ButtonRects.Clear();   // ⭐ CE-18035 — and the plan's buttons
         // ⭐ CE-18034 — measure the open task's own fields too, so a walk can give a Move its destination.
         Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = true;
+        Hrot.Presentation.Behavior.BehaviorParamsForm.ClearLastFieldRects();   // ⭐ CE-18041 — with no task open nothing redraws them: the last unit's fields stayed published
         if (context.Entities.Count != 1 || _world() is not { } w) return;
         var entity = context.Entities[0];
         if (!w.IsAlive(entity) || !w.HasComponent<NetworkIdentity>(entity)) return;
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         PollCommit();
+        FollowPlan(net, Hrot.Common.Systems.MissionControlExecutionSystem.VersionOf(w, entity));
         var draft = EnsureDraft(net, w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && w.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(entity) ? w.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(entity).Value : Guid.Empty);   // ⭐ CE-6640
         _pickFor = (entity, w);
         if (_picked is { } picked) { _picked = null; AddPicked(draft, picked); }
@@ -190,7 +214,8 @@ public sealed class OrdersTab : IDetailsViewInstance
         if (!ReferenceEquals(draft, _rowsFor) || sig != _rowsSig)
         {
             _rowsFor = draft; _rowsSig = sig;
-            var built = LastRows = OrdersPlanModel.RowsOf(draft, queueNow);
+            RefreshChoices(w);
+            var built = LastRows = OrdersPlanModel.RowsOf(draft, queueNow, Fdp.Toolkit.Scenario.LiveRefScope.Of(w), RuleWords);   // ⭐ CE-15010 — the unit a task waits for by its name
             _summaries.Clear();
             int h = built.Count;
             for (int i = 0; i < built.Count; i++) { string line = built[i].Sentence + (built[i].Problem is { } pr ? "  ! " + pr : ""); _summaries.Add(line); h = Fdp.Core.StableHash.Combine(h, unchecked((int)Fdp.Core.StableHash.Fnv1a32(line)), 0); }
@@ -466,9 +491,23 @@ public sealed class OrdersTab : IDetailsViewInstance
         _planUnits.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>⭐ CE-13289 — a task row's words for a rule's firing: <i>Phase 1 begins</i> / <i>Contact fires</i>; null = not a known rule.</summary>
+    private string? RuleWords(int net)
+    {
+        foreach (var r in _rules) if (r.Net == net) return r.Phase > 0 ? $"Phase {r.Phase} begins" : $"{r.Title} fires";
+        return null;
+    }
+
+    /// <summary>⭐ CE-13289 — a phase as the picker names it: <i>Phase 1 Assault</i>; once when its title is just <i>Phase 1</i> (the gallery's default).</summary>
+    internal static string PhaseName(int phase, string title)
+    {
+        string number = "Phase " + phase.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return title.Length == 0 || title == number ? number : title.StartsWith(number, StringComparison.Ordinal) ? title : number + " " + title;
+    }
+
     private string RuleLabel(int net)
     {
-        foreach (var r in _rules) if (r.Net == net) return r.Phase > 0 ? $"Phase {r.Phase} {r.Title}" : r.Title;
+        foreach (var r in _rules) if (r.Net == net) return r.Phase > 0 ? PhaseName(r.Phase, r.Title) : r.Title;
         return net > 0 ? $"rule #{net}" : "(pick one)";
     }
 
@@ -508,6 +547,9 @@ public sealed class OrdersTab : IDetailsViewInstance
             {
                 case ThenItem.Advanced:
                     _advanced.Add(task.TaskId);   // the condition editor opens on what the task says now (its preset's condition)
+                    // ⭐ CE-13289 — a rule / unit not yet picked is no condition: the editor opens blank, not on "Custom: on one thing"
+                    if (preset is ThenPreset.RuleFires or ThenPreset.UnitFinishesTask && OrdersPlanEdits.TargetOf(task).Ref.IsNone)
+                    { OrdersPlanEdits.WithThen(task, (Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto?)null); return true; }
                     return false;
                 case ThenItem.NewRule:
                     _host?.Invoke()?.Request(Hrot.Common.Constants.GlobalActionIds.AddRuleAboutUnit, unit);   // the gallery about this unit; the then is unchanged
@@ -552,7 +594,7 @@ public sealed class OrdersTab : IDetailsViewInstance
             if (ImGui.BeginCombo("##then-rule", RuleLabel(targetNet)))
             {
                 foreach (var r in _rules)
-                    if ((r.Phase > 0) == phases && ImGui.Selectable(r.Phase > 0 ? $"Phase {r.Phase} {r.Title}##{r.Net}" : $"{r.Title}##{r.Net}", r.Net == targetNet))
+                    if ((r.Phase > 0) == phases && ImGui.Selectable($"{(r.Phase > 0 ? PhaseName(r.Phase, r.Title) : r.Title)}##{r.Net}", r.Net == targetNet))
                     { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.ThenRuleFires(LinkTo(w, r.Net))); changed = true; }
                 ImGui.EndCombo();
             }
@@ -586,7 +628,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         {
             ImGui.SameLine(); ImGui.SetNextItemWidth(80);
             float min = (float)(number / 60.0);
-            if (ImGui.DragFloat("min##then", ref min, 0.5f, 0f, 600f, "%.1f")) { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.Then(ThenPreset.After, Math.Max(0, min) * 60.0)); changed = true; }
+            if (ImGui.DragFloat("min##then", ref min, 0.5f, 0f, 600f, "%.2f")) { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.Then(ThenPreset.After, Math.Max(0, min) * 60.0)); changed = true; }
         }
         else if (preset == ThenPreset.StrengthBelow)
         {
@@ -606,7 +648,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         {
             ImGui.SameLine(); ImGui.SetNextItemWidth(80);
             float min = (float)(s / 60.0);
-            if (ImGui.DragFloat("min##giveup", ref min, 0.5f, 0f, 600f, "%.1f")) { OrdersPlanEdits.WithGiveUp(task, Math.Max(0, min) * 60.0); changed = true; }
+            if (ImGui.DragFloat("min##giveup", ref min, 0.5f, 0f, 600f, "%.2f")) { OrdersPlanEdits.WithGiveUp(task, Math.Max(0, min) * 60.0); changed = true; }
         }
         return changed;
     }
@@ -640,11 +682,11 @@ public static class OrdersTabDescriptor
     public static DetailsViewDescriptor For(Func<IMissionEditorService?> missions, Func<EntityRepository?> world,
                                             Func<Fdp.Presentation.Editing.IMapPickContext?>? pick = null, Func<string, Type?>? paramsTypeOf = null,
                                             Func<Hrot.Common.Interactions.HostActions?>? host = null,
-                                            Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null)
+                                            Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null, Func<int>? openings = null)
     {
         ArgumentNullException.ThrowIfNull(missions);
         ArgumentNullException.ThrowIfNull(world);
-        var instance = new OrdersTab(missions, world, pick, paramsTypeOf, host, pickers);
+        var instance = new OrdersTab(missions, world, pick, paramsTypeOf, host, pickers, openings);
         return new DetailsViewDescriptor(
             Id:        Id,
             Title:     "Orders",

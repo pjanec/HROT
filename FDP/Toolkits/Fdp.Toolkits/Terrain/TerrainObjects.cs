@@ -36,6 +36,10 @@ namespace Fdp.Toolkit.Terrain
     /// <summary>Reads over the terrain-object entities (Stage 5b).</summary>
     public static class TerrainObjects
     {
+        /// <summary>§3b K2 — a door's key, <c>"&lt;terrain&gt;/&lt;building&gt;/&lt;doorId&gt;"</c>; a world built without a name drops the first part.</summary>
+        public static string DoorKey(string? terrain, string? building, string doorId)
+            => string.Join('/', new[] { terrain, building, doorId }.Where(p => !string.IsNullOrEmpty(p)));
+
         /// <summary>The live entity standing for terrain object <paramref name="key"/>, or <see cref="Entity.Null"/>.</summary>
         public static Entity Find(EntityRepository repo, string key)
         {

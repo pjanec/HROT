@@ -214,6 +214,7 @@ namespace Fdp.Toolkit.Behavior.Systems
             foreach (var ev in repo.ReadEvents<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>())
             {
                 k++;
+                if (ev is { Effect: Fdp.Toolkit.Combat.HitEffect.Collision, IsRemote: false, TotalDamage: > 0f }) { CrashOccupants(repo, in ev); continue; }
                 if (ev.TotalDamage <= 0f || ev.Effect != Fdp.Toolkit.Combat.HitEffect.Kinetic || ev.IsRemote) continue;
                 var v = ev.HitEntity;
                 if (!repo.IsAlive(v) || !repo.HasComponent<PassengerBuffer>(v) || Embarkation.IsPersonCarrier(repo, v)) continue;
@@ -234,6 +235,31 @@ namespace Fdp.Toolkit.Behavior.Systems
                 }
                 if (tries == PassengerBuffer.Capacity || !Embarkation.OwnsHealth(repo, p) || !Fdp.Toolkit.Combat.CombatLife.IsAlive(repo, p)) continue;
                 repo.Bus.Publish(new Fdp.Toolkit.Combat.Events.DamageAssessedEvent { HitEntity = p, TotalDamage = ev.TotalDamage, Source = ev.Source });
+                OccupantHits++;
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9.3) — a CRASH throws everyone aboard: each loses the same SHARE of his health
+        /// as the hull lost of its own (its armour is already in that share). ⛔ Not the bullet's rule below: 📐 with it a 36 km/h crash left a driver untouched
+        /// (7 of 10) or dead (the car's 124 points on a man's 100).
+        /// </summary>
+        private void CrashOccupants(EntityRepository repo, in Fdp.Toolkit.Combat.Events.DamageAssessedEvent ev)
+        {
+            var v = ev.HitEntity;
+            if (!repo.IsAlive(v) || !repo.HasComponent<PassengerBuffer>(v) || Embarkation.IsPersonCarrier(repo, v)
+                || !repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(v)) return;
+            float share = ev.TotalDamage / MathF.Max(1f, repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(v).Max);
+            ref readonly var buf = ref repo.GetComponentRO<PassengerBuffer>(v);
+            for (int seat = 0; seat < PassengerBuffer.Capacity; seat++)
+            {
+                var p = buf.Passengers[seat];
+                if (p.IsNull || !repo.IsAlive(p) || !Embarkation.OwnsHealth(repo, p) || !Fdp.Toolkit.Combat.CombatLife.IsAlive(repo, p)) continue;
+                float max = repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(p).Max;
+                repo.Bus.Publish(new Fdp.Toolkit.Combat.Events.DamageAssessedEvent
+                {
+                    HitEntity = p, TotalDamage = share * max, Effect = Fdp.Toolkit.Combat.HitEffect.Collision, Source = ev.Source,
+                });
                 OccupantHits++;
             }
         }

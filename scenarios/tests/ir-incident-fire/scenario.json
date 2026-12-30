@@ -1,0 +1,212 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13356 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4, \u00a716b; SD-12) - the fire service with NOTHING authored: ir-dispatch's bomb bursts beside house C and lights its east room (ir-blast-fire's spot). The police and the ambulance answer the call; the first of them on scene SEES the fire and reports it (a FireService request, SD-12). No engine is placed, so the HQ orders the Fire station to launch one, and the engine's group is ordered FireResponse (rescue first, then the engine set to work 15 m off). Judge: an engine leaves the fire station, its group runs FireResponse, the engine waters the house from outside its danger and the room goes out. Fail: no engine comes, it drives into the burning house, or the house burns on."
+  },
+  "entities": {
+    "13315000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          73.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 660
+      },
+      "EntityInfo": {
+        "Name": "Hospital",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13315000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          188,
+          157,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 662
+      },
+      "EntityInfo": {
+        "Name": "Police station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "police"
+      },
+      "DroneStock": {
+        "Type0": 178,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13315000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 25,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    },
+    "13315000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Emergency services"
+      },
+      "MacroInstance": {
+        "Macro": "services/emergency-services",
+        "Args": {}
+      }
+    },
+    "13315000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          224.2,
+          260.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Bomb attack"
+      },
+      "MacroInstance": {
+        "Macro": "inject/incident-bomb",
+        "Args": {}
+      }
+    },
+    "13356000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          168,
+          62,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 661
+      },
+      "EntityInfo": {
+        "Name": "Fire station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "fire"
+      },
+      "DroneStock": {
+        "Type0": 170,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 1,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    }
+  },
+  "description": "What: CE-13356 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4, \u00a716b; SD-12) - the fire service with NOTHING authored: ir-dispatch's bomb bursts beside house C and lights its east room (ir-blast-fire's spot). The police and the ambulance answer the call; the first of them on scene SEES the fire and reports it (a FireService request, SD-12). No engine is placed, so the HQ orders the Fire station to launch one, and the engine's group is ordered FireResponse (rescue first, then the engine set to work 15 m off). Judge: an engine leaves the fire station, its group runs FireResponse, the engine waters the house from outside its danger and the room goes out. Fail: no engine comes, it drives into the burning house, or the house burns on."
+}

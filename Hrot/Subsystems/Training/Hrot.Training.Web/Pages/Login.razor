@@ -1,4 +1,6 @@
 @page "/login"
+@* ⭐ CE-6651 — File › Training management… opens the ROOT url; with no "/" route it showed "There is no such page." and no way on. *@
+@page "/"
 @inject IInstructorService Service
 @inject InstructorState State
 @inject NavigationManager Nav

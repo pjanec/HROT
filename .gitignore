@@ -76,6 +76,7 @@ assets/terrain/scale-*/
 #   committed demos below; a new one (generated, imported, baked by "Save terrain as") lives on the NAS / content root. Add a new DEMO here on purpose.
 assets/terrain/*
 !assets/terrain/basic-desert/
+!assets/terrain/living-town/
 !assets/terrain/berlin/
 !assets/terrain/bt-range/
 !assets/terrain/cqb-village/
@@ -84,6 +85,8 @@ assets/terrain/*
 !assets/terrain/demo-city/
 # demo-city-green (unreal-ig, 2026-12-11): demo-city + city parks and greenery for filming (scripts/demo-city-green.py); committed on purpose - uf-car-shootout runs on it
 !assets/terrain/demo-city-green/
+# demo-city-roads (tutorial, CE-13352): demo-city's net and ground + a road graph made from its net (scripts/roads-from-sumo.py), for scenarios that ask for road points
+!assets/terrain/demo-city-roads/
 !assets/terrain/highway-rest/
 !assets/terrain/indirect-fire-range/
 !assets/terrain/test-town/
@@ -105,6 +108,19 @@ assets/terrain/coast/*
 !assets/terrain/airfield/
 assets/terrain/airfield/*
 !assets/terrain/airfield/preview.jpg
+# CE-5502 — the archipelago terrains import from their committed sources on first use; only their PREVIEW is git's (R-4135)
+!assets/terrain/arch-phawt/
+assets/terrain/arch-phawt/*
+!assets/terrain/arch-phawt/preview.jpg
+!assets/terrain/arch-peleliu/
+assets/terrain/arch-peleliu/*
+!assets/terrain/arch-peleliu/preview.jpg
+!assets/terrain/arch-lipe/
+assets/terrain/arch-lipe/*
+!assets/terrain/arch-lipe/preview.jpg
+!assets/terrain/archipelago/
+assets/terrain/archipelago/*
+!assets/terrain/archipelago/preview.jpg
 # CE-10001 (air lane, R-10009) — the generated AIR-RANGE for the air-combat feature tests (scenarios/demos/air/ac-*): 2 x 2 km, written by
 #   scripts/gen-air-combat-scenarios.py from the same height function the checks are computed from — committed on purpose (~10 KB)
 !assets/terrain/air-range/
@@ -112,6 +128,8 @@ assets/terrain/airfield/*
 !assets/terrain/city-battle/
 # CE-4672 / CE-4673 — the STREET-FIGHT ground (a 30 m open corridor between detached family houses), written by scripts/gen-wide-corridor.py — committed on purpose (~40 KB)
 !assets/terrain/wide-corridor/
+# CE-13342 (behaviors, R-4457) — the hill-attack RIDGE (basic-desert's with a 30 m flat top, scripts/basic-desert-height.py --name hill-attack-ridge …): ua-hill-attack's hull-down spot — committed on purpose
+!assets/terrain/hill-attack-ridge/
 # the authoring source kept inside a terrain (R-4201 — the source scenario + the ground base) and a scenario's compiled overlay (§18 C-1)
 assets/terrain/*/source/
 # ⭐ AQ112 A (R-4280): the old versions of a re-imported terrain (versions/<contentHash>/) live on disk and the content root, never in git — demos included
@@ -138,6 +156,8 @@ assets/terrain-input/*
 !assets/terrain-input/front-line/
 # CE-13104 — the synthesized COAST (hrot-terrain-synth --preset coast; DESIGN_Water_And_Boats §3b), committed on purpose
 !assets/terrain-input/coast/
+# CE-5502 — the archipelago's real source data (OSM answers, DEM and land-cover windows), from scripts/archipelago-sources.py
+!assets/terrain-input/archipelago-sources/
 # ⭐ a LIGHT real-water terrain for the boats' feature tests, cut from Stechovice (TerrainCrop; user 2026-12-22: lighter terrains for feature tests)
 !assets/terrain-input/vltava-reach/
 # CE-13132 — the synthesized AIRFIELD (hrot-terrain-synth --preset airfield), committed on purpose
@@ -147,6 +167,8 @@ assets/terrain-input/*
 # ⭐ CE-5091 / CE-5095 (sparse terrain B0 ②, DESIGN_Sparse_Terrain_Build §6) — the 8 km SPARSE LAND terrain as ONE set with a layout (two 1 m insets + a 20 m outer;
 #   hrot-terrain-synth --preset sparse-land-mini, ~8 MB, ~4 MB compressed), committed on purpose (user 2026-12-24) so sparse scenarios import it on first use
 !assets/terrain-input/sparse-land-mini/
+# ⭐ CE-5517 (DESIGN_Terrain_From_OSM §15) — the small coarse + insets OSM set made by the wizard walk (scripts/walk-osm-coarse-insets.py, PLAN_Build_OSM_Coarse_Insets §4: 1.1 × 3.1 km at 20 m, insets stechovice + hradistko at 1 m, ~6.7 MB; ODbL, attributed in its manifest), for osm-two-insets-drive
+!assets/terrain-input/osm-two-insets/
 # ⭐ CE-5091 / CE-5098 (sparse terrain B7) — the 20 km SPARSE SEA as ONE set with a layout (a 1 m harbour inset + a 50 m outer; hrot-terrain-synth --preset
 #   sparse-sea-mini, ~8.8 MB), committed on purpose
 !assets/terrain-input/sparse-sea-mini/

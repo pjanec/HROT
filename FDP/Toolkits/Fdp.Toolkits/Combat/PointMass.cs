@@ -153,6 +153,28 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13341</c> (R-4458) — THE GUNNER'S SUPERELEVATION: the launch angle above the line of sight at which the round crosses that line at
+        /// <paramref name="range"/> (m along it), the line tilted by <paramref name="incline"/> — <see cref="ZeroAngle"/> generalised, on the same
+        /// integrator. A secant solve (a few flights, it runs per cannon round); bounded to −1° … +6°. 0 when the round never gets there. 0 B.
+        /// </summary>
+        public static float AimAngle(float v0, float k, float range, float incline)
+        {
+            if (!(v0 > 0f) || !(range > 0f)) return 0f;
+            const float lo = -0.01745f, hi = 0.10472f;
+            if (!Fly(v0, k, incline, range, 0f, incline, out float off, out _)) return 0f;
+            float a = 0f, next = Math.Clamp(-off / range, lo, hi);
+            for (int i = 0; i < 6; i++)
+            {
+                if (!Fly(v0, k, incline + next, range, 0f, incline, out float offNext, out _)) return 0f;
+                float slope = next != a ? (offNext - off) / (next - a) : 0f;
+                a = next; off = offNext;
+                if (MathF.Abs(off) <= 0.02f || MathF.Abs(slope) < 1f) break;
+                next = Math.Clamp(a - off / slope, lo, hi);
+            }
+            return a;
+        }
+
+        /// <summary>
         /// ⭐ The ZERO (B2-4): the launch angle above the line of sight at which the round crosses the sight line at <paramref name="zeroRange"/> — bisection on
         /// <see cref="Fly"/>, the same integrator the flight uses. Horizontal (the zero is a property of the rifle, set on a level range). 0 when it cannot reach.
         /// </summary>

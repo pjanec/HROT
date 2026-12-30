@@ -27,6 +27,22 @@ public sealed class ScenarioChecksTests
         return ChecksJson.Parse((JsonObject)JsonNode.Parse(json)!, "s", problems);
     }
 
+    /// <summary>⭐ CE-13322 — an <c>ask</c> probe parses; one without a template / scene / markers is a named problem, and its units are named references.
+    /// 🔴 Red-proof: let the parser accept a missing mark list ⇒ no problem.</summary>
+    [Fact]
+    public void CE13322_AnAskProbe_Parses_AndAMalformedOneIsNamed()
+    {
+        var ok = Parse("""{"do":[{"name":"q","at":1,"ask":{"template":"FindRendezvous","scene":[1,2,3],"radius":60,"keepOut":25,"toward":"HQ","mark":["M"]}}]}""", out var none);
+        Assert.DoesNotContain(none, x => x.Contains("ask"));
+        var ask = Assert.Single(ok.Do).Ask!;
+        Assert.Equal(("FindRendezvous", 60f, 25f, "HQ", 3f), (ask.Template, ask.Radius, ask.KeepOut, ask.Toward, ask.Scene.Z));
+        Assert.Contains("HQ", ok.Names());
+        Assert.Contains("M", ok.Names());
+
+        Parse("""{"do":[{"name":"q","at":1,"ask":{"template":"FindRendezvous","scene":[1,2],"radius":60,"mark":[]}}]}""", out var problems);
+        Assert.Contains(problems, x => x.Contains("ask is"));
+    }
+
     /// <summary>⭐ Every mistake is named (none guessed): an unknown key, an unknown cue, a field cue with no path, a time naming nothing.</summary>
     [Fact]
     public void CE4042_TheGrammar_NamesEveryMistake()
@@ -69,7 +85,7 @@ public sealed class ScenarioChecksTests
         Assert.Empty(problems);
         Assert.Equal(new[] { "Red QRF", "Red QRF Squad 1 Leader" }, checks.Later);
         var units = new Units(); units.Ids["Blue Platoon"] = 1;
-        var missing = ScenarioVerification.MissingNames(checks, units);
+        var missing = ScenarioVerification.MissingNames(checks, units, null);
         Assert.Equal(new[] { "no unit named 'Blue Platon' in s" }, missing);
 
         Parse("""{ "runFor": 10, "later": "Red QRF", "expect": [{"name": "x", "on": "task", "who": "A", "is": "B"}] }""", out var bad);
@@ -345,6 +361,24 @@ public sealed class ScenarioChecksTests
         Parse("""{"runFor":1,"do":[{"at":1,"order":{"who":"Tank","kind":"x"},"resume":"Tank"},{"at":1,"order":{"kind":"x"}}]}""", out var bad);
         Assert.Contains(bad, p => p.Contains("exactly one of set, order, resume", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("order is {who, kind", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ Living City S1 — the operator's <c>door</c> and <c>lights</c> do-rows reach the host's door command and beacon switch. 🔴 Red-proof: the door branch removed from <c>ApplyDue</c> ⇒ no call.</summary>
+    [Fact]
+    public void LivingCityS1_ADoCommandsADoorAndABeacon()
+    {
+        var c = Parse("""{"runFor":10,"do":[{"name":"opened","at":2,"door":{"building":"house","door":"bay","verb":"Open"}},{"name":"lit","at":3,"lights":{"who":"Tank","beacon":"On"}}],"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Tank", 7, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(2);
+        v.ApplyDue(3);
+        Assert.Equal(new[] { "door house/bay Open", "beacon 7 On" }, w.Calls);
+        Assert.DoesNotContain("", c.Names());   // a door row names no unit
+        Assert.Equal(2, v.Book.TimeOf(new AtExpr(0, "opened")));
+        Parse("""{"runFor":1,"do":[{"at":1,"door":{"building":"house","verb":"Open"}},{"at":1,"lights":{"who":"Tank","beacon":"Flash"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("door is {building, door, verb", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("lights is {who, beacon", StringComparison.Ordinal));
     }
 
     /// <summary>⭐ CE-13143 — <c>do</c> makes a unit REPORT to its superior (the body of <c>POST /entities/{id}/reports</c>), through the world's own service. 🔴 Red-proof: the report branch removed from <c>ApplyDue</c> ⇒ no call.</summary>
@@ -1098,6 +1132,283 @@ public sealed class ScenarioChecksTests
         Assert.False(Of(second, "astern").Ok); Assert.True(Of(second, "abeam").Ok);
     }
 
+    // ── ⭐ CE-13290 — the Living City cues (docs/DESIGN_Scenario_Regression.md §25) ──────────────────────
+
+    /// <summary>⭐ Each new cue parses its good row; each mistake is named.</summary>
+    [Theory]
+    [InlineData("""{"name":"x","on":"near","who":"A","point":"@Hq","within":5}""", null)]
+    [InlineData("""{"name":"x","on":"close","who":"A","from":"@Hq","m":5,"quantifier":"atLeast:50%"}""", null)]
+    [InlineData("""{"name":"x","on":"grows","who":"A","from":[1,2],"since":"go","by":10}""", null)]
+    [InlineData("""{"name":"x","on":"grows","who":"A","from":"@Hq","since":"go","by":10}""", null)]
+    [InlineData("""{"name":"x","on":"indoors","who":"A","building":"H"}""", null)]
+    [InlineData("""{"name":"x","on":"bearing","who":"A","point":"@Hq","min":90,"max":180}""", null)]
+    [InlineData("""{"name":"x","on":"edge","edge":"e1","is":"closed"}""", null)]
+    [InlineData("""{"name":"x","on":"door","building":"H","door":"front","is":"Open"}""", null)]
+    [InlineData("""{"name":"x","on":"near","who":"A","point":"@","within":5}""", "point '@' names no key")]
+    [InlineData("""{"name":"x","on":"close","who":"A","from":"B","m":5,"quantifier":"atLeast:0%"}""", "quantifier is any, all, atLeast:n or atLeast:P%")]
+    [InlineData("""{"name":"x","on":"grows","who":"A","from":[1,2],"since":"go"}""", "a grows cue needs by")]
+    [InlineData("""{"name":"x","on":"grows","who":"A","since":"go","by":1}""", "a grows cue needs from")]
+    [InlineData("""{"name":"x","on":"close","who":"A","from":[1,2],"m":5}""", "a pair belongs to a grows cue")]
+    [InlineData("""{"name":"x","on":"indoors","building":"H"}""", "an indoors cue needs who")]
+    [InlineData("""{"name":"x","on":"bearing","who":"A","of":"B","point":[0,0],"min":90,"max":180}""", "a bearing cue needs of (the enemy) or point, exactly one")]
+    [InlineData("""{"name":"x","on":"edge","edge":"e1","is":"busy"}""", "an edge cue's is is one of closed, open")]
+    [InlineData("""{"name":"x","on":"door","building":"H","is":"Open"}""", "a door cue needs building")]
+    [InlineData("""{"name":"x","on":"door","building":"H","door":"front","is":"Ajar"}""", "a door cue's is is one of Closed, Open, Locked, Destroyed")]
+    [InlineData("""{"name":"x","on":"health","who":"A","below":0.5,"door":"front"}""", "door belongs to a door cue")]
+    public void CE13290_TheNewCues_Parse_AndEachMistakeIsNamed(string row, string? problem)
+    {
+        Parse($$"""{"runFor":10,"anchors":{"go":{"on":"health","who":"A","below":0.5} },"expect":[{{row}}]}""", out var problems);
+        if (problem == null) Assert.Empty(problems);
+        else Assert.Contains(problems, p => p.Contains(problem, StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ "@Key": the key's position this sample, for <c>point</c> (near) and <c>from</c> (close). An unknown key holds nothing and is named at the start.
+    /// 🔴 Red-proof: <c>PointOf</c> ignoring the key ⇒ "near the post" is red.</summary>
+    [Fact]
+    public void CE13290_AKey_IsTheKeyedEntitysPosition_EachSample()
+    {
+        using var d = new Deck();
+        var man = d.Unit(2, "Man", new Vector3(10f, 0f, 0f));
+        var post = d.Unit(3, "Post", new Vector3(100f, 0f, 0f));
+        d.F.Keyed["Post"] = 3;
+        const string json = """
+            {"runFor":10,"expect":[{"name":"near the post","on":"near","who":"Man","point":"@Post","within":5},
+              {"name":"close to the post","on":"close","who":"Man","from":"@Post","m":5},
+              {"name":"near nothing","on":"near","who":"Man","point":"@Nowhere","within":500},
+              {"name":"close to nothing","on":"close","who":"Man","from":"@Nowhere","m":500}]}
+            """;
+        var book = Book(json, d.F);
+        book.Observe(1);
+        Assert.False(Of(book, "near the post").Ok);
+        d.Move(post, new Vector3(12f, 0f, 0f));      // the keyed entity moves to the man
+        book.Observe(2);
+        Assert.True(Of(book, "near the post").Ok);
+        Assert.True(Of(book, "close to the post").Ok);
+        Assert.False(Of(book, "near nothing").Ok);
+        Assert.False(Of(book, "close to nothing").Ok);
+
+        var checks = Parse(json, out _);
+        var units = new Units(); units.Ids["Man"] = 2;
+        Assert.Equal(new[] { "no entity with RefKey '@Nowhere' in s" }, ScenarioVerification.MissingNames(checks, units, d.F));
+    }
+
+    /// <summary>⭐ <c>close</c> / <c>far</c> count their units: <c>all</c> · <c>atLeast:n</c> · <c>atLeast:P%</c> (the dead not counted). 🔴 Red-proof: the percent form always met ⇒ "three quarters" is green with 2 of 4.</summary>
+    [Fact]
+    public void CE13290_CloseAndFar_HonourTheQuantifier()
+    {
+        using var d = new Deck();
+        d.Unit(2, "Blue A", new Vector3(1f, 0f, 0f));
+        d.Unit(3, "Blue B", new Vector3(2f, 0f, 0f));
+        d.Unit(4, "Blue C", new Vector3(50f, 0f, 0f));
+        d.Unit(5, "Blue D", new Vector3(60f, 0f, 0f));
+        d.Unit(6, "Blue E", new Vector3(70f, 0f, 0f));
+        d.F.Comps[6] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 0 } };   // dead: not counted
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"some","on":"close","who":"*Blue","point":[0,0],"m":5},
+              {"name":"all","on":"close","who":"*Blue","point":[0,0],"m":5,"quantifier":"all"},
+              {"name":"two","on":"close","who":"*Blue","point":[0,0],"m":5,"quantifier":"atLeast:2"},
+              {"name":"half","on":"close","who":"*Blue","point":[0,0],"m":5,"quantifier":"atLeast:50%"},
+              {"name":"three quarters","on":"close","who":"*Blue","point":[0,0],"m":5,"quantifier":"atLeast:75%"},
+              {"name":"half far","on":"far","who":"*Blue","point":[0,0],"m":40,"quantifier":"atLeast:50%"}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "some").Ok);
+        Assert.False(Of(book, "all").Ok);
+        Assert.True(Of(book, "two").Ok);
+        Assert.True(Of(book, "half").Ok);
+        Assert.False(Of(book, "three quarters").Ok);
+        Assert.True(Of(book, "half far").Ok);
+    }
+
+    /// <summary>⭐ <c>grows</c>: the distance now minus the distance when <c>since</c> happened. 🔴 Red-proof: <c>by</c> ignored ⇒ "ran 50 m" is green after 20 m.</summary>
+    [Fact]
+    public void CE13290_Grows_IsTheDistanceGainedSinceATime()
+    {
+        using var d = new Deck();
+        var man = d.Unit(2, "Man", new Vector3(10f, 0f, 0f));
+        var book = Book("""
+            {"runFor":10,"anchors":{"go":{"on":"near","who":"Man","point":[10,0],"within":1}},
+              "expect":[{"name":"fled 15 m","on":"grows","who":"Man","from":[0,0],"since":"go","by":15},
+                        {"name":"fled 50 m","on":"grows","who":"Man","from":[0,0],"since":"go","by":50}]}
+            """, d.F);
+        book.Observe(1);
+        d.Move(man, new Vector3(30f, 0f, 0f));
+        book.Observe(2);
+        Assert.True(Of(book, "fled 15 m").Ok);
+        Assert.False(Of(book, "fled 50 m").Ok);
+    }
+
+    /// <summary>⭐ <c>bearing</c> to a point / key: facing away from it. 🔴 Red-proof: the point taken as no target ⇒ "facing away" is red.</summary>
+    [Fact]
+    public void CE13290_Bearing_ToAPoint_OrAKey()
+    {
+        using var d = new Deck();
+        d.Unit(2, "Man", new Vector3(10f, 0f, 0f), 0f);   // faces east, away from the origin
+        d.Unit(3, "Fire", Vector3.Zero);
+        d.F.Keyed["Fire"] = 3;
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"facing away","on":"bearing","who":"Man","point":[0,0],"min":135,"max":180},
+              {"name":"facing away from the key","on":"bearing","who":"Man","point":"@Fire","min":135,"max":180},
+              {"name":"facing it","on":"bearing","who":"Man","point":[0,0],"min":0,"max":45}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "facing away").Ok);
+        Assert.True(Of(book, "facing away from the key").Ok);
+        Assert.False(Of(book, "facing it").Ok);
+    }
+
+    // a 10 x 8 m house "H" at (20,20) with a door "front" in its south wall, in a terrain named "t"
+    private const string CueHouse = """
+        {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,60,60],"groundZ":0},"features":[
+          {"type":"Feature","properties":{"kind":"building","label":"H","building":{"footprint":[[0,0],[10,0],[10,8],[0,8]],
+             "storeys":[{"height":3,"walls":[{"from":[0,0],"to":[10,0],"openings":[{"kind":"door","at":4.5,"width":1.2,"doorId":"front","initial":"closed"}]}]}]}},
+           "geometry":{"type":"Point","coordinates":[20,20]}}]}
+        """;
+
+    /// <summary>⭐ <c>indoors</c>: inside the named (or any) building. 🔴 Red-proof: any position counted as indoors ⇒ "in H" is green outside.</summary>
+    [Fact]
+    public void CE13290_Indoors_IsInsideABuilding()
+    {
+        using var d = new Deck();
+        d.W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(CueHouse, "t"));
+        var man = d.Unit(2, "Man", new Vector3(5f, 5f, 0f));
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"in H","on":"indoors","who":"Man","building":"H"},
+              {"name":"in any","on":"indoors","who":"Man"},
+              {"name":"in K","on":"indoors","who":"Man","building":"K"}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.False(Of(book, "in H").Ok);
+        Assert.False(Of(book, "in any").Ok);
+        d.Move(man, new Vector3(25f, 24f, 0f));
+        book.Observe(2);
+        Assert.True(Of(book, "in H").Ok);
+        Assert.True(Of(book, "in any").Ok);
+        Assert.False(Of(book, "in K").Ok);
+    }
+
+    /// <summary>⭐ <c>edge</c>: the SUMO edge closed / open; nothing holds where no traffic runs. 🔴 Red-proof: the closed set not read ⇒ "e1 closed" is red.</summary>
+    [Fact]
+    public void CE13290_Edge_IsClosedOrOpen()
+    {
+        const string json = """
+            {"runFor":10,"expect":[{"name":"e1 closed","on":"edge","edge":"e1","is":"closed"},{"name":"e1 open","on":"edge","edge":"e1","is":"open"},
+              {"name":"e2 open","on":"edge","edge":"e2","is":"open"}]}
+            """;
+        var w = new FakeWorld { Closed = new List<string> { "e1" } };
+        var book = Book(json, w);
+        book.Observe(1);
+        Assert.True(Of(book, "e1 closed").Ok); Assert.False(Of(book, "e1 open").Ok); Assert.True(Of(book, "e2 open").Ok);
+        var none = Book(json, new FakeWorld());   // no traffic
+        none.Observe(1);
+        Assert.False(Of(none, "e1 closed").Ok); Assert.False(Of(none, "e2 open").Ok);
+    }
+
+    /// <summary>⭐ <c>door</c>: the live <c>DoorState</c> of the door's entity. 🔴 Red-proof: the state not compared ⇒ "open" is green while shut.</summary>
+    [Fact]
+    public void CE13290_Door_IsTheDoorEntitysState()
+    {
+        using var d = new Deck();
+        d.W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(CueHouse, "t"));
+        var door = d.W.CreateEntity();
+        d.W.AddComponent(door, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Closed });
+        d.W.SetManagedComponent(door, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = "t/H/front" });
+        const string json = """
+            {"runFor":10,"expect":[{"name":"shut","on":"door","building":"H","door":"front","is":"Closed"},
+              {"name":"open","on":"door","building":"H","door":"front","is":"Open"},
+              {"name":"no such door","on":"door","building":"H","door":"back","is":"Closed"}]}
+            """;
+        var book = Book(json, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "shut").Ok); Assert.False(Of(book, "open").Ok); Assert.False(Of(book, "no such door").Ok);
+        d.W.Tick();
+        d.W.SetComponent(door, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Open });
+        book.Observe(2);
+        Assert.True(Of(book, "open").Ok);
+    }
+
+    /// <summary>⭐ <c>CE-13290</c> — a `never` row on a building label that does not exist FAILS, naming it. 🔴 Red-proof: unresolved references ignored in Verdicts ⇒ all three green.</summary>
+    [Fact]
+    public void CE13290_ANeverOnAnUnknownBuilding_Fails()
+    {
+        using var d = new Deck();
+        d.W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(CueHouse, "t"));
+        d.Unit(2, "Man", new Vector3(5f, 5f, 0f));
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"typo","never":{"on":"indoors","who":"Man","building":"K"}},
+              {"name":"fine","never":{"on":"indoors","who":"Man","building":"H"}}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.False(Of(book, "typo").Ok);
+        Assert.Contains("no building 'K'", Of(book, "typo").Note);
+        Assert.True(Of(book, "fine").Ok);
+    }
+
+    /// <summary>⭐ <c>CE-13290</c> — a `never` on a door id that does not exist FAILS, naming it.</summary>
+    [Fact]
+    public void CE13290_ANeverOnAnUnknownDoor_Fails()
+    {
+        using var d = new Deck();
+        d.W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(CueHouse, "t"));
+        var door = d.W.CreateEntity();
+        d.W.AddComponent(door, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Closed });
+        d.W.SetManagedComponent(door, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = "t/H/front" });
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"typo","never":{"on":"door","building":"H","door":"back","is":"Open"}},
+              {"name":"fine","never":{"on":"door","building":"H","door":"front","is":"Open"}}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.False(Of(book, "typo").Ok);
+        Assert.Contains("no door 'back'", Of(book, "typo").Note);
+        Assert.True(Of(book, "fine").Ok);
+    }
+
+    /// <summary>⭐ <c>CE-13290</c> — a `never` on an edge the net has not, or where no traffic runs, FAILS with the reason.</summary>
+    [Fact]
+    public void CE13290_ANeverOnAnUnknownEdge_Fails()
+    {
+        const string json = """
+            {"runFor":10,"expect":[{"name":"typo","never":{"on":"edge","edge":"e9","is":"closed"}},
+              {"name":"fine","never":{"on":"edge","edge":"e2","is":"closed"}}]}
+            """;
+        var book = Book(json, new FakeWorld { Closed = new List<string> { "e1" } });
+        book.Observe(1);
+        Assert.False(Of(book, "typo").Ok);
+        Assert.Contains("no SUMO edge 'e9'", Of(book, "typo").Note);
+        Assert.True(Of(book, "fine").Ok);
+        var none = Book(json, new FakeWorld());
+        none.Observe(1);
+        Assert.False(Of(none, "fine").Ok);
+        Assert.Contains("no traffic", Of(none, "fine").Note);
+    }
+
+    /// <summary>⭐ An ORDERING needs no cue of its own (§25): "all A before any B" = a state row with <c>quantifier: all</c>, and a <c>never</c> of B <c>before</c> it.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void CE13290_AllABeforeAnyB_IsAStateRowAndANeverBeforeIt(bool bFirst, bool ordered)
+    {
+        using var d = new Deck();
+        var a1 = d.Unit(2, "A one", new Vector3(100f, 0f, 0f));
+        var a2 = d.Unit(3, "A two", new Vector3(100f, 0f, 0f));
+        var b = d.Unit(4, "B one", new Vector3(100f, 0f, 0f));
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"all A in","on":"close","who":"*A ","point":[0,0],"m":5,"quantifier":"all"},
+              {"name":"no B before","never":{"on":"close","who":"*B ","point":[0,0],"m":5},"before":"all A in"}]}
+            """, d.F);
+        book.Observe(1);
+        d.Move(a1, new Vector3(1f, 0f, 0f));
+        if (bFirst) d.Move(b, new Vector3(2f, 0f, 0f));
+        book.Observe(2);
+        d.Move(a2, new Vector3(2f, 0f, 0f));
+        book.Observe(3);
+        d.Move(b, new Vector3(2f, 0f, 0f));
+        book.Observe(4);
+        book.Finish(10);
+        Assert.True(Of(book, "all A in").Ok);
+        Assert.Equal(ordered, Of(book, "no B before").Ok);
+    }
+
     private static JsonObject ShotAt(int seq, double t, int shooter, params (string Kind, string Material, bool Passed)[] crossed) => new()
     {
         ["seq"] = seq, ["firedAt"] = t, ["shooter"] = shooter,
@@ -1614,6 +1925,22 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("replica: unknown key 'oops'", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("exactly one of", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ CE-6654 (tutorial T39) — <c>create</c> and <c>assign</c> parse (the web app's New plan and Plans card), and say what they miss.
+    /// 🔴 Red-proof: the calls not in <c>InstructorCalls</c> ⇒ "instructor.call is one of" ⇒ red.</summary>
+    [Fact]
+    public void CE6654_InstructorCreateAndAssign_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5, "live": true,
+              "do": [{"name": "new", "at": 1, "training": {"instructor": {"as": "dev-admin", "call": "create", "plan": "rr", "name": "Rifle range"}}},
+                     {"name": "give", "at": 2, "training": {"instructor": {"as": "dev-admin", "call": "assign", "plan": "rr", "trainee": "dev-trainee-1"}}}],
+              "expect": [{"name": "r", "on": "training", "path": "instructor(give).result", "value": "ok"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(("create", "Rifle range"), (c.Do[0].Training!.Instructor!.Call, c.Do[0].Training!.Instructor!.Name));
+        Assert.Equal(("assign", "dev-trainee-1"), (c.Do[1].Training!.Instructor!.Call, c.Do[1].Training!.Instructor!.Trainee));
     }
 
     /// <summary>⭐ CE-3567 (training §50) — the <c>instructor</c> do-row (saveDraft · publish · discard · retire · releaseStep) and its three cue paths parse; a missing name, an unknown key or call, a missing draft / trainee is named.</summary>
@@ -2633,6 +2960,8 @@ public sealed class ScenarioChecksTests
         public string? Order(int networkId, JsonObject order) { Calls.Add($"order {networkId} {order.ToJsonString()}"); return null; }
         public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
         public string? Report(int networkId, JsonObject body) { Calls.Add($"report {networkId} {body.ToJsonString()}"); return null; }
+        public string? Door(string building, string door, Fdp.Toolkit.Terrain.DoorVerb verb) { Calls.Add($"door {building}/{door} {verb}"); return null; }
+        public string? Beacon(int networkId, bool on) { Calls.Add($"beacon {networkId} {(on ? "On" : "Off")}"); return null; }
         // ⭐ CE-2504 — the instructor's malfunction request and the outcome log it is answered in
         public readonly Dictionary<Guid, (string Status, string Reason)> Outcomes = new();
         public readonly List<Guid> Requests = new();
@@ -2673,6 +3002,14 @@ public sealed class ScenarioChecksTests
             texts.AddRange(t);
             return t.Count;
         }
+
+        // ⭐ CE-13290 — the RefKeys and the closed SUMO edges (null = no traffic)
+        public readonly Dictionary<string, int> Keyed = new();
+        public int? KeyedUnit(string key) => Keyed.TryGetValue(key, out var id) ? id : null;
+        public List<string>? Closed;
+        public IReadOnlyList<string>? ClosedEdges() => Closed;
+        public readonly HashSet<string> Edges = new() { "e1", "e2" };
+        public bool? TrafficEdge(string id) => Closed is null ? null : Edges.Contains(id);
 
         public readonly Dictionary<int, System.Numerics.Vector3> Now = new();
         public System.Numerics.Vector3? PositionNow(int id) => Now.TryGetValue(id, out var at) ? at : null;
@@ -3662,7 +3999,8 @@ public sealed class ScenarioChecksTests
     /// <summary>
     /// ⭐ <c>CE-2456</c> (U1) — <c>exposed</c>: a man an enemy SEES now (the AI's own sight, <c>SightNow.Sees</c> — the observer's visual track) holds; a man no
     /// enemy tracks does not (behind or inside a building, whatever cover points lie near); with <c>upright</c> a prone man does not; a DOWN enemy's eyes do not
-    /// count. 🔴 Red-proof: <c>ExposedHolds</c> ignoring the observers (always seen) ⇒ the unseen man holds ⇒ red.
+    /// count. 🔴 Red-proof: <c>ExposedHolds</c> ignoring the observers (always seen) ⇒ the unseen man holds ⇒ red. ⭐ <c>CE-2617</c>: a squad's command entity
+    /// (no sight model) among the observers is no eye — 🔴 red-proof: <c>Eyes</c> keeping it ⇒ it "sees" the unseen man ⇒ red.
     /// </summary>
     [Fact]
     public unsafe void CE2456_Exposed_IsWhatAnEnemySeesNow()
@@ -3675,7 +4013,9 @@ public sealed class ScenarioChecksTests
                 {"name": "prone", "on": "exposed", "who": "Prone Man", "by": "*Red "},
                 {"name": "seen by the dead only", "on": "exposed", "who": "Watched By Dead", "by": "*Red "},
                 {"name": "seen beside cover, cover counted", "on": "exposed", "who": "Seen Man", "by": "*Red ", "m": 2},
-                {"name": "seen in the open, cover counted", "on": "exposed", "who": "Open Man", "by": "*Red ", "m": 2}] }
+                {"name": "seen in the open, cover counted", "on": "exposed", "who": "Open Man", "by": "*Red ", "m": 2},
+                {"name": "in his bay, upright", "on": "exposed", "who": "Bay Man", "by": "*Red ", "upright": true},
+                {"name": "in his bay", "on": "exposed", "who": "Bay Man", "by": "*Red "}] }
             """, out var problems);
         Assert.Empty(problems);
         var world = new EntityRepository();
@@ -3702,7 +4042,10 @@ public sealed class ScenarioChecksTests
         var seen = Unit("Seen Man", 101); Unit("Hidden Man", 102);
         var prone = Unit("Prone Man", 103, "Prone"); var watched = Unit("Watched By Dead", 104);
         var open = Unit("Open Man", 105, x: 60);
+        var bay = Unit("Bay Man", 106, "Crouched");   // ⭐ CE-13206 — crouched in a trench bay, firing over its lip
+        w.Comps[106]!["FightingPositionOccupant"] = new JsonObject { ["Depth"] = 1.5 };
         var red = Unit("Red Eye", 201, x: 100); var dead = Unit("Red Dead", 202, hp: 0f, x: 100);
+        Unit("Red Squad", 203, x: 100);   // ⭐ CE-2617 — a squad's COMMAND entity: no sight model (no tracks) ⇒ no eye (SightNow.Sees answers true for it by design)
         void Track(Entity eye, params Entity[] targets)
         {
             var t = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks { Count = targets.Length };
@@ -3713,7 +4056,7 @@ public sealed class ScenarioChecksTests
             }
             world.AddComponent(eye, t);
         }
-        Track(red, seen, prone, open);
+        Track(red, seen, prone, open, bay);
         Track(dead, watched);
         var book = new ConditionBook(checks, w, 0);
         book.Observe(1);
@@ -3722,6 +4065,8 @@ public sealed class ScenarioChecksTests
         Assert.False(v["unseen"].Ok);
         Assert.False(v["prone, upright"].Ok);
         Assert.True(v["prone"].Ok);
+        Assert.False(v["in his bay, upright"].Ok);   // ⭐ CE-13206 — a fighting position is a firing position, not standing in the open
+        Assert.True(v["in his bay"].Ok);
         Assert.False(v["seen by the dead only"].Ok);
         Assert.False(v["seen beside cover, cover counted"].Ok);   // ⭐ CE-2459 — firing over cover is a firing position
         Assert.True(v["seen in the open, cover counted"].Ok);
@@ -3888,6 +4233,67 @@ public sealed class ScenarioChecksTests
         w.BlastRows.Insert(0, new JsonObject { ["seq"] = 0, ["shooter"] = 2, ["struck"] = 1, ["effects"] = new JsonArray() });
         book.Observe(2.5);
         Assert.Equal(2.5, book.Verdicts().Single().Time!.Value, 6);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13049</c> (the trench realism steer, row 2) — a <c>field</c> cue's <c>sinceEach</c>: each man is judged only from the sample at which its inner cue first held
+    /// FOR HIM. "Never on top once in": Man A gets in (a fighting position) at 1 s and climbs out at 2 s ⇒ the row fails; Man B is on top all along but never got in
+    /// ⇒ he does not count. The key is checked (field only, a field cue inside). 🔴 Red-proof: SinceOpen always true ⇒ Man B fails the row at 0 s.
+    /// </summary>
+    [Fact]
+    public void CE13049_AFieldCuesSinceEach_JudgesEachManFromWhenItHeldForHim()
+    {
+        var w = new FakeWorld().Unit("Squad 2 A", 1, 100, 0).Unit("Squad 2 B", 2, 100, 10);
+        void At(int id, double z, bool inHole)
+        {
+            w.Comps[id]["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, z) };
+            if (inHole) w.Comps[id]["FightingPositionOccupant"] = new JsonObject { ["Depth"] = 1.5 }; else w.Comps[id].Remove("FightingPositionOccupant");
+        }
+        var checks = Parse("""{ "runFor": 10, "expect": [ {"name": "never on top once in", "never": {"on": "field", "who": "*Squad 2 ", "path": "SimTransform.Position.2", "op": ">", "value": 1.4, "sinceEach": {"on": "field", "who": "*Squad 2 ", "path": "FightingPositionOccupant.Depth", "op": ">", "value": 0.5}}} ] }""", out var problems);
+        Assert.Empty(problems);
+        var book = new ConditionBook(checks, w, 0);
+        At(1, 2.0, false); At(2, 2.0, false); book.Observe(0);     // both on top: neither has got in
+        At(1, 0.5, true); book.Observe(1);                          // A gets in
+        At(1, 2.0, false); book.Observe(2);                         // A climbs out onto the top
+        book.Finish(10);
+        Assert.False(book.Verdicts().Single().Ok);
+        var w2 = new FakeWorld().Unit("Squad 2 A", 1, 100, 0).Unit("Squad 2 B", 2, 100, 10);
+        w = w2; At(1, 2.0, false); At(2, 2.0, false);
+        var b2 = new ConditionBook(checks, w2, 0); b2.Observe(0); At(1, 0.5, true); b2.Observe(1); b2.Observe(2); b2.Finish(10);
+        Assert.True(b2.Verdicts().Single().Ok);                     // A stays in; B on top all along never got in
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "near", "who": "A", "point": [0,0], "within": 1, "sinceEach": {"on": "field", "who": "A", "path": "a", "op": "==", "value": 1}}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("sinceEach belongs to a field cue", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13049</c> (the trench realism steer, row 3) — a <c>blast</c> cue's <c>victims</c>: only the bursts with a live unit of that name within
+    /// <c>within</c> m of its point when it burst count. A Squad 2 man 3 m from the first burst and 10 m from the second: within 5 m only the first counts,
+    /// so "never a burst with a friend within 5 m" fails at the first; without victims both count. The key is checked (an object, within 0..15, blast only).
+    /// 🔴 Red-proof: VictimsOk always true ⇒ the second burst counts too.
+    /// </summary>
+    [Fact]
+    public void CE13049_ABlastCue_NamesItsVictims_TheFriendsWithinItsRadius()
+    {
+        var w = new FakeWorld().Unit("Squad 2 A", 1, 100, 3).Unit("Squad 2 B", 2, 100, 100).Unit("Squad 1 X", 3, 100, 50);
+        foreach (var (id, x) in new[] { (1, 3d), (2, 100d), (3, 50d) })   // the position as the real dump writes it (an array)
+            w.Comps[id]["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, 0, 0) };
+        var checks = Parse("""{ "runFor": 10, "expect": [ {"name": "near friends", "on": "blast", "by": "*Squad 2 ", "victims": {"who": "*Squad 2 ", "within": 5}, "n": 2}, {"name": "never a friend in its radius", "never": {"on": "blast", "by": "*Squad 2 ", "victims": {"who": "*Squad 2 ", "within": 5}}}, {"name": "any burst", "on": "blast", "by": "*Squad 2 ", "n": 2}] }""", out var problems);
+        Assert.Empty(problems);
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(0);
+        w.BlastRows.Insert(0, new JsonObject { ["seq"] = 0, ["shooter"] = 2, ["burst"] = new JsonArray(0, 0, 0), ["effects"] = new JsonArray() });   // A 3 m off
+        book.Observe(1);
+        w.BlastRows.Insert(0, new JsonObject { ["seq"] = 1, ["shooter"] = 2, ["burst"] = new JsonArray(90, 0, 0), ["effects"] = new JsonArray() });  // B 10 m off
+        book.Observe(2);
+        book.Finish(10);
+        var v = book.Verdicts().ToDictionary(x => x.Name, x => x.Ok);
+        Assert.False(v["near friends"]);                  // only ONE burst had a friend within 5 m
+        Assert.False(v["never a friend in its radius"]);  // the first burst had one
+        Assert.True(v["any burst"]);                      // without victims both count
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "shot", "by": "A", "victims": {"who": "A", "within": 5}}] }""", out var bad1);
+        Assert.Contains(bad1, p => p.Contains("victims belongs to a blast cue", StringComparison.Ordinal));
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "blast", "by": "A", "victims": {"who": "A", "within": 40}}] }""", out var bad2);
+        Assert.Contains(bad2, p => p.Contains("victims is", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -4322,6 +4728,51 @@ public sealed class ScenarioChecksTests
         if (frame == 1.0 / 60 && Math.Abs(hold * 60 - Math.Round(hold * 60)) < 1e-9)
             Assert.Equal(Math.Round(hold * 60), Math.Round(integrated * 60), 9);   // a whole-frame editor hold: every frame at the full value (unchanged)
         Assert.Equal(1f, ScriptedStation.HoldScale(rel, double.PositiveInfinity, liveDt));   // a hold with no end
+    }
+
+    /// <summary>⭐ <c>CE-2618</c> — a scenario's STORY never lives in checks.json <c>do</c> orders: a <c>do</c> row plays only under
+    /// <c>--verify</c>, so a demo whose boats are sent by <c>do</c> rows stands idle in the editor, the cluster and Unreal (📌 the user's
+    /// Unreal watch, `2026-12-27`: 12 of 13 scenarios did nothing). ⭐ The timed order belongs in a scenario Trigger
+    /// (<c>scripts/do-orders-to-triggers.py</c>); a scenario whose orders ARE the test says so with
+    /// <see cref="ChecksJson.OperatorOrdersKey"/>.</summary>
+    [Fact]
+    public void CE2618_NoScenarioCarriesItsStory_InTimedDoOrders()
+    {
+        string? root = AppContext.BaseDirectory;
+        while (root is not null && !System.IO.Directory.Exists(System.IO.Path.Combine(root, "scenarios", "tests"))) root = System.IO.Path.GetDirectoryName(root);
+        Assert.NotNull(root);
+        var offenders = new List<string>();
+        int files = 0;
+        foreach (string f in System.IO.Directory.EnumerateFiles(System.IO.Path.Combine(root!, "scenarios"), ChecksJson.FileName, System.IO.SearchOption.AllDirectories))
+        {
+            files++;
+            if (JsonNode.Parse(System.IO.File.ReadAllText(f)) is not JsonObject json) continue;
+            var rows = ChecksJson.StoryOrderRows(json);
+            if (rows.Count > 0) offenders.Add($"{System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(f))}: {string.Join("; ", rows)}");
+        }
+        Assert.True(files > 100, $"walked only {files} checks.json — wrong root?");
+        Assert.True(offenders.Count == 0, $"{offenders.Count} scenario(s) carry their story in timed do orders (convert with scripts/do-orders-to-triggers.py, "
+            + $"or mark \"{ChecksJson.OperatorOrdersKey}\": \"<why>\" when the orders ARE the test):\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void CE2618_StoryOrderRows_NamesTimedOrders_NotAnchoredOnes_NorOtherRows_AndHonoursTheOptOut()
+    {
+        var json = JsonNode.Parse("""
+            { "do": [
+              { "name": "go", "at": 2, "order": { "who": "Boat", "kind": "move", "x": 1, "y": 2 } },
+              { "at": 5, "order": { "who": "Boat", "kind": "behavior", "behavior": "MoveToLocation" } },
+              { "at": "taxi+1", "order": { "who": "Truck", "kind": "behavior", "behavior": "MoveToLocation" } },
+              { "at": 3, "after": "x", "order": { "who": "Truck", "kind": "behavior", "behavior": "MoveToLocation" } },
+              { "at": 4, "set": { "who": "Truck" } }
+            ] }
+            """)!.AsObject();
+        Assert.Equal(new[] { "do[0] go", "do[1] Boat" }, ChecksJson.StoryOrderRows(json));
+        json[ChecksJson.OperatorOrdersKey] = "the order's refusal is the test";
+        Assert.Empty(ChecksJson.StoryOrderRows(json));
+        var problems = new List<string>();
+        ChecksJson.Parse(json, "t", problems);
+        Assert.DoesNotContain(problems, p => p.Contains(ChecksJson.OperatorOrdersKey));   // the opt-out key is part of the grammar
     }
 }
 

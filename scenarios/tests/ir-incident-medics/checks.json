@@ -1,0 +1,146 @@
+{
+  "$doc": "ir-incident-medics (CE-13355/60/61/62). The CCS is where the scene plan puts it on living-town (measured (150.2, 147); published as 'CCS 1'). ⛔ KNOWN RED 2026-12-30 (backend), two rows, both reported: the ambulance with the P1 aboard cannot LEAVE its scene-plan stand (152, 167) - its own-path exit move fails every ~3 s without moving; measured the same in ir-dispatch before any of this work (it never left that stand either), while the police car drives the identical exit from its own stand; and Casualty 2, who walked to the CCS when told, is not yet treated there.",
+  "runFor": 360,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the bomb bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "the call reaches the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Dispatch",
+      "is": "Request",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "an ambulance leaves the hospital",
+      "on": "exists",
+      "who": "Hospital strike 1 #1",
+      "after": "the call reaches the HQ"
+    },
+    {
+      "name": "REALISM: the P1 never bleeds out - the police reach him first (R-4466)",
+      "never": {
+        "on": "field",
+        "who": "Casualty 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "a policeman stabilises him BEFORE any medic comes (C1 holds: the medics wait for secure)",
+      "on": "field",
+      "who": "Casualty 1",
+      "path": "EffectState.Stabilised",
+      "op": "==",
+      "value": 1,
+      "before": "medicsAtCcs"
+    },
+    {
+      "name": "and carries him to the CCS",
+      "on": "close",
+      "who": "Casualty 1",
+      "point": [
+        150,
+        147,
+        0
+      ],
+      "m": 8,
+      "before": "medicsAtCcs"
+    },
+    {
+      "name": "REALISM C1: no medic enters the scene before the police report it secure",
+      "never": {
+        "on": "close",
+        "who": "Paramedic",
+        "point": [
+          145,
+          150,
+          0
+        ],
+        "m": 40
+      },
+      "before": "secure"
+    },
+    {
+      "name": "the medics load the police's P1 from the CCS into their ambulance (CE-13362)",
+      "on": "aboard",
+      "who": "Casualty 1",
+      "of": "Hospital strike 1 #1",
+      "how": "seated"
+    },
+    {
+      "name": "the walking wounded goes to the CCS himself when a medic tells him (CE-13361) - no medic walks after him",
+      "on": "close",
+      "who": "Casualty 2",
+      "point": [
+        150,
+        147,
+        0
+      ],
+      "m": 8
+    },
+    {
+      "name": "KNOWN RED: the ambulance takes him to the hospital",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        92.8,
+        73.5,
+        0
+      ],
+      "within": 30,
+      "after": "aboard"
+    },
+    {
+      "name": "KNOWN RED: the walking wounded is treated at the CCS",
+      "on": "field",
+      "who": "Casualty 2",
+      "path": "EffectState.Stabilised",
+      "op": "==",
+      "value": 1
+    }
+  ],
+  "later": [
+    "CCS 1",
+    "Dispatch",
+    "Hospital strike 1",
+    "Hospital strike 1 #1",
+    "Paramedic",
+    "Paramedic #2",
+    "Police station strike 1",
+    "Police station strike 1 #1",
+    "SecurityPatrol",
+    "SecurityPatrol #2"
+  ],
+  "anchors": {
+    "secure": {
+      "on": "field",
+      "who": "Police station strike 1",
+      "path": "CordonState.Secure",
+      "op": "==",
+      "value": 1
+    },
+    "aboard": {
+      "on": "aboard",
+      "who": "Casualty 1",
+      "of": "Hospital strike 1 #1",
+      "how": "seated"
+    },
+    "medicsAtCcs": {
+      "on": "close",
+      "who": "Paramedic",
+      "point": [
+        150,
+        147,
+        0
+      ],
+      "m": 20
+    }
+  }
+}

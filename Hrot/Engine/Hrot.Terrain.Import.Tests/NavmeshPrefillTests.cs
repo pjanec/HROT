@@ -72,6 +72,26 @@ public sealed class NavmeshPrefillTests : IDisposable
         Assert.False(Directory.Exists(own) && Directory.EnumerateFiles(own, "*", SearchOption.AllDirectories).Any());   // never copied
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-5502</c> — a terrain whose committed <c>preview.jpg</c> is already in the folder (a fresh checkout's first use): the first load still takes the
+    /// importer's bake stamp. 🔴 Red-proof: carry the preview only after the swap ⇒ the load gathers and hashes every tile (not stamped).
+    /// </summary>
+    [Fact]
+    public async Task CE5502_AFolderHoldingOnlyItsPreview_StillLoadsByTheImportersStamp()
+    {
+        string set = Town().Write(Path.Combine(_env.Root, "set"));
+        string target = Path.Combine(_env.Terrains, "town");
+        Directory.CreateDirectory(target);
+        await File.WriteAllBytesAsync(Path.Combine(target, "preview.jpg"), new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 7 });
+
+        string folder = await Importer().ImportAsync(set, "town", true, null, default);
+        var (factory, _) = Load(folder, Path.Combine(_env.Root, "own-cache"));
+
+        Assert.Equal(target, folder);
+        Assert.True(File.Exists(Path.Combine(folder, "preview.jpg")));
+        Assert.True(factory.LastStamped);
+    }
+
     /// <summary>⭐ A stale <c>navtiles/</c> (another terrain's, or one baked before the geometry changed) is a MISS, never a wrong tile: the
     /// tiles the change reaches bake, the rest come from the seed, and the result's tile keys equal a bake with no seed at all.</summary>
     [Fact]

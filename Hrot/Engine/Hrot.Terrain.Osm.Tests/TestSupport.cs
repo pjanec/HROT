@@ -54,9 +54,46 @@ public sealed class CountingSource : IOsmSource
 {
     private readonly IOsmSource _inner;
     public int Fetches;
+    public readonly List<(GeoBox Box, OsmQuery Kind)> Asked = new();
     public CountingSource(IOsmSource inner) => _inner = inner;
     public string Name => _inner.Name;
-    public Task FetchAsync(GeoBox box, string dest, IProgress<OsmProgress>? p, CancellationToken ct) { Fetches++; return _inner.FetchAsync(box, dest, p, ct); }
+    public Task FetchAsync(GeoBox box, OsmQuery query, string dest, IProgress<OsmProgress>? p, CancellationToken ct) { Fetches++; Asked.Add((box, query)); return _inner.FetchAsync(box, query, dest, p, ct); }
+}
+
+/// <summary>⭐ CE-5520 — a file source that answers as Overpass would for the query kind: the elements in the box carrying one of the kind's keys (a way / relation by
+/// any node of it in the box), then <c>&gt;;</c> — the nodes of those ways, the members of those relations.</summary>
+public sealed class KeyFilteringFileSource : IOsmSource
+{
+    private readonly string _path;
+    public KeyFilteringFileSource(string path) => _path = path;
+    public string Name => "filtered " + _path;
+    /// <summary>The bytes each fetch wrote, with its kind.</summary>
+    public readonly List<(OsmQuery Kind, long Bytes)> Fetched = new();
+
+    public Task FetchAsync(GeoBox box, OsmQuery query, string dest, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+    {
+        var keys = query == OsmQuery.Coarse ? OverpassSource.CoarseKeys : OverpassSource.FullKeys;
+        var doc = System.Xml.Linq.XDocument.Load(_path);
+        var all = doc.Root!.Elements().Where(e => e.Name.LocalName is "node" or "way" or "relation").ToList();
+        var byId = all.ToDictionary(e => (e.Name.LocalName, (long)e.Attribute("id")!));
+        double D(System.Xml.Linq.XElement e, string a) => double.Parse((string)e.Attribute(a)!, System.Globalization.CultureInfo.InvariantCulture);
+        bool In(System.Xml.Linq.XElement n) => D(n, "lat") >= box.South && D(n, "lat") <= box.North && D(n, "lon") >= box.West && D(n, "lon") <= box.East;
+        IEnumerable<System.Xml.Linq.XElement> Below(System.Xml.Linq.XElement e) => e.Name.LocalName switch
+        {
+            "way" => e.Elements("nd").Select(n => byId.GetValueOrDefault(("node", (long)n.Attribute("ref")!))).OfType<System.Xml.Linq.XElement>(),
+            "relation" => e.Elements("member").Select(m => byId.GetValueOrDefault(((string)m.Attribute("type")!, (long)m.Attribute("ref")!))).OfType<System.Xml.Linq.XElement>(),
+            _ => Enumerable.Empty<System.Xml.Linq.XElement>(),
+        };
+        bool Touches(System.Xml.Linq.XElement e) => e.Name.LocalName == "node" ? In(e) : Below(e).Any(Touches);
+        var keep = new HashSet<System.Xml.Linq.XElement>();
+        void Take(System.Xml.Linq.XElement e) { if (keep.Add(e)) foreach (var b in Below(e)) Take(b); }
+        foreach (var e in all)
+            if (e.Elements("tag").Any(t => keys.Contains((string)t.Attribute("k")!)) && Touches(e)) Take(e);
+        foreach (var e in all) if (!keep.Contains(e)) e.Remove();
+        doc.Save(dest);
+        Fetched.Add((query, new FileInfo(dest).Length));
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class TempDir : IDisposable

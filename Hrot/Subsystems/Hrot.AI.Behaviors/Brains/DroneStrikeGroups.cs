@@ -22,6 +22,47 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class DroneStrikeGroups
     {
+        /// <summary>⭐ <c>CE-2622</c> — <paramref name="hq"/> is an emergency STATION (its type carries <c>StationDto</c>, CE-13294).</summary>
+        internal static bool IsStation(EntityRepository world, Entity hq)
+            => Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() != null;
+
+        /// <summary>⭐ <c>CE-13315</c> — who a station's launched group joins: the station's commander when that is a live <c>SupportCommand</c> HQ, else the station.</summary>
+        internal static Entity HeadquartersOf(EntityRepository world, Entity station)
+        {
+            if (!world.IsComponentTypeRegistered<UnitSubordinate>() || !world.HasComponent<UnitSubordinate>(station)) return station;
+            var commander = world.GetComponentRO<UnitSubordinate>(station).Commander;
+            return !commander.IsNull && world.IsAlive(commander) && !SupportCommandBehavior.NotCommandingSupport(commander, world) ? commander : station;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3921</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.2) — the ONE "where does a STATION's AIRCRAFT start and land":
+        /// its roof pad (<c>StationDto.Pad</c>: a local point). False — the bay — for anything else: not a station, no pad.
+        /// <para>⭐ <c>CE-3922</c> (R-3151) — HERE the height is the type's <c>HeightM</c> above the station: right on the ground plane (what the recovery
+        /// reads), and the launch's fallback. The roof itself is the terrain's, ASKED of the EQS before an aircraft launches (<c>FindPadSurface</c>,
+        /// <c>StationLaunch</c>) and handed to <see cref="Launch"/>; the brain reads no terrain.</para>
+        /// </summary>
+        internal static bool TryPadOf(EntityRepository world, Entity hq, out Vector3 pad)
+        {
+            pad = default;
+            if (!Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>()?.Pad is not { } p) return false;
+            pad = DroneHqs.LaunchPointOf(world, hq, p.ForwardM, p.LeftM);
+            pad.Z += p.HeightM;
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-3922</c> — how high over the station a surface must be to be a roof at all (m); lower ⇒ the type's height.</summary>
+        private const float PadRaisedM = 1f;
+
+        /// <summary>⭐ <c>CE-3922</c> — does launching <paramref name="type"/> from <paramref name="hq"/> need its pad's height (an aircraft, a station with a pad)?</summary>
+        internal static bool NeedsPadHeight(EntityRepository world, Entity hq, long type)
+            => IsAircraftType(world, type) && TryPadOf(world, hq, out _);
+
+        /// <summary>⭐ <c>CE-3921</c> — is <paramref name="type"/> an aircraft (its type's locomotion moves in the air)?</summary>
+        private static bool IsAircraftType(EntityRepository world, long type)
+            => world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()
+               && world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!.TryGetByType((TkbTypeId)type, out var t) && t != null
+               && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LocomotionDto>() is { } l && Locomotions.DomainOf(l.Class) == MotionDomain.Air;
+
         /// <summary>The name a strike group carries after its HQ's: how the brain recognises it (no creation result reaches the brain node), and dissolves it when empty.</summary>
         public const string Marker = " strike ";
 
@@ -36,7 +77,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <paramref name="paramsJson"/> (empty: no play — the caller gives one later). False, with nothing changed, when this node cannot create, the HQ has no stock or
         /// too few of a type, or it cannot launch now (destroyed, or damaged and not yet repaired — <see cref="DroneHqs.CanLaunch"/>).
         /// </summary>
-        public static bool Request(EntityRepository world, Entity hq, ReadOnlySpan<(long Type, int Count)> drones, string play, string paramsJson)
+        public static bool Request(EntityRepository world, Entity hq, ReadOnlySpan<(long Type, int Count)> drones, string play, string paramsJson,
+                                   float padSurfaceZ = float.NaN, string playEach = "")   // ⭐ CE-3922 — the EQS's answer for a station's pad; NaN = none
         {
             if (drones.Length == 0 || !world.Bus.IsRegisteredManaged<EntityCreationRequest>()) return false;
             if (!DroneStocks.TryRead(world, hq, out var stock) || !world.HasComponent<SimTransform>(hq) || !world.HasComponent<EntityInfo>(hq)) return false;
@@ -71,7 +113,7 @@ namespace Hrot.AI.Behaviors.Brains
                     types[n] = drones[i].Type;
                 }
             }
-            Launch(world, hq, hqNid, hqType, ref stock, group, names, types, null, play, paramsJson);
+            Launch(world, hq, hqNid, hqType, ref stock, group, names, types, null, play, paramsJson, padSurfaceZ, playEach);
             return true;
         }
 
@@ -79,10 +121,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐ <c>CE-13111</c> (W&amp;B §10.11) — the ONE launch path of a carrier (a drone HQ's strike group, a ship's boat wave): asks ONE creation for the group unit
         /// <paramref name="group"/> and one per item (<paramref name="names"/> / <paramref name="types"/>, side by side at the launch point, each linked to its HQ, with
         /// <paramref name="extras"/>[k] added when given — a boat's <c>CarriedLoad</c>), writes the already-reduced <paramref name="stock"/> and remembers the group as
-        /// pending (<see cref="DroneStrikeGroupSystem"/> gives it its items and <paramref name="play"/> once they exist here).
+        /// pending (<see cref="DroneStrikeGroupSystem"/> gives it its items and <paramref name="play"/> once they exist here). ⭐ <c>CE-3921</c> — a station's
+        /// AIRCRAFT starts at its roof pad (<see cref="TryPadOf"/>), everything else at the launch point; a group of aircraft only starts there too.
         /// </summary>
         internal static void Launch(EntityRepository world, Entity hq, int hqNid, Fdp.Toolkit.Tkb.Domain.DroneHqDto? hqType, ref DroneStock stock, string group,
-                                    string[] names, long[] types, object?[]? extras, string play, string paramsJson)
+                                    string[] names, long[] types, object?[]? extras, string play, string paramsJson, float padSurfaceZ = float.NaN, string playEach = "")
         {
             var info = world.GetComponentRO<EntityInfo>(hq);
             var rot = world.GetComponentRO<SimTransform>(hq).Rotation;
@@ -95,18 +138,23 @@ namespace Hrot.AI.Behaviors.Brains
             side = side.LengthSquared() < 1e-6f ? Vector3.UnitY : Vector3.Normalize(side);
             float spacing = extras != null ? BoatSpacingM : SpacingM;
 
-            AskForGroup(world, group, at, rot, info.ForceId);
             int total = names.Length;
+            bool hasPad = TryPadOf(world, hq, out var pad);
+            if (hasPad && padSurfaceZ > world.GetComponentRO<SimTransform>(hq).Position.Z + PadRaisedM) pad.Z = padSurfaceZ;   // ⭐ CE-3922 — the roof
+            bool allAir = hasPad;
+            for (int n = 0; allAir && n < total; n++) allAir = IsAircraftType(world, types[n]);
+            AskForGroup(world, group, allAir ? pad : at, rot, info.ForceId);
             for (int n = 0; n < total; n++)
             {
                 float off = (n - (total - 1) * 0.5f) * spacing;
-                AskForItem(world, types[n], names[n], hqNid, at + side * off, rot, info.ForceId, flying ? platformVelocity : null,   // ⭐ CE-13090 — it leaves the rack at the platform's speed
+                var from = hasPad && IsAircraftType(world, types[n]) ? pad : at;
+                AskForItem(world, types[n], names[n], hqNid, from + side * off, rot, info.ForceId, flying ? platformVelocity : null,   // ⭐ CE-13090 — it leaves the rack at the platform's speed
                            extras != null && n < extras.Length ? extras[n] : null);
             }
             world.SetComponent(hq, stock);
             Remember(world, hq, new PendingStrikeGroup
             {
-                GroupName = group, DroneNames = names, DroneTypes = types, Play = play ?? "", ParamsJson = paramsJson ?? "", AskedAt = (SimInstant)OneManCommand.Now(world),
+                GroupName = group, DroneNames = names, DroneTypes = types, Play = play ?? "", PlayEach = playEach ?? "", ParamsJson = paramsJson ?? "", AskedAt = (SimInstant)OneManCommand.Now(world),
             });
         }
 
@@ -260,13 +308,29 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int k = 0; all && k < p.DroneNames.Count; k++) all = !FindDrone(world, p.DroneNames[k], force).IsNull;
                 if (all)
                 {
+                    // ⭐ CE-13316 (drone) — the behaviour each launched VEHICLE takes (a police shift going on the beat), as distinct from the GROUP's
+                    //   play above. ⚠ 📐 Measured: assigning a per-vehicle behaviour to the group instead CRASHES the sim ("missing NavigationIntent") —
+                    //   a unit is not a thing that drives. Origin Superior, so the type's default cannot take it back.
+                    if (p.PlayEach.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
+                        for (int k = 0; k < p.DroneNames.Count; k++)
+                        {
+                            var each = FindDrone(world, p.DroneNames[k], force);
+                            if (!each.IsNull)
+                                world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = each, BehaviorName = p.PlayEach, JsonParams = "{}", Origin = BehaviorOrigin.Superior });
+                        }
                     for (int k = 0; k < p.DroneNames.Count; k++)
                         if (world.Bus.IsRegistered<CmdAssignSubordinate>())
                             world.Bus.Publish(new CmdAssignSubordinate { Subordinate = FindDrone(world, p.DroneNames[k], force), Commander = group, Designation = TacticalDesignation.Wingman });
+                    // ⭐ CE-2622 (PLAN_Living_City D-25) / CE-13315 (§21.4) — a STATION's launched group joins the station's commander when that is a
+                    //   SupportCommand HQ, else it stays the station's: the same event, once more
+                    if (DroneStrikeGroups.IsStation(world, hq) && world.Bus.IsRegistered<CmdAssignSubordinate>())
+                        world.Bus.Publish(new CmdAssignSubordinate { Subordinate = group, Commander = DroneStrikeGroups.HeadquartersOf(world, hq), Designation = TacticalDesignation.Support });
                     // ⭐ CE-13122 — a BOAT WAVE's group is a unit of boats, never an infantry squad: no squad SOP of its own (📌 sr-raid-opposed: the default squad SOP
                     //   reacted to the beach sentry — ReactToContact over BoatWave — gave the RHIBs a man's AdvanceTo / CombatPosture and they drifted back to the ship; the
                     //   men aboard keep their own squads' SOPs). Set at Superior, so the type's default cannot take it back.
-                    if (ShipToShore.IsWaveName(p.GroupName) && world.Bus.IsRegisteredManaged<AssignSopEvent>())
+                    // ⭐ CE-18114 (tutorial, the Living City showcase) — and a STATION's group is a car and its crew, no infantry squad either: 📌 lc-showcase-square — the squad SOP's SquadHold gave
+                    //   the police car CombatPosture over the HQ's EmergencyRun, it stopped in the open 170 m short and the ambulance behind drove into it. Its orders come from the HQ alone.
+                    if ((ShipToShore.IsWaveName(p.GroupName) || DroneStrikeGroups.IsStation(world, hq)) && world.Bus.IsRegisteredManaged<AssignSopEvent>())
                         world.Bus.PublishManaged(new AssignSopEvent { Entity = group, BehaviorName = Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop, JsonParams = "{}", Origin = BehaviorOrigin.Superior });
                     if (p.Play.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
                         world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = group, BehaviorName = p.Play, JsonParams = p.ParamsJson.Length > 0 ? p.ParamsJson : "{}", Origin = BehaviorOrigin.Superior });

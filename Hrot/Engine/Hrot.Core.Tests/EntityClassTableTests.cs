@@ -125,7 +125,7 @@ namespace Hrot.Map.Common.Tests
                 (TkbEntityTypes.Civilian_AdultMale, "Civilian"), (TkbEntityTypes.Civilian_AdultFemale, "Civilian"),
                 (TkbEntityTypes.Civilian_Child, "Civilian"), (TkbEntityTypes.Civilian_Elderly, "Civilian"),
                 (TkbEntityTypes.Security_Shield, "SecurityForce"), (TkbEntityTypes.Security_Baton, "SecurityForce"),
-                (TkbEntityTypes.Security_Launcher, "SecurityForce"),
+                (TkbEntityTypes.Security_Launcher, "SecurityForce"), (TkbEntityTypes.Security_Patrol, "SecurityForce"),   // ⭐ CE-13351 — the patrol policeman
             })
             {
                 var dis = db.GetByType(type)!.DisType;

@@ -33,7 +33,10 @@ namespace Fdp.Toolkit.Behavior.Devices
         private EntityRepository? _queryFor;
         // a device whose start was REFUSED (an unknown behaviour, the gate) is not retried every frame: no string, no allocation — until its run changes
         [Fdp.Core.WorldDerived("a retry guard keyed by entity index + the run's InstanceId: a stale entry (another world) has another InstanceId and costs one retry, never a wrong answer")]
-        private readonly System.Collections.Generic.Dictionary<int, uint> _refusedAtInstance = new();
+        private readonly System.Collections.Generic.Dictionary<int, (uint Instance, DeviceParams? Params)> _refusedAtInstance = new();
+        // ⭐ CE-6672 (§3.10c P-4) — the DeviceParams record each running device was started with: a DIFFERENT record (a reference compare, 0 B) restarts it
+        [Fdp.Core.WorldDerived("keyed by entity index: an unknown running device is adopted as it is; a stale entry of another world is overwritten by that device's start")]
+        private readonly System.Collections.Generic.Dictionary<int, DeviceParams?> _startedWith = new();
 
         /// <summary>⭐ SD-S5v (D-138) — the device-side merge of every source's sparse input events (its bookkeeping; its clock is the world's <see cref="DeviceClock"/>,
         /// R-3120 — unless a rail set its own).</summary>
@@ -42,6 +45,9 @@ namespace Fdp.Toolkit.Behavior.Devices
         /// <summary>Starts ever made (a rail reads it; never reset).</summary>
         [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
         public int Starts { get; private set; }
+        /// <summary>⭐ CE-6672 — running devices restarted because their params record was replaced.</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
+        public int Restarts { get; private set; }
         /// <summary>⭐ CE-4735 — devices whose params the strict check refused at their start (each runs nothing; the log names why).</summary>
         [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
         public int Refused { get; private set; }
@@ -82,24 +88,18 @@ namespace Fdp.Toolkit.Behavior.Devices
             {
                 DeviceOperators.Sync(repo, e);   // ⭐ S1b-1 — who operates it, every frame (R7-1); writes only on a change
                 ref readonly var b = ref repo.GetComponentRO<BehaviorState>(e);
-                if (b.ActiveBehaviorHash != BehaviorIds.None) continue;
+                if (b.ActiveBehaviorHash != BehaviorIds.None) { RestartIfReconfigured(repo, e, b.ActiveBehaviorHash); continue; }
                 ref readonly var info = ref repo.GetComponentRO<DeviceInfo>(e);
                 if (info.Behavior.IsEmpty) continue;
-                if (_refusedAtInstance.TryGetValue(e.Index, out uint at) && at == b.InstanceId) continue;
+                var record = ParamsOf(repo, e);
+                // ⭐ a refused start is retried only when its run or its params record changes (CE-6672: a fixed value starts it)
+                if (_refusedAtInstance.TryGetValue(e.Index, out var at) && at.Instance == b.InstanceId && Equals(at.Params, record)) continue;
                 string name = info.Behavior.ToString();   // a start is rare (a new device, a finish): the string is fine here
                 // ⭐ CE-4735 (training §16 E-42) — started WITH its params (validated when it was made), else empty
-                string json = repo.TryGetTable(typeof(DeviceParams), out _) && repo.HasManagedComponent<DeviceParams>(e) ? ((ISimulationView)repo).GetManagedComponentRO<DeviceParams>(e)?.Json ?? "{}" : "{}";
-                // ⭐ CE-4735 (TST-14) — STRICT, whoever set them (a scenario-PLACED device's own params, DeviceParamsTranslator; a trainee's were already checked by
-                //   the deploy server): an unknown key or a bad value ⇒ the device runs NOTHING and the log says why (CE-2377's rule for a brain), never a silent default
-                if (json.Length > 2 && BehaviorParamsValidation.Validate(_paramsRegistry, name, json) is { Count: > 0 } problems)
-                {
-                    Fdp.Core.Logging.FdpLog<DeviceTickSystem>.Error("[DeviceTick] device #{0} '{1}' not started: its params are refused — {2}", e.Index, name, string.Join("; ", problems));
-                    Refused++;
-                    _refusedAtInstance[e.Index] = b.InstanceId;
-                    continue;
-                }
-                if (_ingress.AssignNow(repo, e, name, json, BehaviorOrigin.Self)) { Starts++; _refusedAtInstance.Remove(e.Index); }
-                else _refusedAtInstance[e.Index] = b.InstanceId;
+                string json = record?.Json ?? "{}";
+                if (!Accepted(e, name, json)) { _refusedAtInstance[e.Index] = (b.InstanceId, record); continue; }
+                if (_ingress.AssignNow(repo, e, name, json, BehaviorOrigin.Self)) { Starts++; _startedWith[e.Index] = record; _refusedAtInstance.Remove(e.Index); }
+                else _refusedAtInstance[e.Index] = (b.InstanceId, record);
             }
             // ⭐ S1b-2 / ⭐⭐ SD-S5v (D-138) — the DEVICE INGEST: this frame's SPARSE input events aimed at a device this node runs, sent by the station its
             //   row names (the existing HeldBy gate, PossessionMode.Operated), merged IN ARRIVAL ORDER into the device's own DeviceInput (DeviceInputMerge:
@@ -135,6 +135,35 @@ namespace Fdp.Toolkit.Behavior.Devices
             DeviceMessages.Ingest(repo);
             BrainPhase.PrepareDeviceFrame(repo);   // ⭐ CE-8331 — the indexes device logic reads, serially, before its (parallel) phase
             return true;
+        }
+
+        private static DeviceParams? ParamsOf(EntityRepository repo, Entity e)
+            => repo.TryGetTable(typeof(DeviceParams), out _) && repo.HasManagedComponent<DeviceParams>(e) ? ((ISimulationView)repo).GetManagedComponentRO<DeviceParams>(e) : null;
+
+        // ⭐ CE-4735 (TST-14) — STRICT, whoever set them (a scenario-PLACED device's own params, DeviceParamsTranslator; a trainee's were already checked by
+        //   the deploy server): an unknown key or a bad value ⇒ the device does not start with them and the log says why (CE-2377's rule for a brain), never a silent default
+        private bool Accepted(Entity e, string name, string json)
+        {
+            if (json.Length <= 2 || BehaviorParamsValidation.Validate(_paramsRegistry, name, json) is not { Count: > 0 } problems) return true;
+            Fdp.Core.Logging.FdpLog<DeviceTickSystem>.Error("[DeviceTick] device #{0} '{1}' not (re)started: its params are refused — {2}", e.Index, name, string.Join("; ", problems));
+            Refused++;
+            return false;
+        }
+
+        // ⭐⭐ CE-6672 (§3.10c P-4) — a RUNNING device whose DeviceParams record was replaced is restarted with the new json through the same ingress path as its
+        //   start (never a write of BehaviorState by hand). Every writer of the record gets the restart by construction. A refused value leaves the old run going.
+        private void RestartIfReconfigured(EntityRepository repo, Entity e, int runningHash)
+        {
+            var record = ParamsOf(repo, e);
+            if (!_startedWith.TryGetValue(e.Index, out var had)) { _startedWith[e.Index] = record; return; }   // started by no tick of ours: adopted as it is
+            if (Equals(had, record)) return;   // ⭐ CE-6671 — by VALUE: a restore (a review return) gives a NEW record object holding the same params, which is no change
+            _startedWith[e.Index] = record;   // judged once, whatever the outcome
+            var behavior = repo.GetComponentRO<DeviceInfo>(e).Behavior;
+            if (behavior.IsEmpty) return;
+            string name = behavior.ToString();
+            if (!_paramsRegistry.TryGetId(name, out int id) || id != runningHash) return;   // something else runs on it: its own params are not ours to restart
+            string json = record?.Json ?? "{}";
+            if (Accepted(e, name, json) && _ingress.AssignNow(repo, e, name, json, BehaviorOrigin.Self)) Restarts++;
         }
 
         protected override void RequestRestart(EntityRepository repo, Entity entity, string behaviorName, string json)

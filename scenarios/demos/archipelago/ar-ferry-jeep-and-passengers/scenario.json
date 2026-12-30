@@ -1,0 +1,145 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-phawt",
+  "description": "What: the SHOWCASE ferry run on arch-phawt (Ko Phawt). A car ferry lies beached at (2680, 1858) on a 0.4 % sand shelf with her bow ramp to the beach and an HMMWV waiting 45 m inland at (2680, 1925); the sea is to the south. At 5 s the HMMWV is ordered to a place on her car deck: it lines up with the ramp, waits clear on dry sand while the ramp comes down, drives up through the wash and parks. At 125 s she backs off and sails 330 m out to (2680, 1550), the HMMWV riding at its place. Judge: nv-ferry-jeep-round-trip's own rows - (F1, F2) it drives aboard and is carried; (F5) the ramp came down and is up again behind it; (F3) she sails 250 m or more; (F4, R3) it is still at its place at the end and never rolls about; (R1) never under water; (R2) never through her side."
+ },
+ "entities": {
+  "c5123002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     2680,
+     1858,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 158
+   },
+   "EntityInfo": {
+    "Name": "Blue Car ferry",
+    "ForceId": "Friend"
+   }
+  },
+  "c5123002-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     2680,
+     1925,
+     2.96
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 102
+   },
+   "EntityInfo": {
+    "Name": "Blue Jeep",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 300,
+    "Max": 300
+   }
+  },
+  "69f6be95-bcee-51e1-8ce2-9570f527e6e0": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the jeep onto the car deck",
+      "subject": "c5123002-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5123002-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "on": "c5123002-0000-4000-8000-000000000001",
+         "target": [
+          4,
+          0,
+          0.85
+         ],
+         "speed": 4,
+         "arrivalRadius": 1
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "a934088d-688c-5350-a904-de3a8254bacd": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 2 (t = 125 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the ferry backs off the beach and sails",
+      "subject": "c5123002-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 125
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5123002-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          2680,
+          1550,
+          0
+         ],
+         "speed": 6,
+         "arrivalRadius": 15
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
