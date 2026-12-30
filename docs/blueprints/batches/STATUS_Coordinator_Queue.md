@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 10:40** — [steer behaviors: the trench scenarios judge the DRILL](STEER_Coordinator_To_Behaviors_Trench_Realism_Rows.md) (user): hold at each corner until the burst · inside once in · no friend in a grenade's radius (a new victims cue in the checks grammar) · `front-trench-junction` for the junction drill; "cleared within N s" stays an outcome band.
+
 ⭐ **`2026-12-30` 10:15** — the user PARKED CE-2630 (the blast's stepped repeatability trace) and CE-13195 (T27 the air show tutorial): recorded, returned to later. ⏳ USER: nothing open.
 
 ⭐ **`2026-12-30` 10:04 hourly check** — merged ui 2, tutorial 1, behaviors 1, backend 1, unreal-ig 2, aero 7, drone 8, ship 2; checks OK. ship: **CE-13348 DONE** (`ir-hospital-admission` 5/5) and **CE-13332 DONE** (`ir-fire-rescue` 5/5 — the carry's cause was its own scenario) ⇒ CAPABILITIES §12e both ✅; next CE-13354 (the dead to the hospital). drone: CE-15041 closed — never silent (the load warned and admitted the slot disabled); the harness now FAILS a disabled behaviour slot; CE-13316 a launched shift goes straight on its beat (`ir-shift` 4/4); CE-13334 in flight. ui: **CE-6708** moving or turning a decked vehicle takes what stands on it (unreal-ig's note). backend: started CE-13355…57. tutorial: CE-13352 first build (stations, square, traffic, HQ, attack). behaviors: TrenchClear approach. aero: CE-13320 declared read fix; the carrier-jet note not yet. unreal-ig: U-72 the ladder. ⏳ USER: CE-2630's trace · T27.
