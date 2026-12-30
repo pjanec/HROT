@@ -1,9 +1,22 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: whole file
+updated: 2026-12-30
+current-answer: the INCIDENT PLAN section; below it is history
 -->
 # STATUS — tutorial lane queue
+
+## ⭐⭐⭐ THE INCIDENT PLAN *(taken `2026-12-30` 23:07 from [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md); the user: autonomously overnight)*
+
+| # | row | state |
+|---|---|---|
+| 1 | score the showcase with CE-18119 | ✅ **18 / 21** on `tutorial` 22:39 (merged tree, before ship's brake and aero's jump) |
+| 2 | **CE-13369** go round a standing vehicle | IN PROGRESS: the design (Motion Domains §5f.3); the code waits for ship's CE-18117 brake |
+| 3 | score again after each landing; each red row to its owner | TODO |
+| 4 | finish CE-13352: `preview.jpg`, smoke once, report | TODO, after the last merge |
+
+**The 22:39 run.** `lc-showcase-square`: *the police report the scene secure* is green at 212.25 s (CE-18119). Red: *no vehicle or man of the services is lost* (212.25 s, `Hospital post strike 2 #1`), *it goes in to its stand*, *a casualty is taken aboard*: all
+three are the jump, now at 212 s, the second the ambulances are called in (**aero**, CE-18118). `ir-police-cordon` and `ir-command-handover` pass. `ir-incident-medics` red, 4 rows, 2 of them its known reds (**aero** CE-18118 / **ship** CE-18117, as drone traced).
+
 
 ## ⭐ BATCH 3 (from drone) — T89–T92 · **IN FLIGHT**
 
