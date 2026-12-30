@@ -1017,7 +1017,7 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
   on a fast drain, put a failed drone down, fly back after a gust), by the drone itself; a measure on the trainee scores the share he met, and the debrief's
   cards say when, what was expected and what he did. ▶ ✅ `dt-reaction-met` · ✅ `dt-reaction-missed` (and on the brain / muscle split)
 
-## 12e. Living City — the town, its emergency services and incidents *(added `2026-12-29`; S3–S5 added the same day; [PLAN_Living_City](designs/city-life/PLAN_Living_City.md), [DESIGN_Urban_Incident_Response](designs/urban-incident/DESIGN_Urban_Incident_Response.md); terrain `living-town`)*
+## 12e. Living City — the town, its emergency services and incidents *(added `2026-12-29`; S3–S5 added the same day; marks re-measured `2026-12-30` on `coordinator@9097b8cd`: 19 / 22 scenarios pass; [PLAN_Living_City](designs/city-life/PLAN_Living_City.md), [DESIGN_Urban_Incident_Response](designs/urban-incident/DESIGN_Urban_Incident_Response.md); terrain `living-town`)*
 
 **The town (S0 + S1)**
 
@@ -1039,7 +1039,7 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | ✅ | attack macros placed anywhere — car ram then blast, bomb, car bomb — hurt the people where they go off | `ir-ram-then-blast`, `ir-bomb-macros` |
 | ✅ | civilians after a blast: they hear it, drop flat, one in five freezes, the rest run clear and take shelter away from the blast and the fire; the walking wounded walk to the casualty collection point | `ir-blast-civilians` |
 | ✅ | a witness calls it in (a phone-call gesture) | `pl-witness` |
-| ✅ | a dispatch HQ (one macro) takes the town's stations under it, answers the call, sends the nearest ambulance or police car, keeps one incident picture and moves it from *called* to *working*, the police taking the lead | `ir-dispatch`, `ir-command-handover` |
+| ⚠ | a dispatch HQ (one macro) takes the town's stations under it, answers the call, sends the nearest ambulance or police car, keeps one incident picture and moves it from *called* to *working*, the police taking the lead — ⚠ `2026-12-30`: the ambulance stops 20 m+ short of the blast point again (police car reaches it) | `ir-dispatch` (9 / 10), `ir-command-handover` ✅ |
 | ✅ | the emergency run: beacon and siren to the rendezvous point, waiting there until called in, home with priority only while carrying a casualty | `ir-priority-run`, `ir-staging`, `ir-station-run` |
 | ✅ | **police**: a post on every road crossing into the scene, the inside warned and cleared, no traffic through it | `ir-police-cordon`, `ir-no-run-over` |
 | ✅ | **police**: cars patrol their district in traffic; a call is answered by a car that can reach it in time | `ir-patrol` |
@@ -1047,9 +1047,9 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | ✅ | **medics**: two carry a casualty on a stretcher to the ambulance, which waits until he is aboard and drives to the hospital | `ir-triage-transport` |
 | ⏳ | **medics**: the hospital admits him (a bed of his priority taken, counted) — rails pass, the scenario not yet | `ir-hospital-admission` |
 | ✅ | **fire service**: a bomb lights the rooms near it, the fire spreads; the fire commander sends the engine to its stand and the crews put it out room by room | `ir-blast-fire` |
-| ⚠ | **fire service**: rescue first — no water while a man is trapped in the fire ✅; a firefighter sent in to carry him out ⏳ (4 / 5) | `ir-fire-rescue` |
+| ⚠ | **fire service**: rescue first — no water while a man is trapped in the fire ✅; a firefighter sent in to carry him out ⏳ — ⚠ `2026-12-30`: the trapped man dies in the burst again (3 / 5) | `ir-fire-rescue` |
 | ✅ | **helicopters**: police and news helicopters circle the incident; the air ambulance lands at the scene, takes a stretchered casualty aboard and lands on the hospital roof | `ir-helicopters`, `ir-air-ambulance` |
-| ⏳ | water on a burning house knocks it down wherever it lands (outside at half strength), the engine 15 m off (R-4459, R-4460) | ship, CE-13350 |
+| ✅ | water on a burning house knocks it down wherever it lands (outside at half strength), the engine 15 m off aiming at the outside (R-4459, R-4460) | ship, CE-13350 (rails; `ir-blast-fire` ✅) |
 | ⏳ | the vehicles, doors, beacons, gestures and night lights drawn in Unreal | unreal-ig, CE-13306 / 13335 / 13336 |
 
 ## 13. Built but not shown, and not built yet

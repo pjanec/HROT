@@ -188,7 +188,7 @@ from real places (a coarse outer land and sea carrying high-resolution insets su
 | ✅ **The dispatch** | one HQ takes the town's stations under it, answers the call and sends the nearest vehicles — beacon and siren on, through live traffic that gives way; they wait at the rendezvous until called in |
 | ✅ **Police** | a cordon with a post on every road into the scene, the inside cleared and closed to traffic; patrol cars working their district answer the nearest call |
 | ✅ **Medics** | triage — the most urgent first; treatment on the spot; a stretcher to the waiting ambulance; the air ambulance lands on the hospital roof (🚧 the hospital admitting him) |
-| 🚧 **Firefighters** | the engine at its stand, crews putting the house out room by room (✅); rescue first — no water while a man is trapped, a firefighter sent in for him (🚧); water on the house knocks the fire down wherever it lands (🚧) |
+| 🚧 **Firefighters** | the engine at its stand 15 m off, crews putting the house out room by room, water on the house knocking the fire down wherever it lands (✅); rescue first — no water while a man is trapped (✅), a firefighter sent in for him (🚧) |
 | ✅ **In the air** | police and news helicopters circle the scene |
 
 ### Sensors and the environment
