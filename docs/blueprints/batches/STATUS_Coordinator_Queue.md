@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 10:05** — tutorial's [note](NOTE_Tutorial_To_Coordinator_Incident_Missing_Links.md) CONFIRMED in code: the HQ starts only the police; nothing assigns `MedicalResponse` / `StretcherToVehicle` / `FireResponse` / `WatchOrbit`, no fire station launch, no `WaitsForCasualty` ⇒ [backend: CE-13355 medics, CE-13356 fire service (takes CE-13315's rest), CE-13357 helicopters](HANDOFF_Coordinator_To_Backend_Incident_Missing_Links.md); [steer behaviors](STEER_Coordinator_To_Behaviors_CE13315_Rest_To_Backend.md). aero (carrier jet deck velocity) and ui (editor move carries the deck) started on unreal-ig's notes (user). ⏳ USER: CE-2630's trace · T27.
+
 ⭐ **`2026-12-30` 09:40 — R-4463** (user: *"go with the starts active switch on the trigger"*): CE-13334 → [steer drone](STEER_Coordinator_To_Drone_CE13334_Starts_Active.md), after CE-15041. ⏳ USER: CE-2630's trace · T27.
 
 ⭐ **`2026-12-30` 09:30 — R-4461 + R-4462** (user): the Living City showcase `lc-showcase-square` on demo-city → [tutorial lane](HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md) (CE-13352, after T114; the tutorial later); the dead to the hospital after the living, dead on arrival, no coroner → [ship](HANDOFF_Coordinator_To_Ship_Dead_To_Hospital.md) (CE-13354, after CE-13348). Ship on CE-13348, drone on CE-15041 (user). ⏳ USER: CE-13334's parameter · CE-2630's trace · T27.
