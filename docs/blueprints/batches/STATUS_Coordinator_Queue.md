@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 11:04 hourly check** — merged ui 1, tutorial 6, behaviors 5, unreal-ig 1, aero 1, drone 11; checks OK. tutorial: CE-13352 showcase on a new `demo-city-roads` (demo-city had no road graph — the HQ parked everyone on the bomb), first scored run **9/18**, a NOTE to backend on what stops the services. behaviors: the trench steer rows 1 + 3 in (a grenade before each corner; the checks grammar names a blast's VICTIMS), 2 + 4 next; `front-trench-assault` measured live = a realistic FAILED assault (one squad vs an equal dug-in squad over 230 m open) ⇒ ⏳ USER. ship: **CE-13354 DONE** (the dead to the hospital, after the living); queue empty (CE-16039 recorded, user: do not build yet). drone: CE-13334 switch works (GET /objectives), in flight. aero: CE-14043 the carrier jet (unreal-ig's note). backend: CE-18111 + on CE-13355…57. ui: CE-6708 done, idle. ⏳ USER: front-trench-assault reword vs a real assault. Idle: ship, ui, terrain.
+
 ⭐ **`2026-12-30` 10:40** — [steer behaviors: the trench scenarios judge the DRILL](STEER_Coordinator_To_Behaviors_Trench_Realism_Rows.md) (user): hold at each corner until the burst · inside once in · no friend in a grenade's radius (a new victims cue in the checks grammar) · `front-trench-junction` for the junction drill; "cleared within N s" stays an outcome band.
 
 ⭐ **`2026-12-30` 10:15** — the user PARKED CE-2630 (the blast's stepped repeatability trace) and CE-13195 (T27 the air show tutorial): recorded, returned to later. ⏳ USER: nothing open.
