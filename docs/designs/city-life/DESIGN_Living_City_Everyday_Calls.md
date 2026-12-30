@@ -118,11 +118,30 @@ by four calls, and a situation must also stand alone, with no response at all (t
 |---|---|---|---|
 | 1 | ⚠ a ladder raised AT RUNTIME — `LadderLinks` builds the climb links at bake time only | E2 needs the crew to put a ladder up during the run | can a placed ladder entity added at runtime get its link (a re-bake of one tile, or a link-free scripted climb)? |
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
-| 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? |
+| 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? ✅ **ANSWERED `2026-12-30` (CE-13363): YES, for two STAGED cars — §5.1** |
 | 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? |
 | 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
 | 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? |
 | 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call |
+
+### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
+
+📐 Measured headless on `living-town` with 40 SUMO cars, stepped, read over the debug API (`/entities/<id>`: position, speed, Health; the `[Traffic]` log lines).
+
+| run | what was staged | measured |
+|---|---|---|
+| **D1** — a rear-end crash 30 m before the crossroads | two civilian cars, each with a driver, drive IN SUMO (`MoveToLocation`, `roadUse: InTraffic`; the log: *"SUMO took vehicle 1000 … 1002"*); the front one's move ends, and on that a Trigger orders the second to `RamTarget` it at 12 m/s | contact 1 s later: both stand, 300 → 176 each; the front driver **killed** (100 → 0), the other unhurt. *"SUMO holds 2 lane obstacles"*. The cars behind stop at 107 / 100 / 93 (wrecks at 114–118) and were still there 40 s later; the other lane never stopped |
+| **D2** — the same, stopping ON the crossroads | as D1, the front car stops at 154 | contact 8 s later (the second car first steered round it), both 300 → 212, the front driver 100 → 12 and bleeding; the queue also blocks the crossing traffic |
+| **B** — a side crash on the crossroads, not in SUMO | a car standing across; one driven into it at 12 / 16 m/s ordered | both 300 → 235 / 233, both stand; **no** driver hurt |
+| **A** — two cars timed to meet by plain orders | — | they steered round each other: no crash |
+
+| ⭐ what it means for E1 | |
+|---|---|
+| two ORDINARY SUMO cars cannot collide | `FrameContacts.GatherHulls` leaves out every car SUMO drives (`TrafficCar` replicas and handed-over cars): SUMO keeps them apart. ⇒ the crash needs two cars of OURS that drive in the traffic and are taken back for the last metres |
+| the wrecks need nothing new in the traffic | a stopped car of ours is a SUMO lane obstacle (`TrafficBodies`): the lane queues, the other lane flows |
+| ⚠ nobody passes the wrecks in the blocked lane | SUMO does not use the oncoming lane by itself ⇒ "wave traffic past" is a real piece of E1 |
+| ⚠ the occupants' harm is a bullet's, not a crash's | `EmbarkedStateSystem.HitOccupants` hurts ONE man with a 30 % chance and gives him the vehicle's ABSOLUTE points (124 of a man's 100) ⇒ at 36 km/h a driver is dead or untouched, seldom hurt |
+| ⚠ `RamTarget` is an attack | its driver commits a lethal hostile act: right for a car bomb, wrong for an accident |
 
 ## 6. Suggested order *(user `2026-12-30`: "Order is fine" — with E15 / E16 added as step 4)*
 
