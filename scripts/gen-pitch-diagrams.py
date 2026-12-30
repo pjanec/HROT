@@ -617,26 +617,25 @@ def network_plugin():
 def library_overview():
     s = Svg("HROT — the behaviour library")
     s.header("Not a shell — a library of ready-to-use behaviours",
-             "Registered by name, tested by scenarios, ready to assign in the editor")
+             "For the battlefield and the city — registered by name, proven by scenarios, ready to assign in the editor")
     s.box(60, 150, 400, 610, BRAIN_BG, BRAIN)
-    s.text(260, 330, "100+", BRAIN, 110, "middle", weight="bold")
+    s.text(260, 330, "190+", BRAIN, 110, "middle", weight="bold")
     s.text(260, 385, "behaviours, plays", INK, 24, "middle")
     s.text(260, 417, "and standing orders", INK, 24, "middle")
     s.raw(f"<line x1='110' y1='460' x2='410' y2='460' stroke='{LINE}'/>")
     s.text(260, 510, "+ training measures", SUB, 20, "middle")
     s.text(260, 545, "+ simulated devices", SUB, 20, "middle")
     s.text(260, 700, "all registered by name", BRAIN, 18, "middle", weight="bold")
-    groups = [("Combat", 38, BRAIN), ("Orders", 29, BRAIN), ("Movement", 15, BRAIN), ("Weapons and vehicles", 14, MUSCLE),
-              ("Reactions", 12, BRAIN), ("Standing orders (SOP)", 9, GOOD), ("Casualties and engineering", 9, MUSCLE),
-              ("Engineers", 9, MUSCLE), ("Irregular forces", 6, CUST), ("Crowds and surrender", 4, CUST), ("Civilians", 2, CUST),
-              ("Security", 1, CUST), ("Animals", 1, CUST)]
-    mx = 38
+    groups = [("Combat", 46, BRAIN), ("Orders", 43, BRAIN), ("Weapons and vehicles", 24, MUSCLE), ("Casualties and engineering", 20, MUSCLE),
+              ("Movement", 19, BRAIN), ("Reactions", 14, BRAIN), ("Standing orders (SOP)", 11, GOOD), ("Crowd and surrender", 5, CUST),
+              ("Infantry", 3, BRAIN), ("Basic", 3, BRAIN), ("Command", 2, BRAIN), ("Tactics", 1, BRAIN), ("Animals", 1, CUST)]
+    mx = 46
     for i, (g, n, c) in enumerate(groups):
         y = 160 + i * 46
         s.text(500, y + 26, g, INK, 19)
         w = 700 * n / mx
         s.raw(f"<rect x='800' y='{y + 6}' width='{w}' height='28' rx='6' fill='{c}' opacity='0.85'/>")
-    s.footer("Bar length shows the relative size of each group · groups as the code declares them (Group = \"Library/…\") · Hrot/Engine/Hrot.Core/MapDefinitions/Behavior/BehaviorNames.cs")
+    s.footer("Measured 2026-12-30: 248 library entries − 48 training objectives − 8 simulated devices = 192 · bars: groups as the code declares them (Group = \"Library/…\")")
     s.save("16-behaviour-library.svg")
 
 
