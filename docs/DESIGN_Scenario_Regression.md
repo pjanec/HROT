@@ -1840,3 +1840,21 @@ world reads are a key's entity and the closed-edge set.*
 
 Rejected: a dedicated `order` cue — rows already name each other's times (`after` / `before`), and a state set's "all" says when A is done; a share-of-units
 `share` variant — `share` keeps one meaning (time), the count lives in the quantifier every distance cue already parses.
+
+## 26. ⛔⛔⛔ FOUR CUE TRAPS measured in ONE batch — **a cue row that cannot be RED-PROVED is not evidence** *(ship, `2026-12-30`; `CE-13348` / `CE-13332` / `CE-13350`)*
+
+⚠ All four are ROW defects that produced a confident WRONG verdict. ⭐ **Only two were caught by the grammar gate; the other two ran and lied.**
+
+| # | the row I wrote | what the cue actually does | caught by the gate? |
+|---|---|---|---|
+| ① | `{"on":"health","who":…,"is":"alive"}` | ⛔ the `health` cue takes **`below`** — a FRACTION of max (`ScenarioChecksTests:1157`). My man was staged at 45 / 100, so the row never meant what its name said | ⛔ **NO.** It ran, went red, and I reported a phantom regression and a false green from it |
+| ② | `{"on":"aboard",…,"is":false}` to prove a man was UNLOADED | ⛔ the admission **destroys** him; `UnitsNamed` then resolves ZERO units and `Quantified` returns **false for an empty set** ⇒ it can express neither *aboard* nor *not aboard*. ⚠ `exists` and `health` never see a PASSENGER at all | ⛔ **NO.** It ran and stayed red while the admission demonstrably worked |
+| ③ | `{"on":"close",…,"to":[…],"within":12}` | ⛔ a `close` cue needs **`point`** and **`m`**; `to`/`margin` belong to a `between` cue | ✅ yes — refused before the run |
+| ④ | `{"never":{…},"atEnd":true}` | ⛔ `never` and `atEnd` cannot combine | ✅ yes — refused before the run |
+
+| ⭐⭐ the habits that found them, worth copying | |
+|---|---|
+| ⭐⭐⭐ **RUN THE SCENARIO WITH THE CAUSE REMOVED** | 📌 ①'s row still failed with **no incendiary in the scenario at all** ⇒ the ROW was broken, not the world. ⛔ Nothing else had told me that in three hours |
+| ⭐⭐ **instrument the code rather than reason about it** | 📌 ② was settled by one probe line: `before=3 admitted=1 after=2` — which ALSO exposed a real defect (the crew were being hospitalised) that six green rails had missed |
+| ⭐⭐ **a row that passes while its subject cannot move is VACUOUS** | 📌 *"he ends near where he started"* passed because he never moved; *"he leaves the scene"* passed with no hospital in the scenario | 
+| ⭐ **pick an observable that SURVIVES the thing you are testing** | ⭐ the carrier's `PassengerBuffer.Count`, not the man who is destroyed |

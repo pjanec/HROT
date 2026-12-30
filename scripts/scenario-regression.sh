@@ -136,5 +136,21 @@ PY
 fi
 code=$?
 set -e
+# ⭐⭐ CE-15041 (drone, 2026-12-30) — A DISABLED BEHAVIOUR SLOT FAILS THE RUN.
+#   The engine already says it precisely at load: an EDIT load (what this harness uses) admits a slot whose params do not
+#   validate as DISABLED and WARNs — by design, so an author mid-edit is not blocked (CE-6668 / R-1071). ⛔ In a REGRESSION run
+#   that is never what we want: the scenario runs with, say, a Trigger that does nothing, and can still PASS while proving less
+#   than it claims. 📐 Measured cost of that warning being one nobody greps: ~5 hours and five wrong framings on one scenario.
+#   ⇒ the gate reads the engine's own line and fails the run, quoting it verbatim.
+if ls "$OUT"/*.log >/dev/null 2>&1 || ls "$OUT"/shard-*/*.log >/dev/null 2>&1; then
+  disabled=$( { grep -h -A20 "behaviour problem(s) - admitted disabled" "$OUT"/*.log "$OUT"/shard-*/*.log 2>/dev/null || true; } \
+             | { grep -E "^ - " || true; } | sed 's/^ - //' | sort -u )
+  if [[ -n "$disabled" ]]; then
+    echo "[Gate] FAILED — a behaviour slot was DISABLED at load, so it never ran (CE-15041):"
+    echo "$disabled" | sed 's/^/  - /'
+    echo "[Gate] fix the scenario: a target is \"@Key\", \"^param\" or an entity GUID — never a display name."
+    code=1
+  fi
+fi
 echo "junit: $OUT/junit.xml · summary: $OUT/summary.json · exit $code"
 exit $code
