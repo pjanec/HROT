@@ -13,14 +13,12 @@ current-answer: §1 the queue, §2 what is delivered
 | ✅ smoke | **75 / 76, 0 VOID** (`20261229-231357`). The one red, `ua-rpg-window` *"fires a second rocket"*, is **another lane's and already reported by them** (`91f9a528a1`, behaviors/hill-attack: *"the IFV fires back at 11.38 s"*) — an OUTCOME row under R-3130, not drone's |
 | 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
 
-### 1a. Row 1 (`CE-15038`) — REFRAMED, and my first framing was wrong *(drone, `2026-12-30`)*
-⚠⚠ **It is NOT about station-launched cars.** 📐 The decisive run gave the SAME order (`MoveToLocation`) to an AUTHORED patrol car and to a LAUNCHED one in one
-run at 170 s — **neither obeyed**. ⛔ Also ruled out by measurement: car vs its UNIT · display NAME vs GUID.
-⭐ **What still holds:** a trigger's `RaiseRequest` in the same scenario works, so triggers fire — it is the **`Order` act** that does not land.
-⚠ **A trap I fell into and am recording:** *"no refusal in the log"* proves nothing — only the *"no brain"* refusal is logged; every other one goes to
-`InteractionOutcomes.Refused` and the brain journal, which no scenario check can read.
-⏭ **Next, with the right instrument:** read the refusal from the brain journal over the **HTTP debug API** (`DebugApiService.Brain`, the runbook) — the engine
-already records a `BrainRefusal` (`ADevice`, the origin RANK, ROE, possession …) at `BehaviorIngressSystem:360-371`. Then fix it in its owner and NOTE ship.
+### 1a. Row 1 (`CE-15038`) — **REFUTED: there is no defect** *(drone, `2026-12-30`)*
+⭐ **The brain journal settles it:** `at 60.48 — "started MoveToLocation (Superior), replacing CityPatrol"`. A scenario trigger's `Order` act lands as authored
+and replaces a running Superior behaviour; a station-LAUNCHED car takes an order too (`doing: CityPatrol, origin: Operator`).
+🔴 **Why I was wrong four times: every probe measured POSITION.** A car ordered somewhere it cannot drive looks identical to one that refused.
+⭐⭐ `GET /entities/{id}/brain` + `/journal` answer *"did the order land?"* in one call — a `close`/`far` row never can.
+⏭ What remains for `ir-patrol` is a DESIGN question, not a bug: the HQ sends only cars on its ROSTER, and an authored patrol car is not on it → `DECISIONS_Drone`.
 
 ## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
 | row | proof |
