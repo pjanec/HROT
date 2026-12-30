@@ -640,3 +640,24 @@ vessel, and it DOES exercise this row** (the tracker's own *"to-seat 16.17 m"*).
 ⇒ 🔒 **The fix would be about what the ORDER asks for, not about the crossing** — and that is a design question for the user, ⛔ not a thing to build tonight.
 
 ⭐ **The one measurement that settles ④:** log the man's target at the tick `StartOverSide` fires in `pc-side-climb`. ⛔ Until then, ④ stays marked READ.
+
+#### ⭐⭐⭐ `2026-12-30` — **④ SETTLED FROM THE CODE, and it is NOT what its doc comment says: the two routes RACE, and the seated one has a far looser gate**
+
+⚠ I had taken ④ from `TryBeginSideClimb`'s **prose** (*"only where the man's OWN TARGET already lies on her deck"*). ⭐ Reading the **conditions** gives a
+sharper and different answer.
+
+| the walking climb — `TryBeginSideClimb` | the seated climb — `CarrySystem:161` |
+|---|---|
+| ⛔ `dx² + dy² > `**`StartReachM² (0.6 m)`**` ⇒ continue` — ⭐⭐ **he must be within 0.6 m of the deck sample** | ⭐ `Distance(here, pos) > `**`BoardFromWaterM (1.0 m)`** ⇒ **fires** — ⛔ **no proximity gate at all; the FURTHER he is, the more it applies** |
+| ⛔ `deck < NoDeck ⇒ continue` — *"the BRAIN did not send him aboard"* | ⛔ none |
+| ⛔ `rise > reach ⇒ continue` — the freeboard refusal (`CE-16032`) | ⛔ **not reach-gated**: it flies him up whatever her side |
+
+⇒ 🔒 **The seated route's gate is the OPPOSITE of the walking route's**: one needs him almost touching her, the other needs him at least a metre off.
+⇒ ⭐⭐ **A man swimming in from 16 m is outside the walking climb's 0.6 m and inside the seated route's condition — so the seated route takes him, every
+time, and flies him to his seat.** ⛔ That is `CE-16039`, and it is a RACE between two gates, not a bug inside either crossing.
+
+| ⭐ what this makes the fix | |
+|---|---|
+| ⛔ **not** a new crossing, ⛔ **not** re-aiming `StartOverSide` blindly | both were tried and reverted (`2026-12-28`) — now it is clear why: they treated the symptom |
+| ⭐ the question is **which gate should own a man who is 16 m out** | ⭐ he should SWIM to her side first *(entering the walking climb's 0.6 m)*, and only then climb — ⇒ the seated route's job shrinks to vessels with **no** walkable deck |
+| ⚠ **still not measured in a live run** | ⭐ ② already measured that the SEATED route fires; this section says WHY from the two conditions. ⛔ A live log of both gates at the deciding tick would close it completely |
