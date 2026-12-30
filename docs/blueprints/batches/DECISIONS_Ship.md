@@ -228,3 +228,17 @@ conditions and their constants.
 | ⛔ **reverted** | ①②③ — four lines of hypothesis each, none with a measured effect. ⚠ They change how EVERY man boards EVERY vessel; unproven is not shippable |
 | ⭐⭐ **the measured chain, for whoever takes it next** | the hold-branch fires · he reaches 0.96–0.98 m · tightening to 0.3 m did NOT make `TryBeginSideClimb` fire ⇒ 🔒 **proximity is NOT the only thing it wants** — its other conditions (`deck < NoDeck` — *"the BRAIN did not send him aboard"* — and the `rise`/`reach` pair) are where the next measurement belongs |
 | ⚠ **and the fixture cannot see any of it** | `pc-side-climb`'s rows pass in all five variants, because *"ends up ABOARD her"* reads the TAG. ⭐ **A row on the crossing's own `To` is the first thing to build** — ⛔ without it this row cannot be worked on honestly |
+
+### ⭐⭐ `2026-12-30` — **and the row I promised cannot be written: the CROSSING IS NOT OBSERVABLE from the checks grammar**
+
+⭐ I said *"a row on the crossing's own `To` is the first thing to build"*. 📐 Measured: `{"on":"field","who":…,"path":"LinkTraversal.To.X","op":"<","value":240}`
+is **ACCEPTED by the grammar gate** (it is not refused) and then **FAILS** — while a live probe at the same moment shows `To = [234, 989.2, 0.85]`,
+which satisfies it. ⇒ 🔒 **the `field` cue does not resolve a path into a TRANSIENT component** (the crossing lives ~3 s), so it reads as absent and the
+row is red whatever the simulation does. ⛔ **That is a fifth vacuous-row shape, and the worst kind: it fails rather than passes, so it would be chased
+as a defect.**
+
+| ⇒ what this means for `CE-16039` | |
+|---|---|
+| ⛔ **it cannot be scenario-proved today** | every row available reads the EMBARK TAG or a POSITION, and both are satisfied by the defect |
+| ⭐⭐ **so the next attempt starts with a RAIL, not a scenario** | a unit rail that calls the boarding path and asserts WHERE `StartOverSide` aims — ⭐ that is directly testable, needs no cue, and would have caught all four of my failed attempts in seconds instead of ~20 minutes a run |
+| ⚠ **do not take another swing at the behaviour first** | 📌 four attempts, four scenario runs, zero signal — because the fixture could not see the thing being changed |
