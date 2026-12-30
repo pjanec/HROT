@@ -20,6 +20,28 @@ namespace CarKinem.Controllers
     /// </summary>
     public readonly record struct BarrierHit(bool Rise, int Piece, Vector2 At, Vector2 Normal);
 
+    /// <summary>⭐ <c>CE-13369</c> — a parked vehicle as an obstacle: its box on the ground.</summary>
+    public readonly record struct ParkedHull(Vector2 At, Vector2 Fwd, float HalfLength, float HalfWidth)
+    {
+        /// <summary>Do the two boxes touch (the separating-axis test on the four edge directions)?</summary>
+        public bool Overlaps(Vector2 at, Vector2 fwd, float length, float width)
+        {
+            float a = length * 0.5f, b = width * 0.5f;
+            Vector2 d = At - at, l = new(-fwd.Y, fwd.X), ol = new(-Fwd.Y, Fwd.X);
+            float c = MathF.Abs(Vector2.Dot(fwd, Fwd)), s = MathF.Abs(Vector2.Dot(fwd, ol));
+            return MathF.Abs(Vector2.Dot(d, fwd)) <= a + HalfLength * c + HalfWidth * s
+                && MathF.Abs(Vector2.Dot(d, l)) <= b + HalfLength * s + HalfWidth * c
+                && MathF.Abs(Vector2.Dot(d, Fwd)) <= HalfLength + a * c + b * s
+                && MathF.Abs(Vector2.Dot(d, ol)) <= HalfWidth + a * s + b * c;
+        }
+
+        public static bool AnyOverlaps(ReadOnlySpan<ParkedHull> parked, Vector2 at, Vector2 fwd, float length, float width)
+        {
+            for (int i = 0; i < parked.Length; i++) if (parked[i].Overlaps(at, fwd, length, width)) return true;
+            return false;
+        }
+    }
+
     public static class HullClearance
     {
         /// <summary>A crossing that begins further along the line than this (of its length) ENTERS a barrier; one at 0 began inside it.</summary>
@@ -262,7 +284,8 @@ namespace CarKinem.Controllers
         /// <paramref name="wide"/>: the path is shifted this far to its left up to <paramref name="wideUntilS"/>.
         /// </summary>
         public static bool WayOnClear(IWorldQuery world, TrajectoryPoolManager? pool, in NavState nav, in VehicleParams p,
-                                      Vector2 pos, Vector2 fwd, float z, float pastM = 0f, float wide = 0f, float wideUntilS = 0f)
+                                      Vector2 pos, Vector2 fwd, float z, float pastM = 0f, float wide = 0f, float wideUntilS = 0f,
+                                      ReadOnlySpan<ParkedHull> parked = default)
         {
             bool path = nav.Mode == KinematicsMode.CustomTrajectory && pool != null && pool.TryGetTrajectory(nav.TrajectoryId, out _);
             Vector2 end = EndPoint(pool, in nav, path);
@@ -287,6 +310,7 @@ namespace CarKinem.Controllers
                 var nat = at + nf * RolloutStepM;
                 float nz = world.HullSurfaceZ(nat.X, nat.Y, z);   // ⭐ CE-4598 (D-4)
                 if (StepBlocked(world, at, f, z, nat, nf, nz, p.Length, p.Width)) return false;
+                if (ParkedHull.AnyOverlaps(parked, nat, nf, p.Length, p.Width)) return false;   // ⭐ CE-13369
                 if (path)
                 {
                     var (_, tangent, _) = pool!.SampleTrajectory(nav.TrajectoryId, s);
