@@ -41,7 +41,7 @@ so there is no rescue to make) · ⛔ a Trigger that wounds him after the burst 
 set to work before the house is alight, and **is** once it is. ⭐ `ir-fire-rescue` is committed with its rows as the specification they are, and is
 **expected red until a fire source exists**; its description says so in its own words.
 
-## 2. 🟡 `CE-13348` — the CODE is rail-proved; **its scenario is not green, and here is exactly where it stands** *(`2026-12-29`)*
+## 2. ✅ RESOLVED `2026-12-30` — ~~`CE-13348`'s scenario is not green~~ · **`ir-hospital-admission` is 5 / 5.** ⭐ The blocker was the OBSERVABLE, and a real defect it hid: the admission was hospitalising the ambulance's CREW. 📄 See the report. *(the account below is kept — it is how the cue traps were found)*
 
 ⭐ **Built and proved:** `HospitalAdmissionTests` **6 / 6**, three compiling mutations **3 / 6 red**, parallel checks clean. ⭐ Both carrier paths, the
 full-hospital case and the dead case are rail-proved. ⛔ **`ir-hospital-admission` is NOT green** — committed expected-red with its reason.
