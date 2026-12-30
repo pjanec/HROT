@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 23:20 — the coordinator takes the lead** (user): [PLAN — finish the incident response](PLAN_Coordinator_Incident_Finish.md), one owner per piece: ship CE-18117 brake · aero CE-18118 jump + **CE-13370 each vehicle its own place** (one implementation for every service; drone does not) · tutorial CE-13369 go round (after the brake) + the showcase · ship `WreckAhead` out (after both) · drone closes CE-13364 (after both) · done = showcase 21/21, `ir-incident-medics` + `ir-dispatch` green. ⏳ USER: review, then release the lanes.
+
 ⭐ **`2026-12-30` 23:10** — tutorial, aero, backend each sent a holding note (the user asked them to wait for the coordinator) ⇒ [answers](STEER_Coordinator_To_Lanes_Answers_2300.md): CE-18118 aero alone (ship drops it); tutorial's plan go + **CE-13369 going round a standing vehicle** (after ship's braking); backend's window-duel plan go (a realism finding: an unaimed round now reaches the window man; a ready defender holds fire ~6 s) — the move-the-attacker question withdrawn.
 
 ⭐ **`2026-12-30` 23:00** — user: drone and ship are on the same thing (cars running into each other) ⇒ [steer: one owner, ship's CE-18117](STEER_Coordinator_To_Drone_And_Ship_One_Owner_For_Collisions.md); drone hands its measurements over and is free unless it found a different cause.
