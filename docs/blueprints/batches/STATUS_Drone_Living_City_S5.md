@@ -13,12 +13,14 @@ current-answer: §1 the queue, §2 what is delivered
 | ✅ smoke | **75 / 76, 0 VOID** (`20261229-231357`). The one red, `ua-rpg-window` *"fires a second rocket"*, is **another lane's and already reported by them** (`91f9a528a1`, behaviors/hill-attack: *"the IFV fires back at 11.38 s"*) — an OUTCOME row under R-3130, not drone's |
 | 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
 
-### 1a. Row 1 (`CE-15038`) — **REFUTED: there is no defect** *(drone, `2026-12-30`)*
-⭐ **The brain journal settles it:** `at 60.48 — "started MoveToLocation (Superior), replacing CityPatrol"`. A scenario trigger's `Order` act lands as authored
-and replaces a running Superior behaviour; a station-LAUNCHED car takes an order too (`doing: CityPatrol, origin: Operator`).
-🔴 **Why I was wrong four times: every probe measured POSITION.** A car ordered somewhere it cannot drive looks identical to one that refused.
-⭐⭐ `GET /entities/{id}/brain` + `/journal` answer *"did the order land?"* in one call — a `close`/`far` row never can.
-⏭ What remains for `ir-patrol` is a DESIGN question, not a bug: the HQ sends only cars on its ROSTER, and an authored patrol car is not on it → `DECISIONS_Drone`.
+### 1a. Row 1 — **CLOSED as a non-defect**; option A **BLOCKED by two new findings** *(drone, `2026-12-30`)*
+⭐ `CE-15038` **REFUTED**: orders land (`journal: "started MoveToLocation (Superior), replacing CityPatrol"`). 🔴 My four wrong framings all rested on measuring
+POSITION; `/brain` + `/journal` answer *"did the order land?"* directly.
+⛔ **Option A (approved in the steer) built and does not work — 2 of 6**: `CE-15040` (`StationLaunch Count: 2` launches ONE car) and ⭐ **`CE-15039`** — a launched
+car ACCEPTS `CityPatrol` (`doing: CityPatrol, origin: Operator`) and **never drives**, while an AUTHORED car on the SAME yard tile patrols from 10 s.
+⇒ the difference is being LAUNCHED (a `strike`-unit member under `BasicSquadSop`); behaviors' code. 📄 [the note](NOTE_Drone_To_Coordinator_IrPatrol_OptionA_Blocked.md).
+⭐ `ir-patrol` is left at its **5/5** version, not the broken attempt.
+⏸ `CE-13334` PARKED by the steer — the user decides the macro-system mechanism.
 
 ## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
 | row | proof |
