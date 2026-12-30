@@ -118,7 +118,7 @@ void UHrotDpsWorld::BuildLamps()
 	{
 		UPointLightComponent* L = NewObject<UPointLightComponent>(H);
 		L->SetupAttachment(RootC); L->SetMobility(EComponentMobility::Movable);
-		L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(900.f); L->SetAttenuationRadius(2200.f); L->SetLightColor(FLinearColor(1.f, 0.78f, 0.52f));
+		L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(600.f); L->SetAttenuationRadius(1800.f);   // seen at night 2026-12-30: 900 cd / 22 m read as floodlights L->SetLightColor(FLinearColor(1.f, 0.78f, 0.52f));
 		L->SetCastShadows(false); L->SetVisibility(false); L->RegisterComponent();
 		LampPool.Add(L);
 	}
