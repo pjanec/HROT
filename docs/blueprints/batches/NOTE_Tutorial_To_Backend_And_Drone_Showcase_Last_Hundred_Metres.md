@@ -30,6 +30,14 @@ related-designs:
 | *the police report the scene secure* | red | still red: it leaves its stand again within about 8 s and drives home |
 | *no vehicle of the services is lost* | red (216.5 s) | still red (263.5 s, row 3) |
 
+## Row 1 again: the place is wide, the recovery repeats itself *(the user asked)*
+
+- **Not narrow:** 21.6 m between the shop fronts (x 639.2 to 660.8); the car is 2.04 m wide. It drives 0.5 to 4 m from the fronts and turns in round the corner of `com-sn-01` (662, 490) with about 0.7 m to spare.
+- **The recovery (`HullRecovery`, CE-3286) works as built and does not help:** back about 2 m at 2 m/s, forward onto the same spot, held, `FailedBlocked`; then `EmergencyRunBehavior` orders the same goal again. From 164 s to 204 s that is five rounds of about 8 s, each ending at (660.3, 492.6).
+- **Two gaps in it, read in the code:** `HullClearance.WayOnClear` says "clear" as soon as its rollout has driven one hull length and points within 15° of its aim, so it need not look past the corner. And nothing remembers the spot: a new order starts the count of tries at the same place, on the same path.
+- ⚠ Not measured: why the rollout passes here when the real drive is held, and the heading at the corner.
+- R-3025 asked for exactly this case: the replan *"must be smart to avoid ending up in similar situation one meter away"*.
+
 ## What I read into it, not measured
 
 - **Row 3:** SUMO appears to put the ambulance's car on the map anew at the hospital end when its wait ends, and the body follows it. A body that crosses 425 m in one step may then count as a very fast collision for whatever stands next to it. I did not look at the insertion or at the damage record.
