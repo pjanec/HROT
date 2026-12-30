@@ -218,6 +218,29 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(there ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-15046</c> — a car standing short of its stand behind a wreck IS on its stand (its crew gets out); one still driving, or short of it for no reason, is not.
+        /// 🔴 Red-proof (compiles): the stop-short half dropped ⇒ the first row (📐 <c>ir-incident-medics</c>: officers aboard 12 m off while a man bled out).</summary>
+        [Theory]
+        [InlineData(20f, true, 0f, true)]
+        [InlineData(20f, true, 5f, false)]
+        [InlineData(20f, false, 0f, false)]
+        [InlineData(40f, true, 0f, false)]
+        [InlineData(8f, false, 0f, true)]
+        public void CE15046_StoppedShortByAWreck_ItIsOnItsStand(float metresOff, bool wreckAhead, float speed, bool onStand)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new SimVelocity { Linear = new Vector3(speed, 0, 0) });
+            if (wreckAhead)
+            {
+                var wreck = w.CreateEntity();
+                w.AddComponent(wreck, new SimTransform { Position = new Vector3(199f, 0, 0), Rotation = Quaternion.Identity });
+                w.AddComponent(wreck, new CarKinem.Core.VehicleParams { Length = 4.5f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+                w.AddComponent(wreck, new Fdp.Toolkit.Combat.Components.Health { Current = 40, Max = 100 });
+            }
+            Assert.Equal(onStand, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — near its stand it stops short of a WRECK in its way; a whole car, one beside its line, or one far from the stand does not stop it.
         /// 🔴 Red-proof (compiles): the WreckAhead stop dropped ⇒ the first row stays on ToStand (📐 <c>pl-witness</c>: into the bombed car at 10 m/s).</summary>
         [Theory]
@@ -230,7 +253,7 @@ namespace Hrot.SimHost.Tests
         {
             var w = World();
             var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
-            w.AddComponent(v, new SimVelocity { Linear = new Vector3(8f, 0, 0) });   // it needs 8 m to stop
+            w.AddComponent(v, new SimVelocity { Linear = new Vector3(8f, 0, 0) });   // it needs 16 m to stop
             var wreck = w.CreateEntity();
             w.AddComponent(wreck, new SimTransform { Position = new Vector3(200f - metresOff + ahead, beside, 0), Rotation = Quaternion.Identity });
             w.AddComponent(wreck, new CarKinem.Core.VehicleParams { Length = 4.5f, Class = CarKinem.Core.VehicleClass.PersonalCar });
