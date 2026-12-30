@@ -303,12 +303,14 @@ graph TD
 
 | the design said | ⭐ as built, and the measurement |
 |---|---|
-| two cars | a car and a PICKUP: the heavier one behind. Equal cars hurt both drivers alike; the pickup leaves its own driver walking (50) and the car's badly hurt (25). Macro parameter `burns`: 9.5 m/s instead of 8 — the car is wrecked and burns |
+| two cars | a car and a PICKUP: the heavier one behind. Equal cars hurt both drivers alike; the pickup leaves its own driver walking (50) and the car's badly hurt (25). Macro parameter `burns`: 9.5 m/s instead of 7.8 — the car is wrecked and burns |
 | `RamTarget` runs into it | with `Accident` it aims 25 m PAST the car: a move ends at its goal, so aimed at the car it braked to 5.9 m/s first |
 | the witness calls after his shock (20–90 s) | a quarter of it: nobody has to get over a crash |
 | a crash is heard | ⛔ it was not: an answer's flag bits held the sound's class in THREE bits, so class 11 arrived as 3 (tracked engine) — and a flamethrower's roar (9) as footsteps, a dragon's (10) as wheels. A fourth bit; every class now survives |
 | everybody is called in at once, by the rendezvous | no rendezvous at all: the ambulance drove PAST the wrecks to one and its crew jumped out on the way. The run goes straight to the stand; a crew gets out only of a vehicle that STANDS |
 | the police car stands before the wrecks | ⛔ it reached its stand and drove home (`EmergencyRun` leaves a stand nobody loads at) ⇒ `HoldsStand`; ⛔ coming from ahead it drove INTO the burning car ⇒ `WayRound`: its own driving passes the wrecks in the oncoming lane, at 6 m/s |
+| — | ⛔ every emergency vehicle drove its WHOLE way out by itself, across yards, siren dark: `EmergencyRun`'s first leg ("out of the bay") had the rendezvous for its goal ⇒ where SUMO runs, the run starts in the traffic with right of way (Urban Incident §16a as it was meant) |
+| it stands on its stand | ⛔ 3 m from it the move still ran, failed on the queue beside it, and the retry drove it round the block ⇒ within 4 m it stops |
 | the medics treat him | ⛔ they circled the car: his seat is out of reach through the hull ⇒ they work from BESIDE it; then 6 s to get him out (`DisembarkEntityCommand`), then the stretcher as built |
 | — | ⛔ a vehicle told to drive in the traffic and never taken by SUMO stayed HELD after its next order (`TrafficShadowFollowSystem`), so the pickup stood for good — an older defect, fixed |
 

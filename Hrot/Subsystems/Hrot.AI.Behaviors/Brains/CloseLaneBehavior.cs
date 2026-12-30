@@ -61,9 +61,9 @@ namespace Hrot.AI.Behaviors.Brains
         {
             block.Params = new CloseLaneParams
             {
-                From = authored.From, To = authored.To, Shift = authored.Shift > 0f ? authored.Shift : DefaultShiftM,
-                Turn = authored.TurnSeconds > 0f ? authored.TurnSeconds : DefaultTurnSeconds,
-                Clear = authored.ClearSeconds > 0f ? authored.ClearSeconds : DefaultClearSeconds,
+                From = (Vector3)authored.From, To = (Vector3)authored.To, Shift = authored.Shift > 0f ? authored.Shift : DefaultShiftM,
+                Turn = authored.TurnSeconds > (SimDuration)0f ? authored.TurnSeconds : (SimDuration)DefaultTurnSeconds,
+                Clear = authored.ClearSeconds > (SimDuration)0f ? authored.ClearSeconds : (SimDuration)DefaultClearSeconds,
             };
             block.State = default;
         }
@@ -183,7 +183,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BehaviorResolver(BehaviorNames.DirectTraffic)]
         public static void Resolve(in DirectTrafficParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
         {
-            block.Params = new DirectTrafficParams { Post = authored.Post, Look = authored.Look, Side = authored.Side, Group = authored.Group.Ref.Resolve(world) };
+            block.Params = new DirectTrafficParams { Post = (Vector3)authored.Post, Look = (Vector3)authored.Look, Side = authored.Side, Group = authored.Group.Ref.Resolve(world) };
             block.State = default;
         }
 

@@ -132,9 +132,9 @@ namespace Hrot.AI.Behaviors.Orders
         /// <summary>⭐ <c>CE-13364</c> — wrecks on the way (their rear and front ends) and the sideways step past them (m, x and y): its own driving goes round them, never
         /// through. A zero step = nothing to go round.</summary>
         [JsonPropertyName("RoundFrom")]
-        public System.Numerics.Vector3 RoundFrom;
+        public Fdp.Toolkit.Replication.PointLink RoundFrom;
         [JsonPropertyName("RoundTo")]
-        public System.Numerics.Vector3 RoundTo;
+        public Fdp.Toolkit.Replication.PointLink RoundTo;
         [JsonPropertyName("RoundStep")]
         public System.Numerics.Vector3 RoundStep;
 

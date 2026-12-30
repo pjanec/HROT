@@ -90,7 +90,7 @@ namespace Hrot.AI.Behaviors.Brains
                 CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
                 WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
                 HoldsStand = order.HoldsStand != 0 ? (byte)1 : (byte)0,
-                RoundFrom = order.RoundFrom, RoundTo = order.RoundTo, RoundStep = order.RoundStep,
+                RoundFrom = (Vector3)order.RoundFrom, RoundTo = (Vector3)order.RoundTo, RoundStep = order.RoundStep,
             };
         }
 
@@ -214,7 +214,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var next = own ? WayRound(here, goal, in p) : goal;
                 s.Round = next != goal ? (byte)1 : (byte)0;
                 s.RoundAt = next;
-                if (!LocomotionMoveTo.Issue(world, self, next, own && p.RoundStep != Vector3.Zero ? MathF.Min(p.Speed, SceneSpeed) : p.Speed, s.Round != 0 ? RoundArriveM : ArriveM, MoveGait.Keep,
+                if (!LocomotionMoveTo.Issue(world, self, next, own && p.RoundStep != Vector3.Zero ? MathF.Min(p.Speed, SceneSpeed) : p.Speed, s.Round != 0 ? RoundArriveM : p.RoundStep != Vector3.Zero && leg == Leg.ToStand ? OnStandM + 1f : ArriveM, MoveGait.Keep,
                         source: LocomotionMoveTo.OrderSource(world, self), roadUse: use))
                 {
                     // ⭐ CE-9017's shape — a leg that cannot be issued is retried, not given up on: a queue or a closed road clears.
@@ -223,6 +223,28 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 s.Issued = 1; s.BlockedSince = 0;
                 return NodeStatus.Running;
+            }
+
+            // ⭐ CE-13364 — near an accident the traffic leg ends where the traffic lets go of it (its queue, or the end of SUMO's part): from there it is the careful approach, round the
+            //   wrecks. 📐 Before, the same move drove straight on for the point, missed it, and ended in a yard with the hurt man aboard
+            if (leg == Leg.ToRvp && s.Issued != 0 && p.RoundStep != Vector3.Zero && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self)
+                && Vector3.Distance((Vector3)world.GetComponentRO<SimTransform>(self).Position, goal) <= SceneNearM)
+            {
+                Advance(ref s, Leg.AtRvp);
+                return NodeStatus.Running;
+            }
+
+            // ⭐ CE-13364 — AT its stand it stops there, whatever its move still wants. 📐 A police car 3 m from its stand was still "driving", the move failed on the queue beside it,
+            //   and the retry sent it round the block again
+            if (leg is Leg.ToRvp or Leg.ToStand && s.Issued != 0 && world.HasComponent<SimTransform>(self))
+            {
+                var now2 = world.GetComponentRO<SimTransform>(self).Position;
+                if (Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y)) <= OnStandM)
+                {
+                    LocomotionMoveTo.Stop(world, self);
+                    Advance(ref s, Next(leg));
+                    return NodeStatus.Running;
+                }
             }
 
             // ⭐ CE-13364 — beside the wrecks it does not have to REACH the point: as soon as the next stretch is clear it drives on (📐 a car circled a point it could not turn onto)
@@ -262,6 +284,17 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return NodeStatus.Running;
         }
+
+        /// <summary>⭐ <c>CE-13364</c> — this near an accident a vehicle the traffic let go of drives the careful approach (m).</summary>
+        public const float SceneNearM = 60f;
+
+        /// <summary>Its move is in SUMO's hands (its own intent, or its own kinematics while SUMO holds it).</summary>
+        private static bool InTheTraffic(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<NavigationIntent>() && world.HasComponent<NavigationIntent>(self)
+               && world.GetComponentRO<NavigationIntent>(self).Mode == NavigationMode.Traffic;
+
+        /// <summary>⭐ <c>CE-13364</c> — this near its goal it IS there, though its move has not ended (m).</summary>
+        public const float OnStandM = 4f;
 
         /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
         /// way may pass (m).</summary>
