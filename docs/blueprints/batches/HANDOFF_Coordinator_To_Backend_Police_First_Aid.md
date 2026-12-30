@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: police first aid — the urgent cases are stabilised and carried to the collection point (`2026-12-30`, R-4466)
 
-Dispatched at `<DISPATCH>` (re-dispatched under rule 1a twice — unstarted; row 3 the CCS hand-over, then row 2 replaced by the design's walking-wounded chain, user `2026-12-30`). Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Before CE-15042.
+Dispatched at `88754665f0` (re-dispatched under rule 1a twice — unstarted; row 3 the CCS hand-over, then row 2 replaced by the design's walking-wounded chain, user `2026-12-30`). Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Before CE-15042.
 
 🔒 User, `2026-12-30`, then: *"If the police or firefighters carry the casualties out of the unsecure zone, what happens to them? How do we chain this to medic treatment"* (⇒ row 3). Then: *"yes, send walking wounded to the collection point"* (⇒ row 2).
 
