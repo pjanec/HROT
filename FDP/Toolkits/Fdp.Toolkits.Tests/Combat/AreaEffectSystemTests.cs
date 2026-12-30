@@ -861,6 +861,51 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.All(hits, d => Assert.Equal(0f, d.TotalDamage));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3930</c> (unreal-ig's blast-knockdown note; 🔒 user 2026-12-30) — A LETHAL BURST THROWS THE MEN NEAR IT DOWN: inside the knockdown ring (default 2 × the
+        /// blast injury radius) a man is knocked down (<see cref="HitEffect.Push"/>) longer the closer, never shorter than the shocked rise; beyond it nobody; a STUN
+        /// burst throws nobody (it stuns). 🔴 Red-proofs (compiling): the knockdown step out ⇒ nobody down · the rise floor dropped ⇒ the far man under 5 s.
+        /// </summary>
+        [Fact]
+        public void CE3930_ALethalBurst_KnocksTheMenNearItDown_LongerTheCloser_NeverUnderTheShockedRise()
+        {
+            const long Bomb = 6091, Stun = 6092;
+            var db = (TkbDatabase)_w.GetSingletonManaged<ITkbDatabase>();
+            var bomb = new TkbTemplate("test bomb", Bomb) { DisType = new DISEntityType { Kind = 2 } };
+            bomb.AddDescriptor(new WarheadDto { Kind = WarheadKind.HighExplosive, ExplosiveKg = 2f, BlastLethalRadiusM = 2f, BlastInjuryRadiusM = 6f, BlastLethalDamage = 100f });
+            db.Register(bomb);
+            var stun = new TkbTemplate("test stun", Stun) { DisType = new DISEntityType { Kind = 2 } };
+            stun.AddDescriptor(new WarheadDto { Kind = WarheadKind.Stun, ExplosiveKg = 0.2f, BlastLethalRadiusM = 1f, BlastInjuryRadiusM = 6f, EffectSeconds = 5f });
+            db.Register(stun);
+            _w.SetSingletonManaged(new TerrainWorld { BoundsMin = new Vector2(-50, -50), BoundsMax = new Vector2(50, 50) });
+            var near = Soldier(4, 0);      // inside the injury radius: hurt, and down
+            var mid = Soldier(9, 0);       // beyond the injury radius, inside 2 × it: unhurt, and down
+            var beyond = Soldier(14, 0);   // past the ring
+
+            SimDuration Down(long ammo, Entity e)
+            {
+                _w.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = ammo });
+                _w.Bus.SwapBuffers();
+                _sys.Execute(_w, 0.016f);
+                _w.Bus.SwapBuffers();
+                var pushes = _w.Bus.Read<DamageAssessedEvent>().ToArray().Where(d => d.Effect == HitEffect.Push && d.HitEntity == e).ToArray();
+                return pushes.Length == 0 ? default : pushes.Max(d => d.EffectSeconds);
+            }
+            var (n, m, b) = (Down(Bomb, near), Down(Bomb, mid), Down(Bomb, beyond));
+            Assert.True(n > m, $"near {(double)n} s, mid {(double)m} s");
+            Assert.True((double)m >= AreaEffectSystem.ShockRiseSeconds - 1e-3, $"the far man still gets the whole shocked rise: {(double)m} s");
+            Assert.Equal(0.0, (double)b);
+            Assert.Equal(0.0, (double)Down(Stun, near));   // ⛔ a stun burst stuns; it throws nobody
+
+            // ⭐ and unsteady after the rise: stunned UnsteadySeconds past his knockdown
+            _w.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = Bomb });
+            _w.Bus.SwapBuffers(); _sys.Execute(_w, 0.016f); _w.Bus.SwapBuffers();
+            var onMid = _w.Bus.Read<DamageAssessedEvent>().ToArray().Where(d => d.HitEntity == mid).ToArray();
+            double push = onMid.Where(d => d.Effect == HitEffect.Push).Max(d => (double)d.EffectSeconds);
+            double stunned = onMid.Where(d => d.Effect == HitEffect.Stun).Max(d => (double)d.EffectSeconds);
+            Assert.Equal(push + AreaEffectSystem.UnsteadySeconds, stunned, 3);
+        }
+
         /// <summary>⭐ <c>CE-4654</c> D-3 (user 2026-11-18: the trigger man is MAIMED, not killed) — an AP mine's burst leaves the man standing on it
         /// at 0.75 of his incapacitation line, the damage on his two shins; a man 3 m off still gets the ordinary blast. 📐 Before: the
         /// whole-body blast killed him (mf-strike-and-halt, Health 0).</summary>

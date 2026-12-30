@@ -2923,6 +2923,20 @@ and without this change. Measured, not assumed.
 | ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
 
 
+### 24.6 As-built — CE-15042: a call near a patrolling car sends THAT car *(backend, `2026-12-30`; drone's row, given to backend with the incident links)*
+
+⭐ **The two reasons the HQ answered from stock, both measured:** ① the patrol cars were never the HQ's — it adopted only its STATIONS on its first tick, and
+`FreeVehicle` walks the roster; ② a car on `CityPatrol` (an order from above) counted as BUSY — only moves were re-taskable, while the CE-5047 ruling (*"busy =
+any running Superior order … a move (a patrol …) stays the HQ's to re-task"*) names a patrol as a move.
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ the HQ ADOPTS, on its first tick, its force's emergency CARS in its service area that have no commander (a patrol car on its beat), beside its stations | `SupportCommandBehavior.AdoptStations` (`BareCar`) |
+| ⭐ a bare police / ambulance car in the roster IS that service (`KindOf`), and is its own vehicle for a run (`FreeVehicle`) | `BareCar` |
+| ⭐ `CityPatrol` is a MOVE (`MoveHashes`): the nearest free car within SD-13's reach leaves its beat for the call | `OnFireMission` |
+| ⏳ a patrol car's CREW is not yet given a cordon: `SecureScene` runs on a unit's commander and a bare car has no roster — a later row if a patrol car is to secure a scene | — |
+
+
 ## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*
 
 > 🔒 **User, `2026-12-30`:** *"explain casuality handling (already dead people), i think they should be taken to hospital for simplicity (no special
