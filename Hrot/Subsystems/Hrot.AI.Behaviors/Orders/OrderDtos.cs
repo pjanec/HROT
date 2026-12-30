@@ -125,6 +125,10 @@ namespace Hrot.AI.Behaviors.Orders
         [JsonPropertyName("WaitsForCasualty")]
         public byte WaitsForCasualty;
 
+        /// <summary>⭐ <c>CE-13364</c> — 1 = it stays on its stand until it gets another order (a police car shielding an accident); 0 = as <see cref="WaitsForCasualty"/> says.</summary>
+        [JsonPropertyName("HoldsStand")]
+        public byte HoldsStand;
+
         /// <summary>Driving speed (m/s); 0 = the default.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;

@@ -6118,6 +6118,64 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — ONE "traffic accident, one hurt" call: the police AND the ambulance go, both called
+        /// in at once, their stands before and past the wrecks in the wrecks' lane; the police group closes that lane once its car is near; work starts with the first on
+        /// scene; no helicopter is launched; a second caller brings nobody more. 🔴 Red-proofs (compiling): Split asks again on a known accident ⇒ a second request ·
+        /// the Helicopters gate dropped ⇒ the station launches one · CalledIn without the accident term ⇒ the ambulance waits · AccidentStands not called ⇒ no run.
+        /// </summary>
+        [Fact]
+        public void CE13364_ATrafficAccident_IsASmallIncident()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (_, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            if (!repo.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            // two cars facing +X, the rear one 5 m behind the front one, both damaged and standing
+            foreach (float x in new[] { 0f, -5f })
+            {
+                var car = repo.CreateEntity();
+                repo.AddComponent(car, new SimTransform { Position = Blast + new Vector3(x, 0f, 0f), Rotation = Quaternion.Identity });
+                repo.AddComponent(car, new CarKinem.Core.VehicleParams { Length = 4f, Width = 2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+                repo.AddComponent(car, new Fdp.Toolkit.Combat.Components.Health { Current = 180f, Max = 300f });
+            }
+            void Call() => p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.TrafficAccident, At = Blast, Wia = 1,
+            });
+            Call();
+            p.Ticks(3);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.TrafficAccident, Incident(p).Kind);
+            p.Ticks(6);   // nothing is asked of the scene plan: the wrecks say where to stand
+
+            var toPolice = RunTo(p, police);
+            var toAmbulance = RunTo(p, ambulance);
+            Near(toAmbulance.Stand, toAmbulance.Rvp, "no rendezvous outside");
+            Assert.Equal((1, 1), (toPolice.CalledIn, toAmbulance.CalledIn));
+            Near(Blast + new Vector3(-7f - IncidentScene.AccidentStandM, 0f, 0f), toPolice.Stand, "police: before the rear car");
+            Near(Blast + new Vector3(2f + IncidentScene.AccidentStandM, 0f, 0f), toAmbulance.Stand, "ambulance: past the front car");
+            Assert.Equal(0, p.OrdersTo(policeGroup, BehaviorNames.CloseLane));   // still far away
+
+            Running(p, ambulance, BehaviorNames.EmergencyRun);
+            Running(p, police, BehaviorNames.EmergencyRun);
+            Drive(p, police, toPolice.Stand);
+            p.Ticks(6);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal((1, 0), (p.OrdersTo(policeGroup, BehaviorNames.CloseLane), p.OrdersTo(policeGroup, BehaviorNames.SecureScene)));
+            Assert.Equal(0, Requests());
+            Call();
+            p.Ticks(4);
+            Assert.Equal(0, Requests());   // the same accident: nobody more is asked for
+            Assert.Equal((1, 1), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
+            Assert.Equal(0, p.OrdersTo(news, BehaviorNames.StationLaunch));   // nobody watches it from the air
+            int Requests() => repo.GetComponentRO<Fdp.Toolkit.Squad.Command.CommandPicture>(p.S.Commander).Requests.Count;
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13355</c> (§3 <i>HQ -&gt;&gt; Amb: MedicalResponse</i>, §21.8) — once the incident is Working and the ambulance stands at its stand, EVERY
         /// live rider of it (seat 0 and the driver's seat 4 — a slot is a seat, never compacted) is ordered <c>MedicalResponse</c> round the incident
         /// point with HIS OWN ambulance as the vehicle, ONCE; nobody before it is on its stand. 🔴 Red-proofs (compiling): <c>OrderMedics</c> not called ⇒

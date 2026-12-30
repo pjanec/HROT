@@ -36,6 +36,10 @@ namespace Hrot.AI.Behaviors.Brains
                     else if (now - picture.StateSince >= NoPoliceWait(in p) && !PoliceExpected(in p, in ws, self, world, now))
                         Enter(ref picture, IncidentState.Working, now);
                     break;
+                // ⭐ CE-13364 (Everyday Calls §7) — an accident has no attacker: work starts with the first service on scene, nothing has to be secured
+                case IncidentState.Assessing when picture.Kind == IncidentKind.TrafficAccident:
+                    Enter(ref picture, IncidentState.Working, now);
+                    break;
                 case IncidentState.Assessing:
                     if (picture.PoliceLeadNetId != 0) Enter(ref picture, IncidentState.Securing, now);
                     else if (now - picture.StateSince >= NoPoliceWait(in p))

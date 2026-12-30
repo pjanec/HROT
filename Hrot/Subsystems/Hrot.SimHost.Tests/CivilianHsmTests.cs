@@ -1489,6 +1489,30 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Repo.IsAlive(w.Unit));
         }
 
+        /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — a CAR CRASH alarms nobody and is still called in, as what it is and sooner
+        /// than a bomb: he stays in his routine, remembers a crash, and phones within a quarter of his shock. 🔴 Red-proofs (compiling): Routine does not remember ⇒ no
+        /// call · the delay share dropped ⇒ too late.</summary>
+        [Fact]
+        public void CE13364_ACrashHeardFromHisRoutine_IsCalledIn_AsACrash_Sooner()
+        {
+            var w = Walking(_ => true);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f + 30f, 200f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Crash;
+            fear.HeardAt = fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            fear.Value = 0.1f;
+            bool called = false;
+            int ticks = (int)(60 * (CivilianBehavior.DefaultCallAfterMaxSeconds * CivilianBehavior.CrashCallDelayShare + 2f));
+            for (int i = 0; i < ticks && !called; i++)
+            {
+                w.Tick(); called = w.State() == "Calling";
+                Assert.True(called || w.State() == "Routine", $"a crash threatens nobody, yet he is in {w.State()}");
+            }
+            Assert.True(called, "he never phoned the crash in");
+            Assert.Equal(1, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Crash);
+        }
+
         /// <summary>⭐ <c>CE-15037</c> — the LIVE case: a bystander 70 m off hears the blast but is never frightened enough to leave his ROUTINE.
         /// He must still phone it in. 📐 This is the shape that does not fire on `living-town`.</summary>
         [Fact]

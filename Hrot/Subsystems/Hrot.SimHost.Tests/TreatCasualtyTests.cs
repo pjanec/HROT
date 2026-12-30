@@ -276,6 +276,51 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stretchers ? (long)casualty.PackedValue : 0L, ws.StretcherPacked);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — a driver hurt in his crashed car: the medic works on him from BESIDE the hull (its
+        /// middle is out of his reach), then gets him out of the seat — one Disembark command, after the work — before the stretcher. 🔴 Red-proofs (compiling): <c>Beside</c>
+        /// null ⇒ he never kneels · the wreck clause dropped from <c>WantsHim</c> ⇒ no stretcher · the extricate step skipped ⇒ no command.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13364_ADriverHurtInHisCar_IsTreatedAtItsSide_AndGotOutOfHisSeat()
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            w.Repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            w.Repo.Bus.Register<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>();
+            var car = w.Repo.CreateEntity();
+            w.Repo.AddComponent(car, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(car, new CarKinem.Core.VehicleParams { Length = 4.5f, Width = 2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+            var driver = w.Man(0f, 20f);
+            w.Repo.AddComponent(driver, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = car, Seat = 0 });
+            var medic = w.Man(0f, Max);
+            w.Repo.SetComponent(medic, new SimTransform { Position = new Vector3(0f, -1.9f, 0f), Rotation = Quaternion.Identity });   // at the hull's right side, 1.9 m from its middle
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1, Vehicle = ambulance };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1;
+            ws.CasualtyPacked = (long)driver.PackedValue;
+            void Tick(float seconds) { w.Advance(seconds); w.Repo.SetSimulationTime((float)w.Now); MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo); }
+            int Out() { w.Repo.Bus.SwapBuffers(); return w.Repo.Bus.Read<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>().Length; }
+
+            Tick(0f);
+            Tick(2f);
+            Assert.True(Stabilised(w, driver), "treated from beside the car");
+            Assert.Equal((long)driver.PackedValue, ws.StretcherPacked);
+            Tick(0.1f);
+            Assert.Equal(0, Out());                                       // it takes work to get him out
+            Tick(MedicalResponseBehavior.ExtricateSeconds + 0.1f);
+            Assert.Equal(1, Out());
+            Tick(0.1f);
+            Assert.Equal(0, Out());                                       // asked once
+            w.Repo.RemoveComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(driver);
+            Tick(0.1f);
+            Assert.Equal(1, ws.StretcherStep);                            // out: now he is carried like any other
+        }
+
         /// <summary>⭐ A medic out of reach walks to the casualty first — he does not treat from across the street.</summary>
         [Fact]
         public void CE13328_OutOfReach_HeWalksToHimFirst()

@@ -79,6 +79,10 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
         bool velocity = world.IsComponentTypeRegistered<SimVelocity>();
         bool identity = world.IsComponentTypeRegistered<NetworkIdentity>();
         bool sized = world.IsComponentTypeRegistered<VehicleParams>();   // ⚠ a traffic node may not register it: the default footprint
+        Span<Hrot.Map.Common.Components.LaneClosure> closed = stackalloc Hrot.Map.Common.Components.LaneClosure[LaneDetour.Max];   // ⭐ CE-13364 (Everyday Calls §7)
+        var closures = (ReadOnlySpan<Hrot.Map.Common.Components.LaneClosure>)closed[..LaneDetour.Gather(world, closed)];
+        Span<bool> blocked = stackalloc bool[LaneDetour.Max];
+        blocked.Clear();
         bool embarked = world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
         foreach (var e in world.Query().With<SimTransform>().With<PhysicsCollider>().Build())
         {
@@ -90,6 +94,12 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
             //   own crew and stood still 17 m after the hand-over, for good.
             if (embarked && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;
             var p = world.GetComponentRO<SimTransform>(e).Position;
+            if (closures.Length > 0)   // ⭐ CE-13364 — what stands in a closed lane is the gate's; a vehicle of ours beside it holds both sides
+            {
+                var here = new Vector2(p.X, p.Y);
+                if (LaneDetour.Hides(closures, here)) continue;
+                if (kind == TrafficBodyKind.Vehicle) for (int c = 0; c < closures.Length; c++) blocked[c] |= LaneDetour.Blocks(in closures[c], here);
+            }
             var v = velocity && world.HasComponent<SimVelocity>(e) ? world.GetComponentRO<SimVelocity>(e).Linear : Vector3.Zero;
             float length, width;
             if (sized) EntityFootprint.Dimensions(world, e, out length, out width);
@@ -103,6 +113,7 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
             into.Add(new TrafficBody(id, kind, nx, ny, ax - nx, ay - ny, length, width));
         }
         AddObstacles(world, placement, into);
+        LaneDetour.AddGates(closures, blocked, placement, into);   // ⭐ CE-13364
         AddConvoyGaps(world, placement, into);   // ⭐ CE-9002 (C-5) — the column's gaps: no SUMO car slips into the convoy
         return into.ToArray();
     }
