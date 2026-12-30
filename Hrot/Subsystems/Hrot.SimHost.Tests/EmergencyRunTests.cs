@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using Fbt;
 using Fdp.Core;
@@ -216,6 +217,29 @@ namespace Hrot.SimHost.Tests
             channel.Status = NodeStatus.Running;
             EmergencyRunBehavior.Tick(ref p, ref s, v, w);
             Assert.Equal(there ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-15046</c> — a wreck ON its stand: it stops as soon as it is near, whichever way it faces, and is on its stand there; with the stand free it drives on.
+        /// 🔴 Red-proof (compiles): WreckOn answers false ⇒ the first row drives on (📐 <c>ir-incident-medics</c>: round the block for a stand it could not reach).</summary>
+        [Theory]
+        [InlineData(3f, true)]
+        [InlineData(12f, false)]
+        public void CE15046_AWreckOnItsStand_ItStopsNear(float wreckOffStand, bool stops)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(180f, 0, 0));
+            w.GetComponentRW<SimTransform>(v).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI);   // it faces away
+            var wreck = w.CreateEntity();
+            w.AddComponent(wreck, new SimTransform { Position = new Vector3(200f, wreckOffStand, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(wreck, new CarKinem.Core.VehicleParams { Length = 4.5f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+            w.AddComponent(wreck, new Fdp.Toolkit.Combat.Components.Health { Current = 40, Max = 100 });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+            Assert.Equal(stops, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
         }
 
         /// <summary>⭐ <c>CE-15046</c> — a car standing short of its stand behind a wreck IS on its stand (its crew gets out); one still driving, or short of it for no reason, is not.

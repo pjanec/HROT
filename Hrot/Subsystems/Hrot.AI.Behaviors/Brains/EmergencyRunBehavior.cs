@@ -245,7 +245,8 @@ namespace Hrot.AI.Behaviors.Brains
                 var now2 = world.GetComponentRO<SimTransform>(self).Position;
                 float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
                 // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
-                if (left <= OnStandM || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero && IncidentScene.WreckAhead(world, self)))
+                if (left <= OnStandM || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero 
+                    && (IncidentScene.WreckAhead(world, self) || IncidentScene.WreckOn(world, goal))))
                 {
                     LocomotionMoveTo.Stop(world, self);
                     Advance(ref s, Next(leg));
