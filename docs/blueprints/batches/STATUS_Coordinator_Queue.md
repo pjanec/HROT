@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 14:35** — the police first-aid handoff re-dispatched again (rule 1a, unstarted): row 2 CE-13361 is now the design's walking-wounded chain (told to go to the CCS, treated there), user: *"yes, send walking wounded to the collection point"*.
+
 ⭐ **`2026-12-30` 14:20** — the police first-aid handoff RE-DISPATCHED (rule 1a, unstarted) with row 3 **CE-13362 the CCS hand-over** (user: how a carried-out casualty chains to the medics) — measured: the medics' search skips the already stabilised and a medic loads only the man he just treated ⇒ a police-stabilised P1 at the CCS would never be loaded. The user does NOT want a secondary device.
 
 ⭐ **`2026-12-30` 14:00 — R-4466** (user): [backend: CE-13360 police first aid + carry to the CCS, CE-13361 a walking casualty waits for the medic](HANDOFF_Coordinator_To_Backend_Police_First_Aid.md), before CE-15042. Backend's CE-13355…57 landed (`c29f6ada`: `ir-incident-fire` 9/9, `ir-incident-helicopters` 11/11, `ir-incident-medics` red on the P1 bleed-out — this answers it).
