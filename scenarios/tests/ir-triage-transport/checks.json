@@ -77,12 +77,14 @@
    "within": 25
   },
   {
-   "name": "he is still aboard the ambulance at the end",
-   "on": "aboard",
-   "who": "Casualty",
-   "of": "Ambulance",
-   "how": "seated",
-   "atEnd": true
+   "name": "the hospital ADMITS him \u2014 after it reaches the hospital (96 s) he is never aboard the ambulance again (CE-13348/CE-13354). Was 'he is still aboard at the end', true only while admission did nothing; R-3130 rewords to the realism rather than reverting the behaviour",
+   "never": {
+    "on": "aboard",
+    "who": "Casualty",
+    "of": "Ambulance",
+    "how": "seated"
+   },
+   "after": 110
   }
  ]
 }
