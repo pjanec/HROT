@@ -1725,6 +1725,39 @@ runway.
 | ⭐ **when the instrument keeps failing, change the instrument** | three live runs died on startup; one regression run with `atEnd` probes answered it |
 | ⭐ **probe the END STATE in three axes, not one** | `z` alone said *"in the water"* and I guessed twice; `x` **and** `y` **and** `z` together said *"alongside her, off the port side"*, which is the answer |
 
+## 50a. ⛔⛔ CE-14043 — **SHE HELD HIM ON HER FLOOR WHILE HIS GEAR HELD HIM UP** *(aero, `2026-12-30`; unreal-ig's note, the user live in Unreal)*
+
+🔒 **The user, in Unreal:** *"the jet when it starts the take off it suddenly jumps to the air high above the carrier and flutters there turning
+randomly the whole time … and only when it should lift in the air it jumps back to the correct place"*.
+
+⭐ **The IG was drawing exactly what HROT sent.** It dead-reckons between samples (`P + V·dt`), and the jet's sample said **z 19.54, climbing at
+~100 m/s** — a velocity that disagreed with its own position.
+
+### What was actually happening, measured frame by frame
+
+| | |
+|---|---|
+| `AboardMarking.Mark` recorded `Aboard.Local` from the **surface probe** — the point on the DECK under the aircraft | ⭐ right for a man or a car, whose reference point IS on the floor |
+| ⛔ **wrong for an aircraft**, whose reference point sits on its **GEAR** — this file's own caller says so: *"an aircraft's reference point sits on its gear, a UH-60's 1.75 m above the deck"* | |
+| ⇒ `CarrySystem` put the body back at frame × `Local` (the floor) **every frame**, and the airfield model's `Rest` seated it on its gear again | |
+| ⇒ `StepVelocity.Of` measured that fight: **`dz = 1.75 m` every frame, divided by `dt`** | 📐 traced: `beforeZ=19.540 afterZ=21.290 dz=1.7500` — **341 frames, never varying** |
+
+⭐⭐ **That is why the number differed between the two traces and nobody could reconcile them:** ui measured **~105 m/s** at 60 Hz, I measured
+**24–27 m/s** at the editor's ~15 Hz. ⇒ **the same 1.75 m, divided by a different `dt`.** ⛔ Not two bugs, and not a flaky one.
+
+### The fix — **probe at the floor, ANCHOR where the body is**
+
+`AboardMarking.Mark(..., anchorAt:)`: the FLOOR TEST still uses the surface probe (⛔ an aircraft probed at its own height is 1.75 m off a 5 cm
+tolerance and would never be found aboard at all), while the RIDE ANCHOR is the body's own point. ⭐ The parameter defaults to the probe, so the
+car and person callers are untouched — for them the two were always the same point.
+
+⭐ **Proof:** `nv-carrier-jet-launch` **4/4** with a new realism row — *while it rolls on her deck it is never SENT climbing* — and the row is
+🔴 **red-proved**: with the old anchor it fails at **t 5.25 s**, the moment the jet starts to taxi, while the three position rows stay green.
+⚠ **A position-only scenario could never have caught this**: the jet's z never moved. It took a row about the VELOCITY.
+
+⚠ **Not addressed here — `CE-14044`:** the jet turns a **full circle on the deck** before its run (yaw 0 → 180 → 0 over ~15 s). That is a realism
+question about the taxi, not this defect, and it is filed rather than folded in.
+
 ## 50. ✅ AS-BUILT — CE-14029: a jet PARKS ON HER DECK. One transient dip remains *(`2026-12-24`, aero)*
 
 ### 50.1 Two fixes, both from the §49 measurement
