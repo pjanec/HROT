@@ -21,9 +21,13 @@ related-designs:
 ## Open now: `ir-dispatch`, one red row, and possibly the showcase
 
 With the police car staying, the ambulance is called in at about 134 s, drives up on the same lane (y 146 to 148) and does not reach its stand by 210 s. The police car stands at (166.8, 147.8); the ambulance's last
-traced point is (181.8, 146.1) at 7.5 m/s, 148 s. **Not measured yet:** whether it stops behind the police car, hits it, or is held by something else.
+traced point is (181.8, 146.1) at 7.5 m/s, 148 s. 
 
-⭐ I trace the cause next. ⛔ I change nothing about it (stands, going round, braking) until I know whether you are already in it.
+✅ **Measured now (22:10):** it drives into the standing police car at about 7.4 m/s at 150 s (ambulance 320 → 218 hp, police car 300 → 109) and stands against it at (172.2, 146.2) to the end, `FailedBlocked` over and over. ⇒ This is
+**ship's CE-18117**: brake for a standing vehicle, *or go round it when there is room*. The second half matters here: braking alone leaves the ambulance behind the police car, short of its stand. Its recovery does not
+help either: `HullRecovery` answers walls, not vehicles.
+
+⭐ So question 2 below is answered unless you see it differently: ship's. ⛔ I change nothing about it (stands, going round, braking) until I know whether you are already in it.
 
 ## What I do not touch
 
