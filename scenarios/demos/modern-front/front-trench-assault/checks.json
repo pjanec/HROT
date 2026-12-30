@@ -65,6 +65,23 @@
           "within": 5
         }
       }
+    },
+    {
+      "name": "(R2) realism: an attacker who got in stays IN the trench - his feet never above 1.4 m again (the ground is 2.0, the boards 0.5) (Trench Fighting steer row 2)",
+      "never": {
+        "on": "field",
+        "who": "*Squad 2 ",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 1.4,
+        "sinceEach": {
+          "on": "field",
+          "who": "*Squad 2 ",
+          "path": "FightingPositionOccupant.Depth",
+          "op": ">",
+          "value": 0.5
+        }
+      }
     }
   ]
 }

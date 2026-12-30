@@ -148,6 +148,9 @@ namespace Hrot.Editor.Director
         /// <summary>The cue counts only while THIS state cue holds (for an event cue: the event's time falls in a sample interval in which it held);
         /// on a <c>share</c> cue, the time that counts.</summary>
         public CheckCue? While { get; init; }
+        /// <summary>⭐ <c>CE-13049</c> (the trench realism steer, row 2) — <c>field</c> <c>sinceEach</c>: each unit is judged only FROM the first sample at which this field cue held FOR
+        /// HIM (and from then on, whatever it does) — "an attacker who has entered (FightingPositionOccupant.Depth &gt; 0.5) never stands on top again".</summary>
+        public CheckCue? SinceEach { get; init; }
         /// <summary><c>share</c>: the least sim seconds of counted time the verdict needs (else false).</summary>
         public double AtLeastSeconds { get; init; } = 5d;
         /// <summary><c>shot</c>: a PASSED crossing of the round's row has this text in its kind or material.</summary>
@@ -1529,7 +1532,7 @@ namespace Hrot.Editor.Director
             JsonNode? value = null;
             string? inVehicle = null, of = null, how = null, throughText = null, notThrough = null;   // ⭐ CE-13146
             float min = 0f, max = 180f; bool minGiven = false, maxGiven = false, atLeastGiven = false;
-            string? victimsWho = null; float victimsWithin = 0f; float? withinM = null, beyondM = null; double atLeast = 5d;
+            CheckCue? sinceCue = null; string? victimsWho = null; float victimsWithin = 0f; float? withinM = null, beyondM = null; double atLeast = 5d;
             CheckCue? inner = null, gateCue = null;
             string? pointKey = null, edge = null, door = null; System.Numerics.Vector2? fromPoint = null; double growBy = 0d;   // ⭐ CE-13290 (§25)
             foreach (var (k, v) in o)
@@ -1569,6 +1572,7 @@ namespace Hrot.Editor.Director
                         break;
                     case "cue": if (v != null) inner = InnerCue(v, where + " cue", problems); break;
                     case "while": if (v != null) gateCue = InnerCue(v, where + " while", problems); break;
+                    case "sinceEach": if (v != null) sinceCue = InnerCue(v, where + " sinceEach", problems); break;   // ⭐ CE-13049 — per unit, from when it held for him (⛔ not "since": that names a time, CE-4774)
                     case "notThrough": notThrough = v is JsonValue ntv && ntv.TryGetValue<string>(out var nts) ? nts : ""; break;
                     case "through" when on == "shot":
                         throughText = v is JsonValue thv && thv.TryGetValue<string>(out var ths) ? ths : "";
@@ -1941,9 +1945,10 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
+            if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
                                  Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
-                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
+                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }
     }
 }
