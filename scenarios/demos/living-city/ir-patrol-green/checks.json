@@ -1,0 +1,61 @@
+{
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a724 (CE-13316) \u2014 the police patrol. \u00b7 CE-15042 (backend, 2026-12-30): the call now sends THAT patrolling car (the HQ adopts its patrol cars; a beat is a move); CE-13387 (ui, 2026-12-31): a called car now gives the cordon its own riders. The car is already at its police stand when the call comes, so the run is replaced by SecureScene in the next tick; the row that asked for EmergencyRun asks for the cordon and the officers getting out.",
+ "runFor": 200,
+ "golden": false,
+ "do": [],
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "a patrol car DRIVES its beat - it does not sit at the kerb",
+   "on": "far",
+   "who": "Patrol 1",
+   "point": [
+    150.0,
+    520.0
+   ],
+   "m": 40,
+   "after": 10.0
+  },
+  {
+   "name": "the other car patrols too, on its own street",
+   "on": "far",
+   "who": "Patrol 2",
+   "point": [
+    520.0,
+    650.0
+   ],
+   "m": 40,
+   "after": 10.0
+  },
+  {
+   "name": "neither leaves its district",
+   "on": "close",
+   "who": "Patrol 1",
+   "point": [
+    150.0,
+    520.0
+   ],
+   "m": 420,
+   "for": 150,
+   "after": 40.0
+  },
+  {
+   "name": "nor does the second",
+   "on": "close",
+   "who": "Patrol 2",
+   "point": [
+    520.0,
+    650.0
+   ],
+   "m": 420,
+   "for": 150,
+   "after": 40.0
+  }
+ ]
+}
