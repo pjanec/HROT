@@ -36,7 +36,7 @@ A car waits at a junction. A man goes round to the driver's door, pulls the driv
 | tests around cars, civilians, arrests, the catalogue, the use key (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | SimHost 379, Core 174, Toolkits 91: all pass; the Look and Editor reds are below |
 | 14 scenarios with a civilian car or its doors | 12 pass; `s6-traffic-stop`, `lc-showcase-traffic-stop` red in one row, the same on the code before this work |
 | the same world at 1, 4, 8 threads (1,1 first) · golden | ✅ state equal · recorded |
-| the smoke set once | ⏳ next |
+| the smoke set once (`10ee5ad005`, 52 min) | 77 of 78, 0 VOID; red: `bc-room-clear` 4 of 5, known (CE-13413) |
 
 ## For you
 
@@ -49,3 +49,5 @@ A car waits at a junction. A man goes round to the driver's door, pulls the driv
 | editor rails `CE6558_EveryCuratedBehaviour_NamesItsClasses` · `CE6548_NoUnitOfTheCatalogue_GetsAnExtraRootFolder` | ⭐ aero's three behaviours corrected. Left to their owners: `CloseLane`, `SecureScene` (no classes, and a *Command* folder of their own), `DirectTraffic`, `EmergencyRun`, `FireResponse` (no classes) |
 | `CE4350_EveryBuiltInType_IsOfferedExactlyTheGoldenList` | the saved list is old (it lacks `CityPatrol`, for one): to be renewed once, after the rows above |
 | `VehicleLookTests.CE4670_APartsLook…` | as in my last two reports |
+
+Aero is idle: nothing left in the queue.
