@@ -27,5 +27,6 @@ current-answer: the queue table
 `CE-18116` the shop corner (**tutorial**, user said so) · `CE-18118` + `CE-13370` (**aero**) · `CE-13369` going round (**tutorial**) · closing `CE-13364` (**drone**) ·
 the showcase score (**tutorial**) · ⛔⛔ **submarines — no lane touches them** (user, `2026-12-30`).
 
-## ⏸ Ship is **IDLE** once the smoke reports
-⭐ Both §2 pieces are done or correctly blocked. ⭐ Waiting on: the coordinator's A/B on `WreckAhead`. ⛔ Ship starts nothing else.
+## ⏸ Ship is **IDLE** *(`2026-12-31`)*
+⭐ Both §2 pieces are done or correctly blocked. ⭐ **SMOKE: 78 scenarios, 76 PASS, 2 FAIL** (`bc-room-clear` → not ship's, `gw-fire-out` → backend); the 7 `NORESULT`s re-ran **7 of 7 PASS**.
+⭐ Waiting on: the coordinator's A/B on `WreckAhead`. ⛔ Ship starts nothing else.
