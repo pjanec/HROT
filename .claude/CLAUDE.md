@@ -591,8 +591,8 @@ registrar's source. ⚠ **A silent default is only a defect when the caller coul
 
 | ⭐ the rule | |
 |---|---|
-| ⭐⭐ **the lane that owns a topic designs it** — investigation, `INVENTORY`, UML, the design doc in `docs/` | ⭐ a design that crosses lanes is written by whichever lane needs it; ⛔ it still links every neighbouring design **both ways** *(`related-designs`)* |
-| ⭐⭐ **when one lane hands work to another, it may send a FRAME** *(goal, fences, key decisions with leans, design basis, acceptance)* and let the receiver design the details as step 1 | ⭐ the receiver authors the UML in `docs/`, builds against it, folds the as-built; ⭐ the dispatcher verifies the design exists on return |
+| ⭐⭐ **the lane assigned the task designs what the task needs** — investigation, `INVENTORY`, UML, the design doc in `docs/` *(no lane owns a topic — the lane protocol, `2026-12-31`)* | ⛔ it still links every neighbouring design **both ways** *(`related-designs`)* |
+| ⭐⭐ **when the coordinator hands work to a lane, it may send a FRAME** *(goal, fences, key decisions with leans, design basis, acceptance)* and let the receiver design the details as step 1 | ⭐ the receiver authors the UML in `docs/`, builds against it, folds the as-built; ⭐ the dispatcher verifies the design exists on return |
 | ⭐⭐ **large-blast-radius decisions still go to the USER** — an architect question with a lean per sub-question | ⛔ never decided silently by whichever lane happens to touch it |
 | ⭐ **when a premise fails mid-build: STOP THAT ITEM, NEVER THE BATCH** *(`R-106`)* | ⭐ do every item that is not blocked; only a genuine dependency may cascade, named in the report |
 | ⭐ **subagents are the instrument for corpus sweeps** — parallel read-only `Explore` agents over `docs/` and `.dev/`, one per topic | ⛔ do not spend a build batch on a question one subagent pass answers |
@@ -777,7 +777,7 @@ ever considered, which is what obligation ① exists to prevent.
   | ⭐ the rule | |
   |---|---|
   | ⛔ **never `send_later` / `create_trigger` a "check the other lanes" reminder** | ⭐ each firing waits for the user's approval, and the session stalls until they give it |
-  | ⭐⭐ **instead: `git fetch` the other lanes at the end of each piece of work** | `git fetch origin behaviors ui coordinator` then `git diff --name-only HEAD...origin/<lane>` for new `HANDOFF_*` / `STEER_*` / `NOTE_*` addressed to your lane; follow what is there before starting the next item |
+  | ⭐⭐ **instead: `git fetch` at the end of each piece of work** | a working lane fetches `origin/coordinator` for new `HANDOFF_*` / `STEER_*` / `PLAN_*` addressed to it (⭐ only the coordinator writes those, the lane protocol `2026-12-31`); ⭐ the coordinator fetches every lane for its reports and `NOTE_*_To_Coordinator_*` |
   | ⭐⭐ **EXCEPTION `2026-11-18` — the hourly SELF-WAKE-UP after a rate-limit stop** (R-4291) | 🔒 user: *"pls write that to the handoffs, no testing first"* — a lane on a handoff under `PROTOCOL_Autonomous_Lanes.md` creates ONE hourly scheduled task into ITS OWN session that resumes its queue — or, when the queue is empty, takes new handoffs addressed to it; ⛔ never deleted (R-4292) (§1a there); ⛔ otherwise still never a trigger to watch other lanes |
   | ⭐⭐ **EXCEPTION `2026-12-04` — the coordinator's hourly LANE CHECK, asked for by the user** | 🔒 user: *"pls enable hourly automatic wakeup checking for notes from other lanes"* · *"periodical hourly wake ups … were working just fine on other lanes … the lane itself should not try changing the hooks which would block it on approval"* — ONE hourly scheduled task into the coordinator's own session: fetch the lanes, merge, steer; nothing new ⇒ one line, no commit. ⛔⛔ **A firing never does anything that needs approval**: no edits to hooks, `.claude/settings*.json`, permissions or MCP config, and no creating / changing / deleting scheduled tasks |
 
@@ -1231,52 +1231,51 @@ different owning component** *(round-trips → `ScenarioSerializer.Deserialize`,
 symbol in TEST assemblies too and classify: mechanical `s/old/new/` *(minutes)* vs re-home-each-claim
 *(real work)*.** ⛔ **A re-home reroute is NOT a "1-minute deletion" — do not estimate it as one.**
 
-## Lane protocol — **PEER LANES, any lane may coordinate** *(user, `2026-10-02` — SUPERSEDES the coordinator ⇄ implementation protocol)*
+## Lane protocol — **THE COORDINATOR ASSIGNS; A LANE DOES ITS TASK FULLY; ALL TALK GOES THROUGH THE COORDINATOR** *(user, `2026-12-31` — SUPERSEDES the peer-lane protocol of `2026-10-02`)*
 
-> 🔒 **User, verbatim:** *"i started using individual branches instead of coordinator; each branch is handling its
-> own design of (usually) its own topics, although many times the designs are naturally cross-lane. So there is no
-> longer any restrictions of who writes designs. Sometimes i do coordination myself, sometimes one of the lanes
-> coordinate some other, as needed. basically every lane can be a coordinator."* · *"currently no dedicated
-> integration trunk, depends what lane is the most modern."*
+> 🔒 **User, verbatim:** *"We are changing the rules for assigning work to lanes. there are no more lanes exclusively dedicated to a concrete
+> area, like that a behavior stuff is going to behaviors, or backend stuff is going to backend lane. We are doing too much in parallel, and almost
+> everything touches the areas of behaviors or backend. We cannot afford waiting for them. So from now on, if a lane is on a task, it is doing it
+> as fully as it can. Whatever it can do itself, it will do itself unless there is a risk of collision. The coordinator stays the one Who assigns
+> tasks and checks the progress, and the report is going to the coordinator. The coordinator decides what will happen next and what lane will take
+> it. So if something is needed, the coordinator needs to know about it. No direct communication with another lane, but the coordinator."*
 
-⭐⭐ **ROLE NAMES IN THE RULES BELOW.** Older rules say *coordinator* and *implementation session*. ⭐ Read them as
-ROLES IN ONE EXCHANGE, never as fixed lanes: **coordinator = the lane (or the user) that DISPATCHES, reviews or
-merges a piece of work; implementation session = the lane that RECEIVES and builds it.** ⇒ any lane can be either,
-and often both on different work in the same day. ⛔ No lane is "the coordinator" by name.
-
-### ⭐ The lanes
-
-⛔⛔ **THIS FILE NAMES NO *VOLATILE* BRANCH** — a random-postfixed session branch is told to a session, or found by
-ancestry. ⭐ **LANES RUN ON STABLE ROLE-NAMED BRANCHES** *(`R-148`)*; switch the session onto the bare name at start.
-
-| Lane | ⭐ stable branch | owns *(its own topics — designs often cross lanes)* |
-|---|---|---|
-| ⭐ **behaviors lane** | **`behaviors`** | BTree · HSM · Blueprint + behaviour **infrastructure** |
-| ⭐ **BACKEND lane** | **`backend`** | engine / orchestrator / project structure · test-suite reliability and harness — any other backend |
-| ⭐ **UI lane** | **`ui`** | the editor and **any** UI-facing surface |
-| ⭐ **WINDOWS session** | *(none)* | what only a real Windows host can do — ⛔ **not a branch, a place to RUN things** |
-| *(`coordinator`)* | *(legacy)* | ⚠ the former trunk — still exists, **no longer special** |
-
-⚠ **More lanes may exist at any time.** ⭐ A new lane takes the next free **id block** *(below)* and starts from
-whichever lane carries what it builds on.
-
-### ⭐⭐⭐ The rules that keep peer lanes apart
+### ⭐⭐⭐ The rules
 
 | ⭐ | |
 |---|---|
-| ⭐⭐⭐ **ONE ID BLOCK PER LANE — for TRACKER ids AND RULING ids** | 🔒 *User, `2026-10-02`: "assign item number base to each lane so no collisions are possible — renumbering is bad as number often gets written to sources as comments and might not be fixed on renumbering."* 🔒 *Extended `2026-10-12` to rulings: "change the rules for numbering the rulings, similar to numbering issues (using number ranges) so different lanes do not collide."* ⭐ Each lane allocates tracker ids ONLY from its own block of `CE-` numbers AND ruling ids ONLY from its own block of `R-` numbers, **the same thousand for both** *(e.g. behaviors: `CE-2000`… and `R-2000`…)*. The **block tables live in the documents that hold the ids** — `CE-` in the tracker header *(`Blueprint_Issues_Tracker.md`, "ID blocks")*, `R-` in `RULINGS.md` §0a — ⛔ never in this file, lanes change. ⭐ Inside a block: plain incrementing numbers *(rule 3a-id)*. ⛔⛔ **Never renumber an id** — collisions are prevented, not repaired. ⭐ Ids allocated before the blocks that collide are DISAMBIGUATED by a lane tag in the row *(e.g. `CE-459 (ui)`, `R-269 (ui)`)*, never renumbered |
+| ⭐⭐⭐ **NO LANE OWNS AN AREA** | ⛔ "behaviour work goes to behaviors, engine work to backend" is GONE. ⭐ A lane's branch name (`behaviors`, `backend`, `ui`, `tutorial`, `aero`, `drone`, `ship`, `terrain`, `unreal-ig` …) is only where it works — ⛔ never a claim on a part of the code |
+| ⭐⭐⭐ **A LANE ON A TASK DOES IT AS FULLY AS IT CAN** | ⭐ whatever the task needs — behaviour code, engine code, UI, scenarios, designs, tests — the lane does ITSELF, across any file, ⛔ unless there is a **risk of collision** (another lane is in the same files right now, per the coordinator's plan). ⛔ Never "this part belongs to lane X, I'll leave it" — that waiting is exactly what this rule removes |
+| ⭐⭐⭐ **THE COORDINATOR ASSIGNS AND TRACKS** | ⭐ the `coordinator` session hands out every task (a handoff or a plan with one owner per piece), checks progress, merges the lanes, and decides what happens next and which lane takes it. ⛔ A lane does not pick up another lane's task or assign work to another lane |
+| ⭐⭐⭐ **EVERY REPORT, FINDING, NEED OR QUESTION GOES TO THE COORDINATOR** | ⭐ a `NOTE_<Lane>_To_Coordinator_*.md` (or the report) — a finished row, a defect found outside the task, something the task needs that the lane cannot do, a decision. ⭐ The coordinator relays, assigns or decides. ⛔⛔ **No direct communication between lanes** — no `NOTE_<LaneA>_To_<LaneB>_*`, no `HANDOFF_<LaneA>_To_<LaneB>_*`, no `STEER` from a lane |
+| ⭐⭐ **A COLLISION RISK IS THE COORDINATOR'S CALL** | ⭐ the coordinator's plan names which lane is in which files right now; ⭐ a lane that finds it must touch files another lane is working in says so to the coordinator and goes on with the rest of its task meanwhile (R-106) |
+| ⭐⭐ **the user may still address a lane directly** | ⭐ what the user tells a lane binds it; the lane writes it to the coordinator in its next note so the plan stays true |
+
+⭐ **The lanes today** *(branch = where it works, not what it owns)*: `coordinator` (assigns, merges, decides — writes code only when asked) · the working
+lanes `behaviors`, `backend`, `ui`, `tutorial`, `aero`, `drone`, `ship`, `terrain`, `unreal-ig` (the user's own Unreal session) · the WINDOWS session (⛔ not a
+branch, a place to RUN things). ⛔⛔ **THIS FILE NAMES NO *VOLATILE* BRANCH**; ⭐ lanes run on their stable branch name (`R-148`).
+
+### ⭐⭐⭐ The rules that keep lanes from colliding
+
+| ⭐ | |
+|---|---|
+| ⭐⭐⭐ **ONE ID BLOCK PER LANE — for TRACKER ids AND RULING ids** | 🔒 *User, `2026-10-02`: "assign item number base to each lane so no collisions are possible — renumbering is bad as number often gets written to sources as comments and might not be fixed on renumbering."* 🔒 *Extended `2026-10-12` to rulings.* ⭐ Each lane allocates tracker ids ONLY from its own block of `CE-` numbers AND ruling ids ONLY from its own block of `R-` numbers, **the same thousand for both**. The **block tables live in the documents that hold the ids** — `CE-` in the tracker header *(`Blueprint_Issues_Tracker.md`, "ID blocks")*, `R-` in `RULINGS.md` §0a. ⭐ Inside a block: plain incrementing numbers *(rule 3a-id)*. ⛔⛔ **Never renumber an id**. ⭐ Ids allocated before the blocks that collide are DISAMBIGUATED by a lane tag in the row, never renumbered. ⚠ An id block is a NUMBERING range only — ⛔ it says nothing about who owns the work |
 | ⭐⭐ **TRACKER PARTITION** | each lane writes rows in its own tracker AREA ⇒ different regions of one file **merge cleanly**. ⚠ A convention for merges, not a fence |
-| ⭐⭐ **NEW ROWS GO AT THE END OF YOUR OWN AREA — never inserted next to another row** *(user, `2026-10-05`)* | 📌 measured: `CE-3068` was inserted on the line directly above `CE-3067`, which the other lane had also edited ⇒ git saw ONE overlapping hunk and the merge conflicted even though the ids came from separate blocks. ⭐ **Id blocks prevent NUMBER collisions, not LINE collisions** — an append at the end of your own area touches no line another lane edits. ⚠ A row BOTH lanes genuinely work on still conflicts; the lane merging second keeps the account that already folds both in |
-| ⭐⭐ **ANY LANE MAY WRITE OR EXTEND ANY DESIGN** | ⭐ the lane owning the topic writes it; a cross-lane design is written by whoever needs it. ⛔ The obligations do not relax: `R-129` read-first, UML, `related-designs` links **in both directions**, as-built fold-back |
-| ⭐ **A CROSS-LANE EDIT IS ALLOWED — AND SAID** | ⭐ name it in the commit message and the report *(which lane's file, why)*. ⛔ No longer a STOP. ⚠ The one exception is a user-declared **freeze** *(below)* |
+| ⭐⭐ **NEW ROWS GO AT THE END OF YOUR OWN AREA — never inserted next to another row** *(user, `2026-10-05`)* | ⭐ **Id blocks prevent NUMBER collisions, not LINE collisions** — an append at the end of your own area touches no line another lane edits |
+| ⭐⭐ **ANY LANE MAY WRITE OR EXTEND ANY DESIGN its task needs** | ⛔ The obligations do not relax: `R-129` read-first, UML, `related-designs` links **in both directions**, as-built fold-back |
+| ⭐ **A CHANGE IN FILES ANOTHER LANE ALSO WORKED IN IS SAID** | ⭐ name it in the commit message and the report. ⚠ A user-declared **freeze** *(below)* still binds |
 
-### ⭐⭐ Syncing — **no trunk; merge what you build on**
+⛔ **HISTORY — superseded `2026-12-31`:** the PEER-LANE protocol (`2026-10-02`): each lane owned its own topics (behaviors = BTree / HSM / Blueprint,
+backend = engine / orchestrator / harness, ui = the editor), any lane could coordinate any other, and lanes wrote NOTEs, HANDOFFs and STEERs to each other
+directly. ⇒ work waited on the "owning" lane, and lanes duplicated each other's fixes without the coordinator knowing (📌 `2026-12-30`: the knockdown, the
+carry timing, the street legs and the stand each built twice).
 
-⭐ There is **no integration trunk**. ⇒ **Before starting a piece of work, merge the lane(s) that carry what it
-builds on** — usually the most recent one — and **name them in the started note** *(rule 1b)*:
-*"started X at `<sha>`, merged `behaviors@<sha>`"*. ⭐ Prefer **merge over rebase** for a pushed branch — commit ids
-are cited in docs *(handoff "Dispatched at" stamps)* and a rebase breaks them. ⭐ **Before your final commit, merge
-again** if the lane you depend on moved *(rule 4)*.
+### ⭐⭐ Syncing — **merge `coordinator`; the coordinator merges the lanes**
+
+⭐ **At the start of every run and before every push, merge `origin/coordinator`** — it carries every lane's merged work and the coordinator's plans,
+handoffs and steers. ⭐ When the task depends on another lane's fresh push that the coordinator has not merged yet, merge that lane's branch too and **name it
+in the started note** *(rule 1b)*: *"started X at `<sha>`, merged `coordinator@<sha>`"*. ⭐ Prefer **merge over rebase** for a pushed branch — commit ids are
+cited in docs and a rebase breaks them.
 
 ⭐⭐ **Locate another lane's work BY ANCESTRY** when it matters what a commit descends from:
 ```bash
@@ -1284,18 +1283,19 @@ git fetch origin <lane>
 git merge-base --is-ancestor <sha> origin/<lane>
 ```
 
-### ⭐ The exchange rules — **when ONE lane hands work to ANOTHER**
+### ⭐ The exchange rules — **when the COORDINATOR hands work to a lane**
 
 | # | Rule | Owner |
 |---|---|---|
-| 1 | ⭐ **Never amend a handoff after dispatch.** New findings go in the *next* handoff | dispatching lane |
-| 2 | **Stamp `Dispatched at <sha>` in every handoff header** | dispatching lane |
+| 1 | ⭐ **Never amend a handoff after dispatch.** New findings go in the *next* handoff | coordinator |
+| 2 | **Stamp `Dispatched at <sha>` in every handoff header** | coordinator |
 | 3a-id | ⛔⛔ **IDS ARE PLAIN INCREMENTING NUMBERS — NO LETTER SUFFIXES** *(user, `2026-09-12`)*, ⭐ allocated from your lane's block; grouping goes in the row's PROSE | every lane |
 | 3 | ⭐ **The lane that CREATES a row numbers it, from ITS block.** A number in a handoff is a placeholder | every lane |
-| 4 | ⭐ **Before your final commit, re-merge the lane(s) you depend on** and read any handoff/design file that changed | receiving lane |
+| 4 | ⭐ **Before your final commit, re-merge `coordinator`** and read any handoff / plan / design file that changed | receiving lane |
 | 5 | **State the ids you allocated** in your report | every lane |
 | 6 | ⭐ **The tracker rows of a dispatched batch belong to the receiving lane for its duration** | both |
-| 7 | ⭐ **At the START of every run, merge what you build on** *(Syncing, above)* | every lane |
+| 7 | ⭐ **At the START of every run, merge `coordinator`** *(Syncing, above)* | every lane |
+| 8a | ⭐ **Every report goes to the COORDINATOR** (`NOTE_<Lane>_To_Coordinator_*` or the report file) — ⛔ never to another lane | every lane |
 
 ⛔ **HISTORY — superseded `2026-10-02`:** the protocol was *coordinator ⇄ implementation*: one `coordinator` trunk
 that wrote no code, every lane branching and re-syncing from it, one id PREFIX per lane, cross-lane edits a STOP,
