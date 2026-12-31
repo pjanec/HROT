@@ -195,6 +195,13 @@ namespace Hrot.AI.Behaviors.Brains
                 WriteUseStatus(world, self, ws.UseSeq, 0, UseOutcome.Done, UseReason.Ok);
                 return;
             }
+            if (action.Verb == UseVerbKind.PullOut)   // ⭐ CE-13410 — events to the driver's and the car's owners; the car waits for its next driver
+            {
+                bool pulled = Carjacking.PullOut(world, self, action.Target);
+                if (pulled) StealCarBehavior.Halt(world, action.Target);
+                WriteUseStatus(world, self, ws.UseSeq, 0, pulled ? UseOutcome.Done : UseOutcome.Refused, pulled ? UseReason.Ok : UseReason.NothingToDo);
+                return;
+            }
             if (action.Verb == UseVerbKind.Drop && action.ActionId == 0)   // ⭐ CE-13395 — the bag he holds: he writes only himself
             {
                 bool dropped = Fdp.Toolkit.Civilians.Bags.Drop(world, self);

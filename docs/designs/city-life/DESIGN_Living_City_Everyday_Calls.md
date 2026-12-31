@@ -1805,3 +1805,87 @@ graph TD
 | rails | `BackgroundCrimesTests` · `ArrestBehaviorTests.CE13396_*` · `SquadManeuverTests.CE13375_*` (now for a theft too) |
 | ⚠ limits | nobody looks for the stolen car · two people may share a description: the officer stops and searches the wrong one first · Unreal draws no robber type yet (he is a civilian man) |
 
+## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILDING)*
+
+🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
+
+### 19.1 INVENTORY *(graph: `search_graph name_pattern=".*(Carjack|StealCar|DoorCrossing|EnterVehicle|ExitVehicle|Embarkation|Disembark|Knockdown|Stumble|CrimeAct|Theft).*" label=Class` → 13, none a forced exit; grep over the embarkation, the doors, the melee, the brains; ⚠ coverage cannot be checked through the CLI)*
+
+| needed | exists? | used |
+|---|---|---|
+| a man made to leave his seat | ✅ `DisembarkEntityCommand` names the PASSENGER, whoever raises it; the vehicle's owner applies it | ⭐ raised by the attacker for the driver |
+| ... through his door, over time | ✅ drone's `ExitVehicle` crossing (CE-13409), one man at a time through a door | as it is |
+| he falls and lies a moment | ✅ `Melee.Strike` with a knock-down (`EffectState.KnockedDownUntil`, replicated as `dtEffectState` 142) | ⭐ one blow at the pull, down for the crossing and a few seconds after |
+| the thief getting in and driving off | ✅ `StealCar` (CE-13396) for an EMPTY car | ⭐ extended by one phase, asked for by a flag |
+| witnesses, the call, the police | ✅ `CrimeActs.Mark(CarTheft)` → `Theft` (§14, §18) | as it is |
+| the player | ✅ the use key's one rule `OperatorUseActions`, `CrimeActs.Of` | ⭐ one verb appended |
+| a civilian car with a driver's door | ⛔ type 1002 has no doors with a point and no places for its seats; its driver sits in seat 0 in all 11 scenarios that fill it | ⭐ four doors, seat 0 the front left |
+| a red light a scenario's car obeys on `living-town` | ⛔ the terrain has none | the car waits at the junction's mouth |
+
+### 19.2 The picture
+
+```mermaid
+classDiagram
+  class StealCarBehavior { <<existing>> Walk · + PullOut · GetIn · Drive }
+  class StealCarParamsJsonDto { <<existing>> Car · Away · + Carjack }
+  class Carjacking { <<NEW static, toolkit>> DriverOf(car) · CanPullOut() · PullOut() }
+  class OperatorUseActions { <<existing>> Vehicle(): + PullOut }
+  class OperatorControlBehavior { <<existing>> OperateUse: + PullOut }
+  class CrimeActs { <<existing>> Of(): PullOut is a CarTheft }
+  class BoardingDoors { <<existing, drone>> doors, crossings }
+  class Melee { <<existing>> Strike with a knock-down }
+  class CivilianCar1002 { <<existing type>> + four doors, + places of its four seats }
+  StealCarBehavior --> Carjacking
+  OperatorUseActions --> Carjacking : may he
+  OperatorControlBehavior --> Carjacking : does it
+  OperatorControlBehavior --> CrimeActs
+  StealCarBehavior --> CrimeActs
+  Carjacking --> BoardingDoors : the driver is who sits at the front left door
+  Carjacking --> Melee
+  StealCarBehavior ..> StealCarParamsJsonDto
+  BoardingDoors ..> CivilianCar1002
+```
+*What it shows: the robber and the player pull a man out by the same call; nothing new is on the wire.*
+
+```mermaid
+sequenceDiagram
+  participant T as the thief (StealCar)
+  participant C as the car (its brain)
+  participant E as EmbarkationSystem (the car's owner)
+  participant D as the driver
+  participant W as a passer-by
+  T->>T: walks to the driver's door, waits while the car rolls
+  T->>C: stand (PlatformHold)
+  T->>D: Melee.Strike, down for 8 s
+  T->>E: DisembarkEntityCommand for everybody aboard
+  T->>T: CrimeAct CarTheft on himself
+  E->>D: ExitVehicle, seat to door point, 4.5 s
+  W->>W: sees the act, will phone
+  D->>D: lies beside the car, then gets up and runs
+  T->>E: Embark, waits until the door is free
+  E->>T: EnterVehicle, 5 s
+  T->>C: drive away
+```
+
+```mermaid
+graph TD
+  BR[CGF brain phase, parallel] --> SC[StealCar: the thief]
+  BR --> OC[OperatorControl: the player]
+  SC -. events .-> ES[EmbarkationSystem, the car's owner]
+  OC -. events .-> ES
+  SC -. DamageAssessedEvent .-> HA[HealthApplicationSystem, the driver's health owner]
+  ES --> CR[the crossing: CarrySystem / the walker's step]
+```
+*What it shows: no new system; the thief writes only himself, everything else is an existing event to its owner.*
+
+### 19.3 Decisions
+
+| # | decision | rejected: the one fact against it |
+|---|---|---|
+| CJ-1 | ⭐ `StealCar` with `Carjack: true`; without it an occupied car is left alone, as before | a second behaviour: the walk, the getting in and the drive would be copied |
+| CJ-2 | ⭐ the blow comes AT the pull, long enough to last the crossing out | a blow after it: for 4.5 s his own brain would answer, and the IG could not tell a pull from a man getting out |
+| CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
+| CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
+| CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
+| CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
+

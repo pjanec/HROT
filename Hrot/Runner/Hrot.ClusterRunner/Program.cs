@@ -850,6 +850,15 @@ class Program
             }
             else
             {
+                // ⭐ CE-3940 (the user's option A: "shorter frames than 60Hz are not desired") — a headless LIVE run ticks at the window's rate: it spun
+                //   uncapped (📐 ~156 frames / s, a ~6.4 ms sim step, 2.6× the recording) because only the window had a cap. The step stays dynamic
+                //   under overload (the 2026-11-12 ruling). ⛔ Not a --verify run: it steps a fixed 1/60 s clock (ScenarioVerifyRun TickHz 60) as fast as
+                //   it can — a cap would only slow the regression suite. Run to … lifts the cap while it steps, as it lifts the window's.
+                if (string.IsNullOrWhiteSpace(config.Verify))
+                {
+                    orchestrator.HeadlessMaxHz = config.TargetFps;
+                    Hrot.UI.Common.RunMode.FramePacing.Register(hz => orchestrator.HeadlessMaxHz = hz, config.TargetFps);
+                }
                 // Fallback to the internal headless simulation loop for CI/background tasks.
                 // ⭐ CE-3327 — the frame boundary ③ + ④ above, headless too: 🔴 before, nothing drained the API's jobs here, so a headless
                 //   node with no editor (-m cgf --headless, -m replaybrowser --headless) answered no main-thread route, ever.
