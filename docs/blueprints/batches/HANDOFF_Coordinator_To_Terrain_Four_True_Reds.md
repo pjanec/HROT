@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → terrain: four scenarios your grammar fix made honest (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (after your smoke run).
+Dispatched at `0a0c404a4a`. Your scope is FROZEN at that sha. ⭐ Start: **now** (after your smoke run).
 
 ⭐ First: you were right — **CE-13386 is closed as a duplicate of tutorial's CE-18126**; my miss (I filed it without `who-has.sh`; the habit is now in CLAUDE.md). Thank you for catching it before any code.
 
