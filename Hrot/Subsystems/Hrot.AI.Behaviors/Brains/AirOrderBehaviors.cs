@@ -42,8 +42,27 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The 3-D point <paramref name="p"/> means: (X, Y) at <c>HeightAgl</c> above the ground the world query reports there.</summary>
         public static Vector3 PointOf(in FlyToParams p, EntityRepository world)
         {
-            float ground = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(p.X, p.Y) ?? 0f;   // no terrain on this node ⇒ flat at 0
-            return new Vector3(p.X, p.Y, ground + (p.HeightAgl > 0f ? p.HeightAgl : DefaultCruiseHeightAgl));
+            return new Vector3(p.X, p.Y, SurfaceAt(world, p.X, p.Y) + (p.HeightAgl > 0f ? p.HeightAgl : DefaultCruiseHeightAgl));
+        }
+
+        /// <summary>An order's height closer than this to the surface is read as "not given" (m): an order's point is on the ground unless somebody means a height.</summary>
+        public const float MinOrderedAgl = 30f;
+
+        /// <summary>⭐ <c>CE-15016</c> — what an aircraft's height is counted from: the ground, or the water's surface over it (still level) — ⛔ never the sea bed. No terrain on this node ⇒ 0.</summary>
+        public static float SurfaceAt(EntityRepository world, float x, float y)
+        {
+            float ground = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(x, y) ?? 0f;
+            if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return ground;
+            var water = Fdp.Toolkit.Terrain.TerrainWater.Of(terrain);
+            return water.Any && water.At(new Vector2(x, y)) is { } body ? MathF.Max(ground, Fdp.Toolkit.Terrain.TerrainWater.LevelOf(terrain, body)) : ground;
+        }
+
+        /// <summary>⭐⭐ <c>CE-15016</c> — the ONE reading of an order's height for an aircraft (<c>AirPlatformMove</c>, and <c>MoveToLocation</c> of a plane, CE-18071): the height above the surface it means, or 0 = "not given" (cruise
+        /// height). Given = a height at least <see cref="MinOrderedAgl"/> above the surface there; <see cref="WorldPoint.HeightNotGiven"/> lies far below.</summary>
+        public static float OrderedAgl(EntityRepository world, float x, float y, float z)
+        {
+            float agl = z - SurfaceAt(world, x, y);
+            return agl >= MinOrderedAgl ? agl : 0f;
         }
 
         [SharedAiAction]
@@ -105,8 +124,8 @@ namespace Hrot.AI.Behaviors.Brains
         }
     }
 
-    /// <summary>⭐ <c>CE-2173</c> — MOVE for an aircraft (<c>AirPlatform</c>, every DIS air platform): fly to the order's point at the
-    /// cruise height above the ground there. More specific than <c>PlatformMove</c> (R-278), so no aircraft moves on the surface.</summary>
+    /// <summary>⭐ <c>CE-2173</c> — MOVE for an aircraft (<c>AirPlatform</c>, every DIS air platform): fly to the order's point at the height the order
+    /// gives (⭐ CE-15016, <see cref="AirOrderNodes.OrderedAgl"/>), else at the cruise height above the surface there. More specific than <c>PlatformMove</c> (R-278), so no aircraft moves on the surface.</summary>
     public static class AirPlatformMoveBehavior
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -119,7 +138,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in MoveOrder order, ref AirPlatformMoveBlackboard block, EntityRepository world, Entity self)
         {
             var at = (System.Numerics.Vector3)order.Location;
-            block.Fly = new FlyToParams { X = at.X, Y = at.Y, Speed = order.Speed, ArrivalRadius = order.ArrivalRadius };
+            block.Fly = new FlyToParams { X = at.X, Y = at.Y, HeightAgl = AirOrderNodes.OrderedAgl(world, at.X, at.Y, at.Z), Speed = order.Speed, ArrivalRadius = order.ArrivalRadius };
         }
 
         [Behavior(BehaviorNames.AirPlatformMove, Params = typeof(MoveOrder), Categories = BehaviorCategory.MilitaryApc)]
