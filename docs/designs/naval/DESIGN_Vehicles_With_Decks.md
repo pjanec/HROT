@@ -886,3 +886,43 @@ infantry.** ⇒ a man blocked once is `FailedBlocked` **for good**, with `Replan
 replanning** — behaviourally significant, and it revives two dormant features at once. ⇒ ⛔ not ship's to flip silently; it goes to the coordinator with this measurement.
 ⭐ **The narrow alternative, if the wide one is refused:** set the flag only on the deck / ramp move path, which fixes this row alone. ⚠ Ship has **not** yet
 measured WHICH path issues the troopers' move — they carry no authored `Behavior` — and that is the one missing fact for the narrow fix.
+
+#### ⛔ `CE-13394` — **arm B as BUILT does NOT fix it** *(ship, `2026-12-31`, `a48ef4fb43`)*
+
+📐 **Measured after the change:** both scenarios' `(F2)` still FAIL, and the probe shows the two stuck troopers at **`ReplanCount: 0`** — unchanged.
+⇒ 🔒 **Their move does NOT come through the two `DeckNodes` sites that opted in.** ⛔ Ship targeted the wrong call path; the opt-in itself is sound and stays
+(default `false`, so nothing else changed), but **it fixes nothing here**.
+
+| 📐 what the second probe adds | |
+|---|---|
+| both stuck men sit at **`(300.6, 697.54, 0.27)` and `(301.3, 697.54, 0.27)`** — same y, side by side | ⇒ they are stuck **together, at the craft**, not strung out along a ramp |
+| `Result: FailedBlocked` with `ReplanCount: 0` | ⇒ a navigation intent DID fail for them, so a move exists — ⛔ just not one of the two ship changed |
+| `EmbarkNodes.Disembark` runs **`DisembarkExecutor` (action 2)**, an interaction — ⛔ not a `LocomotionMoveTo` move | ⇒ the walk to `(300, 740)` is issued by something else again |
+
+⭐ **The one fact still missing — and it is now the whole row:** **WHICH call path issues the troopers' move.** ⭐ The cheap way to get it: the live probe's
+`/entities/{id}/journal`, which records the move's `MoveSource` (`LocomotionMoveTo.Issue` stamps it; a move that bypasses `Issue` leaves it unstamped — itself the answer).
+
+#### ⭐⭐⭐ `CE-13394` — **the REAL call path, from the journal** *(ship, `2026-12-31`)*
+
+📐 **`/entities/1006/journal`, the whole story in five lines:**
+
+| t | entry |
+|---|---|
+| 18.03 | `TaskStarted: started **MoveToLocation (Superior)**, replacing Idle` · `MoveStarted: move action 1 to (300, 740)` |
+| 25.52 | `TaskEnded: **MoveToLocation ended: Failure**` |
+| 25.55 | `TaskStarted: started **Idle** (Sop)` ⇒ 🔴 **and he never tries again** |
+
+⇒ 🔒 **The troopers are moved by a SUPERIOR'S `MoveToLocation` ORDER — not by `DeckNodes`, not by `EmbarkNodes`, not by anything naval.**
+⇒ ⛔ That is why arm B changed nothing, and it is the fact ship was missing all along.
+
+### ⭐⭐ The defect has TWO levels, and both are now measured
+| level | what happens | evidence |
+|---|---|---|
+| ⭐ **navigation** | the move can never replan — `AllowReplan` (bit 0) is set by nothing in production | `ReplanCount: 0` after 2 runs, the gate at `NavigationExecutionSystem.cs:556` |
+| ⭐⭐ **the brain / task** | `MoveToLocation` ends **Failure on the first block** and the man falls back to **`Idle` for good** — ⛔ nobody re-issues the order | the journal above, t 25.52 → 25.55 |
+
+⇒ ⭐ **The handoff's words name the second level exactly: *"never give up while it is free"*.** ⭐ The fix belongs where the order is kept — `MoveToLocation` should
+hold or retry while the destination is still reachable, instead of ending `Failure` at the first `FailedBlocked`; ⭐ the navigation flag (arm A) makes the retry
+cheap but does not by itself stop the task giving up.
+
+⏳ **Next:** find `MoveToLocation`'s task and give it the retry; the two scenarios' `F2` rows are the proof.
