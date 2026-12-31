@@ -521,6 +521,101 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorOrigin.Superior, w.TaskOrigin);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13382</c> — the civilian machine and <c>CivilianReact</c> bind the same fear states at the same offset: ONE key, and the last one BUILT owns it. Whichever is built last (a start-up, another
+        /// test, a behaviour hot reload builds them again), an ordered man still reacts and a man on his routine still panics.
+        /// 🔴 Red-proof: the binder asks for the whole block again ⇒ red when the bigger one is built last, and only then.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13382_TheTwoCivilianMachines_WorkInEitherBuildOrder(bool routineLast)
+        {
+            var ordered = new World();
+            ordered.Order("Idle");
+            ordered.StartSop("CivilianSop");
+            var free = new World();
+            free.Order(BehaviorNames.CivilianHsm);
+            if (routineLast) { CivilianBehavior.BuildCivilianReact(); CivilianBehavior.BuildCivilianMachine(); }
+            else { CivilianBehavior.BuildCivilianMachine(); CivilianBehavior.BuildCivilianReact(); }
+            foreach (var w in new[] { ordered, free })
+            {
+                w.Run(0.3);
+                CivilianMind.Ensure(w.Repo, w.Unit);
+                w.Fear(0.4f);
+                w.Run(0.2);
+                Assert.True(w.Mode is CivilianMode.Alarmed or CivilianMode.Panic, $"{w.Mode}");
+            }
+            Assert.Equal(BehaviorNames.CivilianReact, ordered.TaskName);
+            Assert.Equal(BehaviorNames.CivilianHsm, free.TaskName);
+        }
+
+        // ── ⭐ CE-13375 — the man in custody (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D1 / D2) ──
+
+        private static Entity Holder(World w, Vector3 at)
+        {
+            var h = w.Repo.CreateEntity();
+            w.Repo.AddComponent(h, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            return h;
+        }
+
+        private static void Custody(World w, byte detained, byte restrained, Entity by)
+        {
+            if (!w.Repo.HasComponent<Fdp.Toolkit.Civilians.Custody>(w.Unit)) w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Civilians.Custody());
+            ref var c = ref w.Repo.GetComponentRW<Fdp.Toolkit.Civilians.Custody>(w.Unit);
+            c.Detained = detained; c.Restrained = restrained; c.HeldBy = by;
+        }
+
+        /// <summary>⭐ On any task a detained man stands, hands up; restrained he is cuffed and walks after his holder; released, his task is back.
+        /// 🔴 Red-proof: the SOP's custody row removed; the walk not issued.</summary>
+        [Fact]
+        public void CE13375_AManInCustody_StandsOrFollowsHisHolder_OnAnyTask_AndGoesBackToItWhenReleased()
+        {
+            var w = new World();
+            w.Order(BehaviorNames.Surrender);
+            w.StartSop("CivilianSop");
+            w.Run(0.3);
+            Assert.Equal(BehaviorNames.Surrender, w.TaskName);
+            var guard = Holder(w, new Vector3(106, 200, 0));
+
+            Custody(w, 1, 0, guard);
+            w.Run(0.3);
+            Assert.Equal(BehaviorNames.Held, w.TaskName);
+            Assert.Equal(GestureKind.HandsUp, Gesture(w));
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);   // detained: he stands, however far the guard is
+
+            Custody(w, 1, 1, guard);
+            w.Run(0.3);
+            Assert.Equal(GestureKind.Cuffed, Gesture(w));
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            Assert.True(Vector3.Distance(Walk(w).Destination, new Vector3(106, 200, 0)) < 0.1f, $"{Walk(w).Destination}");
+
+            w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(105, 200, 0);
+            w.Run(0.2);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);   // at his holder: he stands
+
+            Custody(w, 0, 0, Entity.Null);
+            w.Run(0.3);
+            Assert.Equal(BehaviorNames.Surrender, w.TaskName);
+            Assert.NotEqual(GestureKind.Cuffed, Gesture(w));
+        }
+
+        /// <summary>⭐ The gate: nobody in custody ⇒ no <c>Held</c>. 🔴 Red-proof: <c>InCustody</c> returning true.</summary>
+        [Fact]
+        public void CE13375_AFreeMan_IsNeverHeld()
+        {
+            var w = new World();
+            w.Order("Idle");
+            w.StartSop("CivilianSop");
+            for (int i = 0; i < 40; i++)
+            {
+                w.Tick();
+                Assert.NotEqual(BehaviorNames.Held, w.TaskName);   // every tick: a Held that ends at once would hide behind the restart
+            }
+            Assert.Equal("Idle", w.TaskName);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+        }
+
         /// <summary>⭐ AQ97 D2 — on his routine the HSM keeps his fear itself: the SOP stands aside (no second reaction on top of the HSM's).</summary>
         [Fact]
         public void CE2322_OnHisRoutine_HisSopStandsAside_TheHsmReacts()
@@ -1523,6 +1618,192 @@ namespace Hrot.SimHost.Tests
             Assert.True(phones, "no way from Inside to the phone");
         }
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13372</c> (S6 §4 row 1) — HE SAW IT: a civilian with a man down beside him and NO BANG AT ALL still calls it in, as
+        /// <see cref="Hrot.Map.Common.Components.WitnessCue.Seen"/>. ⭐ Before this row the only way into a call was a HEARD sound, so this man
+        /// had no path to one however close he stood.
+        /// 🔴 Red-proof (compiles): the seen arm disabled ⇒ no <c>WitnessCall</c> at all.
+        /// </summary>
+        [Fact]
+        public void CE13372_AManWhoSEESSomeoneDownBesideHim_CallsItIn_WithNoBang()
+        {
+            var w = Walking(_ => true);
+            // ⛔ no Fear, no FrightFrom, no LastClass: nothing was HEARD
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            var hurt = w.Repo.CreateEntity();
+            w.Repo.AddComponent(hurt, new SimTransform { Position = at + new Vector3(4f, 0f, 0f) });
+            w.Repo.AddComponent(hurt, new BehaviorState());
+            w.Repo.AddComponent(hurt, new Health { Current = 1f, Max = 100f });
+            // ⚠ the thresholds are PER MAN: without them on HIM, Injury.IsIncapacitated cannot classify him and the scan counts nobody
+            w.Repo.AddComponent(hurt, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit),
+                        $"he saw a man down 4 m away and remembered nothing; he is in {w.State()}");
+            Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.Seen,
+                         w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13372</c> — GATED AT THE SITUATION (the S6 handoff's rule): no bang and nobody hurt ⇒ NOTHING happens. ⭐ The same
+        /// civilian, the same ticks, with the man beside him WELL (Health full) and no sound: he never remembers a thing and never phones.
+        /// 🔴 Red-proof (compiles): the seen arm's "is he hurt" test dropped ⇒ he phones about a man who is perfectly fine.</summary>
+        [Fact]
+        public void CE13372_NoBangAndNobodyHurt_HeNeverCallsAtAll()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            var well = w.Repo.CreateEntity();
+            w.Repo.AddComponent(well, new SimTransform { Position = at + new Vector3(4f, 0f, 0f) });
+            w.Repo.AddComponent(well, new BehaviorState());
+            w.Repo.AddComponent(well, new Health { Current = 100f, Max = 100f });   // ⭐ he is FINE
+            w.Repo.AddComponent(well, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.False(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit),
+                         "nothing happened, yet he phoned it in");
+        }
+
+        /// <summary>A man doing a crime of <paramref name="kind"/> at <paramref name="at"/>, seen until <paramref name="until"/> (sim seconds) — what <c>CrimeActs.Mark</c> leaves.</summary>
+        private static Entity Thief(World w, Vector3 at, Hrot.Map.Common.Components.CrimeActKind kind, double until)
+        {
+            if (!w.Repo.IsComponentTypeRegistered<Hrot.Map.Common.Components.CrimeAct>()) w.Repo.RegisterComponent<Hrot.Map.Common.Components.CrimeAct>();
+            var thief = w.Repo.CreateEntity();
+            w.Repo.AddComponent(thief, new SimTransform { Position = at });
+            w.Repo.AddComponent(thief, new Hrot.Map.Common.Components.CrimeAct { Kind = kind, At = at, Until = (SimInstant)until });
+            return thief;
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13384</c> (S6 §14) — HE SEES A CRIME: a calm civilian 4 m from a car being taken (no bang, nobody hurt) calls it in as
+        /// <see cref="Hrot.Map.Common.Components.WitnessCue.CloseAct"/>, from where it is done, and names the man. 📐 Before: drone measured (CE-13377) a car taken beside six
+        /// civilians — nobody reacted. 🔴 Red-proof (compiling): the crime arm dropped from <c>RememberBlast</c> ⇒ no <c>WitnessCall</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_AManWhoSeesACarTaken_CallsItIn_AsACloseAct_NamingTheThief()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            var car = at + new Vector3(4f, 0f, 0f);
+            var thief = Thief(w, car, Hrot.Map.Common.Components.CrimeActKind.CarTheft, w.Repo.SimulationTime + 100.0);
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"a car was taken 4 m from him and he noticed nothing; he is in {w.State()}");
+            var call = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
+            Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.CloseAct, call.Cue);
+            Assert.Equal(car, (Vector3)call.From);
+            Assert.Equal(thief, call.Who);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13384</c> — GATED AT THE SITUATION: an act already OVER, or one done FAR from him, is not a call. 🔴 Red-proof (compiling): the act's
+        /// time test dropped from <c>CrimeActs.SeenBy</c> ⇒ he calls about a theft long over ⇒ red.</summary>
+        [Fact]
+        public void CE13384_AnActLongOver_OrFarFromHim_IsNoCall()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            Thief(w, at + new Vector3(4f, 0f, 0f), Hrot.Map.Common.Components.CrimeActKind.CarTheft, w.Repo.SimulationTime - 1.0);   // over
+            Thief(w, at + new Vector3(CivilianBehavior.WitnessSeenWithinM + 20f, 0f, 0f), Hrot.Map.Common.Components.CrimeActKind.BreakIn, w.Repo.SimulationTime + 100.0);   // far
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.False(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), "nothing he could see happened, yet he phoned it in");
+        }
+
+        // ── ⭐ CE-13380 — a weapon in view (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11): what CivilianFearSystem writes, and what he does ──
+
+        /// <summary>He sees a weapon at <paramref name="from"/> for <paramref name="seconds"/> (the fear system's own write, 4 times a second).</summary>
+        private static void SeesAWeapon(World w, Vector3 from, float level, byte seen, double seconds)
+        {
+            for (double t = 0; t < seconds; t += 0.25)
+            {
+                ref var f = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+                f.Value = System.MathF.Max(f.Value, level);
+                f.FrightFrom = from; f.HasFrightFrom = 1; f.Seen = seen;
+                f.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+                w.Run(0.25);
+            }
+        }
+
+        /// <summary>Carried: he walks away from it, calm; when he has not seen it for a while he goes back to his day. 🔴 Red-proof: the guard gone ⇒ he strolls past the gunman.</summary>
+        [Fact]
+        public void CE13380_AManWithAWeapon_IsKeptAwayFrom_WithoutPanic()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            SeesAWeapon(w, at + new Vector3(8f, 0f, 0f), WeaponInView.CarriedLevel, WeaponInView.Seen, 1.0);
+            Assert.Equal("Dispersing", w.State());
+            Assert.True(Walk(w).Destination.X < at.X - 20f, $"away from him: {Walk(w).Destination} from {at}");
+            w.Run(CivilianBehavior.DisperseSeconds + 2.0);
+            Assert.Equal("Routine", w.State());
+        }
+
+        /// <summary>He comes up the street at her: she steps to the side he leaves free, not on ahead of him; walking off or standing, straight away. And once it is no longer aimed she does not crouch on in sight of him.
+        /// 🔴 Red-proofs: the heading not read ⇒ on ahead of him · the way out of the alarm gone ⇒ still crouched.</summary>
+        [Fact]
+        public void CE13380_SheStepsOutOfHisPath_AndTheAlarmEndsInWalkingAway()
+        {
+            var w = Walking(_ => true);
+            var me = new Vector3(2f, 30f, 0f);
+            var north = new Vector3(0f, 5f, 0f);
+            var step = CivilianBehavior.OutOfHisWay(me, Vector3.Zero, north, w.Unit);
+            Assert.True(step.X > 0.9f && step.Y < 0.4f, $"{step}");
+            Assert.True(CivilianBehavior.OutOfHisWay(me with { X = -2f }, Vector3.Zero, north, w.Unit).X < -0.9f);
+            Assert.True(CivilianBehavior.OutOfHisWay(me, Vector3.Zero, -north, w.Unit).Y > 0.9f);
+            Assert.True(CivilianBehavior.OutOfHisWay(me, Vector3.Zero, Vector3.Zero, w.Unit).Y > 0.9f);
+
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            SeesAWeapon(w, at + new Vector3(8f, 0f, 0f), WeaponInView.AimedLevel, WeaponInView.Seen, 0.5);
+            Assert.Equal("Alarmed", w.State());
+            w.Fear(WeaponInView.CarriedLevel);
+            SeesAWeapon(w, at + new Vector3(8f, 0f, 0f), WeaponInView.CarriedLevel, WeaponInView.Seen, 0.5);
+            Assert.Equal("Dispersing", w.State());
+        }
+
+        /// <summary>Aimed at HIM: he stands with his hands up while it lasts, and runs once it is lowered. 🔴 Red-proofs: the guard gone ⇒ he panics under the gun · the hold not counted from the last sight of it ⇒ his hands drop at once.</summary>
+        [Fact]
+        public void CE13380_AWeaponAimedAtHim_HandsUp_ThenHeRuns()
+        {
+            var w = Walking(e => !CivilianBehavior.Frozen(CivilianBehavior.Defaults(), e));
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            SeesAWeapon(w, at + new Vector3(3f, 0f, 0f), WeaponInView.AimedAtHimLevel, WeaponInView.AimedAtHim, 8.0);
+            Assert.Equal("Surrender", w.State());
+            Assert.Equal(Fdp.Toolkit.Combat.GestureKind.HandsUp, Fdp.Toolkit.Combat.Gestures.Of(w.Repo, w.Unit));
+            w.Run(2.5);
+            Assert.Equal("Surrender", w.State());   // lowered: his hands stay up a few seconds more
+            w.Run(CivilianBehavior.SurrenderHoldSeconds - 1.0);
+            Assert.NotEqual("Surrender", w.State());
+            Assert.NotEqual(Fdp.Toolkit.Combat.GestureKind.HandsUp, Fdp.Toolkit.Combat.Gestures.Of(w.Repo, w.Unit));
+            Assert.True(w.Mode is CivilianMode.Panic or CivilianMode.Shelter or CivilianMode.Cower, $"{w.Mode}");
+        }
+
+        /// <summary>⭐ <c>CE-13381</c> — the man it is aimed at always phones, but never while it is aimed at him. 🔴 Red-proofs: he phones with the pistol on him · he remembers nothing.</summary>
+        [Fact]
+        public void CE13381_TheVictimPhones_OnceTheWeaponIsOffHim()
+        {
+            var w = Walking(e => !CivilianBehavior.Frozen(CivilianBehavior.Defaults(), e));
+            var gun = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position + new Vector3(2f, 0f, 0f);
+            SeesAWeapon(w, gun, WeaponInView.AimedAtHimLevel, WeaponInView.AimedAtHim, 60.0);   // longer than any shock (90 s x 0.4)
+            Assert.Equal("Surrender", w.State());
+            Assert.Equal(0, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Called);
+            w.Run(3.0);
+            Assert.Equal(1, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Called);
+        }
+
+        /// <summary>Some of those who saw it phone the police, to where the MAN was; most do not. 🔴 Red-proof: the share gone ⇒ the whole street calls.</summary>
+        [Fact]
+        public void CE13380_AShareOfThemCalls_ToWhereTheManWas()
+        {
+            int calls = 0;
+            for (int k = 0; k < 12; k++)
+            {
+                int skip = k;
+                var w = Walking(_ => skip-- == 0);
+                var gun = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position + new Vector3(12f, 0f, 0f);
+                SeesAWeapon(w, gun, WeaponInView.CarriedLevel, WeaponInView.Seen, 0.5);
+                if (!w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit)) continue;
+                calls++;
+                var c = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
+                Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.Weapon, c.Cue);
+                Assert.Equal(gun, c.From);
+            }
+            Assert.InRange(calls, 1, 8);
+        }
+
         /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
         /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
         [Fact]
@@ -1562,7 +1843,8 @@ namespace Hrot.SimHost.Tests
                 Assert.True(called || w.State() == "Routine", $"a crash threatens nobody, yet he is in {w.State()}");
             }
             Assert.True(called, "he never phoned the crash in");
-            Assert.Equal(1, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Crash);
+            // ⭐ CE-13372 — the one-bit `Crash` became a CUE byte; `WitnessCue.Crash` keeps its value and its meaning
+            Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.Crash, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
         }
 
         /// <summary>⭐ <c>CE-15037</c> — the LIVE case: a bystander 70 m off hears the blast but is never frightened enough to leave his ROUTINE.

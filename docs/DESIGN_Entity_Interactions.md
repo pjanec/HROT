@@ -31,6 +31,7 @@ related-designs:
   - FDP/Docs/projects/behavior-control/Behavior Control Subsystem Design.json.md §3.A–B — OWNS the interaction channel and its executors (the actor side)
   - docs/DESIGN_Entity_Control.md — OWNS the Possess / Release / ControlFrame interaction cases (M-6)
   - docs/DESIGN_Subsystem_Composition_Unification.md §4.1ad — OWNS cross-role infrastructure capabilities (CE-221); embarkation is one (§7.1d)
+  - docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md — CE-13375 THE ARREST: leads a man in custody (Custody.HeldBy, the Held reaction), seats him in the LAST free passenger seat (a rule in the seat choice), hands him over at a police station
   - docs/designs/group-maneuvers/DESIGN_Building_Clearing.md — OWNS the building-clearing drill (Battle Drill 6: stack, breach, points of domination, sectors, controlling and searching civilians, room order) — its breacher opens and breaches doors through the door interactions
 -->
 
@@ -1100,6 +1101,37 @@ can board can carry; ⚠ a host with its own interaction table (`HeadlessDemoApp
 Rails (in the feature's own suite, `EmbarkNodesTests`): `CE2152_PickUp_WalksToTheCasualty_ThenTakesHimThroughTheOwner` ·
 `CE2152_TheCarrierDragsTheCasualtyToAPoint_AndPutsHimDownThere` (the C-b rail, node by node as the tree runs them) ·
 `CE2152_PickUp_FailsForAManCarriedByAnother_AndForAManWhoIsNotDown`.
+
+#### 7.4.10a As built — a man carried in the ARMS takes the clip's time and lands on the clip's spot *(`2026-12-30`, backend, `CE-3932`; unreal-ig's [NOTE](blueprints/batches/NOTE_UnrealIg_To_Backend_Carry_And_GetUp_Timing.md) A–E; 🔒 user: *"tell hrot how long the pick up and put down etc should be taking so it fits our animations"*)*
+
+```mermaid
+sequenceDiagram
+  participant N as CarryNodes.PickUp / PutDown
+  participant X as PickUpExecutor / PutDownExecutor
+  participant O as Owner (EmbarkationSystem)
+  N->>N: walk to ArmsCarryStop (1.32 m from his pelvis, on the way to him)
+  N->>X: PickUp a person in Carried mode
+  X->>O: EmbarkEntityCommand - the roles switch to Carrying and Carried
+  X-->>N: Running for PickUpSeconds 4.4 while he lifts him - then Success
+  Note over N: walks with him at CarrySpeedFactor 0.18 x 6 m/s ≈ 1.1 m/s
+  N->>X: PutDown
+  X->>O: DisembarkEntityCommand - the roles end - LeavePoint lays him 1.2 m ahead and 0.55 m right
+  X-->>N: Running for PutDownSeconds 6.6 while he lays him - then Success
+```
+*What the picture shows that prose hid: the roles switch at the START of each hold (the IG plays its clip from the role change), and the hold lives in the
+EXECUTOR — so a possessed operator's Pick up / Put down (`OperatorUse`, the same executors) takes the same time as a brain's, by construction.*
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ the lift: `PickUpExecutor.PickUpSeconds` 4.4, once he is in the carrier's arms; the node waits for it (it no longer succeeds at the embark) | `CarryExecutors.cs`, `CarryNodes.PickUp` |
+| ⭐ the lay: `PutDownExecutor.PutDownSeconds` 6.6, after the disembark | `CarryExecutors.cs` |
+| ⭐ the stop: `Embarkation.ArmsCarryStop` — a FIXED point 1.32 m from him on the way to him (asked again from there it answers itself, so the walk does not chase it); reach `CarriedReach` 1.8 m | `Embarkation.cs`, `CarryNodes.PickUp` |
+| ⭐ the spot: `LeavePoint` lays a man from the arms at `ArmsAheadMetres` 1.2 ahead and `ArmsRightMetres` 0.55 right of his carrier, his forward (pelvis → head) along the carrier's right | `Embarkation.LeavePoint`, `Disembark` |
+| ⭐ the walk: `PersonCarryDto.CarrySpeedFactor` 0.5 → **0.18** (≈ 1.1 m/s; the clip is 0.89, up to 1.2 looks right) | `CarrierDefDto.cs` |
+| ⛔ a DRAG, a STRETCHER, a WEAPON (picked up in Carried mode by `WeaponSystemBehaviors`) keep their old timing and place | the executors, `LaidFromArms` |
+
+⚠ **Not built:** the man lying ACROSS the path at the pick-up (B) — his lying heading is his own entity's, and the carrier may not write it (the per-entity rule);
+the carrier arrives facing the pelvis, ~25° left of the clip's frame, and the IG turns him in the lift.
 
 ### 7.5 Team carry — a load two men carry: a stretcher, a two-man weapon *(R-2017 (behaviors); build-state: T-a BUILT `2026-10-14` (backend, §7.5.5) · T-b / T-c READY-TO-BUILD — T1–T7 approved `2026-10-14`; `CE-2175`)*
 

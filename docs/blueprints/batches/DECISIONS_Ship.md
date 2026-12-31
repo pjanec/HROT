@@ -362,3 +362,72 @@ serves both cases.
 | ⚠ **`Embarkation.Disembark` also MOVES him** (`StepOut` ⇒ *"beside the hull"*) and `Leave` writes his position too (`Leave(repo, p, StandAt(...))`) — ⛔ both would fight the over-side crossing, which is already carrying him from the rail into the sea | ⇒ 🔒 **the question is who owns his position while a crossing is playing** |
 | ⭐ **my lean** | unseat him from the vehicle's list at the rail and let `EmbarkedStateSystem` do the rest — ⭐ its designed job, no second path (ruling 9) — **but `Leave` must not move a man whose `LinkTraversal` is in flight**: the crossing owns his position until it ends. ⚠ That is a real change to `Leave`, so it gets a rail that red-proves on the old behaviour |
 | ⛔ **not built** — I named the cause (the steer's row 1) and stopped at the point where it needs that decision rather than guessing it at the end of a long run | |
+
+### ⚖ `CE-13365` — **the decision is BUILT and red-proved; the scenario shows the fix is PARTIAL** *(ship, `2026-12-30`)*
+
+> 🔒 **User, `2026-12-30`:** *"agreed, the crossing owns his position - build it"*
+
+| ✅ built, and proved | |
+|---|---|
+| **`Embarkation.Leave`** | while a `LinkTraversal` is in flight it declines the MOVE only — the tag, the capabilities and the turrets are still released, which is the whole point of calling it |
+| **`CarrySystem`, over the rail** | now calls `Embarkation.Disembark` as well, so he is UNSEATED: `EmbarkedStateSystem`'s rule (*"tagged and no longer listed ⇒ Leave"*) can finally fire |
+| **the rail** | `FrameContactTests.CE13365_AManMidCrossing_IsNotMovedByLeave_ButStillStopsBeingAboard` — ⭐ **RED-PROVED**: with the guard mutated to `false` it FAILS, with it PASSES. Suite **103/103** |
+
+| 🔴 and the scenario says it is NOT the whole fix | |
+|---|---|
+| ⭐ **a new row pins the tag to his POSITION** — `(C2)`: at the end he is within 6 m of her (`close`, `from`, `m`, `atEnd`) — which is exactly what the steer asked for: *"the aboard row reads a fact that matches his position"* | |
+| 🔴 **it FAILS** while the `aboard` row PASSES ⇒ **the false pass is real and still there**: he ends tagged aboard and NOT near her (the steer measured 16 m) | |
+| ⇒ **what that means** | my change clears the tag on the **over-the-rail** path (`CarrySystem`, `GoesOverTheRail`). ⛔ `pc-side-climb`'s disembark does NOT go that way — **another route leaves a man untagged-but-listed, or listed-but-away**, and it is unmeasured |
+| ⭐ **next** | find which path ends his ride in that scenario — the `crossing` cue (`CE-13366`) can now show the disembark crossing itself, which is the handle the earlier measurement lacked |
+
+⚠ **The `(C2)` row is committed RED on purpose** (R-3130): it states a true realism fact and fails on today's behaviour. ⛔ Removing it would restore the false pass.
+⭐ **Cue trap #7, now in `DESIGN_Scenario_Regression` §26's family:** a `close` cue takes **`from`**, not `of` — the gate names it precisely.
+
+### 📐 `CE-13365` — **the remaining half has a NAMED cause: he leaves her by a NAVMESH SHORE LINK, which no `Embarkation` call touches** *(ship, `2026-12-30`)*
+
+📐 **Probed live at t 168 s on `pc-side-climb`** (the run with the approved fix in):
+
+| | |
+|---|---|
+| **Swimmer Low** | `[234, 989.2, 0.9]` — ⛔ **`IsEmbarkedTag` STILL ON**, `Aboard` gone, no `LinkTraversal` in flight |
+| **Low Craft** | `[250, 992, 0]` ⇒ **16.2 m apart** — the steer's 16 m, reproduced exactly |
+| ⭐ **and his position IS the crossing's `To`** from the steer's reading (`[234, 989.2]`) | ⇒ the disembark crossing **ran and finished**, and left the tag behind |
+
+| ⭐ the cause, by elimination and by code | |
+|---|---|
+| `Embarkation.StartOverSide` has **exactly two callers** | `CarrySystem:161` — the BOARDING crossing (water → seat, `CE-16040`) · `CarrySystem:254` — over the rail, **which this change already unseats** |
+| ⇒ **neither started this one** | ⭐ an `OverSide` traversal also comes from the NAVMESH: `DotRecastNavmeshProvider.cs:638` — *"a shore link: up out of the water / down into it, the OverSide crossing"* (`CE-3826`), and `ShoreLinks.cs:11` describes exactly this climb |
+| 🔒 **so he walks off her by a shore link, and no `Embarkation` code runs at all** — nothing unseats him, so `EmbarkedStateSystem` never sees *"no longer listed"* and the tag rides with him | |
+
+| ⭐ where the fix belongs — a design call, stated not guessed | |
+|---|---|
+| ⭐ **my lean**: when a crossing ENDS and the man is tagged to a vehicle he is no longer on, unseat him there — one place, every link kind (board, shore, ladder, lift), rather than a second rule per caller (ruling 9) | ⚠ the end-of-crossing step is `CarrySystem`'s (`CE-3737`, *"at its end it is removed and he sits"*) — so the check costs nothing extra |
+| ⛔ **not built**: it changes what every crossing means for the tag, and the approved decision covered the rail, not this | ⭐ the `(C2)` row stays RED and now fails for a cause with a name |
+
+## 🔑 `CE-16029` — **a `[DataPolicy(NoPreview)]` component is silently dropped from every scenario save** *(ship, `2026-12-31`; needs a ruling)*
+
+⭐ **Filed as a DECISION, not built**, because the row's own measurement says the fix is a choice between two meanings — ⛔ ship will not pick it silently.
+
+### 📐 The mechanism (measured `2026-12-25`, re-checked `2026-12-31`)
+`ScenarioSerializer.Serialize` chooses what to write from **`repo.GetSaveableMask()`**, then asks `FdpAutoSerializer.TryExtract`, which answers from
+`_entries` — and **`FdpAutoSerializer.Build()` fills `_entries` from the SNAPSHOT/CLONE set, not the saveable set.** ⇒ a component that is `NoPreview`
+and has no `SnapshotViaClone` has **no entry**, `TryExtract` returns null, and the save drops it **without a word**.
+
+| the claim | code | design |
+|---|---|---|
+| the two sets are crossed | ✅ the row's measurement, `ScenarioSerializer` / `FdpAutoSerializer.Build` | ✅ `CE-3299 D7` |
+| ⭐ **a real production component is affected** | ✅ **`PositionGeodetic.cs:11-12`** — `[DataPolicy(NoPreview)]`, **no `SnapshotViaClone`**, and its own comment says *"world state, **recorded and saved**, kept out of the background snapshot"* ⇒ **the code contradicts the declaration** | ✅ same |
+| ⛔ **how many components in total are affected** | ⛔ **NOT measured by ship** — a file-level grep (34 hits) conflates tests and unrelated uses. ⚠ Say so rather than imply a count | ⛔ — |
+
+### ⭐⭐ Ship's lean: **make `FdpAutoSerializer.Build()` walk the SAVEABLE set**
+⭐ Because **`NoPreview`'s declared meaning is "saved, just not previewed"** — `PositionGeodetic`'s own comment says exactly that. ⇒ the serializer is
+wrong, not the declaration; the alternative (redefining `NoPreview` to mean "not saved either") would **silently change what every existing
+declaration means**, and `PositionGeodetic` would then be wrong on purpose.
+⚠ **What would change the lean:** if the snapshot set is deliberately the narrower one for a reason not in the row — then the fix is to rename the
+policy so the declaration stops lying.
+⚠ **Blast radius unmeasured** (see the table): the ruling should come with a count, which ship can produce in one pass if asked.
+
+### ✅ One open question in `CE-16029`'s row is now ANSWERED
+Its last bullet said this *"does NOT explain `CE-16024` §4b (`ScenarioSaveLoadTests`) — `SimTransform`/`SimVelocity` are both `Default`, so that one is
+still unexplained."* ⭐ **It is explained: `CE-16030`, fixed `2026-12-31` — the fixture wrote to `<root>/<id>` while the provider reads
+`<root>/scenarios/<id>`.** ⇒ ⛔ the two were never the same defect.

@@ -81,8 +81,10 @@ def m02_what_it_is():
 # ── 3. why it stands out ──────────────────────────────────────────────────────────────────────────────
 def m03_why():
     s = Svg("HROT — why it stands out")
-    s.header("Why HROT stands out", "Eight reasons, from the README")
-    tiles = [("🎖️", "AI that fights like soldiers", "driven by what each man\nsees and his stress — not scripts", BLUE, BLUE_BG),
+    s.header("Why HROT stands out", "Ten reasons, from the README")
+    tiles = [("📚", "Ready-made behaviours", "about 190, battlefield and city —\nassign, no programming", BLUE, BLUE_BG),
+             ("🤝", "Groups that act together", "squads, staffs, and police,\nmedics, firefighters at one scene", BLUE, BLUE_BG),
+             ("🎖️", "AI that fights like soldiers", "driven by what each man\nsees and his stress — not scripts", BLUE, BLUE_BG),
              ("🧱", "A world that changes", "breaches, craters, bridges —\nevery station sees it at once", ORANGE, ORANGE_BG),
              ("🗺️", "Real places on demand", "OpenStreetMap or your terrain,\nevery house enterable", ORANGE, ORANGE_BG),
              ("🎮", "Trainees in the loop", "play any soldier, crew or\nvehicle beside the AI", PURPLE, PURPLE_BG),
@@ -91,12 +93,12 @@ def m03_why():
              ("🎯", "Objective scoring", "measurable standards, each\ntraced to the moment that earned it", GREEN, GREEN_BG),
              ("🔌", "Fits your systems", "your image generator, DIS, HLA —\neven your own sensors and physics", GREY, GREY_BG)]
     for i, (g, t, d, c, bg) in enumerate(tiles):
-        col, row = i % 4, i // 4
-        x, y = 60 + col * 375, 150 + row * 320
-        s.box(x, y, 355, 295, "#FFFFFF", c, rx=16)
-        icon(s, x + 177, y + 75, 44, g, c, bg)
-        s.text(x + 177, y + 165, t, c, 21, "middle", weight="bold")
-        lines(s, x + 177, y + 205, d, SUB, 16, 25, "middle")
+        col, row = i % 5, i // 5
+        x, y = 60 + col * 300, 150 + row * 320
+        s.box(x, y, 285, 295, "#FFFFFF", c, rx=16)
+        icon(s, x + 142, y + 75, 44, g, c, bg)
+        s.text(x + 142, y + 165, t, c, 19, "middle", weight="bold")
+        lines(s, x + 142, y + 205, d, SUB, 15, 24, "middle")
     s.footer("README.md — 'Why HROT stands out'")
     s.save("03-why-it-stands-out.svg")
 
@@ -107,7 +109,8 @@ def m04_coverage():
     s.header("Most of it built and proven — and every line says which", "Each capability of the README by its status mark: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental")
     groups = [("THE FIGHT", BLUE, [("Individual soldier", 7, 0, 0), ("Squad and platoon", 6, 0, 0), ("Built-up areas", 6, 1, 0),
                                    ("Vehicles and armour", 8, 0, 0), ("Air and air defence", 7, 0, 0), ("Fires and obstacles", 6, 0, 0),
-                                   ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3), ("Sea and rivers", 4, 2, 0)]),
+                                   ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3), ("Sea and rivers", 11, 4, 0),
+                                   ("Modern front", 6, 1, 0), ("Living City", 7, 0, 0)]),
               ("THE EXERCISE", GREEN, [("Running an exercise", 8, 0, 0), ("Mission planning", 6, 1, 0), ("Evaluation and scoring", 5, 1, 0),
                                       ("Authoring", 6, 0, 0)]),
               ("PEOPLE", PURPLE, [("Serious gaming", 10, 0, 0), ("Individual training", 12, 4, 0)]),
@@ -118,14 +121,14 @@ def m04_coverage():
         s.text(60, y + 26, g, c, 17, weight="bold")
         for i, (n, ok, dev, exp) in enumerate(areas):
             col, row = i % 5, i // 5
-            x, yy = 230 + col * 266, y + row * 96
-            s.box(x, yy, 250, 84, "#FFFFFF", c, rx=10, shadow=False)
+            x, yy = 230 + col * 266, y + row * 88
+            s.box(x, yy, 250, 78, "#FFFFFF", c, rx=10, shadow=False)
             s.text(x + 14, yy + 28, n, INK, 15, weight="bold")
             bx = x + 14
             for k, col_ in ((ok, GREEN), (dev, AMBER), (exp, PURPLE)):
                 for _ in range(k):
                     s.raw(f"<rect x='{bx}' y='{yy + 44}' width='9' height='22' rx='2' fill='{col_}'/>"); bx += 12
-        y += ((len(areas) - 1) // 5 + 1) * 96 + 22
+        y += ((len(areas) - 1) // 5 + 1) * 88 + 22
     for i, (lab, col_) in enumerate((("built and proven", GREEN), ("in development", AMBER), ("experimental", PURPLE))):
         x = 230 + i * 330
         s.raw(f"<rect x='{x}' y='{y + 4}' width='14' height='22' rx='2' fill='{col_}'/>")

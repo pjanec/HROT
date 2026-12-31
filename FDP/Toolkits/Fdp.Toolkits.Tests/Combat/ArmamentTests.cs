@@ -343,6 +343,24 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.True(KnownCombatants.Knows(_world.Repo, witness, civ));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13.3) — a civilian's BLOW is a hostile act only when he hit a soldier or a policeman; hitting another
+        /// civilian leaves both on their side. 🔴 Red-proof: the victim not asked ⇒ the brawler turns Hostile.
+        /// </summary>
+        [Fact]
+        public void CE13378_ABlow_IsAHostileAct_OnlyAgainstTheForces()
+        {
+            var civ = Man(StonesCivType, new Vector3(1f, 0f, 0f), ForceId.Neutral, civilian: true);
+            var other = Man(PhoneCivType, new Vector3(2f, 0f, 0f), ForceId.Neutral, civilian: true);
+            if (!_world.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) _world.Repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            _world.Repo.AddComponent(civ, new Fdp.Toolkit.Civilians.CivilianState());
+            Assert.False(Fdp.Toolkit.Civilians.HostileActs.ByBlow(_world.Repo, civ, other));
+            Assert.False(Fdp.Toolkit.Civilians.HostileActs.Committed(_world.Repo, civ));
+            Assert.True(Fdp.Toolkit.Civilians.HostileActs.ByBlow(_world.Repo, civ, Police(Vector3.Zero)));
+            Assert.True(Fdp.Toolkit.Civilians.HostileActs.Committed(_world.Repo, civ));
+            Assert.True(Fdp.Toolkit.Civilians.HostileActs.ByBlow(_world.Repo, other, Observer()));
+        }
+
         /// <summary>⭐ <c>CE-2238</c> part 4 (KC-1 revised; measured on <c>ua-armed-blend-back</c>) — a mark survives the memory's own
         /// write-back in the SAME frame: <c>ThreatEvaluationSystem</c> copies the witness's memory and queues the copy, the act marks him,
         /// then the queue plays back. ✅ Red-proof: the list kept inside <c>TargetMemory</c> (the copy is from before the mark) ⇒ red.</summary>
@@ -614,6 +632,45 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.Equal(Fdp.Toolkit.Civilians.HostileActKind.Lethal, Act(civ));
             WeaponPostureOf.Report(_world.Repo, enemy, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Aiming, soldier);      // a combatant
             Assert.Equal(Fdp.Toolkit.Civilians.HostileActKind.None, Act(enemy));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — DEFENCE OF OTHERS: a policeman under a NonLethal ROE may use lethal force on a man who aims at a colleague, or holds his weapon raised on a
+        /// civilian; only on THAT man, and only while he does it. ⛔ Not when he aims at another gangster (hostile, in civilian clothes), not when he only carries it, and never on a colleague who covers somebody.
+        /// 🔴 Red-proofs (compiling): the victim's side not asked ⇒ two gangs shooting at each other are both fair game · the colleague not excepted ⇒ police fire on police · raised counted as nothing ⇒ the robber is never a threat.
+        /// </summary>
+        [Theory]
+        [InlineData("civilian", WeaponPostureKind.Aimed, true)]
+        [InlineData("civilian", WeaponPostureKind.Ready, true)]
+        [InlineData("civilian", WeaponPostureKind.AtEase, false)]
+        [InlineData("colleague", WeaponPostureKind.Aimed, true)]
+        [InlineData("colleague", WeaponPostureKind.Ready, false)]
+        [InlineData("gangster", WeaponPostureKind.Aimed, false)]
+        [InlineData("dead civilian", WeaponPostureKind.Aimed, false)]
+        public void CE13391_APolicemanDefendsOthers(string aimedAt, WeaponPostureKind kind, bool lethal)
+        {
+            var w = _world.Repo;
+            if (!w.IsComponentTypeRegistered<Roe>()) w.RegisterComponent<Roe>();
+            Entity Police(Vector3 at)
+            {
+                var e = Man(RiflemanType, at, ForceId.Friend);
+                w.SetDisType(e, new DISEntityType { Kind = 3, Domain = 1, Category = Armament.SecurityForceCategory });
+                w.AddComponent(e, new Roe { ForceLevel = RoeForceLevel.NonLethal });
+                return e;
+            }
+            var me = Police(Vector3.Zero);
+            var gunman = Man(PistolCivType, new Vector3(20f, 0f, 0f), ForceId.Hostile, civilian: true);
+            var bystander = Man(PistolCivType, new Vector3(22f, 5f, 0f), ForceId.Hostile, civilian: true);
+            var other = aimedAt == "colleague" ? Police(new Vector3(10f, 0f, 0f))
+                      : Man(PhoneCivType, new Vector3(21f, 0f, 0f), aimedAt == "gangster" ? ForceId.Hostile : ForceId.Neutral, civilian: true);
+            if (aimedAt == "dead civilian") w.GetComponentRW<Health>(other).Current = 0;
+            Pose(gunman, kind, other);
+            Assert.Equal(lethal, ForceLevels.DefenceOfOthers(w, me, gunman));
+            Assert.Equal(lethal, ForceLevels.LevelFor(w, me, gunman) == RoeForceLevel.Lethal);
+            Assert.NotEqual(RoeForceLevel.Lethal, ForceLevels.LevelFor(w, me, bystander));   // only that man
+            var colleague = Police(new Vector3(0f, 10f, 0f));
+            Pose(colleague, WeaponPostureKind.Aimed, other);
+            Assert.False(ForceLevels.DefenceOfOthers(w, me, colleague));
         }
 
         private struct MarkJob : Fdp.Core.Jobs.IEntityBatchJob

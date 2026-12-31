@@ -307,6 +307,7 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `training` do `deploy` / `stationLost`, paths `deploy(n).state` / `.refusal` | ⭐ backend `2026-12-02` (§21): a request through station n's own deploy client (game join · trainee with a check-in row or a literal id · a kit · `twice` · `leave`), the station's node departing, and the client's answer (`contains` on the refusal sentence) | `ScenarioVerification.ApplyDeploy` · `TrainingPath` |
 | `view` (`station`, `display`: `shared` \| `own`, `source`, `yawOf`, `tol`, `op`) | ⭐ backend CE-4751 (devices §3v-C SV-6): what a cabin position's display shows — its source LABEL (`vehicleSeat:Commander/hatch`, `LASER DESIGNATOR`) and, with `yawOf` (a unit / `cabin:<id>` / `trainee:<row>/…`), the display yaw's difference from that heading compared with `tol` degrees by `op` (default `<=`; `">"` in a `never` row = "stays on it"). The SAME `CabinViews` the station's camera calls | `ScenarioVerification.ViewHolds` · `CabinViews` |
 | `grade` (`who`, `metric`: `ground` \| `pitch` \| `tilt` \| `excess`, `op`, `value`, `speed`?, `quantifier`) | ⭐ backend CE-13004 (MF-1 B-2 / B-2a; 📄 [DESIGN_Terrain_Height.md](DESIGN_Terrain_Height.md) §10.1): per LIVE unit, in degrees — `ground` \|the ground's grade under it along its heading\| (a hull: the plane of its four corners, `BodyGeometry.HullPose`; a man: `GroundGrade.Along` — the movement model's OWN readings) · `pitch` its rotation's pitch (nose up +) · `tilt` \|pitch − the ground's signed grade\| · `excess` \|ground\| − its type's grade (`VehicleGrade.ClimbOf`; a man 45°). `speed` > 0 ⇒ only units moving faster (m/s) count. 📌 `"never": {"on": "grade", "who": "*Hill", "metric": "ground", "op": ">", "value": 15, "speed": 7}` — never near full speed on 15°+. ⚠ editor tier (the live world query) | `ScenarioVerification.GradeHolds` |
+| `quantifier` — WHO counts *(CE-13383, terrain `2026-12-31`)* | ⭐ the unit cues COUNT their units: `near` · `task` · `side` · `health` · `embark` · `gesture` (each unit judged by the same test as "any"; `for` per unit) and `field` `far` `close` `grows` `indoors` `cover` `exists` `land` `heading` `grade` `still` `exposed` `flicker` `slow` `perceives` `aboard` `crossing` `throughwall` `bearing` `route` (`ScenarioChecks.CheckCue.Counts`). ⛔ A `quantifier` on any OTHER cue is REFUSED at load. 📌 Before, `near`/`embark` parsed it and read "any" — 29 rows in 22 scenarios said `all`/`atLeast` and held with one unit; made true, 4 went red (S6 note) | `ScenarioChecksTests.CE13383_*` |
 | `near` … `in` | ⭐ CE-13146 (ship, `2026-12-22`; covers CE-3612's frame cue): `{"on": "near", "who", "in": "<vehicle>", "point": [x, y] \| [x, y, z], "within"?, "dz"?}` — `point` is in the VEHICLE's own frame (x forward, y left, z up; origin its `SimTransform`); the test is `AnchorSpec.NearHolds` on the unit's position taken into that frame. Any vehicle, layout or not; `quantifier`, `for`, `fighting` | `ConditionBook.NearInHolds` — editor tier only |
 | `aboard` | ⭐ CE-13146 (ship, `2026-12-22`; covers CE-3612's aboard cue): `{"on": "aboard", "who", "of": "<vehicle>", "how"?: "standing" \| "seated" \| "any"}` — `standing` = his `Aboard.Frame` is it; `seated` = `IsEmbarkedTag` on it | `ConditionBook.AboardHolds` — editor tier only |
 | `throughwall` | ⭐ CE-13146 (ship, `2026-12-22`): `{"on": "throughwall", "who", "of": "<vehicle>"}` — the straight segment from his place the frame before to his place now, both in the vehicle's frame and 0.4 m above his feet, meets a wall or a shut door of its layout, or its raised ramp (floors, open doors and gaps do not count). Tracked every FRAME; seated at either end skipped; a unit's first frame never holds. 📌 `{"never": {"on": "throughwall", "who": "*Rider", "of": "Bus"}}` | `ConditionBook.TrackFrame` / `CrossesWall` (the terrain's `QueryFire` + `IsClosedBarrier`) — editor tier only |
@@ -1884,3 +1885,27 @@ held a fresh `summary.json`; and that summary said **`pass 5 of 5`** — ⛔ **f
 | ⚠ **do not take `summary.json` from the newest directory** | a dead run writes none, so the newest is an EARLIER run's — name the directory, or match the count you expect |
 | ⭐ **after merging another lane, BUILD before launching a long suite** | this is the third stale-binary trap's sibling: there the dependency graph was stale, here the CODE was half-merged — the callers arrived before the file |
 
+
+
+## ⭐⭐ `crossing` — **a cue that sees a LINK TRAVERSAL happen** *(ship, `2026-12-30`, `CE-13366`, coordinator steer)*
+
+⭐ Boarding, a ladder, a shore link, a lift and the boat-side climb all cross by **`LinkTraversal`**, and until this cue **nothing in the grammar could see one**.
+
+```json
+{ "name": "he crosses the side", "on": "crossing", "who": "Swimmer Low", "is": "OverSide" }
+{ "name": "someone goes up the ladder near the window", "on": "crossing", "who": "*Rifleman", "is": "Ladder", "point": [120, 300], "m": 3 }
+```
+
+| key | |
+|---|---|
+| `who` | the units, as every cue |
+| `is` | the `TraversalKind` by name — `OverSide`, `Ladder`, `Climb`, `Door`, `Jump`, `Fly`, `Walk` (case-insensitive). Omit for any |
+| `point` + `m` | ⭐ **either END** of the crossing within `m` (default 2 m). ⚠ The grammar has ONE point per cue and `to` is already a NAME elsewhere, so a row says *"he crossed near HERE"* — ⛔ it cannot pin both ends at once |
+
+| ⛔ why it is LATCHED, and it matters | |
+|---|---|
+| ⭐⭐⭐ **a crossing is TRANSIENT (~3 s)** | the cue records every one **the tick it appears** and keeps it, so a row can ask about one long finished. ⭐ It is therefore true EVER AFTER — ⛔ it is not a "is he crossing now?" cue |
+| 📌 **the trap it replaces** | a `field` row on `LinkTraversal.To.X` is accepted by the gate and then **ALWAYS RED** — a false FAIL, because the component is usually absent when the row is judged (§26's fifth trap) |
+| ⚠ **keyed by NETWORK id** | 📌 measured: keying the latch by `Entity.Index` made it unfindable (`UnitsNamed` yields network ids, resolved with `new EntityRef(id).Resolve(world)`) and every row a silent false FAIL |
+
+⭐ **Red-proved** on `pc-side-climb`: `is: OverSide` ⇒ 1/1 PASS at t 7 s · `is: Ladder` ⇒ 0/1 FAIL.

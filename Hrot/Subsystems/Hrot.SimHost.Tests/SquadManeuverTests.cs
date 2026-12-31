@@ -2888,6 +2888,39 @@ namespace Hrot.SimHost.Tests
         /// <summary>⭐ <c>CE-2275</c> D-1 (DA-34) — the picker spaces posts in 3-D, so the same window on two storeys is two posts; a point
         /// within 2.5 m of a held post is skipped; a man's alternate is the nearest free point that keeps the spacing from every OTHER post.
         /// ✅ Red-proof: a 2-D spacing ⇒ the upper storey's post is merged away and a man is left without one.</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> (TrenchDefend) — a trench is one man wide: five men in a straight trench's bays (x = 10 … 18), the plan's posts reaching west to
+        /// the bend (x = 0 … 16, ranked nearest-the-position first so the greedy pick CROSSES them, 📐 front-trench-defend: three men behind four squad-mates
+        /// answered "blocked" for 180 s). Untangled, the men keep their ORDER along the trench (the westmost man takes the westmost post — nobody passes
+        /// anybody) and the total walk does not grow; the same picks as building posts (not holes) are left exactly as picked.
+        /// 🔴 Red-proof: no untangle ⇒ crossed.
+        /// </summary>
+        [Fact]
+        public void CE13358_DefencePostPicker_InATrench_NobodyIsSentPastASquadMate()
+        {
+            var men = new[] { new Vector3(10, 0, 0), new Vector3(12, 0, 0), new Vector3(14, 0, 0), new Vector3(16, 0, 0), new Vector3(18, 0, 0) };
+            var candidates = new[] { new Vector3(16, 0, 0), new Vector3(12, 0, 0), new Vector3(8, 0, 0), new Vector3(4, 0, 0), new Vector3(0, 0, 0) };
+            var live = new[] { true, true, true, true, true };
+            var picked = new[] { -1, -1, -1, -1, -1 };
+            DefencePostPicker.Pick(candidates, men, live, picked, default, 3f);
+            static float Walk(Vector3[] c, Vector3[] m, int[] po) { float w = 0; for (int i = 0; i < m.Length; i++) w += Vector3.Distance(m[i], c[po[i]]); return w; }
+            static bool Crossed(Vector3[] c, Vector3[] m, int[] po)
+            {
+                for (int i = 0; i < m.Length; i++) for (int j = 0; j < m.Length; j++) if (m[i].X < m[j].X && c[po[i]].X > c[po[j]].X) return true;
+                return false;
+            }
+            Assert.True(Crossed(candidates, men, picked), "the greedy pick crosses men (the measured case)");
+
+            var holes = picked.ToArray();
+            DefencePostPicker.Untangle(candidates, men, live, holes, new[] { true, true, true, true, true });
+            Assert.False(Crossed(candidates, men, holes), "untangled: the men keep their order along the trench");
+            Assert.True(Walk(candidates, men, holes) <= Walk(candidates, men, picked) + 0.01f, "the total walk does not grow");
+
+            var rooms = picked.ToArray();
+            DefencePostPicker.Untangle(candidates, men, live, rooms, new[] { false, false, false, false, false });
+            Assert.Equal(picked, rooms);   // ⭐ not holes ⇒ untouched (a building's posts)
+        }
+
         [Fact]
         public void CE2275_DefencePostPicker_SpacesPostsIn3D_AndGivesTheNearestFreeAlternate()
         {
@@ -6146,6 +6179,80 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6g) — two ambulances and two police cars: every one its own stand and its own waiting place, at least
+        /// 12 m apart, the first of each service on the stand it always had; called in, an ambulance gets the SAME places again; an answer too near another is nobody's place.
+        /// 🔴 Red-proofs (compiling): Take answers the first place of the service whoever holds it ⇒ two share one · the held place not looked up ⇒ a second trip takes another one.
+        /// </summary>
+        [Fact]
+        public void CE13370_EveryVehicle_HasItsOwnStand_AndItsOwnWaitingPlace()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (_, ambulance1) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (_, ambulance2) = Responder(p, CallAmbulance, new Vector3(0f, 220f, 0f));
+            var (policeGroup, police1) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var (_, police2) = Responder(p, CallPoliceCar, new Vector3(0f, 320f, 0f));
+            var all = new[] { ambulance1, ambulance2, police1, police2 };
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(4);
+            var rvp = new Vector3(0f, 750f, 0f);
+            AnswerScene(p, IncidentScene.RendezvousSite, rvp, rvp + new Vector3(3f, 0f, 0f), rvp + new Vector3(0f, -13f, 0f), rvp + new Vector3(0f, -26f, 0f), rvp + new Vector3(0f, -39f, 0f));
+            var policeStand = Blast + new Vector3(5f, -10f, 0f);
+            var ambulanceStand = Blast + new Vector3(25f, -10f, 0f);
+            var third = Blast + new Vector3(40f, -10f, 0f);
+            var fourth = Blast + new Vector3(55f, -10f, 0f);
+            AnswerScene(p, IncidentScene.PoliceStandSite, policeStand);
+            p.Ticks(3);
+            AnswerScene(p, IncidentScene.AmbulanceStandSite, fourth, policeStand, ambulanceStand, ambulanceStand + new Vector3(4f, 0f, 0f), third);
+            p.Ticks(3);
+            for (int n = 0; n < 2; n++)   // the second car of each service answers a second call
+            {
+                foreach (var v in all) if (p.OrdersTo(v, BehaviorNames.EmergencyRun) > 0) Running(p, v, BehaviorNames.EmergencyRun);
+                if (n == 0) { Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast); Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast); }
+                p.Ticks(4);
+            }
+            var runs = all.Select(v => RunTo(p, v)).ToArray();
+            for (int i = 0; i < runs.Length; i++)
+                for (int j = 0; j < i; j++)
+                {
+                    Assert.True(Vector3.Distance((Vector3)runs[i].Stand, (Vector3)runs[j].Stand) >= IncidentScene.PlaceApartM, $"stands {i} and {j}: {(Vector3)runs[i].Stand} {(Vector3)runs[j].Stand}");
+                    Assert.True(Vector3.Distance((Vector3)runs[i].Rvp, (Vector3)runs[j].Rvp) >= IncidentScene.PlaceApartM, $"waiting {i} and {j}: {(Vector3)runs[i].Rvp} {(Vector3)runs[j].Rvp}");
+                }
+            Assert.Contains(runs.Take(2), r => Vector3.Distance((Vector3)r.Stand, ambulanceStand) < 0.1f);
+            Assert.Contains(runs.Skip(2), r => Vector3.Distance((Vector3)r.Stand, policeStand) < 0.1f);
+
+            Assert.Equal((0, 0), (runs[0].CalledIn, runs[1].CalledIn));   // both wait
+            Assert.Equal((1, 1), (p.OrdersTo(ambulance1, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance2, BehaviorNames.EmergencyRun)));
+            // the scene is secure: both ambulances are called in, each to the places it had
+            foreach (var v in all) Running(p, v, BehaviorNames.EmergencyRun);
+            Drive(p, police1, (Vector3)runs[2].Stand); Drive(p, police2, (Vector3)runs[3].Stand);
+            p.Ticks(4);
+            foreach (var g in new[] { policeGroup })
+                p.Report(g, new Fdp.Toolkit.Squad.Command.CommandReport
+                {
+                    Kind = Fdp.Toolkit.Squad.Command.ReportKind.Progress, Subtype = (byte)Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure,
+                });
+            p.Ticks(6);
+            for (int i = 0; i < 2; i++)
+            {
+                var again = RunTo(p, all[i]);
+                Assert.Equal((2, 1), (p.OrdersTo(all[i], BehaviorNames.EmergencyRun), again.CalledIn));
+                Near((Vector3)runs[i].Stand, again.Stand, "the same stand");
+                Near((Vector3)runs[i].Rvp, again.Rvp, "the same waiting place");
+            }
+
+            // a vehicle sent a second time (an ambulance back from the hospital) takes the place it had, not another one; a full table gives none
+            var table = new Fdp.Toolkit.Squad.Command.IncidentPlaces();
+            table.Add(Vector3.Zero, Fdp.Toolkit.Squad.Command.IncidentPlaces.Any, 0f);
+            table.Add(new Vector3(20f, 0f, 0f), Fdp.Toolkit.Squad.Command.IncidentPlaces.Any, 12f);
+            Assert.False(table.Add(new Vector3(25f, 0f, 0f), Fdp.Toolkit.Squad.Command.IncidentPlaces.Any, 12f));
+            var service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance;
+            Assert.Equal((0, 0, 1, -1), (table.Take(7, service), table.Take(7, service), table.Take(8, service), table.Take(9, service)));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — ONE "traffic accident, one hurt" call: the police AND the ambulance go, both called
         /// in at once, their stands before and past the wrecks in the wrecks' lane; the police group closes that lane once its car is near; work starts with the first on
         /// scene; no helicopter is launched; a second caller brings nobody more. 🔴 Red-proofs (compiling): Split asks again on a known accident ⇒ a second request ·
@@ -6193,6 +6300,18 @@ namespace Hrot.SimHost.Tests
             Drive(p, police, toPolice.Stand);
             p.Ticks(6);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            // ⭐ the ambulance's crew get out where it first STANDS beside the wrecks, 10 m to their side and 19 m short of its stand (📐 driving on to the stand cost the hurt man his life)
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            var medic = repo.CreateEntity();
+            var crew = new PassengerBuffer { Count = 1 };
+            crew.Passengers[0] = medic;
+            repo.AddComponent(ambulance, crew);
+            Drive(p, ambulance, Blast + new Vector3(0f, 25f, 0f));
+            p.Ticks(3);
+            Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // still in the queue
+            Drive(p, ambulance, Blast + new Vector3(0f, 10f, 0f));
+            p.Ticks(3);
+            Assert.Equal(1, p.OrdersTo(medic, BehaviorNames.MedicalResponse));
             Assert.Equal((1, 0), (p.OrdersTo(policeGroup, BehaviorNames.CloseLane), p.OrdersTo(policeGroup, BehaviorNames.SecureScene)));
             Assert.Equal(0, Requests());
             Call();
@@ -6204,13 +6323,94 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13375</c> (D6) — "I am holding a man": ONE police car, straight to its stand; no ambulance, no cordon, no helicopter; work starts with the car on scene.
+        /// A plain Police call stays a Major incident; no call, no incident and no orders. 🔴 Red-proofs (compiling): <c>KindOf</c> answering Major ⇒ a helicopter is
+        /// launched / the police secure the scene · SuspectHeld not split ⇒ no police request.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest, false)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest, false)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, false)]   // ⭐ CE-13378 — two men fighting
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, true)]   // ⭐ CE-13378 — the PATROL car alone, no group round it: it works the job by itself. 🔴 Red-proof: IncidentMachine.OnTheJob answering VehicleOf
+        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job, bool alone)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (ambulanceGroup, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var repo = p.S.Repo;
+            Entity policeGroup, police;
+            if (!alone) (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            else
+            {
+                police = policeGroup = repo.CreateEntity();
+                repo.AddComponent(police, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)CallPoliceCar });
+                repo.AddComponent(police, new SimTransform { Position = new Vector3(0f, 300f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                if (!repo.IsComponentTypeRegistered<BehaviorState>()) repo.RegisterComponent<BehaviorState>();
+                repo.AddComponent(police, new BehaviorState { Origin = BehaviorOrigin.Superior, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.CityPatrol) });
+                Join(p, police);
+            }
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<CarrierSeats>()) repo.RegisterComponent<CarrierSeats>();
+            if (!repo.IsComponentTypeRegistered<IsEmbarkedTag>()) repo.RegisterComponent<IsEmbarkedTag>();
+            Entity officer = repo.CreateEntity(), driver = repo.CreateEntity();
+            var seats = new CarrierSeats { SeatCount = 2 };
+            seats.Roles[0] = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            seats.Roles[1] = Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
+            var crew = new PassengerBuffer { Count = 2 };
+            crew.Passengers[0] = officer;
+            crew.Passengers[1] = driver;
+            repo.AddComponent(officer, new IsEmbarkedTag { VehicleEntity = police, Seat = 0 });
+            repo.AddComponent(driver, new IsEmbarkedTag { VehicleEntity = police, Seat = 1 });
+            repo.AddComponent(police, seats);
+            repo.AddComponent(police, crew);
+            p.Ticks(8);
+            Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentPicture>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander));
+            Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
+
+            Ask(p, call, Blast);
+            p.Ticks(12);
+            Assert.Equal(kind, Incident(p).Kind);
+            p.S.Pause(60.0);
+            p.Ticks(8);
+            var toPolice = RunTo(p, police);
+            Near(toPolice.Stand, toPolice.Rvp, "no rendezvous outside");
+            Assert.Equal((1, 0), (toPolice.WaitsForCrew, toPolice.HoldsStand));   // step 6: it leaves with its officer and the prisoner
+            Running(p, police, BehaviorNames.EmergencyRun);
+            Assert.Equal(0, p.OrdersTo(officer, job));   // still driving
+            Drive(p, police, toPolice.Stand + new Vector3(0f, 30f, 0f));
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal(0, p.OrdersTo(officer, job));   // on scene, 30 m short of its stand
+            Drive(p, police, toPolice.Stand);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            p.Ticks(4);
+            Assert.Equal((1, 0), (p.OrdersTo(officer, job), p.OrdersTo(driver, job)));   // step 8: once, not the driver
+            foreach (var o in p.S.Orders) if (o.Entity.Equals(officer) && o.IntentId == BehaviorNames.Arrest) Assert.Equal(kind == Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, o.JsonParams.Contains("\"hunt\":true"));
+            Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
+            Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
+
+            var other = Headquarters();
+            EmergencyTypes(other);
+            Responder(other, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(other, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            other.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(other).Kind);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13355</c> (§3 <i>HQ -&gt;&gt; Amb: MedicalResponse</i>, §21.8) — once the incident is Working and the ambulance stands at its stand, EVERY
         /// live rider of it (seat 0 and the driver's seat 4 — a slot is a seat, never compacted) is ordered <c>MedicalResponse</c> round the incident
         /// point with HIS OWN ambulance as the vehicle, ONCE; nobody before it is on its stand. 🔴 Red-proofs (compiling): <c>OrderMedics</c> not called ⇒
         /// no order · the rider loop to <c>Count</c> ⇒ the seat-4 man gets none · the once-check dropped ⇒ an order every tick.
         /// </summary>
-        [Fact]
-        public void CE13355_AtItsStand_TheAmbulancesCrew_AreOrderedToWorkTheScene_WithTheirOwnAmbulance_Once()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]   // ⭐ CE-13371 — its run ended 20 m short, held for good. 🔴 Red-proofs: the stopped half dropped ⇒ no order; StoppedSeconds 0 ⇒ ordered while its move is only between two tries
+        public void CE13355_AtItsStand_TheAmbulancesCrew_AreOrderedToWorkTheScene_WithTheirOwnAmbulance_Once(bool heldShort)
         {
             var p = Headquarters();
             EmergencyTypes(p);
@@ -6243,8 +6443,24 @@ namespace Hrot.SimHost.Tests
             p.Ticks(4);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
             Assert.Equal((0, 0), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));   // not on its stand yet
+            // ⭐ CE-15046 — the police car STAYS on its stand (📐 it drove home the tick it arrived, its officers aboard); an ambulance waits for its casualty instead
+            var runs = p.S.Orders.Where(o => o.IntentId == BehaviorNames.EmergencyRun)
+                .Select(o => (o.Entity, Run: System.Text.Json.JsonSerializer.Deserialize<Hrot.AI.Behaviors.Orders.EmergencyRunOrder>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed))).ToList();
+            Assert.Equal(1, (int)runs.Last(r => r.Entity.Equals(police)).Run.HoldsStand);
+            Assert.Equal(0, (int)runs.Last(r => r.Entity.Equals(ambulance)).Run.HoldsStand);
 
-            Drive(p, ambulance, ambulanceStand);
+            Drive(p, ambulance, heldShort ? ambulanceStand + new Vector3(-20f, 0f, 0f) : ambulanceStand);
+            if (heldShort)
+            {
+                if (!repo.IsComponentTypeRegistered<NavigationIntent>()) repo.RegisterComponent<NavigationIntent>();
+                repo.AddComponent(ambulance, new NavigationIntent { Mode = NavigationMode.DirectPoint });
+                p.S.Pause(2f * IncidentScene.StoppedSeconds); p.Ticks(4);
+                Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // still driving
+                repo.SetComponent(ambulance, new NavigationIntent { Mode = NavigationMode.None });
+                p.Ticks(4);
+                Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // only between two tries, for all the HQ knows
+                p.S.Pause(IncidentScene.StoppedSeconds);
+            }
             p.Ticks(4);
             Assert.Equal((1, 1), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));
             var order = System.Text.Json.JsonSerializer.Deserialize<MedicalResponseParamsJsonDto>(
@@ -8056,6 +8272,59 @@ namespace Hrot.SimHost.Tests
             var h2 = new Vector2(hold.X, hold.Y) - a0;
             float off = MathF.Abs(h2.X * ab.Y - h2.Y * ab.X) / ab.Length();
             Assert.True(off < 0.05f, $"the hold is {off:0.00} m off the trench line");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — the JUNCTION drill (Trench Fighting §4; the realism steer row 4): coming along a trench from the west to a junction at (42,0) whose
+        /// trench goes on east (toward the enemy) and whose branch runs south, the play takes the leg east and marks the branch; past the junction the file's LAST
+        /// man stays ON it as the rear guard (a watch post there) while #1 goes on east. 🔴 Red-proofs: the branch not recorded ⇒ no rear guard; the rear guard not
+        /// ordered ⇒ the last man follows the file.
+        /// </summary>
+        [Fact]
+        public void CE13049_AtAJunction_TheBranchIsMarked_AndTheLastManStaysAsItsRearGuard()
+        {
+            var junction = new Vector3(42f, 0f, -1.5f);
+            // the leg choice itself: east is taken, south is the branch
+            var p = new TrenchClearParams { Toward = new Vector3(70f, 0f, -1.5f) };
+            Assert.True(TrenchClearPlay.PickCorner(ref p, new[]
+            {
+                TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 30f),
+                TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(0f, -1f), 30f),
+            }, new Vector3(30f, 0f, -1.5f)));
+            Assert.Equal(1f, p.Leg.X, 3);
+            Assert.Equal(-1f, p.Branch.Y, 3);
+
+            var s = new Squad(members: 4);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f), new Vector3(37.5f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var end = new Vector3(60f, 0f, -1.5f);
+            s.TrenchAheadOf = (from, toward) => from.X < 41f
+                ? new[] { TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 30f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(0f, -1f), 30f) }
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(-1f, 0f), 25f) };
+            s.TrenchNearOf = from => from.X < 41f
+                ? new[] { TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(-1f, 0f), 30f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 30f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(0f, -1f), 30f) }
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(-1f, 0f), 25f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 27f) };
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(55f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(55f, 0f, -1.5f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }
+            TickFor(s, 0.3);
+            for (int k = 0; k < 4; k++) { s.Teleport(s.Members[k], bays[k]); InAFightingPosition(s, s.Members[k], bays[k]); }
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+            s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // to the hold point
+            TickFor(s, 0.3);
+            s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // round the junction, east
+            TickFor(s, 0.3);
+            Near(junction, PostureOf(s, s.Members[3]).Post.Point, "the file's last man stays ON the junction: its rear guard");
+            Assert.True(PostureOf(s, s.Members[3]).Post.Hole, "a fighting-position post: he holds the boards (📐 a cover search from the junction sent him out of the trench)");
+            Assert.True(((Vector3)AdvanceToOf(s, s.Members[0]).Objective).X > 42f, "#1 goes on east, past the junction");
         }
 
         private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)

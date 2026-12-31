@@ -10,6 +10,7 @@ using Fdp.Toolkit.Behavior.Diagnostics;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Spatial.Eqs;
 using FDP.Eqs;
+using Fdp.Toolkit.Squad.Command;
 using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains
@@ -41,6 +42,14 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Where the last leg ended, so the next one is somewhere else.</summary>
         public Vector3 Last;
         public byte HasLast;
+
+        /// <summary>⭐⭐ <c>CE-13373</c> — the scene he has already phoned in, so a man on his beat is ONE call, not one per tick.</summary>
+        public Vector3 Reported;
+        /// <summary>⭐ <c>CE-13373</c> — whether <see cref="Reported"/> holds anything yet.</summary>
+        public byte HasReported;
+
+        /// <summary>⭐⭐ <c>CE-13385</c> (S6 E17) — the traffic stop he is making (or the car he is watching), part of his patrol: <see cref="TrafficStops"/>.</summary>
+        public TrafficStopState Stop;
     }
 
     /// <summary>
@@ -85,6 +94,51 @@ namespace Hrot.AI.Behaviors.Brains
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .Action(bb => bb.Patrol, Patrol);
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13373</c> (S6, [Everyday Calls §CE-13373](../../../docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md)) —
+        /// **A PATROLLING POLICEMAN NOTICES WHAT HE DRIVES PAST, BY THE SAME PIECE AS EVERYONE ELSE.**
+        /// <para>⭐ Three pieces already existed and this method only gives the patrol brain an EDGE to each — ⛔ it copies none of them:
+        /// the noticing is <c>CivilianBehavior.SeesSomethingWorthCalling</c> (CE-13372), the report is <c>EmergencyDispatch.Call</c> through the ONE
+        /// report path, and the JOINING is the HQ's own merge inside <c>IncidentPictureOps</c> (<c>MergeMetres</c>, 300 m) — so his call lands on the
+        /// civilians' incident instead of opening a second one, with no merge written here.</para>
+        /// <para>⭐ Returns whether a call actually LEFT — see the no-HQ note in the body.</para>
+        /// <para>⚠ He reports a scene ONCE (<see cref="CityPatrolState.Reported"/>): a man lying on his beat must not be a call every tick. A scene
+        /// further than <see cref="NewSceneM"/> from the last one he phoned in is a NEW scene and is reported.</para>
+        /// <para>⭐ Parallel (R-4212): he reads a radius scan and writes only HIS OWN patrol state; the report goes through the same path the
+        /// civilian's does.</para>
+        /// </summary>
+        public static bool NoticeOnHisBeat(ref CityPatrolState ws, Entity self, EntityRepository world, Vector3 at)
+        {
+            if (ws.HasReported != 0 && Flat(at, ws.Reported) <= NewSceneM) return false;   // ⛔ one call per scene, not one per tick
+            // ⭐ CE-13378 — two men fighting on the pavement: he says a fight, and where; the HQ sends the nearest car, which is his own
+            var fighter = BreakUpFightBehavior.Fighter(world, self, at, FightSeenM);
+            if (!fighter.IsNull)
+            {
+                var fight = world.GetComponentRO<SimTransform>(fighter).Position.AsVector3;
+                if (!EmergencyDispatch.Call(world, self, RequestKind.Disturbance, fight)) return false;
+                ws.Reported = fight;
+                ws.HasReported = 1;
+                return true;
+            }
+            if (!CivilianBehavior.SeesSomethingWorthCalling(world, self)) return false;    // ⭐ THE SAME noticing, not a second one
+
+            // ⛔⛔ The scene is marked reported ONLY once the call actually went to an HQ. 📐 `EmergencyDispatch.Call` returns FALSE when this man has
+            //   no HQ yet (`HqFor` is null) — marking it first would leave a policeman who drove past before his HQ existed silently never reporting
+            //   it at all. ⇒ he keeps noticing until a call lands.
+            if (!EmergencyDispatch.Call(world, self, RequestKind.Police, at)) return false;   // ⭐ THE SAME piece the civilian calls
+            ws.Reported = at;
+            ws.HasReported = 1;
+            byte hurt = EmergencyDispatch.WoundedHeNoticed(world, self, at, CivilianBehavior.WitnessSeenWithinM);
+            if (hurt > 0) EmergencyDispatch.Call(world, self, RequestKind.Casevac, at, hurt);
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13373</c> — how far from the scene he last phoned in counts as a NEW scene (m).</summary>
+        public const float NewSceneM = 60f;
+
+        /// <summary>⭐ <c>CE-13378</c> — how far off a policeman driving by makes out a fight (m).</summary>
+        public const float FightSeenM = 40f;
+
         /// <summary>One tick: drive this leg; at its end ask for the next road point in the district.</summary>
         [SharedAiAction]
         public static NodeStatus Patrol(ref CityPatrolState ws, Entity self, EntityRepository world)
@@ -93,6 +147,14 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Failure;
             var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
             if (p.Started == 0) { p.Started = 1; p.Station = at; }      // his district is centred where he came on duty
+
+            NoticeOnHisBeat(ref ws, self, world, at);                   // ⭐⭐ CE-13373 — he has eyes while he drives
+
+            // ⭐⭐ CE-13385 (S6 E17) — a car breaking a rule in front of him: he stops it. While the stop runs it owns his car; when it ends his leg is
+            //   asked again (the stop drove him off it)
+            var stop = TrafficStops.Run(ref ws.Stop, self, world, at);
+            if (stop == TrafficStops.Step.Busy) return NodeStatus.Running;
+            if (stop == TrafficStops.Step.Ended) ws.HasLeg = 0;
 
             float radius = p.PatrolRadiusMetres > 0f ? p.PatrolRadiusMetres : DefaultPatrolRadiusM;
             if (ws.HasLeg != 0 && Flat(at, ws.Leg) > ArrivedM) return NodeStatus.Running;   // still driving this leg

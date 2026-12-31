@@ -47,13 +47,16 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The share of its health a crushed man loses — killed (the run-over's).</summary>
         public const float CrushFraction = VehicleImpactSystem.CrushFraction;
 
-        private struct Prev { public Vector3 P; public Quaternion R; public float S; public float V; }
+        private struct Prev { public Vector3 P; public Quaternion R; public float S; public float V; public long Tick; }
         private struct Hull { public Entity E; public Vector2 C, U; public float HalfL, HalfW, Z0, Z1; public Vector2 V; }
 
         [Fdp.Core.WorldDerived("each frame's pose at the end of the last tick; rebuilt from the world on the first tick")]
         private readonly Dictionary<Entity, Prev> _prev = new();
         /// <summary>⭐ CE-5078 — every HROT hull's pose last tick (after the carry): "where it stood", to put it back.</summary>
         private readonly Dictionary<Entity, Prev> _prevHull = new();
+        /// <summary>⭐ <c>CE-18118</c> — counts <see cref="Remember"/>: a hull's pose is "where it stood last tick" only when it was remembered by the last one.</summary>
+        [Fdp.Core.WorldDerived("a tick count that only tells a fresh remembered pose from an old one")]
+        private long _rememberTick;
         [Fdp.Core.WorldDerived("when each (frame, body) pair was last hit: debounce only")]
         private readonly Dictionary<long, double> _lastHit = new();
         [Fdp.Core.FrameScratch("the vehicles of this tick, refilled at the top of every run")]
@@ -169,7 +172,9 @@ namespace Fdp.Toolkit.Terrain
             for (int a = 0; a < n; a++)
             {
                 var A = _hulls[a];
-                if (!_prevHull.TryGetValue(A.E, out var was) || !Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, A.E)) continue;
+                // ⭐⭐ CE-18118 — ⛔ never an OLD pose. A hull that was not gathered for a while (SUMO drove it, it rode in another vehicle) keeps the one from before: 📐 an ambulance called in at the
+                //   rendezvous, touching its neighbour, was put back 425 m to the street where it had entered the traffic, and the 425 m counted as the closing speed: both died
+                if (!_prevHull.TryGetValue(A.E, out var was) || was.Tick != _rememberTick || !Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, A.E)) continue;
                 ref readonly var ta = ref repo.GetComponentRO<SimTransform>(A.E);
                 var pos = ta.Position.AsVector3;
                 if (pos == was.P && (Quaternion)ta.Rotation == was.R) continue;                       // it did not move: it drove into nothing
@@ -528,12 +533,13 @@ namespace Fdp.Toolkit.Terrain
                 var st = tracks && repo.HasComponent<TrackState>(f) ? repo.GetComponentRO<TrackState>(f) : default;
                 _prev[f] = new Prev { P = t.Position.AsVector3, R = t.Rotation, S = st.S, V = st.V };
             }
+            _rememberTick++;
             // ⭐ CE-5078 — every HROT hull too (after the carry, so a ride on a deck is never a "move into" anything)
             int n = GatherHulls(repo);
             for (int i = 0; i < n; i++)
             {
                 ref readonly var t = ref repo.GetComponentRO<SimTransform>(_hulls[i].E);
-                _prevHull[_hulls[i].E] = new Prev { P = t.Position.AsVector3, R = t.Rotation };
+                _prevHull[_hulls[i].E] = new Prev { P = t.Position.AsVector3, R = t.Rotation, Tick = _rememberTick };
             }
         }
     }

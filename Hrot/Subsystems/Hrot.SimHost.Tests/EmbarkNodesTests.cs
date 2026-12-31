@@ -388,7 +388,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>What the interaction dispatcher does for the action the node just put on the channel: enter, execute, let the
         /// owner apply the raised command next frame, execute again.</summary>
-        private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor)
+        /// <param name="seconds">⭐ CE-3932 — then keep the executor running this long (0.1 s steps) while it holds (the lift / the lay of a man in the arms).</param>
+        private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor, float seconds = 0f)
         {
             ref var ch = ref _w.GetComponentRW<InteractionChannel>(soldier);
             executor.OnEnter(soldier, ref ch, _w);
@@ -397,6 +398,8 @@ namespace Hrot.SimHost.Tests
             _owner.Execute(_w, 0f);
             ref var ch2 = ref _w.GetComponentRW<InteractionChannel>(soldier);
             if (ch2.Status == NodeStatus.Running) executor.Execute(soldier, ref ch2, _w, 0f);
+            for (float t = 0f; t < seconds + 0.2f && _w.GetComponentRO<InteractionChannel>(soldier).Status == NodeStatus.Running; t += 0.1f)
+                executor.Execute(soldier, ref _w.GetComponentRW<InteractionChannel>(soldier), _w, 0.1f);
         }
 
         [Fact]
@@ -842,7 +845,7 @@ namespace Hrot.SimHost.Tests
             _w.GetComponentRW<SimTransform>(carrier).Position = Embarkation.BoardingPoint(_w, vehicle);       // the walk arrives
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Assert.Equal(BehaviorConstants.ActionIdPutDown, _w.GetComponentRO<InteractionChannel>(carrier).ActiveAction);   // first: down
-            Dispatch(carrier, new PutDownExecutor());
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);   // ⭐ CE-3932 — laid down over 6.6 s
             Assert.True(Embarkation.LoadOf(_w, carrier).IsNull);
             // ⭐ CE-2225 — he lies a body-length from his carrier, on the far side from the vehicle: OUTSIDE the boarding range himself
             //   (live ua-air-rescue). The loader is in range, so the loading goes on.
@@ -864,6 +867,40 @@ namespace Hrot.SimHost.Tests
 
             var none = new LoadCasualtyNodeParams { Vehicle = vehicle };
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref none, Man(Vector3.Zero, 100f), _w));  // carrying nobody: done
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-15051</c> — a loader jostled out of the boarding range after he laid the man down (or while the seating was asked) walks back up to the vehicle, then seats him.
+        /// 🔴 Red-proof (compiles): <c>OutOfReach</c> only while carrying ⇒ the seating is started from too far and waits for ever ⇒ red (📐 <c>ir-traffic-accident</c>: 100 s).
+        /// </summary>
+        [Theory]
+        [InlineData(false)]   // pushed away before the seating starts
+        [InlineData(true)]    // pushed away while it waits
+        public void CE15051_ALoaderPushedOutOfRange_WalksBack_AndSeatsHim(bool seatingAsked)
+        {
+            var vehicle = Vehicle(new Vector3(30f, 0f, 0f));
+            var point = Embarkation.BoardingPoint(_w, vehicle);
+            var carrier = Man(point, 100f);
+            var down = Man(point, 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+            var p = new LoadCasualtyNodeParams { Vehicle = vehicle };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);
+            Assert.True(Embarkation.LoadOf(_w, carrier).IsNull);
+            if (seatingAsked) Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+
+            var away = Vector3.Normalize(point - (Vector3)_w.GetComponentRO<SimTransform>(vehicle).Position);
+            _w.GetComponentRW<SimTransform>(carrier).Position = _w.GetComponentRO<SimTransform>(vehicle).Position + away * (Embarkation.BoardingRange(_w, vehicle) + 0.5f);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, _w.GetComponentRO<LocomotionChannel>(carrier).ActiveAction);   // he walks back
+            Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(carrier).ActiveAction);
+
+            _w.GetComponentRW<SimTransform>(carrier).Position = point;
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(BehaviorConstants.ActionIdEmbark, _w.GetComponentRO<InteractionChannel>(carrier).ActiveAction);
+            Dispatch(carrier, new EmbarkExecutor());
+            Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(vehicle, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
         }
 
         /// <summary>
@@ -916,7 +953,7 @@ namespace Hrot.SimHost.Tests
             Run(2);
             Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // open before he is in
             Assert.Equal((0f, 0f), (Open(2), Open(4)));                                        // the cab's doors are not asked for
-            Dispatch(carrier, new PutDownExecutor());
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);   // ⭐ CE-3932 — laid down over 6.6 s
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Dispatch(carrier, new EmbarkExecutor());
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
@@ -1084,6 +1121,111 @@ namespace Hrot.SimHost.Tests
             _w.SetAuthority<BehaviorState>(eyes, true);
             new Fdp.Toolkit.Behavior.Possession.PossessionSystem(Hrot.Map.Definitions.Behavior.BehaviorNames.OperatorControl).Execute(_w, 0.016f);
             Assert.Equal(HeldItemKind.None, HeldItems.Of(_w, eyes));                          // put away with the body
+        }
+
+        // ── ⭐⭐ CE-13384 — the player's crime acts (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §14) ──
+
+        private Fdp.Toolkit.Behavior.Possession.UseAction UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind verb, Entity target)
+            => new(verb, verb.ToString(), 0, true, Fdp.Toolkit.Behavior.Possession.UseReason.Ok, target, 3f);
+
+        private void SideOf(Entity e, ForceId side)
+        {
+            if (!_w.IsComponentTypeRegistered<EntityInfo>()) _w.RegisterComponent<EntityInfo>();
+            if (_w.HasComponent<EntityInfo>(e)) _w.GetComponentRW<EntityInfo>(e).ForceId = side; else _w.AddComponent(e, new EntityInfo { ForceId = side });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13384</c> — THE ONE TABLE of which use press is a crime: a CIVILIAN car taken by a civilian, by a man turned hostile, but ⛔ not by a policeman;
+        /// getting into an EMPTY civilian car (the civilian car has no driver seat: Board is how it is taken), ⛔ not one with someone in it; a LOCKED door forced,
+        /// ⛔ not a closed one; a bag taken. 🔴 Red-proof (compiling): the Friend test dropped ⇒ the policeman "steals" ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_TheCrimeTable_ACivilianCarTaken_ALockedDoorForced_ABagTaken_ButNotAPolicemanOrAClosedDoor()
+        {
+            var V = Fdp.Toolkit.Behavior.Possession.UseVerbKind.Drive;
+            var car = Vehicle(new Vector3(3f, 0f, 0f));
+            var civilian = Operator(Vector3.Zero);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, CrimeActs.Of(_w, civilian, UseOn(V, car)));
+            var hostile = Operator(new Vector3(0f, 2f, 0f));
+            SideOf(hostile, ForceId.Hostile);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, CrimeActs.Of(_w, hostile, UseOn(V, car)));
+            var police = Operator(new Vector3(0f, 4f, 0f));
+            SideOf(police, ForceId.Friend);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, police, UseOn(V, car)));
+            var policeCar = Vehicle(new Vector3(3f, 4f, 0f));
+            SideOf(policeCar, ForceId.Friend);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, police, UseOn(V, policeCar)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, car)));   // empty
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, police, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, car)));
+            var taxi = Vehicle(new Vector3(3f, 8f, 0f));
+            _w.GetComponentRW<PassengerBuffer>(taxi).Count = 1;   // someone is in it already
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, taxi)));
+
+            var locked = DoorAt(new Vector3(1f, 0f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Locked);
+            var closed = DoorAt(new Vector3(1f, 1f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Closed);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.BreakIn, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.BreachDoor, locked)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.BreachDoor, closed)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.Mugging, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.TakeBag, police)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13384</c> — through the USE KEY: forcing a locked door is MARKED ON HIM (the door's place, for <c>BreakInSeconds</c>), the breach still starts;
+        /// opening a closed door marks nothing. 🔴 Red-proof (compiling): the mark dropped from <c>OperateUse</c> ⇒ no <c>CrimeAct</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_ForcingALockedDoor_ThroughTheUseKey_IsMarkedOnHim_OpeningAClosedOneIsNot()
+        {
+            var op = Operator(Vector3.Zero);
+            var locked = DoorAt(new Vector3(1f, 0f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Locked);
+            var ws = default(OperatorControlBehavior.ManualControlState);
+            var offers = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, locked);
+            int breach = System.Array.FindIndex(offers, a => a.Verb == Fdp.Toolkit.Behavior.Possession.UseVerbKind.BreachDoor);
+            Assert.True(breach >= 0, "a locked door offers Breach");
+            Press(op, locked, (byte)breach);
+            Tick(op, ref ws);
+            Assert.Equal(BehaviorConstants.ActionIdBreachDoor, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);   // the breach itself, as before
+            Assert.True(_w.HasComponent<Hrot.Map.Common.Components.CrimeAct>(op), "forcing a locked door is a break-in, marked on him");
+            var act = _w.GetComponentRO<Hrot.Map.Common.Components.CrimeAct>(op);
+            Assert.Equal((Hrot.Map.Common.Components.CrimeActKind.BreakIn, new Vector3(1f, 0f, 0f)), (act.Kind, act.At));
+            Assert.Equal(_w.SimulationTime + CrimeActs.BreakInSeconds, (double)act.Until, 3);
+
+            var other = Operator(new Vector3(0f, 5f, 0f));
+            var closed = DoorAt(new Vector3(1f, 5f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Closed);
+            var ws2 = default(OperatorControlBehavior.ManualControlState);
+            Press(other, closed);
+            Tick(other, ref ws2);
+            Assert.False(_w.HasComponent<Hrot.Map.Common.Components.CrimeAct>(other), "opening a closed door is no crime");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13384</c> — "Take the bag" through the USE KEY: her bag goes to HIM (aero's <c>Bags.Take</c>, the one way a bag changes hands), the press is Done
+        /// at once (no executor), and the mugging is marked on him. ⛔ While her hands are down it is refused (she holds on) and nothing changes hands.
+        /// 🔴 Red-proof (compiling): the TakeBag branch dropped from <c>OperateUse</c> ⇒ the press starts action 0 and the bag stays with her ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_TakingTheBag_ThroughTheUseKey_HerBagIsHis_AndTheMuggingIsMarked()
+        {
+            var op = Operator(Vector3.Zero);
+            _w.AddComponent(op, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            var her = Man(new Vector3(1.5f, 0f, 0f), 100f);
+            _w.AddComponent(her, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            Fdp.Toolkit.Combat.HeldItems.Set(_w, her, Fdp.Toolkit.Combat.Components.HeldItemKind.Bag);
+            var ws = default(OperatorControlBehavior.ManualControlState);
+
+            Press(op, her);
+            Tick(op, ref ws);
+            Assert.Equal((Fdp.Toolkit.Behavior.Possession.UseOutcome.Refused, Fdp.Toolkit.Behavior.Possession.UseReason.HoldsOn), (StatusOf(op).Outcome, StatusOf(op).Reason));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.HeldItemKind.Bag, Fdp.Toolkit.Combat.HeldItems.Of(_w, her));
+            Assert.False(_w.HasComponent<Hrot.Map.Common.Components.CrimeAct>(op));
+
+            Fdp.Toolkit.Combat.Gestures.Set(_w, her, Fdp.Toolkit.Combat.GestureKind.HandsUp);   // the gun on her (CE-13380): she gives it up
+            Press(op, her);
+            Tick(op, ref ws);
+            Assert.Equal(Fdp.Toolkit.Behavior.Possession.UseOutcome.Done, StatusOf(op).Outcome);
+            Assert.Equal((Fdp.Toolkit.Combat.Components.HeldItemKind.Bag, Fdp.Toolkit.Combat.Components.HeldItemKind.None),
+                (Fdp.Toolkit.Combat.HeldItems.Of(_w, op), Fdp.Toolkit.Combat.HeldItems.Of(_w, her)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.Mugging, _w.GetComponentRO<Hrot.Map.Common.Components.CrimeAct>(op).Kind);
+            Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);   // no executor was started
         }
 
         /// <summary>⭐ <c>CE-1154</c> (U-7) — one E on a closed door within reach opens it, a second closes it; the brain's verdict is

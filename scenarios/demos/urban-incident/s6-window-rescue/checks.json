@@ -1,0 +1,118 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 10 (CE-13374). R-3130: realism rows strict.",
+ "runFor": 90,
+ "golden": false,
+ "later": [
+  "Rescue ladder"
+ ],
+ "expect": [
+  {
+   "name": "(F1) the room below him burns",
+   "on": "fire",
+   "point": [
+    232.5,
+    260.5,
+    1
+   ],
+   "within": 3,
+   "before": 20
+  },
+  {
+   "name": "(F2) the firefighter is sent with a ladder",
+   "on": "task",
+   "who": "Firefighter 1",
+   "is": "LadderRescue",
+   "after": 3
+  },
+  {
+   "name": "(R1) no ladder stands before he can have reached the wall and raised it",
+   "never": {
+    "on": "exists",
+    "who": "Rescue ladder"
+   },
+   "before": 12
+  },
+  {
+   "name": "(F3) the ladder is up",
+   "on": "exists",
+   "who": "Rescue ladder",
+   "before": 60
+  },
+  {
+   "name": "(F4) he is up on the floor of the hurt man",
+   "on": "field",
+   "who": "Firefighter 1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 2.8,
+   "before": 90
+  },
+  {
+   "name": "(R2) he never goes in through the ground floor",
+   "never": {
+    "on": "field",
+    "who": "Firefighter 1",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 257.0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 230
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 240
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 2.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "(F5) the man is brought to the safe place",
+   "on": "near",
+   "who": "Man at the Window",
+   "point": [
+    215,
+    240,
+    0
+   ],
+   "within": 4
+  },
+  {
+   "name": "(F6) and lies on the ground there",
+   "on": "field",
+   "who": "Man at the Window",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 1.0,
+   "atEnd": true
+  },
+  {
+   "name": "(R3) he is alive all along",
+   "never": {
+    "on": "field",
+    "who": "Man at the Window",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R4) so is the firefighter",
+   "never": {
+    "on": "field",
+    "who": "Firefighter 1",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}

@@ -2,25 +2,6 @@
   "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a vehicle drives from one 1 m inset to the other across the 20 m outer of an OSM coarse + insets terrain (DESIGN_Terrain_From_OSM §15, CE-5517).",
   "runFor": 420,
   "golden": false,
-  "do": [
-    {
-      "name": "to Hradistko",
-      "at": 2,
-      "order": {
-        "who": "Blue Tank",
-        "kind": "behavior",
-        "behavior": "MoveToLocation",
-        "params": {
-          "arrivalRadius": 12,
-          "target": [
-            639,
-            2491,
-            0
-          ]
-        }
-      }
-    }
-  ],
   "expect": [
     {
       "name": "(P1) its plan is whole, to the Hradistko street, no longer than 3 km",

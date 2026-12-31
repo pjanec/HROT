@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: the queue below, in order; the first row not ✅ and not ⏸ is the one IN PROGRESS
+updated: 2026-12-31
+current-answer: ## NOW
 stale-below: nothing
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md — the loop this file serves (§1, §1a the hourly self-wake-up)
@@ -9,6 +9,37 @@ related-designs:
   - ../../designs/airborne/DESIGN_Airborne_Insertion.md — §10 the canopies
 -->
 # STATUS — aero's queue
+
+## NOW *(`2026-12-31`; [HANDOFF the gang war](HANDOFF_Coordinator_To_Aero_S6_Gang_War.md), started at 06:35 on coordinator@`b029b5ed5d`)*
+
+| row | state |
+|---|---|
+| **CE-13391** E16 the gang war | 🟡 BUILDING. ⏳ The two gangs wait for [decision 3](DECISIONS_Aero.md) (a party inside a side). ✅ ① defence of others (S6 §15.1). Next, not blocked: ② the armed response unit, then the scenario's parts that need one gang only |
+
+## BEFORE *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
+
+| row | state |
+|---|---|
+| **CE-13382** a civilian rail fails by test order | ✅ FIXED, red-proved |
+| **CE-13380** a weapon in view frightens | ✅ DONE, `s6-weapon-in-view` 15 / 15 ([report](NOTE_Aero_To_Coordinator_Weapon_In_View_Built.md)) |
+| **CE-13381** the street robbery | ✅ DONE, `s6-street-robbery` 21 / 21 ([report](NOTE_Aero_To_Coordinator_Street_Robbery_Built.md)) |
+| the smoke set once | ✅ 77 of 78 |
+
+## BEFORE *(`2026-12-30`, overnight; [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md) §2)*
+
+| row | state |
+|---|---|
+| **CE-18118** the 425 m jump | ✅ DONE, rails red-proved |
+| **CE-13370** each vehicle its own place | ✅ DONE, rails red-proved |
+| **CE-13374** the window rescue by ladder ([handoff](HANDOFF_Coordinator_To_Aero_S6_The_Window_Rescue.md)) | ✅ DONE, `s6-window-rescue` 10 / 10, rails red-proved ([report](NOTE_Aero_To_Coordinator_Window_Rescue_Built.md)); smoke 76 of 78, 0 VOID, 44 min |
+| the smoke set once (CE-18118, CE-13370) | ✅ 76 of 78; the reds are in the note |
+
+Result, scenarios and what is left to others: [NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built](NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built.md).
+
+Self-wake-up on (`aero self-wake-up`, hourly at :30; the user, `2026-12-30`). ⛔ No submarine work (the user).
+
+---
+⬇ everything below is older.
 
 Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eBxFHrBmUa`), re-created `2026-12-23` at the user's ask ("create hourly wakeup for checking other lane status (as other lanes use)"). Merged: coordinator *(`0578899f`, `2026-12-23` 22:45)*, behaviors, ui, terrain.
 

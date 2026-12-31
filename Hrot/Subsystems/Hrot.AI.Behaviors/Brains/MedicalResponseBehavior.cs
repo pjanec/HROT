@@ -97,6 +97,8 @@ namespace Hrot.AI.Behaviors.Brains
             public PickUpNodeParams Take;
             public LoadCasualtyNodeParams Load;
             public EmbarkNodeParams Board;
+            /// <summary>⭐ <c>CE-18129</c> — laying down the man he could not load.</summary>
+            public PutDownNodeParams Down;
             /// <summary>⭐ <c>CE-13355</c> — the crew get out first (§2 <i>"crew out"</i>): his own disembark, while he still sits in a vehicle.</summary>
             public DisembarkNodeParams Out;
             public byte IsOut;
@@ -178,7 +180,16 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var status = Stretcher(ref ws, self, world);
                 if (status == NodeStatus.Success) { ws.Done = 1; return NodeStatus.Success; }   // aboard with him: the run takes them to the hospital
-                if (status == NodeStatus.Failure) ws.StretcherPacked = 0;   // ⚠ he could not: he goes on treating
+                // ⭐⭐ CE-18129 — he could not, and HOLDS him: he tries again; his vehicle taken or gone ⇒ he lays him down first. ⛔ Was: he let the task go and kept the man, and took nobody else for
+                //   the rest of the incident (📐 ir-incident-medics: one failed walk at the crowded CCS)
+                if (status == NodeStatus.Failure && Embarkation.LoadOf(world, self) is var held && !held.IsNull && (long)held.PackedValue == ws.StretcherPacked)
+                {
+                    bool free = !p.Vehicle.IsNull && world.IsAlive(p.Vehicle) && !EmergencyRunBehavior.CarriesCasualty(world, p.Vehicle);
+                    ws.StretcherStep = free ? LoadStep : PutDownStep;
+                    ws.Load = new LoadCasualtyNodeParams { Vehicle = p.Vehicle };
+                    ws.Down = default;
+                }
+                else if (status == NodeStatus.Failure) ws.StretcherPacked = 0;   // ⚠ he could not: he goes on treating
                 return NodeStatus.Running;
             }
 
@@ -376,6 +387,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The stretcher step before the three nodes: out of the wreck.</summary>
         private const byte ExtricateStep = 9;
 
+        /// <summary>⭐ <c>CE-18129</c> — the stretcher steps he goes back to: seating him, and laying him down.</summary>
+        public const byte LoadStep = 2, PutDownStep = 8;
+
         private static void StartStretcher(ref MedicalResponseState ws, Entity casualty, Entity vehicle, EntityRepository world)
         {
             ws.StretcherPacked = (long)casualty.PackedValue;
@@ -406,6 +420,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 return NodeStatus.Running;
             }
+            if (ws.StretcherStep == PutDownStep) return CarryNodes.PutDown(ref ws.Down, self, world) == NodeStatus.Running ? NodeStatus.Running : NodeStatus.Failure;   // down: free for the next man
             var step = ws.StretcherStep switch
             {
                 1 => CarryNodes.PickUp(ref ws.Take, self, world),

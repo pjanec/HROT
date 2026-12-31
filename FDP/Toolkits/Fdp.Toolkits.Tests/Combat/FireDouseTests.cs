@@ -169,11 +169,11 @@ namespace Fdp.Toolkit.Tests.Combat
                 }
             Assert.True(found, "the premise: a point inside House A's footprint");
 
-            float Cool(byte waterInside)
+            float Cool(byte waterInside, float off = 0f, bool onTheHouse = true, float up = 0f)
             {
                 var holder = Holder(new Vector3(inside.X, inside.Y, inside.Z), Spot(0f, 0f, 3f));
-                _w.Bus.Publish(new FireDouseEvent { X = inside.X, Y = inside.Y, Z = inside.Z, Radius = 3f, Litres = 20f,
-                                                    Footprint = house + 1, Inside = waterInside });
+                _w.Bus.Publish(new FireDouseEvent { X = inside.X + off, Y = inside.Y, Z = inside.Z + up, Radius = 3f, Litres = 20f,
+                                                    Footprint = onTheHouse ? house + 1 : 0, Inside = waterInside });
                 _w.Bus.SwapBuffers();
                 _douse.Execute(_w, 0.1f);
                 _w.Bus.SwapBuffers();
@@ -189,6 +189,13 @@ namespace Fdp.Toolkit.Tests.Combat
             // ⭐ and it is worth exactly ExteriorShare of the same litres landing inside
             Assert.True(fromInside > 0f, "the premise: the same litres inside cool it");
             Assert.Equal(FireDousing.ExteriorShare, fromOutside / fromInside, 3);
+
+            // ⭐ CE-18120 — the wall is hit 12 m from the burning room: the same half; a hose inside, or water on the ground there, keeps to its splash; another storey is another fire.
+            //   🔴 Red-proof: the splash alone ⇒ the first row takes nothing
+            Assert.Equal(fromOutside, Cool(0, off: 12f), 3);
+            Assert.Equal(0f, Cool(1, off: 12f));
+            Assert.Equal(0f, Cool(0, off: 12f, onTheHouse: false));
+            Assert.Equal(0f, Cool(0, off: 12f, up: 3f));
         }
 
     }

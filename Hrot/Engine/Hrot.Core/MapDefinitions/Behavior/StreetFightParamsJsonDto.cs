@@ -1,0 +1,20 @@
+using System.Text.Json.Serialization;
+using Fdp.Core;
+
+namespace Hrot.Map.Definitions.Behavior
+{
+    /// <summary>⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — the authored contract of <c>StreetFight</c>.</summary>
+    [ParamsDto]
+    public struct StreetFightParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.StreetFight;
+
+        /// <summary>The man he quarrels with (an entity); he needs the same order, naming this one.</summary>
+        [JsonPropertyName("opponent")]
+        public Fdp.Toolkit.Replication.EntityLink Opponent;
+
+        /// <summary>He keeps on when the police tell them to stop.</summary>
+        [JsonPropertyName("stubborn")]
+        public bool Stubborn;
+    }
+}

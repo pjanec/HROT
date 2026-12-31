@@ -4,6 +4,21 @@ using Fdp.Core;
 
 namespace Hrot.Map.Common.Components
 {
+    /// <summary>⭐⭐ <c>CE-13372</c> (S6 §4 row 1) — the cue a civilian noticed. ⭐ The blast is ONE of these, not the only way in.</summary>
+    public enum WitnessCue : byte
+    {
+        /// <summary>He HEARD a blast (the original CE-13333 cue).</summary>
+        Explosion = 0,
+        /// <summary>⭐ <c>CE-13364</c> — he heard a CAR CRASH: he reports a traffic accident, not an attack.</summary>
+        Crash = 1,
+        /// <summary>⭐ <c>CE-13372</c> — he SAW it: a man down near him, no bang at all.</summary>
+        Seen = 2,
+        /// <summary>⭐ <c>CE-13372</c> — an act happened under his nose (a theft, a snatch). ⛔ Stamped by the ACT, which is CE-13375 / CE-13378's; this row only names the value.</summary>
+        CloseAct = 3,
+        /// <summary>⭐ <c>CE-13380</c> — he saw a man with a weapon (no shot): he calls the police to that place.</summary>
+        Weapon = 4,
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-1; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — WHAT A WITNESS REMEMBERS of the blast he is
     /// going to report: where he heard it, when his shock is over, and whether he has made the call.
@@ -25,12 +40,16 @@ namespace Hrot.Map.Common.Components
         public SimInstant Due;
         /// <summary>1 once <see cref="From"/> holds the blast he is going to report.</summary>
         public byte HasFrom;
-        /// <summary>⭐ <c>CE-13364</c> — 1 = what he heard was a CAR CRASH: he reports a traffic accident, not an attack.</summary>
-        public byte Crash;
+        /// <summary>⭐⭐ <c>CE-13372</c> (S6 §4) — WHAT HE PERCEIVED, and all he can report: see <see cref="WitnessCue"/>.
+        /// ⛔ Never the truth of the incident — a man who only HEARD a bang reports a bang, not a bombing.
+        /// ⚠ Widened from <c>CE-13364</c>'s one-bit <c>Crash</c>; <see cref="WitnessCue.Crash"/> keeps that value and that meaning.</summary>
+        public byte Cue;
         /// <summary>1 once he has picked up the phone: he calls once.</summary>
         public byte Called;
         /// <summary>⭐ WC-4 — when he puts the phone down. ⚠ Without it the machine left <c>Calling</c> on the SAME tick the call was sent (the
         /// <c>Called</c> guard was already true), so the phone gesture lasted one frame and no map or IG could show a man on the phone.</summary>
         public SimInstant Until;
+        /// <summary>⭐ <c>CE-13381</c> — the man with the weapon (<see cref="WitnessCue.Weapon"/>), as he saw him; Null when he cannot say.</summary>
+        public Entity Who;
     }
 }

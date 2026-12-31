@@ -781,6 +781,7 @@ Gates (tree `329b8f0c2e`): `fw-hose-douses-house`, `fw-fire-engine-monitor`, `fw
 |---|---|
 | ⛔ **WAS** (`CE-3909`) | `FireDousing.SameSide` returned a **bool that BLOCKED**: water reached only spots on its own side of the walls ⇒ a monitor playing on a wall douses NOTHING |
 | ⭐ **IS** | `FireDousing.ShareOf` returns a **FACTOR**: `1` on the water's own side, `FireDousing.ExteriorShare` = **0.5** across them. ⛔ No second dousing model — it scales the litres the ONE `Douse` law (§9 W2) already consumes |
+| ⭐ **how far along** (`CE-18120`, `2026-12-31`) | water on the OUTSIDE of a building reaches every burning room of the storey it hits (`FireDouseSystem.Reached`), its litres shared among them as before. ⛔ WAS the splash alone, against the ruling's *no matter where*: 📌 `ir-incident-fire`'s fire spread to the far room, 7.7 m behind the wall the jet hit, and burnt on for six minutes under water. A hose INSIDE keeps to its splash: the crews go in room by room |
 | ⭐ **unchanged** | the STOREY rule (`VerticalReachM`): water does not fight a fire two floors up. Its rail `CE3909_Water_ReachesOnlyTheStoreyItLandedOn` is green |
 | ⭐ **and the monitor now AIMS there** | `FirefightBehavior.OutsideFace` — the face of the burning room nearest the engine, so the stream visibly hits the house |
 

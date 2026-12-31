@@ -46,7 +46,7 @@ namespace Fdp.Toolkit.Combat
         {
             var level = world.IsComponentTypeRegistered<Roe>() ? RoeOf.ForceLevel(world, unit) : RoeForceLevel.Lethal;
             if (level == RoeForceLevel.ForceUnset) level = RoeForceLevel.Lethal;
-            if (SelfDefence(world, unit, target)) return RoeForceLevel.Lethal;
+            if (SelfDefence(world, unit, target) || DefenceOfOthers(world, unit, target)) return RoeForceLevel.Lethal;
             if (EscalationLadder.Applies(world, unit, target))
             {
                 var rung = EscalationLadder.Level(world, unit, target);
@@ -66,6 +66,27 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13391</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15; AW-18 extended, 🔒 user 2026-12-30: "not to kill the enemy at any cost, only when in danger") — is firing on <paramref name="target"/> the
+        /// DEFENCE OF SOMEBODY ELSE: he aims a lethal weapon at a man of <paramref name="unit"/>'s own side, or holds one raised on a civilian (the weapon brain keeps a weapon it may not fire at READY: a robber, §12). As self-defence, against
+        /// THAT man only and only while he does it. ⛔ Not when he aims at another armed enemy: two gangs shooting at each other put no bystander in danger by that alone.
+        /// </summary>
+        public static bool DefenceOfOthers(EntityRepository world, Entity unit, Entity target)
+        {
+            if (target.IsNull || target == unit || !world.IsAlive(target) || !world.IsComponentTypeRegistered<WeaponPosture>() || !world.HasComponent<WeaponPosture>(target)) return false;
+            ref readonly var posture = ref world.GetComponentRO<WeaponPosture>(target);
+            var other = posture.Target;
+            if (posture.Kind == WeaponPostureKind.AtEase || other.IsNull || other == target || other == unit || !world.IsAlive(other)) return false;
+            if (Armament.IsSecurityForce(world, target) || SameSide(world, unit, target)) return false;   // a colleague covering a man threatens nobody
+            bool hostile = world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(other) && world.GetComponentRO<EntityInfo>(other).ForceId == ForceId.Hostile;   // a gangster wears civilian clothes too
+            bool endangered = Engagement.IsNoShoot(world, other) && !hostile || posture.Kind == WeaponPostureKind.Aimed && SameSide(world, unit, other);
+            return endangered && CombatLife.IsAlive(world, other) && Armament.LethalInHand(world, target);
+        }
+
+        private static bool SameSide(EntityRepository world, Entity a, Entity b)
+            => world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(a) && world.HasComponent<EntityInfo>(b)
+               && world.GetComponentRO<EntityInfo>(a).ForceId == world.GetComponentRO<EntityInfo>(b).ForceId;
+
+        /// <summary>
         /// ⭐ <c>CE-2238</c> part 4 (AW-21, AW-22, R-2027/R-2028; docs/DESIGN_Civilians_And_Crowd_Control.md §5h.7b CH-1) — the CONDUCT hold,
         /// for every unit whatever its force level: a LETHAL round at a man who is not a combatant on status (a civilian of any side — the
         /// neutral is held before this) is fired only when THIS unit judges him identified-lethal (<see cref="Armament.Judge"/>: something
@@ -79,7 +100,7 @@ namespace Fdp.Toolkit.Combat
             if (IsOrdered(world, unit, target)) return true;   // ⭐ CE-4649 R-3101 — a man told to attack THIS target (not the force cap: Permits still applies it)
             if (Fdp.Toolkit.Animals.Animals.IsDangerous(world, target)) return true;   // ⭐ CE-4623 AB-5 — an attacking animal: no conduct hold
             if (Armament.Judge(world, unit, target) == ArmedJudgement.IdentifiedLethal) return true;
-            return AimsAt(world, target, unit);
+            return AimsAt(world, target, unit) || DefenceOfOthers(world, unit, target);
         }
 
         /// <summary>

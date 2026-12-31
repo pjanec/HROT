@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Fbt.Kernel;
@@ -41,7 +42,7 @@ namespace Fdp.Toolkit.Squad.Command
             return -1;
         }
 
-        /// <summary>The row for <paramref name="unitNetId"/>, added when absent (full ⇒ -1). Makes the picture on first use.</summary>
+        /// <summary>The row for <paramref name="unitNetId"/>, added when absent (full ⇒ the longest silent row without a progress gives way, CE-18119; none ⇒ -1). Makes the picture on first use.</summary>
         public static int EnsureRow(EntityRepository world, Entity commander, int unitNetId)
         {
             if (!world.IsComponentTypeRegistered<CommandPicture>()) return -1;
@@ -56,11 +57,31 @@ namespace Fdp.Toolkit.Squad.Command
             return AddRow(ref world.GetComponentRW<CommandPicture>(commander), unitNetId);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18119</c> — a full table: the row that gives way to a newcomer is the one with NO progress neither heard nor ordered for longest; -1 when every row carries a progress (one is
+        /// never forgotten: a guard may be waiting on it). A unit that lost its row takes one again with its next report. ⛔ Was: the first six kept theirs for good, and the seventh was never
+        /// heard — 📌 lc-showcase-square: three stations ordered once held rows while the police lead's "scene secure" was lost.
+        /// </summary>
+        private static int Longest(in CommandPicture picture)
+        {
+            int found = -1;
+            double oldest = double.MaxValue;
+            for (int i = 0; i < picture.Subordinates.Count; i++)
+            {
+                ref readonly var r = ref picture.Subordinates.Items[i];
+                if (r.Progress != ProgressKind.NoProgress) continue;
+                double last = Math.Max((double)r.LastReportAt, (double)r.OrderedAt);
+                if (last < oldest) { oldest = last; found = i; }
+            }
+            return found;
+        }
+
         private static int AddRow(ref CommandPicture picture, int unitNetId)
         {
             int row = RowOf(picture, unitNetId);
-            if (row >= 0 || picture.Subordinates.Count >= CommandPicture.MaxSubordinates) return row;
-            row = picture.Subordinates.Count++;
+            if (row >= 0) return row;
+            row = picture.Subordinates.Count < CommandPicture.MaxSubordinates ? picture.Subordinates.Count++ : Longest(in picture);
+            if (row < 0) return -1;
             picture.Subordinates.Items[row] = new SubordinateRow { UnitNetId = unitNetId };
             return row;
         }

@@ -113,7 +113,10 @@ namespace Fdp.Toolkit.Civilians
                     }
                     if (!civilians || !IsAfraidKind(repo, change.Unit)) continue;
                     if (change.What == SensorChange.NearMiss) Frighten(repo, change.Unit, CivilianFear.NearMissImpulse, now);
-                    else if (change.What == SensorChange.Hit) Frighten(repo, change.Unit, CivilianFear.HitImpulse, now);
+                    // ⭐ CE-13378 — a man in a street fight is not frightened by a blow; badly hurt he is
+                    else if (change.What == SensorChange.Hit && !(repo.HasComponent<CivilianState>(change.Unit) && repo.GetComponentRO<CivilianState>(change.Unit).Mode == CivilianMode.Brawl
+                             && Fdp.Toolkit.Combat.Injury.StateOf(repo, change.Unit) == Fdp.Toolkit.Combat.InjuryState.Ok))
+                        Frighten(repo, change.Unit, CivilianFear.HitImpulse, now);
                 }
 
             // ⭐ CE-2239 part 2 (FL-6, §5j) — a stun grenade or tear gas hurts nobody and is not heard as violence, yet it is force used on
@@ -132,6 +135,8 @@ namespace Fdp.Toolkit.Civilians
                 }
             }
 
+            if (civilians) WeaponsInView(repo, now, deltaTime);   // ⭐ CE-13380 — the fifth source, and the only one he SEES
+
             if (civilians)
             {
                 float fade = CivilianFear.DecayPerSecond * deltaTime;
@@ -144,6 +149,39 @@ namespace Fdp.Toolkit.Civilians
             }
 
             if (animals) StepAnimals(repo, now, deltaTime);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13380</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11) — a weapon IN VIEW: each civilian, 4 times a second, over whom his own eyes hold (<c>ActiveSensorTracks</c>: the muscle solved
+        /// the walls between them). His fear is raised to the level of the worst weapon he sees (<see cref="WeaponInView.LevelOf"/>), never added up. 0 B in the steady state.
+        /// </summary>
+        private static unsafe void WeaponsInView(EntityRepository repo, double now, float dt)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()) return;
+            foreach (var e in repo.Query().With<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>().With<SimTransform>().Build())
+            {
+                if (!WeaponInView.Due(e, now, dt)) continue;
+                ref readonly var tracks = ref repo.GetComponentRO<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(e);
+                if (tracks.Count == 0 || !(repo.HasComponent<CivilianState>(e) || Fdp.Toolkit.Combat.Engagement.IsNoShoot(repo, e))) continue;
+                float level = 0f; byte seen = 0; System.Numerics.Vector3 from = default;
+                for (int i = 0; i < tracks.Count; i++)
+                {
+                    if ((tracks.Modalities[i] & (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual) == 0) continue;
+                    var man = new Entity((ulong)tracks.EntityIds[i]);
+                    if (!repo.IsAlive(man) || !repo.HasComponent<SimTransform>(man)) continue;
+                    var at = (System.Numerics.Vector3)repo.GetComponentRO<SimTransform>(man).Position;
+                    float l = WeaponInView.LevelOf(repo, e, man, DistanceTo(repo, e, at.X, at.Y), out byte s);
+                    if (l > level) { level = l; seen = s; from = at; }
+                }
+                if (level <= 0f || !IsAfraidKind(repo, e)) continue;
+                ref var fear = ref repo.GetComponentRW<Fear>(e);
+                if (fear.HeardAt > 0 && now - (double)fear.HeardAt < WeaponInView.SoundWinsSeconds && fear.Value >= level) continue;
+                fear.Value = MathF.Max(fear.Value, level);
+                fear.LastFrightAt = (SimInstant)now;
+                fear.FrightFrom = from;
+                fear.HasFrightFrom = 1;
+                fear.Seen = seen;
+            }
         }
 
         // ⭐ CE-4623 AB-3 — the frame's threats for the flight zone: reused, grown never shrunk (0 B in the steady state)
@@ -296,6 +334,7 @@ namespace Fdp.Toolkit.Civilians
             ref var fear = ref repo.GetComponentRW<Fear>(unit);
             fear.Value = MathF.Min(1f, fear.Value + impulse);
             fear.LastFrightAt = (SimInstant)now;
+            fear.Seen = 0;   // ⭐ CE-13380 — heard or felt, not seen
         }
     }
 }

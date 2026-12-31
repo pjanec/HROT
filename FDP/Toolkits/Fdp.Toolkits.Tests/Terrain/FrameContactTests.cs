@@ -238,6 +238,36 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// <summary>
         /// ⭐ ③ — a load SET DOWN on the deck (Embarkation.Leave — the one place anything carried is set down: a dropped load, a placed charge) rides with it; picked up again (embarked),
         /// its seat carries it and the deck's mark goes. 🔴 Red-proof: Leave without the mark ⇒ the load stays where it was set down as the deck moves.
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13365</c> (user, `2026-12-30`: <i>"agreed, the crossing owns his position"</i>) — a man MID-CROSSING is not put anywhere by
+        /// <see cref="Fdp.Toolkit.Behavior.Embarkation.Leave"/>: the `LinkTraversal` is carrying him (over the rail into the water), so Leave declines
+        /// the MOVE while still doing its real work — the aboard tag goes.
+        /// 🔴 Red-proof: without the crossing guard, Leave teleports him to the point it was handed and the crossing fights it.
+        /// 📐 The defect it completes: a man who went over the rail kept `IsEmbarkedTag` 16 m out in the water, because nothing unseated him.
+        /// </summary>
+        [Fact]
+        public void CE13365_AManMidCrossing_IsNotMovedByLeave_ButStillStopsBeingAboard()
+        {
+            var man = Thing(new Vector3(0f, 0f, 0f));
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>()) _w.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            _w.AddComponent(man, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag());
+            var was = At(man);
+            // the crossing that owns him: over the side, into the water
+            _w.AddComponent(man, new Fdp.Toolkit.Navigation.LinkTraversal
+            {
+                Kind = Fdp.Toolkit.Navigation.TraversalKind.OverSide,
+                From = was,
+                To = was + new Vector3(0f, 6f, -2f),
+            });
+
+            Fdp.Toolkit.Behavior.Embarkation.Leave(_w, man, new Vector3(40f, 20f, DeckZ));   // a stand-at point far away
+
+            Assert.Equal(was.X, At(man).X, 2);   // ⭐ the crossing owns his position: Leave did NOT move him
+            Assert.Equal(was.Y, At(man).Y, 2);
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man), "⭐ and it still did its job: he is no longer tagged aboard");
+        }
+
         /// </summary>
         [Fact]
         public void CE3610_ALoadSetDownOnTheDeck_RidesWithIt()
@@ -340,6 +370,35 @@ namespace Fdp.Toolkit.Terrain.Tests
             _w.SetComponent(c, new SimTransform { Position = new Vector3(49f, 20f, 0f), Rotation = Quaternion.Identity });
             Tick();
             Assert.Equal(49f, At(c).X, 3);   // free to drive out of it
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18118</c> — a car SUMO drove away and gave back beside another is never put back to where it stood BEFORE the traffic: it stays where it is, nobody is hurt; from the
+        /// next tick on it is an ordinary car again. 🔴 Red-proof: the old pose believed ⇒ it jumps 400 m and both are destroyed.
+        /// </summary>
+        [Fact]
+        public void CE18118_ACarGivenBackByTheTraffic_IsNeverPutBackToWhereItEnteredIt()
+        {
+            _w.RegisterComponent<global::CarKinem.Core.NavState>();
+            var car = Jeep(new Vector3(30f, 20f, 0f));
+            _w.AddComponent(car, new global::CarKinem.Core.NavState());
+            var parked = Jeep(new Vector3(430f, 20f, 0f));
+            Tick();                                                                     // it stands at 30, remembered
+            _w.SetComponent(car, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Traffic });
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(429f, 20f, 0f), Rotation = Quaternion.Identity });   // SUMO drove it there: into the parked one
+            Tick();
+            _w.SetComponent(car, new global::CarKinem.Core.NavState());                 // called in: ours again
+            Tick();
+            Assert.Equal(429f, At(car).X, 3);
+            Assert.Empty(_hits);
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(428f, 20f, 0f), Rotation = Quaternion.Identity });   // free to drive out of it
+            Tick();
+            Assert.Equal(428f, At(car).X, 3);
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(420f, 20f, 0f), Rotation = Quaternion.Identity });
+            Tick();
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(426.5f, 20f, 0f), Rotation = Quaternion.Identity });  // and stopped when it drives into it again
+            Tick();
+            Assert.Equal(420f, At(car).X, 3);
         }
 
         /// <summary>⭐ <c>CE-19052</c> — a boat weighs the water it displaces (length × beam × draught × the block coefficient): no boat type states a mass. Anything without a hull: 0 (its default).

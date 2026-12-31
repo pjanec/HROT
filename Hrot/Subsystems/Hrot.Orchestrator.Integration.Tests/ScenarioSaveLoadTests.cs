@@ -76,7 +76,12 @@ public sealed class ScenarioSaveLoadTests : IDisposable
     {
         var tempRoot  = Path.Combine(Path.GetTempPath(), "fdp_int_" + Guid.NewGuid().ToString("N"));
         var scenarioId = "round_trip_01";
-        Directory.CreateDirectory(Path.Combine(tempRoot, scenarioId));
+        // ⛔⛔ CE-16030 — THE DEFECT WAS HERE, NOT IN PRODUCTION. `LocalDiskStorageProvider.EnumerateScenarioFiles` reads
+        //   `<root>/scenarios/<id>` (`OrchestrationConstants.ScenariosDirectoryName`), and this fixture wrote to `<root>/<id>`.
+        //   ⇒ the directory it scans never existed, `TryLoadScenarioJson` returned null, `Commit` returned early, and the
+        //   round-trip restored 0 of 3 entities — with nothing logged anywhere. The round trip never had a chance.
+        var scenarioDir = Path.Combine(tempRoot, OrchestrationConstants.ScenariosDirectoryName, scenarioId);
+        Directory.CreateDirectory(scenarioDir);
 
         try
         {
@@ -104,7 +109,7 @@ public sealed class ScenarioSaveLoadTests : IDisposable
 
             // Serialize to file.
             var dom      = serializer.Serialize(repo, new ScenarioHeader("Hrot.SimHost"));
-            var filePath = Path.Combine(tempRoot, scenarioId, "Hrot.SimHost.json");
+            var filePath = Path.Combine(scenarioDir, "Hrot.SimHost.json");
             await File.WriteAllTextAsync(filePath, dom.ToJsonString());
 
             // Clear ECS — use a new repo instance so entities are gone.

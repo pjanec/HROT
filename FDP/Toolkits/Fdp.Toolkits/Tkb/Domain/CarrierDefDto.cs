@@ -78,8 +78,9 @@ namespace Fdp.Toolkit.Tkb.Domain
     /// <summary>⭐ <c>CE-2152</c> (R-2011 C8 / C10) — how a person carries or drags a casualty.</summary>
     public record PersonCarryDto
     {
-        /// <summary>Top-speed factor while carrying on the shoulder.</summary>
-        public float CarrySpeedFactor { get; init; } = 0.5f;
+        /// <summary>Top-speed factor while carrying on the shoulder. ⭐ <c>CE-3932</c> (unreal-ig's carry note C) — 0.18 of a person's 6 m/s sprint ≈ 1.1 m/s, a walk
+        /// with a man in his arms (the IG's Carry Walking clip moves 0.89 m/s; up to 1.2 still looks right). 📐 Before 0.5: 16 m in 6.5 s, ≈ 2.5 m/s.</summary>
+        public float CarrySpeedFactor { get; init; } = 0.18f;
         /// <summary>Top-speed factor while dragging.</summary>
         public float DragSpeedFactor { get; init; } = 0.3f;
         /// <summary>How far behind the carrier a carried casualty is held (m): on the shoulder.</summary>

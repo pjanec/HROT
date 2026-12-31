@@ -100,7 +100,8 @@ namespace CarKinem.Core
         /// <summary>Tries this move (≤ <c>HullRecovery.MaxRecoveries</c>).</summary>
         public byte Recoveries;
 
-        private byte _pad2;
+        /// <summary>⭐ <c>CE-18116</c> — 1: the next try goes straight (the last one, on full lock, was held at once). Was a padding byte.</summary>
+        public byte StraightNext;
 
         /// <summary>⭐ <c>CE-11057</c> — the SIM SECONDS the current frustration episode has spent below the speed rule (beside <see cref="Ticks"/>, which
         /// counts frames): the watchdog decides on this (<c>NavigationExecutionSystem.FrustrationLimitSeconds</c>), so a live step and a fixed one agree.</summary>
@@ -114,5 +115,22 @@ namespace CarKinem.Core
         /// <summary>⭐ <c>CE-11076</c> — seconds before a move that FAILED unreachable may re-plan again on a navmesh change (CE-4674): a mesh that
         /// changes every frame (a live overlay bake) re-planned it every solver run. Appended.</summary>
         public float UnreachableReplanCooldown;
+
+        // ⭐ CE-18116 (user, 2026-12-30; Motion Domains §5f.2) — the held hull SWINGS WIDE: it follows its path shifted sideways past the spot that held it. Appended.
+
+        /// <summary>The path's sideways shift (m, + left of its direction); 0 = the path itself.</summary>
+        public float WideM;
+
+        /// <summary>The path progress (m) up to which the shift holds.</summary>
+        public float WideUntilS;
+
+        /// <summary>The trajectory the shift was chosen on — a replanned path starts unshifted.</summary>
+        public int WideTrajectoryId;
+
+        /// <summary>⭐ <c>CE-13369</c> (Motion Domains §5f.3) — seconds this vehicle has stood behind one PARKED on its line. Appended.</summary>
+        public float BehindParkedSeconds;
+
+        /// <summary>⭐ <c>CE-13369</c> — how far ahead (m, at the hold) the hull is past the parked one; 0 = a wall held it (the wall rule's own distances).</summary>
+        public float PastParkedM;
     }
 }

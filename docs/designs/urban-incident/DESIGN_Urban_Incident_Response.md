@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — §7 OWNS a vehicle against a vehicle, and the 425 m jump (CE-18118)
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
   - ../../DESIGN_Add_Entity_Picker.md §2l — OWNS how the editor places a station (building + station entity, one undo step) and a population area (CE-13305, ui)
   - ../../DESIGN_Scenario_Macros.md — §19.3: the emergency-services macro (LC-1), the incident injects (LC-2) and the incident-response evaluation (LC-5)
@@ -681,7 +682,7 @@ never bites: its only HROT legs are inside the closed cordon, or the last metres
 | **IR-25** | where emergency vehicles come from | **stations with a stock**: hospital (ambulances, the medical helicopter on its helipad), fire station (engines), police station (cars, the police helicopter on its roof or pad) — the drone stock generalised (one stock, one launch, one recovery) | pre-placed vehicles — the user: "created on demand"; a second stock for vehicles — a duplicate of `DroneStock` |
 | **IR-26** | police cars | patrolling cars exist on the streets (`CityPatrol`: road targets chosen in its district, SUMO drives each leg); the dispatch sends the nearest FREE patrol car if within an SOP time, else the police station creates one | only on demand — real police are already out; patrol cars only — a quiet town may have none near |
 | **IR-27** | helicopters | from their station's helipad (hospital roof, police station roof or pad); **news helicopters and vans from a news station** if the terrain has one; **any service with no station on the map enters from the map edge** (the nearest edge to its real base) | created at a random spot — teleporting looks wrong when watched; required stations — "incident can happen anywhere" |
-| **IR-28** | the trip | ONE shared `EmergencyRun`: `InTrafficPriority` to the cordon access point, our own path to the stand, our own path back to a road (≤ 10 m from a lane — else SUMO refuses, measured), `InTrafficPriority` home, our own path to the bay | right of way for a vehicle outside SUMO — an upstream SumoSharp change (a bluelight flag on `ExternalBody`), and not needed while the cordon closes SUMO inside |
+| **IR-28** | the trip | ONE shared `EmergencyRun`: `InTrafficPriority` to the cordon access point, our own path to the stand, **along the street** (`StronglyPrefer`, CE-18116; ⛔ was `Never`: it drove along the shop fronts and caught on a corner), our own path back to a road (≤ 10 m from a lane — else SUMO refuses, measured), `InTrafficPriority` home, our own path to the bay | right of way for a vehicle outside SUMO — an upstream SumoSharp change (a bluelight flag on `ExternalBody`), and not needed while the cordon closes SUMO inside |
 | **IR-29** | returning to stock | home at its bay (or landed on its helipad) and idle ⇒ the entity removed, stock + 1 (the drone recovery, generalised to "home" per kind) | keep them — the town fills with parked vehicles |
 | **IR-30** | traffic look | the police car, fire engine and ambulance get SUMO traffic entries (their vType), so the priority twin drives the right body | SUMO's default car — the wrong size in SUMO's lanes |
 
@@ -844,6 +845,10 @@ added the LIVE half as a new component, when an existing component already model
 **496–511 held back as the test-only range**. ⛔ `CE-16028` had claimed *"5 free: 18, 19, 506, 507, 508"*; 506–508 were never usable production ids.
 
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`, `CE-13350`)*
+
+⭐ **`CE-13374` (aero, `2026-12-31`)** — a man down on an UPPER storey (more than 2 m over the crewman) is ordered out over a ladder (`LadderRescue`), and with no engine named the play is not over while one of its men still carries somebody. 📄 [S6 §10](../city-life/DESIGN_Living_City_Everyday_Calls.md).
+
+⭐ **`CE-13381`** — a fourth SIZE of incident, `ArmedMan`: the police alone, whose officer looks for the man the caller named. 📄 [S6 §12](../city-life/DESIGN_Living_City_Everyday_Calls.md).
 
 <!-- build-state: BUILT (R-4456; CE-13350 R-4459/R-4460 folded in 2026-12-30) -->
 
@@ -2401,14 +2406,92 @@ CCS at 235 s. ⛔ **KNOWN RED:** ① the ambulance with him aboard cannot LEAVE 
 moving; the same stand held the empty ambulance for ever in `ir-dispatch` before any of this work, while the police car drives the identical exit from its
 own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · ② the walking man is not yet treated at the CCS.
 
+
 ### 21.6f AS BUILT — CE-13364: the SMALL incident, and three fixes to the run *(drone, `2026-12-30`; [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md) owns it)*
 
 | | |
 |---|---|
 | a call of kind `TrafficAccident` | the picture's `Kind` sizes the answer: no cordon, no rendezvous, no staging, no helicopters; Assessing goes straight to Working; the police close ONE lane (`CloseLane`). Every other call: unchanged |
-| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). ⭐ To an ACCIDENT, where SUMO runs, the leg is passed at once; a vehicle SUMO refuses drives on by itself. ⛔ Every other run: unchanged — 📐 `ir-incident-medics`: the road route to the rendezvous runs through the bombed square, medics in the scene before it was secure |
+| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). Where SUMO runs the leg is passed at once; a vehicle SUMO refuses drives on by itself. ⭐ From the call on no road leads through a major incident's inner 50 m (`CordonClosureSource`, CE-15046) — never a traffic accident's |
 | ⭐ a crew gets out only of an ambulance that STANDS | `OrderMedics` ordered them out of one that drove past its stand |
 | ⭐ within 4 m of its stand a vehicle stops | its move could still fail there and be retried round the block |
+| ⭐ the police car stays on its stand at EVERY incident (CE-15046, `HoldsStand`) | it drove home the tick it arrived, its officers aboard |
+
+### 21.6g AS BUILT — CE-13370 / CE-18118: every vehicle its own place *(aero, `2026-12-30`; [plan](../../blueprints/batches/PLAN_Coordinator_Incident_Finish.md); build-state: BUILT)*
+
+**INVENTORY** *(grep over the merged lanes; the graph gave no more)*: the only sender of a run is `IncidentScene.Run`; it read `Rvp`, `PoliceStand`, `AmbulanceStand` for every vehicle of a service. `EqsCognitiveBuffer` holds up to 16
+answers and one was used. The fire engine takes its stand from `FindEngineStand` (15 m off the fire), not from here.
+
+```mermaid
+classDiagram
+  class IncidentPicture { <<existing>> Rvp; PoliceStand; AmbulanceStand; Waiting; Stands }
+  class IncidentPlaces { <<NEW table of 8>> At; Holder; For; Count; Add(); HeldBy(); Take() }
+  class IncidentScene { <<existing>> Ask() fills both tables; Run() takes a place; StandOf() reads it; QueueAhead() NEW }
+  class EmergencyRunBehavior { <<existing>> ToRvp stops behind a queue }
+  IncidentPicture *-- "2" IncidentPlaces
+  IncidentScene --> IncidentPicture
+  EmergencyRunBehavior --> IncidentScene : QueueAhead
+```
+*What the picture shows: one table type, used twice; no service has a rule of its own.*
+
+```mermaid
+sequenceDiagram
+  participant HQ as dispatch HQ
+  participant T as IncidentPlaces
+  participant A as ambulance 2
+  HQ->>T: Add the first place, then every other answer at least 12 m from the rest
+  HQ->>T: Take(ambulance 2)
+  T-->>HQ: a free place kept for its service, else one kept for nobody
+  HQ->>A: EmergencyRun, its own Rvp and Stand
+  Note over HQ,A: called in: the same order again, so the same places. A second trip: Take answers the place it holds
+```
+
+| decision | why |
+|---|---|
+| the places are the query's OTHER answers | the HQ computes no place itself (R-3151); no new query |
+| the first police and the first ambulance stand where they always did | nothing changes for a one-car call |
+| an accident: the next car of a service stands 12 m behind the first, in the closed lane | there is no query there (CE-13364) |
+| no free place ⇒ the shared point | then the vehicle queues: at the rendezvous a run stops behind one of ours that stands on its line, 2.5 m off (`QueueAhead`). Called in from the queue, within 30 m, it goes straight in |
+| ⏳ not here | a second fire ENGINE's stand: the HQ sends one, and `FindEngineStand` does not know of another |
+
+**The 425 m jump** was not here but in the vehicle contact: [DESIGN_Vehicle_Collisions](../vehicle-tactics/DESIGN_Vehicle_Collisions.md).
+
+### 21.6h AS BUILT — CE-13371: a vehicle held for good near its stand is on its stand *(tutorial, `2026-12-31`; [plan](../../blueprints/batches/PLAN_Coordinator_Incident_Finish.md))*
+
+**INVENTORY** *(grep, then `search_graph` for `OnItsStand|EmergencyRunState|LegOf|OnStand|Standing`; coverage cannot be checked through the CLI)*: a run ended short of its stand only for a WRECK (`WreckAhead`, `WreckOn`; CE-15046), and the HQ repeated the same test in `OnItsStand` before it ordered the crew out
+(`OrderCordon`, `OrderMedics`). Nothing else ended it.
+
+```mermaid
+sequenceDiagram
+  participant R as EmergencyRun (the vehicle)
+  participant HQ as dispatch HQ (IncidentScene)
+  participant C as crew
+  R->>R: within 30 m of its stand, no nearer by 1 m for 20 s
+  R->>R: stop, the leg is ended (Working)
+  loop every tick
+    HQ->>R: near its stand, standing, no move of its own?
+  end
+  Note over HQ: true for 4 s (IncidentPicture.StoppedSince)
+  HQ->>C: SecureScene / MedicalResponse
+```
+*What the picture shows: one judge. The run decides that it is held; the HQ only sees that it has stopped driving, never why.*
+
+| decision | why |
+|---|---|
+| "no nearer", not "standing" | a hull looking for a way round backs up and comes on again: it never stands long |
+| 20 s, not the 10 s first proposed | going round a parked vehicle (CE-13369) takes up to about 18 s, and it should get there when it can |
+| ⭐ `CE-18123`: standing STILL 6 s is held too | one with a way round starts on it after 3 s; 📐 a police car stood beside the bleeding man 24 s with its crew aboard |
+| ⭐ `CE-18123`: called in, and nearer to its stand than the rendezvous is ⇒ straight in | 📐 the police drove 110 m away to the rendezvous and back; the 25 s cost the casualty his life |
+| ⭐ `CE-18123`: NOT called in and on its own way (the traffic has no open road to the rendezvous) ⇒ it waits 70 m from its stand, never through the scene | 📐 the hospital west of the square, every waiting place east of it (the query prefers the nearest station's side): the ambulance stood in the square before it was secure |
+| ⭐ `CE-18124`: leaving, home nearer than the exit road ⇒ straight home | the exit road is the rendezvous, often beyond the scene |
+| ⭐ `CE-18124`: a wounded man standing still does not step aside (`CarKinematicsSystem`, as a man down) | 📐 at the CCS he gave way to every medic who came to treat him |
+| ⭐ `CE-18125`: the police fetch a P1 beside a fire; only one IN it (2 m of its edge) is the firefighters' (`FindCasualtiesToFetch`, the treatment ask with that margin) | C3's own words; 📐 with the water's 15 m, two men 8 m from a burning car bled out while the police stood 40 m off |
+| ⭐ `CE-18126`: ground that burns is priced ×200 for every route on foot or wheels (`UnderFireSight.BurningOf`, built in the same serial pass as the places under fire) | 📐 a policeman and two walking wounded crossed the burning hall. Priced, never closed: a firefighter's way ends in it |
+| ⭐ `CE-18129`: a paramedic who could not load the man he HOLDS tries again; the ambulance taken ⇒ he lays him down first | 📐 one failed walk at the crowded CCS and he kept him in his arms to the end |
+| the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
+| the wreck rules stay | they stop it at once, before it drives into one |
+| ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |
+| ⭐ `CE-18121`: whoever holds a man keeps him until he sets him down (`Embarkation.HeldBy`) | both medics raised one casualty in the same tick |
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
@@ -3004,3 +3087,69 @@ StationLaunch { Type, Count, OnLaunch: "CityPatrol" }
 (the cars sit in the yard). ⚠ **What this does NOT yet do:** the HQ still answers a call from STOCK, so a car already on the beat is not re-tasked —
 *"the call sends THAT patrolling car"* (IR-26's last row) stays open; `ir-patrol` covers the call being answered, separately.
 
+
+## ⭐⭐ §17 `CE-18117` — **a vehicle on its own path brakes for one standing ahead** *(ship, `2026-12-30`, R-4465; build-state **READY-TO-BUILD**)*
+
+📌 **The defect:** on `lc-showcase-square`, *three police cars and an ambulance hit a standing car at 10 m/s*. ⭐ The rule wanted: **every** vehicle driving its
+own path slows and stops behind a vehicle standing on it — ⛔ not only the emergency ones, and not only for wrecks.
+
+### `INVENTORY` — **graph + grep, as `R-129` requires**
+
+| query | answer |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*Ahead.*\|.*Brake.*\|.*Yield.*","label":"Class"}'` | **13 classes, NONE a vehicle-follow brake**: `MinefieldAheadBehavior`, `DangerAheadParams`, `CoveredByFireAheadBehavior` (all brain-level, other concerns), `BrakeLights` (cosmetic), `LocalAuthorityYieldSystem` (replication) |
+| grep `WreckAhead` | `IncidentScene.cs:208` (`CE-13364`, drone) — ⭐ the right SHAPE, wrong scope: *"Only wrecks: a queue is the traffic's"*, and only on `Leg.ToStand` |
+| grep the kinematics | ⭐⭐⭐ **the braking machinery already exists and is under-adopted** — `CarKinematicsSystem` caps speed with `StoppingSpeed(in @params, remaining, speedNow)`, the `v = √(2·MaxDecel·d)` envelope, to brake for the **END of the trajectory** (`CE-2059`) |
+| ⛔ coverage | `check_index_coverage` is NOT available through the CLI, so completeness is not proved |
+
+⇒ 🔒 **The design is one more cap on the SAME line**, with `remaining` = the gap to the vehicle ahead instead of the distance to the path's end. ⛔ Not a new
+braking model, and ⛔ not a brain behaviour — a brain cannot give it to *every* vehicle.
+
+```mermaid
+sequenceDiagram
+    participant K as CarKinematicsSystem (muscle, every vehicle, every frame)
+    participant H as SpatialHashSystem
+    participant V as the vehicle ahead
+    K->>K: speed = trajectory speed
+    K->>K: cap by nav.TargetSpeed (CE-2060)
+    K->>H: neighbours within reach = Room + v²/(2·MaxDecel)
+    H-->>K: candidates (no allocation: a reused buffer)
+    K->>V: is it ON my line? along in (0, reach], |beside| <= BesideM
+    V-->>K: gap
+    K->>K: cap by StoppingSpeed(params, gap - Room, speedNow)  ⭐ CE-18117
+    K->>K: cap by the trajectory-end envelope (CE-2059)
+```
+
+⭐ **Caption — what the picture shows that prose hid:** the new cap is **one `MathF.Min` among three**, in the muscle, after the intent's cap and beside the
+existing end-of-path envelope. ⇒ it cannot be bypassed by a host or a behaviour, and a vehicle with `MaxDecel <= 0` (an unknown profile, `CE-103`) is capped by
+nothing, exactly as `CE-2059` already decided.
+
+| ⛔ the constraints this design is bound by | |
+|---|---|
+| ⭐⭐⭐ **HOT PATH** (CLAUDE.md): every vehicle, every frame ⇒ ⛔ **no LINQ, no allocation** — the neighbour scan uses the spatial hash and a reused buffer, never `Wrecks(world)`-style enumeration over the world | ⚠ `WreckAhead` scans a filtered set and runs only near a stand; this runs always, so it must be O(neighbours) |
+| ⭐ **"standing"** = speed below a threshold; a vehicle moving off is not an obstacle | ⛔ a queue of MOVING traffic stays SUMO's, as `CE-13364` already says |
+| ⭐ **drone's note (`2026-12-30`)** | once this brakes for every standing vehicle, **take `WreckAhead` out of the run** and keep `IncidentScene.WreckOn` + `OnItsStand` — those decide that a crew gets out where the stand is taken, which braking does not |
+| ⭐ **"or goes round it when there is room"** (the handoff) | ⛔ **NOT in this section**: steering round is a path decision, not a speed cap. Braking first; the round-step already exists on the run (`p.RoundStep`) |
+
+⭐ **Done when:** a rail red-proved by a compiling mutation (a vehicle approaching a standing one stops short of it; with the cap removed it does not); the
+showcase's *"no vehicle of the services is lost"* row holds for this cause; `ir-dispatch` and `ir-traffic-accident` still pass.
+
+### ⭐ §17a — **AS BUILT** *(ship, `2026-12-30`, `188d68ed67`; supersedes §17's "one more cap on the same line")*
+
+⛔ **§17 above said the brake would be a NEW cap beside the trajectory-end envelope. That is SUPERSEDED — the truth is better and smaller.**
+
+| ⭐ as built | |
+|---|---|
+| **the standing-vehicle arm rides inside `AnimalYieldSpeed` (`CE-3457`)** — the function that already yields to an ANIMAL ahead in the lane | ⇒ ⭐ **one `QueryNeighbors`, no second pass, no new cap at all**: the reach `min(40, len/2 + gap + cap²/(2·decel) + 2)`, the `stackalloc` span and the `√(2·decel·gap)` envelope are all `CE-3457`'s. *An obstacle ahead is an obstacle ahead, animal or hull.* |
+| **its own constants** | `VehicleYieldGapM` 4 m · `VehicleYieldSideM` 1.4 m · `VehicleStandingMps` 0.6 — ⚠ an animal keeps its own 3 m / 1.2 m |
+| **`IsStandingVehicle`** | carries `VehicleParams`; under `VehicleStandingMps`; **no `SimVelocity` ⇒ standing by definition**. 0 B, no LINQ — the hot path |
+| ⛔⛔ **the gate had to WIDEN, and this is the part that would have been silent** | the call site was `if (_animals && …)` — *"a world without animals never looks"* ⇒ a brake added there **vanishes in every world without livestock**, `lc-showcase-square` included, the very scenario where three police cars and an ambulance hit a standing car. ⇒ now `(_animals \|\| _vehicleYield)`, the latter true wherever `VehicleParams` is registered |
+
+| ✅ proof | |
+|---|---|
+| **rail** | `CE18117_ACar_StopsBehindOneStandingOnItsPath_AndIsNotSlowedByOneBeside`, beside `CE-3457`'s own — ⭐ **in a world with NO animals**, so it also pins the widened gate |
+| **red-proof** | the vehicle arm disabled ⇒ **the rail FAILS and the cow rail still PASSES** (1 failed / 1 passed) ⇒ the mutation hit exactly this behaviour. Restored ⇒ **3 of 3** |
+
+⚠ **Still true from §17, and it is why this row is not the whole fix:** *"goes round it"* is NOT here — it is **`CE-13369`, tutorial's**, on their
+`HullRecovery.FindWayOn` seam (the coordinator's `PLAN_Coordinator_Incident_Finish` §2). 🔒 Drone measured why it matters: *"braking alone is not enough — the
+ambulance would stop behind the police car, **short of its stand**."*

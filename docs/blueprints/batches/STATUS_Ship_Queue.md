@@ -1,15 +1,49 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-31
 current-answer: the queue table
 -->
-# STATUS — ship lane queue (`2026-12-30`)
+# STATUS — ship lane queue (`2026-12-31`)
+
+## ⭐ S6 — ship's two rows (`HANDOFF_Coordinator_To_Ship_S6_Noticing`)
 
 | row | state |
 |---|---|
-| ✅ **CE-13359** — a man running to his weapon drops prone with nobody firing | **DONE** `a9eaa3ff10`. Three defects: the order carried no gait · `CE-6595` bounded a SUPERSEDED move as if it had ARRIVED · the gangway walk took no gait. Deck Gunner: `Standing`, reflex ABSENT, all the way; quay gunners: gun at t 43 s instead of 75. Realism row `(R4)` PASSES; rails 129/129; parallel 89/89 |
-| 📐 **CE-13365** — a disembarked man stays tagged aboard (coordinator steer) | **CAUSE NAMED, not built**: `CarrySystem.cs:251-255` drops `Aboard` but never unseats him, so `EmbarkedStateSystem` never calls `Leave`. ⛔ The fix needs a decision — who owns his position while a crossing plays (DECISIONS_Ship) |
-| ⏳ **CE-13366** — a `crossing` cue for the checks grammar (coordinator steer) | NOT STARTED |
-| ✅ **CE-16039 / CE-16038** | CLOSED by the user: the water route is swim-to-the-side + the existing seat crossing (already built); the deck walk is parked as polish for big ships |
-| ⚠ **owed** | `scripts/scenario-regression.sh --smoke` before handing the batch back (R-4443) |
-| ⚠ **not mine** | `usv-harbour-attack` fails `(F7) the missile boat turns away` — measured RED at the base before any of this work |
+| ✅ **CE-13372 — NOTICING, the civilians' side** | **DONE** `7d38518b0e`. `WitnessCall.Crash` → a `Cue` byte; the SEEN arm on `EmergencyDispatch.WoundedHeNoticed`; ⭐⭐ **and a door from ROUTINE** — `RememberBlast` had FOUR call sites, all ALARMED, so a calm civilian never entered the pipeline (red-proved). Rails + `pl-witness-sees` **5/5**; **60/60** civilian+dispatch; parallel **60/60**; `pl-witness` (the HEARD cue) still passes |
+| ⭐ **CE-13373 — NOTICING, the HQ's side** | **BUILT** `5fb3699a68` (unblocked when tutorial's CE-13371 went DONE). ⭐⭐ The INVENTORY changed the row: *"several calls join ONE incident"* needed **NO new code** (`IncidentPictureOps` merges within `MergeMetres`, read + railed); 🔴 the gap was that `CityPatrolBehavior` had **no noticing at all**. ⇒ `NoticeOnHisBeat` gives the patrol brain an EDGE to the existing pieces, writing none of them. 3 rails, **77/77**, parallel **77/77**; ⭐ `ir-patrol` still passes. ⚠ **The first red-proof PASSED — the rails were testing the no-HQ path**; fixed, and the mutant now reddens `AQuietBeat`. 🔴 **Its live scenario is OPEN** — a call DOES reach the HQ with nobody phoning (a `Scene` + response vehicles spawn), but the single patrol never reaches the man at 300 s or 480 s. ⛔ Not committed (ship adds no red to the suite); measurement + lean in [the note](NOTE_Ship_To_Coordinator_CE13373_Built_Scenario_Open.md) |
+
+## ⭐ The incident finish (`PLAN_Coordinator_Incident_Finish`)
+| | |
+|---|---|
+| ✅ **CE-18117** — brake for a vehicle standing ahead | **DONE**, red-proved, and repaired after tutorial found it braked for standing MEN and measured the gap to the other's centre. **255/255** |
+| 🔴 **`WreckAhead` out of the run** | **premise measured FALSE, reverted** — that branch does `Stop` **AND `Advance(ref s, Next(leg))`**: it ENDS THE LEG, which a speed cap cannot. Ship's lean: **A, leave it in**. ⏳ waiting on the coordinator's A/B |
+
+## ✅ SMOKE after `CE-13372` (R-4443) — `artifacts/smoke-ce13372`, `2026-12-31 03:31`
+**76 / 78 PASS**, wall ~50 min. ⭐ The two reds are **the SAME two as before the change, unchanged**: `bc-room-clear` 4/5 (no vehicles in it ⇒ not
+ship's brake; reported) · `gw-fire-out` 2/4 (backend's window duel; they are measuring it). ⛔ **Nothing new went red** — every living-city scenario
+passed, which is what ship's `CivilianBehavior` change put at risk.
+
+## ⭐ Ship's own parked rows, taken once the S6 queue emptied (`2026-12-31`)
+
+| row | state |
+|---|---|
+| ✅ **CE-16030** — a scenario round-trip restored ZERO entities, silently | **FIXED** `9626ac70c7`. 📐 Root cause was the TEST: the provider reads `<root>/scenarios/<id>`, the fixture wrote `<root>/<id>` ⇒ nothing found, `Commit` returned early, 0 of 3 restored. ⭐ The SILENCE was real and is fixed too — `PrepareAsync` now WARNS (still a no-op: a node may legitimately lack a scenario). **5/5**, project **13/13** |
+| 🔑 **CE-16029** — a `NoPreview` component is dropped from every save | **FILED for a RULING** `98634269fa`, not built — its fix is a choice between two meanings of `NoPreview`. Lean: build the auto-serializer from the SAVEABLE set (`PositionGeodetic` declares *"recorded and saved"* and is dropped). ⛔ Total blast radius NOT measured, and said so |
+| 🔑 **CE-16028** — the component-id policy for test fixtures | **open for the user** — a policy question, not a defect |
+| ⛔ **CE-16038 / CE-16039** | **CLOSED `2026-12-30` by the user's decision.** ⚠ The hourly wake-up's stored prompt still lists them as parked — it is stale, the tracker is right |
+
+## ⭐ The coordinator's STEER (`2026-12-31` 06:20) — three answers, and what ship did with them
+
+| # | ruling | ship |
+|---|---|---|
+| 1 | `WreckAhead` → **A, leave it in** | ✅ nothing to do |
+| 2 | CE-13373's scenario → **the patrol that noticed IS the incident's first police unit** (officers alighting is ui's CE-13387, building) | ⏳ **next** — ⚠ ship's run had the single patrol never reaching the man at 300 s **or** 480 s, so this needs a live probe against the adoption path, not another checks edit |
+| 3 | CE-16029 → **ship's lean stands**, count pass first | ✅ **BUILT** `c2f3714f1c` — ⚠⚠ **and measured INERT**: of the **10** affected types none is a value type with fields, and `PositionGeodetic` is all PROPERTIES ⇒ a SECOND defect, not fixed here. [note](NOTE_Ship_To_Coordinator_CE16029_Built_But_Inert.md) |
+| — | **CE-13389** (new): `SolidCollapseTests.CE11120_…(Stechovice)` red | ⏳ **not started** — bisect / fix / name the owner |
+
+⚠ **Reported, not ship's:** `CE4360_EveryLeafNameUnderTheRealScenariosTree_IsUnique` is red — `rifle-bursts` exists under `demos/weapons-and-fires` **and** `showcases/stechovice`, both added `2026-12-16`.
+
+## ⏸ Ship is **IDLE** — its rows are built; one scenario question is with the coordinator
+⭐ **Next, in order:** CE-13373's live scenario (with a probe on the adoption path) · CE-13389 (the `SolidCollapseTests` red).
+⭐ Reported and not ship's: `bc-room-clear` 5/5→4/5 (not the brake — no vehicles in it) · `gw-fire-out` 4/4→2/4 (backend's window duel).
+⛔ Not ship's: `CE-18116` / `CE-13369` / the showcase (tutorial) · `CE-18118` / `CE-13370` (aero) · closing `CE-13364` (drone) · ⛔⛔ submarines (no lane).

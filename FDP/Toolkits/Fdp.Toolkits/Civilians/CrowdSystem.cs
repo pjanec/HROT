@@ -39,6 +39,8 @@ namespace Fdp.Toolkit.Civilians
         public const int MinMembers = 3;
         /// <summary>A calm civilian this close to an incident (a person hurt) walks over to look.</summary>
         public const float AttractMetres = 80f;
+        /// <summary>⭐ <c>CE-13378</c> — how far a street fight draws onlookers from, m.</summary>
+        public const float FightMetres = 30f;
         /// <summary>An onlooker stands on a ring this far from the incident, plus up to <see cref="RingJitterMetres"/>.</summary>
         public const float RingMetres = 4f;
         public const float RingJitterMetres = 5f;
@@ -245,6 +247,7 @@ namespace Fdp.Toolkit.Civilians
                 ref var mind = ref repo.GetComponentRW<CivilianState>(_civs[i]);
                 if (until <= effectsNow || until <= mind.ForceSeenUntil) continue;
                 mind.ForceSeenUntil = (SimInstant)until;
+                if (mind.Mode == CivilianMode.Brawl) continue;   // ⭐ CE-13378 — knocked down by the man he fights: no force used on the crowd
                 if (!repo.GetComponentRO<GroupMember>(_civs[i]).Group.IsNull) _forced.Add(i);
             }
             float reach = CrowdRules.SpikeMetres * CrowdRules.SpikeMetres;
@@ -275,21 +278,28 @@ namespace Fdp.Toolkit.Civilians
                         _incidentOf.Add(e);
                     }
 
-            float reach = CrowdRules.AttractMetres * CrowdRules.AttractMetres;
+            // ⭐ CE-13378 — a fight draws a crowd too, from nearer: those who see it
+            int hurt = _incidents.Count;
+            for (int i = 0; i < _civs.Count; i++)
+                if (repo.GetComponentRO<CivilianState>(_civs[i]).Mode == CivilianMode.Brawl) { _incidents.Add(_at[i]); _incidentOf.Add(_civs[i]); }
+
+            float reach = CrowdRules.AttractMetres * CrowdRules.AttractMetres, fightReach = CrowdRules.FightMetres * CrowdRules.FightMetres;
             for (int i = 0; i < _civs.Count; i++)
             {
                 ref var mind = ref repo.GetComponentRW<CivilianState>(_civs[i]);
                 mind.HasFocus = 0;
+                mind.FocusFight = 0;
                 if (!CrowdRules.MayLook(mind.Mode)) continue;
                 float best = reach;
                 for (int k = 0; k < _incidents.Count; k++)
                 {
                     if (_incidentOf[k] == _civs[i]) continue;
                     float d = Flat2(_at[i], _incidents[k]);
-                    if (d > best) continue;
+                    if (d > best || (k >= hurt && d > fightReach)) continue;
                     best = d;
                     mind.Focus = _incidents[k];
                     mind.HasFocus = 1;
+                    mind.FocusFight = k >= hurt ? (byte)1 : (byte)0;
                 }
             }
         }
@@ -465,7 +475,9 @@ namespace Fdp.Toolkit.Civilians
                         if (j == i || !CrowdRules.ShowsFear(_mode[j])) continue;
                         float d2 = Flat2(_at[i], _at[j]);
                         if (d2 > reach) continue;
-                        float pull = CrowdRules.ContagionPull(myFear, repo.GetComponentRO<Fear>(_civs[j]).Value, MathF.Sqrt(d2),
+                        ref readonly var his = ref repo.GetComponentRO<Fear>(_civs[j]);
+                        if (!WeaponInView.Spreads(in his, _at[i])) continue;   // ⭐ CE-13380 — he is only wary of a weapon he sees, or it is ME he is afraid of
+                        float pull = CrowdRules.ContagionPull(myFear, his.Value, MathF.Sqrt(d2),
                                                               CrowdRules.ContagionMetres, out float target);
                         if (pull <= bestPull) continue;
                         bestPull = pull;

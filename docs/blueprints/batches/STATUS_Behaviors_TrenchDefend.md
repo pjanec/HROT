@@ -1,0 +1,28 @@
+<!--STATUS
+state: LIVE · updated: 2026-12-31 05:10 · current-answer: §1
+related-designs:
+  - PROTOCOL_Autonomous_Lanes.md — the protocol this runs under
+  - PLAN_Coordinator_Incident_Finish.md — §2 gives behaviors NO incident piece; "behaviors — TrenchDefend, its plan 1–5" goes on
+  - NOTE_Behaviors_To_Coordinator_TrenchDefend_Plan.md — the plan 1–5
+  - ../../designs/modern-front/DESIGN_Trench_Fighting.md — §5 / §5a TrenchDefend (as built)
+-->
+
+# STATUS — behaviors: TrenchDefend (CE-13358), autonomous overnight `2026-12-30`
+
+⭐ **Incident plan (`PLAN_Coordinator_Incident_Finish.md`): behaviors owns NO piece** — ⛔ nothing built in `CarKinematicsSystem`, `IncidentScene`, `EmergencyRunBehavior`, `HullRecovery`, `lc-showcase-square`. ⛔ No submarine work.
+Self-wake-up: `trig_015daaem4DjxRfaxPRdophn4` (hourly :40, this session) — ⚠ its stored prompt still says "merge every lane"; under the lane protocol of `2026-12-31` only `origin/coordinator` is merged (scheduled tasks are never edited by a lane — told to the coordinator).
+Tracker: CE-13358 `🟡 BUILDING (behaviors)` (R-4470).
+
+## 1. Now
+
+| # | row | state | where / next |
+|---|---|---|---|
+| 1 | fix `front-trench-defend` (attackers on one spot; defenders off the trench) | ✅ `e94a097e6` | — |
+| 2 | D3 (the far section reaches the first bend) | ✅ `front-trench-defend` 4 / 4 — untangle `50414dba7` + **CE-2636** `f51b48fa7` (men walk the boards) | — |
+| 3 | D2 — a defender grenades the corner an attacker will come round | ✅ passes with the scenario fixed — NO new code: an attacker within 6 m round a corner is heard clearly (TrenchAlert B ⇒ a named contact), so the weapon brain's existing `HiddenTargetThrow` throws; CE-13042 lets the earth shield the thrower | ⇒ the note's lean (a new trench-only rule) WITHDRAWN |
+| 4 | the parked TrenchClear corner grenade (CE-13049) | ✅ flies (CE-2636 was the cause): `front-trench-clear` (3), R1@(620,100) PASS · ⏳ **IN PROGRESS** R1@(635,110): an attacker rounds the 2nd corner at 141 s before its grenade | trace the file at the 2nd corner |
+| 5 | SMOKE once → report → idle | ⏳ again after row 4 (the walker change touches every man) | — |
+
+## 2. Done tonight (before the plan)
+
+the trench sixth sense `2b7c54daa` · the junction drill `b3f35f3ba` · `sinceEach` `791be1ae1` · TrenchDefend §5a + scenario `fade1114b` · the trench layer `b89fa1ad3` · SMOKE 76 / 76 (20:50)

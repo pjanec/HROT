@@ -1,0 +1,207 @@
+{
+ "$doc": "s6-street-fight (CE-13378). Names of the launched car follow the station's group naming.",
+ "runFor": 420,
+ "golden": {
+  "every": 10
+ },
+ "anchors": {
+  "seated": {
+   "on": "aboard",
+   "who": "Fighter A",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  }
+ },
+ "later": [
+  "Dispatch",
+  "Fighter A",
+  "Fighter B",
+  "SecurityPatrol",
+  "SecurityPatrol #2",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Police station strike 2",
+  "Police station strike 2 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "News station strike 1",
+  "News station strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "they argue: fists raised",
+   "on": "gesture",
+   "who": "Fighter A",
+   "is": "FistRaised"
+  },
+  {
+   "name": "they come to blows",
+   "on": "field",
+   "who": "Fighter B",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100,
+   "after": "they argue: fists raised"
+  },
+  {
+   "name": "both ways: the other man is hit too",
+   "on": "field",
+   "who": "Fighter A",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100
+  },
+  {
+   "name": "people stop and look on",
+   "on": "field",
+   "who": "*Passer-by",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Gather"
+  },
+  {
+   "name": "REALISM: nobody stands in the fight (no onlooker within 2 m of a fighter)",
+   "never": {
+    "on": "close",
+    "who": "*Passer-by",
+    "from": "Fighter A",
+    "m": 2
+   },
+   "after": "they come to blows",
+   "before": "the officer tells them to stop"
+  },
+  {
+   "name": "nobody scripted it: an ONLOOKER phones it in",
+   "on": "report",
+   "by": "*Passer-by",
+   "target": "Dispatch",
+   "is": "Request"
+  },
+  {
+   "name": "the HQ takes it for a disturbance",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "Disturbance"
+  },
+  {
+   "name": "the police car comes",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": [
+    33,
+    145
+   ],
+   "within": 20
+  },
+  {
+   "name": "the officer tells them to stop",
+   "on": "gesture",
+   "who": "SecurityPatrol",
+   "is": "Warning",
+   "after": "the police car comes"
+  },
+  {
+   "name": "the one who listens walks away",
+   "on": "far",
+   "who": "Fighter B",
+   "from": "Fighter A",
+   "m": 12,
+   "after": "the officer tells them to stop"
+  },
+  {
+   "name": "the officer cuffs the one who kept on",
+   "on": "field",
+   "who": "Fighter A",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1,
+   "after": "the officer tells them to stop"
+  },
+  {
+   "name": "he is seated in the police car",
+   "on": "aboard",
+   "who": "Fighter A",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  },
+  {
+   "name": "the car brings him to the police station",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": "@police",
+   "within": 30,
+   "after": "seated"
+  },
+  {
+   "name": "REALISM: a brawl makes nobody an enemy (A)",
+   "never": {
+    "on": "field",
+    "who": "Fighter A",
+    "path": "EntityInfo.ForceId",
+    "op": "==",
+    "value": "Hostile"
+   }
+  },
+  {
+   "name": "REALISM: a brawl makes nobody an enemy (B)",
+   "never": {
+    "on": "field",
+    "who": "Fighter B",
+    "path": "EntityInfo.ForceId",
+    "op": "==",
+    "value": "Hostile"
+   }
+  },
+  {
+   "name": "REALISM: the man who stopped is not arrested",
+   "never": {
+    "on": "field",
+    "who": "Fighter B",
+    "path": "Custody.Restrained",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "REALISM: a fist fight half kills nobody (both keep 60 health)",
+   "never": {
+    "on": "field",
+    "who": "*Fighter",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 60
+   }
+  },
+  {
+   "name": "REALISM: a SMALL incident - no news helicopter",
+   "never": {
+    "on": "exists",
+    "who": "News station strike 1 #1"
+   }
+  },
+  {
+   "name": "REALISM: one police car, no second",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 2 #1"
+   }
+  },
+  {
+   "name": "REALISM: nobody sends an ambulance for a fist fight",
+   "never": {
+    "on": "exists",
+    "who": "Hospital strike 1 #1"
+   }
+  },
+  {
+   "name": "REALISM: no cordon round a fist fight",
+   "never": {
+    "on": "task",
+    "who": "Police station strike 1",
+    "is": "SecureScene"
+   }
+  }
+ ]
+}

@@ -14,7 +14,7 @@ OUT = os.path.join(ROOT, "docs", "presentation", "PRESENTATION.md")
 OVERVIEW = [
     ("01-hrot-in-one-line", "HROT in one line", "Forces that think, a world that breaks, every run on the record."),
     ("02-what-it-is", "What it is", "One simulation at the centre — the AI forces, the world, trainees, the instructor, your image generator and the record share it."),
-    ("03-why-it-stands-out", "Why it stands out", "Eight reasons, each a capability that can be demonstrated."),
+    ("03-why-it-stands-out", "Why it stands out", "Ten reasons, each a capability that can be demonstrated — first, about 190 ready-made behaviours for the battlefield and the city, and groups that act together."),
     ("04-what-it-covers", "What it covers", "Most of it built and proven by scenarios the machine judges — and every line says whether it is built, in development or experimental."),
     ("04b-land-sea-and-air", "Land, sea and air — in one world", "Boats, airfields, soldiers aboard moving vehicles and the drone war — the same world, the same damage."),
     ("05-an-exercise-end-to-end", "An exercise, end to end", "From the plan to the debrief on one continuous record — and any moment can become a new start."),
@@ -50,7 +50,7 @@ DEEP = [
         ("09-record-review-branch", "Record, review, branch", "Every run recorded; rewind during the action; branch a what-if from any moment."),
     ]),
     ("The behaviour library", [
-        ("16-behaviour-library", "The behaviour library", "Ready-to-use behaviours, plays and standing orders, by domain."),
+        ("16-behaviour-library", "The behaviour library", "About 190 ready-to-use behaviours, plays and standing orders — the battlefield and the city, from the rifleman to the firefighter."),
         ("17-behaviour-catalogue", "The catalogue", "From a single soldier to aircraft and crowds; ✓ = proven by a passing scenario."),
         ("19-tune-with-sliders", "Tune a unit without programming", "Temperament and proficiency sliders change how the same order is carried out."),
         ("20-standing-orders", "Standing operating procedures", "What a unit does on its own when nobody orders it — a ladder of reactions."),

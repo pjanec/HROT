@@ -1,9 +1,28 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: whole file
+updated: 2026-12-30
+current-answer: the INCIDENT PLAN section; below it is history
 -->
 # STATUS — tutorial lane queue
+
+## ⭐⭐⭐ NOW — [HANDOFF_Coordinator_To_Tutorial_S6_The_Dog_Buffalo](HANDOFF_Coordinator_To_Tutorial_S6_The_Dog_Buffalo.md): CE-13371, then CE-13352, then CE-13379 *(`2026-12-31` 01:30)*
+
+| # | row | state |
+|---|---|---|
+| 1 | score the showcase with CE-18119 | ✅ **18 / 21** on `tutorial` 22:39 (merged tree, before ship's brake and aero's jump) |
+| 2 | **CE-13369** go round a standing vehicle | ✅ DONE; `ir-dispatch` passes. ⭐ And setting off beside one: straight on until the tail is clear (`ir-incident-medics`: the knock killed the man aboard) |
+| 2a | **CE-13371** a vehicle held for good near its stand is on its stand | ✅ BUILT, 604 rails green; its scenarios to run |
+| 2b | **CE-18121** two men pick up one casualty | 🟡 written, its rails running |
+| 3 | score again | ⭐ **`lc-showcase-square` 20 / 21** at 01:06 (the tree of 00:38, before 2 / 2a / 2b); red: *a casualty is taken aboard an ambulance* |
+| 3a | **CE-18120** the monitor's water reaches every burning room of the storey | ✅ DONE; the five fire scenarios pass |
+| 4 | finish CE-13352: `preview.jpg`, smoke once, report | TODO, after the last merge |
+| 5 | **CE-13379** a dog attacking people, an escaped buffalo | assigned; after CE-13352 |
+
+**Notes sent:** to ship: [the cow nudge](NOTE_Tutorial_To_Ship_The_Cow_Nudge_Now_Applies_To_Parked_Cars.md) (settled here with CE-13369) · [the brake stops for standing men](NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men.md) (✅ fixed by ship 23:47).
+
+**The 22:39 run.** `lc-showcase-square`: *the police report the scene secure* is green at 212.25 s (CE-18119). Red: *no vehicle or man of the services is lost* (212.25 s, `Hospital post strike 2 #1`), *it goes in to its stand*, *a casualty is taken aboard*: all
+three are the jump, now at 212 s, the second the ambulances are called in (**aero**, CE-18118). `ir-police-cordon` and `ir-command-handover` pass. `ir-incident-medics` red, 4 rows, 2 of them its known reds (**aero** CE-18118 / **ship** CE-18117, as drone traced).
+
 
 ## ⭐ BATCH 3 (from drone) — T89–T92 · **IN FLIGHT**
 

@@ -200,7 +200,8 @@ same grenade step the entry uses.*
 | the leg | `PickCorner`: the nearest vertex at least 1 m off #1; of its legs, not the one back toward him (dot > 0.7), the one most toward where he is going; none left, or a `TrenchEnd` ⇒ he goes there and the trench is cleared |
 | every corner | grenaded before it is rounded (`2026-12-30`, the realism steer row 1) — ⛔ WAS: only when an identified enemy was within 25 m of it; 📐 measured on `front-trench-clear`: with the remnant down or unseen the file rounded every corner blind |
 | stuck | a step not done in 40 s ⇒ ask again from where he stands |
-| ⛔ not built | the JUNCTION drill (a branch cleared first — a junction is walked as a corner, the leg toward the threat taken); #3 SkyWatch in the file; the hold facing back once cleared |
+| the JUNCTION (`2026-12-30`, the realism steer row 4) | `PickCorner` marks the BRANCH — the leg on that is neither the one he came by nor the one taken (toward the threat) — and the corner grenade goes DOWN THE BRANCH first; past the junction the file's LAST live man (never #1, never the thrower) stays ON it as the rear guard: a Watch post there, his arc down the branch (±30°), until the clear ends. Rail `CE13049_AtAJunction_*`, scenario `front-trench-junction` (J1 / J2) |
+| ⛔ not built | #3 SkyWatch in the file; the hold facing back once cleared; ✅ the corner grenade flies (`2026-12-31`): the thrower could not walk the boards to his throwing point — CE-2636, not his fight; `front-trench-clear` (3) and R1@(620,100) pass. ✅ R1@(635,110) too (`2026-12-31`): the corner thrower is the grenade carrier FOREMOST in the file and throws from HIS OWN stack point — a trench is one man wide; 📐 traced, the second Grenadier at the file's tail was sent to #2's stack point past four men and the step gave up after 30 s. `front-trench-clear` all rows PASS |
 | rails | `SquadManeuverTests.CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd` (red-proved: the back-leg filter dropped ⇒ he turns back) |
 | the attack runs it after the assault | `InfantrySquadAttackBehavior.BuildTree` | `front-trench-assault` rows 2 and 3 |
 
@@ -219,6 +220,50 @@ stateDiagram-v2
 ```
 *`Hold` is defined in §13.1 (R-4416). What it shows: every move the defence makes stays on the boards — the climb links stay closed for the defender (VT-4), which is what makes "help
 from the neighbouring section" an inside-the-trench move.*
+
+### 5a The build (CE-13358, R-4464) — the trench layer ON the squad defence, never a second defence *(behaviors, `2026-12-30`, ⏳ BUILDING)*
+
+🔒 User `2026-12-30`: *"They keep moving in the trenches, they keep fighting inside the trenches"* · *"the defenders should be active … they should respond
+and fight the attacker"* · *"if the attacker jumps in the trench behind their back … they should turn, they should feel him"*.
+
+```mermaid
+graph TD
+  SD["SquadDefendPlay (EXISTING, CE-2275) - posts the men in the trench's bays (DefencePlan, hole posts)"] --> TL["TrenchLayer (NEW, in its Update) - when an attacker is IN the trench"]
+  TL -->|"the posts nearest him keep fighting; the far ones"| RE["REINFORCE: move along the boards toward him (KeepToWorks)"]
+  TL -->|"the man whose bay he reached"| FB["FALL BACK: to the next bay away from him (KeepToWorks)"]
+  W["WatchCorner = TrenchAlert + FaceHeard (BUILT, 2b7c54daa)"] -.-> SD
+  G["Grenade at a corner = HiddenTargetThrow (EXISTING weapon brain) - measured first"] -.-> SD
+```
+*What it shows: the only new code is the trench layer's two moves; turning to the corner and throwing round it are what every defender already does.*
+
+| piece | lean |
+|---|---|
+| "an attacker IN the trench" | an identified enemy contact within 1.5 m of one of the squad's own trench posts (a bay — `Posts.Hole`), i.e. on the boards; ⛔ never the terrain |
+| REINFORCE | the posts more than 12 m from him move to the free bays nearest him on the boards (each one bay apart), ⛔ never over the top |
+| FALL BACK | a man whose own post he is within 3 m of moves to the nearest free post at least 5 m further from him |
+| GRENADE | ⏳ measure `HiddenTargetThrow` in `front-trench-defend` first — build only what it does not do |
+
+📐 **Measured `2026-12-30` (behaviors):** `front-trench-defend` baseline — D1 (never climbs out) ✅, the defence fights back (an attacker down at 14.75 s) ✅; ⛔ D2 (a
+defender's grenade near an attacker) and ⛔ D3 (the next section reaches the first bend) red. ⚠ A first layer's rails passed with the layer REMOVED: a trace showed every move
+was **`Flanked`** — the intruder stood outside the men's arcs, so each took his "alternate" post at once (a whole-squad shuffle round the bays, no direction).
+
+| ✅ as built (`SquadDefendPlay.TrenchLayer`, run before `Flanked`; `b89fa1ad3`) | |
+|---|---|
+| "on our boards" | an identified, live contact within 1.5 m of one of the squad's own bays (`OnOurBoards`) — ⭐ `Flanked` LEAVES such a contact to the layer |
+| FALL BACK | only the man NEAREST him, his bay within 3 m, to the nearest free bay ≥ 5 m further from him; ⭐ one fall-back per 10 s squad-wide (`TrenchFellBackAt`) — 📐 without it the next-nearest man went the next tick and the squad ran bay after bay |
+| REINFORCE | men whose bay is > 12 m from him come to the free bay nearest him (never within 4 m, at least 3 m closer); at most 2 near him at once (a standing cap) |
+| everyone else | holds his bay, his arc turned to face him |
+| rails | `SquadManeuverTests.CE13358_AnEnemyInTheTrench_*` (fall back: nobody else moves; reinforce: nobody moves away) — red-proved (the layer removed ⇒ both red) |
+
+⏳ Still red in the scenario: D2 / D3 — ⚠ the scenario itself needs fixing first (five attackers authored on ONE spot; the defenders start on the open ground, not in the
+trench). D2: the weapon brain's `HiddenTargetThrow` needs a live NAMED contact; a man heard round a corner (TrenchAlert A) is anonymous by design — the next question.
+
+✅ **As built, `2026-12-31` — `front-trench-defend` 4 / 4.** Three causes, each measured by trace: ① the scenario authored five attackers on one spot and the defenders off the trench
+(fixed in the scenario); ② **a trench is one man wide** — the plan's greedy post pick sent men PAST squad-mates in their bays, every move answered *blocked*
+(`DefencePostPicker.Untangle`, hole-to-hole posts only, the squared walk ⇒ the order-keeping assignment); ③ **no man could walk the boards at all** — CE-13003's 45° gait rule
+read the V's cut UNDER the boards (CE-2636, the boards now exempt like a floor frame, `CarKinematicsSystem`). ⭐ D2 needed no code: an attacker within 6 m round a corner is heard
+clearly (TrenchAlert B) ⇒ the weapon brain's existing `HiddenTargetThrow` throws, and CE-13042 lets the earth shield the thrower.
+
 
 ## 6. The hand-held jammer and direction finding *(the user's idea)*
 

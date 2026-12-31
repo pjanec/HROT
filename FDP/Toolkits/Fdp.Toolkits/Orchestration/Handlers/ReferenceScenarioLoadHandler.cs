@@ -55,6 +55,14 @@ namespace Fdp.Toolkit.Orchestration.Handlers
 			_pendingJson = _scenarioLoader.TryLoadScenarioJson(scenarioId);
 			if (_pendingJson != null)
 				_pendingTransactionId = intent.TransactionId;
+			else
+				// ⭐⭐ CE-16030 — a load that finds NOTHING used to be completely silent: `Commit` returned early and the caller
+				//   saw an empty world with no clue why. 📐 Measured on `RoundTrip_SimHost_EntitiesMatchAfterLoad` (0 of 3 restored).
+				//   ⚠ It stays a NO-OP rather than a throw — a node may legitimately be asked for a scenario it does not hold —
+				//   but it no longer does so without a word.
+				Fdp.Core.Logging.FdpLog<ReferenceScenarioLoadHandler>.Warn(
+					"[ReferenceScenarioLoadHandler] no scenario JSON for '{0}' matching subsystem '{1}' — COMMIT WILL RESTORE NOTHING.",
+					scenarioId, _scenarioLoader?.ToString() ?? "(loader)");
 
 			return System.Threading.Tasks.Task.FromResult<object?>(null);
 		}

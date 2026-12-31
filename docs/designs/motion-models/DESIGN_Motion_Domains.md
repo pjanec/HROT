@@ -487,6 +487,90 @@ kill (CE-2197), so it never reached the wall. The runs vary; the table's tank ru
 
 ✅ Rail `CarKinematicsSystemTests.CE4041_AHullDrivesUpARampItCanClimb_NeverHeld` (a tank up a HEIGHT-GRID hillside, flat then 0.3 m/m — the ridge's own ground model), red with the centre-relative rise; `CarKinem` + `Terrain` rails 537/537. ⚠ On a SLAB ramp (a prism over flat ground) `SurfaceZ` hinted with the centre's height returns the ground UNDER the slab once a corner is a step above it — a hull on a built ramp steeper than StepHeight ÷ (L/2) is still not covered; the terrain uses height grids, and no scenario has such a ramp.
 
+### 5f.2 Amended — the PATH can be wrong too: a held hull swings wide (`CE-18116`, `2026-12-30`, tutorial — cross-lane, user)
+
+🔒 User: *"maybe the car stuck recovery code is too dumb?"* · *"fix both here"*
+
+📌 **Measured:** `lc-showcase-square`, a police car (4.6 × 2.04 m) in a street 21.6 m wide: held at one shop corner five times in 40 s, each round about 8 s, always at (660.3, 492.6). Rebuilt as a rail: a path
+0.2 to 0.8 m clear of a building's corner that turns up to 1 m early; 6 of 32 variants stood for good. ⛔ §5f's caption *"the path is kept; it was never wrong"* is SUPERSEDED for this case: the navmesh keeps a disc clear, not a hull.
+
+```mermaid
+sequenceDiagram
+    participant K as CarKinematicsSystem
+    participant R as HullRecovery
+    participant C as HullClearance
+    K->>R: held 0.5 s ⇒ Begin (full lock, or STRAIGHT when the last full-lock try was held within 0.5 m)
+    loop every 0.25 m backed
+      K->>R: Rewound(nav): the path progress goes back with the hull
+      K->>R: FindWayOn
+      R->>C: Touches (hull + 0.1 m a side)? ⇒ back further
+      R->>C: WayOnClear, 3 hull lengths past the held spot: the path, then the path shifted 0.5 … 3 m to either side
+      C-->>R: the least shift that is clear ⇒ WideM, until 2 hull lengths past the spot
+    end
+    K->>K: drives on: its aim point is shifted by WideAt until WideUntilS, then the path itself
+```
+
+*Caption:* the exit test now has a CHOICE of ways on, and judges each from where the hull really stands; before, it could only say yes or no to the one path.
+
+| rule | why |
+|---|---|
+| the way on must be clear for the metres backed + **3 hull lengths** | it stopped after one aligned hull length, before the corner |
+| a hull (+ 0.1 m a side) still **touching** the wall is not clear | the step guard lets a touching hull move, so the rehearsal passed through the wall it was held at |
+| the **path progress goes back** by the metres backed, the watchdog's best progress with it | after 8 m of backing it aimed past the corner and cut it again |
+| the rehearsal starts **from rest** | a slow hull looks nearer and steers harder than one at full speed |
+| a full-lock try held within **0.5 m** does not count; the next goes **straight** and always counts | beside a wall full lock swings the hull's end into it, to either side: three tries were gone in 0.2 s |
+| the shift is bound to the trajectory it was chosen on | a replanned path starts unshifted |
+
+⚠ Not built: nothing remembers the spot across a NEW order. A box with no way out is still given up after 3 counted tries, and a behaviour that orders the same goal again starts afresh.
+
+✅ Rail `CarKinematicsSystemTests.CE18116_ACarOnAPathTooCloseRoundACorner_SwingsWide_AndArrives` (the six that stood), red-proved: no shift ⇒ 6 of 6 red · progress not taken back ⇒ 5 · a try held at once counted ⇒ 2.
+
+### 5f.3 Going round a parked vehicle — `CE-13369` (`2026-12-31`, tutorial; R-4465's second half, after ship's brake CE-18117)
+
+📌 **Measured:** `ir-dispatch`: with the brake alone the called-in ambulance stops behind the police car on its stand at 146 s and stands there for good. In the open the cow nudge (CE-18059) took it on after 8 s and avoidance happened to bend it round; between house fronts nothing did.
+
+**Reused:** the brake's scan (CE-18117), the recovery and its rehearsal (§5f, §5f.2), the sideways shift. **New:** the rehearsal sees standing vehicles, and *parked* is told from *waiting*.
+
+```mermaid
+stateDiagram-v2
+    Driving --> Behind : the brake holds it behind a standing vehicle
+    Behind --> Driving : the one ahead drives on
+    Behind --> Behind : it is on its own drive (a queue, a barrier)
+    Behind --> Search : 3 s behind a PARKED one
+    Search --> Passing : a way on is clear from here
+    Search --> BackingOut : none from here
+    BackingOut --> Passing : clear, asked every 0.25 m
+    BackingOut --> Behind : a wall or a vehicle behind it, or 2 hull lengths
+    Passing --> Driving : past the parked one, tail and all
+    Passing --> Behind : something new stands in the way
+```
+
+*Caption:* the one state a brain never sees is `Passing`: its move is still the same move on the same path, only shifted. After three counted tries `Behind` is final for this move.
+
+| rule | why |
+|---|---|
+| **parked** = standing, and its `NavigationIntent` is none or its `NavigationStatus` is no longer in progress | a car in a queue will drive on; overtaking it is wrong |
+| the way on must clear the walls AND every vehicle standing within 30 m, with 0.2 m kept round each beside the hull's own 0.1 m, to where the hull is past the parked one, tail and all, and no farther | what stands beyond is met when it is met: 📌 `ir-dispatch`'s junction is full of abandoned cars, and asked for the way beyond as well the ambulance never passed the first |
+| it backs **straight** first | on full lock its tail met the house front of a 10 m street and every try was spent |
+| it backs into no vehicle | the wall guard knows only walls |
+| while `Passing` avoidance is off, and the brake judges the two hulls as they stand (a crawl of 1 m/s while turning out, a stop when they all but touch) | bent off the rehearsed way it met what it had cleared; the lane's 1.4 m margin would hold it beside the car for good |
+| the shift is up to **7 m** off the path (a wall's: 4 m) | a parked vehicle need not stand ON the path: 📌 `ir-dispatch`'s path runs in the middle of the street, the police car 2.8 m beside it, the free side 5.5 m off |
+| the comfortable way (half a hull more, the way back into the lane too) first; the **tight** one only when there is no more room to back | with the tight one first it set off in a 10 m street and ended against a house |
+| from the first parked vehicle on, no step of this move puts the hull into a vehicle about it, side and tail too (`Bumps`) | turning back into the lane its tail swept the parked one; the brake looks only ahead |
+| the same guard for ANY vehicle steering more than 0.08 rad below 6 m/s; held so, it pulls **straight on** until its tail is clear, then turns; the next try is straight back | 📐 `ir-incident-medics`: the ambulance set off 20 cm beside an abandoned car, its tail swung into it at 3 m/s and the knock killed the man aboard. Backing does not help one that close beside |
+| one ordered to ram (`RamOrder`) is not held | it is meant to touch |
+| ⭐ `CE-18128`: a slower vehicle ahead, driving the same way, is followed (`FollowSpeed`) | the brake of CE-18117 saw standing vehicles only: two ambulances called in together, the second drove into the first |
+| ⭐ `CE-18128`: a civilian vehicle that stands lets one coming past pass before it pulls out (`PassesFirst`) | 📐 `ir-dispatch`: the waiting ambulance pulled out in front of the second |
+| ⭐⭐ `CE-18128`: the speed the give-way allows also caps the avoidance's answer (`yieldCap`) | 📐 `ir-dispatch`, 102 s: ordered to brake, the ambulance sped up from 3 to 5 m/s into the one ahead: the avoidance's push is a speed of its own. ⛔ A rule for two ways running together was built and dropped: it changed nothing in 64 geometries |
+| ⭐ `CE-18128`: after 4 s of giving way it edges on at 0.5 m/s (`PatienceSeconds`, `EdgeOnMps`), slow enough that the others brake for it | 📐 `lc-showcase-square`: a police car stood 25 s at a corner for a stream of people and cars |
+| ⭐ `CE-18127`: a CIVILIAN vehicle stands for a man walking into its lane (`PersonCrossing`); one who stands is steered round as before; a combat vehicle keeps its own rule | 📐 an ambulance ran over a paramedic crossing the street |
+| the nudge is for **animals only** | a car is not pushed aside |
+| no way: it stays behind the parked one | ⛔ never a push |
+
+⚠ Not covered: the traffic simulation's own cars carry no `VehicleParams`, so neither the brake nor this sees them; a parked vehicle standing on the move's end point is never passed (there is nothing past it to reach).
+
+✅ Rails `CarKinematicsSystemTests.CE13369_*` (11): setting off beside a parked car, six streets from 24 m down to 8 m, one with no room, one queue, one shut farther on, and `ir-dispatch` as it stood; nine red-proofs.
+
 ## 5g. A wreck never moves, and a vehicle that is not driving is never pushed — `CE-3287` (`2026-10-20`, backend; R-3026)
 
 🔒 User, `2026-10-20`: *"I have seen destroyed vehicle still moving, maybe being pushed by people coming close"* · *"parked vehicles should not be pushed either"*

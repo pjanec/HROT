@@ -247,9 +247,10 @@ namespace Hrot.AI.Behaviors.Brains
             Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now, PatrolAnswerSeconds);
             Helicopters(ref ws, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
             IncidentMachine.Advance(in p, in ws, self, world, now);
-            IncidentScene.OrderCordon(self, world);
+            IncidentScene.OrderCordon(self, world, now);
             IncidentScene.OrderLaneClosure(self, world);   // ⭐ CE-13364 — an accident: one lane instead of the cordon
-            IncidentScene.OrderMedics(self, world);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
+            IncidentScene.OrderMedics(self, world, now);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
+            IncidentScene.OrderArrest(self, world, now);   // ⭐ CE-13375 — the officer of a police car standing at an arrest
             IncidentScene.PublishCcs(self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
             IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
@@ -373,7 +374,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
             ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
-            if (picture.Kind == IncidentKind.TrafficAccident) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
+            if (IncidentPictureOps.IsSmall(picture.Kind)) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
             if (picture.State < IncidentState.Called) return;   // ⭐ PD-2 — "when the incident opens"
             var scene = picture.Point;
             Watch(ref ws.PoliceHeliSent, ref ws.PoliceHeliLaunchedAt, ref ws, self, world, now, EmergencyService.Police, scene, 0f, 0f, 0f);
@@ -446,7 +447,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != kind) continue;
-                var v = BareCar(world, g) ? g : VehicleOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
+                var v = CarOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
                 if (IsAircraft(world, v)) continue;   // ⭐ CE-13357 — a road run is a CAR's: the police helicopter is the police too, but it watches (Helicopters)
                 if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }
@@ -502,6 +503,9 @@ namespace Hrot.AI.Behaviors.Brains
             var first = roster.SubordinateEntities[0];
             return !first.IsNull && w.IsAlive(first) && ServiceOf(w, first) != null ? first : Entity.Null;
         }
+
+        /// <summary>⭐ <c>CE-15042</c> / <c>CE-13378</c> — the vehicle that answers for this roster entry: a patrol car standing alone is its own, a group's is its <see cref="VehicleOf"/>.</summary>
+        public static Entity CarOf(EntityRepository w, Entity g) => BareCar(w, g) ? g : VehicleOf(w, g);
 
         internal static EmergencyServiceDto? ServiceOf(EntityRepository w, Entity a)
             => CombatTkb.TryGetTemplate(w, a, out var t) ? t.GetDescriptor<EmergencyServiceDto>() : null;

@@ -900,6 +900,25 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(coverAtHisFeet ? new Vector3(2f, 3f, 0f) : new Vector3(3.5f, 3f, 0f), d.Moves[^1]);
         }
 
+        /// <summary>⭐⭐ <c>CE-3934</c> (backend; 🔒 user 2026-12-30: "no one is so fast to kill a man behind a window in 0.5sec") — the first TakeCover keeps the spot
+        /// he stands on only when the cover AT HIS FEET covers the chosen hide's stance: a SILL at his feet (crouch-high) against a chosen WALL point that covers
+        /// a standing man ⇒ he goes to the point (kept, he would "hide" standing in the window opening); a cover at his feet as tall as the point's ⇒ he keeps
+        /// it (CE-13206, the trench). 🔴 Red-proof (compiling): the height test dropped from KeepsHisCover ⇒ the sill case keeps the opening ⇒ red.
+        /// 📐 bt-window-duel: kept, he stood in the opening and was hit at 0.2 s.</summary>
+        [Theory]
+        [InlineData((byte)1, false)]   // a sill at his feet, the wall point covers standing: go to the wall
+        [InlineData((byte)2, true)]    // a full wall at his feet: keep his spot
+        public void CE3934_TheFirstTakeCover_KeepsHisSpot_OnlyWhenItsCoverIsAsTallAsTheChosenHides(byte coverAtFeet, bool keeps)
+        {
+            var d = new Duel(Window());
+            d.Repo.AddComponent(d.Self, new SimTransform { Position = new Vector3(2f, 3f, 0f), Rotation = Quaternion.Identity });
+            d.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new CoverAtFeet(coverAtFeet));
+            d.Step();
+            d.Answer(PeekAndFireNodes.CoverSite, 5, (3.5f, 3f, StanceId.Standing));
+            Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
+            Assert.Equal(keeps ? new Vector3(2f, 3f, 0f) : new Vector3(3.5f, 3f, 0f), d.Moves[^1]);
+        }
+
         /// <summary>⭐ CE-13206 — a POSTED man still short of his post (a trench bay 4 m on) keeps no spot of his own: he stands in cover on the bank,
         /// the pick answers his bay, he goes to the bay. 📐 front-trench-assault-under-drone: the A Automatic Rifleman kept the bank above his bay,
         /// seen for 5 s. 🔴 Red-proof: the on-post check dropped ⇒ he holds the bank.</summary>
@@ -918,11 +937,13 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(new Vector3(2f, 6.8f, 0f), d.Moves[^1]);
         }
 
-        private sealed class CoverAtFeet : Fdp.Toolkit.Spatial.Eqs.ICoverProvider
+        /// <summary>A cover point at his feet. ⭐ <c>CE-3934</c> — covering up to <paramref name="height"/> (0 prone, 1 crouched — a sill or a trench bay's
+        /// parapet —, 2 standing).</summary>
+        private sealed class CoverAtFeet(byte height = 1) : Fdp.Toolkit.Spatial.Eqs.ICoverProvider
         {
             public int GetCoverPointsInRadius(Vector2 center, float radius, Span<Fdp.Toolkit.Spatial.Eqs.CoverPoint> results)
             {
-                results[0] = new Fdp.Toolkit.Spatial.Eqs.CoverPoint { PositionX = center.X, PositionY = center.Y, DirectionX = 1f };
+                results[0] = new Fdp.Toolkit.Spatial.Eqs.CoverPoint { PositionX = center.X, PositionY = center.Y, DirectionX = 1f, StanceHeight = height };
                 return 1;
             }
         }
