@@ -175,6 +175,7 @@ namespace CarKinem.Systems
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimVelocity>();
             // ⭐ CE-3623 ② — the carrier chain above a deck (MayBoard); ⭐ CE-3759 (found by bus-stand-and-sit under HROT_READ_CHECK=1; the read is CE-3748's) — whether a
             //   neighbour stands in my frame, or I in his: every walker's own step writes his Aboard here
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Creatures.Demeanour>();   // ⭐ CE-13378 — is the man beside him the one he fights? (written by the crowd step and the brains, never in the walk)
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Aboard>();
             s_declared = true;
         }
@@ -2834,6 +2835,10 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-4622</c> K-3 (KV-2) — a coasting hull's deceleration (m/s²): rolling resistance, no brakes.</summary>
         public const float CoastDecel = 0.7f;
 
+        /// <summary>⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — he is in a street fight, as every node sees him (the replicated <c>Demeanour</c>).</summary>
+        private static bool Brawls(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>() && Fdp.Toolkit.Creatures.Demeanours.Of(repo, e, out var seems) && seems.Mode == Fdp.Toolkit.Civilians.CivilianMode.Brawl;
+
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
         {
@@ -2850,6 +2855,7 @@ namespace CarKinem.Systems
             RamOrder ramOrder = default;
             bool ram = @params.Class != VehicleClass.Pedestrian && RamOrder.On(repo, self, out ramOrder);
             Entity ramTarget = ram && !ramOrder.Target.IsNone ? ramOrder.Target.Resolve(repo) : Entity.Null;
+            bool brawls = @params.Class == VehicleClass.Pedestrian && Brawls(repo, self);   // ⭐ CE-13378
             // ⭐ CE-3110 I-2c (R-271) — an EMBARKED neighbour rides inside some hull (an exposed passenger stays in the collider hash so it
             //   can be seen and hit): avoiding the hull covers it, and avoiding it too would make a vehicle swerve around its own riders.
             int k = 0;
@@ -2861,6 +2867,8 @@ namespace CarKinem.Systems
                 if (!neighborEntity.IsNull && (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, self, neighborEntity) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, neighborEntity, self))) continue;
                 if (ram && !neighborEntity.IsNull && (neighborEntity == ramTarget
                     || (ramOrder.Crowd != 0 && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)))) continue;
+                // ⭐ CE-13378 — two men in a fight do not keep their distance: 📐 the 1.6 m two civilians keep is more than an arm's reach (1.5 m), so the one walking up pushed the other away for good
+                if (brawls && !neighborEntity.IsNull && Brawls(repo, neighborEntity)) continue;
                 // ⭐ CE-2304 — another storey is not a neighbour
                 if (!neighborEntity.IsNull && repo.HasComponent<SimTransform>(neighborEntity)
                     && MathF.Abs(repo.GetComponentRO<SimTransform>(neighborEntity).Position.Z - selfZ) > AvoidanceStoreyGapM) continue;

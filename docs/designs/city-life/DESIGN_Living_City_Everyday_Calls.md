@@ -1054,7 +1054,7 @@ graph TD
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
 
-## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: READY-TO-BUILD)*
+## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: BUILT — `s6-street-fight` 21 / 21)*
 
 **Done when:** `s6-street-fight` on `living-town`: two men argue and come to blows, people stand round at a distance, one of them phones, a police car comes, an officer
 separates and warns them, one walks away, the one who keeps on is arrested and driven off. No fight ⇒ nothing (rails).
@@ -1156,6 +1156,20 @@ graph TD
 
 ① `HostileActs.ByBlow` + the two callers · ② `StreetFight` + the fear rule · ③ the crowd's focus + `CloseAct` + the call · ④ `Disturbance` at the HQ · ⑤ `BreakUpFight` ·
 ⑥ the macro + `s6-street-fight` (+ its golden, 1 / 4 / 8 threads) · ⑦ the riot group, SMOKE, the docs. A second scenario, the passing patrol, follows ship's CE-13373.
+
+### 13.5 As built *(drone, `2026-12-31`)*
+
+📐 `s6-street-fight`: fists up 3 s, blows 16 s, the call 17 s, the car 35 s, the warning 48 s, one walks away 60 s, the other cuffed 62 s, seated 88 s, at the station 111 s.
+
+| the design said | what the live runs changed |
+|---|---|
+| they walk up to each other | ⛔ both walking, each stepped round the other and they circled 1.8 m apart for good ⇒ within 3 m one stands his ground (`StandsHisGroundM`) |
+| the blow needs nothing new | ⛔ two civilians keep 1.6 m apart (the walk's avoidance) and an arm reaches 1.5 m: the man walking up pushed the other away ⇒ two men with `Demeanour.Mode` Brawl do not avoid each other (`CarKinematicsSystem.Brawls`, the ram order's precedent; the contact rule CE-13376 still keeps the bodies apart). A declared neighbour read of the walk |
+| a brawl draws people | ⛔ from the first second, the two still 6 m apart ⇒ a man is a brawler only once they square up |
+| `Disturbance` = 12, incident kind 3 | 13 and 4: aero's armed man (CE-13381) took the numbers first; ONE rule, `OfficersJob`, for the jobs an officer gets out for |
+| both callers of the blow ask `ByBlow` | only the possessed man's (`OperatorControlBehavior`) and the fight itself; the riot keeps `Commit`: its target is always the forces |
+
+**Open:** the passing patrol that sees it (after ship's CE-13373). A blow has no sound: people notice by sight alone.
 
 ## 14. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
 
