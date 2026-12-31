@@ -129,10 +129,10 @@ namespace Fdp.Toolkit.Runner
             //   the variable still overrides it (0 = none).
             if (_headless && int.TryParse(EnvVars.Read(EnvVars.HrotHeadlessMaxHz), out int maxHz) && maxHz >= 0)
                 HeadlessMaxHz = maxHz;
+            // ⭐ CE-3940 — a REGULAR period (fixed deadlines, no catch-up burst, a precise passive wait; Windows: no power throttling) — HeadlessFrameClock
+            using var clock = _headless ? new HeadlessFrameClock() : null;
             while (_running)
             {
-                long frameStart = Stopwatch.GetTimestamp();
-                long minFrameTicks = HeadlessMaxHz > 0 ? Stopwatch.Frequency / HeadlessMaxHz : 0;   // read per frame: Run to … lifts it (FramePacing)
                 beforeFrame?.Invoke();
                 DrainConsoleActions();
                 float dt = GetDeltaTime();
@@ -143,10 +143,10 @@ namespace Fdp.Toolkit.Runner
                     DrawWorldAll();
                     DrawUIAll();
                 }
-                else if (minFrameTicks > 0)
+                else if (clock != null)
                 {
-                    long left = minFrameTicks - (Stopwatch.GetTimestamp() - frameStart);
-                    if (left > 0) System.Threading.Thread.Sleep(TimeSpan.FromTicks(left * TimeSpan.TicksPerSecond / Stopwatch.Frequency));
+                    clock.SetRate(HeadlessMaxHz);   // read per frame: Run to … lifts it (FramePacing)
+                    clock.WaitForNextFrame();
                 }
             }
         }
