@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: your S6 feature, showcased in the nice city (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13393 / CE-13395**, and not before terrain's **CE-13397** has given `demo-city-green` its road graph (merge `coordinator`; its row is ✅).
+Dispatched at `1fd836ea5f`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13393 / CE-13395**, and not before terrain's **CE-13397** has given `demo-city-green` its road graph (merge `coordinator`; its row is ✅).
 
 🔒 User, `2026-12-31`: *"we need showcasing the other featres (S6) on a nice city terrain too"* (ruling R-4472).
 
