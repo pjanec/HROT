@@ -42,7 +42,8 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Animals.AnimalState>();                 // ⭐ CE-4649 part D (AN-21g) — a hunter asks whether a contact is game (Animals.MayEngage); every animal writes its own state in the phase ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.UnderFireKnowledge>();         // ⭐ CE-2466 R4 — Firm() asks the side's UnderFire table (records written only by the SERIAL UnderFireWriter, never in this phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Ambient.Ambience>();                    // ⭐ CE-11034 — SetAmbience asks whether the layer sounds (written only serially: the creation path, the action's follow-up, the expiry system)
-            ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.LaneClosure>();          // ⭐ CE-13364 — an officer reads whose turn it is from his group (its own brain writes it)
+            ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.LaneClosure>();
+            ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.CrimeAct>();            // ⭐ CE-13384 — a witness sees another man's crime act (the actor's own brain writes it)          // ⭐ CE-13364 — an officer reads whose turn it is from his group (its own brain writes it)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Common.TraineeOf>();                           // ⭐ CE-4743 MT-1 — MemberEvaluation {members: trainees} asks who the trainees are (written only by the deploy server at creation)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.EntityGuid>();                 // MemberEvaluation — a member's guid
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.MacroExpansionStatus>();       // InsertMacro — the expansion's state

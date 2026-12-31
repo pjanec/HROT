@@ -99,6 +99,52 @@ namespace Hrot.SimHost.Tests
             public void Run(double seconds) { for (double t = 0; t < seconds && Last == NodeStatus.Running; t += 0.1) Tick(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13381</c> (§12) — a suspect at large: the officer goes to where he was last seen, then looks round it; seeing him he runs at him, and near enough the arrest goes on as for a held man. He never saw him: he
+        /// gives up when every point is looked at, and boards. 🔴 Red-proofs (compiling): the search never moving on ⇒ he stands at the scene for ever · his eyes not asked ⇒ he finds a man he cannot see.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE13381_ASuspectAtLarge_IsLookedFor_AndArrestedOnceSeen(bool found)
+        {
+            var s = new Scene(held: false, complies: true);
+            s.W.GetComponentRW<SimTransform>(s.Suspect).Position = new Vector3(20f, 40f, 0f);
+            if (!s.W.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()) s.W.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+            s.W.AddComponent(s.Officer, new Fdp.Toolkit.Perception.Components.ActiveSensorTracks());
+            s.P.Suspect = s.Suspect; s.P.Hunt = 1;
+            float farthest = 0f;
+            for (int i = 0; i < 6000 && s.Last == NodeStatus.Running; i++)
+            {
+                s.Tick();
+                var at = s.W.GetComponentRO<SimTransform>(s.Officer).Position.AsVector3;
+                farthest = System.MathF.Max(farthest, Vector3.Distance(at, new Vector3(20f, 0f, 0f)));
+                if (!found || Vector3.Distance(at, new Vector3(20f, 40f, 0f)) > 25f) continue;
+                ref var t = ref s.W.GetComponentRW<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(s.Officer);
+                t.Count = 1; t.EntityIds[0] = (long)s.Suspect.PackedValue; t.Modalities[0] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual;
+            }
+            Assert.Equal(found ? NodeStatus.Success : NodeStatus.Failure, s.Last);
+            Assert.Equal(found, s.Seated(s.Suspect));
+            Assert.True(s.Seated(s.Officer));
+            Assert.True(farthest > ArrestBehavior.RingM * 0.7f, $"he looked round the place, not only at it: {farthest:0} m");
+        }
+
+        /// <summary>The search: the place itself, six points round it, six farther out, none twice.</summary>
+        [Fact]
+        public void CE13381_TheSearch_GoesOutwards()
+        {
+            var c = new Vector3(100f, 50f, 0f);
+            Assert.Equal(c, ArrestBehavior.SearchPoint(c, 0));
+            var seen = new System.Collections.Generic.List<Vector3>();
+            for (int leg = 1; leg < ArrestBehavior.Legs; leg++)
+            {
+                var at = ArrestBehavior.SearchPoint(c, leg);
+                Assert.Equal(leg <= ArrestBehavior.RingPoints ? ArrestBehavior.RingM : 2f * ArrestBehavior.RingM, Vector3.Distance(at, c), 2);
+                foreach (var o in seen) Assert.True(Vector3.Distance(o, at) > 5f);
+                seen.Add(at);
+            }
+        }
+
         /// <summary>His interaction channel's executors (embark / disembark), dispatched as <c>InteractionDispatcher</c> does.</summary>
         private sealed class InteractionExecutors
         {

@@ -33,9 +33,10 @@ namespace Fdp.Toolkit.Behavior
             RequireStatic(logic);
             nint po = SharedNodeBinder.FieldOffset(paramSelector);
             string key = Shared.HsmActionKey.CompoundKeyName(Fqn(logic), po);
+            nint need = po + sizeof(TParams);
             HsmActionDispatcher.RegisterManagedAction(Shared.HsmActionKey.ForCompoundKey(key), (instance, context, writer) =>
             {
-                byte* b = Block<TBlock>(context, key);
+                byte* b = Block<TBlock>(context, key, need);
                 logic(ref *(TParams*)(b + po), Self(context), World(context));
             });
             return key;
@@ -48,9 +49,10 @@ namespace Fdp.Toolkit.Behavior
             RequireStatic(logic);
             nint po = SharedNodeBinder.FieldOffset(paramSelector);
             string key = Shared.HsmActionKey.CompoundKeyName(Fqn(logic), po);
+            nint need = po + sizeof(TParams);
             HsmActionDispatcher.RegisterManagedGuard(Shared.HsmActionKey.ForCompoundKey(key), (instance, context, eventId, writer) =>
             {
-                byte* b = Block<TBlock>(context, key);
+                byte* b = Block<TBlock>(context, key, need);
                 return logic(ref *(TParams*)(b + po), Self(context), World(context));
             });
             return key;
@@ -65,9 +67,10 @@ namespace Fdp.Toolkit.Behavior
             RequireStatic(logic);
             nint po = SharedNodeBinder.FieldOffset(paramSelector), so = SharedNodeBinder.FieldOffset(stateSelector);
             string key = Shared.HsmActionKey.CompoundKeyName(Fqn(logic), po, so);
+            nint need = Math.Max(po + sizeof(TParams), so + sizeof(TWorkingState));
             HsmActionDispatcher.RegisterManagedAction(Shared.HsmActionKey.ForCompoundKey(key), (instance, context, writer) =>
             {
-                byte* b = Block<TBlock>(context, key);
+                byte* b = Block<TBlock>(context, key, need);
                 logic(ref *(TParams*)(b + po), ref *(TWorkingState*)(b + so), Self(context), World(context));
             });
             return key;
@@ -82,9 +85,10 @@ namespace Fdp.Toolkit.Behavior
             RequireStatic(logic);
             nint po = SharedNodeBinder.FieldOffset(paramSelector), so = SharedNodeBinder.FieldOffset(stateSelector);
             string key = Shared.HsmActionKey.CompoundKeyName(Fqn(logic), po, so);
+            nint need = Math.Max(po + sizeof(TParams), so + sizeof(TWorkingState));
             HsmActionDispatcher.RegisterManagedGuard(Shared.HsmActionKey.ForCompoundKey(key), (instance, context, eventId, writer) =>
             {
-                byte* b = Block<TBlock>(context, key);
+                byte* b = Block<TBlock>(context, key, need);
                 return logic(ref *(TParams*)(b + po), ref *(TWorkingState*)(b + so), Self(context), World(context));
             });
             return key;
@@ -112,14 +116,14 @@ namespace Fdp.Toolkit.Behavior
             else if (ps.Length == 3 && paramOffset is nint po)
             {
                 var f = (SharedNodeDeactivator<TParams>)Delegate.CreateDelegate(typeof(SharedNodeDeactivator<TParams>), d);
-                HsmActionDispatcher.RegisterManagedAction(id, (i, c, w) => f(ref *(TParams*)(Block<TBlock>(c, exit) + po), Self(c), World(c)));
+                HsmActionDispatcher.RegisterManagedAction(id, (i, c, w) => f(ref *(TParams*)(Block<TBlock>(c, exit, po + sizeof(TParams)) + po), Self(c), World(c)));
             }
             else if (ps.Length == 4 && paramOffset is nint po2 && stateOffset is nint so)
             {
                 var f = (SharedNodeStatefulDeactivator<TParams, TWorkingState>)Delegate.CreateDelegate(typeof(SharedNodeStatefulDeactivator<TParams, TWorkingState>), d);
                 HsmActionDispatcher.RegisterManagedAction(id, (i, c, w) =>
                 {
-                    byte* b = Block<TBlock>(c, exit);
+                    byte* b = Block<TBlock>(c, exit, Math.Max(po2 + sizeof(TParams), so + sizeof(TWorkingState)));
                     f(ref *(TParams*)(b + po2), ref *(TWorkingState*)(b + so), Self(c), World(c));
                 });
             }
@@ -133,12 +137,15 @@ namespace Fdp.Toolkit.Behavior
 
         // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-        private static byte* Block<TBlock>(void* context, string key) where TBlock : unmanaged
+        /// <summary>The running machine's block, checked to hold what THIS binding reads: its fields, up to byte <paramref name="need"/>. ⭐ <c>CE-13382</c> — never the whole
+        /// <typeparamref name="TBlock"/>: two machines may bind one method at one offset (the civilian machine and <c>CivilianReact</c>: the same fear states, their params first), that is ONE key, and the
+        /// dispatcher keeps the closure registered LAST. ⛔ Asking for that closure's whole block refused the machine with the smaller one, so it worked or threw by the ORDER the two were built in.</summary>
+        private static byte* Block<TBlock>(void* context, string key, nint need) where TBlock : unmanaged
         {
             byte* b = HsmBlock.Require(context, out int len);
-            if (sizeof(TBlock) > len)
+            if (need > len)
                 throw new InvalidOperationException(
-                    $"CE-3163: '{key}' projects a {typeof(TBlock).Name} ({sizeof(TBlock)} bytes) but the running machine's block holds {len} — " +
+                    $"CE-3163: '{key}' reads up to byte {need} of a {typeof(TBlock).Name} but the running machine's block holds {len} — " +
                     "the machine's [HsmDefinition(ParamsType = …)] must be the block its bindings select from.");
             return b;
         }

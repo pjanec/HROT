@@ -34,7 +34,7 @@ namespace Fdp.Toolkit.Creatures
         public SimInstant EffectFrightUntil;
         /// <summary>1 once <see cref="FrightFrom"/> holds a place.</summary>
         public byte HasFrightFrom;
-        /// <summary>1 when the last fright was the FLIGHT ZONE (a threat seen near), 0 when it was heard or felt.</summary>
+        /// <summary>1 when the last fright was SEEN: an animal's FLIGHT ZONE (a threat near), ⭐ <c>CE-13380</c> a civilian's WEAPON IN VIEW (<c>WeaponInView.Seen</c>; 2 = aimed at him); 0 when it was heard or felt.</summary>
         public byte Seen;
         /// <summary>⭐ <c>CE-13312</c> — the class of the last HEARD fright (a <c>SoundSourceClass</c>), 0 = none / not heard. Written with
         /// <see cref="HeardAt"/>.</summary>

@@ -175,6 +175,7 @@ namespace CarKinem.Systems
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimVelocity>();
             // ⭐ CE-3623 ② — the carrier chain above a deck (MayBoard); ⭐ CE-3759 (found by bus-stand-and-sit under HROT_READ_CHECK=1; the read is CE-3748's) — whether a
             //   neighbour stands in my frame, or I in his: every walker's own step writes his Aboard here
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Creatures.Demeanour>();   // ⭐ CE-13378 — is the man beside him the one he fights? (written by the crowd step and the brains, never in the walk)
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Aboard>();
             s_declared = true;
         }
@@ -860,7 +861,9 @@ namespace CarKinem.Systems
             // ⭐ CE-4040 — the walker whose TURN it is at a doorway (DoorPassageSystem holds the rest) does not give way: the
             //   others stand waiting round the door, and giving way to them pushed him off the doorway's axis for good (a deadlock)
             // ⭐ CE-13369 — nor does a hull going round a parked one on the way it rehearsed: bent off it, it met the parked one or the wall it had cleared
-            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
+            // ⭐ CE-18124 — nor does a WOUNDED man who stands and waits: 📐 at the collection point he stepped aside for every medic who came to treat him, three of them after him for 150 s
+            bool waitsHurt = _health && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
+            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity);
@@ -1814,6 +1817,16 @@ namespace CarKinem.Systems
             return query == null || (GroundGrade.OnGround(query, at, landingZ) && !query.InVolume(new Vector3(at, landingZ + SlotRoomProbeM)));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2636</c> — a person at <paramref name="at"/> with feet at <paramref name="z"/> stands ON a V trench's boards: inside the V, within its boards' width
+        /// (<see cref="Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint"/> answers his own spot) and at the boards' height (<see cref="HumanGait.OnFloorTolerance"/>).
+        /// The ground-slope rule does not apply there: the boards are a floor, the heightfield under them the V's cut. Loops only, no allocation.
+        /// </summary>
+        internal static bool OnTrenchBoards(Fdp.Toolkit.Terrain.TerrainWorld world, Vector2 at, float z)
+            => Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(world, at, out var b)
+               && Vector2.DistanceSquared(new Vector2(b.X, b.Y), at) < 0.05f * 0.05f
+               && MathF.Abs(b.Z - z) <= HumanGait.OnFloorTolerance;
+
         /// <summary>⭐ How close to a frame's deck a body must stand to be aboard it (m): the floor tolerance of a man's step.</summary>
         public const float AboardFloorTolerance = 0.05f;
 
@@ -2029,7 +2042,10 @@ namespace CarKinem.Systems
                 if (step.LengthSquared() > 1e-8f && GroundGrade.OnGround(_terrain, here, tf.Position.Z) && GroundGrade.OnGround(_terrain, pos2D, z)
                     // ⭐ CE-5132 — not on a craft's ramp or deck lying a few cm over the ground: that is a floor. 📐 os-carrier-loads: on the Cinderella's lip, 3 cm over the quay, the rule read the quay's face
                     //   half a metre ahead and every marine stopped 0.4 m before the edge
-                    && !(_frames is { Count: > 0 } floors && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(floors, new Vector3(pos2D, z), AboardFloorTolerance) >= 0))
+                    && !(_frames is { Count: > 0 } floors && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(floors, new Vector3(pos2D, z), AboardFloorTolerance) >= 0)
+                    // ⭐⭐ CE-2636 — nor on a V trench's BOARDS (a slab floor, V-Trench VT-2; "no slot", §10 VT-16): the heightfield under them is the V's cut. 📐 front-trench-defend:
+                    //   a man on the boards stepping along them read GroundGrade.Ahead −2.15 (65°) — the V below — 860 refusals in 15 s, every man authored in the trench frozen
+                    && !(_terrainWorld != null && OnTrenchBoards(_terrainWorld, here, tf.Position.Z) && OnTrenchBoards(_terrainWorld, pos2D, z)))
                 {
                     var dir = Vector2.Normalize(step);
                     // ⭐ CE-3589 — the grade of the ground he steps ONTO: AHEAD of the new point (a forward difference). 📐 measured: the centred grade (±0.5 m) read the V's cut
@@ -2819,6 +2835,10 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-4622</c> K-3 (KV-2) — a coasting hull's deceleration (m/s²): rolling resistance, no brakes.</summary>
         public const float CoastDecel = 0.7f;
 
+        /// <summary>⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — he is in a street fight, as every node sees him (the replicated <c>Demeanour</c>).</summary>
+        private static bool Brawls(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>() && Fdp.Toolkit.Creatures.Demeanours.Of(repo, e, out var seems) && seems.Mode == Fdp.Toolkit.Civilians.CivilianMode.Brawl;
+
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
         {
@@ -2835,6 +2855,7 @@ namespace CarKinem.Systems
             RamOrder ramOrder = default;
             bool ram = @params.Class != VehicleClass.Pedestrian && RamOrder.On(repo, self, out ramOrder);
             Entity ramTarget = ram && !ramOrder.Target.IsNone ? ramOrder.Target.Resolve(repo) : Entity.Null;
+            bool brawls = @params.Class == VehicleClass.Pedestrian && Brawls(repo, self);   // ⭐ CE-13378
             // ⭐ CE-3110 I-2c (R-271) — an EMBARKED neighbour rides inside some hull (an exposed passenger stays in the collider hash so it
             //   can be seen and hit): avoiding the hull covers it, and avoiding it too would make a vehicle swerve around its own riders.
             int k = 0;
@@ -2846,6 +2867,8 @@ namespace CarKinem.Systems
                 if (!neighborEntity.IsNull && (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, self, neighborEntity) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, neighborEntity, self))) continue;
                 if (ram && !neighborEntity.IsNull && (neighborEntity == ramTarget
                     || (ramOrder.Crowd != 0 && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)))) continue;
+                // ⭐ CE-13378 — two men in a fight do not keep their distance: 📐 the 1.6 m two civilians keep is more than an arm's reach (1.5 m), so the one walking up pushed the other away for good
+                if (brawls && !neighborEntity.IsNull && Brawls(repo, neighborEntity)) continue;
                 // ⭐ CE-2304 — another storey is not a neighbour
                 if (!neighborEntity.IsNull && repo.HasComponent<SimTransform>(neighborEntity)
                     && MathF.Abs(repo.GetComponentRO<SimTransform>(neighborEntity).Position.Z - selfZ) > AvoidanceStoreyGapM) continue;

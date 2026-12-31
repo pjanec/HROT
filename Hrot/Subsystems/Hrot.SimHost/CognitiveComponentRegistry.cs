@@ -46,7 +46,8 @@ namespace Hrot.SimHost
             world.RegisterComponent<Fdp.Toolkit.Squad.CalloutState>();   // ⭐ CE-2372 (AQ105) — a man's last squad call and the edges his calls watch
             world.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();   // ⭐ CE-2235 — a civilian's fear and mode (brain-local, never replicated)
             world.RegisterComponent<Hrot.Map.Common.Components.LaneClosure>();   // ⭐ CE-13364 — the lane a police group closed
-            world.RegisterComponent<Hrot.Map.Common.Components.WitnessCall>();   // ⭐ CE-13333 — what a witness remembers of a blast he will phone in (PL-8)
+            world.RegisterComponent<Hrot.Map.Common.Components.WitnessCall>();
+            world.RegisterComponent<Hrot.Map.Common.Components.CrimeAct>();   // ⭐ CE-13384 — a crime a man is doing right now, marked on him so a witness sees it   // ⭐ CE-13333 — what a witness remembers of a blast he will phone in (PL-8)
             world.RegisterComponent<Hrot.Map.Common.Components.StationLaunchPlan>();   // ⭐ CE-13316 — what a station's launched vehicles do once out
             world.RegisterComponent<Fdp.Toolkit.Civilians.Crowd>();           // ⭐ CE-2237 — a crowd of civilians (brain-local, never replicated)
             // ⭐ CE-4623 AB-10 — the animals' brain-local state. 📐 Measured: until now only the RAILS registered these, so in the product every

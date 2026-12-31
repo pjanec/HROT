@@ -95,6 +95,13 @@ namespace Fdp.Toolkit.Civilians
             return true;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13378</c> (steer 2026-12-31; docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13.3) — <paramref name="striker"/> hit <paramref name="victim"/> with his hands:
+        /// a hostile act only when the man hit is of the FORCES (a soldier, a policeman). Between two civilians it is a disturbance, and both keep their side.
+        /// </summary>
+        public static bool ByBlow(EntityRepository repo, Entity striker, Entity victim)
+            => repo.IsAlive(victim) && (Fdp.Toolkit.Combat.Armament.IsCombatant(repo, victim) || Fdp.Toolkit.Combat.Armament.IsSecurityForce(repo, victim)) && Commit(repo, striker);
+
         /// <summary>The gravest hostile act <paramref name="actor"/> has committed, as this node knows it (his brain's own record or the
         /// replicated one); None when none.</summary>
         public static HostileActKind Of(ISimulationView view, Entity actor)

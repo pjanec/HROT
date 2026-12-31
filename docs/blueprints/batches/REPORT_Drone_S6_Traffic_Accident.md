@@ -59,7 +59,8 @@ Base `9b5a3aa725`; coordinator, behaviors, backend merged. `--no-build` after on
 | golden | ✅ captured `2026-12-31` on the merged tree (ship's CE-18117, aero's CE-18118 / CE-13370, tutorial's CE-13369 in); 21 / 21; treated 83 s, aboard 122 s, hospital 176 s |
 | `stepped-hash.py --verify ir-traffic-accident --threads 1,4` and `1,8` | ✅ STATE EQUAL (0 types differ); all four runs pass and match the golden |
 | the related scenarios: `ir-traffic-accident-fire` 15, `ir-dispatch` 10, `ir-command-handover` 10, `ir-station-run` 5, `ir-priority-run` 4, `ir-staging` 6, `ir-incident-fire` 9, `ir-police-cordon` 12, `vv-car-rams-truck` 4, `pl-witness` 8 | ✅ all pass (run just before the last coordinator merge). ⛔ `ir-incident-medics` red: tutorial's CE-13371 |
-| **SMOKE** `scripts/scenario-regression.sh --smoke` | ⏳ running |
+| after the last coordinator merge (`f60e188d96`): both accident scenarios again; SimHost incident / civilian / squad rails and the toolkit's vehicle / civilian rails with the parallel checks | ✅ 21 / 21 (golden same), 15 / 15; 742 / 742, 623 / 623 |
+| **SMOKE** `OUT=artifacts/smoke-final scripts/smoke-run.sh`, tree `2c01b86274`, 73 min | **75 / 78**, 0 VOID. ⛔ `bc-room-clear` 4 / 5: ship reported it before (its outcome row). ⚠ `audio-glass`, `tr-station-screens-bad-pin`: no result. They open a window, and this VM's software OpenGL dies (`dmesg`: `llvmpipe` invalid opcode, exit 132); both passed in earlier smokes. The other software driver (`GALLIUM_DRIVER=softpipe`) runs them but needs over 4 s a frame: not finished, so NOT judged tonight |
 | `tracker-counts.py --check` · `rulings-check.py` · `wire-id-check.py` | ✅ · 918 / 918 · ✅ |
 | ids allocated | CE-15044 … CE-15051; component id 508 (`LaneClosure`) |
 

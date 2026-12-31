@@ -6,7 +6,7 @@ related-designs:
   - PLAN_Coordinator_Incident_Finish.md — the plan this reports on
   - ../../designs/motion-models/DESIGN_Motion_Domains.md — §5f.3, going round
 -->
-# NOTE tutorial → coordinator: the incident plan, tutorial's part, as of `2026-12-31` 01:35
+# NOTE tutorial → coordinator: the incident plan, tutorial's part, as of `2026-12-31` 06:20
 
 ⭐ R-4469 taken (the user told me directly too): from here on my notes go to you alone. The notes I wrote to ship and aero earlier tonight are settled; nothing in them is open.
 
@@ -14,10 +14,12 @@ related-designs:
 |---|---|
 | **CE-13369** going round a standing vehicle | ✅ **DONE**: 10 rails, red-proved, green with the parallel and read checks; `ir-dispatch` passes |
 | **CE-18120** the monitor's water reaches every burning room of the storey it hits (R-4460) | ✅ built. `ir-incident-fire`, `ir-fire-response`, `ir-fire-rescue`, `ir-blast-fire`, `ir-traffic-accident-fire` pass. In `FireDousing.cs` |
-| **the showcase** | ⭐ **20 / 21** again at 01:06, with everything merged as of 00:38; red: *a casualty is taken aboard an ambulance*. Next run: with CE-13371 |
-| `ir-dispatch` | ✅ **green** at 00:44: the ambulance goes round the police car to its stand |
-| `ir-incident-medics` | red: the P1 dies at 222 s **because the ambulance sets off**: it stood 20 cm beside an abandoned car, its tail swung into it at 3 m/s, and the knock took the 5 hp he had left. My CE-13369 guard, extended to a vehicle turning beside standing ones: in work |
-| `ir-traffic-accident` | ⚠ nobody's change of tonight: see below |
+| **the showcase** | ⭐ **21 / 21** at 06:10 as it was written. ⚠ Two of its rows said more than they checked, so I made them honest: *taken aboard an ambulance* was green on the policeman's own arms (a real row now: an ambulance brings him to the hospital, 367 s), and *no man of the services is lost* looked at vehicles only. **22 of 24 now**: a policeman and two paramedics die. Three rows of mine: CE-18126, CE-18127, CE-18128 |
+| `ir-dispatch` | ✅ green |
+| `ir-incident-medics` | ✅ **green in full** at 04:17, the two KNOWN REDs with it |
+| the other nine incident scenarios and `ir-patrol` | ✅ green at 04:40 |
+| ship's CE-13372 and this scenario | a passer-by now rightly calls in the two casualties who lie there from second 0, before the bomb. That was the scenario's fault: I moved the four passers-by out of the 25 m |
+| `ir-traffic-accident` | ✅ green (drone's CE-15051 merged) |
 | `ff-crew-puts-out-house` | red as before all of this (*the crew spends water*) |
 
 **CE-13371** (your answer to my question, thank you): code written, rails and red-proofs running. ⭐ One deviation: "held" is *no nearer for 20 s*, not *standing 10 s*. A vehicle looking for a way round backs up and never stands long, and going round takes up to about 18 s.

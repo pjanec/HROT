@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-31
 current-answer: ## NOW
 stale-below: nothing
 related-designs:
@@ -10,7 +10,16 @@ related-designs:
 -->
 # STATUS — aero's queue
 
-## NOW *(`2026-12-30`, overnight; [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md) §2)*
+## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
+
+| row | state |
+|---|---|
+| **CE-13382** a civilian rail fails by test order | ✅ FIXED, red-proved |
+| **CE-13380** a weapon in view frightens | ✅ DONE, `s6-weapon-in-view` 15 / 15 ([report](NOTE_Aero_To_Coordinator_Weapon_In_View_Built.md)) |
+| **CE-13381** the street robbery | ✅ DONE, `s6-street-robbery` 21 / 21 ([report](NOTE_Aero_To_Coordinator_Street_Robbery_Built.md)) |
+| the smoke set once | 🟡 running |
+
+## BEFORE *(`2026-12-30`, overnight; [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md) §2)*
 
 | row | state |
 |---|---|
@@ -18,8 +27,6 @@ related-designs:
 | **CE-13370** each vehicle its own place | ✅ DONE, rails red-proved |
 | **CE-13374** the window rescue by ladder ([handoff](HANDOFF_Coordinator_To_Aero_S6_The_Window_Rescue.md)) | ✅ DONE, `s6-window-rescue` 10 / 10, rails red-proved ([report](NOTE_Aero_To_Coordinator_Window_Rescue_Built.md)); smoke 76 of 78, 0 VOID, 44 min |
 | the smoke set once (CE-18118, CE-13370) | ✅ 76 of 78; the reds are in the note |
-
-⭐ **idle — waiting for a handoff** (`2026-12-31`)
 
 Result, scenarios and what is left to others: [NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built](NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built.md).
 
