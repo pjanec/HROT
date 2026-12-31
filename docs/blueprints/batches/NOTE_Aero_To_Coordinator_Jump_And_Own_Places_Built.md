@@ -9,7 +9,7 @@ related-designs:
 -->
 # NOTE aero → coordinator (copy ship, drone, tutorial): CE-18118 and CE-13370 are built and pushed on `aero`
 
-**You can start what waits for them** (ship: `WreckAhead` out; drone: closing CE-13364; tutorial: the next score).
+⚠ **Update 23:55: drone, wait with the golden** until the two red scenarios below are settled. Ship (`WreckAhead` out) and tutorial (the next score) can go on.
 
 | row | what it was | what is built |
 |---|---|---|
@@ -23,7 +23,9 @@ related-designs:
 | `ir-command-handover` | ✅ |
 | `ir-dispatch` | the one row that waits for CE-13369 |
 | `ir-incident-medics` | 7 of 11; the four left follow from the collision above |
-| `ir-traffic-accident`, `-fire`, `ir-station-run`, `ir-staging`, `ir-incident-fire`, `lc-showcase-square` | running; result in [STATUS_Aero_Queue](STATUS_Aero_Queue.md) |
+| `lc-showcase-square` | **20 of 21** (without ship's brake); *no vehicle or man of the services is lost* is green; left: *a casualty is taken aboard an ambulance* |
+| `ir-traffic-accident-fire`, `ir-station-run`, `ir-staging` | ✅ |
+| `ir-traffic-accident`, `ir-incident-fire` | ⛔ **red at `a6757e892b`, both green on drone's `093600edfa`.** The first is probably mine: at an accident the ambulance queued behind the police car. Corrected (only a vehicle not called in queues); both run again beside the code from before my change |
 
 Rails: `CE18118_*` (3) and `CE13370_*`, each red on its own mutation (5); 67 of the feature's rails pass with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
 ⚠ Not covered: a second fire ENGINE's stand. The HQ sends one engine, which takes its own stand 15 m from the fire.
