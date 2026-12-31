@@ -3810,6 +3810,35 @@ Unidentified at 100 m, Nothing at 10 m) · `ChargesTests.CE3234_ARemoteBomber_Ne
 7 red-proofs, each red: `Set` without `Has` · `Optics` without binoculars · optics 1 · `Judge` without the held item · `Ask` without the
 phone gate · egress without the field · the civilians' pockets dropped.
 
+#### 7.14b A DRAWN weapon is what he holds — AS-BUILT `CE-13393` *(drone, `2026-12-31`; [handoff](blueprints/batches/HANDOFF_Coordinator_To_Drone_A_Drawn_Weapon_Is_In_His_Hand.md))*
+
+**INVENTORY** *(grep for every writer of `IsEmbarkedTag` and every `HeldItems.Set`; `search_code` agrees, its coverage cannot be checked)*: nothing set `HeldItemKind.Weapon`; a carried
+thing's place is written by two functions only, `Embarkation.Board` and `Embarkation.Leave`, on every node.
+
+```mermaid
+sequenceDiagram
+  participant B as a behaviour (StationWeapon, StreetRobbery) or the unit form
+  participant S as CarryStationSystem (the list's owner)
+  participant E as Embarkation.Board / Leave (every node)
+  participant H as HeldItems.Set
+  participant W as dtWeaponPosture
+  B->>S: RestationEvent (draw / stow / hide)
+  S->>E: the slot moves, the list replicates, each node re-tags
+  E->>H: CarryStations.Restationed: to the hands = Weapon, out of them = None
+  H->>W: the brain's owner sends it with the posture
+```
+*What it shows: one place sees every draw, stow, drop and search, so no behaviour has to remember it.*
+
+| ⭐ | |
+|---|---|
+| ⛔ a weapon he comes INTO the world with is not "drawn" | a soldier's rifle stays the posture's: his figure and his wire are unchanged |
+| a bag stays | he holds it in the other hand; the bag wins the one byte |
+| the 3-D figure | a civilian with `HeldItem` Weapon takes the armed figure in his own clothes (`EntityBodyLayer3D`, `armed`); until an aim selects it, the look is the weapon in his hands station (`HeldWeapons.Drawn`), ⛔ never his bare-hands mount 0, which read as a rifle |
+| ⚠ known limit | binoculars raised and lowered over a drawn weapon leave the hand empty until the next draw |
+
+Rails: `PersonCarrierTests.CE13393_…` (draw, hide, back, a replica's list, put down) · `Map3DTests.CE1236_…` (the pistol's look) · frame `CE1236_V` (`weapons-4-civilian-pistol.png`) ·
+a row in `ua-armed-draw-aim`. Red-proofs: `Restationed` not called ⇒ None · `Drawn` not asked ⇒ a rifle.
+
 ### 7.15 B-14 — the cloud's SOURCE: a canister that vents, is picked up and thrown back *(AW-9 — R-2025; `CE-3236`; backend, `2026-10-17`; build-state: BUILT — as-built §7.15a)*
 
 INVENTORY *(grep + reads at `backend@e6eec6145`; codebase-memory CLI `search_graph` `.*Vent.*` → 0; `check_index_coverage` not available through the CLI)*:
