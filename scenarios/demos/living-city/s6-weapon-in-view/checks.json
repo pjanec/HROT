@@ -1,0 +1,184 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 11 (CE-13380). R-3130: realism rows strict.",
+ "runFor": 170,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the man with the rifle walks the whole street",
+   "on": "near",
+   "who": "Gunman",
+   "point": [
+    146,
+    244
+   ],
+   "within": 6,
+   "before": 110
+  },
+  {
+   "name": "(F2.1) walker 1 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 1",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.2) walker 2 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 2",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.3) walker 3 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 3",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.4) walker 4 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 4",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.5) walker 5 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 5",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.6) walker 6 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 6",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(R1) nobody stands beside him or walks along with him",
+   "never": {
+    "on": "close",
+    "who": "*Walker",
+    "from": "Gunman",
+    "m": 3,
+    "for": 3
+   }
+  },
+  {
+   "name": "(R5) they do not walk up the street in front of him: when he is at its end most are behind him",
+   "on": "field",
+   "who": "*Walker",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 236,
+   "quantifier": "atLeast:5",
+   "after": "(F1) the man with the rifle walks the whole street",
+   "before": 75
+  },
+  {
+   "name": "(F3) somebody who saw him phones the police",
+   "on": "field",
+   "who": "*Walker",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1,
+   "also": [
+    {
+     "path": "WitnessCall.Cue",
+     "op": "==",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "(R2) but not the whole street",
+   "never": {
+    "on": "field",
+    "who": "*Walker",
+    "path": "WitnessCall.Called",
+    "op": "==",
+    "value": 1,
+    "quantifier": "atLeast:4"
+   }
+  },
+  {
+   "name": "(F4) when he is gone they go back to their day",
+   "on": "field",
+   "who": "*Walker",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Routine",
+   "quantifier": "atLeast:4",
+   "atEnd": true
+  },
+  {
+   "name": "(F5) the policeman walks past the others",
+   "on": "near",
+   "who": "Policeman",
+   "point": [
+    225,
+    146
+   ],
+   "within": 4,
+   "before": 70
+  },
+  {
+   "name": "(R3) a policeman with a gun frightens nobody",
+   "never": {
+    "on": "field",
+    "who": "*Bystander",
+    "path": "Fear.Value",
+    "op": ">",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R4) nobody is hurt",
+   "never": {
+    "on": "field",
+    "who": "*",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  }
+ ]
+}
