@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-31` 14:00** — user: Unreal's car entry / exit / driver-pull-out clips ⇒ measured: no vehicle door state, no boarding phase on the wire, no carjacking ⇒ **ship CE-13409** (the car's doors + the boarding phase, the man and the vehicle cooperating; after CE-13394) · **backend CE-13410** (pulling the driver out; after its stability rows and CE-13409). Both queued behind the stability work (R-4473).
+
 ⭐ **`2026-12-31` 13:45** — user: *"Gang wars are deferred … the goal is to make the city incident handling really working and stabilize the system"* ⇒ **R-4473**: CE-13407 and the gang half of CE-13391 PARKED as ideas; a STEER to every working lane: the incident's defects (CE-18128 the live ambulance crash first) and the realism / smoke reds first, then their feature rows; terrain's CE-13397 first (every showcase waits on it).
 
 ⭐ **`2026-12-31` 13:00** — user: Unreal's new emotion / social clips ⇒ **ui CE-13405** (talk and argue: a partner + Talking / Pointing / Yelling on the wire) + **CE-13406** (park benches, sitting — PL-1, not built). Already on the wire: the punch + hit (`StrikeNotification`), stone pick-up (Throwable), the stolen bag, the phone call. Gang parties: measured ~57 side comparisons in ~42 files, NO shared function ⇒ **CE-13407** (one enemy rule first, then the party) waits for the user. Crowd: **terrain CE-13408** — personal space by mode (calm keeps it, panic ~0), body contact stays; ⛔ soldiers untouched (user).
