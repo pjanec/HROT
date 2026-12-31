@@ -5,15 +5,18 @@ current-answer: the INCIDENT PLAN section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ THE INCIDENT PLAN *(taken `2026-12-30` 23:07 from [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md); the user: autonomously overnight)*
+## ⭐⭐⭐ NOW — [HANDOFF_Coordinator_To_Tutorial_S6_The_Dog_Buffalo](HANDOFF_Coordinator_To_Tutorial_S6_The_Dog_Buffalo.md): CE-13371, then CE-13352, then CE-13379 *(`2026-12-31` 01:30)*
 
 | # | row | state |
 |---|---|---|
 | 1 | score the showcase with CE-18119 | ✅ **18 / 21** on `tutorial` 22:39 (merged tree, before ship's brake and aero's jump) |
-| 2 | **CE-13369** go round a standing vehicle | ✅ BUILT, red-proved six ways; rails also green with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. ⏳ `ir-dispatch` and `ir-incident-medics` running on it |
-| 3 | score again after each landing; each red row to its owner | IN PROGRESS. ⭐ **`lc-showcase-square` 20 / 21** (`2026-12-31` 00:15, everything merged as of 23:51); red: *a casualty is taken aboard an ambulance*. ✅ `ir-traffic-accident`, `ir-police-cordon`, `ua-technical-scoot`, `ua-tank-corner`. ⛔ `ir-dispatch` (the ambulance's stand; the junction is full of abandoned cars), `ir-incident-medics` (4 rows, the ambulance never gets to the CCS). Running again with the tight way round and CE-18120 |
-| 3a | **CE-18120** the monitor's water reaches every burning room of the storey (aero's `ir-incident-fire` note) | ✅ BUILT, red-proved; the fire scenarios are running |
+| 2 | **CE-13369** go round a standing vehicle | ✅ DONE; `ir-dispatch` passes. ⭐ And setting off beside one: straight on until the tail is clear (`ir-incident-medics`: the knock killed the man aboard) |
+| 2a | **CE-13371** a vehicle held for good near its stand is on its stand | ✅ BUILT, 604 rails green; its scenarios to run |
+| 2b | **CE-18121** two men pick up one casualty | 🟡 written, its rails running |
+| 3 | score again | ⭐ **`lc-showcase-square` 20 / 21** at 01:06 (the tree of 00:38, before 2 / 2a / 2b); red: *a casualty is taken aboard an ambulance* |
+| 3a | **CE-18120** the monitor's water reaches every burning room of the storey | ✅ DONE; the five fire scenarios pass |
 | 4 | finish CE-13352: `preview.jpg`, smoke once, report | TODO, after the last merge |
+| 5 | **CE-13379** a dog attacking people, an escaped buffalo | assigned; after CE-13352 |
 
 **Notes sent:** to ship: [the cow nudge](NOTE_Tutorial_To_Ship_The_Cow_Nudge_Now_Applies_To_Parked_Cars.md) (settled here with CE-13369) · [the brake stops for standing men](NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men.md) (✅ fixed by ship 23:47).
 

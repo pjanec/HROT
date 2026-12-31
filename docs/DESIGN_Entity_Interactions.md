@@ -31,6 +31,7 @@ related-designs:
   - FDP/Docs/projects/behavior-control/Behavior Control Subsystem Design.json.md §3.A–B — OWNS the interaction channel and its executors (the actor side)
   - docs/DESIGN_Entity_Control.md — OWNS the Possess / Release / ControlFrame interaction cases (M-6)
   - docs/DESIGN_Subsystem_Composition_Unification.md §4.1ad — OWNS cross-role infrastructure capabilities (CE-221); embarkation is one (§7.1d)
+  - docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md — CE-13375 THE ARREST: leads a man in custody (Custody.HeldBy, the Held reaction), seats him in the LAST free passenger seat (a rule in the seat choice), hands him over at a police station
   - docs/designs/group-maneuvers/DESIGN_Building_Clearing.md — OWNS the building-clearing drill (Battle Drill 6: stack, breach, points of domination, sectors, controlling and searching civilians, room order) — its breacher opens and breaches doors through the door interactions
 -->
 

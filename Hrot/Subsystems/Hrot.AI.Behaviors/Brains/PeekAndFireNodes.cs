@@ -406,7 +406,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   hide he took (his position memory outlives the node) and the best new point is no further than a relocation's own minimum
                 //   (MinRelocateMetres): he keeps his cover. 📐 front-trench-occupy: each re-entry of TakeCover re-chose a point 1–2 m along the trench
                 //   (617 → 620 → 622 → 624 → 625) and every shuffle stood him up in an enemy's sight (5 s off the ground at 34.75 s)
-                if (KeepsHisCover(in mem, in p, self, world, point, out var kept, kind)) point = kept;
+                if (KeepsHisCover(in mem, in p, self, world, point, out var kept, stance)) point = kept;
                 if (ws.Waiting != 0) PostureNodes.StopFiring(world, self, ref ws.Fire);   // CE-13008: the wait's fire too
                 ws.Waiting = 0;
                 GoToHide(ref ws, in p, self, world, point, stance, kind);
@@ -445,20 +445,23 @@ namespace Hrot.AI.Behaviors.Brains
         /// point within <c>StressModel.CoverMetres</c> of him (📐 front-trench-occupy: the A Rifleman reached his trench post on a SquadPost move, so
         /// his first TakeCover had no remembered hide) — and <paramref name="point"/> is closer than <c>MinRelocateMetres</c> to it: not worth
         /// leaving cover for (the same minimum a relocation keeps). <paramref name="kept"/> is the hide he keeps.</summary>
-        /// <param name="kind">⭐ <c>CE-3934</c> — the chosen point's kind (<see cref="EqsResult.Kind"/>): a WINDOW firing point is never traded for the spot he stands on
-        /// (below).</param>
+        /// <param name="stance">⭐ <c>CE-3934</c> — the chosen point's hide stance (null ⇒ crouched, as <see cref="ChoosePeek"/> takes it): the spot he stands on is kept
+        /// only when ITS cover covers that stance (below).</param>
         public static bool KeepsHisCover(in FiringPositionMemory mem, in PeekAndFireParams p, Entity self, EntityRepository world, Vector3 point,
-                                         out Vector3 kept, byte kind = 0)
+                                         out Vector3 kept, StanceId? stance = null)
         {
             kept = default;
             if (!world.HasComponent<SimTransform>(self)) return false;
             var here = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
             if (mem.HidePoint != default && Flat(here - mem.HidePoint) <= HeldHideMetres) kept = mem.HidePoint;
-            // ⭐⭐ CE-3934 (backend, cross-lane; 🔒 user 2026-12-30: "no one is so fast to kill a man behind a window in 0.5sec") — NOT when the point is a WINDOW
-            //   firing point: in a window opening the wall beside him makes InCover true, but the enemy outside sees and hits him there; the window's point is
-            //   the hide (under the sill, beside the frame). 📐 bt-window-duel (bisected to this branch, fe843f952e): kept "here", he stayed STANDING in the
-            //   opening under the street man's first burst and was hit at 0.2 s; with the window point he crouches, is not hit, and wins at 8.75 s (the golden)
-            else if (Flat(point - here) < p.MinRelocateMetres && !IsWindowPoint(kind) && StressModel.InCover(world, self, here)) kept = here;
+            // ⭐⭐ CE-3934 (backend, cross-lane; 🔒 user 2026-12-30: "no one is so fast to kill a man behind a window in 0.5sec") — and only when the cover AT HIS
+            //   FEET covers the stance the chosen hide is taken at: kept, the spot takes the chosen point's stance (GoToHide). 📐 bt-window-duel (bisected to this
+            //   branch, fe843f952e): in the window opening the cover at his feet is the SILL (it covers a crouched man), the chosen point the WALL beside the
+            //   window (it covers a standing one) — kept, he "hid" STANDING in the opening, the street man's first burst hit him at 0.2 s. Not kept: he crouches
+            //   on his way to the wall, is not hit, fires at 8.43 s and wins (the golden). In a trench the bay he stands in covers what the next bay does.
+            else if (Flat(point - here) < p.MinRelocateMetres
+                     && UnderFire.CoverNear(world, self, here, StressModel.CoverMetres, 0f, out _, out _, out byte hereCovers)
+                     && hereCovers >= HeightOf(stance ?? StanceId.Crouched)) kept = here;
             else return false;
             // ⭐ CE-13206 — never a spot OFF his post: a man still on his way to it (📐 front-trench-assault-under-drone: the A Automatic Rifleman,
             //   4 m short of his trench bay, kept the bank above it — in an enemy's sight for 5 s — instead of getting down into the bay) goes on
@@ -466,8 +469,8 @@ namespace Hrot.AI.Behaviors.Brains
             return Flat(point - kept) < p.MinRelocateMetres;
         }
 
-        /// <summary>⭐ <c>CE-3934</c> — <paramref name="kind"/> (<see cref="EqsResult.Kind"/>) is a window firing point.</summary>
-        private static bool IsWindowPoint(byte kind) => new EqsResult { Kind = kind }.TryGetKind(out var k) && k == CoverKind.WindowFiring;
+        /// <summary>⭐ <c>CE-3934</c> — <paramref name="s"/> as a cover point's <see cref="CoverPoint.StanceHeight"/> (0 prone, 1 crouched, 2 standing).</summary>
+        private static byte HeightOf(StanceId s) => s switch { StanceId.Prone => 0, StanceId.Crouched => 1, _ => 2 };
 
         /// <summary>⭐ CE-13206 — within this (m) of his remembered hide he still holds it.</summary>
         public const float HeldHideMetres = 1.5f;

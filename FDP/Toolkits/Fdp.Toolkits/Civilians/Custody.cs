@@ -59,6 +59,9 @@ namespace Fdp.Toolkit.Civilians
         public Entity SearchedBy;
         /// <summary>When the running search ends (sim s). ⛔ Not on the wire.</summary>
         public SimInstant SearchUntil;
+        /// <summary>⭐ <c>CE-13375</c> — who holds him: the last one whose Detain or Restrain was accepted (this node's entity); null after a release. The man's
+        /// own <c>Held</c> reaction follows him. ⛔ Not on the wire: it is read only where custody is applied.</summary>
+        public Entity HeldBy;
     }
 
     /// <summary>⭐ <c>CE-3256</c> — the asks and the readers of custody.</summary>
@@ -199,14 +202,14 @@ namespace Fdp.Toolkit.Civilians
                     return true;
                 case CustodyVerb.Detain:
                     if (!CustodyRules.InReach(world, man, ask.By) || !CustodyRules.Complies(world, man)) return false;
-                    c.Detained = 1;
+                    c.Detained = 1; c.HeldBy = ask.By;
                     return true;
                 case CustodyVerb.Restrain:
                     if (!CustodyRules.InReach(world, man, ask.By) || !(CustodyRules.Complies(world, man) || c.Detained != 0)) return false;
-                    c.Restrained = 1;
+                    c.Restrained = 1; c.HeldBy = ask.By;
                     return true;
                 case CustodyVerb.ReleaseCustody:
-                    c.Detained = 0; c.Restrained = 0;
+                    c.Detained = 0; c.Restrained = 0; c.HeldBy = Entity.Null;
                     return true;
                 default:
                     return false;

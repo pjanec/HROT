@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using Fdp.Core;
 using Fdp.Core.CommandHierarchy;
+using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Spatial.Eqs;
 using Fdp.Toolkit.Squad.Command;
@@ -276,6 +277,28 @@ namespace Hrot.AI.Behaviors.Brains
             return d <= near || (d <= EmergencyRunBehavior.StopShortM && Standing(world, v) && (WreckAhead(world, v, EmergencyRunBehavior.StopShortM) || WreckOn(world, stand)));
         }
 
+        /// <summary>⭐ <c>CE-13371</c> — this long (s) near its stand with no move of its own, and it has ended its drive there. Longer than a run waits before it asks again
+        /// (<see cref="EmergencyRunBehavior.RetrySeconds"/>) and than one called in stands at its rendezvous before it leaves.</summary>
+        public const float StoppedSeconds = 4f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13371</c> — <paramref name="v"/> is on its stand (<see cref="OnItsStand"/>), or its run has ENDED its drive short of it because it was held for good
+        /// (<see cref="EmergencyRunBehavior.HeldSeconds"/>): it stands within <see cref="EmergencyRunBehavior.StopShortM"/> with no move left. ⛔ The HQ does not judge WHY: the run does, once.
+        /// Asked every tick by the order that waits for it, and only once the vehicle has been sent in; it writes only the HQ's own picture (R-4212).
+        /// </summary>
+        private static bool AtItsStand(EntityRepository world, Entity v, in Fdp.Core.WorldPoint at, EmergencyService service, float near, ref IncidentPicture picture, SimInstant now)
+        {
+            var stand = StandOf(world, v, service, in picture);
+            if (OnItsStand(world, v, at, stand, near)) return true;
+            int i = picture.Stands.HeldBy(CommandPictureOps.NetIdOf(world, v));
+            if (i < 0) return false;
+            bool stopped = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y)) <= EmergencyRunBehavior.StopShortM && Standing(world, v)
+                && world.IsComponentTypeRegistered<NavigationIntent>() && world.HasComponent<NavigationIntent>(v) && world.GetComponentRO<NavigationIntent>(v).Mode == NavigationMode.None;
+            if (!stopped) { picture.StoppedSince[i] = SimInstant.Zero; return false; }
+            if (picture.StoppedSince[i] == SimInstant.Zero) picture.StoppedSince[i] = now;
+            return now - picture.StoppedSince[i] >= StoppedSeconds;
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — how far beside a vehicle's line a wreck still blocks it, and how much room it leaves before one (m, centre to centre); how hard it brakes (m/s²).</summary>
         public const float WreckBesideM = 3.5f, WreckRoomM = 8f, WreckBrake = 2f;
 
@@ -494,10 +517,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// incident to Working (<c>IncidentMachine</c>) — and the staged ambulances are called in. 📐 Before: nothing in production ordered a cordon, so Securing ended only by the
         /// 120 s standoff (<c>ir-dispatch</c>: the ambulance stood at its RVP to the end).
         /// </summary>
-        public static void OrderCordon(Entity self, EntityRepository world)
+        public static void OrderCordon(Entity self, EntityRepository world, SimInstant now)
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
-            ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             if (picture.State != IncidentState.Securing || picture.PoliceLeadNetId == 0 || picture.HasPoliceStand == 0 || !world.HasComponent<UnitRoster>(self)) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
@@ -507,7 +530,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
-                if (!OnItsStand(world, v, at, StandOf(world, v, EmergencyService.Police, in picture), CordonStandM)) return;
+                if (!AtItsStand(world, v, at, EmergencyService.Police, CordonStandM, ref picture, now)) return;
                 if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
                 var scene = picture.Point;
                 // ⭐ CE-13360 (R-4466) — the INCIDENT cordon carries the first-aid step and the CCS (the rendezvous until the plan answers one)
@@ -532,10 +555,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// treats while it is still empty he stretchers aboard, and the run (<c>WaitsForCasualty</c>) takes them to the hospital. Each order ONCE (the
         /// HQ's last order to him). 📐 Before: nothing outside the scenarios ordered a medic — every scenario authored its own.
         /// </summary>
-        public static void OrderMedics(Entity self, EntityRepository world)
+        public static void OrderMedics(Entity self, EntityRepository world, SimInstant now)
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
-            ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             if (picture.State < IncidentState.Working || picture.HasAmbulanceStand == 0) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
@@ -548,7 +571,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13364 — at an accident they get out where it first stands beside the wrecks: 📐 it stood 11 m from the hurt man and drove on to its stand past the wrecks for 10 s,
                 //   its crew aboard, and he bled out 2 s short
                 bool beside = picture.Kind == IncidentKind.TrafficAccident && Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) <= AccidentCrewOutM;
-                if (!beside && !OnItsStand(world, v, at, StandOf(world, v, EmergencyService.Ambulance, in picture), MedicStandM)) continue;
+                if (!beside && !AtItsStand(world, v, at, EmergencyService.Ambulance, MedicStandM, ref picture, now)) continue;
                 if (!Standing(world, v)) continue;   // ⭐ CE-13364 — driving past its stand is not being on it
                 var scene = picture.Point;
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : scene;   // ⭐ CE-13362 — the men waiting at the CCS are loaded first
