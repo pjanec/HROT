@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: Living City S6 — the player's crime acts, then E17 the traffic stop (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now** (CE-3934 the window duel is done — thank you).
+Dispatched at `c460dd5ac8`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now** (CE-3934 the window duel is done — thank you).
 
 🔒 User, `2026-12-30`: *"A human player can probably switch the weapon and threaten someone, or trying to using his use key something that induces the crime scene situation."* · `2026-12-31`: *"feel free to continue with the other things overnight"*.
 
