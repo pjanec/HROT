@@ -35,7 +35,7 @@ A car waits at a junction. A man goes round to the driver's door, pulls the driv
 | unit rails `CE13410_*` (the player, the robber) | ✅ 2; 7 compiling mutations, all red |
 | tests around cars, civilians, arrests, the catalogue, the use key (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | SimHost 379, Core 174, Toolkits 91: all pass; the Look and Editor reds are below |
 | 14 scenarios with a civilian car or its doors | 12 pass; `s6-traffic-stop`, `lc-showcase-traffic-stop` red in one row, the same on the code before this work |
-| the same world at 1, 4, 8 threads · golden | ⏳ running |
+| the same world at 1, 4, 8 threads (1,1 first) · golden | ✅ state equal · recorded |
 | the smoke set once | ⏳ next |
 
 ## For you
