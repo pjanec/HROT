@@ -1,6 +1,9 @@
 {
  "$doc": "s6-street-fight (CE-13378). Names of the launched car follow the station's group naming.",
  "runFor": 420,
+ "golden": {
+  "every": 10
+ },
  "anchors": {
   "seated": {
    "on": "aboard",

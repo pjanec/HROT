@@ -276,6 +276,38 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stretchers ? (long)casualty.PackedValue : 0L, ws.StretcherPacked);
         }
 
+        /// <summary>⭐⭐ <c>CE-18129</c> — his loading failed with the man still in his arms: he tries again; his ambulance taken meanwhile ⇒ he lays him down; his hands empty ⇒ he goes on to the next.
+        /// 🔴 Red-proofs: the held man forgotten (as before) ⇒ rows 1 and 2 · the taken ambulance not asked ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(true, false, MedicalResponseBehavior.LoadStep)]
+        [InlineData(true, true, MedicalResponseBehavior.PutDownStep)]
+        [InlineData(false, false, 0)]
+        public unsafe void CE18129_TheLoadingFailed_HeDoesNotForgetTheManInHisArms(bool holdsHim, bool ambulanceTaken, byte step)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var medic = w.Man(0f, Max);
+            var casualty = w.Man(0.5f, 20f);
+            var arms = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            if (holdsHim) { arms.Passengers[0] = casualty; arms.Count = 1; }
+            w.Repo.AddComponent(medic, arms);
+            var ambulance = w.Repo.CreateEntity();
+            var load = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            if (ambulanceTaken) { load.Passengers[1] = w.Man(30f, 20f); load.Count = 1; }
+            w.Repo.AddComponent(ambulance, load);   // no place in the world: every loading fails at once
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1, Vehicle = ambulance };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1;
+            ws.StretcherPacked = (long)casualty.PackedValue;
+            ws.StretcherStep = MedicalResponseBehavior.LoadStep;
+            ws.Load = new LoadCasualtyNodeParams { Vehicle = ambulance };
+            MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+            Assert.Equal(holdsHim ? (long)casualty.PackedValue : 0L, ws.StretcherPacked);
+            if (holdsHim) Assert.Equal(step, ws.StretcherStep);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a driver hurt in his crashed car: the medic works on him from BESIDE the hull (its
         /// middle is out of his reach), then gets him out of the seat — one Disembark command, after the work — before the stretcher. 🔴 Red-proofs (compiling): <c>Beside</c>

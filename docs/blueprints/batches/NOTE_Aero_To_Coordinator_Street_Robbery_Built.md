@@ -29,7 +29,7 @@ A man in civilian clothes draws a hidden pistol on a passer-by, takes her bag on
 | related scenarios | ✅ `s6-weapon-in-view` 15 / 15 · `pl-witness` 8 / 8 · `pl-witness-sees` 5 / 5 · `s6-shoplifter-unheld` 3 / 3 · `ua-armed-celebration` 6 / 6 · `ua-armed-draw-aim` 7 / 7 |
 | ⚠ red with AND without aero's work (measured at `1c8de25061`) | `s6-shoplifter` 15 / 16: *led to the car, never more than 6 m from his officer* (38 s) · `ir-dispatch` 9 / 10: *the ambulance goes in to the blast point* |
 | after merging your 05:04 commit | ✅ 889 pass, 1 skipped (not new) · `s6-street-robbery` 21 / 21 · `s6-weapon-in-view` 15 / 15 · `s6-window-rescue` 10 / 10. (`s6-street-fight` 13 / 21 there: drone's CE-13378 as you merged it, still being built; drone has fixed it since) |
-| SMOKE, once, for CE-13380 + 13381 + 13382 | ⏳ running |
+| SMOKE, once, for CE-13380 + 13381 + 13382 | **77 of 78**, 0 VOID, 44 min, on the merge with your 05:04 commit. Red: `bc-room-clear` 3 / 5 (known red; it was 4 / 5 at 02:35, and the row new today is *no Blue round hits a Blue man*, 28 s). ⛔ Not bisected: no civilian and no police in it, so none of aero's new code acts there, but several lanes' work came in between. `gw-fire-out`, red before, passes |
 
 Goldens moved: none. New skips: none. Ids allocated: none.
 

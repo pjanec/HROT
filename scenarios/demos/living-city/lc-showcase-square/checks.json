@@ -12,8 +12,10 @@
   "Market police post strike 1",
   "Market police post strike 1 #1",
   "News post strike 1 #1",
+  "Paramedic",
   "Police post strike 1 #1",
-  "Ram car"
+  "Ram car",
+  "SecurityPatrol"
  ],
  "expect": [
   {

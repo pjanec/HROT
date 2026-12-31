@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-24
+updated: 2026-12-31
 current-answer: §1 (newest first)
 stale-below: nothing
 related-designs:
@@ -9,6 +9,24 @@ related-designs:
   - ../../designs/air-attack/DESIGN_Airfields_And_Runways.md — §13 / R-4431 OWNS the runway as a terrain feature and its EQS
 -->
 # DECISIONS — aero lane (newest first)
+
+## 3. `CE-13391` — two gangs hostile to each other AND to the police: the engine has three sides *(`2026-12-31`)*
+
+**Status: ⏳ OPEN, for the user (through the coordinator). ⛔ Not built. The rest of CE-13391 goes on meanwhile: defence of others, the armed response unit.**
+
+| measured | |
+|---|---|
+| `ForceId` | Neutral, Friend, Hostile. Equal means *friend*: his eyes skip a man of his own side, nobody fires at him |
+| where one side is compared with another | 16 comparisons in 14 files |
+| where the three values are named | about 200 production files, the wire (`eForceIdentifier`), the map symbols, Unreal |
+
+| option | |
+|---|---|
+| ⭐⭐ **A (aero's lean) — a PARTY inside a side**: one small number on a man, 0 = none. Two men of one side with DIFFERENT parties are enemies; everything else as today | the 16 comparisons ask one shared rule. With no party set (every scenario there is) nothing changes. The map still draws both gangs red. ⚠ Costs one replicated byte and its attribute, and an entity must be told its party |
+| B — a fourth side (`Hostile2`) | every list of sides, the wire's vocabulary, the symbols, the colours and Unreal learn a new value; a third gang needs a fifth |
+| C — no engine change: one gang Hostile, the other Friend, the police Neutral | ⛔ nobody ever fires at a Neutral, so neither gang would fight the police, and the police would see one gang as friends |
+
+What would change the lean: a wish to see the two gangs in different colours on the map (B gives that by itself; A needs the colour to look at the party too).
 
 ## 2. `CE-14040` — the EQS solver's view carries NO ROAD GRAPH, so a road-aware template answers nothing *(`2026-12-29`)*
 

@@ -2675,6 +2675,8 @@ namespace CarKinem.Systems
             //   (📌 the rail: a car planned at 4 m/s² stood with its nose ON the cow)
             float decel = 0.5f * (p.MaxDecel > 0.1f ? p.MaxDecel : 4f);
             float reach = MathF.Min(40f, p.Length * 0.5f + AnimalYieldGapM + cap * cap / (2f * decel) + 2f);
+            bool civil = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(self) && repo.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
+            if (civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < PullOutBelowMps) reach = MathF.Max(reach, PullOutLookM);   // ⭐ CE-18128 — who comes past?
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
             int n = grid.QueryNeighbors(pos, reach, near);
             float best = cap;
@@ -2682,12 +2684,24 @@ namespace CarKinem.Systems
             {
                 var (other, at) = near[i];
                 if (other.IsNull || other == self) continue;
+                if (civil && PersonCrossing(repo, other, at, pos, travel, in p, out float toHim))
+                {
+                    float mayPass = toHim < 0.5f ? 0f : MathF.Sqrt(2f * decel * toHim);
+                    if (mayPass < best) { best = mayPass; forAnimal = false; }
+                    continue;
+                }
                 // ⭐⭐⭐ CE-18117 — THE SAME YIELD, for a VEHICLE STANDING on his line. ⭐ It rides in THIS scan — one `QueryNeighbors`, no second pass —
                 //   and reuses CE-3457's envelope: an obstacle ahead is an obstacle ahead, animal or hull. ⇒ no new braking model.
                 // ⭐ EVERY vehicle, not only the emergency ones: this is the MUSCLE, so no host or behaviour can lack it.
                 bool animal = Fdp.Toolkit.Animals.Animals.IsAnimal(repo, other);
                 bool stopped = !animal && IsStandingVehicle(repo, other);
-                if (!animal && !stopped) continue;
+                if (!animal && !stopped)
+                {
+                    float follow = FollowSpeed(repo, other, at, pos, travel, decel, in p);
+                    if (follow < best) { best = follow; forAnimal = false; }
+                    if (best > 0f && civil && PassesFirst(repo, self, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; }
+                    continue;
+                }
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
                 if (along <= 0f) continue;                                                       // behind the nose's line
@@ -2705,6 +2719,78 @@ namespace CarKinem.Systems
                 if (may < best) { best = may; forAnimal = animal; }
             }
             return best;
+        }
+
+        /// <summary>⭐ <c>CE-18128</c> — the room kept to a vehicle DRIVING ahead (m, bumper to bumper), and how far beside the line of its own hull one still counts as ahead (m).</summary>
+        public const float FollowGapM = 2f, FollowSideM = 0.2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18128</c> — how fast this vehicle may drive behind <paramref name="other"/>, a vehicle DRIVING ahead of it the same way: fast enough to slow to the other's speed in the gap,
+        /// √(v² + 2·braking·gap). <see cref="float.MaxValue"/> = it is not ahead, or comes the other way. 📐 The brake of CE-18117 saw standing vehicles only: called in together, the second ambulance
+        /// drove into the first (<c>ir-dispatch</c>, 108 s: 320 hp to 268). 0 B.
+        /// </summary>
+        private static float FollowSpeed(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, float decel, in VehicleParams p)
+        {
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || !HasHull(repo, other)
+                || !repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(other)) return float.MaxValue;
+            var to = at - pos;
+            float along = Vector2.Dot(to, travel);
+            if (along <= 0f) return float.MaxValue;
+            ref readonly var o = ref repo.GetComponentRO<VehicleParams>(other);
+            if (MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * (p.Width + o.Width) + FollowSideM) return float.MaxValue;
+            var v3 = repo.GetComponentRO<SimVelocity>(other).Linear;
+            float lead = v3.X * travel.X + v3.Y * travel.Y;
+            if (lead < 0.7f * MathF.Sqrt(v3.X * v3.X + v3.Y * v3.Y)) return float.MaxValue;   // across, or the other way: not a vehicle to follow
+            float gap = along - 0.5f * (p.Length + o.Length) - FollowGapM;
+            return gap <= 0f ? 0.8f * lead : MathF.Sqrt(lead * lead + 2f * decel * gap);
+        }
+
+        /// <summary>⭐ <c>CE-18128</c> — a vehicle slower than this (m/s) is pulling out; the speed it is read to pull out at (m/s); how far ahead both are read (s); the other counts from this speed on (m/s).</summary>
+        public const float PullOutBelowMps = 1f, PullOutMps = 3f, PassSeconds = 2.5f, PassingFromMps = 2f, PullOutLookM = 30f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18128</c> — this civilian vehicle is about to pull out and <paramref name="other"/>, driving, would meet it within <see cref="PassSeconds"/>: the other passes first.
+        /// ⛔ Only one that stands gives way, so two that drive never wait for each other. 📐 <c>ir-dispatch</c>, 102 s: the ambulance waiting at the scene's edge pulled out in front of the one
+        /// coming past it. 0 B.
+        /// </summary>
+        private static bool PassesFirst(EntityRepository repo, Entity self, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p)
+        {
+            if (!repo.HasComponent<VehicleState>(self) || MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) >= PullOutBelowMps) return false;
+            if (!repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(other) || !HasHull(repo, other) || !repo.HasComponent<SimTransform>(other)) return false;
+            var v3 = repo.GetComponentRO<SimVelocity>(other).Linear;
+            var v = new Vector2(v3.X, v3.Y);
+            if (v.LengthSquared() < PassingFromMps * PassingFromMps) return false;
+            var hull = HullOf(repo, other, at);
+            for (float t = 0.25f; t <= PassSeconds; t += 0.25f)
+                if ((hull with { At = at + v * t }).Overlaps(pos + travel * (PullOutMps * t), travel, p.Length + 1f, p.Width + 1f)) return true;
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-18127</c> — how far beside its hull a man on foot is still in a vehicle's way (m), how far ahead it reads his step (s), and the room it stops short of him (m).</summary>
+        public const float CrossingSideM = 0.5f, CrossingAheadSeconds = 1.5f, CrossingGapM = 1.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18127</c> — a man WALKS into the lane of a civilian vehicle (the traffic, the emergency services; ⛔ never a combat vehicle's rule): in it now, or in it within
+        /// <see cref="CrossingAheadSeconds"/> at his step. <paramref name="gap"/> = how far it may drive before it must stand. One who STANDS is steered round, as before.
+        /// 📐 <c>lc-showcase-square</c>, 284 s: an ambulance on its own way ran over a paramedic crossing the street. 0 B.
+        /// </summary>
+        private static bool PersonCrossing(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p, out float gap)
+        {
+            gap = float.MaxValue;
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian
+                || !repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(other)) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) return false;
+            var to = at - pos;
+            float along = Vector2.Dot(to, travel);
+            if (along <= 0f) return false;
+            var v3 = repo.GetComponentRO<SimVelocity>(other).Linear;
+            if (v3.X * v3.X + v3.Y * v3.Y < 0.09f) return false;                                // he stands
+            float side = to.X * travel.Y - to.Y * travel.X, step = v3.X * travel.Y - v3.Y * travel.X;
+            float reach = 0.5f * p.Width + CrossingSideM, beside = MathF.Abs(side);
+            float closing = side * step < 0f ? MathF.Abs(step) * CrossingAheadSeconds : 0f;     // toward the lane
+            if (beside > reach && beside - closing > reach) return false;
+            gap = MathF.Max(0f, along - 0.5f * p.Length - CrossingGapM);
+            return true;
         }
 
         /// <summary>⭐⭐ <c>CE-18117</c> — <paramref name="e"/> is a VEHICLE and it is STANDING (under <see cref="VehicleStandingMps"/>). ⛔ Not a person,
@@ -2835,9 +2921,12 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-4622</c> K-3 (KV-2) — a coasting hull's deceleration (m/s²): rolling resistance, no brakes.</summary>
         public const float CoastDecel = 0.7f;
 
-        /// <summary>⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — he is in a street fight, as every node sees him (the replicated <c>Demeanour</c>).</summary>
-        private static bool Brawls(EntityRepository repo, Entity e)
-            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>() && Fdp.Toolkit.Creatures.Demeanours.Of(repo, e, out var seems) && seems.Mode == Fdp.Toolkit.Civilians.CivilianMode.Brawl;
+        /// <summary>⭐ <c>CE-15052</c> — a person this near (m) to where a rioter is going is the man he goes for.</summary>
+        public const float GoesForHimM = 1f;
+
+        /// <summary>⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — what a civilian is doing, as every node sees him (the replicated <c>Demeanour</c>).</summary>
+        private static Fdp.Toolkit.Civilians.CivilianMode MoodOf(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>() && Fdp.Toolkit.Creatures.Demeanours.Of(repo, e, out var seems) ? seems.Mode : default;
 
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
@@ -2855,7 +2944,11 @@ namespace CarKinem.Systems
             RamOrder ramOrder = default;
             bool ram = @params.Class != VehicleClass.Pedestrian && RamOrder.On(repo, self, out ramOrder);
             Entity ramTarget = ram && !ramOrder.Target.IsNone ? ramOrder.Target.Resolve(repo) : Entity.Null;
-            bool brawls = @params.Class == VehicleClass.Pedestrian && Brawls(repo, self);   // ⭐ CE-13378
+            var mood = @params.Class == VehicleClass.Pedestrian ? MoodOf(repo, self) : default;
+            bool brawls = mood == Fdp.Toolkit.Civilians.CivilianMode.Brawl;   // ⭐ CE-13378
+            // ⭐ CE-15052 — a rioter walks AT a man to hit him
+            bool goesForAMan = mood == Fdp.Toolkit.Civilians.CivilianMode.Riot && repo.HasComponent<NavState>(self);
+            var goal = goesForAMan ? repo.GetComponentRO<NavState>(self).FinalDestination : default;
             // ⭐ CE-3110 I-2c (R-271) — an EMBARKED neighbour rides inside some hull (an exposed passenger stays in the collider hash so it
             //   can be seen and hit): avoiding the hull covers it, and avoiding it too would make a vehicle swerve around its own riders.
             int k = 0;
@@ -2868,7 +2961,10 @@ namespace CarKinem.Systems
                 if (ram && !neighborEntity.IsNull && (neighborEntity == ramTarget
                     || (ramOrder.Crowd != 0 && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)))) continue;
                 // ⭐ CE-13378 — two men in a fight do not keep their distance: 📐 the 1.6 m two civilians keep is more than an arm's reach (1.5 m), so the one walking up pushed the other away for good
-                if (brawls && !neighborEntity.IsNull && Brawls(repo, neighborEntity)) continue;
+                if (brawls && !neighborEntity.IsNull && MoodOf(repo, neighborEntity) == Fdp.Toolkit.Civilians.CivilianMode.Brawl) continue;
+                // ⭐ CE-15052 — nor does a rioter keep his distance from the man who stands where he is going: 📐 ua-civ-melee, he circled the policeman 1.6 m off for good
+                if (goesForAMan && !neighborEntity.IsNull && Vector2.Distance(pos, new Vector2(goal.X, goal.Y)) < GoesForHimM
+                    && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)) continue;
                 // ⭐ CE-2304 — another storey is not a neighbour
                 if (!neighborEntity.IsNull && repo.HasComponent<SimTransform>(neighborEntity)
                     && MathF.Abs(repo.GetComponentRO<SimTransform>(neighborEntity).Position.Z - selfZ) > AvoidanceStoreyGapM) continue;

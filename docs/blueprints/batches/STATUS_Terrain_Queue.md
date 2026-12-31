@@ -15,8 +15,9 @@ related-designs:
 |---|---|---|
 | 1 | risk 2 measured | ✅ `2a78c05783` — a queue forms, but 4.6 p/(m·s) through a 3 m gate (real ~1.3–1.9): bodies overlap; S6 §5.2; NOTE_Terrain_To_Coordinator_S6_Crowd_Risk2 |
 | 2 | the contact rule (civilian avoidance) | ✅ `807f5ee811` — coordinator GO (civilians only); 100 through a 3 m gap: closest 0.46 m (was 0.00), 1.79 p/(m·s); rail red-proved; S6 §5.3 |
-| 3 | `s6-crowd-panic` on `walled-square` | ✅ `ee2e95ea54` 4/4; stepped hash 1/4/8 threads STATE EQUAL through 25 s (the blast + the jam); read-check run ⏳ |
-| 4 | CE-13383 the quantifier on a cue that cannot count | 🟡 counted near / task / side / health / embark / gesture + refused elsewhere (`terrain-wip-ce13383`) |
+| 3 | `s6-crowd-panic` on `walled-square` | ✅ `ee2e95ea54` 4/4; stepped hash 1/4/8 threads STATE EQUAL through 25 s (the blast + the jam); read-check 4/4, no undeclared read |
+| 4 | CE-13383 the quantifier on a cue that cannot count | ✅ counted near / task / side / health / embark / gesture + refused elsewhere; rails red-proved, ScenarioChecksTests 172/0; 4 scenarios truly red → NOTE_Terrain_To_Coordinator_S6_Crowd_Done_And_CE13383 |
+| ⭐ | `--smoke` | ⏳ |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |
