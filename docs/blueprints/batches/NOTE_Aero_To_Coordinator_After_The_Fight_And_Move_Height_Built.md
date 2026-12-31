@@ -17,4 +17,23 @@ The user gave aero both rows directly (`2026-12-31` 15:45, "take both").
 
 ## Gates
 
-GATES
+| gate | result |
+|---|---|
+| `ac-after-disengage` · `ac-after-the-kill` | ✅ 6 of 6 · 5 of 5; both red on the code before |
+| `air-move-height` | ✅ 9 of 9 |
+| unit rails `CE18070_*`, `CE15016_*` | ✅ 9; 6 compiling mutations, all red |
+| the aircraft tests (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | ✅ pass |
+| 16 related scenarios (dogfights, carrier helicopters, a drone strike, two tutorials) | 13 pass; 3 red, the same rows red on the code before this work (`5ff4f6b8d0`) |
+| the same world at 1, 4, 8 threads | ⏳ running |
+| the smoke set once | ⏳ next |
+
+⚠ One scenario was re-authored: `lc-station-heli-launch` ordered its helicopter to 30 m but always flew it towards 120 m; it now says 120.
+
+## For you
+
+| finding | |
+|---|---|
+| **CE-19054** (filed, open) | a helicopter sent to a roof pad from low down lands in the street beside it: *Move to location* drops the pad's height and it descends from the first metre. Not new; an order to fly low now makes it easier to meet |
+| `ac-dogfight-2v2` | "two kills" and "the wrecks come down" red before this work: an OUTCOME (R-3130), to be reworded |
+| `ac-sam-dodge` | "a SAM missile is defeated" red before this work: an OUTCOME |
+| `rs-transit-react` | ⭐ a REALISM red before this work: the recon drone dives when tracked and does not climb back once the warning clears |
