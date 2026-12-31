@@ -579,7 +579,7 @@ namespace Fdp.Toolkit.Behavior.Tests
         /// ⭐⭐ <c>CE-13394</c> / <c>CE-15028</c> (Vehicles_With_Decks §5p) — a ramp lowered TO PASS stays down past its idle time while a man aboard is on his way to a place off the craft, though nobody
         /// stands on it, and a Raise is refused too; once his move has ended it comes up by itself. A man walking about the deck, one who has given up, or a craft under way holds nothing.
         /// 📐 nv-landing-craft-jeep: it rose at 20.2 s in the faces of four men 3 to 7 m from it. 🔴 Red-proofs: the leaving check dropped · LowerToPass held as Lower · the goal test dropped · the
-        /// ended-move test dropped · the standing test dropped.
+        /// ended-move test dropped · the standing test dropped · CE-3794: the coming-aboard half dropped · the frame-local goal read as a map point.
         /// </summary>
         [Fact]
         public void CE13394_ARampStaysDown_ForAManOnHisWayOff_AndComesUpBehindHim()
@@ -615,7 +615,14 @@ namespace Fdp.Toolkit.Behavior.Tests
             intent.IntentId = 8; intent.FinalDestination = new System.Numerics.Vector3(97f, 50f, 0.27f);
             Lowered();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ a walk about the deck holds nothing
-            _w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationIntent>(man).FinalDestination = new System.Numerics.Vector3(150f, 50f, 0f);
+            intent = ref _w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationIntent>(man);
+            intent.IntentId = 9; intent.Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint; intent.RouteEntityId = 3749; intent.FinalDestination = new System.Numerics.Vector3(-3f, 0f, 0.27f);
+            Lowered();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ nor a walk to a place in the craft's OWN frame (never read as a map point)
+            _w.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(man);
+            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(112f, 50f, 0f);
+            Lowered();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // ★ CE-3794: the same move from the beach is a man coming aboard: it stays down
             _w.GetComponentRW<SimVelocity>(v).Linear = new System.Numerics.Vector3(2f, 0f, 0f);
             Lowered();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ a craft under way holds nothing

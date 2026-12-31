@@ -1,0 +1,312 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: mb-c130-board with nobody to lower the ramp. A C-130 stands parked on flat ground with its rear ramp UP and nobody aboard. At 2 s four riflemen about 25 m behind it are each ordered to a place in its hold (MoveToLocation on the aircraft). Judge: (F0) they walk to the ramp's foot and it comes down for them; (F1) each man stands at his place in the hold before 60 s; (F2) all four are aboard at the end; (F3) the ramp comes up again by itself behind the last one. (R1) nobody passes a wall of the hull; (R2) nobody is ever under the cargo floor; (R3) each man came in over the ramp. Fail: a man left on the ground or passing through the hull. CE-3794 (Vehicles_With_Decks 5q)."
+  },
+  "entities": {
+    "9df7a639-d2e1-5912-a75d-68293530f992": {
+      "SimTransform": {
+        "Position": [
+          300.0,
+          300.0,
+          2.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 402
+      },
+      "EntityInfo": {
+        "Name": "Blue C-130",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 2000,
+        "Max": 2000
+      }
+    },
+    "49b58bfd-4b02-5609-917b-8842e08faf2f": {
+      "SimTransform": {
+        "Position": [
+          269.0,
+          301.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "85de8d20-4de0-54fa-8e03-d6e89ef486d5": {
+      "SimTransform": {
+        "Position": [
+          269.0,
+          298.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "f1a583a5-c8f6-5029-8802-34bda2df1580": {
+      "SimTransform": {
+        "Position": [
+          267.0,
+          301.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "bd902549-8be4-577f-87ee-620f1dd8ecae": {
+      "SimTransform": {
+        "Position": [
+          267.0,
+          298.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fb8b7931-fd3c-54ba-ba5d-168c67e8865c": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 2 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 1 boards",
+            "subject": "49b58bfd-4b02-5609-917b-8842e08faf2f"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "49b58bfd-4b02-5609-917b-8842e08faf2f",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "9df7a639-d2e1-5912-a75d-68293530f992",
+                  "target": [
+                    -1.0,
+                    0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "2eaf96fd-5057-5291-b441-f7a514ee74e8": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 3 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 2 boards",
+            "subject": "85de8d20-4de0-54fa-8e03-d6e89ef486d5"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "85de8d20-4de0-54fa-8e03-d6e89ef486d5",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "9df7a639-d2e1-5912-a75d-68293530f992",
+                  "target": [
+                    -1.0,
+                    -0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ca58ee67-e122-53f7-a47d-837e0f1549f6": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 4 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 3 boards",
+            "subject": "f1a583a5-c8f6-5029-8802-34bda2df1580"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "f1a583a5-c8f6-5029-8802-34bda2df1580",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "9df7a639-d2e1-5912-a75d-68293530f992",
+                  "target": [
+                    1.5,
+                    0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "18d619ba-bf57-5d5c-a2de-545595f11f87": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 5 (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 4 boards",
+            "subject": "bd902549-8be4-577f-87ee-620f1dd8ecae"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "bd902549-8be4-577f-87ee-620f1dd8ecae",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "9df7a639-d2e1-5912-a75d-68293530f992",
+                  "target": [
+                    1.5,
+                    -0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

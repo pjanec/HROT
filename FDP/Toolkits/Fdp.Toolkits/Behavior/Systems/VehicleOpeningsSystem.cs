@@ -63,7 +63,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 _for = repo;
                 _tracks.Clear();
                 _vehicles = repo.Query().With<PassengerBuffer>().With<TkbIdentity>().Build();
-                _people = null; _aboard = null;
+                _people = null; _aboard = null; _movers = null;
             }
             if (!repo.HasSingletonUnmanaged<GlobalTime>() || !repo.HasSingletonManaged<ITkbDatabase>() || repo.GetSingletonManaged<ITkbDatabase>() is not { } tkb) return;
             double now = repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime;
@@ -151,7 +151,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds)
                     {
                         if (SomeoneOnRamp(repo, v, openings[i])) continue;   // ⭐ CE-3749 (C-5) — never shut on a man walking off
-                        if (SomeoneLeaving(repo, v, openings[i])) { track.LastUse[i] = now; continue; }   // ⭐ CE-13394 — nor in the face of one on his way to it
+                        if (SomeoneOnHisWay(repo, v, openings[i])) { track.LastUse[i] = now; continue; }   // ⭐ CE-13394 — nor in the face of one on his way to it
                         if (InDoorway(repo, v, openings[i])) track.LastUse[i] = now;   // ⭐ CE-3757 — never shut on a man in the doorway; the hold restarts when he leaves
                         else toClose |= 1 << i;
                     }
@@ -205,13 +205,16 @@ namespace Fdp.Toolkit.Behavior.Systems
             return false;
         }
 
-        /// <summary>⭐ <c>CE-13394</c> — is anyone aboard on his way off over this ramp (<see cref="WayOff.Anyone"/>)? Asked only when a ramp is about to close.</summary>
-        private bool SomeoneLeaving(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto o)
+        /// <summary>⭐ <c>CE-13394</c> — is anyone on his way over this ramp, off or on (<see cref="RampTraffic.Anyone"/>)? Asked only when a ramp is about to close.</summary>
+        private bool SomeoneOnHisWay(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto o)
         {
-            if (o.Kind != Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp || o.LengthM <= 0f || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) return false;
-            _aboard ??= repo.Query().With<Fdp.Toolkit.Terrain.Aboard>().Build();
-            return WayOff.Anyone(repo, v, o, _aboard);
+            if (o.Kind != Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp || o.LengthM <= 0f || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>()) return false;
+            _movers ??= repo.Query().With<Fdp.Toolkit.Navigation.NavigationIntent>().Build();
+            return RampTraffic.Anyone(repo, v, o, _movers);
         }
+
+        [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
+        private EntityQuery? _movers;
 
         /// <summary>⭐ CE-3801 — a ramp already CLOSING when a man started climbing onto it (the raise and his climb in the same tick) goes down again, from where it is.</summary>
         private void ReopenUnderClimbers(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings, double now)
@@ -331,7 +334,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     else
                     {
                         rw.Slots[i].CrewExposed = false;
-                        if (open && !SomeoneOnRamp(repo, v, openings[i]) && !SomeoneLeaving(repo, v, openings[i]) && !InDoorway(repo, v, openings[i]))
+                        if (open && !SomeoneOnRamp(repo, v, openings[i]) && !SomeoneOnHisWay(repo, v, openings[i]) && !InDoorway(repo, v, openings[i]))
                             rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };   // ⭐ CE-3749 (C-5), CE-3757
                     }
                 }

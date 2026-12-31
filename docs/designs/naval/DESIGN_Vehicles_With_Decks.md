@@ -702,7 +702,7 @@ classDiagram
 
 ⚠ **Not covered:** a position or heading typed in a panel field, and deleting a vehicle, do not take the deck.
 
-### 5q AS BUILT — CE-13394 · CE-15028, a ramp and the men on their way OFF *(ship `2026-12-31`; coordinator's go-ahead `2026-12-31`)*
+### 5q AS BUILT — CE-13394 · CE-15028 · CE-3794, a ramp and those on their way OVER it, off or on *(ship `2026-12-31`; coordinator's go-ahead `2026-12-31`)*
 
 🔒 **The cause of the jam, from the recording:** 📐 `nv-landing-craft-jeep` — the ramp was lowered at 2.2 s for the seated trooper, idled, and **started CLOSING at 20.197 s**, while four men ordered
 ashore at 18 s were still 3 to 7 m from it on the deck. "In use" meant a seat changing hands or a body standing ON the ramp; nobody was on it yet. At 23 to 25 s two men met it rising
@@ -712,9 +712,9 @@ apart; ⛔ not each other; ⛔ so no single file was built. (The search before i
 ```mermaid
 sequenceDiagram
     participant B as the man's brain (MoveToLocation)
-    participant W as WayOff (the one rule)
+    participant W as RampTraffic (the one rule)
     participant A as VehicleOpeningsSystem (the arbiter)
-    B->>W: Over(self, goal) - on a deck, the goal off it, the ramp usable?
+    B->>W: Off(self, goal) - on a deck, the goal off it, the ramp usable?
     W-->>B: yes, and the ramp is up
     B->>A: OpeningRequest LowerToPass
     Note over B: he waits where he stands
@@ -730,14 +730,16 @@ sequenceDiagram
 
 | decision | reason |
 |---|---|
-| ⭐ `WayOff` holds the rule; `Over` for the brain, `Anyone` for the arbiter | one rule, so the two can never disagree about who is leaving |
-| ⭐ "on his way" = `Aboard` this vehicle, his move not ended, its goal outside the vehicle's body | a man walking about the deck, and one who arrived or gave up, hold nothing |
+| ⭐ `RampTraffic` holds the rule; `Off` and `On` for the brain, `Anyone` for the arbiter | one rule, so the two can never disagree about who is leaving |
+| ⭐ "on his way" = his move not ended, and he is `Aboard` with a goal outside the vehicle's body, or outside with a goal in THIS vehicle's frame | a man walking about the deck, and one who arrived or gave up, hold nothing |
 | ⭐ only where a ramp is a way off: the vehicle stands (< 0.5 m/s), not in the air, an open-sea hull at its berth, the ramp's foot in at most 1.2 m of water | else he goes as before (over the side, a swim) |
 | ⭐ `OpeningVerb.LowerToPass`: as `Lower`, but not held | `Lower` stays down until somebody raises it; nobody is left aboard to do that |
 | ⭐ a `Raise` is refused too while someone is leaving | the same as with a man ON it |
+| ⭐ CE-3794: a MAN ordered to a place on a vehicle whose ramp is up walks to his own spot at its foot, asks it down, waits, goes up (`DeckNodes.WaitsForTheRampOn`) | from 25 m off he cannot ask (the arbiter takes a request within 3 m); a vehicle does the same since CE-5123 |
+| ⚠ a goal in a vehicle's frame is LOCAL: read through `NavigationDestination.Of`, never as a map point | 📐 read as one, a stroll about the deck held the ramp down |
 | ⏳ `FollowRoute` off a deck does not ask the ramp down (it is held for one already going) | no scenario shows it |
 
-Rails: `VehicleOpeningsTests.CE13394_ARampStaysDown_ForAManOnHisWayOff_AndComesUpBehindHim`. Scenarios: `nv-landing-craft-jeep`, `nv-ferry-jeep-drives-off`, ⭐ `nv-ferry-ramp-up-drives-off` (nobody lowers it first; `beach-yard`).
+Rails: `VehicleOpeningsTests.CE13394_ARampStaysDown_ForAManOnHisWayOff_AndComesUpBehindHim`. Scenarios: `nv-landing-craft-jeep`, `nv-ferry-jeep-drives-off`, ⭐ `nv-ferry-ramp-up-drives-off` (nobody lowers it first; `beach-yard`) · ⭐ `mb-c130-board-ramp-up` (no loadmaster).
 
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
 

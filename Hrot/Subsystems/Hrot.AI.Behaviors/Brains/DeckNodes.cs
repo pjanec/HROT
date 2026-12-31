@@ -128,11 +128,37 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>
         /// ⭐⭐ <c>CE-15028</c> / <c>CE-13394</c> (§5p) — before a move OFF the deck starts: true while the ramp he leaves over is not down. It is asked down (to pass, not held) and he waits where he
-        /// is; ⛔ before, he walked or drove into the raised ramp and gave up. False when he stands on no deck, or its ramp is no way off (<see cref="WayOff.Over"/>): he goes as before.
+        /// is; ⛔ before, he walked or drove into the raised ramp and gave up. False when he stands on no deck, or its ramp is no way off (<see cref="RampTraffic.Off"/>): he goes as before.
         /// </summary>
         public static bool WaitsForTheRampOff(EntityRepository world, Entity self, Vector3 goal)
         {
-            if (!WayOff.Over(world, self, goal, out var vehicle, out int slot, out var ramp) || !world.Bus.IsRegistered<OpeningRequestEvent>() || RampDown(world, vehicle, slot, ramp)) return false;
+            if (!RampTraffic.Off(world, self, goal, out var vehicle, out int slot, out var ramp) || !world.Bus.IsRegistered<OpeningRequestEvent>() || RampDown(world, vehicle, slot, ramp)) return false;
+            if (!RampMoving(world, vehicle, slot)) Ask(world, self, vehicle, ramp, OpeningVerb.LowerToPass);
+            LocomotionMoveTo.Stop(world, self);
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3794</c> (§5q) — a MAN ordered to a place on a vehicle whose ramp is UP: to a spot at its foot, the ramp asked down (to pass), waited for. True while that goes on (his status in
+        /// <paramref name="status"/>); false when there is nothing to wait for (the ramp down, already climbing, in the water, no usable ramp): he goes as before. Stateless: where he stands says which leg is next.
+        /// </summary>
+        public static bool WaitsForTheRampOn(EntityRepository world, Entity self, Entity vehicle, float speed, out NodeStatus status)
+        {
+            status = NodeStatus.Running;
+            if (Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self) || !world.HasComponent<LocomotionChannel>(self) || !world.HasComponent<SimTransform>(self) || !world.Bus.IsRegistered<OpeningRequestEvent>()
+                || !RampTraffic.On(world, self, vehicle, out int slot, out var ramp) || RampDown(world, vehicle, slot, ramp)
+                || world.GetComponentRO<LocomotionChannel>(self) is { ActiveAction: Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveAboard, Status: NodeStatus.Running }) return false;
+            // each man his own place at the foot, across the ramp (by his index — no one reads another's)
+            float half = MathF.Max(0f, MathF.Min(ramp.WidthM * 0.5f - 0.5f, 1.2f)), a = ramp.FacingDegrees * (MathF.PI / 180f), off = ((self.Index % 3) - 1) * half;
+            var foot = Foot(world, vehicle, ramp);
+            var across = Vector3.Transform(new Vector3(-MathF.Sin(a), MathF.Cos(a), 0f), world.GetComponentRO<SimTransform>(vehicle).Rotation);
+            foot += across * off;
+            if (Vector2.Distance(Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3), Flat(foot)) > AtFootM)
+            {
+                if (Heading(world, self, foot) && LocomotionMoveTo.Status(world, self) is var going && going != NodeStatus.Success) { status = going; return true; }   // on his way — or no way there (Failure)
+                status = LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
+                return true;
+            }
             if (!RampMoving(world, vehicle, slot)) Ask(world, self, vehicle, ramp, OpeningVerb.LowerToPass);
             LocomotionMoveTo.Stop(world, self);
             return true;
