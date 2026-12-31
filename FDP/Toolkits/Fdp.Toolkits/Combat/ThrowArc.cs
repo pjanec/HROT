@@ -82,7 +82,8 @@ namespace Fdp.Toolkit.Combat
             return MathF.Sqrt(CombatConstants.Gravity * (h + MathF.Sqrt(d * d + h * h)));
         }
 
-        /// <summary>True when a round launched at <paramref name="velocity"/> reaches (near) <paramref name="to"/> with nothing stopping it.</summary>
+        /// <summary>True when a round launched at <paramref name="velocity"/> reaches (near) <paramref name="to"/> with nothing stopping it — no obstacle
+        /// (<see cref="TerrainPenetration.Carry"/>) and no ground (<c>IWorldQuery.GroundEntry</c>, CE-2637) on the way.</summary>
         public static bool Clears(Fdp.Toolkit.World.IWorldQuery world, Vector3 from, Vector3 to, Vector3 velocity, float penetration)
             => Clears(world, from, to, velocity, penetration, Samples);
 
@@ -103,6 +104,10 @@ namespace Fdp.Toolkit.Combat
                 at.Z -= 0.5f * CombatConstants.Gravity * t * t;
                 float damage = 1f, pen = penetration;
                 if (TerrainPenetration.Carry(world, previous, at, ref damage, ref pen, out _)) return false;
+                // ⭐⭐ CE-2637 — and the GROUND, by the rule the flight meets it (BallisticsSystem.EarthEntry → IWorldQuery.GroundEntry, CE-3744):
+                //   📐 front-trench-junction — a throw from the boards round a trench bend was judged clear (Carry sees obstacles, not the ground),
+                //   flew the low arc through the bank and burst on the earth at the bend's inside, 4 m short of the aim and within 5 m of the file
+                if (world.GroundEntry(previous, at, out _)) return false;
                 previous = at;
             }
             return true;
