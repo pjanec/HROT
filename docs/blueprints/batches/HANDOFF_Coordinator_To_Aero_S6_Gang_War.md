@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: Living City S6 — E16 the gang war (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13381 closes** (its smoke).
+Dispatched at `946a64c77d`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13381 closes** (its smoke).
 
 🔒 User, `2026-12-30`: *"some armed criminals situations … gang war"* · *"not to kill the enemy at any cost, only when in danger"*.
 
