@@ -1008,3 +1008,29 @@ the door's replicated state never reading `Open` for them, `AnswerTimeoutSeconds
 `VehicleOpeningsSystem` publishes the ramp as a `DoorState` the one door path already reads. ⚠ **Which belongs where is a design call ship has NOT made** — it
 touches the door path every man uses.
 ⏳ **Still to do:** the choice, the build, a rail that red-proves a man passing a down ramp, and both scenarios' `F2` rows.
+
+#### ⛔⛔⛔ `CE-13394` — **CORRECTION: the bridge ALREADY EXISTS (`CE-3757`). Ship's "no file knows both" was FALSE** *(ship, `2026-12-31`)*
+
+🔴 **Ship asserted** *"`DoorPassageSystem` never reads `VehicleOpenings`, and NO production file knows both types — only three test files do."*
+⛔ **That second half is WRONG and is retracted here.** 📐 `FrameDoors.cs` holds **both** (3 × `VehicleOpenings`, 11 × `DoorState`), and under `Terrain/` alone
+**three** production files do: `FrameDoors.cs`, `FramedBuildings.cs`, `TerrainBuildings.cs`. ⚠ Ship's grep piped one `grep -rln` into another and reported only
+tests; **an absence in a pattern is not an absence in the repo** — the failure this repo's own notes warn about.
+
+### ⭐⭐ What is ACTUALLY true — and it is a better-targeted defect
+⭐ **`CE-3757` already built the bridge**, in `FrameDoors.StatesOf`:
+```csharp
+// ⭐ CE-3757 — a door that IS the vehicle's opening has no door entity: its state is the vehicle's
+if (local.Doors[i].VehicleOpening < 0) continue;
+a[i] = IsOpeningOpen(repo, frame, local.Doors[i].VehicleOpening, ref moving) ? Open : Closed;
+```
+⇒ ⭐ the **POSE / geometry** path asks `VehicleOpenings` and gets the ramp's true state.
+
+| 🔴 the real gap | |
+|---|---|
+| `DoorPassageSystem.cs:126` resolves a door by **ENTITY** — `FrameDoors.Find(repo, frameId, doorIndex)` | ⛔ but `CE-3757` says an opening-door **deliberately HAS no entity** ⇒ `door.IsNull` ⇒ `var state = door.IsNull ? def.Initial : …` ⇒ **the ramp's INITIAL state for ever** |
+| ⇒ **the PASSAGE path does not use the bridge the POSE path already uses** | ⭐ that is the whole defect, and it is one question in one method, not a new publishing mechanism |
+
+⚠ **This may change the ruling.** The coordinator ruled **B** (*`VehicleOpeningsSystem` publishes the ramp as a `DoorState`*) on ship's false premise that no
+bridge existed. ⭐ With `CE-3757` in hand the smaller, duplicate-free fix is: **`DoorPassageSystem` asks the same question `StatesOf` asks** (the door's
+`VehicleOpening` index → `IsOpeningOpen`) instead of looking for an entity that by design is absent. ⛔ Ship has NOT built either — the coordinator should
+re-rule with this correction.
