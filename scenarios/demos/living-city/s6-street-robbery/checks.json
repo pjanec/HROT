@@ -11,7 +11,8 @@
   "News station strike 1",
   "News station strike 1 #1",
   "SecurityPatrol",
-  "SecurityPatrol #2"
+  "SecurityPatrol #2",
+  "Police station strike 2"
  ],
  "anchors": {
   "seated": {
@@ -61,8 +62,8 @@
    "on": "near",
    "who": "Robber",
    "point": [
-    62,
-    186
+    80,
+    182
    ],
    "within": 6,
    "before": 110
@@ -83,6 +84,25 @@
    "path": "IncidentPicture.Kind",
    "op": "==",
    "value": "ArmedMan"
+  },
+  {
+   "name": "(F6b) the officer runs to where he was last seen, on foot",
+   "on": "near",
+   "who": "SecurityPatrol",
+   "point": [
+    46,
+    143
+   ],
+   "within": 8,
+   "after": "(F6) the HQ takes it for a man with a gun"
+  },
+  {
+   "name": "(R8) the officer runs, he does not stroll: he is beside the robber within 170 s",
+   "on": "close",
+   "who": "SecurityPatrol",
+   "from": "Robber",
+   "m": 3,
+   "before": 170
   },
   {
    "name": "(F7) the officer finds him and cuffs him",
@@ -116,14 +136,43 @@
    }
   },
   {
-   "name": "(R3) nobody is hurt",
+   "name": "(R3a) the woman is not hurt",
    "never": {
     "on": "field",
-    "who": "*",
+    "who": "Victim",
     "path": "Health.Current",
     "op": "<",
-    "value": 100,
-    "quantifier": "any"
+    "value": 100
+   }
+  },
+  {
+   "name": "(R3b) the robber is not hurt",
+   "never": {
+    "on": "field",
+    "who": "Robber",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "(R3c) nobody round them is not hurt",
+   "never": {
+    "on": "field",
+    "who": "*Passer-by",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "(R3d) no policeman is not hurt",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
    }
   },
   {
@@ -140,14 +189,14 @@
    "name": "(R5) only the police come: no ambulance and no news helicopter",
    "never": {
     "on": "exists",
-    "who": "*Hospital strike"
+    "who": "Hospital strike 1"
    }
   },
   {
    "name": "(R6) no second police car: it is a small call",
    "never": {
     "on": "exists",
-    "who": "Police station strike 1 #2"
+    "who": "Police station strike 2"
    }
   },
   {

@@ -1349,6 +1349,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()
                 || !world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return false;   // he remembers no blast
             if (Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, self)) return false;                  // ⛔ WC-1 — a man who is down never calls
+            if (Threatened(ref p, self, world)) return false;                                          // ⛔ CE-13381 — nor one with a weapon held on him
             ref readonly var call = ref world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self);
             return call.Called == 0 && world.SimulationTime >= (double)call.Due;
         }

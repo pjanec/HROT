@@ -27,7 +27,7 @@ namespace Hrot.AI.Behaviors.Brains
     public static class StreetRobberyBehavior
     {
         /// <summary>He draws this near her (m), stands this near while he threatens her, and gives up when she gets this far away.</summary>
-        public const float DrawM = 6f, ThreatenM = 2.5f, LostHerM = 12f;
+        public const float DrawM = 6f, ThreatenM = 2f, LostHerM = 12f;
         /// <summary>He holds it on her at least this long, waits for her hands this long at most, and needs this long to take the bag (s).</summary>
         public const double TalkSeconds = 4.0, PatienceSeconds = 15.0, TakeSeconds = 1.5;
         /// <summary>His walk up to her, the last step, his run (m/s).</summary>
@@ -117,7 +117,7 @@ namespace Hrot.AI.Behaviors.Brains
                 default:   // Take
                     PostureNodes.Fire(world, self, ref s.Engage, CooldownSeconds, 0, her);
                     if (far > LostHerM) return Run(ref s, self, world);
-                    if (far > Bags.ReachM * 0.9f) { Walk(ref s, self, world, at, StepSpeed, Bags.ReachM * 0.5f); return NodeStatus.Running; }
+                    if (far > Bags.ReachM) { Walk(ref s, self, world, at, StepSpeed, ThreatenM); return NodeStatus.Running; }
                     Halt(ref s, self, world);
                     if (s.Since == default) { s.Since = (SimInstant)now; return NodeStatus.Running; }
                     if (now - s.Since < TakeSeconds) return NodeStatus.Running;

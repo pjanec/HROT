@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-31 (CE-13375 the arrest + E9 designed, READY-TO-BUILD — ui)
-build-state: §9 (E1), §10 (E2, the window rescue) and §11 (a weapon in view) BUILT; CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
-current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · §11 a weapon in view (built) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1), §10 (E2, the window rescue), §11 (a weapon in view) and §12 (E15, the street robbery) BUILT; CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · §11 a weapon in view (built) · §12 E15 the street robbery (built) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -961,7 +961,7 @@ graph TD
 | also changed | a man walking away from a policeman's warning (`Dispersing`) can now be frightened, threatened or hurt on the way; before, nothing but the distance or 20 s ended it |
 | ⚠ limits | a civilian on another TASK (`CivilianReact`) has no hands-up state: aimed at, he panics · nobody confronts the gunman · he calls once in his life (`WitnessCall`), so one who has phoned about the rifle does not phone about the shot |
 
-## 12. E15 — the street robbery (CE-13381) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILDING)*
+## 12. E15 — the street robbery (CE-13381) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-street-robbery`)*
 
 ### 12.1 INVENTORY *(grep over the brains, the squad command and the combat toolkit; the graph query of §11.1 for the civilians; ⚠ coverage cannot be checked through the CLI)*
 
@@ -1042,4 +1042,15 @@ graph TD
 | ⭐ the bag is a held item | `HeldItemKind.Bag`, replicated with the posture, drawn by the map. `Bags.Take` is shared with the player's act (backend's CE-13384) |
 | he never fires | by the rules that exist, not by a flag. ⚠ The weapon brain keeps a weapon it may not fire at READY, so the pistol is raised at her, not sighted; §11 counts either as aimed at her |
 | ⛔ not here | the getaway car and its chase (E10) · a robber who fights the police · a citizen who stops him |
+
+### 12.4 As built
+
+| | |
+|---|---|
+| 📐 the times | the pistol on her 15 s · the bag 21 s · hidden 32 s · she phones 41 s · the officer on foot 59 s · then the search: the spot, the street, inside the news station, round it, until he sees him 35 to 60 m off |
+| rails | `StreetRobberyTests` · `ArrestBehaviorTests.CE13381_*` · `SquadManeuverTests.CE13375_AHeldSuspect_*` (now for both calls) · `CivilianHsmTests.CE13381_*` |
+| ⛔ found live: 1.6 m to take the bag | two people on their feet keep about 2 m apart by themselves; he pressed after her down the street. Now 2.2 m |
+| ⛔ found live: she phoned under the gun | a call is not made while a weapon is held on the caller |
+| ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
+| ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
 

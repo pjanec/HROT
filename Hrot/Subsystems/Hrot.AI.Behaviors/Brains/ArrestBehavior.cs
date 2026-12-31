@@ -300,10 +300,11 @@ namespace Hrot.AI.Behaviors.Brains
             s.AskedAt = (SimInstant)Math.Max(now, 1e-6);
         }
 
+        /// <summary>⭐ <c>CE-13381</c> — hunting, he runs UPRIGHT: 📐 s6-street-robbery, a policeman who sees a gunman goes crouched by default, at 1.5 m/s, and nobody was ever caught at that.</summary>
         private static void Walk(ref ArrestState s, Entity self, EntityRepository world, Vector3 to, float speed = WalkSpeed)
         {
             if (s.Walking != 0 && Vector3.Distance(s.WalkTo, to) <= 1f && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return;
-            if (LocomotionMoveTo.Issue(world, self, to, speed, 0.5f, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
+            if (LocomotionMoveTo.Issue(world, self, to, speed, 0.5f, speed > WalkSpeed ? MoveGait.Upright : MoveGait.Tactical, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
         }
 
         private static void Halt(ref ArrestState s, Entity self, EntityRepository world)

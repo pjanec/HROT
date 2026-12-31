@@ -62,7 +62,7 @@ namespace Hrot.SimHost.Tests
         {
             Assert.Equal(NodeStatus.Running, Tick());
             Assert.True(Vector3.Distance(Goal(), Vector3.Zero) < 0.1f);
-            Stand(new Vector3(2f, 0f, 0f));
+            Stand(new Vector3(1.9f, 0f, 0f));
             Tick();
             Assert.Equal(StreetRobberyBehavior.Phase.Threaten, Phase);
             Assert.True(HostileActs.Committed(_w, _robber));
@@ -89,7 +89,7 @@ namespace Hrot.SimHost.Tests
         [InlineData(false)]
         public void CE13381_WithoutHerHandsUp_HeRunsWithoutTheBag(bool sheRuns)
         {
-            Stand(new Vector3(2f, 0f, 0f));
+            Stand(new Vector3(1.9f, 0f, 0f));
             Tick();
             if (sheRuns) _w.GetComponentRW<SimTransform>(_her).Position = new Vector3(-30f, 0f, 0f);
             Tick(sheRuns ? 0.1 : StreetRobberyBehavior.PatienceSeconds + 1.0);

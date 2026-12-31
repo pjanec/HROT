@@ -1728,6 +1728,19 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Mode is CivilianMode.Panic or CivilianMode.Shelter or CivilianMode.Cower, $"{w.Mode}");
         }
 
+        /// <summary>⭐ <c>CE-13381</c> — the man it is aimed at always phones, but never while it is aimed at him. 🔴 Red-proofs: he phones with the pistol on him · he remembers nothing.</summary>
+        [Fact]
+        public void CE13381_TheVictimPhones_OnceTheWeaponIsOffHim()
+        {
+            var w = Walking(e => !CivilianBehavior.Frozen(CivilianBehavior.Defaults(), e));
+            var gun = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position + new Vector3(2f, 0f, 0f);
+            SeesAWeapon(w, gun, WeaponInView.AimedAtHimLevel, WeaponInView.AimedAtHim, 60.0);   // longer than any shock (90 s x 0.4)
+            Assert.Equal("Surrender", w.State());
+            Assert.Equal(0, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Called);
+            w.Run(3.0);
+            Assert.Equal(1, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Called);
+        }
+
         /// <summary>Some of those who saw it phone the police, to where the MAN was; most do not. 🔴 Red-proof: the share gone ⇒ the whole street calls.</summary>
         [Fact]
         public void CE13380_AShareOfThemCalls_ToWhereTheManWas()

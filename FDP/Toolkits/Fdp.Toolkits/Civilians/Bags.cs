@@ -11,8 +11,8 @@ namespace Fdp.Toolkit.Civilians
     /// </summary>
     public static class Bags
     {
-        /// <summary>How near he must be to take it (m).</summary>
-        public const float ReachM = 1.6f;
+        /// <summary>How near he must be to take it (m): both arms held out. ⚠ Not less: two people on their feet keep about 2 m apart by themselves. 📐 s6-street-robbery at 1.6 m: he pressed after her down the street and never reached the bag.</summary>
+        public const float ReachM = 2.2f;
 
         /// <summary>Can <paramref name="taker"/> take <paramref name="from"/>'s bag now: he has one, he is in reach, and he does not hold on to it (his hands are up, or he is down).</summary>
         public static bool CanTake(EntityRepository world, Entity taker, Entity from)
