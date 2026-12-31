@@ -1544,13 +1544,14 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
-        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — a man walking up to the one he fights gets within an arm's reach (1.5 m) and the other holds his
-        /// ground; two men not fighting keep their distance as before. 🔴 Red-proof: the brawlers' exemption dropped ⇒ the standing man is pushed away and never reached.
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — a man walking up to the one he fights gets within an arm's reach (1.5 m), and in a brawl the other holds his
+        /// ground (a policeman gives way a step); two men not fighting keep their distance as before. 🔴 Red-proof: the brawlers' exemption dropped ⇒ the standing man is pushed away and never reached.
         /// </summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(bool fighting)
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Brawl, Fdp.Toolkit.Civilians.CivilianMode.Brawl, true)]
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Riot, Fdp.Toolkit.Civilians.CivilianMode.None, true)]   // ⭐ CE-15052 — a rioter at a policeman (📐 ua-civ-melee). 🔴 Red-proof: the rule dropped
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Routine, Fdp.Toolkit.Civilians.CivilianMode.Routine, false)]
+        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(Fdp.Toolkit.Civilians.CivilianMode walks, Fdp.Toolkit.Civilians.CivilianMode standing, bool fighting)
         {
             var repo = new EntityRepository();
             repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
@@ -1560,21 +1561,23 @@ namespace CarKinem.Tests.Systems
             repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
             repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
             var pool = new TrajectoryPoolManager();
-            Entity Man(float x)
+            Entity Man(float x, Fdp.Toolkit.Civilians.CivilianMode mode)
             {
                 var e = repo.CreateEntity();
                 repo.AddComponent(e, new VehicleState());
                 repo.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = SimMath.FacingEast });
                 repo.SetAuthority<SimTransform>(e, true);
                 repo.AddComponent(e, new SimVelocity());
-                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                var body = VehiclePresets.GetPreset(VehicleClass.Pedestrian);
+                if (mode == Fdp.Toolkit.Civilians.CivilianMode.None) body.AvoidanceRadius = Fdp.Toolkit.Tkb.Domain.VehicleParametersDto.CloseOrderAvoidanceRadius;   // of the forces: he stands in close order (CE-2336)
+                repo.AddComponent(e, body);
                 repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
                 repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
-                repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = fighting ? Fdp.Toolkit.Civilians.CivilianMode.Brawl : Fdp.Toolkit.Civilians.CivilianMode.Routine });
+                repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = mode });
                 return e;
             }
-            var walker = Man(0f);
-            var stands = Man(4f);
+            var walker = Man(0f, walks);
+            var stands = Man(4f, standing);
             pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f) }, 100);
             repo.AddComponent(walker, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100, TargetSpeed = 1.4f, ArrivalRadius = 1f, FinalDestination = new Vector3(4f, 0f, 0f) });
             repo.AddComponent(stands, new NavState());
@@ -1591,10 +1594,10 @@ namespace CarKinem.Tests.Systems
             float pushed = MathF.Abs(repo.GetComponent<SimTransform>(stands).Position.X - 4f);
             if (fighting)
             {
-                Assert.True(nearest <= 1.4f, $"nearest {nearest:0.00} m");
-                Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
+                Assert.True(nearest < Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
+                if (standing == Fdp.Toolkit.Civilians.CivilianMode.Brawl) Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
             }
-            else Assert.True(nearest > 1.4f, $"nearest {nearest:0.00} m");
+            else Assert.True(nearest > Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
         }
 
         /// <summary>
@@ -4859,6 +4862,96 @@ namespace CarKinem.Tests.Systems
             Assert.True(closest > car.Length * 0.5f + 1.5f, $"⛔ it drove into the standing car: closest {closest:F2} m {info}");
             Assert.True(MathF.Abs(repo.GetComponent<VehicleState>(e).Speed) < 0.5f, $"it stands behind it: {repo.GetComponent<VehicleState>(e).Speed:F2} m/s {info}");
             repo.Dispose();
+        }
+
+        /// <summary>⭐⭐ <c>CE-18128</c> — a car at 10 m/s behind one driving 3 m/s the same way slows and follows it, never touching it; one coming the other way beside it does not slow it.
+        /// 🔴 Red-proofs: <c>FollowSpeed</c> not asked ⇒ it drives into it · its direction test dropped ⇒ the oncoming one slows it.</summary>
+        [Theory]
+        [InlineData(3f, 0f, true)]
+        [InlineData(-3f, 1.9f, false)]
+        public void CE18128_ACar_FollowsASlowerOneAhead_NotOneComingTheOtherWay(float otherSpeed, float otherY, bool follows)
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 10f, startSpeed: 10f, vehicle: car);
+            var other = StandingCar(repo, new Vector3(30f, otherY, 0f));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float gap = float.MaxValue, slowest = float.MaxValue;
+            for (int i = 0; i < 6 * 60; i++)
+            {
+                var o = repo.GetComponent<SimTransform>(other); o.Position = new Vector3(30f + otherSpeed * i / 60f, otherY, 0f); repo.SetComponent(other, o);   // it is driven by the test
+                repo.SetComponent(other, new SimVelocity { Linear = new Vector3(otherSpeed, 0f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                float ahead = 30f + otherSpeed * i / 60f - repo.GetComponent<SimTransform>(e).Position.X;
+                if (ahead > 0f) { gap = MathF.Min(gap, ahead - car.Length); if (ahead > car.Length + 1f) slowest = MathF.Min(slowest, repo.GetComponent<VehicleState>(e).Speed); }
+            }
+            float speed = repo.GetComponent<VehicleState>(e).Speed;
+            repo.Dispose();
+            if (follows) { Assert.True(gap > 0.5f, $"it came {gap:F2} m to it"); Assert.InRange(speed, 2f, 5f); }
+            else Assert.True(slowest > 7f, $"the oncoming car slowed it to {slowest:F1} m/s");
+        }
+
+        /// <summary>⭐⭐ <c>CE-18128</c> — a civilian car standing at the kerb lets one that comes past at 8 m/s across its way pass first, then pulls out; one driving away from it does not hold it.
+        /// 🔴 Red-proof: <c>PassesFirst</c> answers false ⇒ row 1 (they meet).</summary>
+        [Theory]
+        [InlineData(-1f, true)]
+        [InlineData(1f, false)]
+        public void CE18128_ACarPullingOut_LetsTheOnePassingGoFirst(float toward, bool waits)
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 6f, startSpeed: 0f, vehicle: car);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var other = StandingCar(repo, new Vector3(5f, 0f, 0f));
+            var south = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            bool met = false; float at1s = 0f;
+            for (int i = 0; i < 6 * 60; i++)
+            {
+                float y = toward < 0f ? 16f - 8f * i / 60f : 6f + 8f * i / 60f;
+                repo.SetComponent(other, new SimTransform { Position = new Vector3(5f, y, 0f), Rotation = south });
+                repo.SetComponent(other, new SimVelocity { Linear = new Vector3(0f, 8f * toward, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                met |= new CarKinem.Controllers.ParkedHull(new Vector2(5f, y), -Vector2.UnitY, car.Length * 0.5f, car.Width * 0.5f).Overlaps(new Vector2(p.X, p.Y), Vector2.UnitX, car.Length, car.Width);
+                if (i == 60) at1s = p.X;
+            }
+            float end = repo.GetComponent<SimTransform>(e).Position.X;
+            repo.Dispose();
+            Assert.False(met, "they met");
+            Assert.True(end > 10f, $"it pulls out in the end (x {end:F1})");
+            if (waits) Assert.True(at1s < 0.3f, $"it waits (x {at1s:F2} after 1 s)"); else Assert.True(at1s > 0.3f, $"nothing holds it (x {at1s:F2} after 1 s)");
+        }
+
+        /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.
+        /// 🔴 Red-proofs: <c>PersonCrossing</c> not asked ⇒ row 1 · its side test dropped ⇒ row 2 · the civilian test dropped ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(1, true, true)]
+        [InlineData(1, false, false)]
+        [InlineData(0, true, false)]
+        public void CE18127_ACivilianCar_StandsForAManCrossing(int neutral, bool crosses, bool yields)
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 8f, startSpeed: 8f, vehicle: car);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = neutral != 0 ? ForceId.Neutral : ForceId.Friend });
+            var man = StandingCar(repo, new Vector3(25f, 0f, 0f)); repo.SetComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue, slowest = float.MaxValue;
+            for (int i = 0; i < 10 * 60; i++)
+            {
+                float t = i / 60f;
+                var at = crosses ? new Vector3(25f, -5f + 1.4f * t, 0f) : new Vector3(25f + 1.4f * t, -4f, 0f);
+                var o = repo.GetComponent<SimTransform>(man); o.Position = at; repo.SetComponent(man, o);
+                repo.SetComponent(man, new SimVelocity { Linear = crosses ? new Vector3(0f, 1.4f, 0f) : new Vector3(1.4f, 0f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                nearest = MathF.Min(nearest, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(at.X, at.Y)));
+                if (p.X < 25f) slowest = MathF.Min(slowest, repo.GetComponent<VehicleState>(e).Speed);
+            }
+            float end = repo.GetComponent<SimTransform>(e).Position.X;
+            repo.Dispose();
+            if (yields) { Assert.True(slowest < 1f, $"it slowed to {slowest:F1} m/s only"); Assert.True(nearest > car.Length * 0.5f + 0.3f, $"{nearest:F2} m from him"); Assert.True(end > 30f, $"and drives on (x {end:F1})"); }
+            else Assert.True(slowest > 4f, $"it slowed to {slowest:F1} m/s");
         }
 
         /// <summary>

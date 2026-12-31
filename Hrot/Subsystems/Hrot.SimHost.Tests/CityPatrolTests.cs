@@ -39,6 +39,26 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, ws.HasReported);
         }
 
+        /// <summary>⭐⭐ <c>CE-13378</c> (Everyday Calls §13) — two men fighting where he drives by are a DISTURBANCE, reported where they stand and once; men
+        /// standing there with their hands down are nothing. 🔴 Red-proof: the fight arm dropped.</summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.FistRaised, true)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.None, false)]
+        public void CE13378_APatrollingPoliceman_ReportsAFightHeDrivesBy_Once(Fdp.Toolkit.Combat.GestureKind gesture, bool reports)
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+            var cop = _w.CreateEntity();
+            _w.AddComponent(cop, new SimTransform { Position = new Vector3(0, 0, 0), Rotation = System.Numerics.Quaternion.Identity });
+            var man = _w.CreateEntity();
+            _w.AddComponent(man, new SimTransform { Position = new Vector3(30, 0, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(man, new Fdp.Toolkit.Creatures.Demeanour { Kind = gesture });
+            Hq();
+            var ws = new CityPatrolState();
+            Assert.Equal(reports, CityPatrolBehavior.NoticeOnHisBeat(ref ws, cop, _w, Vector3.Zero));
+            if (reports) Assert.Equal(new Vector3(30, 0, 0), ws.Reported);
+            Assert.False(CityPatrolBehavior.NoticeOnHisBeat(ref ws, cop, _w, Vector3.Zero));
+        }
+
         /// <summary>⭐⭐ <c>CE-13373</c> — nobody hurt on his beat ⇒ he reports NOTHING. The gate is the situation, not the patrol.
         /// ✅ Red-proof: drop the <c>SeesSomethingWorthCalling</c> guard and this reds.</summary>
         [Fact]

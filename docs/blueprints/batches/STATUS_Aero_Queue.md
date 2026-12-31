@@ -10,14 +10,20 @@ related-designs:
 -->
 # STATUS — aero's queue
 
-## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
+## NOW *(`2026-12-31`; [HANDOFF the gang war](HANDOFF_Coordinator_To_Aero_S6_Gang_War.md), started at 06:35 on coordinator@`b029b5ed5d`)*
+
+| row | state |
+|---|---|
+| **CE-13391** E16 the gang war | 🟡 BUILDING. ⏳ The two gangs wait for [decision 3](DECISIONS_Aero.md) (a party inside a side). ✅ ① defence of others (S6 §15.1). Next, not blocked: ② the armed response unit, then the scenario's parts that need one gang only |
+
+## BEFORE *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
 
 | row | state |
 |---|---|
 | **CE-13382** a civilian rail fails by test order | ✅ FIXED, red-proved |
 | **CE-13380** a weapon in view frightens | ✅ DONE, `s6-weapon-in-view` 15 / 15 ([report](NOTE_Aero_To_Coordinator_Weapon_In_View_Built.md)) |
 | **CE-13381** the street robbery | ✅ DONE, `s6-street-robbery` 21 / 21 ([report](NOTE_Aero_To_Coordinator_Street_Robbery_Built.md)) |
-| the smoke set once | 🟡 running |
+| the smoke set once | ✅ 77 of 78 |
 
 ## BEFORE *(`2026-12-30`, overnight; [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md) §2)*
 
