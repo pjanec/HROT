@@ -1,0 +1,313 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: THE WINDOW RESCUE IN THE NICE CITY (CE-13400; the feature test is s6-window-rescue) - in a street of terraced houses the ground floor of one burns, and a badly hurt man lies by a window on the floor above. People across the street look on. A firefighter goes to the wall under the window, puts up a ladder, climbs in, lifts the man, carries him down the ladder and lays him on the pavement a few houses along. Judge, watching: no ladder stands before he has worked at the wall; he goes in and comes out over the ladder, never through the burning ground floor; the man reaches the pavement alive; the onlookers keep off. Look from the street, south of the house, at (496, 145). Check: scripts/scenario-regression.sh lc-showcase-window-rescue"
+ },
+ "entities": {
+  "13400001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     494.0,
+     168.0,
+     0.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 632
+   },
+   "EntityInfo": {
+    "Name": "Incendiary",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 3
+   }
+  },
+  "13400001-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     503.0,
+     166.5,
+     3.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Man at the Window",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 29,
+    "Max": 100
+   }
+  },
+  "13400001-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     491,
+     158,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Fire Commander",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "FireResponse",
+    "Origin": "Superior",
+    "Params": {
+     "Scene": [
+      498.5,
+      168.0,
+      1.0
+     ],
+     "Ccs": [
+      478,
+      159,
+      0
+     ],
+     "SearchMetres": 40
+    }
+   }
+  },
+  "13400001-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     492.5,
+     159.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13400001-0000-4000-8000-000000000003",
+    "Designation": "Wingman"
+   }
+  },
+  "13400001-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     484,
+     141.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "1 Onlooker",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13400001-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     489,
+     141,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "2 Onlooker",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13400001-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     494,
+     141.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "3 Onlooker",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13400001-0000-4000-8000-000000000103": {
+   "SimTransform": {
+    "Position": [
+     509,
+     141.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "4 Onlooker",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13400001-0000-4000-8000-000000000104": {
+   "SimTransform": {
+    "Position": [
+     514,
+     141,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "5 Onlooker",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
