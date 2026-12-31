@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-31 (CE-13375 the arrest + E9 designed, READY-TO-BUILD — ui)
-build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; CE-13375 THE ARREST + E9 building (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
-current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · CE-13375 the arrest + E9 (READY-TO-BUILD, building) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1), §10 (E2, the window rescue) and §11 (a weapon in view) BUILT; CE-13375 THE ARREST + E9 building (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · §11 a weapon in view (built) · CE-13375 the arrest + E9 (READY-TO-BUILD, building) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -800,7 +800,7 @@ sufficient**, and the missing half was only visible once the rail ran.
 
 ⚠ **`CloseAct` is named and NOT stamped here** — the acts are `CE-13375`'s and `CE-13378`'s. ⭐ **`CE-13373`** (the HQ joining several calls into one incident) is next.
 
-## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILDING)*
+## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-weapon-in-view` 15 / 15)*
 
 ### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
 
@@ -868,7 +868,16 @@ graph TD
 | how much | carried, within 20 m: 0.25, under the alarm, so he only keeps away · a fearful quarter of people closer than 10 m: panic · aimed at someone in his view: 0.4, he crouches · aimed at him: 0.9 while it lasts, hands up |
 | ⭐ which way | out of his path: when the man is coming this way she steps to the SIDE she is on and a little on; else straight away. 📐 First run of `s6-weapon-in-view`: straight away, six people walked up the street in front of him the whole way |
 | a LEVEL, not an impulse | seeing the same rifle for a minute does not add up to terror; it fades once out of sight |
+| ⭐ his neighbours | fear of the weapon spreads through a crowd as any fear does, with two exceptions: ⛔ never to the man they are afraid of, and mere wariness (he only sees it carried) spreads to nobody. 📐 Found by `ua-armed-celebration`: the guests feared the rifle of the man firing into the air, he caught their fear of him and stopped, crouched in alarm |
 | a sound wins | someone who has just heard a shot or a blast keeps that fright and where it came from |
 | who calls | a share (30 %) of those who saw it, after the "seen" delay: one or two, not a whole street |
 | ⛔ rejected | a radius scan of armed men (it sees through walls) · a new fear component · a new "keep away" state beside `Dispersing` |
 
+### 11.4 As built
+
+| | |
+|---|---|
+| 📐 the street | six people step aside as the man with the rifle comes, 1 to 28 s in; one phones (46 s); all go back to their day. Beside the policeman, four people's fear stays 0 |
+| rails | `WeaponInViewTests` · `CrowdSystemTests.CE13380_*` · `VisionBroadphaseTests.CE13380_*` · `CivilianHsmTests.CE13380_*` |
+| also changed | a man walking away from a policeman's warning (`Dispersing`) can now be frightened, threatened or hurt on the way; before, nothing but the distance or 20 s ended it |
+| ⚠ limits | a civilian on another TASK (`CivilianReact`) has no hands-up state: aimed at, he panics · nobody confronts the gunman · he calls once in his life (`WitnessCall`), so one who has phoned about the rifle does not phone about the shot |

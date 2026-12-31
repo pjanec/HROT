@@ -1228,6 +1228,14 @@
      "scenarios": [
       "scenarios/demos/infantry-and-squads/il-idle-life"
      ]
+    },
+    {
+     "id": "CIVILIAN-WEAPON-IN-VIEW",
+     "capability": "People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody",
+     "mechanism": "infantry-tactics",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-weapon-in-view"
+     ]
     }
    ]
   },

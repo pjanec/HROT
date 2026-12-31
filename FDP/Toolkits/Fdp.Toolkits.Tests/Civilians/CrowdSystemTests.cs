@@ -358,5 +358,28 @@ namespace Fdp.Toolkit.Civilians.Tests
             Assert.Equal(0.1f, CrowdRules.RiotAtFor(0.6f, 1f), 4);
             Assert.Equal(1.1f, CrowdRules.RiotAtFor(0.6f, -5f), 4);          // clamped
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13380</c> — fear of a weapon IN VIEW spreads to a neighbour who has not seen it, but never back to the man they are afraid of; and mere wariness (the rifle only carried) spreads to nobody.
+        /// 🔴 Red-proofs (compiling): the feared man not excepted ⇒ he is frightened of himself · wariness not excepted ⇒ it holds the whole crowd uneasy for as long as one man sees the rifle.
+        /// </summary>
+        [Theory]
+        [InlineData(WeaponInView.AimedLevel, true)]
+        [InlineData(WeaponInView.CarriedLevel, false)]
+        public void CE13380_FearOfAWeapon_NeverSpreadsToTheManWhoHoldsIt(float level, bool spreads)
+        {
+            var w = World();
+            var crowds = new CrowdSystem();
+            var gunman = Civ(w, 0, 0);
+            var other = Civ(w, 8, 0);
+            var sees = new[] { Civ(w, 4, 0, CivilianMode.Dispersing), Civ(w, 0, 5, CivilianMode.Dispersing) };
+            for (int i = 0; i < 20; i++)
+            {
+                foreach (var e in sees) { ref var f = ref Fr(w, e); f.Value = level; f.Seen = WeaponInView.Seen; f.FrightFrom = Vector3.Zero; f.HasFrightFrom = 1; }
+                Frame(w, crowds);
+            }
+            Assert.Equal(0f, Fr(w, gunman).Value);
+            Assert.Equal(spreads, Fr(w, other).Value > 0.1f);
+        }
     }
 }

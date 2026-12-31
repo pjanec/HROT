@@ -25,7 +25,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | animals | `ANIMALS` | Animals and hunting | 8 | 8 |
 | buildings-doors | `DOORS-UNDERGROUND` | Doors, bunkers and dugouts | 7 | 7 |
 | civilians-crowds | `CHECKPOINT-ESCALATION` | Checkpoints and escalation of force | 5 | 5 |
-| civilians-crowds | `CIVILIAN-LIFE-FEAR` | Civilians going about life and fleeing danger | 8 | 8 |
+| civilians-crowds | `CIVILIAN-LIFE-FEAR` | Civilians going about life and fleeing danger | 9 | 9 |
 | civilians-crowds | `RIOT-CONTROL` | Protests, riots and police lines | 8 | 8 |
 | command-orders | `DEFEND-AREA` | Defending an area | 4 | 2 |
 | command-orders | `ORDERS-AND-COMMANDERS` | Orders, missions and commander seats | 8 | 6 |
@@ -271,6 +271,7 @@ Civilians idle, grow alarmed, spread panic, shelter, cower and gather round the 
 - `PEOPLE-CIV-GATHER` — Onlookers walk to a hurt person and stand as a crowd in a ring round them · `ua-civ-gathering`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `PEOPLE-CIV-SHELTER` — A panicking civilian runs into an unlocked house through its door, never a locked one, and later despawns · `ua-civ-shelter`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `GROUND-INF-IDLE-LIFE` — Idle soldiers and civilians shift and make idle gestures within a small radius, while held or downed ones do not · `il-idle-life`
+- `CIVILIAN-WEAPON-IN-VIEW` — People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody · `s6-weapon-in-view`
 
 ## `RIOT-CONTROL` — Protests, riots and police lines
 

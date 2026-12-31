@@ -57,6 +57,19 @@ namespace Fdp.Toolkit.Civilians
             return distance <= FearfulWithinM && Fearful(civilian) ? FearfulLevel : CarriedLevel;
         }
 
+        /// <summary>Below this a man who sees a weapon is wary, not frightened (a civilian's default alarm).</summary>
+        public const float WaryBelow = 0.3f;
+
+        /// <summary>Does the fear <paramref name="his"/> spread to a neighbour standing at <paramref name="me"/>? ⛔ Not mere wariness of a weapon in view, and not to the very man he is afraid of. 📐 ua-armed-celebration: the
+        /// guests feared the rifle of the man firing into the air, he caught their fear of him, and crouched in alarm beside them.</summary>
+        public static bool Spreads(in Fdp.Toolkit.Creatures.Fear his, System.Numerics.Vector3 me)
+        {
+            if (his.Seen == 0) return true;
+            if (his.Value < WaryBelow) return false;
+            float dx = his.FrightFrom.X - me.X, dy = his.FrightFrom.Y - me.Y;
+            return his.HasFrightFrom == 0 || dx * dx + dy * dy > 4f;
+        }
+
         /// <summary>One of the fearful share, fixed by who he is.</summary>
         public static bool Fearful(Entity civilian) => (((uint)civilian.Index * 2654435761u) ^ 0x13380u) * 2654435761u / 4294967296f < FearfulShare;
 
