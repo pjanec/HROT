@@ -16,6 +16,8 @@ here. ⭐ Each row is a tracker row (R-4470): mark it `🟡 BUILDING <date> (<la
 touching anything outside it. ⭐ Step 1 of every row: design the details in the S6 design (an `INVENTORY`, the UML for what is built — a frame-handoff, the
 receiver designs) and measure the row's risk if it has one. ⛔ No lane touches submarines. ⛔ Develop on minimal data (`living-town` or a new small terrain).
 
+⭐ **Each lane's rows are also in a handoff ADDRESSED TO IT** (`HANDOFF_Coordinator_To_<Lane>_S6_*.md`) so its self-wake-up finds them (user, `2026-12-31`).
+
 ## 1. Who takes what, in what order
 
 | row | what (S6 design §) | lane | starts | ⚠ collision note |

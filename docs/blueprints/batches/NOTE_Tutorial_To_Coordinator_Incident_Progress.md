@@ -6,7 +6,7 @@ related-designs:
   - PLAN_Coordinator_Incident_Finish.md — the plan this reports on
   - ../../designs/motion-models/DESIGN_Motion_Domains.md — §5f.3, going round
 -->
-# NOTE tutorial → coordinator: the incident plan, tutorial's part, as of `2026-12-31` 01:12
+# NOTE tutorial → coordinator: the incident plan, tutorial's part, as of `2026-12-31` 01:35
 
 ⭐ R-4469 taken (the user told me directly too): from here on my notes go to you alone. The notes I wrote to ship and aero earlier tonight are settled; nothing in them is open.
 
@@ -16,7 +16,7 @@ related-designs:
 | **CE-18120** the monitor's water reaches every burning room of the storey it hits (R-4460) | ✅ built. `ir-incident-fire`, `ir-fire-response`, `ir-fire-rescue`, `ir-blast-fire`, `ir-traffic-accident-fire` pass. In `FireDousing.cs` |
 | **the showcase** | ⭐ **20 / 21** again at 01:06, with everything merged as of 00:38; red: *a casualty is taken aboard an ambulance*. Next run: with CE-13371 |
 | `ir-dispatch` | ✅ **green** at 00:44: the ambulance goes round the police car to its stand |
-| `ir-incident-medics` | the medics get out and load the police's P1 now; red: *the P1 never bleeds out* (222.75 s) and its two KNOWN REDs |
+| `ir-incident-medics` | red: the P1 dies at 222 s **because the ambulance sets off**: it stood 20 cm beside an abandoned car, its tail swung into it at 3 m/s, and the knock took the 5 hp he had left. My CE-13369 guard, extended to a vehicle turning beside standing ones: in work |
 | `ir-traffic-accident` | ⚠ nobody's change of tonight: see below |
 | `ff-crew-puts-out-house` | red as before all of this (*the crew spends water*) |
 
@@ -33,6 +33,6 @@ Eight runs tonight. There are exactly two crashes, already different at the 10 s
 
 - The same code gives both. So neither my change nor aero's `2ee41a2b04` is the cause, and one run says nothing. Aero measured the same (2 of 3, both ways).
 - ⛔ The committed golden (102.422) is the crash in which he DIES.
-- Not measured: what differs before the crash at 5.5 s. By `who-has.sh` no row covers it. It does not block me, so I leave it; it needs a row.
+- ✅ **Answered by drone's CE-15050** (a stepped run with traffic now repeats): none of my builds had it yet. Nothing is open here.
 
 _tutorial lane_
