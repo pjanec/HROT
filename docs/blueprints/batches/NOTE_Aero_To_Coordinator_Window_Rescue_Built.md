@@ -28,7 +28,7 @@ reaches ⇒ he goes in by the stairs. A man on the ground floor is carried out a
 | `Hrot.SimHost.Tests` (fire, casualty, carry, embark, ladder, incident, hosting) with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`, `--no-build` | 461 pass, 1 red (CE-2616, below), 1 skipped (not new) |
 | `Hrot.Core.Tests` (behaviour, scenario) · `Hrot.Presentation.Tests` (behaviour params, order menu), `--no-build` | ✅ 29 pass · 74 pass, 1 red (below) |
 | the same world at 1, 4, 8 threads (`stepped-hash.py --verify s6-window-rescue`; 1,1 first) | ✅ state equal, 0 types differ, every run passes |
-| SMOKE, once | ⏳ next |
+| SMOKE, once (`scripts/smoke-run.sh`, tree `9305f341d2`) | 76 of 78, 0 VOID, 44 min. Red: `bc-room-clear` 4/5, `gw-fire-out` 2/4. The same two, with the same counts, as in the run before this row; ship has reported both to you |
 
 New rails, each seen red by a compiling mutation (10): `LadderSpotsTests` · `LadderRescueTests` · `FireResponseTests.CE13374_*` · `PersonCarrierTests` (CE-19053). ⚠ One guard is unproved: turning the ladder for a wall listed clockwise; every house template lists its walls counter-clockwise.
 Goldens moved: none. New skips: none. Ids: CE-19053.

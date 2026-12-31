@@ -2480,6 +2480,8 @@ sequenceDiagram
 | 20 s, not the 10 s first proposed | going round a parked vehicle (CE-13369) takes up to about 18 s, and it should get there when it can |
 | the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
 | the wreck rules stay | they stop it at once, before it drives into one |
+| ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |
+| ⭐ `CE-18121`: whoever holds a man keeps him until he sets him down (`Embarkation.HeldBy`) | both medics raised one casualty in the same tick |
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 

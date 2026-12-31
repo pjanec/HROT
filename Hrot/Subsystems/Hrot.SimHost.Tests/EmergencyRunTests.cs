@@ -333,6 +333,32 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(onStand, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
         }
 
+        /// <summary>⭐ <c>CE-18122</c> — near its stand a run stops short of a living man lying in its way; a dead one, one beside its way, one on his feet does not stop it.
+        /// 🔴 Red-proofs (compile): ManDownAhead not asked ⇒ row 1 · its side test dropped ⇒ row 2 · its state test dropped ⇒ rows 3 and 4.</summary>
+        [Theory]
+        [InlineData(5.5f, 0f, 20f, true)]
+        [InlineData(5.5f, 4f, 20f, false)]
+        [InlineData(5.5f, 0f, 0f, false)]
+        [InlineData(5.5f, 0f, 100f, false)]
+        [InlineData(-6f, 0f, 20f, false)]
+        [InlineData(15f, 0f, 20f, false)]   // still far enough off: it stands, and has 12 m to go
+        public void CE18122_AManLyingInItsWay_ItStopsShortOfHim(float ahead, float beside, float health, bool stops)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(180f, 0, 0));
+            w.AddComponent(v, new CarKinem.Core.VehicleParams { Length = 5.9f, Width = 2.2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+            var man = w.CreateEntity();
+            w.AddComponent(man, new SimTransform { Position = new Vector3(180f + ahead, beside, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(man, new CarKinem.Core.VehicleParams { Length = 0.6f, Width = 0.4f, Class = CarKinem.Core.VehicleClass.Pedestrian });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = health, Max = 100 });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-13371</c> — a run that comes no nearer to its stand for <c>HeldSeconds</c> ends its drive there, whatever holds it, though it shuffles back and forth looking for a way; one that
         /// still gains ground, or is held too far off, drives on. 🔴 Red-proofs (compile): HeldForGood answers false ⇒ row 1 · it counts from the first moment near ⇒ row 2 · neither distance bound (it starts counting, and it ends, only within StopShortM) ⇒ row 3.</summary>
         [Theory]
