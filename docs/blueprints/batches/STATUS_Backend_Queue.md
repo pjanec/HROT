@@ -11,11 +11,9 @@ Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46eh
 
 ## 1. Now
 
-⭐ **`2026-12-31` 18:15 — the queue, in order** (the user's priority: "make sure the machinery works reliably"):
-1. 🟡 **CE-3939** — a cluster replay seek crashes the process (a door's managed `TerrainObjectKey` present but null on the SimHost node) — investigating.
-2. 🟡 **CE-13414** — two unowned red rails ([handoff](HANDOFF_Coordinator_To_Backend_Two_Red_Rails.md)) — marked, not started.
-3. 📋 **CE-13415 / CE-13416** — six older reds; the traffic-stop "comes up from behind" row ([handoff](HANDOFF_Coordinator_To_Backend_Older_Reds_And_Traffic_Stop_Row.md)).
-✅ done today: CE-3935 (the replay-analysis machinery), CE-3940 (headless 60 Hz). Filed for later: CE-3936, CE-3937, CE-3938.
+⭐ **`2026-12-31` 21:00 — the queue, in order:**
+1. 📋 **CE-13415 / CE-13416** — six older reds; the traffic-stop "comes up from behind" row ([handoff](HANDOFF_Coordinator_To_Backend_Older_Reds_And_Traffic_Stop_Row.md)) — NEXT.
+✅ done today: CE-3935 (replay-analysis machinery), CE-3940 (headless 60 Hz, regular tick), CE-3939 (the recorder hole behind the replay crash), CE-13414 (two red rails). Filed: CE-3936, CE-3937, CE-3938, CE-3941 (unreal-ig: Windows timing), CE-3942.
 
 ⭐⭐⭐ `2026-12-21` OVERNIGHT — THE DRONE WAR (user: *"build all of them one by one. Work autonomously overnight. Do not stop. If you get stuck on some item or
 need decision, record that, skip that item and go to the next one. Enable the usual hourly wakeup checking for notes and handoffs"*). Self-wake-up: ✅
