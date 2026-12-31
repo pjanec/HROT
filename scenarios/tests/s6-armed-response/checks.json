@@ -1,0 +1,17 @@
+{
+ "$doc": "probe",
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "officers fire",
+   "on": "shot",
+   "by": "*Officer"
+  },
+  {
+   "name": "gang fires",
+   "on": "shot",
+   "by": "*Gangster"
+  }
+ ]
+}
