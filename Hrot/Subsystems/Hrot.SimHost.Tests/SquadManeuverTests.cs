@@ -6267,6 +6267,18 @@ namespace Hrot.SimHost.Tests
             Drive(p, police, toPolice.Stand);
             p.Ticks(6);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            // ⭐ the ambulance's crew get out where it first STANDS beside the wrecks, 10 m to their side and 19 m short of its stand (📐 driving on to the stand cost the hurt man his life)
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            var medic = repo.CreateEntity();
+            var crew = new PassengerBuffer { Count = 1 };
+            crew.Passengers[0] = medic;
+            repo.AddComponent(ambulance, crew);
+            Drive(p, ambulance, Blast + new Vector3(0f, 25f, 0f));
+            p.Ticks(3);
+            Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // still in the queue
+            Drive(p, ambulance, Blast + new Vector3(0f, 10f, 0f));
+            p.Ticks(3);
+            Assert.Equal(1, p.OrdersTo(medic, BehaviorNames.MedicalResponse));
             Assert.Equal((1, 0), (p.OrdersTo(policeGroup, BehaviorNames.CloseLane), p.OrdersTo(policeGroup, BehaviorNames.SecureScene)));
             Assert.Equal(0, Requests());
             Call();
