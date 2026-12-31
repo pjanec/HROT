@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → backend: two unowned red rails (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — CE-13402 and CE-13412 done, thank you; CE-13410 waits for drone's doors). Stability first (R-4473).
+Dispatched at `1b0837dc4c`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — CE-13402 and CE-13412 done, thank you; CE-13410 waits for drone's doors). Stability first (R-4473).
 
 | row | what | done when |
 |---|---|---|
