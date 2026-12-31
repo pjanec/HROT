@@ -619,12 +619,13 @@ namespace Fdp.Toolkit.Behavior.Tests
             intent.IntentId = 9; intent.Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint; intent.RouteEntityId = 3749; intent.FinalDestination = new System.Numerics.Vector3(-3f, 0f, 0.27f);
             Lowered();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ nor a walk to a place in the craft's OWN frame (never read as a map point)
+            Ask(OpeningVerb.LowerToPass);
             _w.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(man);
-            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(110.6f, 50f, 0f);
-            Lowered();
+            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(112f, 50f, 0f);
+            for (int i = 0; i < 20; i++) Step();
             Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // ★ CE-3794: the same move from the beach is a man coming aboard: it stays down
             _w.GetComponentRW<SimVelocity>(v).Linear = new System.Numerics.Vector3(2f, 0f, 0f);
-            Lowered();
+            for (int i = 0; i < 20; i++) Step();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ a craft under way holds nothing
         }
 
