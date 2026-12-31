@@ -2411,6 +2411,7 @@ own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · �
 | ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). Where SUMO runs the leg is passed at once; a vehicle SUMO refuses drives on by itself. ⭐ From the call on no road leads through a major incident's inner 50 m (`CordonClosureSource`, CE-15046) — never a traffic accident's |
 | ⭐ a crew gets out only of an ambulance that STANDS | `OrderMedics` ordered them out of one that drove past its stand |
 | ⭐ within 4 m of its stand a vehicle stops | its move could still fail there and be retried round the block |
+| ⭐ the police car stays on its stand at EVERY incident (CE-15046, `HoldsStand`) | it drove home the tick it arrived, its officers aboard |
 
 ### 21.6g AS BUILT — CE-13370 / CE-18118: every vehicle its own place *(aero, `2026-12-30`; [plan](../../blueprints/batches/PLAN_Coordinator_Incident_Finish.md); build-state: BUILT)*
 
@@ -3091,3 +3092,23 @@ nothing, exactly as `CE-2059` already decided.
 
 ⭐ **Done when:** a rail red-proved by a compiling mutation (a vehicle approaching a standing one stops short of it; with the cap removed it does not); the
 showcase's *"no vehicle of the services is lost"* row holds for this cause; `ir-dispatch` and `ir-traffic-accident` still pass.
+
+### ⭐ §17a — **AS BUILT** *(ship, `2026-12-30`, `188d68ed67`; supersedes §17's "one more cap on the same line")*
+
+⛔ **§17 above said the brake would be a NEW cap beside the trajectory-end envelope. That is SUPERSEDED — the truth is better and smaller.**
+
+| ⭐ as built | |
+|---|---|
+| **the standing-vehicle arm rides inside `AnimalYieldSpeed` (`CE-3457`)** — the function that already yields to an ANIMAL ahead in the lane | ⇒ ⭐ **one `QueryNeighbors`, no second pass, no new cap at all**: the reach `min(40, len/2 + gap + cap²/(2·decel) + 2)`, the `stackalloc` span and the `√(2·decel·gap)` envelope are all `CE-3457`'s. *An obstacle ahead is an obstacle ahead, animal or hull.* |
+| **its own constants** | `VehicleYieldGapM` 4 m · `VehicleYieldSideM` 1.4 m · `VehicleStandingMps` 0.6 — ⚠ an animal keeps its own 3 m / 1.2 m |
+| **`IsStandingVehicle`** | carries `VehicleParams`; under `VehicleStandingMps`; **no `SimVelocity` ⇒ standing by definition**. 0 B, no LINQ — the hot path |
+| ⛔⛔ **the gate had to WIDEN, and this is the part that would have been silent** | the call site was `if (_animals && …)` — *"a world without animals never looks"* ⇒ a brake added there **vanishes in every world without livestock**, `lc-showcase-square` included, the very scenario where three police cars and an ambulance hit a standing car. ⇒ now `(_animals \|\| _vehicleYield)`, the latter true wherever `VehicleParams` is registered |
+
+| ✅ proof | |
+|---|---|
+| **rail** | `CE18117_ACar_StopsBehindOneStandingOnItsPath_AndIsNotSlowedByOneBeside`, beside `CE-3457`'s own — ⭐ **in a world with NO animals**, so it also pins the widened gate |
+| **red-proof** | the vehicle arm disabled ⇒ **the rail FAILS and the cow rail still PASSES** (1 failed / 1 passed) ⇒ the mutation hit exactly this behaviour. Restored ⇒ **3 of 3** |
+
+⚠ **Still true from §17, and it is why this row is not the whole fix:** *"goes round it"* is NOT here — it is **`CE-13369`, tutorial's**, on their
+`HullRecovery.FindWayOn` seam (the coordinator's `PLAN_Coordinator_Incident_Finish` §2). 🔒 Drone measured why it matters: *"braking alone is not enough — the
+ambulance would stop behind the police car, **short of its stand**."*

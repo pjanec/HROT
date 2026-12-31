@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
+updated: 2026-12-30
 current-answer: §0
 stale-below: nothing
 related-designs:
@@ -9,7 +9,18 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-27`)*
+## 0. Now *(`2026-12-30` 23:15)* — the [finish plan](PLAN_Coordinator_Incident_Finish.md)
+
+| row | state |
+|---|---|
+| **close CE-13364** (the traffic accident): golden, 1 / 4 / 8 threads, my scenarios, smoke once | **BLOCKED by ship CE-18117 and aero CE-18118 + CE-13370** (both in progress). Built and pushed since `093600edfa`; starts when they have merged |
+| design, tracker (CE-15046, CE-15049 closed) | DONE |
+| CE-13367 / CE-13368 | not mine any more: backend built them |
+
+**Next step on resume:** `git fetch`; ship's CE-18117 and aero's CE-18118 + CE-13370 pushed as finished ⇒ merge, build `Hrot.SimHost.Tests` + `Hrot.ClusterRunner`, run the ten incident scenarios, then golden, threads, smoke.
+Self-wake-up: paused at the user's word (`2026-12-30`); a fetch loop in the running session watches the two lanes instead.
+
+## 0a. Before *(`2026-12-27`)*
 
 ⭐ **Tutorial batch 1, T65–T69** (R-4449): walked, eleven answer keys, thirteen gaps fixed (CE-13114, CE-15011 … CE-15015, CE-15017 … CE-15023) — [REPORT](REPORT_Drone_Tutorials_Batch_1.md). CE-15016 → aero. Smoke 77 / 77. Next: [tutorial batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md), started `2026-12-27`: T79 walked, three keys green; T80–T83 walked, fourteen keys green — [REPORT](REPORT_Drone_Tutorials_Batch_2.md); nine gaps fixed (CE-15024 … CE-15027, CE-15029 … CE-15033), CE-15028 → ship; smoke 77 / 77. Batch 3 has arrived ([handoff](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_3.md)): NOT started; the hourly wake-up is paused (user, `2026-12-27`).
 
