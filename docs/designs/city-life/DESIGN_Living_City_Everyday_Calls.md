@@ -203,7 +203,7 @@ graph TD
 | dead bodies walked over, other storeys and riders ignored | the avoidance's own exclusions (CE-3573, CE-2304, I-2c) |
 | a push across a closed barrier is dropped | never through a wall (CE-2450's rule) |
 
-### 5.4 Personal space BY MODE — body contact always (CE-13408 — coordinator, user `2026-12-31`: civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
+### 5.4 Personal space BY MODE — body contact always (CE-13408 — coordinator, user `2026-12-31`: civilians only) *(terrain, `2026-12-31`; build-state: BUILT — `d3d73dfadd`)*
 
 🔒 User: *"when crowd is panicking, it is not really avoiding each other … In panic situations, there is no need. Actually, it's the opposite need. So only for riots or
 other non-panicking situations it makes sense"* · *"I am afraid that a lot of stuff can break when we change the spacing for the soldiers"*.
@@ -226,7 +226,7 @@ graph TD
 
 | 📐 measured (crowd density) | before | after | real |
 |---|---|---|---|
-| `s6-crowd-panic`, the jam at the gate: most people within 1 m / 2 m | 4 / 9 ⇒ **1.3 / 0.7 p/m²** | (the scenario run, below) | a crush 5–7 p/m² |
+| `s6-crowd-panic`, the jam at the gate: most people within 1 m / 2 m | 4 / 9 ⇒ **1.3 / 0.7 p/m²** | ⚠ **4 within 1 m — unchanged** (with 150 packed denser: fewer, and R4 red) | a crush 5–7 p/m² |
 | the rail's press (`CarKinematicsSystemTests.CE13408_*`: 100 through a 3 m gap), most within 1 m of the gap: **panic** | — | 12 (3.8 p/m²) at a 0.5 m contact ⇒ **14 (4.5 p/m²)** at 0.4 m | a crush 5–7 |
 | … **protest** | — | 8–9 (2.5–2.9 p/m²) | a protest 2–4 |
 | … **calm** | — | 2–3 (0.6–1 p/m²) | a calm street ~0.5 |
@@ -237,6 +237,15 @@ graph TD
 | a radius per MODE, on the walker's own mode | the user's split (calm keeps it, a riot less, a panic none) · ⛔ one smaller radius for everyone — a calm street would bunch |
 | panic shell = body contact (0.4 m, trimmed from 0.5 — measured) | "in a panic … the opposite need"; §5.3 still keeps bodies apart · ⛔ zero — the RVO shell then pulls nothing apart and the contact push alone jitters |
 | civilians only, by construction | soldiers carry no civilian mode ⇒ the type's radius · ⛔ a soldier flag — a second gate where one already exists |
+
+⚠ **What the scenario shows that the rail does not** (📐 measured, CE-13408): `s6-crowd-panic` never makes a CRUSH, whatever the spacing — only ~60 of 120
+are in `Panic` (the rest `Alarmed` / `Cower` / frozen; onlookers `Gather` back after ~22 s) and they reach the gate spread over ~10 s, about the gate's own
+capacity (~5 p/s), so the jam stays a loose arc. ⇒ a crush needs DEMAND above the gate's capacity — a denser, wholly panicking crowd — not a smaller shell.
+⏳ Not met here: the scenario's crush-density row (reported to the coordinator).
+
+⭐ **A riot packs closer — and a rifle no longer has a line through it** (📐 `ua-civ-escalation`, A/B): with rioters at 0.7 m, once the gunman aims a rioter
+stands within 0.4 m of the police rifle's line for 10 s+, and the officer holds fire — realistic. Its outcome rows (a round at him, he is hit) were replaced by
+the realism row *never a rifle round while a rioter is in its line* (R-3130); the riot group `RIOT-CONTROL` is otherwise 13 / 13.
 
 ### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
 
