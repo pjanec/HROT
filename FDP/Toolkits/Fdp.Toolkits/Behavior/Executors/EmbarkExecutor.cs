@@ -79,7 +79,7 @@ namespace Fdp.Toolkit.Behavior.Executors
             if (!world.IsAlive(who)) { channel.Status = NodeStatus.Failure; return; }
             if (world.HasComponent<IsEmbarkedTag>(who) && world.GetComponentRO<IsEmbarkedTag>(who).VehicleEntity == p.VehicleEntity)
             {
-                channel.Status = NodeStatus.Success;
+                channel.Status = BoardingDoors.StillGettingIn(world, who, p.VehicleEntity) ? NodeStatus.Running : NodeStatus.Success;   // ⭐ CE-13409 — done when he SITS
                 return;
             }
 
@@ -87,6 +87,7 @@ namespace Fdp.Toolkit.Behavior.Executors
             fixed (byte* sp = channel.State) s = *(EmbarkState*)sp;
             if (s.Sent != 0)
             {
+                if (BoardingDoors.InUse(world, p.VehicleEntity, who)) s.SinceSent = 0f;   // ⭐ CE-13409 — his turn at the door comes
                 channel.Status = (s.SinceSent += dt) > ResultTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
             }
             else

@@ -1,0 +1,170 @@
+using System;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Interfaces;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Tkb.Domain;
+
+namespace Fdp.Toolkit.Behavior
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13409</c> (📄 docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6h; the motion contract agreed with the IG) — getting in and out of a vehicle through a DOOR: a timed crossing
+    /// (<see cref="LinkTraversal"/>, <see cref="TraversalKind.EnterVehicle"/> / <see cref="TraversalKind.ExitVehicle"/>) between the point where a man stands to use the door and the seat's declared place.
+    /// <para>⭐ Only a door that declares its point and a seat that declares its place (DB-1): every other type boards as before. A man who is down or carried does not cross (DB-7). ⛔ The trench climb is another arm:
+    /// nothing here touches it.</para>
+    /// </summary>
+    public static class BoardingDoors
+    {
+        /// <summary>How long getting in takes, and getting out (s): the IG's clips.</summary>
+        public const float EnterSeconds = 5f, ExitSeconds = 4.5f;
+
+        /// <summary>When the leaf starts to open and to close, as shares of the crossing: so that the hand meets it.</summary>
+        public const float EnterOpenAt = 0.10f, EnterCloseAt = 0.60f, ExitOpenAt = 0.10f, ExitCloseAt = 0.57f;
+
+        /// <summary>A man just given a seat crosses to it from within this of its door point (m); from farther he is put in it, as before.</summary>
+        public const float NearDoorM = 2.5f;
+
+        /// <summary>He stands at the door within this of its point (m).</summary>
+        public const float AtDoorM = 0.8f;
+
+        /// <summary>He is in his seat within this of it (m).</summary>
+        public const float SeatedM = 0.5f;
+
+        /// <summary>A vehicle at this speed or faster is driving (m/s): nobody crosses to it.</summary>
+        public const float DrivingMps = 0.5f;
+
+        /// <summary>The door serving <paramref name="seat"/> of <paramref name="vehicle"/> that a man crosses through; false when the type declares none, or the seat no place.</summary>
+        public static bool Of(EntityRepository repo, Entity vehicle, int seat, out OpeningDto door, out Vector3 seatLocal)
+        {
+            door = null!; seatLocal = default;
+            if (seat < 0 || seat >= PassengerBuffer.Capacity || !repo.IsAlive(vehicle) || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, vehicle, out var type)) return false;
+            var openings = VehicleOpeningsCatalog.Of(type);
+            for (int i = 0; i < openings.Length; i++)
+            {
+                if (openings[i].Kind != OpeningKind.Door || !openings[i].HasPoint || !openings[i].Seats.Contains(seat)) continue;
+                if (type.GetDescriptor<CarrierDefDto>() is not { } carrier || seat >= carrier.Seats.Count || !carrier.Seats[seat].HasPlace) return false;
+                door = openings[i];
+                seatLocal = new Vector3(carrier.Seats[seat].X, carrier.Seats[seat].Y, carrier.Seats[seat].Z);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Where a man stands to use <paramref name="door"/>, in the world, on the ground the vehicle stands on.</summary>
+        public static Vector3 PointOf(EntityRepository repo, Entity vehicle, OpeningDto door) => ToWorld(repo, vehicle, new Vector3(door.PointX, door.PointY, 0f));
+
+        private static Vector3 ToWorld(EntityRepository repo, Entity vehicle, Vector3 local)
+        {
+            ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
+            return v.Position.AsVector3 + Vector3.Transform(local, v.Rotation);
+        }
+
+        /// <summary>Where <paramref name="man"/> walks to board <paramref name="vehicle"/> as <paramref name="role"/>: the door of the seat he would get; false ⇒ <see cref="Embarkation.BoardingPoint"/>.</summary>
+        public static bool TryPointFor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role, out Vector3 point)
+        {
+            point = default;
+            if (!Of(repo, vehicle, Embarkation.SeatFor(repo, man, vehicle, role), out var door, out _) || !repo.HasComponent<SimTransform>(vehicle)) return false;
+            point = PointOf(repo, vehicle, door);
+            return true;
+        }
+
+        /// <summary>The boarding point of <paramref name="man"/>: his seat's door, else beside the hull.</summary>
+        public static Vector3 PointFor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role = SeatRole.Passenger)
+            => TryPointFor(repo, man, vehicle, role, out var point) ? point : Embarkation.BoardingPoint(repo, vehicle);
+
+        /// <summary>Can <paramref name="man"/> cross by himself: a person, on his feet.</summary>
+        private static bool Walks(EntityRepository repo, Entity man)
+            => !Fdp.Toolkit.Combat.Items.IsMountable(repo, man) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, man);
+
+        /// <summary>It moves, or it is in the air (a hovering helicopter): nobody steps in or out through its door.</summary>
+        private static bool Drives(EntityRepository repo, Entity vehicle)
+            => (repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightState>() && repo.HasComponent<Fdp.Toolkit.Motion.FlightState>(vehicle) && repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(vehicle).Airborne != 0)
+               || repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle)
+               && repo.GetComponentRO<SimVelocity>(vehicle).Linear.LengthSquared() >= DrivingMps * DrivingMps;
+
+        /// <summary>
+        /// <paramref name="man"/> has just been given <paramref name="seat"/> and stands at its door: the crossing in, begun where his position is owned (the carry). False: he is put in the seat, as before.
+        /// </summary>
+        public static bool TryEnter(EntityRepository repo, Entity man, Entity vehicle, int seat, out LinkTraversal crossing)
+        {
+            crossing = default;
+            if (!Walks(repo, man) || Drives(repo, vehicle) || !Of(repo, vehicle, seat, out var door, out var place)) return false;
+            var at = repo.GetComponentRO<SimTransform>(man).Position.AsVector3;
+            if (Vector3.Distance(at, PointOf(repo, vehicle, door)) > NearDoorM) return false;
+            return Begin(TraversalKind.EnterVehicle, at, ToWorld(repo, vehicle, place), vehicle, door, out crossing);
+        }
+
+        /// <summary><paramref name="man"/> leaves <paramref name="seat"/>: the crossing out, from the seat's place to its door's point.</summary>
+        public static bool TryExit(EntityRepository repo, Entity man, Entity vehicle, int seat, out LinkTraversal crossing)
+        {
+            crossing = default;
+            return repo.IsComponentTypeRegistered<LinkTraversal>() && Walks(repo, man) && !Drives(repo, vehicle) && Of(repo, vehicle, seat, out var door, out var place)
+                   && Begin(TraversalKind.ExitVehicle, ToWorld(repo, vehicle, place), PointOf(repo, vehicle, door), vehicle, door, out crossing);
+        }
+
+        private static bool Begin(TraversalKind kind, Vector3 from, Vector3 to, Entity vehicle, OpeningDto door, out LinkTraversal crossing)
+        {
+            crossing = default;
+            if (LinkTraversals.Begin(kind, from, to, 0, 0f) is not { } c) return false;
+            c.OpeningIdPlus1 = (byte)(door.Id + 1);
+            c.Side = (sbyte)MathF.Sign(door.PointY);
+            c.Vehicle = vehicle;
+            crossing = c;
+            return true;
+        }
+
+        /// <summary>Is <paramref name="man"/> on a crossing of <paramref name="kind"/>?</summary>
+        public static bool On(ISimulationView view, Entity man, TraversalKind kind)
+            => !(view is EntityRepository r && !r.IsComponentTypeRegistered<LinkTraversal>()) && view.HasComponent<LinkTraversal>(man) && view.GetComponentRO<LinkTraversal>(man).Kind == kind;
+
+        /// <summary>
+        /// Is <paramref name="man"/> in <paramref name="vehicle"/>'s own doorway, getting in or out? Its hull never strikes or crushes him there. 📐 Two medics stepped out while their 5 t
+        /// ambulance still rolled at 0.4 m/s, and the run-over rule (from 0.3 m/s) killed both under it.
+        /// </summary>
+        public static bool InDoorwayOf(EntityRepository repo, Entity man, Entity vehicle)
+            => repo.IsComponentTypeRegistered<LinkTraversal>() && repo.HasComponent<LinkTraversal>(man)
+               && repo.GetComponentRO<LinkTraversal>(man) is { Kind: TraversalKind.EnterVehicle or TraversalKind.ExitVehicle } c && c.Vehicle == vehicle;
+
+        /// <summary>
+        /// <paramref name="man"/> has a seat in <paramref name="vehicle"/> and is not in it yet: on the crossing, or — on a node the crossing has not reached — standing at its door still.
+        /// </summary>
+        public static bool StillGettingIn(EntityRepository repo, Entity man, Entity vehicle)
+        {
+            if (On(repo, man, TraversalKind.EnterVehicle)) return true;
+            if (!repo.HasComponent<IsEmbarkedTag>(man) || !repo.HasComponent<SimTransform>(man) || !repo.HasComponent<SimTransform>(vehicle)) return false;
+            var at = repo.GetComponentRO<SimTransform>(man).Position.AsVector3;
+            if (Vector3.Distance(at, repo.GetComponentRO<SimTransform>(vehicle).Position.AsVector3) <= SeatedM || !Walks(repo, man) || Drives(repo, vehicle)) return false;   // seated: the carry holds him at the vehicle's own place
+            return Of(repo, vehicle, repo.GetComponentRO<IsEmbarkedTag>(man).Seat, out var door, out _) && Vector3.Distance(at, PointOf(repo, vehicle, door)) <= NearDoorM;
+        }
+
+        /// <summary>Is somebody other than <paramref name="but"/> using the door of <paramref name="seat"/> now, in or out (DB-3)? He waits his turn.</summary>
+        public static bool Busy(EntityRepository repo, Entity vehicle, int seat, Entity but)
+        {
+            if (!repo.IsComponentTypeRegistered<LinkTraversal>() || !Of(repo, vehicle, seat, out var door, out _)) return false;
+            ref readonly var list = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var other = list.Passengers[i];
+                if (other.IsNull || other == but || !repo.IsAlive(other) || !door.Seats.Contains(i)) continue;
+                if (StillGettingIn(repo, other, vehicle)) return true;
+            }
+            var point = PointOf(repo, vehicle, door);
+            foreach (var man in repo.Query().With<LinkTraversal>().Build())
+            {
+                if (man == but) continue;
+                ref readonly var c = ref repo.GetComponentRO<LinkTraversal>(man);
+                if (c.Kind == TraversalKind.ExitVehicle && Vector3.Distance(c.To, point) < SeatedM) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Is anybody getting into or out of <paramref name="vehicle"/> through a door now? (A man waiting for his turn does not give up meanwhile.)</summary>
+        public static bool InUse(EntityRepository repo, Entity vehicle, Entity but)
+        {
+            for (int seat = 0; seat < PassengerBuffer.Capacity; seat++) if (Busy(repo, vehicle, seat, but)) return true;
+            return false;
+        }
+    }
+}
