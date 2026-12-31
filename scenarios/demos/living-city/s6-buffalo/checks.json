@@ -1,0 +1,92 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17 (CE-13379). R-3130: realism rows; who is hurt, and how badly, is not judged.",
+ "runFor": 300,
+ "golden": false,
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Police station strike 2",
+  "SecurityPatrol"
+ ],
+ "expect": [
+  {
+   "name": "somebody is hurt by it",
+   "on": "field",
+   "who": "*Passer-by",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100
+  },
+  {
+   "name": "people run from it",
+   "on": "field",
+   "who": "*Passer-by",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Panic",
+   "quantifier": "atLeast:2"
+  },
+  {
+   "name": "somebody phones it in: a dangerous animal",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "DangerousAnimal"
+  },
+  {
+   "name": "an officer is sent to deal with it",
+   "on": "task",
+   "who": "SecurityPatrol",
+   "is": "AnimalControl"
+  },
+  {
+   "name": "he shoots at it",
+   "on": "shot",
+   "by": "SecurityPatrol",
+   "at": "Buffalo"
+  },
+  {
+   "name": "the buffalo is stopped",
+   "on": "field",
+   "who": "Buffalo",
+   "dead": true,
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0
+  },
+  {
+   "name": "and the officer gets back into his car",
+   "on": "aboard",
+   "who": "SecurityPatrol",
+   "of": "Police station strike 1 #1",
+   "after": "the buffalo is stopped"
+  },
+  {
+   "name": "REALISM: one car is enough",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 2"
+   }
+  },
+  {
+   "name": "REALISM: the police hit nobody but the animal",
+   "never": {
+    "on": "shot",
+    "by": "SecurityPatrol",
+    "hit": "*Passer-by"
+   }
+  },
+  {
+   "name": "REALISM: no policeman is hurt",
+   "never": {
+    "on": "field",
+    "who": "SecurityPatrol",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  }
+ ]
+}
