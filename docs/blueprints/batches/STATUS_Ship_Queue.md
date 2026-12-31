@@ -32,7 +32,18 @@ passed, which is what ship's `CivilianBehavior` change put at risk.
 | 🔑 **CE-16028** — the component-id policy for test fixtures | **open for the user** — a policy question, not a defect |
 | ⛔ **CE-16038 / CE-16039** | **CLOSED `2026-12-30` by the user's decision.** ⚠ The hourly wake-up's stored prompt still lists them as parked — it is stale, the tracker is right |
 
+## ⭐ The coordinator's STEER (`2026-12-31` 06:20) — three answers, and what ship did with them
+
+| # | ruling | ship |
+|---|---|---|
+| 1 | `WreckAhead` → **A, leave it in** | ✅ nothing to do |
+| 2 | CE-13373's scenario → **the patrol that noticed IS the incident's first police unit** (officers alighting is ui's CE-13387, building) | ⏳ **next** — ⚠ ship's run had the single patrol never reaching the man at 300 s **or** 480 s, so this needs a live probe against the adoption path, not another checks edit |
+| 3 | CE-16029 → **ship's lean stands**, count pass first | ✅ **BUILT** `c2f3714f1c` — ⚠⚠ **and measured INERT**: of the **10** affected types none is a value type with fields, and `PositionGeodetic` is all PROPERTIES ⇒ a SECOND defect, not fixed here. [note](NOTE_Ship_To_Coordinator_CE16029_Built_But_Inert.md) |
+| — | **CE-13389** (new): `SolidCollapseTests.CE11120_…(Stechovice)` red | ⏳ **not started** — bisect / fix / name the owner |
+
+⚠ **Reported, not ship's:** `CE4360_EveryLeafNameUnderTheRealScenariosTree_IsUnique` is red — `rifle-bursts` exists under `demos/weapons-and-fires` **and** `showcases/stechovice`, both added `2026-12-16`.
+
 ## ⏸ Ship is **IDLE** — its rows are built; one scenario question is with the coordinator
-⭐ Waiting on: the coordinator's A/B on `WreckAhead` · the coordinator's call on `CE-13373`'s live scenario (which unit answers a call a patrol itself raised — ship can take it back with a probe).
+⭐ **Next, in order:** CE-13373's live scenario (with a probe on the adoption path) · CE-13389 (the `SolidCollapseTests` red).
 ⭐ Reported and not ship's: `bc-room-clear` 5/5→4/5 (not the brake — no vehicles in it) · `gw-fire-out` 4/4→2/4 (backend's window duel).
 ⛔ Not ship's: `CE-18116` / `CE-13369` / the showcase (tutorial) · `CE-18118` / `CE-13370` (aero) · closing `CE-13364` (drone) · ⛔⛔ submarines (no lane).

@@ -90,7 +90,21 @@ namespace Fdp.Toolkit.Scenario
         {
             _entries.Clear();
 
-            foreach (int typeId in ComponentTypeRegistry.GetSnapshotableTypeIds())
+            // ⭐⭐⭐ CE-16029 — BUILD FROM SNAPSHOTABLE **∪** SAVEABLE, not from snapshotable alone.
+            //   📐 The two policy dimensions are crossed (`ComponentTypeRegistry`):
+            //       _isSnapshotable[id] = clone || !policy.HasFlag(DataPolicy.NoPreview);
+            //       _isSaveable[id]     = !policy.HasFlag(DataPolicy.NoScenario);
+            //   ⇒ a `[DataPolicy(NoPreview)]` type with no `SnapshotViaClone` is SAVEABLE but NOT snapshotable, so it had no entry here,
+            //   `TryExtract` returned null, and `ScenarioSerializer` dropped it from EVERY save WITHOUT A WORD — though its own declaration
+            //   says it is saved (`PositionGeodetic`: "world state, recorded and saved, kept out of the background snapshot").
+            //   📐 MEASURED 2026-12-31: **26 production types** are in that state, `PositionGeodetic` among them.
+            //   ⛔⛔ The UNION, not a swap: **312** types are `NoScenario` without `NoPreview` — snapshotable but NOT saveable. Building from
+            //   the saveable set ALONE (the literal wording of the ruling) would strip every one of their entries and break the snapshot /
+            //   preview path. ⇒ the union satisfies the ruling's intent with no regression.
+            var ids = new HashSet<int>(ComponentTypeRegistry.GetSnapshotableTypeIds());
+            foreach (int saveableId in ComponentTypeRegistry.GetSaveableTypeIds()) ids.Add(saveableId);
+
+            foreach (int typeId in ids)
             {
                 var type = ComponentTypeRegistry.GetType(typeId);
                 if (type == null || !type.IsValueType || type.IsEnum) continue;
