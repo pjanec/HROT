@@ -7026,7 +7026,8 @@
      "capability": "A firefighter raises a ladder to the window of a man trapped upstairs, climbs in and brings him down",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/urban-incident/s6-window-rescue"
+      "scenarios/demos/urban-incident/s6-window-rescue",
+      "scenarios/demos/living-city/lc-showcase-window-rescue"
      ]
     },
     {
@@ -7034,7 +7035,8 @@
      "capability": "A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/s6-street-robbery"
+      "scenarios/demos/living-city/s6-street-robbery",
+      "scenarios/demos/living-city/lc-showcase-street-robbery"
      ]
     },
     {
@@ -7068,7 +7070,8 @@
      "capability": "Police and news helicopters fly to an incident and circle it",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/ir-helicopters"
+      "scenarios/demos/living-city/ir-helicopters",
+      "scenarios/demos/living-city/ir-searchlight"
      ]
     },
     {

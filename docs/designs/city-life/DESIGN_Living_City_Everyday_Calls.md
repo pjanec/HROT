@@ -932,6 +932,8 @@ sufficient**, and the missing half was only visible once the rail ran.
 
 ⚠ **`CloseAct` is named and NOT stamped here** — the acts are `CE-13375`'s and `CE-13378`'s. ⭐ **`CE-13373`** (the HQ joining several calls into one incident) is next.
 
+⭐ **Shown in the nice city** *(CE-13400, `2026-12-31`)*: `demos/living-city/lc-showcase-window-rescue` on `demo-city-green` — the same play at the same house template in a terraced street (`res-sgn-06`), onlookers across the road; the feature test stays `s6-window-rescue`.
+
 ## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-weapon-in-view` 15 / 15)*
 
 ### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
@@ -1107,6 +1109,8 @@ graph TD
 | ⛔ found live: she phoned under the gun | a call is not made while a weapon is held on the caller |
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
+
+⭐ **Shown in the nice city** *(CE-13400, `2026-12-31`)*: `demos/living-city/lc-showcase-street-robbery` on `demo-city-green` — the same play on the shopping street (x = 650), the hiding place behind the shops, the police station of `ir-dispatch-green`; the feature test stays `s6-street-robbery`.
 
 ## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: BUILT — `s6-street-fight` 21 / 21, `s6-street-fight-patrol` 16 / 16)*
 

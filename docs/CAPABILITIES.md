@@ -1057,7 +1057,7 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | ✅ | **background crimes**: now and then a place starts a mugging or a car theft among the people already there; the police come only when somebody saw it, and search by the description he gives (and let the wrong man go) | `s6-background-crime` · `s6-unseen-crime` |
 | ✅ | **a weapon in view**: people keep away from a man with a rifle, freeze with their hands up when it is aimed at them, and one phones the police; a policeman frightens nobody | `s6-weapon-in-view` (15 / 15) |
 | ✅ | **window rescue**: a man trapped upstairs over a fire is fetched by ladder: the firefighter raises it to his window, climbs in, and carries him down and away | `s6-window-rescue` (10 / 10) |
-| ✅ | **helicopters**: police and news helicopters circle the incident; the air ambulance lands at the scene, takes a stretchered casualty aboard and lands on the hospital roof | `ir-helicopters`, `ir-air-ambulance` |
+| ✅ | **helicopters**: police and news helicopters circle the incident; by night the police keep their searchlight on it (`ir-searchlight`); the air ambulance lands at the scene, takes a stretchered casualty aboard and lands on the hospital roof | `ir-helicopters`, `ir-air-ambulance` |
 | ✅ | water on a burning house knocks it down wherever it lands (outside at half strength), the engine 15 m off aiming at the outside (R-4459, R-4460) | ship, CE-13350 — `ir-fire-response` |
 | ⏳ | the vehicles, doors, beacons, gestures and night lights drawn in Unreal | unreal-ig, CE-13306 / 13335 / 13336 |
 
