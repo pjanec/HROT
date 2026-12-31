@@ -132,7 +132,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)Phase.Board, s.S.Phase);
         }
 
-        /// <summary>⭐⭐ A shot animal is not reported as a wounded man; a man is. 📐 s6-buffalo: the buffalo down, the call became a MAJOR incident and the car left without the officer.
+        /// <summary>⭐⭐ A shot animal is not reported as a wounded man; a man is. (The officer's partner would go and fetch it.)
         /// 🔴 Red-proof: the animal test dropped from <c>EmergencyDispatch.Noticed</c>.</summary>
         [Theory]
         [InlineData(true, 0)]
