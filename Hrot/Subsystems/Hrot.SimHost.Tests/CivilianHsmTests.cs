@@ -374,6 +374,31 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(GestureKind.None, Gesture(w));
         }
 
+        /// <summary>⭐⭐ <c>CE-13404</c> — the blast's EFFECT terrifies him before his HEARING has placed it (📐 lc-showcase-crowd-panic: Panic at 5.07 s, the bang's
+        /// direction at 5.133 s): he panics with nothing to flee from yet, and RUNS as soon as he knows where from — never cowers for want of a first-tick flight.
+        /// 🔴 Red-proof (compiles): the flight tried on the first tick only ⇒ he cowers ⇒ red.</summary>
+        [Fact]
+        public void CE13404_PanickedBeforeHeKnowsWhereFrom_HeRunsOnceHeDoes()
+        {
+            var w = Walking(e => !Freezes(e));
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.Value = 1f; fear.HasFrightFrom = 0; fear.LastClass = 0;          // terrified, no direction yet
+            fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            double from = w.Repo.SimulationTime;
+            while (w.State() != "Panic" && w.Repo.SimulationTime - from < 2) w.Tick();
+            Assert.Equal("Panic", w.State());
+            w.Tick(); w.Tick();
+            ref var heard = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            heard.FrightFrom = new Vector3(100f, 180f, 0f); heard.HasFrightFrom = 1; heard.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            var run = Walk(w);
+            Assert.Equal(100f, run.Destination.X, 2);
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, run.Destination.Y, 2);
+            w.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            Assert.NotEqual("Cower", w.State());
+        }
+
         /// <summary>⭐ SD-1 / SD-3 — he gets up with the fear the blast GAVE him, not what is left after lying flat: a blast 35 m off (fear 0.66, past
         /// panic 0.6) that fades to 0.45 during his 2–4 s drop still sends him running. 🔴 Red-proof (compiles): the getting-up guards read only
         /// today's fear ⇒ he gets up Alarmed and stays crouched beside the bomb (📌 ir-blast-civilians: five of eight far men).</summary>

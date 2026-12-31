@@ -193,6 +193,8 @@ namespace Hrot.AI.Behaviors.Brains
             public EqsSensorHandle Sensor;
             public SimInstant Since;
             public byte Answered, Found, Moving, Arrived, Failed, Deleted, Occupant;   // ⭐ CE-2337 Occupant — panicked already indoors (fits the padding before Shelter)
+            /// <summary>⭐ <c>CE-13404</c> — his flight move is issued (the last byte of the padding before Shelter: the size is unchanged).</summary>
+            public byte Fled;
             public Vector3 Shelter;
             public SimInstant HideUntil;
         }
@@ -871,9 +873,13 @@ namespace Hrot.AI.Behaviors.Brains
                 //   then deleted himself before the squad reached him.
                 if (IsIndoors(world, self)) { ws.Answered = 1; ws.Occupant = 1; return NodeStatus.Running; }
                 StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
-                if (Flee(in p, self, world)) Gestures.Set(world, self, GestureKind.PanicRun);   // ⭐ CE-13312 — every map sees him run
+                if (Flee(in p, self, world)) { Gestures.Set(world, self, GestureKind.PanicRun); ws.Fled = 1; }   // ⭐ CE-13312 — every map sees him run
             }
             if (ws.Occupant != 0) return NodeStatus.Running;
+            // ⭐⭐ CE-13404 — a man the blast's EFFECT panicked before his HEARING placed it (📐 lc-showcase-crowd-panic: Panic at 5.07 s, the bang's
+            //   direction stamped at 5.133 s) found nothing to flee from on his first tick, never ran, and cowered 0.2 s later — 80 of 196 at the concert.
+            //   He flees as soon as he knows where from.
+            if (ws.Fled == 0 && Flee(in p, self, world)) { Gestures.Set(world, self, GestureKind.PanicRun); ws.Fled = 1; }
             if (Gestures.Of(world, self) == GestureKind.PanicRun && LocomotionMoveTo.Status(world, self) != NodeStatus.Running)
                 Gestures.Set(world, self, GestureKind.None);   // he got there
             var cfg = new PostureSensorsParams { SearchRadius = p.ShelterSearchRadius, ScoreDeltaThreshold = 0.05f };
