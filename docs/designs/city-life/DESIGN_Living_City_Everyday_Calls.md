@@ -125,6 +125,25 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? |
 | 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call |
 
+### 5.2 Risk 2 answered — a crowd queues at a gate but SQUEEZES through it: bodies overlap (CE-13376) *(terrain, `2026-12-31`)*
+
+📐 **Measured** on the new small terrain `walled-square` (`scripts/gen-walled-square.py`: a 40 × 40 m square walled 3 m high, ONE 3 m gate in its east wall)
+with the probe scenario `cp-gate-300`: 300 civilians on a grid inside, each ordered to RUN (3 m/s) to a point beyond the gate.
+
+| measured | value | a real crowd |
+|---|---|---|
+| a queue forms | ✅ 40 within 6 m of the gate's inside by 8 s | ✅ |
+| the flow through the 3 m gate (25 → 200 out, 14.25 → 27 s) | ⛔ **13.7 people/s = 4.6 people per metre per second** | ~1.3–1.9 /(m·s) (bottleneck experiments: Weidmann; Seyfried et al.) ⇒ **2.5–3.5× too fast: bodies overlap in the gate** |
+| speed | ⚠ 300 civilians ran at ~0.15× real time in the headless verify (240 s of sim in 1 638 s of wall) | — |
+
+**Why** (`RVOAvoidance.cs:55-64`, called by `CarKinematicsSystem.ApplyCollisionAvoidance` `:2771` for every walker): a body overlap is answered only by a
+SPRING added to the walker's velocity (10 × the overlap) — his drive toward his goal keeps pressing, so in a press the spring yields and bodies interpenetrate.
+There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's dtCrowd is constructed only by tests; ORCA exists only inside SumoSharp).
+⇒ ⭐ the handoff's "first fix": civilian avoidance (§5.3).
+
+⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
+5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
+
 ### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
 
 📐 Measured headless on `living-town` with 40 SUMO cars, stepped, read over the debug API (`/entities/<id>`: position, speed, Health; the `[Traffic]` log lines).
