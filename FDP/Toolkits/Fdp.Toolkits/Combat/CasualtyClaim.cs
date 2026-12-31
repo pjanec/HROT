@@ -14,6 +14,7 @@ namespace Fdp.Toolkit.Combat.Components
     /// <para>⭐ Unmanaged and small: it is recorded, so it holds no string and no reference (CLAUDE.md "NEW COMPONENTS").</para>
     /// </summary>
     [ComponentId(GlobalComponentIds.CasualtyClaim)]
+    [DataPolicy(DataPolicy.NoScenario)]   // recorded with the world, never saved in a scenario: as CoverClaim
     public struct CasualtyClaim
     {
         /// <summary>The casualty's packed entity value; 0 = none.</summary>
