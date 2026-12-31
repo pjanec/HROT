@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: pulling the driver out (a carjacking) — CE-13410, moved to you (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-18070 / CE-15016). Moved from backend (unstarted; backend holds three red-rail rows and a user row); you built the robbery and the background crimes, and drone's doors are in.
+Dispatched at `f593fde15f`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-18070 / CE-15016). Moved from backend (unstarted; backend holds three red-rail rows and a user row); you built the robbery and the background crimes, and drone's doors are in.
 
 🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
 
