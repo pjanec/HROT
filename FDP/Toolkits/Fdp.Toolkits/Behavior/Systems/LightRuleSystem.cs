@@ -85,6 +85,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 var discipline = has ? repo.GetComponentRO<VehicleLights>(v).Discipline : LightDiscipline.Normal;
                 byte emergency = EmergencyOf(repo, v, type, discipline, has ? repo.GetComponentRO<VehicleLights>(v).Emergency : (byte)0);
                 uint mask = Evaluate(repo, v, lights, discipline, sources, emergency);
+                if (has) mask |= Searchlights.Kept(repo, v, lights, discipline, repo.GetComponentRO<VehicleLights>(v).OnMask);   // ⭐ CE-13411 — a searchlight is the crew's switch
 
                 if (!has)
                 {
@@ -128,10 +129,14 @@ namespace Fdp.Toolkit.Behavior.Systems
             return status.IntentId != intent.IntentId || status.Result == NavigationResult.InProgress;
         }
 
+        /// <summary>⭐ <c>CE-13411</c> — is it dark where <paramref name="v"/> is: the light rule's own darkness.</summary>
+        public static bool Dark(EntityRepository repo, Entity v)
+            => Fdp.Toolkit.Perception.Sensors.PerceptionWeather.TrySample(repo, v, out var w) && w.RelativeLight < DarkBelow;
+
         private static uint Evaluate(EntityRepository repo, Entity v, LightDto[] lights, LightDiscipline discipline, bool sources, byte emergency)
         {
             bool engine = sources && repo.HasComponent<HeatSource>(v) && repo.GetComponentRO<HeatSource>(v).State is HeatSourceState.Idle or HeatSourceState.Running;
-            bool dark = Fdp.Toolkit.Perception.Sensors.PerceptionWeather.TrySample(repo, v, out var w) && w.RelativeLight < DarkBelow;
+            bool dark = Dark(repo, v);
             return MaskOf(lights, discipline, dark, engine, (emergency & VehicleLights.BeaconBit) != 0);
         }
 
@@ -158,6 +163,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 }
                 byte emergency = EmergencyOf(repo, v, type, discipline, previous);
                 uint mask = Evaluate(repo, v, lights, discipline, sources, emergency);
+                if (has) mask |= Searchlights.Kept(repo, v, lights, discipline, repo.GetComponentRO<VehicleLights>(v).OnMask);
                 Requests++;
                 if (!has)
                 {
@@ -185,7 +191,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     LightKind.Head or LightKind.Tail => engine && dark && discipline == LightDiscipline.Normal,
                     LightKind.Convoy => engine && dark && discipline == LightDiscipline.Convoy,
                     LightKind.Nav or LightKind.AntiCollision => engine,
-                    _ => false,   // brake derived; interior, searchlight, landing ⏳
+                    _ => false,   // brake derived; the searchlight is its crew's (Searchlights, CE-13411); interior, landing ⏳
                 };
                 if (on) mask |= 1u << i;
             }
