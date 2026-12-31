@@ -1451,6 +1451,28 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | pulling the driver out (user's Removing Driver) | imported, role `Car.RemoveDriver`; nothing plays it | HROT: no carjacking act yet (coordinator note `NOTE_UnrealIg_To_Coordinator_Car_Clips_And_Carjacking.md`) |
 | a second punch reaction | `Hit.Punch.1`, one of the two by the target's id, on the gateway's `Strike` | — |
 
+
+## ⭐ U-87 The boarding lab and the low-car clips *(unreal-ig, `2026-12-31`; build-state: BUILT in the lab, the IG wiring waits for the style on the wire)*
+
+```mermaid
+graph TD
+  KIT["DA_Car_PoliceCruiser (hrot_vehicle_kit): doors cut at the body seam x -21, hinged FL/FR/RL/RR"] --> LAB
+  CLIP["Anims_BODY/RTG_Car_Enter / Exit (no root motion: the travel is in the hips)"] --> BAKE
+  BAKE["hrot_lowcar.py: legs by two-bone IK - seated onto the footwell, stepping feet onto the street / floor"] --> LOW["RTG_Car_Enter_Low / Exit_Low"]
+  LOW --> LAB["hrot_boardlab.py: /Game/Maps/BoardLab, LS_BoardInLow / OutLow - the user scrubs it (the trench lab's way, U-46)"]
+  LAB -->|"lengths, door shares, door point"| NOTE["NOTE_UnrealIg_To_Coordinator_Boarding_Lab_Cruiser_Timings -> HROT's own crossing arm (9 / 10)"]
+```
+
+*What the picture shows that prose hid: the lab's numbers flow to HROT, never the reverse - the IG anchors the clip at the SEAT, solved from the clip itself.*
+
+| why | |
+|---|---|
+| the stand is SOLVED, not assumed | the actor is turned and moved so the clip's seated hips land on the seat's, facing the car's way; the clip's door side is MEASURED from where its standing hips land (⭐ both Mixamo clips: the LEFT door; the earlier "right" read Unreal's left-handed frame as right-handed) |
+| the seat is MEASURED on the mesh | ray casts on the body OBJ: the cruiser's cushion 50 cm, floor 36, backrest ~28° ⇒ hips at 60 cm, leaning back 15°; the kit's seat pose (hips 122 cm) is too high |
+| low-car legs by IK, not the driving pose | measured: the driving pose's legs also go 11-26 cm under the floor; IK puts the ankles 8 cm over it, 70 cm ahead of the hips (user: "perfectly placed") and lifts a stepping foot onto the street (user: "left leg on the ground as it should be") |
+| ⚠ UE 5.8 | `-ExecutePythonScript` QUITS the editor when the script ends ⇒ a lab the user keeps open is started with `-ExecCmds="py <script>"`; `unreal.Rotator(a, b, c)` is (roll, pitch, yaw) - keywords only |
+| the getting-out cut | 5.10 s (frame 153, the user's): the last upright frame; the IG's 0.25 s crossfade (`BlendTime`) takes him into stand / walk from there |
+
 ## ⭐ U-85 The Mixamo lean fixed at its root, the stone thrown, the carry turned, the showcase's level *(unreal-ig, `2026-12-31`; build-state: BUILDING — rebuild of every clip running)*
 
 | what | as built | measured |

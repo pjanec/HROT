@@ -106,16 +106,42 @@ def measure(anim, t, names):
     return out
 
 
+def smooth_weight(keys, t):
+    """the lab's actor blend as Sequencer plays it: auto-tangent keys between flat holds ~ a smoothstep per segment"""
+    if t <= keys[0][0]: return keys[0][1]
+    for (t0, w0), (t1, w1) in zip(keys, keys[1:]):
+        if t <= t1:
+            u = (t - t0) / max(t1 - t0, 1e-6); u = u * u * (3 - 2 * u); return w0 + (w1 - w0) * u
+    return keys[-1][1]
+
+
+def car_xform(car, t):
+    """the lab's actor at time t (hrot_boardlab: standing <-> seated, each channel blended): component space -> the car's"""
+    w = smooth_weight(car["blend"], t)
+    sa, za = car["standAt"], car["seatAt"]; sr = car["seatRot"]   # [roll, pitch, yaw]
+    loc = tuple(sa[i] + (za[i] - sa[i]) * w for i in range(3))
+    rot = unreal.Rotator(roll=sr[0] * w, pitch=sr[1] * w, yaw=car["standYaw"] + (sr[2] - car["standYaw"]) * w)
+    return loc, qt(rot.quaternion())
+
+
+def surface(car, p):
+    """what the foot stands on: the car's floor inside its footprint, else the street (z 0)"""
+    f = car.get("floor", {"z": 36, "x": [-130, 105], "halfY": 75})
+    return f["z"] if f["x"][0] < p[0] < f["x"][1] and abs(p[1]) < f["halfY"] else 0.0
+
+
 def ik_keys(c, frames, names):
-    """U-87b: two-bone leg IK on the seated frames. The car frame is the seated reference frame's: forward = the feet's mean direction there,
-    leaning back by the seat's tilt (as measure()). Each ankle goes to the pelvis + ik.fwd forward + (floor + ik.ankleUp - pelvisZ) up in the
-    car, keeping its own sideways offset; the knee bends toward the car's up + forward. The weight ramp blends the clip's local rotations to
-    the IK ones; the foot keeps its component-space rotation (flat as the clip had it). Translations are the clip's"""
+    """U-87b: the legs of a low-car clip, per frame, both passes on the same FK chain:
+    (1) SEATED - two-bone IK onto the car's footwell (pelvis + ik.fwd forward, the ankle ik.ankleUp over the floor, its own sideways offset),
+        blended in by the ramp (local rotations slerped) - user: "legs of the seated policemen are perfectly placed";
+    (2) GROUND - every frame, the ankle in the CAR's frame (the lab's actor at that time, c.car); one under the surface under it (the street
+        outside, the floor inside) + ik.ankleUp is lifted onto it, the knee bending in the leg's own plane - user: "he steps out and dives into
+        the ground with his left leg". The foot keeps its component rotation; translations are the clip's"""
     pick = lambda *cand: next((n for n in cand if n in names), None)
     pel = pick("Hips", "pelvis")
     legs = [(pick("LeftUpLeg", "thigh_l"), pick("LeftLeg", "calf_l"), pick("LeftFoot", "foot_l")),
             (pick("RightUpLeg", "thigh_r"), pick("RightLeg", "calf_r"), pick("RightFoot", "foot_r"))]
-    ik = c["ik"]; seat = JOB["seat"]; th = math.radians(seat.get("tiltDeg", 0.0))
+    ik = c["ik"]; seat = JOB["seat"]; th = math.radians(seat.get("tiltDeg", 0.0)); car = c.get("car")
     ref = pose(unreal.load_asset(f"{JOB['folder']}/{c['src']}"), float(c["seatedAt"]))
     g = lambda p, b: V(AP.get_bone_pose(p, b, unreal.AnimPoseSpaces.WORLD).translation)
     bl, br = pick("LeftToeBase", "ball_l"), pick("RightToeBase", "ball_r")
@@ -124,31 +150,46 @@ def ik_keys(c, frames, names):
     car_fwd = vsub(vmul(F, math.cos(th)), vmul(U, math.sin(th))); car_up = vadd(vmul(U, math.cos(th)), vmul(F, math.sin(th)))
     up = seat["floorZ"] + ik.get("ankleUp", 8.0) - seat["pelvisZ"]
     pole = vnorm(vadd(car_up, vmul(car_fwd, 0.5)))
-    out = {}
+    out = {}; lifted = {}
     for hip, knee, foot in legs:
         for b in (hip, knee, foot): out[b] = ([], [], [])
     for t, fp in frames:
         w = weight(c["ramp"], t)
         P = g(fp, pel)
+        X = car_xform(car, t) if car else None
         for hip, knee, foot in legs:
             Hl = AP.get_bone_pose(fp, hip, unreal.AnimPoseSpaces.LOCAL); Kl = AP.get_bone_pose(fp, knee, unreal.AnimPoseSpaces.LOCAL); Fl = AP.get_bone_pose(fp, foot, unreal.AnimPoseSpaces.LOCAL)
-            if w <= 0.0:
-                for b, l in ((hip, Hl), (knee, Kl), (foot, Fl)): out[b][0].append(l.translation); out[b][1].append(l.rotation); out[b][2].append(l.scale3d)
-                continue
             Hw = AP.get_bone_pose(fp, hip, unreal.AnimPoseSpaces.WORLD); Kw = AP.get_bone_pose(fp, knee, unreal.AnimPoseSpaces.WORLD); Aw = AP.get_bone_pose(fp, foot, unreal.AnimPoseSpaces.WORLD)
             H, K, A = V(Hw.translation), V(Kw.translation), V(Aw.translation)
-            side = vdot(vsub(A, P), LAT)
-            T = vadd(P, vadd(vadd(vmul(car_fwd, ik.get("fwd", 70.0)), vmul(car_up, up)), vmul(LAT, side)))
-            K2, T2 = two_bone(H, K, A, T, pole)
-            qH = qmul(qbetween(vsub(K, H), vsub(K2, H)), qt(Hw.rotation))            # the thigh turned onto the new knee
-            Kr = qmul(qbetween(vsub(K, H), vsub(K2, H)), qt(Kw.rotation))
-            qK = qmul(qbetween(qrot(qbetween(vsub(K, H), vsub(K2, H)), vsub(A, K)), vsub(T2, K2)), Kr)   # the shin onto the target
-            qF = qt(Aw.rotation)                                                        # the foot keeps its component rotation
-            # the thigh's parent may not be the pelvis bone itself (Mixamo: Hips) - take its real parent's rotation: thigh world * inverse(thigh local)
             parent = qmul(qt(Hw.rotation), qinv(qt(Hl.rotation)))
-            lH = qmul(qinv(parent), qH); lK = qmul(qinv(qH), qK); lF = qmul(qinv(qK), qF)
+            lH, lK, lF = qt(Hl.rotation), qt(Kl.rotation), qt(Fl.rotation)
+            if w > 0.0:   # (1) seated
+                side = vdot(vsub(A, P), LAT)
+                T = vadd(P, vadd(vadd(vmul(car_fwd, ik.get("fwd", 70.0)), vmul(car_up, up)), vmul(LAT, side)))
+                K2, T2 = two_bone(H, K, A, T, pole)
+                R1 = qbetween(vsub(K, H), vsub(K2, H))
+                qH = qmul(R1, qt(Hw.rotation)); qK = qmul(qbetween(qrot(R1, vsub(A, K)), vsub(T2, K2)), qmul(R1, qt(Kw.rotation)))
+                iH, iK, iF = qmul(qinv(parent), qH), qmul(qinv(qH), qK), qmul(qinv(qK), qt(Aw.rotation))
+                lH, lK, lF = (qt(slerp(unreal.Quat(*l), unreal.Quat(*i), w)) for l, i in ((lH, iH), (lK, iK), (lF, iF)))
+            # the FK of the (blended) leg - the hip's position is the clip's (the upper body is untouched)
+            wH = qmul(parent, lH); Kb = vadd(H, qrot(wH, V(Kl.translation)))
+            wK = qmul(wH, lK); Ab = vadd(Kb, qrot(wK, V(Fl.translation))); wF = qmul(wK, lF)
+            if X:   # (2) ground
+                loc, q = X
+                Ac = vadd(loc, qrot(q, Ab))
+                need = surface(car, Ac) + ik.get("groundUp", ik.get("ankleUp", 8.0)) - Ac[2]
+                if need > 0.0:
+                    T = qrot(qinv(q), vsub(vadd(Ac, (0.0, 0.0, need)), loc))
+                    mid = vmul(vadd(H, Ab), 0.5); kp = vsub(Kb, mid)
+                    K3, T3 = two_bone(H, Kb, Ab, T, kp if vlen(kp) > 1e-3 else pole)
+                    R1 = qbetween(vsub(Kb, H), vsub(K3, H))
+                    wH2 = qmul(R1, wH); wK2 = qmul(qbetween(qrot(R1, vsub(Ab, Kb)), vsub(T3, K3)), qmul(R1, wK))
+                    lH, lK, lF = qmul(qinv(parent), wH2), qmul(qinv(wH2), wK2), qmul(qinv(wK2), wF)
+                    lifted.setdefault(foot, []).append((round(t, 2), round(need)))
             for b, l, q in ((hip, Hl, lH), (knee, Kl, lK), (foot, Fl, lF)):
-                out[b][0].append(l.translation); out[b][1].append(slerp(l.rotation, unreal.Quat(*q), w)); out[b][2].append(l.scale3d)
+                out[b][0].append(l.translation); out[b][1].append(unreal.Quat(*q)); out[b][2].append(l.scale3d)
+    for b, L in lifted.items(): log(f"{c['dst']}: {b} lifted on {len(L)} frames, {L[0][0]}..{L[-1][0]} s, most {max(n for _, n in L)} cm")
+    R["clips"].setdefault(c["dst"], {})["lifted"] = {b: [L[0][0], L[-1][0], max(n for _, n in L)] for b, L in lifted.items()}
     return out
 
 
@@ -184,8 +225,8 @@ try:
             ctrl.set_bone_track_keys(b, pos, rot, scl, False)
         ctrl.close_bracket(False)
         EAL.save_loaded_asset(anim, False)
-        R["clips"][c["dst"]] = {"frames": nf, "len": round(L, 2), "seated": measure(anim, float(c["seatedAt"]), names),
-                                "seatedOriginal": measure(unreal.load_asset(src), float(c["seatedAt"]), names)}
+        R["clips"].setdefault(c["dst"], {}).update({"frames": nf, "len": round(L, 2), "seated": measure(anim, float(c["seatedAt"]), names),
+                                "seatedOriginal": measure(unreal.load_asset(src), float(c["seatedAt"]), names)})
         log(f"{c['dst']}: {R['clips'][c['dst']]}")
     R["ok"] = True
 except Exception:
