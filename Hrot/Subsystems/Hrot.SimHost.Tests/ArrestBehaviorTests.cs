@@ -19,7 +19,7 @@ namespace Hrot.SimHost.Tests
     /// ⭐⭐ <c>CE-13375</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375) — the officer's <c>Arrest</c>, driven as the node frame drives it: his behaviour,
     /// his interaction executor, then custody and embarkation. Walks are resolved by moving him; the prisoner is kept at his side (what <c>Held</c> does).
     /// </summary>
-    public sealed class ArrestBehaviorTests
+    public sealed partial class ArrestBehaviorTests
     {
         private sealed class Scene
         {

@@ -660,6 +660,11 @@ clears `HoldsStand`. Rail `EmergencyRunTests.CE13375_ThePoliceCar_*`.
 reaction) and the officer keeps 7.5 m off; ⛔ superseded: "covered" — no weapon is aimed (that is the use-of-force row). Rails
 `ArrestBehaviorTests` call the behaviour directly, so the parallel read check is exercised only by the scenario (step 11).
 
+**Step 8 as built** *(`2026-12-31`)*: `IncidentScene.OrderArrest` — incident `Arrest` and Working, a police car standing on its stand: every
+rider but the driver and a man in custody gets `Arrest` once. Rail in `SquadManeuverTests.CE13375_AHeldSuspect_*`. The officer and prisoner pair
+runs through the real brain tick under the parallel read check in `ArrestBehaviorTests.Pair.cs` (the prisoner has no task: `Held` starts in an
+empty slot); ⛔ superseded: "the read check is first exercised by step 11".
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |

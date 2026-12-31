@@ -6338,6 +6338,20 @@ namespace Hrot.SimHost.Tests
             var repo = p.S.Repo;
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
             var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<CarrierSeats>()) repo.RegisterComponent<CarrierSeats>();
+            if (!repo.IsComponentTypeRegistered<IsEmbarkedTag>()) repo.RegisterComponent<IsEmbarkedTag>();
+            Entity officer = repo.CreateEntity(), driver = repo.CreateEntity();
+            var seats = new CarrierSeats { SeatCount = 2 };
+            seats.Roles[0] = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            seats.Roles[1] = Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
+            var crew = new PassengerBuffer { Count = 2 };
+            crew.Passengers[0] = officer;
+            crew.Passengers[1] = driver;
+            repo.AddComponent(officer, new IsEmbarkedTag { VehicleEntity = police, Seat = 0 });
+            repo.AddComponent(driver, new IsEmbarkedTag { VehicleEntity = police, Seat = 1 });
+            repo.AddComponent(police, seats);
+            repo.AddComponent(police, crew);
             p.Ticks(8);
             Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentPicture>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander));
             Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
@@ -6351,9 +6365,16 @@ namespace Hrot.SimHost.Tests
             Near(toPolice.Stand, toPolice.Rvp, "no rendezvous outside");
             Assert.Equal((1, 0), (toPolice.WaitsForCrew, toPolice.HoldsStand));   // step 6: it leaves with its officer and the prisoner
             Running(p, police, BehaviorNames.EmergencyRun);
+            Assert.Equal(0, p.OrdersTo(officer, BehaviorNames.Arrest));   // still driving
+            Drive(p, police, toPolice.Stand + new Vector3(0f, 30f, 0f));
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal(0, p.OrdersTo(officer, BehaviorNames.Arrest));   // on scene, 30 m short of its stand
             Drive(p, police, toPolice.Stand);
             p.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            p.Ticks(4);
+            Assert.Equal((1, 0), (p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));   // step 8: once, not the driver
             Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
             Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
 
