@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-31` 17:45** — unreal-ig: the boarding timing needs an IG LAB first (as the trench climb did, CE-12036); asked for the seats and doors of 178 / 166 / 176 / 177 + a truck. Measured: the cruiser's driver seat has no place, doors have no door point ⇒ CE-13409 refined: STEP 0 ship sets that data for the five types (fire engine 170 = the truck) and sends it first; step 1 a straight crossing; step 2 the lab's points in their own arm — ⛔ the trench climb untouched (user). Notes to ship and unreal-ig.
+
 ⭐ **`2026-12-31` 17:10** — unreal-ig's boarding contract (after the user clarified 'flying' = HROT's crossing, the over-side climb's smooth move): getting in / out = a CROSSING door point ↔ seat (`LinkTraversal`, already on the wire), `TraversalKind` EnterVehicle 9 / ExitVehicle 10, a per-type style Sit / StepUp / Climb, the door leaf timed inside, in ≈ 5 s / out ≈ 4.5 s, the IG warps its root-motion-less clips ⇒ CONFIRMED; folded into CE-13409; notes to ship, backend (the carjacking = two crossings), unreal-ig.
 
 ⭐ **`2026-12-31` 15:30** — user: who moves the man into the seat while the IG plays the enter clip? Measured: the sim puts him in the seat AT ONCE (`Embarkation.PlaceInSeat`); the 'flying' is the viewer's smoothing. Asked unreal-ig: A (HROT sends a door→seat path, the clip in place) or B — lean (HROT holds him at the door during 'Entering', then the seat; the IG warps root motion to the seat height). FYI to ship (CE-13409 built to fit either).
