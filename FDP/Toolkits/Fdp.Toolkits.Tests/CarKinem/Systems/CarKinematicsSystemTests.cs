@@ -1544,13 +1544,14 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
-        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — a man walking up to the one he fights gets within an arm's reach (1.5 m) and the other holds his
-        /// ground; two men not fighting keep their distance as before. 🔴 Red-proof: the brawlers' exemption dropped ⇒ the standing man is pushed away and never reached.
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — a man walking up to the one he fights gets within an arm's reach (1.5 m), and in a brawl the other holds his
+        /// ground (a policeman gives way a step); two men not fighting keep their distance as before. 🔴 Red-proof: the brawlers' exemption dropped ⇒ the standing man is pushed away and never reached.
         /// </summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(bool fighting)
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Brawl, Fdp.Toolkit.Civilians.CivilianMode.Brawl, true)]
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Riot, Fdp.Toolkit.Civilians.CivilianMode.None, true)]   // ⭐ CE-15052 — a rioter at a policeman (📐 ua-civ-melee). 🔴 Red-proof: the rule dropped
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Routine, Fdp.Toolkit.Civilians.CivilianMode.Routine, false)]
+        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(Fdp.Toolkit.Civilians.CivilianMode walks, Fdp.Toolkit.Civilians.CivilianMode standing, bool fighting)
         {
             var repo = new EntityRepository();
             repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
@@ -1560,21 +1561,23 @@ namespace CarKinem.Tests.Systems
             repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
             repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
             var pool = new TrajectoryPoolManager();
-            Entity Man(float x)
+            Entity Man(float x, Fdp.Toolkit.Civilians.CivilianMode mode)
             {
                 var e = repo.CreateEntity();
                 repo.AddComponent(e, new VehicleState());
                 repo.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = SimMath.FacingEast });
                 repo.SetAuthority<SimTransform>(e, true);
                 repo.AddComponent(e, new SimVelocity());
-                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                var body = VehiclePresets.GetPreset(VehicleClass.Pedestrian);
+                if (mode == Fdp.Toolkit.Civilians.CivilianMode.None) body.AvoidanceRadius = Fdp.Toolkit.Tkb.Domain.VehicleParametersDto.CloseOrderAvoidanceRadius;   // of the forces: he stands in close order (CE-2336)
+                repo.AddComponent(e, body);
                 repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
                 repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
-                repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = fighting ? Fdp.Toolkit.Civilians.CivilianMode.Brawl : Fdp.Toolkit.Civilians.CivilianMode.Routine });
+                repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = mode });
                 return e;
             }
-            var walker = Man(0f);
-            var stands = Man(4f);
+            var walker = Man(0f, walks);
+            var stands = Man(4f, standing);
             pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f) }, 100);
             repo.AddComponent(walker, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100, TargetSpeed = 1.4f, ArrivalRadius = 1f, FinalDestination = new Vector3(4f, 0f, 0f) });
             repo.AddComponent(stands, new NavState());
@@ -1591,10 +1594,10 @@ namespace CarKinem.Tests.Systems
             float pushed = MathF.Abs(repo.GetComponent<SimTransform>(stands).Position.X - 4f);
             if (fighting)
             {
-                Assert.True(nearest <= 1.4f, $"nearest {nearest:0.00} m");
-                Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
+                Assert.True(nearest < Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
+                if (standing == Fdp.Toolkit.Civilians.CivilianMode.Brawl) Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
             }
-            else Assert.True(nearest > 1.4f, $"nearest {nearest:0.00} m");
+            else Assert.True(nearest > Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
         }
 
         /// <summary>
