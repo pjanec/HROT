@@ -4861,6 +4861,64 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        /// <summary>⭐⭐ <c>CE-18128</c> — a car at 10 m/s behind one driving 3 m/s the same way slows and follows it, never touching it; one coming the other way beside it does not slow it.
+        /// 🔴 Red-proofs: <c>FollowSpeed</c> not asked ⇒ it drives into it · its direction test dropped ⇒ the oncoming one slows it.</summary>
+        [Theory]
+        [InlineData(3f, 0f, true)]
+        [InlineData(-3f, 1.9f, false)]
+        public void CE18128_ACar_FollowsASlowerOneAhead_NotOneComingTheOtherWay(float otherSpeed, float otherY, bool follows)
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 10f, startSpeed: 10f, vehicle: car);
+            var other = StandingCar(repo, new Vector3(30f, otherY, 0f));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float gap = float.MaxValue, slowest = float.MaxValue;
+            for (int i = 0; i < 6 * 60; i++)
+            {
+                var o = repo.GetComponent<SimTransform>(other); o.Position = new Vector3(30f + otherSpeed * i / 60f, otherY, 0f); repo.SetComponent(other, o);   // it is driven by the test
+                repo.SetComponent(other, new SimVelocity { Linear = new Vector3(otherSpeed, 0f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                float ahead = 30f + otherSpeed * i / 60f - repo.GetComponent<SimTransform>(e).Position.X;
+                if (ahead > 0f) { gap = MathF.Min(gap, ahead - car.Length); if (ahead > car.Length + 1f) slowest = MathF.Min(slowest, repo.GetComponent<VehicleState>(e).Speed); }
+            }
+            float speed = repo.GetComponent<VehicleState>(e).Speed;
+            repo.Dispose();
+            if (follows) { Assert.True(gap > 0.5f, $"it came {gap:F2} m to it"); Assert.InRange(speed, 2f, 5f); }
+            else Assert.True(slowest > 7f, $"the oncoming car slowed it to {slowest:F1} m/s");
+        }
+
+        /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.
+        /// 🔴 Red-proofs: <c>PersonCrossing</c> not asked ⇒ row 1 · its side test dropped ⇒ row 2 · the civilian test dropped ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(1, true, true)]
+        [InlineData(1, false, false)]
+        [InlineData(0, true, false)]
+        public void CE18127_ACivilianCar_StandsForAManCrossing(int neutral, bool crosses, bool yields)
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 8f, startSpeed: 8f, vehicle: car);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = neutral != 0 ? ForceId.Neutral : ForceId.Friend });
+            var man = StandingCar(repo, new Vector3(25f, 0f, 0f)); repo.SetComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue, slowest = float.MaxValue;
+            for (int i = 0; i < 10 * 60; i++)
+            {
+                float t = i / 60f;
+                var at = crosses ? new Vector3(25f, -5f + 1.4f * t, 0f) : new Vector3(25f + 1.4f * t, -4f, 0f);
+                var o = repo.GetComponent<SimTransform>(man); o.Position = at; repo.SetComponent(man, o);
+                repo.SetComponent(man, new SimVelocity { Linear = crosses ? new Vector3(0f, 1.4f, 0f) : new Vector3(1.4f, 0f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                nearest = MathF.Min(nearest, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(at.X, at.Y)));
+                if (p.X < 25f) slowest = MathF.Min(slowest, repo.GetComponent<VehicleState>(e).Speed);
+            }
+            float end = repo.GetComponent<SimTransform>(e).Position.X;
+            repo.Dispose();
+            if (yields) { Assert.True(slowest < 1f, $"it slowed to {slowest:F1} m/s only"); Assert.True(nearest > car.Length * 0.5f + 0.3f, $"{nearest:F2} m from him"); Assert.True(end > 30f, $"and drives on (x {end:F1})"); }
+            else Assert.True(slowest > 4f, $"it slowed to {slowest:F1} m/s");
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3457</c> (P5, the bug queue; Animals AR-17) — a car driving its path at 8 m/s YIELDS to a cow standing in its lane: it slows and stands
         /// short of it (never touches it), and drives on once the cow has moved off; a cow BESIDE the lane does not slow it. 📌 Before, a vehicle drove at

@@ -2678,16 +2678,28 @@ namespace CarKinem.Systems
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
             int n = grid.QueryNeighbors(pos, reach, near);
             float best = cap;
+            bool civil = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(self) && repo.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
             for (int i = 0; i < n; i++)
             {
                 var (other, at) = near[i];
                 if (other.IsNull || other == self) continue;
+                if (civil && PersonCrossing(repo, other, at, pos, travel, in p, out float toHim))
+                {
+                    float mayPass = toHim < 0.5f ? 0f : MathF.Sqrt(2f * decel * toHim);
+                    if (mayPass < best) { best = mayPass; forAnimal = false; }
+                    continue;
+                }
                 // ⭐⭐⭐ CE-18117 — THE SAME YIELD, for a VEHICLE STANDING on his line. ⭐ It rides in THIS scan — one `QueryNeighbors`, no second pass —
                 //   and reuses CE-3457's envelope: an obstacle ahead is an obstacle ahead, animal or hull. ⇒ no new braking model.
                 // ⭐ EVERY vehicle, not only the emergency ones: this is the MUSCLE, so no host or behaviour can lack it.
                 bool animal = Fdp.Toolkit.Animals.Animals.IsAnimal(repo, other);
                 bool stopped = !animal && IsStandingVehicle(repo, other);
-                if (!animal && !stopped) continue;
+                if (!animal && !stopped)
+                {
+                    float follow = FollowSpeed(repo, other, at, pos, travel, decel, in p);
+                    if (follow < best) { best = follow; forAnimal = false; }
+                    continue;
+                }
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
                 if (along <= 0f) continue;                                                       // behind the nose's line
@@ -2705,6 +2717,57 @@ namespace CarKinem.Systems
                 if (may < best) { best = may; forAnimal = animal; }
             }
             return best;
+        }
+
+        /// <summary>⭐ <c>CE-18128</c> — the room kept to a vehicle DRIVING ahead (m, bumper to bumper), and how far beside the line of its own hull one still counts as ahead (m).</summary>
+        public const float FollowGapM = 2f, FollowSideM = 0.2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18128</c> — how fast this vehicle may drive behind <paramref name="other"/>, a vehicle DRIVING ahead of it the same way: fast enough to slow to the other's speed in the gap,
+        /// √(v² + 2·braking·gap). <see cref="float.MaxValue"/> = it is not ahead, or comes the other way. 📐 The brake of CE-18117 saw standing vehicles only: called in together, the second ambulance
+        /// drove into the first (<c>ir-dispatch</c>, 108 s: 320 hp to 268). 0 B.
+        /// </summary>
+        private static float FollowSpeed(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, float decel, in VehicleParams p)
+        {
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || !HasHull(repo, other)
+                || !repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(other)) return float.MaxValue;
+            var to = at - pos;
+            float along = Vector2.Dot(to, travel);
+            if (along <= 0f) return float.MaxValue;
+            ref readonly var o = ref repo.GetComponentRO<VehicleParams>(other);
+            if (MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * (p.Width + o.Width) + FollowSideM) return float.MaxValue;
+            var v3 = repo.GetComponentRO<SimVelocity>(other).Linear;
+            float lead = v3.X * travel.X + v3.Y * travel.Y;
+            if (lead < 0.7f * MathF.Sqrt(v3.X * v3.X + v3.Y * v3.Y)) return float.MaxValue;   // across, or the other way: not a vehicle to follow
+            float gap = along - 0.5f * (p.Length + o.Length) - FollowGapM;
+            return gap <= 0f ? 0.8f * lead : MathF.Sqrt(lead * lead + 2f * decel * gap);
+        }
+
+        /// <summary>⭐ <c>CE-18127</c> — how far beside its hull a man on foot is still in a vehicle's way (m), how far ahead it reads his step (s), and the room it stops short of him (m).</summary>
+        public const float CrossingSideM = 0.5f, CrossingAheadSeconds = 1.5f, CrossingGapM = 1.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18127</c> — a man WALKS into the lane of a civilian vehicle (the traffic, the emergency services; ⛔ never a combat vehicle's rule): in it now, or in it within
+        /// <see cref="CrossingAheadSeconds"/> at his step. <paramref name="gap"/> = how far it may drive before it must stand. One who STANDS is steered round, as before.
+        /// 📐 <c>lc-showcase-square</c>, 284 s: an ambulance on its own way ran over a paramedic crossing the street. 0 B.
+        /// </summary>
+        private static bool PersonCrossing(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p, out float gap)
+        {
+            gap = float.MaxValue;
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian
+                || !repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(other)) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) return false;
+            var to = at - pos;
+            float along = Vector2.Dot(to, travel);
+            if (along <= 0f) return false;
+            var v3 = repo.GetComponentRO<SimVelocity>(other).Linear;
+            if (v3.X * v3.X + v3.Y * v3.Y < 0.09f) return false;                                // he stands
+            float side = to.X * travel.Y - to.Y * travel.X, step = v3.X * travel.Y - v3.Y * travel.X;
+            float reach = 0.5f * p.Width + CrossingSideM, beside = MathF.Abs(side);
+            float closing = side * step < 0f ? MathF.Abs(step) * CrossingAheadSeconds : 0f;     // toward the lane
+            if (beside > reach && beside - closing > reach) return false;
+            gap = MathF.Max(0f, along - 0.5f * p.Length - CrossingGapM);
+            return true;
         }
 
         /// <summary>⭐⭐ <c>CE-18117</c> — <paramref name="e"/> is a VEHICLE and it is STANDING (under <see cref="VehicleStandingMps"/>). ⛔ Not a person,
