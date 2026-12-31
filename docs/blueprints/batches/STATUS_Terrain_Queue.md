@@ -19,7 +19,7 @@ related-designs:
 | 4 | CE-13383 the quantifier on a cue that cannot count | ✅ counted near / task / side / health / embark / gesture + refused elsewhere; rails red-proved, ScenarioChecksTests 172/0; 4 scenarios truly red → NOTE_Terrain_To_Coordinator_S6_Crowd_Done_And_CE13383 |
 | ⭐ | `--smoke` on `accfd4aad9` (after CE-13376 + CE-13383) | ✅ **76 / 78 PASS**, ~73 min · `bc-room-clear` red = backend's CE-13388 (red since the coordinator merge, not from here; re-run red again) · `af-ground` VOID ×2 (the airfield load makes no progress in 30 s — aero's CE-14034 shape) |
 | 5 | CE-13386 a walker's way round a burning room | ⛔ not started — duplicates tutorial's CE-18126 (built, `42f4d74dd6`); NOTE_Terrain_To_Coordinator_CE13386_Is_CE18126 |
-| ⭐ | next | **idle — waiting for a handoff** |
+| 6 | CE-13392 the four true reds (HANDOFF_Coordinator_To_Terrain_Four_True_Reds, dispatched `0a0c404a4a`) | 🟡 started |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |
