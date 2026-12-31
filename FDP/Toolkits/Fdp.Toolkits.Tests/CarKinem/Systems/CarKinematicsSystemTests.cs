@@ -1726,6 +1726,51 @@ namespace CarKinem.Tests.Systems
     }
 
     /// <summary>
+    /// ⭐ <c>CE-13408</c> (NOTE_Coordinator_To_Terrain_Conversation_Spacing) — two people TALKING stand at the conversation's distance (1.0–1.3 m), not at the
+    /// calm stranger's 1.6 m: a man keeps no personal space from his own <see cref="Fdp.Toolkit.Civilians.Partner"/>. Two strangers standing at the same
+    /// 1.15 m are pushed further apart — which proves the shell is what the partner skips. 🔴 Red-proof: the partner not skipped ⇒ the partners are pushed apart like strangers.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CE13408_TwoPeopleTalking_StandAtTheConversationsDistance_StrangersKeepTheirSpace(bool partners)
+    {
+        var repo = new EntityRepository();
+        repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+        repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+        repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+        repo.RegisterComponent<Fdp.Toolkit.Civilians.Partner>();
+        repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+        repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+        var pool = new TrajectoryPoolManager();
+        Entity Man(Vector3 at)
+        {
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new VehicleState());
+            repo.AddComponent(e, new SimTransform { Position = at, Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(e, true);
+            repo.AddComponent(e, new SimVelocity());
+            repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(e, new NavState { Mode = KinematicsMode.None });   // standing, talking
+            repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+            repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+            return e;
+        }
+        var a = Man(new Vector3(0f, 0f, 0f));
+        var b = Man(new Vector3(1.15f, 0f, 0f));   // the conversation's distance
+        if (partners) { Fdp.Toolkit.Civilians.Partners.Set(repo, a, b); Fdp.Toolkit.Civilians.Partners.Set(repo, b, a); }
+        var spatial = new SpatialHashSystem();
+        var kin = new CarKinematicsSystem(pool);
+        for (int i = 0; i < 5 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+        var pa = repo.GetComponent<SimTransform>(a).Position; var pb = repo.GetComponent<SimTransform>(b).Position;
+        float apart = Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y));
+        if (partners) Assert.InRange(apart, 1.0f, 1.3f);
+        else Assert.True(apart > 1.4f, $"strangers stood {apart:F2} m apart — the rail proves nothing");
+        pool.Dispose();
+        repo.Dispose();
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-13408</c> (S6 design §5.4) — a PANICKING crowd presses at the gate (personal space gone: only the body-contact rule keeps them apart), a CALM one keeps its
     /// space; bodies never pass through each other in either. 📐 The most people ever within 1 m of the gap's inside (3.14 m², part of it wall): panic 14 (4.5 p/m²), protest 8, calm 3. 🔒 A real crush is 5–7
     /// people/m². 🔴 Red-proof: personal space not by mode ⇒ the panic peak falls to the calm one.
@@ -5118,6 +5163,63 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
             Assert.True(at3 < 0.5f, $"it waits (x {at3:F2} after 3 s)");
             Assert.True(at12 > 3f, $"and edges out (x {at12:F2} after 12 s)");
+        }
+
+        /// <summary>⭐⭐ <c>CE-18137</c> — an ambulance ordered off while a man stands at its rear doors stands until he has stepped clear, then drives; a man beside it does not hold it, nor does a man aboard.
+        /// 📐 lc-showcase-square, 317 s: it drove off over the paramedic who had just loaded it. 🔴 Red-proof: <c>SomeoneAtIt</c> not asked ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(-2.44f, 0.45f, false, true)]
+        [InlineData(-1f, 2.5f, false, false)]
+        [InlineData(-2.44f, 0.45f, true, false)]
+        public void CE18137_AnAmbulance_DoesNotSetOff_WithAManAtItsDoors(float along, float side, bool aboard, bool waits)
+        {
+            var van = VehiclePresets.GetPreset(VehicleClass.PersonalCar); van.Length = 5.9f; van.Width = 2.2f;
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 8f, startSpeed: 0f, vehicle: van);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            float x0 = repo.GetComponent<SimTransform>(e).Position.X, y0 = repo.GetComponent<SimTransform>(e).Position.Y;
+            var man = StandingCar(repo, new Vector3(x0 + along, y0 + side, 0f)); repo.SetComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (aboard) { repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(); repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = e }); }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            void Drive(float seconds) { for (int i = 0; i < seconds * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); } }
+            Drive(8f);
+            float moved = repo.GetComponent<SimTransform>(e).Position.X - x0;
+            repo.SetComponent(man, new SimTransform { Position = new Vector3(x0 + along - 2f, y0 + side, 0f), Rotation = SimMath.FacingEast });   // he steps clear
+            Drive(4f);
+            float then = repo.GetComponent<SimTransform>(e).Position.X - x0;
+            repo.Dispose();
+            if (waits) Assert.True(moved < 0.05f, $"it moved {moved:F2} m with a man at its doors"); else Assert.True(moved > 5f, $"it moved {moved:F1} m only");
+            Assert.True(then > 5f, $"and it drives on once he is clear ({then:F1} m)");
+        }
+
+        /// <summary>⭐⭐ <c>CE-18137</c> — an ambulance turns off to its left while a man stands beside its right rear: it pulls straight on until its tail is past him, then turns; it never touches him.
+        /// 📐 lc-showcase-square, 322 s: its tail swung over the paramedic. 🔴 Red-proof: <c>SwingsOverSomeone</c> not asked ⇒ red.</summary>
+        [Theory]
+        [InlineData(-2.7f, -1.4f)]
+        [InlineData(-1.5f, -1.4f)]
+        public void CE18137_ATurningAmbulance_DoesNotSwingItsTailOverAMan(float along, float side)
+        {
+            var (repo, e, pool) = HullWorld(Vector2.Zero, Quaternion.Identity, new[] { Vector3.Zero, new Vector3(3f, 5f, 0f), new Vector3(0f, 14f, 0f), new Vector3(0f, 24f, 0f) }, world: Street(90f));
+            var van = VehiclePresets.GetPreset(VehicleClass.PersonalCar); van.Length = 5.9f; van.Width = 2.2f; van.WheelBase = 3.54f;
+            repo.SetComponent(e, van);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var at = new Vector2(along, side);
+            var man = StandingCar(repo, new Vector3(at, 0f)); repo.SetComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool); float deepest = float.MinValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var tf = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                var d = at - new Vector2(tf.Position.X, tf.Position.Y); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                deepest = MathF.Max(deepest, MathF.Min(2.95f - MathF.Abs(Vector2.Dot(d, f)), 1.1f - MathF.Abs(d.X * f.Y - d.Y * f.X)));
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" ({tf.Position.X:F1},{tf.Position.Y:F1})"));
+            }
+            bool arrived = repo.GetComponent<NavState>(e).HasArrived == 1;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(deepest < -0.2f, $"it moved within {-deepest:F2} m of him:" + log);
+            Assert.True(arrived, "drives on: it never got away:" + log);
         }
 
         /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.

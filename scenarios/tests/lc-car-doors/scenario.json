@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: four people get into a parked car and out again, each through his own door (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md section 6h; CE-13409). The driver walks round to the front left door, the door opens, he gets in over 5 s, it shuts behind him. The front passenger uses the front right door. Two men share the back right door and go one after the other. After 50 s all get out by the same doors. Judge: a door is open before a man is in his seat, only the doors in use open, nobody jumps into a seat, two men are never in one doorway, and everybody stands beside the car at the end. Fail: a man vanishes at the kerb, a door opens after he sits, or two men pass through each other. Check: scripts/scenario-regression.sh lc-car-doors"
+    "description": "What: four people get into a parked car and out again, each through his own door (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md section 6h; CE-13409). The driver walks round to the front left door, the door opens, he gets in over 5.5 s, it shuts behind him. The front passenger uses the front right door. Two men share the back right door and go one after the other. After 50 s all get out by the same doors. Judge: a door is open before a man is in his seat, only the doors in use open, nobody jumps into a seat, two men are never in one doorway, and everybody stands beside the car at the end. Fail: a man vanishes at the kerb, a door opens after he sits, or two men pass through each other. Check: scripts/scenario-regression.sh lc-car-doors"
   },
   "entities": {
     "13409000-0000-4000-8000-000000000001": {

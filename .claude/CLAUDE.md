@@ -1043,6 +1043,22 @@ of making it.
 ⭐ A scenario, rail or test run uses the SMALLEST data that shows the feature — terrain first, then units and run time. 📌 Measured: `coast` (2 × 2 km)
 loads in 24–62 s on every run, `indirect-fire-range` in 0.6 s. ⭐ No small terrain has what the feature needs ⇒ make a small one, before the first run.
 
+## ⭐⭐⭐ DEBUG FROM THE RECORDING FIRST, INSTRUMENT SECOND *(user, `2026-12-31`, CE-3935)*
+
+> 🔒 **User, verbatim:** *"what is your opionion on suggesting it as primary analysis mechanism for the development of HROT using AI agent like you?
+> would that be more effective than instrumenting every time when debugging some issue, at least for the first attempts"* → *"yes pls add the rule"*
+
+⭐ Every live run records itself, and the recording holds every component of every unit at every frame — each behaviour's own state included.
+⇒ a question about what happened is answered from ONE run's recording over HTTP, ⛔ not by adding log lines, rebuilding and re-running.
+📄 **The how-to: [`docs/RUNBOOK_Replay_Analysis_Over_Http.md`](../docs/RUNBOOK_Replay_Analysis_Over_Http.md)** (the routes, the question → call table, the traps).
+
+| ⭐ the habit | |
+|---|---|
+| ⭐⭐⭐ **reproduce ONCE with recording on, keep it** (`POST /exercises/keep`), **then ask the recording** — `POST /replay/search` (when) → `POST /replay/seek` (go there) → `GET /entities/{id}` · `/brain` · `/journal/history` (why) → `POST /replay/advance-frames` + a breakpoint (the next moment) | 📐 measured on `s6-traffic-stop`: a search over 10 000 frames ~2–3 s; it found two defects no rail had (CE-3936, CE-3937) |
+| ⭐⭐ **instrument only when the recording cannot answer — and SAY which case it is** | ① a value computed and thrown away inside one tick (a score not picked, a rejected candidate) · ② the ORDER of writes within one tick · ③ performance, threading races, wall-clock timing (profilers, `HROT_READ_CHECK`, `stepped-hash.py`) · ④ a cluster-node gap still open (no breakpoints over HTTP there, G9) |
+| ⭐⭐ **the same instrumentation needed TWICE ⇒ make it RECORDED state, never a log line** | keep it in the behaviour's state or the brain journal — every later recording then holds it, searchable |
+| ⛔ **a gap in the machinery is a finding** | fix it or file it against the runbook's owning design ([DESIGN_Replay_Browser_Debug_Http §8](../docs/DESIGN_Replay_Browser_Debug_Http.md)) |
+
 ## ⭐⭐⭐ THE THREE TEST TIERS — **run what the change earns** *(user, `2026-08-20`)*
 
 > ⭐⭐ **User:** *"the amount of tests run for every small fix is rendering the iteration time

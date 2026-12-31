@@ -5,7 +5,9 @@
         "clips": [{"src": "RTG_Car_Enter_mixamo_com", "dst": "RTG_Car_Enter_Low_mixamo_com",
                    "ramp": [[t_s, w], ...],                       # the legs' weight toward the pose (0 = the clip, 1 = the pose), linear between keys
                    "seatedAt": t_s}],                             # where the measurement is taken (the seated frame)
-        "seat": {"pelvisZ": 60, "floorZ": 36, "tiltDeg": 15},     # the car the lab measured (hrot_boardlab: the cruiser's cushion, its footwell floor)
+        "seat": {"pelvisZ": 60, "floorZ": 36, "tiltDeg": 15},     # the car the lab measured (a clip may give its own "seat": the rear one)
+        # a clip's "arms": {"pose": "RTG_Cuffed_Standing_mixamo_com", "at": t} = a cuffed man's arms, held all through (U-87c);
+        #   "ramp": [[t, w]] blends the clip's arms to the pose's (U-87d: a passenger's hands on his thighs, "RTG_Sitting-Idle_mixamo_com") (hrot_boardlab: the cruiser's cushion, its footwell floor)
         "out": <json> }
 
 The user (2026-12-31, the boarding lab): "the legs go through the car floor, the rest looks good" - the Mixamo car clips sit at an SUV's height
@@ -13,7 +15,7 @@ The user (2026-12-31, the boarding lab): "the legs go through the car floor, the
 footwell): each leg bone's LOCAL rotation slerps from the clip's to the pose's by the ramp's weight. The clip's translations are kept.
 Measured on the result: the feet's height in the car (the hips at the seat's pelvis height, the lab's lean back) against the floor.
 """
-import json, math, os, traceback
+import json, math, os, re, traceback
 import unreal
 
 JOB = json.load(open(os.environ["HROT_LOWCAR_JOB"], encoding="utf-8-sig"))
@@ -87,7 +89,7 @@ def two_bone(H, K, A, T, pole):
     return K2, T
 
 
-def measure(anim, t, names):
+def measure(anim, t, names, seat=None):
     """the feet against the car: the hips at the seat's pelvis height, leaning back by the lab's tilt about the lateral axis"""
     p = pose(anim, t)
     g = lambda b: AP.get_bone_pose(p, b, unreal.AnimPoseSpaces.WORLD).translation
@@ -96,7 +98,7 @@ def measure(anim, t, names):
     fl, fr = pick("LeftFoot", "foot_l"), pick("RightFoot", "foot_r")
     bl, br = pick("LeftToeBase", "ball_l"), pick("RightToeBase", "ball_r")
     f = (g(bl) - g(fl)) + (g(br) - g(fr)); n = math.hypot(f.x, f.y); fx, fy = f.x / n, f.y / n
-    s = JOB["seat"]; th = math.radians(s.get("tiltDeg", 0.0))
+    s = seat or JOB["seat"]; th = math.radians(s.get("tiltDeg", 0.0))
     out = {}
     for b in (fl, fr, bl, br):
         v = g(b) - pel
@@ -141,7 +143,7 @@ def ik_keys(c, frames, names):
     pel = pick("Hips", "pelvis")
     legs = [(pick("LeftUpLeg", "thigh_l"), pick("LeftLeg", "calf_l"), pick("LeftFoot", "foot_l")),
             (pick("RightUpLeg", "thigh_r"), pick("RightLeg", "calf_r"), pick("RightFoot", "foot_r"))]
-    ik = c["ik"]; seat = JOB["seat"]; th = math.radians(seat.get("tiltDeg", 0.0)); car = c.get("car")
+    ik = c["ik"]; seat = c.get("seat", JOB["seat"]); th = math.radians(seat.get("tiltDeg", 0.0)); car = c.get("car")
     ref = pose(unreal.load_asset(f"{JOB['folder']}/{c['src']}"), float(c["seatedAt"]))
     g = lambda p, b: V(AP.get_bone_pose(p, b, unreal.AnimPoseSpaces.WORLD).translation)
     bl, br = pick("LeftToeBase", "ball_l"), pick("RightToeBase", "ball_r")
@@ -223,10 +225,27 @@ try:
                 w = weight(c["ramp"], t)
                 pos.append(lp.translation); rot.append(slerp(lp.rotation, target[b], w)); scl.append(lp.scale3d)
             ctrl.set_bone_track_keys(b, pos, rot, scl, False)
+        if c.get("arms"):   # U-87c: a CUFFED man - the arms (shoulders down to the fingers) hold a pose's local rotations, every frame
+            # ⚠ live 2026-12-31 (user: "the guy has his hands up instead of behind his back"): the cuffed clip is ONE held frame (0.033 s) and a
+            # pose sampled past a clip's end is EMPTY (identity rotations = the rest pose, arms up) ⇒ the time is clamped to the clip
+            aclip = unreal.load_asset(f"{folder}/{c['arms']['pose']}")
+            ap = pose(aclip, min(float(c["arms"].get("at", 0.0)), aclip.get_play_length()))
+            arm_re = re.compile(r"^(Left|Right)(Shoulder|Arm|ForeArm|Hand)|^(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_")
+            arms = [n for n in names if arm_re.match(n)]
+            for b in arms:
+                q = AP.get_bone_pose(ap, b, unreal.AnimPoseSpaces.LOCAL).rotation
+                pos, rot, scl = [], [], []
+                ramp = c["arms"].get("ramp", [[0, 1]])   # U-87d: the passenger's hands - the clip's arms, blended to the pose (hands on the thighs)
+                for t, fp in frames:
+                    lp = AP.get_bone_pose(fp, b, unreal.AnimPoseSpaces.LOCAL)
+                    w = weight(ramp, t)
+                    pos.append(lp.translation); rot.append(q if w >= 1.0 else slerp(lp.rotation, q, w) if w > 0.0 else lp.rotation); scl.append(lp.scale3d)
+                ctrl.set_bone_track_keys(b, pos, rot, scl, False)
+            log(f"{c['dst']}: arms from {c['arms']['pose']} on {len(arms)} bones")
         ctrl.close_bracket(False)
         EAL.save_loaded_asset(anim, False)
-        R["clips"].setdefault(c["dst"], {}).update({"frames": nf, "len": round(L, 2), "seated": measure(anim, float(c["seatedAt"]), names),
-                                "seatedOriginal": measure(unreal.load_asset(src), float(c["seatedAt"]), names)})
+        R["clips"].setdefault(c["dst"], {}).update({"frames": nf, "len": round(L, 2), "seated": measure(anim, float(c["seatedAt"]), names, c.get("seat")),
+                                "seatedOriginal": measure(unreal.load_asset(src), float(c["seatedAt"]), names, c.get("seat"))})
         log(f"{c['dst']}: {R['clips'][c['dst']]}")
     R["ok"] = True
 except Exception:

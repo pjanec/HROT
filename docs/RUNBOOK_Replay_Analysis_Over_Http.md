@@ -82,11 +82,11 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | `ComponentType` unknown | an error, never an empty result; use the name (`"Custody"`) or the full name |
 | a `search` hit list is **truncated** | read `count` / `truncated`; raise `limit`, or narrow with `networkId` |
 | a reference that stays a handle (`"[31, v2]"`) | it has no network id (a route, a child, a gone unit) — `references` maps it to `null` |
-| `/sim/step` in a replay | it steps sim TIME (ticks), not frames — a tick can span several recorded frames (a headless live run records ~156 frames / s: no window, no 60 fps cap). ⭐ Frames: `/replay/advance-frames` |
+| `/sim/step` in a replay | it steps sim TIME (ticks), not frames — a tick can span several recorded frames (a live run ticks at 60 Hz — a headless one too since CE-3940; a replay faster than 1× still applies several per tick). ⭐ Frames: `/replay/advance-frames` |
 | `simSeconds` vs `atSeconds` | `atSeconds` = wall after the exercise's start; `simSeconds` = the run's own clock (a pause stretches wall, not sim). Seek by `atSimSeconds` to land on the run's clock |
 | delete a breakpoint ≠ resume | `POST /breakpoints/continue` or `/sim/play` |
 | breakpoints on a cluster node | ⛔ not offered there yet (`NOT_SUPPORTED_HERE`, G9) — open the recording in the editor, or use `/replay/search` (it works on every node) |
-| a seek on a `--mode all` cluster | ⛔ can crash the process today (CE-3939) |
+| a recording made BEFORE CE-3939 (`2026-12-31`) | ⚠ a seek into its first keyframe interval can restore a managed component present-but-null (a replica door's key) — re-record it |
 | one node's view | every node replays ITS OWN recording; the editor reads its own. A cluster (`--mode all`): `POST /perspective {"name":…}` picks the node every route reads and advances — ask the node that owned the unit |
 
 ## 5. What it cannot do (yet)

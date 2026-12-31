@@ -17,11 +17,15 @@ namespace Fdp.Toolkit.Behavior
     /// </summary>
     public static class BoardingDoors
     {
-        /// <summary>How long getting in takes, and getting out (s): the IG's clips.</summary>
-        public const float EnterSeconds = 5f, ExitSeconds = 4.5f;
+        /// <summary>How long getting in takes, and getting out (s): the IG's clips, MEASURED in its boarding lab on the cruiser's front left door (Sit, 2026-12-31; NOTE_UnrealIg_To_Coordinator_Boarding_Lab_Cruiser_Timings).
+        /// ⏳ StepUp and Climb use the same set until the lab sends theirs.</summary>
+        public const float EnterSeconds = 5.47f, ExitSeconds = 5.80f;
 
-        /// <summary>When the leaf starts to open and to close, as shares of the crossing: so that the hand meets it.</summary>
-        public const float EnterOpenAt = 0.10f, EnterCloseAt = 0.60f, ExitOpenAt = 0.10f, ExitCloseAt = 0.57f;
+        /// <summary>When the leaf starts to open and to close, as shares of the crossing: so that the hand meets it (in: 1.13 s and 3.63 s; out: 0.40 s and 3.30 s).</summary>
+        public const float EnterOpenAt = 1.13f / EnterSeconds, EnterCloseAt = 3.63f / EnterSeconds, ExitOpenAt = 0.40f / ExitSeconds, ExitCloseAt = 3.30f / ExitSeconds;
+
+        /// <summary>When he moves between the door's point and the seat, as shares of the crossing: he stands at the door until the first and is in the seat from the second (in: 1.8 → 3.0 s; out: 2.0 → 3.0 s).</summary>
+        public const float EnterMovesFrom = 1.8f / EnterSeconds, EnterMovesTo = 3.0f / EnterSeconds, ExitMovesFrom = 2.0f / ExitSeconds, ExitMovesTo = 3.0f / ExitSeconds;
 
         /// <summary>A man just given a seat crosses to it from within this of its door point (m); from farther he is put in it, as before.</summary>
         public const float NearDoorM = 2.5f;
@@ -54,6 +58,10 @@ namespace Fdp.Toolkit.Behavior
 
         /// <summary>Where a man stands to use <paramref name="door"/>, in the world, on the ground the vehicle stands on.</summary>
         public static Vector3 PointOf(EntityRepository repo, Entity vehicle, OpeningDto door) => ToWorld(repo, vehicle, new Vector3(door.PointX, door.PointY, 0f));
+
+        /// <summary>Where he stands when he has got out by <paramref name="door"/> (the clip out ends nearer the car than the clip in begins).</summary>
+        public static Vector3 ExitPointOf(EntityRepository repo, Entity vehicle, OpeningDto door)
+            => door.HasExitPoint ? ToWorld(repo, vehicle, new Vector3(door.ExitPointX, door.ExitPointY, 0f)) : PointOf(repo, vehicle, door);
 
         private static Vector3 ToWorld(EntityRepository repo, Entity vehicle, Vector3 local)
         {
@@ -101,7 +109,7 @@ namespace Fdp.Toolkit.Behavior
         {
             crossing = default;
             return repo.IsComponentTypeRegistered<LinkTraversal>() && Walks(repo, man) && !Drives(repo, vehicle) && Of(repo, vehicle, seat, out var door, out var place)
-                   && Begin(TraversalKind.ExitVehicle, ToWorld(repo, vehicle, place), PointOf(repo, vehicle, door), vehicle, door, out crossing);
+                   && Begin(TraversalKind.ExitVehicle, ToWorld(repo, vehicle, place), ExitPointOf(repo, vehicle, door), vehicle, door, out crossing);
         }
 
         private static bool Begin(TraversalKind kind, Vector3 from, Vector3 to, Entity vehicle, OpeningDto door, out LinkTraversal crossing)
@@ -150,7 +158,7 @@ namespace Fdp.Toolkit.Behavior
                 if (other.IsNull || other == but || !repo.IsAlive(other) || !door.Seats.Contains(i)) continue;
                 if (StillGettingIn(repo, other, vehicle)) return true;
             }
-            var point = PointOf(repo, vehicle, door);
+            var point = ExitPointOf(repo, vehicle, door);
             foreach (var man in repo.Query().With<LinkTraversal>().Build())
             {
                 if (man == but) continue;

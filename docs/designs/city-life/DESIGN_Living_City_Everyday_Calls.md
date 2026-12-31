@@ -237,6 +237,7 @@ graph TD
 | a radius per MODE, on the walker's own mode | the user's split (calm keeps it, a riot less, a panic none) · ⛔ one smaller radius for everyone — a calm street would bunch |
 | panic shell = body contact (0.4 m, trimmed from 0.5 — measured) | "in a panic … the opposite need"; §5.3 still keeps bodies apart · ⛔ zero — the RVO shell then pulls nothing apart and the contact push alone jitters |
 | civilians only, by construction | soldiers carry no civilian mode ⇒ the type's radius · ⛔ a soldier flag — a second gate where one already exists |
+| two people TALKING keep no personal space from EACH OTHER (his own `Partner.Other` is skipped as a neighbour — CE-13405's conversation places them at 1.0–1.3 m; body contact still holds) | 📐 standing 1.15 m apart: partners stay; strangers are pushed to 2.1 m · ⛔ a third, "conversation" radius — the conversation already owns its distance (`Conversation.SpacingM`) |
 
 ⚠ **What the scenario shows that the rail does not** (📐 measured, CE-13408): `s6-crowd-panic` never makes a CRUSH, whatever the spacing — only ~60 of 120
 are in `Panic` (the rest `Alarmed` / `Cower` / frozen; onlookers `Gather` back after ~22 s) and they reach the gate spread over ~10 s, about the gate's own
@@ -474,6 +475,8 @@ graph TD
 | `pl-witness`: a police car drove at 10 m/s into a car the bomb had wrecked beside its stand, and a bystander phoned THAT in as an accident | within 30 m of its stand a run stops short of a WRECK ahead, inside its braking distance (`IncidentScene.WreckAhead`); a queue does not stop it |
 | `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
 | `ir-incident-medics`: the police car drove home the tick it reached its stand, its officers still aboard; the casualty 20 m off bled out | the police car HOLDS its stand at every incident, not only at an accident (`HoldsStand`, `IncidentScene.Run`). ⚠ It then stands in the way of whoever is sent to the same place: each vehicle's own place is CE-13370 (aero), braking CE-18117 (ship), going round CE-13369 (tutorial) |
+
+⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-traffic-accident` on `demo-city-green` — the same play, in the curb lane of a four-lane street of shops at (502, 395). ⚠ For anyone placing `inject/traffic-accident`: **no person within about 5 m of the lane** on the last 20 m before the stop. A car keeps clear of people on the pavement, the ramming pickup too; with a passer-by 3.5 m from the lane it swerved, only clipped the car, was no wreck, and drove off through the scene 90 s later.
 
 ## ⭐⭐ `CE-13372` — **NOTICING, the civilians' side: the blast becomes ONE CUE AMONG MANY** *(ship, `2026-12-31`, S6 §4 row 1; build-state **READY-TO-BUILD**)*
 
@@ -1236,6 +1239,8 @@ graph TD
 
 **Known limits:** a blow has no sound: people notice by sight alone. ⛔ SUPERSEDED by CE-13387: *a lone patrol car sent to a BIG incident stands there with its crew aboard* — its riders now cordon (Urban Incident §24.6).
 
+⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-street-fight` on `demo-city-green` — the same play as `s6-street-fight-patrol`, on the shopping street's west pavement at (644, 500); the patrol comes down that street. 📐 The wide street showed CE-15053 (a car leaving the traffic joined its own route on the road's centre line and swung across the street): fixed in the route planner, not here.
+
 ## 14. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
 
 🔒 User, `2026-12-30`: *"A human player can probably switch the weapon and threaten someone, or trying to using his use key something that induces the crime scene situation."*
@@ -1804,4 +1809,88 @@ graph TD
 | every second dealt woman carries a bag | `AnimalAreaSystem`: else nobody in a dealt street can be robbed |
 | rails | `BackgroundCrimesTests` · `ArrestBehaviorTests.CE13396_*` · `SquadManeuverTests.CE13375_*` (now for a theft too) |
 | ⚠ limits | nobody looks for the stolen car · two people may share a description: the officer stops and searches the wrong one first · Unreal draws no robber type yet (he is a civilian man) |
+
+## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILDING)*
+
+🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
+
+### 19.1 INVENTORY *(graph: `search_graph name_pattern=".*(Carjack|StealCar|DoorCrossing|EnterVehicle|ExitVehicle|Embarkation|Disembark|Knockdown|Stumble|CrimeAct|Theft).*" label=Class` → 13, none a forced exit; grep over the embarkation, the doors, the melee, the brains; ⚠ coverage cannot be checked through the CLI)*
+
+| needed | exists? | used |
+|---|---|---|
+| a man made to leave his seat | ✅ `DisembarkEntityCommand` names the PASSENGER, whoever raises it; the vehicle's owner applies it | ⭐ raised by the attacker for the driver |
+| ... through his door, over time | ✅ drone's `ExitVehicle` crossing (CE-13409), one man at a time through a door | as it is |
+| he falls and lies a moment | ✅ `Melee.Strike` with a knock-down (`EffectState.KnockedDownUntil`, replicated as `dtEffectState` 142) | ⭐ one blow at the pull, down for the crossing and a few seconds after |
+| the thief getting in and driving off | ✅ `StealCar` (CE-13396) for an EMPTY car | ⭐ extended by one phase, asked for by a flag |
+| witnesses, the call, the police | ✅ `CrimeActs.Mark(CarTheft)` → `Theft` (§14, §18) | as it is |
+| the player | ✅ the use key's one rule `OperatorUseActions`, `CrimeActs.Of` | ⭐ one verb appended |
+| a civilian car with a driver's door | ⛔ type 1002 has no doors with a point and no places for its seats; its driver sits in seat 0 in all 11 scenarios that fill it | ⭐ four doors, seat 0 the front left |
+| a red light a scenario's car obeys on `living-town` | ⛔ the terrain has none | the car waits at the junction's mouth |
+
+### 19.2 The picture
+
+```mermaid
+classDiagram
+  class StealCarBehavior { <<existing>> Walk · + PullOut · GetIn · Drive }
+  class StealCarParamsJsonDto { <<existing>> Car · Away · + Carjack }
+  class Carjacking { <<NEW static, toolkit>> DriverOf(car) · CanPullOut() · PullOut() }
+  class OperatorUseActions { <<existing>> Vehicle(): + PullOut }
+  class OperatorControlBehavior { <<existing>> OperateUse: + PullOut }
+  class CrimeActs { <<existing>> Of(): PullOut is a CarTheft }
+  class BoardingDoors { <<existing, drone>> doors, crossings }
+  class Melee { <<existing>> Strike with a knock-down }
+  class CivilianCar1002 { <<existing type>> + four doors, + places of its four seats }
+  StealCarBehavior --> Carjacking
+  OperatorUseActions --> Carjacking : may he
+  OperatorControlBehavior --> Carjacking : does it
+  OperatorControlBehavior --> CrimeActs
+  StealCarBehavior --> CrimeActs
+  Carjacking --> BoardingDoors : the driver is who sits at the front left door
+  Carjacking --> Melee
+  StealCarBehavior ..> StealCarParamsJsonDto
+  BoardingDoors ..> CivilianCar1002
+```
+*What it shows: the robber and the player pull a man out by the same call; nothing new is on the wire.*
+
+```mermaid
+sequenceDiagram
+  participant T as the thief (StealCar)
+  participant C as the car (its brain)
+  participant E as EmbarkationSystem (the car's owner)
+  participant D as the driver
+  participant W as a passer-by
+  T->>T: walks to the driver's door, waits while the car rolls
+  T->>C: stand (PlatformHold)
+  T->>D: Melee.Strike, down for 8 s
+  T->>E: DisembarkEntityCommand for everybody aboard
+  T->>T: CrimeAct CarTheft on himself
+  E->>D: ExitVehicle, seat to door point, 4.5 s
+  W->>W: sees the act, will phone
+  D->>D: lies beside the car, then gets up and runs
+  T->>E: Embark, waits until the door is free
+  E->>T: EnterVehicle, 5 s
+  T->>C: drive away
+```
+
+```mermaid
+graph TD
+  BR[CGF brain phase, parallel] --> SC[StealCar: the thief]
+  BR --> OC[OperatorControl: the player]
+  SC -. events .-> ES[EmbarkationSystem, the car's owner]
+  OC -. events .-> ES
+  SC -. DamageAssessedEvent .-> HA[HealthApplicationSystem, the driver's health owner]
+  ES --> CR[the crossing: CarrySystem / the walker's step]
+```
+*What it shows: no new system; the thief writes only himself, everything else is an existing event to its owner.*
+
+### 19.3 Decisions
+
+| # | decision | rejected: the one fact against it |
+|---|---|---|
+| CJ-1 | ⭐ `StealCar` with `Carjack: true`; without it an occupied car is left alone, as before | a second behaviour: the walk, the getting in and the drive would be copied |
+| CJ-2 | ⭐ the blow comes AT the pull, long enough to last the crossing out | a blow after it: for 4.5 s his own brain would answer, and the IG could not tell a pull from a man getting out |
+| CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
+| CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
+| CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
+| CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 

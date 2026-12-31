@@ -214,13 +214,20 @@
    }
   },
   {
-   "name": "(R4) nobody but the two of them stands within 3 m while he holds the pistol",
+   "name": "(R4) nobody but the two of them stands within 3 m while he holds the pistol (CE-13408: gated on the pistol drawn, as it says - it caught the robber RUNNING past a calm passer-by after he had put the pistol away)",
    "never": {
     "on": "close",
     "who": "*Passer-by",
     "from": "Robber",
     "m": 3,
     "for": 2
+   },
+   "while": {
+    "on": "field",
+    "who": "Robber",
+    "path": "WeaponPosture.Kind",
+    "op": "!=",
+    "value": "AtEase"
    }
   },
   {
