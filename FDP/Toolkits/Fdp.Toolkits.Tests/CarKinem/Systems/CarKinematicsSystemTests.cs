@@ -1270,7 +1270,8 @@ namespace CarKinem.Tests.Systems
                 if (repo.GetComponent<NavState>(e).HasArrived == 1) arrivedAt = i;
             }
             var end = repo.GetComponent<SimTransform>(e).Position;
-            Assert.True(held, "the corner never held it — the case proves nothing");
+            // ⭐ CE-18130 — at 5 m/s it now rounds this corner without being held at all (its turn is taken gentler while its tail would swing in); the faster ones are still held
+            if (speed > 5f) Assert.True(held, "the corner never held it — the case proves nothing");
             Assert.True(arrivedAt >= 0, $"never arrived in 30 s — at ({end.X:F1}, {end.Y:F1}), recoveries {repo.GetComponent<FrustrationTicks>(e).Recoveries}");
             Assert.True(deepest <= 0.05f, $"a corner stood {deepest:F2} m inside the block");
             pool.Dispose();
@@ -4683,6 +4684,38 @@ namespace CarKinem.Tests.Systems
             string Side(string near, string far) => "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"height\":8,\"label\":\"S" + near + "\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-40," + near + "],[90," + near + "],[90," + far + "],[-40," + far + "],[-40," + near + "]]]}}";
             return Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,200,100],\"groundZ\":0},\"features\":["
                 + Side(h, "30") + "," + Side("-30", "-" + h) + "]}");
+        }
+
+        /// <summary>⭐⭐ <c>CE-18130</c> — 📌 lc-showcase-square: a police car stands along a house front, its nose 4° off it, its tail 3 cm from it, and its way turns off into the street. It turns out as gently as its tail allows.
+        /// With a man standing in front of its nose it does not drive at him. 🔴 Red-proof: the gentler steps not tried ⇒ row 1 (it stands there for good).</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE18130_ACarBesideAWall_TurnsOutAsItsTailAllows(bool manAhead)
+        {
+            const float yaw = -4f * MathF.PI / 180f;
+            var at = new Vector2(0f, 3.79f);
+            var (repo, e, pool) = HullWorld(at, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw),
+                new[] { new Vector3(at, 0f), new Vector3(3f, 1.8f, 0f), new Vector3(8f, -2f, 0f), new Vector3(60f, -2f, 0f) }, world: Street(5f));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 4.6f; car.Width = 2.04f;
+            repo.SetComponent(e, car);
+            var man = new Vector2(3.4f, 3.6f);
+            if (manAhead) repo.SetComponent(StandingCar(repo, new Vector3(man, 0f)), VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 12 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation);
+                var d = man - new Vector2(t.Position.X, t.Position.Y); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.3f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.02f);
+                nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" ({t.Position.X:F1},{t.Position.Y:F1})"));
+            }
+            float x = repo.GetComponent<SimTransform>(e).Position.X;
+            repo.Dispose();
+            if (manAhead) Assert.True(nearest > 0.3f, $"it came {nearest:F2} m to the man:{log}");
+            else Assert.True(x > 20f, $"it is still at x {x:F1}:{log}");
         }
 
         /// <summary>A police car (4.6 × 2.04 m) drives x −20 → 60 along a street at 10 m/s; another stands at (20, <paramref name="parkedY"/>). Answers where it ended, the least gap between the two boxes'

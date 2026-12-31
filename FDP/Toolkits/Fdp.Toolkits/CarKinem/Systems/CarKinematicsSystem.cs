@@ -1024,6 +1024,23 @@ namespace CarKinem.Systems
                 }
             }
 
+            // ⭐⭐ CE-18130 — A TURN WHOSE TAIL WOULD SWING INTO THE WALL BESIDE IT IS TAKEN GENTLER: half the steer, a quarter, then straight on; the first that is free. ⛔ Was: the guard held it, and backing
+            //   ran its tail into the same wall. 📐 lc-showcase-square: a police car 20 cm beside a shop front stood 100 s with the street ahead of it free. A nose at a wall has no free step: held as before
+            if (!person && recoverable && _terrain != null && dt > 0f && speedSign > 0f && MathF.Abs(steerAngle) > TailSwingSteerRad && MathF.Abs(state0.Speed) < TailSwingMaxMps
+                && HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, pos2D, fwd2D, _terrain.HullSurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z), @params.Length, @params.Width))
+            {
+                // ⛔ never at a person: the turn it gives up may be the one round a man
+                for (int k = PersonBeforeNose(repo, entity, pos0, fwd0, in @params, spatialGrid) ? 3 : 0; k < 3; k++)
+                {
+                    var gp = pos0; var gf = fwd0; var gs = state0;
+                    float gentle = k == 0 ? steerAngle * 0.5f : k == 1 ? steerAngle * 0.25f : 0f;
+                    float gy = BicycleModel.Integrate(ref gp, ref gf, ref gs, gentle, accel, dt, @params.WheelBase, 0f, @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue, @params.MaxLatAccel);
+                    if (gs.Speed <= 0f || HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, gp, gf, _terrain.HullSurfaceZ(gp.X, gp.Y, tf.Position.Z), @params.Length, @params.Width)) continue;
+                    pos2D = gp; fwd2D = gf; state = gs; yawRate = gy;
+                    break;
+                }
+            }
+
             // ⭐ CE-2304 — an AI WALKER's step stays on the walkable mesh too (CE-3181's rule for an operator's, ManualMotion.KeepOnNavmesh):
             //   his path is on the mesh, but avoidance pushes him off it, and with nothing to stop it, through a wall. 📌 Live in
             //   sq-defend-house a rifleman ended 1 m outside the house he was posted in. Only a step avoidance bent is checked — the
@@ -1155,6 +1172,26 @@ namespace CarKinem.Systems
                 }
                 repo.SetComponent(entity, ft);
             }
+        }
+
+        /// <summary>⭐ <c>CE-18130</c> — how far before its nose a hull giving up its turn looks for a person (m).</summary>
+        private const float NoseClearM = 2.5f;
+
+        /// <summary>⭐ <c>CE-18130</c> — is there a person on foot within <see cref="NoseClearM"/> before this hull's nose? 0 B.</summary>
+        private static bool PersonBeforeNose(EntityRepository repo, Entity self, Vector2 at, Vector2 facing, in VehicleParams p, SpatialHashGrid grid)
+        {
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
+            int n = grid.QueryNeighbors(at, p.Length * 0.5f + NoseClearM + 1f, near);
+            for (int i = 0; i < n; i++)
+            {
+                var (other, where) = near[i];
+                if (other.IsNull || other == self || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) continue;
+                if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) continue;
+                var to = where - at;
+                float along = Vector2.Dot(to, facing);
+                if (along > 0f && along < p.Length * 0.5f + NoseClearM && MathF.Abs(to.X * facing.Y - to.Y * facing.X) < 0.5f * p.Width + CrossingSideM) return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ CE-3286 — the point the follower steers at from <paramref name="at"/> (the path's lookahead, else the destination).</summary>
