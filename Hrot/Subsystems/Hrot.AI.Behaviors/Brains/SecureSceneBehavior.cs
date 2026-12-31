@@ -477,15 +477,23 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 ws.AiderPacked = 0; ws.AidingPacked = 0; ws.AidSince = default; ws.AidPost = 0;
             }
-            if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.AidSensor, ref ws.AidTick, FindCasualties.BlueprintId, AidSite, Outer(in p), self, ws.Scene,
+            if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.AidSensor, ref ws.AidTick, FindCasualtiesToFetch.BlueprintId, AidSite, Outer(in p), self, ws.Scene,
                                                    out var answers)) return Entity.Null;
             var found = answers.GetSpanRO();
             return Dispatch(ref p, ref ws, world, found, Math.Clamp(answers.Count, 0, found.Length), now);
         }
 
-        /// <summary>⭐ <c>CE-18125</c> — a casualty this near a burning spot (m) lies IN the fire and is the firefighters'; beside it the police fetch him (C3: "carried out by firefighters (or police)", R-4466).
-        /// ⛔ Was the water's 15 m: 📐 two guards 8 m from a burning car bled out at 147 s, two officers 40 m off from 77 s on, the firefighters at 267 s.</summary>
-        public const float InTheFireM = 5f;
+        [System.ThreadStatic] private static System.Collections.Generic.List<Vector3>? t_fires;
+
+        /// <summary>⭐ <c>CE-18125</c> — he lies IN a fire (<see cref="FindCasualtiesToFetch.FireEdgeMetres"/> of its edge): the firefighters'. Beside it the police fetch him (C3: "carried out by firefighters
+        /// (or police)", R-4466). ⛔ Was the water's 15 m: 📐 two men 8 m from a burning hall bled out at 147 s, two officers 40 m off from 77 s on, the firefighters at 267 s.</summary>
+        private static bool InTheFire(EntityRepository world, double now, Vector3 at)
+        {
+            var fires = t_fires ??= new System.Collections.Generic.List<Vector3>(8);
+            fires.Clear();
+            Fdp.Toolkit.Combat.FireZones.Collect(world, now, fires);
+            return Fdp.Toolkit.Combat.FireZones.Inside(fires, at.X, at.Y, FindCasualtiesToFetch.FireEdgeMetres);
+        }
 
         /// <summary>⭐ <c>CE-13360</c> — from the casualty ask's answers (triage order: the incapacitated first, nearest first): the first P1 not carried, not at the CCS
         /// and not in a fire's danger gets the cordon man nearest him, ordered to treat and carry him to the CCS. Returns that man, or Null.</summary>
@@ -498,7 +506,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!world.IsAlive(c) || Fdp.Toolkit.Combat.Injury.StateOf(world, c) != Fdp.Toolkit.Combat.InjuryState.Incapacitated) continue;   // P1 only
                 if (Carried(world, c) || AtCcs(world, c, p.Ccs)) continue;
                 var at = world.GetComponentRO<SimTransform>(c).Position;
-                if (ExtinguishBehavior.NearestFire(world, now, at, InTheFireM, at, out _)) continue;   // ⛔ C3: IN the fire it is the firefighters'
+                if (InTheFire(world, now, at)) continue;   // ⛔ C3: IN the fire it is the firefighters'
                 casualty = c;
             }
             if (casualty.IsNull) return Entity.Null;

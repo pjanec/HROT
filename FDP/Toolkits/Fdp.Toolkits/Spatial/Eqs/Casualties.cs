@@ -131,6 +131,27 @@ namespace Fdp.Toolkit.Spatial.Eqs
     }
 
     /// <summary>
+    /// ⭐ <c>CE-18125</c> — THE POLICE'S FIRST AID: the treatment ask's men, beside a fire too; only those IN it (<see cref="FireEdgeMetres"/> of its edge) are left to the firefighters (C3, R-4466).
+    /// 📐 <c>lc-showcase-square</c>: with the medics' 15 m of a burning market hall (one fire, 14 m across its half) two men 8 m from it were never offered and bled out.
+    /// </summary>
+    [EqsTemplate(AssetId)]
+    public static class FindCasualtiesToFetch
+    {
+        public const string AssetId = "6b2d41af-9c05-4a7e-8d31-70e2b4181250";
+        public const uint BlueprintId = 0xAE5D7412u;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        /// <summary>A man this near the edge of a fire (m) is in it.</summary>
+        public const float FireEdgeMetres = 2f;
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new CasualtiesGenerator { AnchorSlot = 1, FireMarginMetres = FireEdgeMetres },
+            MaxCandidates = 16,
+        };
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-13362</c> (📄 DESIGN_Urban_Incident_Response §21.6e; the CCS hand-over) — WHO WAITS AT THE CCS TO BE LOADED: the same generator and the same
     /// triage order (incapacitated, then wounded, the dead last; claimed and beside-a-fire left out), the STABILISED included, round context slot 1 (the CCS).
     /// 📐 Why: the treatment ask leaves the stabilised out, and a medic stretchered only the man HE had just treated ⇒ a P1 the police stabilised and carried to

@@ -153,6 +153,9 @@ public sealed class EqsFlatTerrainGoldenTests
             // ⭐ CE-13362 — the treatment ask over the same men: the stabilised P1 is NOT offered (someone has treated him), the wounded man is
             [FindCasualties.BlueprintId] = (nameof(FindCasualties),
                 () => CaptureOnFlatGround(nameof(FindCasualties), FindCasualties.BlueprintId, 8f, configure: WaitingAtCcs)),
+            // ⭐ CE-18125 — the police's first aid over the same men: as the treatment ask (no fire here)
+            [FindCasualtiesToFetch.BlueprintId] = (nameof(FindCasualtiesToFetch),
+                () => CaptureOnFlatGround(nameof(FindCasualtiesToFetch), FindCasualtiesToFetch.BlueprintId, 8f, configure: WaitingAtCcs)),
             [FindCollectionPoint.BlueprintId] = (nameof(FindCollectionPoint),
                 () => CaptureOnFlatGround(nameof(FindCollectionPoint), FindCollectionPoint.BlueprintId, 60f, configure: CollectionMarkers)),
             [FindRoadCrossings.BlueprintId] = (nameof(FindRoadCrossings),
@@ -452,6 +455,7 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindVehicleStand))]
     [InlineData(nameof(FindEngineStand))]
     [InlineData(nameof(FindWaitingCasualties))]   // ⭐ CE-13362
+    [InlineData(nameof(FindCasualtiesToFetch))]   // ⭐ CE-18125
     [InlineData(nameof(FindCasualties))]          // ⭐ CE-13362 — its golden was missing (the coverage rule was red)
     public void TerrainStarterTemplate_FlatTerrain_MatchesGolden(string template) => RunGoldenForTemplate(template);
 
