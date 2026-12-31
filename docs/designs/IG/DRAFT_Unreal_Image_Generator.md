@@ -1471,7 +1471,7 @@ graph TD
 | the seat is MEASURED on the mesh | ray casts on the body OBJ: the cruiser's cushion 50 cm, floor 36, backrest ~28° ⇒ hips at 60 cm, leaning back 15°; the kit's seat pose (hips 122 cm) is too high |
 | low-car legs by IK, not the driving pose | measured: the driving pose's legs also go 11-26 cm under the floor; IK puts the ankles 8 cm over it, 70 cm ahead of the hips (user: "perfectly placed") and lifts a stepping foot onto the street (user: "left leg on the ground as it should be") |
 | ⚠ UE 5.8 | `-ExecutePythonScript` QUITS the editor when the script ends ⇒ a lab the user keeps open is started with `-ExecCmds="py <script>"`; `unreal.Rotator(a, b, c)` is (roll, pitch, yaw) - keywords only |
-| the getting-out cut | 5.10 s (frame 153, the user's): the last upright frame; the IG's 0.25 s crossfade (`BlendTime`) takes him into stand / walk from there |
+| getting out plays to its END (5.80 s) | ⛔ SUPERSEDED: a cut at 5.10 s (frame 153, the last upright frame). User: *"in 153 he is still turning, half turn remaining"* - the crossfade blends the pose, not the heading, so a cut mid-turn spins him in 0.25 s. ⭐ The whole clip ends the turn; its walk-off lean blends into a walk, or straightens in the 0.25 s crossfade (`BlendTime`). ⇒ HROT's heading at the end = the clip's final facing (measured, sent) |
 
 ## ⭐ U-85 The Mixamo lean fixed at its root, the stone thrown, the carry turned, the showcase's level *(unreal-ig, `2026-12-31`; build-state: BUILDING — rebuild of every clip running)*
 
