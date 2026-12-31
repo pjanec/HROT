@@ -1043,19 +1043,25 @@ namespace CarKinem.Systems
 
             // ⭐⭐ CE-18130 — A TURN WHOSE TAIL WOULD SWING INTO THE WALL BESIDE IT IS TAKEN GENTLER: half the steer, a quarter, then straight on; the first that is free. ⛔ Was: the guard held it, and backing
             //   ran its tail into the same wall. 📐 lc-showcase-square: a police car 20 cm beside a shop front stood 100 s with the street ahead of it free. A nose at a wall has no free step: held as before
-            if (!person && recoverable && _terrain != null && dt > 0f && speedSign > 0f && MathF.Abs(steerAngle) > TailSwingSteerRad && MathF.Abs(state0.Speed) < TailSwingMaxMps
-                && HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, pos2D, fwd2D, _terrain.HullSurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z), @params.Length, @params.Width))
+            // ⭐⭐ CE-18137 — and so is one whose tail would swing over SOMEBODY beside it (a civilian vehicle); no free step: it stands
+            bool slowTurn = !person && recoverable && dt > 0f && speedSign > 0f && MathF.Abs(steerAngle) > TailSwingSteerRad && MathF.Abs(state0.Speed) < TailSwingMaxMps;
+            bool atSomeone = slowTurn && IsCivil(repo, entity) && SwingsOverSomeone(repo, entity, pos0, fwd0, pos2D, fwd2D, in @params, spatialGrid);
+            if (slowTurn && (atSomeone || _terrain != null
+                && HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, pos2D, fwd2D, _terrain.HullSurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z), @params.Length, @params.Width)))
             {
+                bool gentler = false;
                 // ⛔ never at a person: the turn it gives up may be the one round a man
                 for (int k = PersonBeforeNose(repo, entity, pos0, fwd0, in @params, spatialGrid) ? 3 : 0; k < 3; k++)
                 {
                     var gp = pos0; var gf = fwd0; var gs = state0;
                     float gentle = k == 0 ? steerAngle * 0.5f : k == 1 ? steerAngle * 0.25f : 0f;
                     float gy = BicycleModel.Integrate(ref gp, ref gf, ref gs, gentle, accel, dt, @params.WheelBase, 0f, @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue, @params.MaxLatAccel);
-                    if (gs.Speed <= 0f || HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, gp, gf, _terrain.HullSurfaceZ(gp.X, gp.Y, tf.Position.Z), @params.Length, @params.Width)) continue;
-                    pos2D = gp; fwd2D = gf; state = gs; yawRate = gy;
+                    if (gs.Speed <= 0f || _terrain != null && HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, gp, gf, _terrain.HullSurfaceZ(gp.X, gp.Y, tf.Position.Z), @params.Length, @params.Width)) continue;
+                    if (atSomeone && SwingsOverSomeone(repo, entity, pos0, fwd0, gp, gf, in @params, spatialGrid)) continue;
+                    pos2D = gp; fwd2D = gf; state = gs; yawRate = gy; gentler = true;
                     break;
                 }
+                if (atSomeone && !gentler) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
             }
 
             // ⭐ CE-2304 — an AI WALKER's step stays on the walkable mesh too (CE-3181's rule for an operator's, ManualMotion.KeepOnNavmesh):
@@ -1188,6 +1194,43 @@ namespace CarKinem.Systems
                     }
                 }
                 repo.SetComponent(entity, ft);
+            }
+        }
+
+        /// <summary>A vehicle of the civilians: the emergency services' too.</summary>
+        private static bool IsCivil(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(e) && repo.GetComponentRO<EntityInfo>(e).ForceId == ForceId.Neutral;
+
+        /// <summary>⭐ <c>CE-18137</c> — the room (m) a turning hull's side and tail keep to somebody beside it: his own half width.</summary>
+        private const float SwingClearM = 0.35f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18137</c> — does this step swing the hull's side or tail (all behind its front quarter; the nose has its own rules) over a living person on the ground — further over him than it was?
+        /// 📐 lc-showcase-square, 322 s: the ambulance waited until the paramedic had stepped out of its outline, then turned hard away, and its tail swung over him. 0 B.
+        /// </summary>
+        private static bool SwingsOverSomeone(EntityRepository repo, Entity self, Vector2 pos0, Vector2 fwd0, Vector2 pos, Vector2 fwd, in VehicleParams p, SpatialHashGrid grid)
+        {
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
+            int n = grid.QueryNeighbors(pos0, p.Length * 0.5f + 2f, near);
+            for (int i = 0; i < n; i++)
+            {
+                var (other, at) = near[i];
+                if (other.IsNull || other == self) continue;
+                float now = Depth(at, pos, fwd, in p);
+                if (now <= 0f || now <= Depth(at, pos0, fwd0, in p) + 1e-4f || Vector2.Dot(at - pos, fwd) > 0.25f * p.Length) continue;
+                if (!repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) continue;
+                if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) continue;
+                if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(other)
+                    && repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(other).Current <= 0f) continue;
+                return true;
+            }
+            return false;
+
+            // how far inside the hull's outline, widened by his half width, he is (m; <= 0: outside)
+            static float Depth(Vector2 at, Vector2 c, Vector2 f, in VehicleParams p)
+            {
+                var d = at - c;
+                return MathF.Min(0.5f * p.Length + SwingClearM - MathF.Abs(Vector2.Dot(d, f)), 0.5f * p.Width + SwingClearM - MathF.Abs(d.X * f.Y - d.Y * f.X));
             }
         }
 
