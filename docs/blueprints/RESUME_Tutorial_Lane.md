@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-26
-current-answer: §1 START HERE — what is in flight and what blocks it
+updated: 2026-12-31
+current-answer: §0 NOW
 stale-below: nothing yet; §4 is a log and is not instructions
 related-designs:
   - docs/blueprints/batches/STATUS_Tutorial_Queue.md — the per-row queue state (the detail behind §2)
@@ -16,7 +16,11 @@ related-designs:
 ▶️ **RESUMED by the user `2026-12-26`** (*"continue with the tutorials"*). History: paused `2026-12-25` (*"Pause when you finish current tutorial"*, then *"pause hourly wakeup"*).
 ⭐ **The hourly self-wake-up is `trig_01BFBRLMbd41HuXapVebfwyr`** (`tutorial self-wake-up`, :23, into this session; user `2026-12-26`: *"please create hourly wakeup as other lanes have"*). The old one no longer exists.
 
-## 0 · NOW — the Living City showcase *(`2026-12-30`)*
+## 0 · NOW *(`2026-12-31` 21:30)*
+
+⭐⭐⭐ **The showcase is done: 25 / 25 on `demo-city-green`** ([report](batches/REPORT_Tutorial_Living_City_Showcase.md)). **Next: CE-13379** (dog and buffalo): the code is in, paused; left are the witness-cue red-proof, the parallel checks, `s6-dog-attack`, `s6-buffalo`. Then CE-18134 (`pl-witness`, why it flipped).
+
+### ⛔ HISTORY — the showcase, `2026-12-30`
 
 ⭐ **CE-13352, `scenarios/demos/living-city/lc-showcase-square`** ([handoff](batches/HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md), scope frozen at `dc19098c15`; the user: *"take the handoff about incident showcase"*). Built in the editor so far:
 hospital (217, 427), police (330, 427), fire (705, 674) and news (330, 674) stations · 40 walkers round `com-hall` · 200 cars · the dispatch HQ · a rule that brings the ram car in at 0:30 from (766, 398), heading 305.7°.
