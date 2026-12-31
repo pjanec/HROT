@@ -34,7 +34,7 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
         /// <summary>
         /// The upper storey of house-2f has three windows: three places, each on the outer wall at the ground, its heading into the house, and each one a ladder there leads up onto HIS floor — by the test the
         /// climb link is built with. A short ladder reaches none; a man on the ground floor, in the open, or on the roof gets none.
-        /// 🔴 Red-proofs (compiling): the heading not turned inward ⇒ the ladders face away · the same-floor test dropped ⇒ the roof's man gets an answer.
+        /// 🔴 Red-proofs (compiling): the heading turned the wrong way (`!= building` ⇒ `== building`) ⇒ no place at all · the wall below counts too ⇒ a window of the ground floor is an answer. ⚠ Not proved: the turn itself for a wall listed clockwise (every house template lists its walls counter-clockwise).
         /// </summary>
         [Fact]
         public void CE13374_UnderEveryWindowOfHisStorey_AndNowhereElse()

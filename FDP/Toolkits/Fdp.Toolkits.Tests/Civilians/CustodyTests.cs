@@ -130,6 +130,39 @@ namespace Fdp.Toolkit.Tests.Civilians
             Assert.Equal(1, _system.Searched);
         }
 
+        /// <summary>⭐ <c>CE-13375</c> — the accepted Detain or Restrain names who holds him, the next one takes over, Release clears it; a refused verb changes
+        /// nothing. 🔴 Red-proof: <c>HeldBy</c> not stamped in Detain.</summary>
+        [Fact]
+        public void CE13375_WhoHoldsAMan_IsWhoDetainedOrRestrainedHim_AndReleaseClearsIt()
+        {
+            var (man, _, guard) = ManWithAHiddenPistol();
+            var officer = _world.CreateEntity();
+            _world.AddComponent(officer, new SimTransform { Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.Identity });
+            var far = _world.CreateEntity();
+            _world.AddComponent(far, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            Gestures.Set(_world, man, GestureKind.HandsUp);
+
+            CustodyRules.Ask(_world, man, far, CustodyVerb.Detain);
+            Step(0.1);
+            Assert.True(Of(man).HeldBy.IsNull, "a refused Detain names nobody");
+
+            CustodyRules.Ask(_world, man, guard, CustodyVerb.Detain);
+            Step(0.1);
+            Assert.Equal(guard, Of(man).HeldBy);
+
+            CustodyRules.Ask(_world, man, far, CustodyVerb.Restrain);
+            Step(0.1);
+            Assert.Equal(guard, Of(man).HeldBy);
+
+            CustodyRules.Ask(_world, man, officer, CustodyVerb.Restrain);
+            Step(0.1);
+            Assert.Equal(officer, Of(man).HeldBy);
+
+            CustodyRules.Ask(_world, man, officer, CustodyVerb.ReleaseCustody);
+            Step(0.1);
+            Assert.True(Of(man).HeldBy.IsNull);
+        }
+
         /// <summary>CU-3 / CU-4 — refused: a man not complying, or a soldier out of reach; aborted: the soldier walks off mid-search.</summary>
         [Fact]
         public void CE3256_ASearch_IsRefusedWithoutCompliance_OrReach_AndAbortedWhenTheSoldierLeaves()

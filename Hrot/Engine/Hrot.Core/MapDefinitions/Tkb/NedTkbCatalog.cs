@@ -2623,6 +2623,10 @@ namespace Hrot.Map.Definitions.Tkb
             var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
             // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
             cruiser.Seats[0] = cruiser.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };
+            // ⭐ CE-13375 (D3) — the back seat: seats 1–3 sit behind the cage (a prisoner takes the last free one)
+            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.75f, Y = -0.45f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.75f, Y = 0f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.75f, Y = 0.45f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
             cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
             builder
                 .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")

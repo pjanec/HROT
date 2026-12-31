@@ -8,6 +8,8 @@ using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Perception.Signatures;
 using Hrot.AI.Behaviors.Brains;
 using Hrot.Map.Common;
+using Fdp.Toolkit.Behavior;
+using Hrot.Map.Definitions.Behavior;
 using Xunit;
 
 namespace Hrot.SimHost.Tests
@@ -57,6 +59,45 @@ namespace Hrot.SimHost.Tests
             roster.Count = members.Length;
             w.AddComponent(c, roster);
             return c;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13374</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §10) — a man down on an UPPER floor is fetched over a ladder, one on the crew's own level is carried out as before;
+        /// the order stays the ladder's while the crewman climbs to him; and with no engine named the play is not over while its man still carries him.
+        /// 🔴 Red-proofs (compiling): the height not asked ⇒ CarryCasualty upstairs · the last order not looked at ⇒ a second order from the ladder's top · Carrying answers no ⇒ Success with him in his arms.
+        /// </summary>
+        [Theory]
+        [InlineData(3f, BehaviorNames.LadderRescue)]
+        [InlineData(0f, BehaviorNames.CarryCasualty)]
+        public void CE13374_AManUpstairs_IsFetchedOverALadder(float floor, string how)
+        {
+            var w = World();
+            var scene = new Vector3(100f, 100f, 0f);
+            Burning(w, scene);
+            var hurt = Man(w, new Vector3(104f, 100f, floor), hp: 5);
+            var crew = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
+            var fc = Commander(w, crew);
+            if (!w.TryGetTable(typeof(SubordinateOrders), out _)) w.RegisterManagedComponent<SubordinateOrders>();
+            w.AddComponent(fc, new BehaviorState { InstanceId = 5, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.FireResponse) });   // his ticking run keeps the orders it gave
+            var p = new FireResponseBehavior.FireResponseParams { Scene = scene, Ccs = new Vector3(60f, 100f, 0f), SearchMetres = 40f };
+            var s = new FireResponseBehavior.FireResponseState();
+            Assert.Equal(NodeStatus.Running, FireResponseBehavior.Tick(ref p, ref s, fc, w));
+            Assert.True(CommandOrders.LastOrder(w, fc, crew, out var order, out _));
+            Assert.Equal(how, order);
+            w.GetComponentRW<SimTransform>(crew).Position = new Vector3(103f, 100f, floor);   // up there with him
+            FireResponseBehavior.Tick(ref p, ref s, fc, w);
+            CommandOrders.LastOrder(w, fc, crew, out order, out _);
+            Assert.Equal(how, order);
+
+            // lifted: nobody lies in the fire any more, but he is not saved yet
+            if (!w.IsComponentTypeRegistered<PassengerBuffer>()) w.RegisterComponent<PassengerBuffer>();
+            if (!w.IsComponentTypeRegistered<PersonCarrier>()) w.RegisterComponent<PersonCarrier>();
+            w.AddComponent(crew, new PersonCarrier());
+            var arms = new PassengerBuffer { Count = 1 };
+            arms.Passengers[0] = hurt;
+            w.AddComponent(crew, arms);
+            w.AddComponent(hurt, new IsEmbarkedTag { VehicleEntity = crew });
+            Assert.Equal(NodeStatus.Running, FireResponseBehavior.Tick(ref p, ref s, fc, w));
         }
 
         /// <summary>⭐ <c>FR-3</c> — a casualty lying in the fire's danger is found; one well clear of it is not.</summary>

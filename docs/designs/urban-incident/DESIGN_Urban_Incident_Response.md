@@ -846,6 +846,8 @@ added the LIVE half as a new component, when an existing component already model
 
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`, `CE-13350`)*
 
+⭐ **`CE-13374` (aero, `2026-12-31`)** — a man down on an UPPER storey (more than 2 m over the crewman) is ordered out over a ladder (`LadderRescue`), and with no engine named the play is not over while one of its men still carries somebody. 📄 [S6 §10](../city-life/DESIGN_Living_City_Everyday_Calls.md).
+
 <!-- build-state: BUILT (R-4456; CE-13350 R-4459/R-4460 folded in 2026-12-30) -->
 
 ### ⭐⭐ AS BUILT — what `CE-13350` changed in this play *(`2026-12-30`, ship, `45ed4f53ec`)*
@@ -2439,7 +2441,7 @@ sequenceDiagram
   HQ->>T: Take(ambulance 2)
   T-->>HQ: a free place kept for its service, else one kept for nobody
   HQ->>A: EmergencyRun, its own Rvp and Stand
-  Note over HQ,A: called in: the same order again, so the same places; a second trip: Take answers the place it holds
+  Note over HQ,A: called in: the same order again, so the same places. A second trip: Take answers the place it holds
 ```
 
 | decision | why |
@@ -2451,6 +2453,33 @@ sequenceDiagram
 | ⏳ not here | a second fire ENGINE's stand: the HQ sends one, and `FindEngineStand` does not know of another |
 
 **The 425 m jump** was not here but in the vehicle contact: [DESIGN_Vehicle_Collisions](../vehicle-tactics/DESIGN_Vehicle_Collisions.md).
+
+### 21.6h AS BUILT — CE-13371: a vehicle held for good near its stand is on its stand *(tutorial, `2026-12-31`; [plan](../../blueprints/batches/PLAN_Coordinator_Incident_Finish.md))*
+
+**INVENTORY** *(grep, then `search_graph` for `OnItsStand|EmergencyRunState|LegOf|OnStand|Standing`; coverage cannot be checked through the CLI)*: a run ended short of its stand only for a WRECK (`WreckAhead`, `WreckOn`; CE-15046), and the HQ repeated the same test in `OnItsStand` before it ordered the crew out
+(`OrderCordon`, `OrderMedics`). Nothing else ended it.
+
+```mermaid
+sequenceDiagram
+  participant R as EmergencyRun (the vehicle)
+  participant HQ as dispatch HQ (IncidentScene)
+  participant C as crew
+  R->>R: within 30 m of its stand, no nearer by 1 m for 20 s
+  R->>R: stop, the leg is ended (Working)
+  loop every tick
+    HQ->>R: near its stand, standing, no move of its own?
+  end
+  Note over HQ: true for 4 s (IncidentPicture.StoppedSince)
+  HQ->>C: SecureScene / MedicalResponse
+```
+*What the picture shows: one judge. The run decides that it is held; the HQ only sees that it has stopped driving, never why.*
+
+| decision | why |
+|---|---|
+| "no nearer", not "standing" | a hull looking for a way round backs up and comes on again: it never stands long |
+| 20 s, not the 10 s first proposed | going round a parked vehicle (CE-13369) takes up to about 18 s, and it should get there when it can |
+| the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
+| the wreck rules stay | they stop it at once, before it drives into one |
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
