@@ -563,6 +563,7 @@ stateDiagram-v2
 | ⭐ `CE-18128`: a civilian vehicle that stands lets one coming past pass before it pulls out (`PassesFirst`) | 📐 `ir-dispatch`: the waiting ambulance pulled out in front of the second |
 | ⭐⭐ `CE-18128`: the speed the give-way allows also caps the avoidance's answer (`yieldCap`) | 📐 `ir-dispatch`, 102 s: ordered to brake, the ambulance sped up from 3 to 5 m/s into the one ahead: the avoidance's push is a speed of its own. ⛔ A rule for two ways running together was built and dropped: it changed nothing in 64 geometries |
 | ⭐ `CE-18128`: after 4 s of giving way it edges on at 0.5 m/s (`PatienceSeconds`, `EdgeOnMps`), slow enough that the others brake for it | 📐 `lc-showcase-square`: a police car stood 25 s at a corner for a stream of people and cars |
+| ⭐⭐ `CE-18130`: a turn whose tail would swing into the wall beside the vehicle is taken gentler (half the steer, a quarter, straight on), never at a person before its nose | 📐 `lc-showcase-square`: a police car 20 cm beside a shop front stood 100 s with the street ahead of it free: every turn out and every try back ran its tail into the wall |
 | ⭐ `CE-18127`: a CIVILIAN vehicle stands for a man walking into its lane (`PersonCrossing`); one who stands is steered round as before; a combat vehicle keeps its own rule | 📐 an ambulance ran over a paramedic crossing the street |
 | the nudge is for **animals only** | a car is not pushed aside |
 | no way: it stays behind the parked one | ⛔ never a push |

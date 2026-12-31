@@ -555,6 +555,7 @@ namespace Hrot.AI.Behaviors.Brains
             CivilianMind.SetMode(world, self, CivilianMode.Alarmed);
             LocomotionMoveTo.Stop(world, self);
             StanceRequest.Set(world, self, StanceId.Crouched, CrouchSeconds);
+            if (HearsShots(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13391 — shots he hears without panicking are phoned in too
             return NodeStatus.Running;
         }
 
@@ -869,7 +870,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
             if (WeaponInView.Now(world, self))   // ⭐ CE-13380 — away from the man with the weapon, wherever he walks
             {
-                if (SeesAWeaponWorthCalling(world, self)) RememberBlast(in p, self, world);
+                if (SeesAWeaponWorthCalling(world, self) || HearsShots(world, self)) RememberBlast(in p, self, world);
                 var from = (Vector3)world.GetComponentRO<Fear>(self).FrightFrom;
                 bool again = ws.Has == 0 || Vector3.DistanceSquared(from, ws.From) > WeaponMovedMetres * WeaponMovedMetres;
                 if (again)
@@ -1412,6 +1413,13 @@ namespace Hrot.AI.Behaviors.Brains
                 EmergencyDispatch.Call(world, self, RequestKind.ArmedMan, from, subject: saw.Who);
                 return NodeStatus.Success;
             }
+            // ⭐⭐ CE-13391 (Everyday Calls §15) — "they are shooting": the police, an armed response team, and an ambulance when he can see somebody down
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Gunfire)
+            {
+                EmergencyDispatch.Call(world, self, RequestKind.ShotsFired, from);
+                if (wia > 0) EmergencyDispatch.Call(world, self, RequestKind.Casevac, from, wia);
+                return NodeStatus.Success;
+            }
             // ⭐ CE-13378 — "two men are fighting": the police only, unless he sees somebody down
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.CloseAct)
             {
@@ -1469,24 +1477,35 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool SeesAFightWorthCalling(EntityRepository world, Entity self)
             => world.HasComponent<CivilianState>(self) && world.GetComponentRO<CivilianState>(self) is { HasFocus: not 0, FocusFight: not 0 } && Share(self, 0x13378u) < FightCallShare;
 
+        /// <summary>⭐ <c>CE-13391</c> — the last thing that frightened him was gunfire.</summary>
+        private static bool HearsShots(EntityRepository world, Entity self)
+            => world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).LastClass is (byte)SoundSourceClass.SmallArms or (byte)SoundSourceClass.HeavyWeapon;
+
         public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
         {
             if (p.WitnessHeardWithinM <= 0f) return;
             if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()) return;
-            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return;   // he remembers the FIRST one
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self))   // he remembers the FIRST one
+            {
+                // ⭐ CE-13391 — but a man with a gun who has begun to SHOOT is another call, if he has not made it yet
+                if (world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self) is { Called: 0, Cue: (byte)Hrot.Map.Common.Components.WitnessCue.Weapon } && HearsShots(world, self))
+                    world.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(self).Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Gunfire;
+                return;
+            }
             if (!world.HasComponent<SimTransform>(self)) return;
             // ⛔ `Fear` is the HEARD arm's own requirement, NOT the function's. 📐 Found by CE13372_AManWhoSEESSomeoneDownBesideHim: a man who
             //   merely SEES has no Fear at all, so the old guard returned before the seen arm could ever run.
             bool hasFear = world.HasComponent<Fear>(self);
             bool crash = hasFear && world.GetComponentRO<Fear>(self).LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §9)
             var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
-            bool heard = false;
+            bool heard = false, shots = false;
             var from = at;
             double heardAt = 0.0;
             if (hasFear)
             {
                 ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-                heard = (fear.LastClass == (byte)SoundSourceClass.Explosion || crash) && fear.HeardAt > 0 && fear.HasFrightFrom != 0 && fear.Seen == 0;   // ⭐ CE-13380 — a place he HEARD
+                shots = HearsShots(world, self);   // ⭐ CE-13391
+                heard = (fear.LastClass == (byte)SoundSourceClass.Explosion || crash || shots) && fear.HeardAt > 0 && fear.HasFrightFrom != 0 && fear.Seen == 0;   // ⭐ CE-13380 — a place he HEARD
                 if (heard)
                 {
                     from = (Vector3)fear.FrightFrom;
@@ -1520,6 +1539,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Cue = (byte)(fight || act ? Hrot.Map.Common.Components.WitnessCue.CloseAct   // ⭐ CE-13378 a fight · CE-13384 a crime: an act under his nose
                                  : weapon ? Hrot.Map.Common.Components.WitnessCue.Weapon : seen ? Hrot.Map.Common.Components.WitnessCue.Seen
                                   : crash ? Hrot.Map.Common.Components.WitnessCue.Crash
+                                  : shots ? Hrot.Map.Common.Components.WitnessCue.Gunfire   // ⭐ CE-13391
                                           : Hrot.Map.Common.Components.WitnessCue.Explosion),   // ⭐ CE-13372
                 // ⭐ the delay stays per-cue, as CE-13364's crash share already did: a thing seen under his nose is phoned sooner than a far bang
                 Due = (SimInstant)((seen ? world.SimulationTime : heardAt)

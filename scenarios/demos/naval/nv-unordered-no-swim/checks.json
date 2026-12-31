@@ -4,7 +4,7 @@
  "golden": false,
  "expect": [
   {
-   "name": "(F1) all four reach the east bank objective (545, 712) within 12 m",
+   "name": "(F1) all four reach the east bank objective (545, 712) within 20 m - a squad column at 4 m spacing: the last man stands ~12 m behind the leader (CE-13392)",
    "on": "near",
    "who": "*Blue Man",
    "quantifier": "all",
@@ -12,7 +12,7 @@
     545,
     712
    ],
-   "within": 12,
+   "within": 20,
    "before": 195
   },
   {

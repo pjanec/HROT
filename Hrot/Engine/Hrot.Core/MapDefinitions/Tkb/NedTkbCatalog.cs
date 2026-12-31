@@ -2651,6 +2651,7 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ⭐ CE-13296 — the police car, the fire engine (the CE-13296 emergency types that exist) and SUMO's type list (weight 0: never random demand)
             Emergency(TkbEntityTypes.Car_DefenderPolice, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
+            Emergency(TkbEntityTypes.Car_ArmedResponse, Fdp.Toolkit.Tkb.Domain.EmergencyService.ArmedResponse);   // ⭐ CE-13391
             Emergency(TkbEntityTypes.Truck_FireEngine, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire);
             foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
                 builder.WithTraffic(type, new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "emergency", Weight = 0f });
@@ -2733,7 +2734,7 @@ namespace Hrot.Map.Definitions.Tkb
             Station(TkbEntityTypes.Station_Fire, "Fire station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, pad: false,
                     (TkbEntityTypes.Truck_FireEngine, 3));
             Station(TkbEntityTypes.Station_Police, "Police station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, pad: true,
-                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1));
+                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
             Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
                     (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
             tkbDb.GetByType(TkbEntityTypes.Station_Hospital)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = 4, BedsP2 = 8, BedsP3 = 20 });
@@ -4030,25 +4031,31 @@ namespace Hrot.Map.Definitions.Tkb
             police.Seats[0] = police.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13351 (§19.1) — his partner, a patrol policeman (was a civilian until the type existed, CE-13296)
             police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
                 StartWith = TkbEntityTypes.Security_Patrol });
-            builder
-                .DefineVehicle(TkbEntityTypes.Car_DefenderPolice, "Police car (Defender 110)")
-                .WithVisual(TkbEntityTypes.Car_DefenderPolice, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; })
-                .WithPhysics(TkbEntityTypes.Car_DefenderPolice, p =>
+            void Defender(long type, string name, Fdp.Toolkit.Tkb.Domain.CarrierDefDto seats) => builder
+                .DefineVehicle(type, name)
+                .WithVisual(type, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; })
+                .WithPhysics(type, p =>
                 {
                     p.Mass = 2_200; p.Length = 4.60f; p.Width = 2.04f; p.Height = 2.28f;
                     p.MaxSpeed = 35f; p.MaxSpeedRev = 6f; p.Acceleration = 3f; p.TurnRate = 35f; p.Mobility = TerrainMobility.Wheeled;
                     p.Preset = CarKinem.Core.VehicleClass.PersonalCar;
                 })
-                .WithCombat(TkbEntityTypes.Car_DefenderPolice, c =>
+                .WithCombat(type, c =>
                 {
                     c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
                     c.MaxHealth = 300; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.6f; c.SensorRange = 500;
                 })
-                .WithCarrier(TkbEntityTypes.Car_DefenderPolice, police)
-                .WithFaction(TkbEntityTypes.Car_DefenderPolice, 3)
-                .WithBehavior(TkbEntityTypes.Car_DefenderPolice)
-                .WithSignatures(TkbEntityTypes.Car_DefenderPolice, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
-                .WithDisType(TkbEntityTypes.Car_DefenderPolice, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_DefenderPolice));
+                .WithCarrier(type, seats)
+                .WithFaction(type, 3)
+                .WithBehavior(type)
+                .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+            Defender(TkbEntityTypes.Car_DefenderPolice, "Police car (Defender 110)", police);
+            // ⭐ CE-13391 (Everyday Calls §15) — the same car with an armed response team aboard: the driver and four
+            var armed = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
+            for (int seat = 0; seat < 4; seat++) armed.Seats[seat] = armed.Seats[seat] with { StartWith = TkbEntityTypes.Security_ArmedResponse };
+            armed.Seats.Add(police.Seats[4] with { StartWith = TkbEntityTypes.Security_ArmedResponse });
+            Defender(TkbEntityTypes.Car_ArmedResponse, "Armed response vehicle", armed);
 
             // ── ⭐ CE-3902 (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE (a 4×2 pumper, ~9.5 × 2.5 × 3.3 m, ~18 t; a driver and four): its ROOF MONITOR is a
             //    water cannon on a turret (the monitor turns and elevates; 32 m/s, 30 L/s, munition 6082), fired by the ordinary FireAtPoint order; the civilian car's soft skin ──

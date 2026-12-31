@@ -1804,6 +1804,27 @@ namespace Hrot.SimHost.Tests
             Assert.InRange(calls, 1, 8);
         }
 
+        /// <summary>⭐⭐ <c>CE-13391</c> (Everyday Calls §15) — he hears SHOTS: that is what he will phone in; and a man with a gun he saw and has not reported yet becomes shots once they are fired.
+        /// 🔴 Red-proofs (compiling): gunfire not remembered ⇒ no call · the call he owes not upgraded ⇒ the police come for a man with a gun.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13391_Gunfire_IsCalledIn_AsShots(bool sawAWeaponFirst)
+        {
+            var w = Walking(_ => true);
+            if (sawAWeaponFirst)
+                w.Repo.AddComponent(w.Unit, new Hrot.Map.Common.Components.WitnessCall { HasFrom = 1, Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Weapon, Due = (Fdp.Core.SimInstant)(w.Repo.SimulationTime + 60d) });
+            w.Fear(0.5f);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(130f, 200f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms;
+            fear.HeardAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"no call; he is in {w.State()}");
+            Assert.Equal(Hrot.Map.Common.Components.WitnessCue.Gunfire, (Hrot.Map.Common.Components.WitnessCue)w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
+        }
+
         /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
         /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
         [Fact]
