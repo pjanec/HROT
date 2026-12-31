@@ -2888,6 +2888,39 @@ namespace Hrot.SimHost.Tests
         /// <summary>⭐ <c>CE-2275</c> D-1 (DA-34) — the picker spaces posts in 3-D, so the same window on two storeys is two posts; a point
         /// within 2.5 m of a held post is skipped; a man's alternate is the nearest free point that keeps the spacing from every OTHER post.
         /// ✅ Red-proof: a 2-D spacing ⇒ the upper storey's post is merged away and a man is left without one.</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> (TrenchDefend) — a trench is one man wide: five men in a straight trench's bays (x = 10 … 18), the plan's posts reaching west to
+        /// the bend (x = 0 … 16, ranked nearest-the-position first so the greedy pick CROSSES them, 📐 front-trench-defend: three men behind four squad-mates
+        /// answered "blocked" for 180 s). Untangled, the men keep their ORDER along the trench (the westmost man takes the westmost post — nobody passes
+        /// anybody) and the total walk does not grow; the same picks as building posts (not holes) are left exactly as picked.
+        /// 🔴 Red-proof: no untangle ⇒ crossed.
+        /// </summary>
+        [Fact]
+        public void CE13358_DefencePostPicker_InATrench_NobodyIsSentPastASquadMate()
+        {
+            var men = new[] { new Vector3(10, 0, 0), new Vector3(12, 0, 0), new Vector3(14, 0, 0), new Vector3(16, 0, 0), new Vector3(18, 0, 0) };
+            var candidates = new[] { new Vector3(16, 0, 0), new Vector3(12, 0, 0), new Vector3(8, 0, 0), new Vector3(4, 0, 0), new Vector3(0, 0, 0) };
+            var live = new[] { true, true, true, true, true };
+            var picked = new[] { -1, -1, -1, -1, -1 };
+            DefencePostPicker.Pick(candidates, men, live, picked, default, 3f);
+            static float Walk(Vector3[] c, Vector3[] m, int[] po) { float w = 0; for (int i = 0; i < m.Length; i++) w += Vector3.Distance(m[i], c[po[i]]); return w; }
+            static bool Crossed(Vector3[] c, Vector3[] m, int[] po)
+            {
+                for (int i = 0; i < m.Length; i++) for (int j = 0; j < m.Length; j++) if (m[i].X < m[j].X && c[po[i]].X > c[po[j]].X) return true;
+                return false;
+            }
+            Assert.True(Crossed(candidates, men, picked), "the greedy pick crosses men (the measured case)");
+
+            var holes = picked.ToArray();
+            DefencePostPicker.Untangle(candidates, men, live, holes, new[] { true, true, true, true, true });
+            Assert.False(Crossed(candidates, men, holes), "untangled: the men keep their order along the trench");
+            Assert.True(Walk(candidates, men, holes) <= Walk(candidates, men, picked) + 0.01f, "the total walk does not grow");
+
+            var rooms = picked.ToArray();
+            DefencePostPicker.Untangle(candidates, men, live, rooms, new[] { false, false, false, false, false });
+            Assert.Equal(picked, rooms);   // ⭐ not holes ⇒ untouched (a building's posts)
+        }
+
         [Fact]
         public void CE2275_DefencePostPicker_SpacesPostsIn3D_AndGivesTheNearestFreeAlternate()
         {
