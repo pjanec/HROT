@@ -22,5 +22,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Whom to arrest; unset ⇒ the man in custody nearest the scene (30 m).</summary>
         [JsonPropertyName("suspect")]
         public Fdp.Toolkit.Replication.EntityLink Suspect;
+
+        /// <summary>⭐ <c>CE-13381</c> — the suspect is at large: look for him round the scene, run after him, then arrest him.</summary>
+        [JsonPropertyName("hunt")]
+        public bool Hunt;
     }
 }

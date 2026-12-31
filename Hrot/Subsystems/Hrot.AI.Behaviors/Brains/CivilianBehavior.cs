@@ -535,7 +535,7 @@ namespace Hrot.AI.Behaviors.Brains
         private static void Hold(EntityRepository world, Entity self, HeldItemKind kind)
         {
             var held = HeldItems.Of(world, self);
-            if (held == kind || held == HeldItemKind.Weapon || held == HeldItemKind.Binoculars) return;
+            if (held == kind || held == HeldItemKind.Weapon || held == HeldItemKind.Binoculars || held == HeldItemKind.Bag) return;
             HeldItems.Set(world, self, kind);
         }
 
@@ -931,7 +931,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float WeaponCallShare = 0.3f;
 
         private static bool SeesAWeaponWorthCalling(EntityRepository world, Entity self)
-            => WeaponInView.Now(world, self) && Share(self, 0x13380Cu) < WeaponCallShare;
+            => WeaponInView.Now(world, self) && Share(self, 0x13380Cu) < WeaponCallShare || WeaponInView.Now(world, self, WeaponInView.AimedAtHim);   // ⭐ CE-13381 — the man it is aimed at always calls, once he can
 
         /// <summary>
         /// ⭐⭐ <c>CE-13320</c> — WAS HE JUST WARNED OFF? A policeman within earshot is saying <c>UtteranceKind.Warning</c>.
@@ -1188,6 +1188,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.CoveredAt <= 0 || Threatened(ref p, self, world) || !Covering.By(world, self).IsNull) ws.CoveredAt = (SimInstant)now;
             LocomotionMoveTo.Stop(world, self);
             if (Gestures.Of(world, self) != GestureKind.HandsUp) Gestures.Set(world, self, GestureKind.HandsUp);
+            if (Threatened(ref p, self, world)) RememberBlast(in p, self, world);   // ⭐ CE-13381 — the victim will phone
             return NodeStatus.Running;
         }
 
@@ -1348,6 +1349,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()
                 || !world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return false;   // he remembers no blast
             if (Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, self)) return false;                  // ⛔ WC-1 — a man who is down never calls
+            if (Threatened(ref p, self, world)) return false;                                          // ⛔ CE-13381 — nor one with a weapon held on him
             ref readonly var call = ref world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self);
             return call.Called == 0 && world.SimulationTime >= (double)call.Due;
         }
@@ -1399,6 +1401,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Crash)   // ⭐ CE-13372 — one cue among many now
             {
                 EmergencyDispatch.Call(world, self, RequestKind.TrafficAccident, from, EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM));
+                return NodeStatus.Success;
+            }
+            // ⭐⭐ CE-13381 (Everyday Calls §12) — a man with a gun is a call of its own kind: the police alone, and they look for HIM. ⛔ As a plain Police call it brought the whole response to a bomb
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self) is { Cue: (byte)Hrot.Map.Common.Components.WitnessCue.Weapon } saw)
+            {
+                EmergencyDispatch.Call(world, self, RequestKind.ArmedMan, from, subject: saw.Who);
                 return NodeStatus.Success;
             }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
@@ -1477,7 +1485,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ added WITH its final value (the parallel rule, D-31): an add inside the brain phase lands next tick
             world.AddComponent(self, new Hrot.Map.Common.Components.WitnessCall
             {
-                From = from, HasFrom = 1, Called = 0,
+                From = from, HasFrom = 1, Called = 0, Who = weapon ? WeaponInView.SeenAt(world, self, from) : Entity.Null,
                 Cue = (byte)(weapon ? Hrot.Map.Common.Components.WitnessCue.Weapon : seen ? Hrot.Map.Common.Components.WitnessCue.Seen
                                   : crash ? Hrot.Map.Common.Components.WitnessCue.Crash
                                           : Hrot.Map.Common.Components.WitnessCue.Explosion),   // ⭐ CE-13372
@@ -1547,7 +1555,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2241</c> ① — nobody has covered him for <see cref="SurrenderHoldSeconds"/>: his hands come down.</summary>
         [SharedAiCondition]
         public static bool Uncovered(ref CivilianParams p, ref SurrenderState ws, Entity self, EntityRepository world)
-            => ws.CoveredAt > 0 && world.SimulationTime - ws.CoveredAt >= SurrenderHoldSeconds && Covering.By(world, self).IsNull && !Threatened(ref p, self, world);
+            => ws.CoveredAt > 0 && world.SimulationTime - ws.CoveredAt >= SurrenderHoldSeconds && Covering.By(world, self).IsNull;
 
         /// <summary>⭐ <c>CE-2238</c> — a protester whose anger has reached <see cref="CivilianParams.RiotAt"/> riots — ⭐ <c>CE-2241</c> ②:
         /// HIS threshold, moved by his attitude (<see cref="CrowdRules.RiotAtFor"/>).</summary>

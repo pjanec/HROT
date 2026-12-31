@@ -7,7 +7,7 @@ current-answer: ## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](
 |---|---|
 | **CE-13382** a civilian rail fails by test order | ✅ FIXED, red-proved |
 | **CE-13380** a weapon in view frightens | 🟡 BUILDING |
-| **CE-13381** the street robbery | after CE-13380 and ui's CE-13375 |
+| **CE-13381** the street robbery | 🟡 BUILDING |
 | the smoke set once | at the end |
 
 ## BEFORE stale-below: nothing

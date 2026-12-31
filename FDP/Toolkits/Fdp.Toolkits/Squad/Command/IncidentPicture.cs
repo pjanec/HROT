@@ -18,6 +18,8 @@ namespace Fdp.Toolkit.Squad.Command
         TrafficAccident = 1,
         /// <summary>⭐ <c>CE-13375</c> — somebody holds a suspect: the police only, no cordon, no helicopter.</summary>
         Arrest = 2,
+        /// <summary>⭐ <c>CE-13381</c> — a man with a gun, gone or still there: the police only, and they search for him.</summary>
+        ArmedMan = 3,
     }
 
     /// <summary>
@@ -71,6 +73,8 @@ namespace Fdp.Toolkit.Squad.Command
         public IncidentPlaces Waiting, Stands;
         /// <summary>⭐ <c>CE-13371</c> — since when the holder of each of <see cref="Stands"/> stands near it with no move of its own; zero = it does not.</summary>
         public IncidentPlaceTimes StoppedSince;
+        /// <summary>⭐ <c>CE-13381</c> — whom an <see cref="IncidentKind.ArmedMan"/> call is about: his network id, 0 = nobody could say.</summary>
+        public int SuspectNetId;
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -143,16 +147,17 @@ namespace Fdp.Toolkit.Squad.Command
         /// one within the merge distance moves the point to it; Casevac counts keep the highest of each. Any other request is ignored.
         /// Serial code only (the staff's inbox): it adds the component with its values.
         /// </summary>
-        public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now)
+        public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default)
         {
             var kind = (RequestKind)r.Subtype;
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
-                or RequestKind.SuspectHeld)) return;
+                or RequestKind.SuspectHeld or RequestKind.ArmedMan)) return;
+            int suspect = kind == RequestKind.ArmedMan && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
             {
                 var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
-                    Kind = KindOf(kind) };
+                    Kind = KindOf(kind), SuspectNetId = suspect };
                 Count(ref fresh, kind, in r);
                 repo.AddComponent(toUnit, fresh);
                 return;
@@ -160,6 +165,7 @@ namespace Fdp.Toolkit.Squad.Command
             ref var p = ref repo.GetComponentRW<IncidentPicture>(toUnit);
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
+            if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
             Count(ref p, kind, in r);
         }
 
@@ -183,11 +189,15 @@ namespace Fdp.Toolkit.Squad.Command
         {
             RequestKind.TrafficAccident => IncidentKind.TrafficAccident,
             RequestKind.SuspectHeld => IncidentKind.Arrest,
+            RequestKind.ArmedMan => IncidentKind.ArmedMan,
             _ => IncidentKind.Major,
         };
 
         /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
-        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest;
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan;
+
+        /// <summary>⭐ <c>CE-13381</c> — a police car's officer gets out, takes a man and the car leaves with them: somebody holds him, or he is still to be found.</summary>
+        public static bool TakesAMan(IncidentKind kind) => kind is IncidentKind.Arrest or IncidentKind.ArmedMan;
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {
