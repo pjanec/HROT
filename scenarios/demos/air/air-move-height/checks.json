@@ -38,17 +38,17 @@
    "after": 5
   },
   {
-   "name": "(R1) it does not go to the ground, nor far above the usual height",
+   "name": "(R1) nor does it climb far above it (120 m over the ground there, which is not at 0)",
    "never": {
     "on": "field",
     "who": "No height",
     "path": "SimTransform.Position.2",
     "op": ">",
-    "value": 140
+    "value": 200
    }
   },
   {
-   "name": "(R2) it never goes low",
+   "name": "(R2) it never goes down to the ground",
    "never": {
     "on": "field",
     "who": "No height",

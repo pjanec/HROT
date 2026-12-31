@@ -91,6 +91,17 @@
     "value": 1500
    },
    "after": "winchester"
+  },
+  {
+   "name": "(R3) he waits in a turn a pilot can keep: once settled, never more than 3 g",
+   "never": {
+    "on": "field",
+    "who": "Viper",
+    "path": "FighterPilotState.GLoad",
+    "op": ">",
+    "value": 3
+   },
+   "after": 120
   }
  ]
 }

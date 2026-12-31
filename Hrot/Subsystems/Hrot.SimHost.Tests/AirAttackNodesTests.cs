@@ -2526,6 +2526,15 @@ namespace Hrot.SimHost.Tests
             Assert.True(AirCombatNodes.Passed(new Vector3(-350f, -300f, 2000f), new Vector3(220f, 0f, 0f), new Vector3(350f, 300f, 2000f)));   // inside 1 km
         }
 
+        /// <summary>⭐ <c>CE-18070</c> — the attack orders' own nodes carry the release, so a stopped fight reaches it. 🔴 Red-proof: the deactivator's name wrong ⇒ not found.</summary>
+        [Fact]
+        public void CE18070_TheAttackOrders_LetTheFightGoWhenStopped()
+        {
+            var actions = new Fbt.Runtime.ActionRegistry<byte, Fdp.Toolkit.Behavior.BTreeContext>();
+            foreach (var blob in new[] { Hrot.AI.Behaviors.Generated.FbtTreeCatalog.GetAirPlatformAttack(null, actions), Hrot.AI.Behaviors.Generated.FbtTreeCatalog.GetAirPlatformStrike(null, actions) })
+                Assert.True(actions.TryGetDeactivator(Assert.Single(blob.MethodNames), out _));
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-18070</c> — a fight that is over leaves no combat steer standing: he HOLDS (the level orbit, no bandit) — after a plain kill and once clear after a disengage, round a point beside him; stopped in mid-fight, the
         /// same. A hold already flown is left as it is. 🔴 Red-proofs (compiling): the disengage's Hold removed ⇒ Disengage stands · the kill holding only in an arena ⇒ None · the stop's Hold removed ⇒ LeadPursuit stands.

@@ -572,6 +572,9 @@ namespace Hrot.AI.Behaviors.Brains
             unchecked { intent.IntentId++; }
         }
 
+        /// <summary>⭐ <c>CE-18070</c> — the throttle of a hold: he waits, so he slows to a turn he can keep (about 2 g on the 1.5 km circle; 📐 at 0.85 he went round it at 285 m/s, over 5 g, for ever).</summary>
+        public const float HoldThrottle = 0.3f;
+
         /// <summary>
         /// ⭐⭐ <c>CE-18070</c> — the fight is over: he levels off and HOLDS, a level orbit (<see cref="Manoeuvre.ReturnToArena"/> with no bandit, the motion node's one hold, CE-3563) until he is given something else to do.
         /// <paramref name="overTheArena"/>: over the arena he fought in when there is one (AC-13; 📐 flown straight, the 1v1's winner left 10 km), else — and after a disengage — round a point beside him, so he rolls into the turn
@@ -599,7 +602,7 @@ namespace Hrot.AI.Behaviors.Brains
             WriteSteer(world, self, new AirCombatSteer
             {
                 Manoeuvre = held || known ? Manoeuvre.ReturnToArena : Manoeuvre.None, Point = held ? arena.Centre : beside, Arena = held ? arenaE : Entity.Null,
-                Throttle = 0.85f, FloorAgl = last.FloorAgl,
+                Throttle = HoldThrottle, FloorAgl = last.FloorAgl,
             });
         }
 

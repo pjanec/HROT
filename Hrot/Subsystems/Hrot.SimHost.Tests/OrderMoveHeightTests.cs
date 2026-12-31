@@ -116,12 +116,14 @@ namespace Hrot.SimHost.Tests
         public void CE15016_AnAircraftsMove_FliesAtTheOrdersHeight(float orderZ, float overLand, float overTheLake)
         {
             var repo = WorldWithDeck();
-            repo.SetSingletonManaged(TerrainWorldParser.Parse("""
-                {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"lake","level":50,"label":"lake"},
-                 "geometry":{"type":"Polygon","coordinates":[[[1000,1000],[2000,1000],[2000,2000],[1000,2000],[1000,1000]]]}}]}
-                """));
-            foreach (var (x, want) in new[] { (500f, overLand), (1500f, overTheLake) })
+            float ground = Fdp.Toolkit.World.WorldQuery.Of(repo)!.GroundHeightAt(500f, 500f);
+            foreach (var (x, want) in new[] { (500f, overLand == 120f ? ground + 120f : overLand), (1500f, overTheLake) })
             {
+                if (x > 1000f)
+                repo.SetSingletonManaged(TerrainWorldParser.Parse("""
+                    {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"lake","level":50,"label":"lake"},
+                     "geometry":{"type":"Polygon","coordinates":[[[1000,1000],[2000,1000],[2000,2000],[1000,2000],[1000,1000]]]}}]}
+                    """));
                 var heli = repo.CreateEntity();
                 repo.AddComponent(heli, new LocomotionChannel());
                 var block = default(AirPlatformMoveBehavior.AirPlatformMoveBlackboard);
