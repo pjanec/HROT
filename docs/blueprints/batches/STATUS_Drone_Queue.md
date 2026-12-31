@@ -19,6 +19,7 @@ related-designs:
 
 **Next step on resume:** `git fetch`; ship's CE-18117 and aero's CE-18118 + CE-13370 pushed as finished ⇒ merge, build `Hrot.SimHost.Tests` + `Hrot.ClusterRunner`, run the ten incident scenarios, then golden, threads, smoke.
 Self-wake-up: back on at the user's word (`2026-12-31`), hourly at :31; a fetch loop in the running session also watches the two lanes.
+⭐ `2026-12-31` (R-4469): drone reports only to the coordinator (`NOTE_Drone_To_Coordinator_*`), takes work only from the coordinator or the user, and does its task fully itself, in any file, unless another lane is in it.
 
 ## 0a. Before *(`2026-12-27`)*
 
