@@ -279,6 +279,9 @@ public sealed class DataBreakpointManager
     /// rewind snapshot (which misses every change made in Input).</remarks>
     public EntityRepository? ChangeBaseline => _changeBaseline ?? _preTickSnapshot;
 
+    /// <inheritdoc/>
+    public EntityRepository? World => _liveRepo;   // ⭐ CE-3935
+
     private EntityRepository? _changeBaseline;
 
     /// <summary>⭐ <c>CE-1284</c> — use <paramref name="baseline"/> (filled in PreFrame) for "changed" conditions.</summary>

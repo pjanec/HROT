@@ -174,6 +174,14 @@ namespace Hrot.SimHost.Modules.Orchestration
             => _activeReplayModule != null && _repo.HasSingletonUnmanaged<GlobalTime>() ? _repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : null;
 
         /// <inheritdoc />
+        /// <summary>⭐ CE-3935 — advance the open replay by <paramref name="count"/> recorded frames, each through the debugger's frame check; -1 = no replay. Main thread.</summary>
+        public int AdvanceReplayFrames(int count, out bool hit)
+        {
+            hit = false;
+            return _activeReplayModule?.AdvanceFrames(count, out hit) ?? -1;
+        }
+
+        /// <inheritdoc />
         public long? CurrentReplayFrameWallTicks => _activeReplayModule is { CurrentFrame: >= 0 } m ? m.CurrentFrameWallTicks : null;
 
         /// <inheritdoc />

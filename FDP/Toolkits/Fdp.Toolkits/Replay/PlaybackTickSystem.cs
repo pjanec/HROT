@@ -149,6 +149,20 @@ namespace Fdp.Toolkit.Replay
             // ⭐ CE-1479 — the frames due at this clock: ONE rule, shared with the Replay Browser (ReplayClockRule)
             int count = ReplayClockRule.FramesDue(_playback, targetTicks, StrategyBThreshold + 1);
 
+            // ⭐ CE-3935 — an armed debugger check sees EVERY frame: step them one by one (no jump), check each, and stop ON a hit — the frame is
+            //   held until the clock moves again (a continue), as a seek's is (CE-4056)
+            if (ReplayState.FrameCheckOf(repo) is { Armed: true } check)
+            {
+                int due = count > StrategyBThreshold ? ReplayClockRule.FramesDue(_playback, targetTicks, int.MaxValue) : count;
+                for (int i = 0; i < due && !_playback.IsAtEnd; i++)
+                {
+                    check.BeforeFrame(repo);
+                    _playback.StepForward(repo);
+                    if (check.AfterFrame(repo)) { HoldUntilTheClockMoves(); break; }
+                }
+                return;
+            }
+
             if (count > StrategyBThreshold)
             {
                 // Strategy B: large gap — seek directly to target wall ticks.
@@ -166,6 +180,28 @@ namespace Fdp.Toolkit.Replay
         /// ⭐⭐ <c>R-4012</c> — a seek: restores this node's recording at <paramref name="wallTicks"/> when it covers the
         /// moment, else clears the world and listens. Returns whether the node restored.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-3935</c> — advance <paramref name="count"/> RECORDED FRAMES (by index, whatever time lies between them), each through the
+        /// installed frame check (<see cref="ReplayState.FrameCheckOf"/>): a hit stops on that frame. Returns how many were applied; the caller
+        /// then moves the clock to the frame (an ordinary seek). ⛔ Not a clock step (<c>POST /sim/step</c> advances TIME).
+        /// </summary>
+        public int AdvanceFrames(EntityRepository repo, int count, out bool hit)
+        {
+            hit = false;
+            if (_playback == null) return 0;
+            var check = ReplayState.FrameCheckOf(repo) is { Armed: true } c ? c : null;
+            int applied = 0;
+            while (applied < count && !_playback.IsAtEnd)
+            {
+                check?.BeforeFrame(repo);
+                _playback.StepForward(repo);
+                applied++;
+                if (check != null && check.AfterFrame(repo)) { hit = true; break; }
+            }
+            if (applied > 0) { SmartEgressUtil.ForceMarkAllDirty(repo); _afterSeek?.Invoke(); }
+            return applied;
+        }
+
         public bool SeekTo(EntityRepository repo, long wallTicks)
         {
             if (_playback == null || !_playback.Covers(wallTicks))

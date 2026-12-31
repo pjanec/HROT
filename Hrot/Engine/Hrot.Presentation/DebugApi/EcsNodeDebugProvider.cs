@@ -62,6 +62,9 @@ public static class EcsNodeDebugProvider
             // ⭐ RB-2 — the replay's zero and now, from the same handler (frame-based seeks resolve against them)
             replayPosition: () => node()?.ClusterSlave.RegisteredHandlers.OfType<ReferenceReplayLoadHandler>().FirstOrDefault() is { } h
                                   && h.ReplayPosition is { } p ? new ReplayPosition(p.ZeroWallTicks, p.NowWallTicks, h.ReplaySimSeconds) : null,
+            // ⭐ CE-3935 — advance the replay by recorded frames, through the node's own breakpoints (the same handler)
+            advanceReplayFrames: count => node()?.ClusterSlave.RegisteredHandlers.OfType<ReferenceReplayLoadHandler>().FirstOrDefault() is { } rh
+                                   && rh.AdvanceReplayFrames(count, out bool hit) is var applied and >= 0 ? (applied, hit) : null,
             requestOwnershipTransfer: () => node() is { NedReplication: not null } n
                 ? req => n.World.Bus.PublishManaged(req)
                 : null,
