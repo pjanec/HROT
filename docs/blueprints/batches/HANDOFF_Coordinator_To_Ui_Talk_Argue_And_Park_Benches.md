@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ui: people talk and argue; people sit on park benches (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **CE-13405 now** (CE-13401 waits for terrain's road graph anyway); CE-13406 after CE-13405 and CE-13397.
+Dispatched at `cd8632a5fa`. Your scope is FROZEN at that sha. ⭐ Start: **CE-13405 now** (CE-13401 waits for terrain's road graph anyway); CE-13406 after CE-13405 and CE-13397.
 
 🔒 User, `2026-12-31`: the Unreal IG now has clips for *"emotional discussion between people standing on the street, like angrily pointing at someone or yelling at someone … talking to other person standing … sitting. So for city parks with benches, we can simulate the people walking in park and sitting on benches. And also talking when sitting. So please make sure HROT supports those."*
 

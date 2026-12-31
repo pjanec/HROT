@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: personal space by mode — civilians only (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13397** (before or with CE-13404, the crowd-panic showcase).
+Dispatched at `cd8632a5fa`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13397** (before or with CE-13404, the crowd-panic showcase).
 
 🔒 User, `2026-12-31`: *"when crowd is panicking, it is not really avoiding each other. It is pushing on each other very close"* · *"In panic situations, there is no need. Actually, it's the opposite need. So only for riots or other non-panicking situations it makes sense"* · *"I am afraid that a lot of stuff can break when we change the spacing for the soldiers"* · *"in the trenches I meant when they need to go against each other. Pass."*
 
