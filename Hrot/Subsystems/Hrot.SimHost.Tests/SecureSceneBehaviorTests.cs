@@ -485,6 +485,26 @@ namespace Hrot.SimHost.Tests
             Assert.True(SecureSceneBehavior.Dispatch(ref p, ref ws2, c.Repo, onlyWalking, 1, 10.0).IsNull, "a walking wounded is not the police's");
         }
 
+        /// <summary>⭐ <c>CE-18125</c> — a P1 beside a burning car is fetched; one lying in the fire is left to the firefighters.
+        /// 🔴 Red-proofs: the old 15 m ⇒ row 1 · the fire test dropped ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(8f, true)]
+        [InlineData(3f, false)]
+        public unsafe void CE18125_AP1BesideAFire_IsFetched_OneInItIsNot(float metresFromTheFire, bool fetched)
+        {
+            var (c, p, ws) = OnPosts();
+            using var _ = c;
+            if (!c.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Signatures.FireState>()) c.Repo.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();
+            var down = Hurt(c, new Vector3(80f, 0f, 0f), 20f);
+            var car = c.Repo.CreateEntity();
+            c.Repo.AddComponent(car, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var fire = new Fdp.Toolkit.Perception.Signatures.FireState();
+            fire.TryAdd(new Fdp.Toolkit.Perception.Signatures.FireSpot(80f, metresFromTheFire, 0f, 3f, (SimInstant)1.0, 300f, 1f), 1.0);
+            c.Repo.AddComponent(car, fire);
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> answers = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[] { Answer(c, down) };
+            Assert.Equal(fetched, !SecureSceneBehavior.Dispatch(ref p, ref ws, c.Repo, answers, 1, 10.0).IsNull);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13360</c> — THE GATE (the handoff's SCOPE): only the HQ's own incident order carries <c>firstAid</c>; an authored cordon, a riot line or a
         /// patrol never starts treating — it does not even ask for casualties. 🔴 Red-proof (compiling): the gate dropped ⇒ it asks.
