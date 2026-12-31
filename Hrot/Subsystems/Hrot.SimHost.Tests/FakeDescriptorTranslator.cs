@@ -104,5 +104,19 @@ internal sealed class FakeDescriptorTranslator : IDescriptorTranslator
             new FakeDescriptorTranslator(
                 (long)Hrot.NED.Descriptors.EDescriptorType.dtDoorState,
                 GlobalComponentIds.DoorState),
+            // ⭐ CE-13414 — the production pairings the mirror had lost (each declared by its egress translator: EntityVehicleLightsEgressTranslator,
+            //   EntityDroneBatteryEgressTranslator / EntityCargoRigEgressTranslator (DroneStateEgressTranslator), EntityTrafficDemandEgressTranslator)
+            new FakeDescriptorTranslator(
+                (long)Hrot.NED.Descriptors.EDescriptorType.dtVehicleLights,
+                GlobalComponentIds.VehicleLights),
+            new FakeDescriptorTranslator(
+                (long)Hrot.NED.Descriptors.EDescriptorType.dtDroneBattery,
+                GlobalComponentIds.DroneBattery),
+            new FakeDescriptorTranslator(
+                (long)Hrot.NED.Descriptors.EDescriptorType.dtCargoRig,
+                GlobalComponentIds.CargoRig),
+            new FakeDescriptorTranslator(
+                (long)Hrot.NED.Descriptors.EDescriptorType.dtTrafficDemand,
+                GlobalComponentIds.TrafficDemand),
         });
 }

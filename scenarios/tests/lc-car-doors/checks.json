@@ -12,9 +12,9 @@
       "is": "EnterVehicle",
       "point": [
         60.5,
-        151.8
+        152.2
       ],
-      "m": 0.9,
+      "m": 0.95,
       "before": 30
     },
     {
@@ -25,7 +25,7 @@
       "op": "==",
       "value": "Opening",
       "after": "(F1) the driver gets in at the front left door",
-      "before": "(F1) the driver gets in at the front left door+1"
+      "before": "(F1) the driver gets in at the front left door+2"
     },
     {
       "name": "(F4) and shuts behind him",
@@ -35,7 +35,7 @@
       "op": "==",
       "value": "Closing",
       "after": "(F3) which opens for him+1.5",
-      "before": "(F1) the driver gets in at the front left door+4.5"
+      "before": "(F1) the driver gets in at the front left door+5"
     },
     {
       "name": "(F6) the passenger gets in by the front right door",
@@ -44,9 +44,9 @@
       "is": "EnterVehicle",
       "point": [
         60.5,
-        148.2
+        147.8
       ],
-      "m": 0.9,
+      "m": 0.95,
       "before": 30
     },
     {
@@ -65,9 +65,9 @@
       "is": "EnterVehicle",
       "point": [
         59.5,
-        148.2
+        147.8
       ],
-      "m": 0.9,
+      "m": 0.95,
       "before": 40
     },
     {
@@ -77,9 +77,9 @@
       "is": "EnterVehicle",
       "point": [
         59.5,
-        148.2
+        147.8
       ],
-      "m": 0.9,
+      "m": 0.95,
       "before": 45
     },
     {
@@ -99,9 +99,9 @@
       "is": "ExitVehicle",
       "point": [
         60.5,
-        151.8
+        152.2
       ],
-      "m": 0.9,
+      "m": 0.95,
       "after": 50
     },
     {
@@ -111,9 +111,9 @@
       "is": "ExitVehicle",
       "point": [
         59.5,
-        148.2
+        147.8
       ],
-      "m": 0.9,
+      "m": 0.95,
       "after": 50
     },
     {

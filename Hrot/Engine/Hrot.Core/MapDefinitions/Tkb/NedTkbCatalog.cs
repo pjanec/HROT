@@ -2616,14 +2616,23 @@ namespace Hrot.Map.Definitions.Tkb
                 else if (!front) door.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger);
                 return door;
             }
-            void FourDoors(long type, float width, Fdp.Toolkit.Tkb.Domain.BoardingStyle style, float frontHinge, float frontPoint, float rearHinge, float rearPoint)
+            // ⭐ CE-13409 step 2 — a LOW car (Sit), measured in the IG's boarding lab on the cruiser, from the seated man's hips: he boards from 1.78 m out and 0.29 m forward, and has got out 1.45 m out and
+            //   0.05 m forward (so 0.24 m behind the point he boards from). The default for every Sit door; StepUp and Climb wait for theirs
+            const float SitOutM = 1.78f, SitExitOutM = 1.45f, SitExitBackM = 0.24f;
+            static Fdp.Toolkit.Tkb.Domain.OpeningDto At(Fdp.Toolkit.Tkb.Domain.OpeningDto door, float? seatY)
+                => seatY is not { } y ? door : door with
+                {
+                    PointY = MathF.Sign(door.PointY) * (y + SitOutM), ExitPointX = door.PointX - SitExitBackM, ExitPointY = MathF.Sign(door.PointY) * (y + SitExitOutM),
+                };
+            void FourDoors(long type, float width, Fdp.Toolkit.Tkb.Domain.BoardingStyle style, float frontHinge, float frontPoint, float rearHinge, float rearPoint,
+                           (float frontSeatY, float rearSeatY)? sit = null)
                 => tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
                 {
                     // the seats of PassengerSeats(4) + the driver: 0 beside him · 1 back right · 2 back middle · 3 back left · 4 the driver
                     Openings =
                     {
-                        Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, frontHinge, frontPoint, width, style, 4), Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, frontHinge, frontPoint, width, style, 0),
-                        Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, rearHinge, rearPoint, width, style, 3), Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, rearHinge, rearPoint, width, style, 1, 2),
+                        At(Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, frontHinge, frontPoint, width, style, 4), sit?.frontSeatY), At(Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, frontHinge, frontPoint, width, style, 0), sit?.frontSeatY),
+                        At(Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, rearHinge, rearPoint, width, style, 3), sit?.rearSeatY), At(Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, rearHinge, rearPoint, width, style, 1, 2), sit?.rearSeatY),
                     },
                 });
             // ⭐ CE-3924 (NOTE_UnrealIg_To_Backend_City_Models ②A) — its two REAR LEAVES: opening 0 the LEFT (+y), 1 the RIGHT, the IG's part ids. The class Car's openings are
@@ -2661,12 +2670,12 @@ namespace Hrot.Map.Definitions.Tkb
             // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
             var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
             // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
-            cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.25f, Y = -0.42f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13409 — he had no place; hips 0.55 m up: at 0.75 a man's head was through a sedan's roof
+            cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.25f, Y = -0.42f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13409 — he had no place; hips 0.60 m up (the IG measured the cushion on its mesh, step 2): at 0.75 a man's head was through a sedan's roof
             // ⭐ CE-13375 (D3) — the back seat: seats 1–3 sit behind the cage (a prisoner takes the last free one)
-            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.75f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.75f, Y = 0f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.75f, Y = 0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
+            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.75f, Y = -0.45f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.75f, Y = 0f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.75f, Y = 0.45f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
             builder
                 .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")
                 .WithVisual(TkbEntityTypes.Car_PoliceCruiser, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
@@ -2687,7 +2696,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(TkbEntityTypes.Car_PoliceCruiser, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Car_PoliceCruiser, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_PoliceCruiser));
             Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
-            FourDoors(TkbEntityTypes.Car_PoliceCruiser, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, 0.50f, -0.20f, -0.50f);            // ⭐ CE-13409
+            FourDoors(TkbEntityTypes.Car_PoliceCruiser, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, 0.54f, -0.20f, -0.46f,            // ⭐ CE-13409
+                      sit: (frontSeatY: 0.42f, rearSeatY: 0.45f));
             FourDoors(TkbEntityTypes.Car_DefenderPolice, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, 0.50f, -0.15f, -0.40f);
             FourDoors(TkbEntityTypes.Car_ArmedResponse, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, 0.50f, -0.15f, -0.40f);
             tkbDb.GetByType(TkbEntityTypes.Truck_FireEngine)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
