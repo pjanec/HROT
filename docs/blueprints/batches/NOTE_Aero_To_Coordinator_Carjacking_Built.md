@@ -29,7 +29,14 @@ A car waits at a junction. A man goes round to the driver's door, pulls the driv
 
 ## Gates
 
-GATES
+| gate | result |
+|---|---|
+| `s6-carjacking` (new) | ✅ 11 of 11 |
+| unit rails `CE13410_*` (the player, the robber) | ✅ 2; 7 compiling mutations, all red |
+| tests around cars, civilians, arrests, the catalogue, the use key (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | SimHost 379, Core 174, Toolkits 91: all pass; the Look and Editor reds are below |
+| 14 scenarios with a civilian car or its doors | 12 pass; `s6-traffic-stop`, `lc-showcase-traffic-stop` red in one row, the same on the code before this work |
+| the same world at 1, 4, 8 threads · golden | ⏳ running |
+| the smoke set once | ⏳ next |
 
 ## For you
 
@@ -38,3 +45,7 @@ GATES
 | ⭐ **`living-town`: two cars that meet on a road drive into each other head-on** | both are sent down the middle: `roads.json` says `LinesAreCentres` false for what are centre lines of two-lane roads (backend measured it too, S6 §16.4). 📐 My first run: the stolen car at 10 m/s met the police car answering the call at (176, 150); both and all in them were destroyed. It can hit any incident on that terrain. Lean: terrain sets the flag as `demo-city-green` has it, and the living-town scenarios are re-run. Not touched: a wide change |
 | ⭐ the civilian car 1002 has doors now | four, with the cruiser's numbers on its own width; seat 0 is the front left. For unreal-ig: my numbers, correct them from the model. ⛔ The other traffic types (sedan, estate, hatchback, SUV) carry nobody and have none |
 | `living-town` has no traffic lights | the car waits at the junction's mouth instead |
+| CE-13416 (backend's): `lc-showcase-traffic-stop` is red in the same row as `s6-traffic-stop` | "Officer B comes up from behind", 42.8 s; for backend's row |
+| editor rails `CE6558_EveryCuratedBehaviour_NamesItsClasses` · `CE6548_NoUnitOfTheCatalogue_GetsAnExtraRootFolder` | ⭐ aero's three behaviours corrected. Left to their owners: `CloseLane`, `SecureScene` (no classes, and a *Command* folder of their own), `DirectTraffic`, `EmergencyRun`, `FireResponse` (no classes) |
+| `CE4350_EveryBuiltInType_IsOfferedExactlyTheGoldenList` | the saved list is old (it lacks `CityPatrol`, for one): to be renewed once, after the rows above |
+| `VehicleLookTests.CE4670_APartsLook…` | as in my last two reports |
