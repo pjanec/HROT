@@ -41,6 +41,35 @@ namespace Hrot.SimHost.Tests
             return patrol;
         }
 
+        /// <summary>⭐⭐ <c>CE-13385</c> — WHERE a car pulls over, on <c>living-town</c>'s real road graph: on ITS road, at the RIGHT-hand kerb (⛔ not in its lane,
+        /// ⛔ not on the far side, ⛔ not on the crossing street), whatever its heading at that instant — a weaving car 30° off its road included.
+        /// 📐 The road file says its lines are lanes (<c>LinesAreCentres</c> false) though they run down the middle of a two-lane road: the car's own offset
+        /// from the line says which. ✅ Red-proof (compiling): the half-width taken from the flag alone ⇒ the northbound car stops at x 150.65 ⇒ red.</summary>
+        [Fact]
+        public void CE13385_ThePullOverPoint_IsAtTheRightKerbOfItsOwnRoad_OnLivingTown()
+        {
+            var path = System.IO.Path.Combine(RepoRoot(), "assets", "terrain", "living-town", "roads.json");
+            _w.SetSingletonManaged(new global::CarKinem.Road.RoadNetworkHolder(global::CarKinem.Road.RoadNetworkLoader.LoadFromJson(path), takeOwnership: true));
+            // northbound on x = 150 (its lane x 151.75): the kerb is east, x ≈ 152.4, ahead on the same street
+            var stop = TrafficStops.PullOverPoint(_w, new Vector3(151.75f, 48.6f, 0f), new Vector2(0f, 1f), 88.8f, out bool onRoad);
+            Assert.True(onRoad);
+            Assert.InRange(stop.X, 152.2f, 152.6f);
+            Assert.InRange(stop.Y, 130f, 145f);
+            // eastbound on y = 245 (its lane y 243.25), WEAVING: heading 30° to the right at that instant — the kerb is south, y ≈ 242.6, on y = 245's street
+            var weave = Vector2.Normalize(new Vector2(0.86f, -0.51f));
+            var stop2 = TrafficStops.PullOverPoint(_w, new Vector3(96.8f, 242.4f, 0f), weave, 50f, out bool onRoad2);
+            Assert.True(onRoad2, "the weaving car's road was not found");
+            Assert.InRange(stop2.Y, 242.4f, 242.8f);
+            Assert.InRange(stop2.X, 140f, 150f);
+        }
+
+        private static string RepoRoot()
+        {
+            var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+            while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "assets", "terrain"))) dir = dir.Parent;
+            return dir?.FullName ?? throw new System.InvalidOperationException("repo root not found");
+        }
+
         /// <summary>⭐⭐ <c>CE-13385</c> — a car FASTER than the town's limit (+10 km/h) within <see cref="TrafficStops.NoticeM"/> is noticed as SPEEDING; ⛔ one at the
         /// limit, one too far, a police car (his own side), an empty car and the car he stopped last are not. ✅ Red-proof (compiling): the speed test against
         /// the limit dropped (any moving car) ⇒ the car at the limit is "speeding" ⇒ red.</summary>

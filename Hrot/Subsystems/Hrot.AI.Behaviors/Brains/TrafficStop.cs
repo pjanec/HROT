@@ -236,27 +236,41 @@ namespace Hrot.AI.Behaviors.Brains
             var here = new Vector2(at.X, at.Y);
             var (seg, centre, dist) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(here, blob);
             if (seg < 0 || dist > RoadM) return default;
-            var tangent = RoadTangent(blob, centre, heading);
+            var tangent = RoadTangent(blob, seg, centre, heading);
             var (seg2, there, _) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(centre + tangent * ahead, blob);
             if (seg2 < 0) return default;
-            var t2 = RoadTangent(blob, there, tangent);
+            var t2 = RoadTangent(blob, seg2, there, tangent);
             ref readonly var road = ref blob.Segments[seg2];
-            float half = blob.LinesAreCentres ? road.LaneWidth * System.Math.Max(1, road.LaneCount) * 0.5f : road.LaneWidth * 0.5f;
+            // ⭐ is the line the road's CENTRE (the car drives right of it) or its lane (the car drives on it)? 📐 living-town's file says "lanes" for lines that
+            //   run down the middle of a two-lane road — the car's own offset from the line decides, the flag only confirms
+            float lateral = Vector2.Dot(here - centre, new Vector2(tangent.Y, -tangent.X));
+            bool centreLine = blob.LinesAreCentres || lateral >= road.LaneWidth * 0.25f;
+            float half = centreLine ? road.LaneWidth * System.Math.Max(1, road.LaneCount) * 0.5f : road.LaneWidth * 0.5f;
             float side = System.MathF.Max(0f, half - CarHalfWidthM - 0.1f);
             onRoad = true;
             return there + new Vector2(t2.Y, -t2.X) * side;
         }
 
-        /// <summary>The road's direction at <paramref name="onRoad"/>, the way <paramref name="heading"/> goes: two projections a few metres either side.</summary>
-        private static Vector2 RoadTangent(in global::CarKinem.Road.RoadNetworkBlob blob, Vector2 onRoad, Vector2 heading)
+        /// <summary>The road's direction at <paramref name="onRoad"/> on segment <paramref name="seg"/>, the way <paramref name="heading"/> goes: the segment's own
+        /// curve tangent at its nearest of <see cref="TangentSamples"/> points. 📐 Measured on living-town: two projections 6 m apart (the navigator's projection is
+        /// SAMPLE-based, ~coarse) came back as the SAME point — the tangent fell back to the weaving car's heading and the stop went off the road.</summary>
+        private static Vector2 RoadTangent(in global::CarKinem.Road.RoadNetworkBlob blob, int seg, Vector2 onRoad, Vector2 heading)
         {
-            var (_, a, _) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(onRoad - heading * 3f, blob);
-            var (_, b, _) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(onRoad + heading * 3f, blob);
-            var t = b - a;
-            if (t.LengthSquared() < 1e-4f) return heading;
-            t = Vector2.Normalize(t);
-            return Vector2.Dot(t, heading) < 0f ? -t : t;
+            ref readonly var r = ref blob.Segments[seg];
+            float bestT = 0f, best = float.MaxValue;
+            for (int i = 0; i <= TangentSamples; i++)
+            {
+                float t = i / (float)TangentSamples;
+                float d = Vector2.DistanceSquared(global::CarKinem.Road.RoadGraphNavigator.EvaluateHermite(t, r.P0, r.T0, r.P1, r.T1), onRoad);
+                if (d < best) { best = d; bestT = t; }
+            }
+            var tan = global::CarKinem.Road.RoadGraphNavigator.EvaluateHermiteTangent(bestT, r.P0, r.T0, r.P1, r.T1);
+            if (tan.LengthSquared() < 1e-6f) return heading;
+            tan = Vector2.Normalize(tan);
+            return Vector2.Dot(tan, heading) < 0f ? -tan : tan;
         }
+
+        private const int TangentSamples = 64;
 
         /// <summary>His officer goes to the window — an ORDER (an event): <c>TrafficStopTalk</c> with the stopped car, this car and what he saw.</summary>
         private static void SendOfficer(EntityRepository world, Entity patrol, Entity officer, Entity car, TrafficOffence offence)

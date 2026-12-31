@@ -51,13 +51,13 @@
    "SimTransform": {
     "Position": [
      148.25,
-     30,
+     60,
      0
     ],
     "Rotation": [
      0,
      0,
-     0.7071068,
+     -0.7071068,
      0.7071068
     ]
    },
@@ -72,7 +72,7 @@
     "Name": "CityPatrol",
     "Params": {
      "PatrolRadiusMetres": 60.0,
-     "Speed": 6.0
+     "Speed": 4.0
     },
     "Origin": "Superior"
    },
@@ -92,7 +92,7 @@
    "SimTransform": {
     "Position": [
      148.25,
-     30,
+     60,
      0
     ],
     "Rotation": [
@@ -125,7 +125,7 @@
    "SimTransform": {
     "Position": [
      148.25,
-     30,
+     60,
      0
     ],
     "Rotation": [
