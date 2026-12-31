@@ -69,6 +69,26 @@ namespace Hrot.SimHost.Tests
             Assert.True(stop.Y > 55f + TrafficStops.JunctionClearM && stop.Y <= 150f - TrafficStops.JunctionClearM + 0.5f, $"between the junctions: {stop}");
         }
 
+        /// <summary>⭐⭐ <c>CE-13402</c> — "speeding" is over the limit of the car's OWN road: on demo-city-green 62 km/h is speeding on a 50 street and lawful on a
+        /// 60 avenue. ✅ Red-proof (compiling): the town's limit for every road ⇒ the avenue car is "speeding" ⇒ red.</summary>
+        [Fact]
+        public void CE13402_Speeding_IsOverTheLimitOfItsOwnRoad()
+        {
+            var path = System.IO.Path.Combine(RepoRoot(), "assets", "terrain", "demo-city-green", "roads.json");
+            _w.SetSingletonManaged(new global::CarKinem.Road.RoadNetworkHolder(global::CarKinem.Road.RoadNetworkLoader.LoadFromJson(path), takeOwnership: true));
+            Assert.Equal(13.89f, TrafficStops.LimitAt(_w, new Vector3(275f, 398.4f, 0f)), 2);    // segment 9, y 400: a 50 street
+            Assert.Equal(16.67f, TrafficStops.LimitAt(_w, new Vector3(275f, 148.4f, 0f)), 2);    // segment 7, y 150: a 60 avenue
+            var patrol = Patrol();
+            _w.GetComponentRW<SimTransform>(patrol).Position = new Vector3(260f, 392f, 0f);
+            var s = new TrafficStopState();
+            var street = CarAt(new Vector3(275f, 398.4f, 0f), 17.2f);                                 // 62 km/h in a 50
+            Assert.Equal(TrafficOffence.Speeding, TrafficStops.Notice(ref s, patrol, _w, new Vector3(260f, 392f, 0f), 10, out _));
+            _w.DestroyEntity(street);
+            _w.GetComponentRW<SimTransform>(patrol).Position = new Vector3(260f, 142f, 0f);
+            CarAt(new Vector3(275f, 148.4f, 0f), 17.2f);                                              // 62 km/h on a 60 avenue
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, new Vector3(260f, 142f, 0f), 10, out _));
+        }
+
         private static string RepoRoot()
         {
             var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
