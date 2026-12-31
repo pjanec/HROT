@@ -488,7 +488,11 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Routine(ref CivilianParams p, ref RoutineState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Routine);
-            if (HeardACrash(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13364 — a crash alarms nobody: he notices it from his routine
+            // ⭐⭐⭐ CE-13372 (S6 §4 row 1) — AND HE NOTICES WHAT HE SEES, from his routine, with no bang at all.
+            //   📐 Measured while building this row: `RememberBlast` had FOUR call sites and every one was an ALARMED path (a crash heard, the blast
+            //   that put him there, a man the blast hit) ⇒ a calm civilian never reached the noticing pipeline, so a cue table alone could not have
+            //   worked. ⭐ `CE-13364` had already opened this door for a crash — the seen cue goes through the same one.
+            if (HeardACrash(world, self) || SeesSomethingWorthCalling(world, self)) RememberBlast(in p, self, world);
             double now = world.SimulationTime;
             if (ws.Walking != 0)
             {
@@ -1380,18 +1384,37 @@ namespace Hrot.AI.Behaviors.Brains
         /// witness can remember nothing from inside one. ⛔ And his live <c>Fear</c> cannot be re-read later — <c>LastClass</c> falls back to 0 as he
         /// calms, long before 20–90 s of shock are over.
         /// </summary>
+        /// <summary>⭐⭐ <c>CE-13372</c> — is there something HE CAN SEE worth phoning: a man down within <see cref="WitnessSeenWithinM"/>.
+        /// ⛔ Not a perception system — it is <c>EmergencyDispatch.WoundedHeNoticed</c>, the radius scan that already answers "what he noticed".</summary>
+        public static bool SeesSomethingWorthCalling(EntityRepository world, Entity self)
+            => world.HasComponent<SimTransform>(self)
+               && EmergencyDispatch.WoundedHeNoticed(world, self, (Vector3)world.GetComponentRO<SimTransform>(self).Position, WitnessSeenWithinM) > 0;
+
         public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
         {
             if (p.WitnessHeardWithinM <= 0f) return;
             if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()) return;
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return;   // he remembers the FIRST one
-            if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return;
-            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-            bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §9)
+            if (!world.HasComponent<SimTransform>(self)) return;
+            // ⛔ `Fear` is the HEARD arm's own requirement, NOT the function's. 📐 Found by CE13372_AManWhoSEESSomeoneDownBesideHim: a man who
+            //   merely SEES has no Fear at all, so the old guard returned before the seen arm could ever run.
+            bool hasFear = world.HasComponent<Fear>(self);
+            bool crash = hasFear && world.GetComponentRO<Fear>(self).LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §9)
             var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
-            bool heard = (fear.LastClass == (byte)SoundSourceClass.Explosion || crash) && fear.HeardAt > 0 && fear.HasFrightFrom != 0;
-            var from = heard ? (Vector3)fear.FrightFrom : at;
-            if (heard && new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) heard = false;
+            bool heard = false;
+            var from = at;
+            double heardAt = 0.0;
+            if (hasFear)
+            {
+                ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+                heard = (fear.LastClass == (byte)SoundSourceClass.Explosion || crash) && fear.HeardAt > 0 && fear.HasFrightFrom != 0;
+                if (heard)
+                {
+                    from = (Vector3)fear.FrightFrom;
+                    heardAt = (double)fear.HeardAt;
+                }
+            }
+            if (heard && new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) { heard = false; from = at; }
             // ⭐⭐⭐ CE-13372 (S6 §4 row 1) — THE BLAST IS ONE CUE AMONG MANY. Before this the ONLY arrow into WitnessCall started at `Fear.LastClass`,
             //   a HEARD sound, so a civilian who SAW a man go down beside him had no path to a call at all.
             // ⭐ The SEEN arm reuses what already decides "what he noticed" — `EmergencyDispatch.WoundedHeNoticed`, a radius scan with its own cached
@@ -1407,7 +1430,7 @@ namespace Hrot.AI.Behaviors.Brains
                                   : crash ? Hrot.Map.Common.Components.WitnessCue.Crash
                                           : Hrot.Map.Common.Components.WitnessCue.Explosion),   // ⭐ CE-13372
                 // ⭐ the delay stays per-cue, as CE-13364's crash share already did: a thing seen under his nose is phoned sooner than a far bang
-                Due = (SimInstant)((seen ? world.SimulationTime : (double)fear.HeardAt)
+                Due = (SimInstant)((seen ? world.SimulationTime : heardAt)
                                    + CallDelayOf(in p, self) * (seen ? SeenCallDelayShare : crash ? CrashCallDelayShare : 1f)),
             });
         }

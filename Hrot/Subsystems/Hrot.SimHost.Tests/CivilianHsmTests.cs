@@ -1523,6 +1523,49 @@ namespace Hrot.SimHost.Tests
             Assert.True(phones, "no way from Inside to the phone");
         }
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13372</c> (S6 §4 row 1) — HE SAW IT: a civilian with a man down beside him and NO BANG AT ALL still calls it in, as
+        /// <see cref="Hrot.Map.Common.Components.WitnessCue.Seen"/>. ⭐ Before this row the only way into a call was a HEARD sound, so this man
+        /// had no path to one however close he stood.
+        /// 🔴 Red-proof (compiles): the seen arm disabled ⇒ no <c>WitnessCall</c> at all.
+        /// </summary>
+        [Fact]
+        public void CE13372_AManWhoSEESSomeoneDownBesideHim_CallsItIn_WithNoBang()
+        {
+            var w = Walking(_ => true);
+            // ⛔ no Fear, no FrightFrom, no LastClass: nothing was HEARD
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            var hurt = w.Repo.CreateEntity();
+            w.Repo.AddComponent(hurt, new SimTransform { Position = at + new Vector3(4f, 0f, 0f) });
+            w.Repo.AddComponent(hurt, new BehaviorState());
+            w.Repo.AddComponent(hurt, new Health { Current = 1f, Max = 100f });
+            // ⚠ the thresholds are PER MAN: without them on HIM, Injury.IsIncapacitated cannot classify him and the scan counts nobody
+            w.Repo.AddComponent(hurt, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit),
+                        $"he saw a man down 4 m away and remembered nothing; he is in {w.State()}");
+            Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.Seen,
+                         w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13372</c> — GATED AT THE SITUATION (the S6 handoff's rule): no bang and nobody hurt ⇒ NOTHING happens. ⭐ The same
+        /// civilian, the same ticks, with the man beside him WELL (Health full) and no sound: he never remembers a thing and never phones.
+        /// 🔴 Red-proof (compiles): the seen arm's "is he hurt" test dropped ⇒ he phones about a man who is perfectly fine.</summary>
+        [Fact]
+        public void CE13372_NoBangAndNobodyHurt_HeNeverCallsAtAll()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            var well = w.Repo.CreateEntity();
+            w.Repo.AddComponent(well, new SimTransform { Position = at + new Vector3(4f, 0f, 0f) });
+            w.Repo.AddComponent(well, new BehaviorState());
+            w.Repo.AddComponent(well, new Health { Current = 100f, Max = 100f });   // ⭐ he is FINE
+            w.Repo.AddComponent(well, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.False(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit),
+                         "nothing happened, yet he phoned it in");
+        }
+
         /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
         /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
         [Fact]
