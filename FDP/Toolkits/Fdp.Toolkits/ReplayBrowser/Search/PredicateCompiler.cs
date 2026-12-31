@@ -388,6 +388,14 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
             if (dtoType == null)
                 return static (_, _) => false;
 
+            // ⭐ CE-3935 (G3) — Changed is EXACT per unit (as a component field's is, CE-1258): the same slot of the same unit one frame earlier
+            //   (PredicateChangeBaseline — the breakpoint's PreFrame copy, the recording search's lag frame). 📐 It was the constant TRUE of
+            //   BuildConditionExpression, so a search on a behaviour field's change matched every frame the behaviour ran (measured: 2861 hits).
+            if (dto.Operator == SearchOperator.Changed)
+                return (Func<EntityRepository, Entity, bool>)typeof(PredicateCompiler)
+                    .GetMethod(nameof(BuildBehaviorParamChangedMatcher), BindingFlags.NonPublic | BindingFlags.Static)!
+                    .MakeGenericMethod(dtoType).Invoke(null, new object[] { dto.BehaviorId, dto.WorkingSlotKey, dto.PropertyPath })!;
+
             var param = Expression.Parameter(dtoType.MakeByRefType(), "dto");
             Expression fieldAccess = param;
             foreach (string seg in dto.PropertyPath.Split('.'))
@@ -411,6 +419,45 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
                     null, new object[] { dto.BehaviorId, condition, param })!
                 : (Func<EntityRepository, Entity, bool>)genericBuild.Invoke(
                     null, new object[] { dto.BehaviorId, dto.WorkingSlotKey, condition, param })!;
+        }
+
+        private static unsafe Func<EntityRepository, Entity, bool> BuildBehaviorParamChangedMatcher<TDto>(int behaviorHash, int slotKey, string path)
+            where TDto : unmanaged
+        {
+            var now = Expression.Parameter(typeof(TDto).MakeByRefType(), "now");
+            var before = Expression.Parameter(typeof(TDto).MakeByRefType(), "before");
+            Expression nowField = now, beforeField = before;
+            foreach (string seg in path.Split('.')) { nowField = Expression.PropertyOrField(nowField, seg); beforeField = Expression.PropertyOrField(beforeField, seg); }
+            Expression same;
+            try { same = Expression.Equal(nowField, beforeField); }
+            catch (InvalidOperationException)   // a struct field with no == : compare by Equals
+            {
+                same = Expression.Call(typeof(object).GetMethod(nameof(object.Equals), new[] { typeof(object), typeof(object) })!,
+                    Expression.Convert(nowField, typeof(object)), Expression.Convert(beforeField, typeof(object)));
+            }
+            var sameField = Expression.Lambda<SameFieldDelegate<TDto>>(same, now, before).Compile();
+            int stateTypeId = ComponentTypeRegistry.GetId(typeof(BehaviorState));
+
+            bool TryBytes(EntityRepository repo, Entity entity, out byte* bytes)
+            {
+                bytes = null;
+                if (!repo.IsAlive(entity) || !repo.HasComponentByTypeId(entity, stateTypeId)) return false;
+                if (repo.GetComponentRO<BehaviorState>(entity).ActiveBehaviorHash != behaviorHash) return false;
+                if (slotKey == BehaviorParamSlotResolver.RootParamsSlotKey) return RootParamsAccess.TryGetRootBytes(repo, entity, out bytes);
+                if (!Fdp.Toolkit.Blueprints.Partitioning.OccurrenceStoreAccess.TryFindSlotReadOnly(repo, entity, slotKey, out byte* mem, out int offset, out _)
+                    || offset <= 0) return false;
+                bytes = mem + offset;
+                return true;
+            }
+
+            return (repo, entity) =>
+            {
+                if (!TryBytes(repo, entity, out byte* a)) return false;
+                var baseline = PredicateChangeBaseline.Current;
+                if (baseline is null || ReferenceEquals(baseline, repo)) return true;   // no baseline: chunk-granular, as BuildChangedMatcher
+                if (!TryBytes(baseline, entity, out byte* b)) return true;               // the behaviour started this frame
+                return !sameField(ref Unsafe.AsRef<TDto>(a), ref Unsafe.AsRef<TDto>(b));
+            };
         }
 
         private static Func<EntityRepository, Entity, bool> BuildBehaviorParamMatcherGenericBrain<TDto>(

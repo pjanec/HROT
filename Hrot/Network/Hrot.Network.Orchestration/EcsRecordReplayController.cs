@@ -174,6 +174,9 @@ namespace Hrot.SimHost.Modules.Orchestration
             => _activeReplayModule != null && _repo.HasSingletonUnmanaged<GlobalTime>() ? _repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : null;
 
         /// <inheritdoc />
+        public long? CurrentReplayFrameWallTicks => _activeReplayModule is { CurrentFrame: >= 0 } m ? m.CurrentFrameWallTicks : null;
+
+        /// <inheritdoc />
         public ReplayTimeMap? ActiveReplayTimeMap => _activeReplayModule?.TimeMap;
 
         /// <inheritdoc />

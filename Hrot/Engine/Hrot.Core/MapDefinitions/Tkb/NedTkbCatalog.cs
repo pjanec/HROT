@@ -2609,7 +2609,7 @@ namespace Hrot.Map.Definitions.Tkb
                 var door = new Fdp.Toolkit.Tkb.Domain.OpeningDto
                 {
                     Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Name = name, Style = style, OpenSeconds = 1f, Seats = new(seats),
-                    Socket = $"door_{(front ? "front" : "rear")}_{(left ? "left" : "right")}",
+                    Socket = $"door_{(front ? "front" : name is Fdp.Toolkit.Tkb.Domain.DoorName.SideLeft or Fdp.Toolkit.Tkb.Domain.DoorName.SideRight ? "side" : "rear")}_{(left ? "left" : "right")}",
                     HingeX = hingeX, HingeY = side * width * 0.5f, PointX = pointX, PointY = side * (width * 0.5f + DoorClearM),
                 };
                 if (name == Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft) door.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Driver);   // a reader by role: the driver's; the back doors the passengers'
@@ -2751,6 +2751,25 @@ namespace Hrot.Map.Definitions.Tkb
             Helicopter(TkbEntityTypes.Heli_AirAmbulance, "Air ambulance (H135)", "#D8D83A", Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, 12.2f, 10.4f, 3.9f, 65f);
             Helicopter(TkbEntityTypes.Heli_Police,       "Police helicopter (H135)", "#2A4B8D", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, 12.2f, 10.4f, 3.9f, 65f);
             Helicopter(TkbEntityTypes.Heli_News,         "News helicopter (AS350)", "#C0392B", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, 11.0f, 10.7f, 3.3f, 60f);
+            // ⭐ CE-13409 (Vehicle Appearance §6h) — their doors: the cockpit's, right (the pilot, seat 0) and left (seat 1), and a side door each side for the two seats behind. ⚠ Beside the CABIN, not the rotor disc the type's width is
+            const float CabinWidthM = 1.9f;
+            foreach (var type in new[] { TkbEntityTypes.Heli_AirAmbulance, TkbEntityTypes.Heli_Police, TkbEntityTypes.Heli_News })
+            {
+                const Fdp.Toolkit.Tkb.Domain.BoardingStyle Step = Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp;
+                var pilot = Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 2.1f, 1.6f, CabinWidthM, Step, 0);
+                pilot.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
+                var crewman = Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 2.1f, 1.6f, CabinWidthM, Step, 1);
+                crewman.Roles.Clear();
+                crewman.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Commander);
+                tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+                {
+                    Openings =
+                    {
+                        pilot, Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.SideLeft, 0.9f, 0.4f, CabinWidthM, Step, 2),
+                        crewman, Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.SideRight, 0.9f, 0.4f, CabinWidthM, Step, 3),
+                    },
+                });
+            }
 
             // ── the STATION posts (D-2): a post at the bay; its bay point 3.5 m ahead of it (the post stands at the bay's back wall) ──
             void Station(long type, string name, Fdp.Toolkit.Tkb.Domain.EmergencyService service, bool pad, params (long Type, int Count)[] stock)

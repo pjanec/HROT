@@ -1,0 +1,56 @@
+diff --git a/FDP/ExtDeps/SumoSharp/src/Sim.Core/Engine.cs b/FDP/ExtDeps/SumoSharp/src/Sim.Core/Engine.cs
+index 19ea6fe11c..381d0f33c2 100644
+--- a/FDP/ExtDeps/SumoSharp/src/Sim.Core/Engine.cs
++++ b/FDP/ExtDeps/SumoSharp/src/Sim.Core/Engine.cs
+@@ -1857,6 +1857,8 @@ public sealed partial class Engine : IEngine
+         // Clear any stale idx-keyed side state (only non-empty when recycling a freed slot).
+         _stopsByEntity.Remove(entityIndex);
+         _avoidedByEntity.Remove(entityIndex);
++        _effectiveRouteIdByEntity.Remove(entityIndex);   // the slot's last vehicle may have been re-routed: this one drives its own route
++        _deadLaneRerouteCount.Remove(entityIndex);
+ 
+         // P0-B: resolve def.TypeId to a concrete vType id FIRST -- a plain vType id (every
+         // pre-P0-B scenario, and the overwhelming majority even after P0-B) is returned unchanged,
+diff --git a/Hrot/Engine/Hrot.Traffic.Tests/AVehicleHandedToSumoArrivesTests.cs b/Hrot/Engine/Hrot.Traffic.Tests/AVehicleHandedToSumoArrivesTests.cs
+index 348d767a72..70dcba37b9 100644
+--- a/Hrot/Engine/Hrot.Traffic.Tests/AVehicleHandedToSumoArrivesTests.cs
++++ b/Hrot/Engine/Hrot.Traffic.Tests/AVehicleHandedToSumoArrivesTests.cs
+@@ -213,6 +213,38 @@ public sealed class AVehicleHandedToSumoArrivesTests
+         Assert.True(wob == 0, $"the shadow drifted sideways on {wob} of {n} samples (max {maxLat:0.00} m/s): {log}");
+     }
+ 
++    /// <summary>⭐⭐ <c>CE-18135</c> — a vehicle handed over in the place of one whose way had changed starts where IT stands. 📐 lc-showcase-square, 177 s: an ambulance handed over again jumped 706 m. 🔴 Red-proof: a re-used slot
++    /// keeping its last vehicle's changed route ⇒ it starts on the other one's street.</summary>
++    [Fact]
++    public void CE18135_AVehicleInTheSlotOfARerouted_StartsWhereItStands()
++    {
++        var cache = Load(out var world);
++        using var _ = world;
++        using var session = Session(cache);
++        var (start, heading, dest) = ARouteACarDrove(session, cache);
++        var here = Resolve(session, cache, session.Time - 0.5);
++        int jumps = 0, tried = 0, faults = 0; float worst = 0f; uint intent = 1; var log = new System.Text.StringBuilder();
++        foreach (var o in here.Where(c => Vector2.Distance(new(c.X, c.Y), start) > 250f).Take(8))
++        {
++            var far = here.OrderByDescending(c => Vector2.Distance(new(c.X, c.Y), start)).First();   // a long way: streets to close on it
++            session.SetHandovers(new[] { Handover(cache, start, heading, new Vector2(far.X, far.Y), ++intent) });
++            session.StepTo(session.Time + 1.5);
++            if (Shadow(session, cache) is null) continue;
++            foreach (var edge in cache.Model.EdgesById.Keys.Where(k => k[0] != ':').ToArray()) { session.SetClosedEdges(new[] { edge }); session.SetClosedEdges(new string[0]); }
++            var at = new Vector2(o.X, o.Y); var was = Shadow(session, cache);
++            log.Append($"\n rerouted {session.Rerouted}, shadow ({was?.X:0},{was?.Y:0}) -> hand over at ({at.X:0},{at.Y:0})");
++            session.SetHandovers(new[] { Handover(cache, at, o.YawRad, dest, ++intent) });
++            try { session.StepTo(session.Time + 1.5); } catch (Exception ex) { faults++; log.Append(ex.GetType().Name); continue; }
++            if (Shadow(session, cache) is not { } s) { log.Append(" none"); continue; }
++            log.Append($" => ({s.X:0},{s.Y:0})");
++            tried++;
++            float off = Vector2.Distance(new(s.X, s.Y), at); worst = MathF.Max(worst, off);
++            if (off > 60f) jumps++;
++        }
++        Assert.True(tried + faults > 0, "nothing was handed over — the rail proves nothing");
++        Assert.True(jumps == 0 && faults == 0, $"{jumps} of {tried} started elsewhere (worst {worst:0} m), {faults} broke the traffic step; rerouted {session.Rerouted}{log}");
++    }
++
+     private static (Vector2 Start, float Heading, Vector2 Dest) ARouteACarDrove(TrafficSession s, TrafficNetCache cache)
+     {
+         s.StepTo(20.0); s.StepTo(40.0);

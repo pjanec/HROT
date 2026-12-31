@@ -168,6 +168,7 @@ namespace Fdp.Toolkit.Behavior
             //     GONE - the fix removed the disagreement outright: EffectState, Demeanour
             //   KnownCombatantList ALSO shows a cross-write in BOTH surveys - a separate N-11 defect (another entity's value may change only
             //   by a command); declaring the READ does not address it. Reported to backend, not fixed here.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.LinkTraversal>();   // ⭐ CE-13409 — is another man still getting into the car (PhysicalPresence, BoardingDoors)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.AreaEffectCloud>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.LaidDownWeapons>();        // WeaponLaying.IsLaidDown: Has then GetComponentRO
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.KnownCombatantList>();

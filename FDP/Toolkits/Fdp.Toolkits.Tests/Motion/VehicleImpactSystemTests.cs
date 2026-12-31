@@ -223,6 +223,27 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13409</c> (Vehicle Appearance §6h DB-4) — a heavy vehicle still rolling to a stop never crushes the man stepping out of its OWN door; another heavy vehicle does.
+        /// 📐 Two medics died under their own ambulance at 0.4 m/s. 🔴 Red-proof (compiling): <c>InDoorwayOf</c> answering false ⇒ his own vehicle kills him.
+        /// </summary>
+        [Fact]
+        public void CE13409_AManSteppingOutOfAVehicle_IsNeverCrushedByIt_OnlyByAnother()
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>()) _w.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            Entity his = Dozer(new Vector2(0f, 0f), 0.4f), other = Dozer(new Vector2(100f, 0f), 0.4f);
+            Entity MenOut(float x)
+            {
+                var m = Man(new Vector2(x, 0.5f));
+                _w.AddComponent(m, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle, Duration = 4.5f, Vehicle = his });
+                return m;
+            }
+            Entity safe = MenOut(0.5f), under = MenOut(100.5f);
+            var hits = Frame(new VehicleImpactSystem());
+            Assert.DoesNotContain(hits, h => h.HitEntity == safe);
+            Assert.Contains(hits, h => h.HitEntity == under && h.Source == other);
+        }
+
+        /// <summary>
         /// ⭐ CE-1967 — the run-over is the HULL passing over the body, nothing wider: a man beside the dozer's path takes nothing; and a CAR (1.5 t, below the
         /// 3.5 t crush mass) that hits a man is unchanged — its strike band alone (the ramming results stay as they were; there is no knock-back, so a car
         /// would otherwise "pass over" every man it strikes). 🔴 Red-proof: the crush applied to every mass ⇒ the car's damage rises ⇒ red.

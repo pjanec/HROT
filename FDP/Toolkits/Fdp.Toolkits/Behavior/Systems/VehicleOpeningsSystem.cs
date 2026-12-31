@@ -34,6 +34,8 @@ namespace Fdp.Toolkit.Behavior.Systems
         {
             public readonly Entity[] Occupant = new Entity[PassengerBuffer.Capacity];
             public readonly double[] LastUse = new double[VehicleOpenings.Capacity];
+            /// <summary>⭐ CE-13409 (§6h) — a door used by a man getting in or out: when its leaf starts to open and to close (sim s; 0 = nothing planned).</summary>
+            public readonly double[] OpenAt = new double[VehicleOpenings.Capacity], CloseAt = new double[VehicleOpenings.Capacity];
             public double LiesSince = -1;   // ⭐ CE-19038 — since when the gangway may be down; −1 = it may not
         }
 
@@ -89,9 +91,25 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     var who = list.Passengers[s];
                     if (who == track.Occupant[s]) continue;
+                    bool leaves = who.IsNull;
+                    var whom = leaves ? track.Occupant[s] : who;
                     track.Occupant[s] = who;
                     var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[s] : SeatRole.Passenger;
-                    used |= VehicleOpeningsCatalog.ServingMask(openings, s, role);
+                    int serving = VehicleOpeningsCatalog.ServingMask(openings, s, role);
+                    // ⭐⭐ CE-13409 (§6h, the IG's timing) — a man gets in or out through a door by himself: its leaf opens and closes INSIDE his crossing, so that his hand meets it
+                    if (BoardingDoors.Of(repo, v, s, out _, out _) && repo.IsAlive(whom) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, whom)
+                        && (leaves ? BoardingDoors.On(repo, whom, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) || !Embarkation.OwnsPosition(repo, whom) : BoardingDoors.StillGettingIn(repo, whom, v)))
+                    {
+                        double span = leaves ? BoardingDoors.ExitSeconds : BoardingDoors.EnterSeconds;
+                        for (int i = 0; i < openings.Length; i++)
+                            if ((serving & (1 << i)) != 0)
+                            {
+                                track.OpenAt[i] = now + (leaves ? BoardingDoors.ExitOpenAt : BoardingDoors.EnterOpenAt) * span;
+                                track.CloseAt[i] = now + (leaves ? BoardingDoors.ExitCloseAt : BoardingDoors.EnterCloseAt) * span;
+                            }
+                        continue;
+                    }
+                    used |= serving;
                 }
                 // ⭐ CE-3759 — a man in a cabin stands up and sits down without the doors: they open for who ASKS for them (📌 bus-firefight-moving: eight men leaving their seats opened both doors at 10 m/s)
                 if (used != 0) used &= ~LayoutDoors(repo, v, openings);
@@ -108,6 +126,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     else if (track.LiesSince < 0) track.LiesSince = now;
                     if (gangwayDown && now - track.LiesSince >= GangwayAfterSeconds) used |= 1 << gw;
                 }
+                for (int i = 0; i < openings.Length; i++) if (track.OpenAt[i] > 0d && now >= track.OpenAt[i]) { used |= 1 << i; track.OpenAt[i] = 0d; }   // ⭐ CE-13409
                 for (int i = 0; i < openings.Length; i++) if ((used & (1 << i)) != 0) track.LastUse[i] = now;
 
                 // ② open what is used; close what has been idle past its open time + the hold
@@ -123,6 +142,12 @@ namespace Fdp.Toolkit.Behavior.Systems
                     if (open && (!berthed || (i == gangway && !gangwayDown)) && openings[i].Kind == OpeningKind.Ramp && !SomeoneOnRamp(repo, v, openings[i])) { toClose |= 1 << i; continue; }
                     if (i == gangway) { if (!open && (used & (1 << i)) != 0) toOpen |= 1 << i; continue; }   // it never idles shut
                     if ((used & (1 << i)) != 0) { if (!open) toOpen |= 1 << i; }
+                    else if (track.CloseAt[i] > 0d)   // ⭐ CE-13409 — he pulls it shut behind him; a door HELD open (men being loaded) stays
+                    {
+                        if (now < track.CloseAt[i]) continue;
+                        track.CloseAt[i] = 0d;
+                        if (open && !cur.Slots[i].CrewExposed) toClose |= 1 << i;
+                    }
                     else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds)
                     {
                         if (SomeoneOnRamp(repo, v, openings[i])) continue;   // ⭐ CE-3749 (C-5) — never shut on a man walking off

@@ -64,7 +64,11 @@ namespace Fdp.Toolkit.Behavior.Executors
                 s.Limit = ResultTimeoutSeconds + RampSeconds(world, entity);
                 channel.Status = NodeStatus.Running;
             }
-            else channel.Status = (s.SinceSent += dt) > s.Limit ? NodeStatus.Failure : NodeStatus.Running;
+            else
+            {
+                if (BoardingDoors.InUse(world, world.GetComponentRO<IsEmbarkedTag>(entity).VehicleEntity, entity)) s.SinceSent = 0f;   // ⭐ CE-13409 — his turn at the door comes
+                channel.Status = (s.SinceSent += dt) > s.Limit ? NodeStatus.Failure : NodeStatus.Running;
+            }
             fixed (byte* p = channel.State) *(DisembarkState*)p = s;
         }
 
