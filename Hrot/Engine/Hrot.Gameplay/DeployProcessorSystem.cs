@@ -1,5 +1,4 @@
 using System.Numerics;
-using CycloneDDS.Runtime;
 using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.ModuleHost.Abstractions;
@@ -14,8 +13,8 @@ using Hrot.Common;
 namespace Hrot.Gameplay;
 
 /// <summary>
-/// ⭐⭐ Player Join §9 (D-1…D-9, S1-a…e) — THE deploy server: validates a Player station's <see cref="DeployRequestTopic"/>, reserves the unit for it
-/// (<see cref="PlayerSlotTopic"/>), answers on <see cref="DeployStatusTopic"/> and offers every playable unit on <see cref="DeployOfferTopic"/>. It never writes a
+/// ⭐⭐ Player Join §9 (D-1…D-9, S1-a…e) — THE deploy server: validates a Player station's <see cref="DeployRequestMessage"/>, reserves the unit for it
+/// (<see cref="PlayerSlotMessage"/>), answers on <see cref="DeployStatusMessage"/> and offers every playable unit on <see cref="DeployOfferMessage"/>. It never writes a
 /// unit it does not own (D-8) and never possesses for the Player — the station asks the brain, <see cref="StationClaims"/> decides.
 /// <para>⭐ Gate: <c>[NodeFeature("gameplay.deploy-server")]</c> — the scheduler skips the system while the feature is off, so a node with the pack composed and
 /// the feature off creates no gameplay reader/writer (<see cref="GameplayWire"/> is lazy). ON: one server per cluster — it stands down (disposing its slots and
@@ -97,7 +96,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     public Func<EntityRepository, Entity, Entity, string?> PairingWrite { get; set; } = static (w, device, drone) => Fdp.Toolkit.Behavior.Devices.DeviceCommands.Control(w, device, 0, drone);
     [Fdp.Core.SessionState("the deploy server's join ledger per station: every unit id is checked against the live world before use; cleaned when a station leaves")]
     [Fdp.Core.FrameScratch("the requests taken this frame: cleared before and after each read")]
-    private readonly List<GameplaySample<DeployRequestTopic>> _taken = new();
+    private readonly List<GameplaySample<DeployRequestMessage>> _taken = new();
     [Fdp.Core.FrameScratch("stations departing this frame: cleared before each ReadDepartures")]
     private readonly List<int> _departing = new();   // CE-11027 — scratch for ReadDepartures (a departure is rare; reused, never shrunk)
     [Fdp.Core.SessionState("the deploy server's join ledger: the stations whose status this server wrote; cleaned when a station leaves and at a world load")]
@@ -116,11 +115,11 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     [Fdp.Core.NotState("injected training service and station map (CE-4732)")]
     private readonly TrainingGate? _training;
     /// <summary>⭐ CE-4732 — a trainee request waiting for the service to confirm its check-in (TST-8).</summary>
-    private sealed class Validation { public DeployRequestTopic Request; public Task<Hrot.Training.Contracts.Result<Hrot.Training.Contracts.CheckInInfo>> Task = null!; public long Frame; }   // ⭐ CE-4794 — Frame: when it was asked (StepLanding)
+    private sealed class Validation { public DeployRequestMessage Request; public Task<Hrot.Training.Contracts.Result<Hrot.Training.Contracts.CheckInInfo>> Task = null!; public long Frame; }   // ⭐ CE-4794 — Frame: when it was asked (StepLanding)
     [Fdp.Core.SessionState("the deploy server's training ledger: check-ins being validated by the service; cleaned when a station leaves and at a world load")]
     private readonly List<Validation> _validating = new();
     [Fdp.Core.SessionState("the deploy server's training ledger: every trainee request (station, RequestId) and its answer, so a retry repeats it (TST-7); cleaned when a station leaves")]
-    private readonly Dictionary<(int Station, string RequestId), DeployStatusTopic?> _trainingAnswers = new();
+    private readonly Dictionary<(int Station, string RequestId), DeployStatusMessage?> _trainingAnswers = new();
     [Fdp.Core.SessionState("the deploy server's training ledger: check-ins the service confirmed, cached for the check-in's life (TST-8); cleaned when a station leaves")]
     private readonly Dictionary<string, (int Station, string Trainee)> _checkIns = new(StringComparer.Ordinal);
     [Fdp.Core.SessionState("the deploy server's training ledger: the men (and later devices) made for each station's trainee, despawned at his check-out or the station's loss (TST-6, TST-15)")]
@@ -243,7 +242,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         _taken.Clear();
     }
 
-    private void Handle(EntityRepository repo, in DeployRequestTopic r, double simNow)
+    private void Handle(EntityRepository repo, in DeployRequestMessage r, double simNow)
     {
         if (r.Leave)
         {
@@ -287,7 +286,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// free hands for EVERY requested weapon. The server takes the role's first such kit (0…3, kit 0 = the role's own type; an implicit role has only its type) and the
     /// request's kit byte is then ignored. None ⇒ <c>NoMatchingKit</c>, naming the role and the weapon(s). No weapon device ⇒ the request's kit stands (null).
     /// Runs once per request, never per frame: the string on a refusal is fine.</summary>
-    private string? KitByWeapon(EntityRepository repo, in DeployRequestTopic r, ForceId side, string roleName, ref long personType)
+    private string? KitByWeapon(EntityRepository repo, in DeployRequestMessage r, ForceId side, string roleName, ref long personType)
     {
         int n = r.Devices?.Count ?? 0;
         bool any = false;
@@ -331,7 +330,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
     /// <summary>⭐ CE-3512 (training §22 RW-8, §22.6 R-7) — the device's params JSON with <c>"fireModes": n</c> merged in when its weapon (<c>WeaponTkbType</c>) declares fire modes on
     /// mount 0 (<c>WeaponMountDto.FireModes</c> declared): the device then refuses a lever position the weapon lacks. No weapon / undeclared ⇒ the params as authored. Once per request.</summary>
-    private static string? WithFireModes(EntityRepository repo, in DeployDeviceWire dev)
+    private static string? WithFireModes(EntityRepository repo, in DeployDeviceMessage dev)
     {
         if (dev.WeaponTkbType == 0 || !repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return dev.ParamsJson;
         if (repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is not { } db
@@ -348,7 +347,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
 
     /// <summary>⭐ CE-4735 (training stations §19 TST-14) — a device's params, checked STRICTLY against its behaviour's params DTO (and its validator) by the
     /// host's check on the gate: null when it has none or they are fine, else <c>InvalidParams: &lt;device&gt;: &lt;the problems&gt;</c>.</summary>
-    private string? ParamsProblem(EntityRepository repo, in DeployDeviceWire device)
+    private string? ParamsProblem(EntityRepository repo, in DeployDeviceMessage device)
     {
         if (string.IsNullOrWhiteSpace(device.ParamsJson)) return null;
         string name = device.Replica is { Length: > 0 } rep ? rep : "device " + device.TkbType;
@@ -387,15 +386,15 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 && !Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(repo, w, "trainee weapon: " + reason)) repo.DestroyEntity(w);
     }
 
-    private void Answer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null, int vehicle = 0, bool vehicleCreated = false, int seatDevice = 0)
+    private void Answer(in DeployRequestMessage r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null, int vehicle = 0, bool vehicleCreated = false, int seatDevice = 0)
     {
         _answered.Add(r.StationNodeId);   // ⭐ the station's answer is durable (TransientLocal): deleted when the station leaves
         WriteAnswer(r, accepted, reason, holder, unitNetId, devices, vehicle, vehicleCreated, seatDevice);
     }
 
-    private void WriteAnswer(in DeployRequestTopic r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null, int vehicle = 0, bool vehicleCreated = false, int seatDevice = 0)
+    private void WriteAnswer(in DeployRequestMessage r, bool accepted, string reason, int holder, int unitNetId, List<int>? devices = null, int vehicle = 0, bool vehicleCreated = false, int seatDevice = 0)
     {
-        var status = new DeployStatusTopic
+        var status = new DeployStatusMessage
         {
             StationNodeId = r.StationNodeId, RequestId = r.RequestId ?? "", Accepted = accepted, Reason = reason, UnitNetId = unitNetId, HolderStation = holder,
             DeviceNetIds = devices!,   // ⭐ CE-4734 — the devices made with him, in the request's order (null = none asked)
@@ -416,7 +415,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// request's spawn point, or a random area of the side). His seat is the vehicle type's seat of the request's role (<c>VehicleSeat</c>: Driver, Gunner …).
     /// Null, or why not (<see cref="NoSuchSeat"/>, <see cref="SeatTaken"/>, <see cref="NoVehicle"/>, a spawn refusal).
     /// </summary>
-    private string? CabinPlace(EntityRepository repo, in DeployRequestTopic r, ForceId side, string cabin, out int vehicleNetId, out long makeType, out SimTransform at, out int seat)
+    private string? CabinPlace(EntityRepository repo, in DeployRequestMessage r, ForceId side, string cabin, out int vehicleNetId, out long makeType, out SimTransform at, out int seat)
     {
         vehicleNetId = 0; makeType = 0; at = default; seat = -1;
         if (!Enum.TryParse<SeatRole>(r.VehicleSeat, true, out var role)) return $"{NoSuchSeat}: '{r.VehicleSeat}' is not a vehicle seat";
@@ -533,7 +532,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// the SERVICE confirms open at this station for this trainee (TST-8) — asked off the frame (<see cref="PollValidations"/>), the answer cached for the
     /// check-in's life; ④ then the ONE role path spawns him with <see cref="TraineeOf"/> in his creation components (TST-4).
     /// </summary>
-    private void HandleTrainee(EntityRepository repo, in DeployRequestTopic r)
+    private void HandleTrainee(EntityRepository repo, in DeployRequestMessage r)
     {
         var key = (r.StationNodeId, r.RequestId ?? "");
         if (_trainingAnswers.TryGetValue(key, out var previous))
@@ -571,7 +570,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         }
     }
 
-    private void SpawnTrainee(EntityRepository repo, in DeployRequestTopic r)
+    private void SpawnTrainee(EntityRepository repo, in DeployRequestMessage r)
     {
         var trainee = new TraineeOf { TraineeKey = new FixedString64(r.Trainee), CheckIn = new FixedString32(r.CheckIn) };
         HandleRole(repo, r, (ForceId)r.Side, trainee);
@@ -638,7 +637,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// ⭐ S2-a/c/e — a request that names a ROLE: the role's side must match, its <c>MaxCount</c> not be reached, a free point must exist in a spawn area of the side — then ONE man is asked for through the
     /// creation path and the answer waits for him (a <see cref="PendingSpawn"/>). A role is a Deploy Role entity (its network id) or, where the side declares none, an implicit one: <c>-(person TKB type)</c>.
     /// </summary>
-    private void HandleRole(EntityRepository repo, in DeployRequestTopic r, ForceId side, TraineeOf? trainee = null)
+    private void HandleRole(EntityRepository repo, in DeployRequestMessage r, ForceId side, TraineeOf? trainee = null)
     {
         long personType; string roleName; int max; ForceId roleSide;
         if (r.UnitNetId < 0)
@@ -807,7 +806,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// back (a link is written on BOTH ends by the station flow). ⚠ A one-sided or out-of-range name is no link: an unset <c>LinkTo</c> reads 0 on a struct nobody filled (every other
     /// writer of this wire), and a link must never appear from a default. <paramref name="peer1"/> is −1 when there is one peer; true when there is at least one.
     /// </summary>
-    private static bool LinkPeers(List<DeployDeviceWire> devices, int d, out int peer0, out int peer1)
+    private static bool LinkPeers(List<DeployDeviceMessage> devices, int d, out int peer0, out int peer1)
     {
         peer0 = peer1 = -1;
         var dev = devices[d];
@@ -868,7 +867,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                           && WeaponsInHands(repo, man, p.WeaponNetIds) ? p.UnitNetId : 0;   // ⭐ CE-4734 — and every device (E-30) · ⭐ CE-3510 — and every weapon boarded in his hands (§22.6 R-9)
             int seatDevice = 0;
             if (unitNet != 0 && p.Cabin is not null && !Seated(repo, man, p.VehicleNetId, p.Seat, out seatDevice)) unitNet = 0;   // ⭐ CE-4750 — boarded, and his seat's device found
-            var request = new DeployRequestTopic { RequestId = p.RequestId, StationNodeId = p.Station, UnitNetId = p.RoleNetId };
+            var request = new DeployRequestMessage { RequestId = p.RequestId, StationNodeId = p.Station, UnitNetId = p.RoleNetId };
             if (unitNet != 0)
             {
                 _pending.RemoveAt(i);
@@ -957,7 +956,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     }
 
     private void WriteSlot(Slot s)
-        => _wire.SlotWriter?.Write(new PlayerSlotTopic
+        => _wire.SlotWriter?.Write(new PlayerSlotMessage
         {
             StationNodeId = s.Station, Name = s.Name, Side = (byte)s.Side, State = (byte)s.State, UnitNetId = s.UnitNetId, ReservedUntilSim = s.Until, RespawnAtSim = s.RespawnAt,
         });
@@ -967,7 +966,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         int station = _slots[index].Station;
         _slots.RemoveAt(index);
         StationReservations.Of(repo).Remove(station);
-        _wire.SlotWriter?.DisposeInstance(new PlayerSlotTopic { StationNodeId = station });
+        _wire.SlotWriter?.DisposeInstance(new PlayerSlotMessage { StationNodeId = station });
         _offersDirty = true;
     }
 
@@ -1064,7 +1063,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     /// </summary>
     private void DisposeAnswer(int station)
     {
-        if (_answered.Remove(station)) _wire.Status?.DisposeInstance(new DeployStatusTopic { StationNodeId = station });
+        if (_answered.Remove(station)) _wire.Status?.DisposeInstance(new DeployStatusMessage { StationNodeId = station });
     }
 
     /// <summary>
@@ -1100,7 +1099,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 o.Seen = true;
                 int holder = PossessionSystem.HolderOf(repo, unit) ?? 0;
                 if (holder == 0 && StationReservations.TryGet(repo, out var res) && res.TryReservedFor(netId, out int reservedFor)) holder = reservedFor;
-                writer?.Write(new DeployOfferTopic { UnitNetId = netId, Side = (byte)playable.Side, SlotName = o.Name, HolderStation = holder, Kind = (byte)DeployOfferKind.Placed });
+                writer?.Write(new DeployOfferMessage { UnitNetId = netId, Side = (byte)playable.Side, SlotName = o.Name, HolderStation = holder, Kind = (byte)DeployOfferKind.Placed });
             }
         }
         PublishRoleOffers(repo, writer);
@@ -1110,12 +1109,12 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
         foreach (int gone in _scratch)
         {
             _offered.Remove(gone);
-            writer?.DisposeInstance(new DeployOfferTopic { UnitNetId = gone });
+            writer?.DisposeInstance(new DeployOfferMessage { UnitNetId = gone });
         }
     }
 
     /// <summary>⭐ S2-a — every Deploy Role entity is offered (Kind Role, its network id, Count alive / Max); a side that declares none gets one IMPLICIT role per person TKB type present on it (id <c>-(type)</c>, unlimited).</summary>
-    private void PublishRoleOffers(EntityRepository repo, IGameplayOut<DeployOfferTopic>? writer)
+    private void PublishRoleOffers(EntityRepository repo, IGameplayOut<DeployOfferMessage>? writer)
     {
         var declared = new HashSet<ForceId>();
         if (repo.IsComponentTypeRegistered<DeployRole>() && repo.IsComponentTypeRegistered<NetworkIdentity>())
@@ -1129,7 +1128,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 if (!o.Seen && (o.Name.Length == 0 || !o.NameKey.Equals(role.Name))) { o.NameKey = role.Name; o.Name = role.Name.ToString(); }
                 o.Seen = true;
                 RefreshKits(o, role);
-                writer?.Write(new DeployOfferTopic { UnitNetId = netId, Side = (byte)role.Side, SlotName = o.Name, HolderStation = 0, Kind = (byte)DeployOfferKind.Role, Count = AliveOf(repo, netId), Max = role.MaxCount, Kits = o.Kits });
+                writer?.Write(new DeployOfferMessage { UnitNetId = netId, Side = (byte)role.Side, SlotName = o.Name, HolderStation = 0, Kind = (byte)DeployOfferKind.Role, Count = AliveOf(repo, netId), Max = role.MaxCount, Kits = o.Kits });
             }
         foreach (var side in new[] { ForceId.Friend, ForceId.Hostile })
         {
@@ -1140,7 +1139,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
                 int id = -(int)types[i];
                 if (!_offered.TryGetValue(id, out var o)) { _offered[id] = o = new Offered { Name = TypeName(repo, types[i]), KeyedName = false }; o.Kits.Add(o.Name); }   // ⭐ S3 — an implicit role carries ONE kit: its type
                 o.Seen = true;
-                writer?.Write(new DeployOfferTopic { UnitNetId = id, Side = (byte)side, SlotName = o.Name, HolderStation = 0, Kind = (byte)DeployOfferKind.Role, Count = AliveOf(repo, id), Max = 0, Kits = o.Kits });
+                writer?.Write(new DeployOfferMessage { UnitNetId = id, Side = (byte)side, SlotName = o.Name, HolderStation = 0, Kind = (byte)DeployOfferKind.Role, Count = AliveOf(repo, id), Max = 0, Kits = o.Kits });
             }
         }
     }
@@ -1165,7 +1164,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private static string KitLabel(FixedString32 name, int n) => name.IsEmpty ? $"Kit {n}" : name.ToString();
 
     /// <summary>⭐ S3 — every <see cref="SpawnArea"/> entity (of EVERY side) is offered as Kind Area: its network id, side and name, so the Player's screen can list the areas of the side it chose and its request can name one.</summary>
-    private void PublishAreaOffers(EntityRepository repo, IGameplayOut<DeployOfferTopic>? writer)
+    private void PublishAreaOffers(EntityRepository repo, IGameplayOut<DeployOfferMessage>? writer)
     {
         if (!repo.IsComponentTypeRegistered<SpawnArea>() || !repo.IsComponentTypeRegistered<NetworkIdentity>()) return;
         foreach (var e in repo.Query().With<SpawnArea>().Build())
@@ -1177,7 +1176,7 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
             if (!_offered.TryGetValue(netId, out var o)) _offered[netId] = o = new Offered();
             if (!o.Seen && (o.Name.Length == 0 || !o.NameKey64.Equals(name))) { o.NameKey64 = name; o.Name = name.IsEmpty ? "Spawn area" : name.ToString(); }
             o.Seen = true;
-            writer?.Write(new DeployOfferTopic { UnitNetId = netId, Side = (byte)area.Side, SlotName = o.Name, HolderStation = 0, Kind = (byte)DeployOfferKind.Area, Count = 0, Max = 0, Kits = o.Kits });
+            writer?.Write(new DeployOfferMessage { UnitNetId = netId, Side = (byte)area.Side, SlotName = o.Name, HolderStation = 0, Kind = (byte)DeployOfferKind.Area, Count = 0, Max = 0, Kits = o.Kits });
         }
     }
 
@@ -1213,10 +1212,10 @@ public sealed class DeployProcessorSystem : IEcsModuleSystem, Fdp.Interfaces.IRe
     private void StandDown(EntityRepository repo)
     {
         for (int i = _slots.Count - 1; i >= 0; i--) DisposeSlotAt(repo, i);
-        foreach (int station in _answered) _wire.Status?.DisposeInstance(new DeployStatusTopic { StationNodeId = station });
+        foreach (int station in _answered) _wire.Status?.DisposeInstance(new DeployStatusMessage { StationNodeId = station });
         _answered.Clear();
         foreach (int netId in _offered.Keys) _scratch.Add(netId);
-        foreach (int netId in _scratch) _wire.Offers?.DisposeInstance(new DeployOfferTopic { UnitNetId = netId });
+        foreach (int netId in _scratch) _wire.Offers?.DisposeInstance(new DeployOfferMessage { UnitNetId = netId });
         _scratch.Clear();
         _offered.Clear();
     }

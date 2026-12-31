@@ -20,7 +20,7 @@ public sealed class DeployScreenRulesTests
     private static (DeployFlowSystem Flow, EntityRepository World) Flow(bool open, bool live, bool server)
     {
         var w = new EntityRepository();
-        var f = new DeployFlowSystem(new GameplayWire(null), w, new NetworkEntityMap(), 30, new DeployFlowEnvironment(() => open, () => live, () => server, _ => (true, "")));
+        var f = new DeployFlowSystem(NoGameplayWire.Instance, w, new NetworkEntityMap(), 30, new DeployFlowEnvironment(() => open, () => live, () => server, _ => (true, "")));
         f.Execute(w, 0.016f);
         return (f, w);
     }

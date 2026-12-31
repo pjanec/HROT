@@ -5,7 +5,7 @@ using Fdp.Toolkit.Behavior.Possession;
 namespace Hrot.Gameplay;
 
 /// <summary>
-/// ⭐ Player Join §9 (D-8, S1-c) — fills this world's <see cref="StationReservations"/> from <see cref="PlayerSlotTopic"/>: a live slot ⇒ <c>Set(station, side, unit)</c>
+/// ⭐ Player Join §9 (D-8, S1-c) — fills this world's <see cref="StationReservations"/> from <see cref="PlayerSlotMessage"/>: a live slot ⇒ <c>Set(station, side, unit)</c>
 /// (a Choosing slot holds a side only, unit 0); a slot that ended ⇒ <c>Remove(station)</c>. ⭐ ONE reader class, composed by the server pack (as the gated
 /// <see cref="ServerPlayerSlotReaderSystem"/>) AND the client pack — the Brain's <c>StationClaims</c> and the Player's own claim tests then read the SAME reservations.
 /// A slot ends when its sample is DISPOSED (the server ended it) or its writer is GONE (the server left): both leave an invalid sample, and both clear the reservation.
@@ -17,9 +17,9 @@ public class PlayerSlotReaderSystem : IEcsModuleSystem
     private readonly IGameplayWire _wire;
     private readonly Func<bool>? _when;
     [Fdp.Core.SessionState("the latest slot topic per station, as received (the cluster's join state, not the world)")]
-    private readonly Dictionary<int, PlayerSlotTopic> _latest = new();
+    private readonly Dictionary<int, PlayerSlotMessage> _latest = new();
     [Fdp.Core.FrameScratch("the slot samples taken this frame: cleared before and after each read")]
-    private readonly List<GameplaySample<PlayerSlotTopic>> _taken = new();
+    private readonly List<GameplaySample<PlayerSlotMessage>> _taken = new();
 
     /// <param name="when">⭐ Optional gate: the reader is created (and read) only while it says true. The Player's client pack passes "a deploy server exists", so a Player in a
     /// military-sim cluster with no server creates no gameplay reader; the server's subclass leaves it null (the feature attribute gates it).</param>
@@ -30,7 +30,7 @@ public class PlayerSlotReaderSystem : IEcsModuleSystem
     }
 
     /// <summary>⭐ S2 — the latest slot sample of <paramref name="station"/> (the Player's flow reads its OWN slot through this — one reader of the topic, not two); false when it has none (never written, or disposed).</summary>
-    public bool TryGetSlot(int station, out PlayerSlotTopic slot) => _latest.TryGetValue(station, out slot);
+    public bool TryGetSlot(int station, out PlayerSlotMessage slot) => _latest.TryGetValue(station, out slot);
 
     public void Execute(ISimulationView view, float deltaTime)
     {

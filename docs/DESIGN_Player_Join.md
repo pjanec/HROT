@@ -455,7 +455,7 @@ a flamethrower, a breaching charge, civilians, animals, traffic, an objective, t
 frames move it, `DELETE` → its `CombatPosture` post again. ⚠ In a one-process `--mode all` run the same possess and `POST /deploy` stayed at
 "taking control timed out", and a scenario flamer's `FireAtPoint` never fired — both work in the editor; not root-caused — [CE-1992](blueprints/Blueprint_Issues_Tracker.md).
 
-### 9.6 The wire out of the engine — CE-3943 *(backend, `2026-12-31`; `build-state: BUILDING`)*
+### 9.6 The wire out of the engine — CE-3943 *(backend, `2026-12-31`; `build-state: BUILT` — as-built below the diagrams)*
 
 ⭐ R-134 (user, `2026-11-02`: *"the engine should be agnostic to the network, so even if we need to duplicate the structures, we are taking this cost"*)
 applied the way CE-4208 did it. §9's ownership stays: the PACK still decides where the gameplay wire exists; only the DDS half moves to a network assembly.
@@ -467,7 +467,7 @@ used in 15 files (8 in `Hrot.Gameplay`, `Training.Station/TrainingFlow.cs`, test
 ```mermaid
 classDiagram
     direction LR
-    namespace HrotCommon_ns_HrotGameplay {
+    namespace HrotCore_ns_HrotGameplay {
         class IGameplayWire { <<interface>> Requests / Status / Offers / SlotWriter · RequestWriter / StatusReader / OfferReader / SlotReader }
         class IGameplayIn~T~ { <<interface>> TakeInto(list) }
         class IGameplayOut~T~ { <<interface>> Write(in T) · DisposeInstance(in T) }
@@ -477,7 +477,7 @@ classDiagram
         class DeployOfferMessage { engine struct, NEW }
         class PlayerSlotMessage { engine struct, NEW }
     }
-    namespace HrotCore {
+    namespace HrotCore_Network {
         class INetworkFactory { <<interface>> +CreateGameplayWire(participant) IGameplayWire? NEW (default null) }
         class HrotNodeContext { +NetworkFactory NEW }
     }
@@ -538,15 +538,15 @@ and the systems' calls are unchanged except for the struct names.*
 
 ```mermaid
 graph TD
-    Common["Hrot.Common — IGameplayWire, IGameplayIn/Out, the five messages (namespace Hrot.Gameplay)"]
-    Core["Hrot.Core — INetworkFactory.CreateGameplayWire · HrotNodeContext.NetworkFactory"]
+    Core["Hrot.Core — IGameplayWire, IGameplayIn/Out, NoGameplayWire, the five messages (namespace Hrot.Gameplay) · INetworkFactory.CreateGameplayWire · HrotNodeContext.NetworkFactory"]
+    Builder["Hrot.Common — HrotNodeBuilder hands its factory to the context"]
     Gameplay["Hrot.Gameplay — packs, systems, LocalGameplayHub, JoinedGameplayWire"]
     NetGameplay["Hrot.Network.Gameplay (NEW) — the five DDS types, GameplayWire, GameplayWireConvert"]
     NED["Hrot.Network.NED — NedNetworkFactory.CreateGameplayWire"]
     Editor["Hrot.Editor — OfflineNetworkFactory.CreateGameplayWire"]
-    Core --> Common
+    Builder --> Core
     Gameplay --> Core
-    NetGameplay --> Common
+    NetGameplay --> Core
     NED --> NetGameplay
     Editor --> NetGameplay
     CGF["CGF / Player / Editor node bootstrappers — compose the packs; the builder hands its factory to the context"] --> Gameplay
@@ -556,10 +556,23 @@ DDS ends are created lazily on first use, as before. ⛔ `Hrot.Gameplay` does NO
 
 | decision | why |
 |---|---|
-| the messages and contracts go to `Hrot.Common` (namespace `Hrot.Gameplay` kept) | `INetworkFactory` (in `Hrot.Core`) must name `IGameplayWire`; `Hrot.Core` cannot see `Hrot.Gameplay` — the same home as the other factory products (`ISimHostMissionSender` …) |
+| the messages and contracts go to `Hrot.Core` (`Hrot.Core/Gameplay/`, namespace `Hrot.Gameplay` kept) | `INetworkFactory` (in `Hrot.Core`) must name `IGameplayWire`; `Hrot.Core` sees neither `Hrot.Gameplay` nor `Hrot.Common` (Common references Core). ⛔ SUPERSEDED: the first draft put them in `Hrot.Common` — measured impossible |
 | a NEW assembly `Hrot.Network.Gameplay`, ⛔ not `Hrot.Network.NED` | §9 / R-4102: the gameplay wire is never part of the military-sim wire |
 | topics keep their names and namespace | DDS topic names unchanged (CE-4208's rule) — older nodes and captures still match |
 | messages are named `…Message` | `DeployOffer` is already a record in `DeployFlowSystem.cs` |
+
+**AS BUILT** *(backend, `2026-12-31`)* — matches the diagrams; ⭐ what they do not say:
+
+| | |
+|---|---|
+| the rename | Roslyn over stdio (`roslyn_preview_rename` → read → `roslyn_apply_rename`), five symbols, 58 file writes; ⛔ no text rename |
+| the wire is unchanged | the generated `hrot-gameplay.idl` of `Hrot.Network.Gameplay` is byte-identical to the one `Hrot.Gameplay` generated before the move (only the timestamp line differs): same module, struct names, keys, field order |
+| `GameplayWireConvert` | generated field for field from the two structs; strings / lists handed over (no copy, no per-frame allocation); only a request's device list is rebuilt (a user action) |
+| the drift guard | `GameplayDeployServerOverDdsTests.EveryGameplayMessage_MatchesItsTopic_FieldForField_AndSurvivesTheWireCopy` — same field names, order and types (device list mapped), the topics' assembly and full names, and a round trip with every field set |
+| `NoGameplayWire` | the empty wire (every end null) — what `new GameplayWire(null)` was; a node whose factory has no gameplay wire (the offline editor factory, a test without a factory) composes over it |
+| ⛔ `GameplayServerPack.Compose(DdsParticipant, …)` | removed (it was the engine's only `new GameplayWire`); a rail that wants DDS passes `new GameplayWire(participant)` to `Compose(IGameplayWire, …)` |
+| `GameplayServerPack.Wire` / `GameplayClientPack.Wire` | now `IGameplayWire` (the network end; null on a hub-only pack) |
+| `Hrot.Gameplay` | no `CycloneDDS.NET` package, no DDS attribute, no DDS type named; the enums `PlayerSlotState` / `DeployOfferKind` stay there (`GameplayEnums.cs`) |
 
 ## 10. S2 — roles, spawn areas, death and respawn *(backend, `2026-11-05`; `build-state: BUILT` — the as-built is §10.4)*
 

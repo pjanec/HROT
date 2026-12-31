@@ -577,12 +577,12 @@ namespace Hrot.Training.Station
 
         /// <summary>A self-training session has no outside check-in; the deploy server needs ONE confirmed open at this station (TST-8) — the flow's own, made through the service.</summary>
         /// <summary>⭐ CE-4726c (§34 FC-4) — each replica of the check-in becomes a device request: its type, the replica id, the check-in's params for it, and the type's default seat (−1 = the first free carry station that accepts it).</summary>
-        internal static List<DeployDeviceWire>? DevicesOf(CheckInInfo? checkIn)
+        internal static List<DeployDeviceMessage>? DevicesOf(CheckInInfo? checkIn)
         {
             if (checkIn?.Replicas is not { Length: > 0 } replicas) return null;
-            var list = new List<DeployDeviceWire>(replicas.Length);
+            var list = new List<DeployDeviceMessage>(replicas.Length);
             foreach (var r in replicas)
-                list.Add(new DeployDeviceWire { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1,
+                list.Add(new DeployDeviceMessage { TkbType = r.DeviceType, Replica = r.Id, ParamsJson = r.Params is { } p && p.ValueKind == System.Text.Json.JsonValueKind.Object ? p.GetRawText() : "", Seat = -1,
                                                 WeaponTkbType = r.Weapon ?? 0, LinkTo = -1, LinkTo2 = -1, Controls = ControlsOf(checkIn, r) });   // ⭐ CE-3510 (RW-3) — the weapon the replica stands for, made in his hands
             // ⭐ CE-4737 (stations §23 LK-2) — the check-in's links become indexes into THIS request's devices, on both ends (the service already checked the pairs)
             if (checkIn.Links is { Length: > 0 } links)
@@ -627,7 +627,7 @@ namespace Hrot.Training.Station
             }
         }
 
-        private static void AddLink(List<DeployDeviceWire> list, int from, int to)
+        private static void AddLink(List<DeployDeviceMessage> list, int from, int to)
         {
             var d = list[from];
             if (d.LinkTo < 0) d.LinkTo = (sbyte)to; else d.LinkTo2 = (sbyte)to;

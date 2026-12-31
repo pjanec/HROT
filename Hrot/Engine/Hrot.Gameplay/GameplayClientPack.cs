@@ -23,16 +23,16 @@ public sealed class GameplayClientPack : INodeCapability
 
     public IReadOnlyList<string> Needs { get; } = Array.Empty<string>();
 
-    public GameplayWire? Wire { get; private set; }
+    public IGameplayWire? Wire { get; private set; }
 
     public DeployFlowSystem? Flow { get; private set; }
 
     /// <summary>The composition proper — what a host rail can also drive without a whole node.</summary>
-    public void Compose(CycloneDDS.Runtime.DdsParticipant? participant, Fdp.Core.EntityRepository world, Fdp.Toolkit.Replication.Services.NetworkEntityMap entityMap,
+    public void Compose(IGameplayWire wire, Fdp.Core.EntityRepository world, Fdp.Toolkit.Replication.Services.NetworkEntityMap entityMap,
                         int nodeId, DeployFlowEnvironment env, List<Fdp.ModuleHost.Abstractions.IEcsModuleSystem> input)
     {
         if (Wire is not null) throw new InvalidOperationException("GameplayClientPack is composed once per node.");
-        Wire = new GameplayWire(participant);
+        Wire = wire ?? throw new ArgumentNullException(nameof(wire));
         Flow = new DeployFlowSystem(Wire, world, entityMap, nodeId, env);
         var flow = Flow;
         var reader = new PlayerSlotReaderSystem(Wire, () => flow.ServerExists);
@@ -55,7 +55,7 @@ public sealed class GameplayClientPack : INodeCapability
             OperatingLive: () => context.ClusterSlave.View.State == ClusterState.OperatingLive,
             ServerExists:  () => election?.AnyServer() ?? false,
             Possess:       unit => { var r = orders.Possess(unit); return (r.Accepted, r.Detail); });
-        Compose(context.Participant, context.World, context.EntityMap, context.NodeId.Value, env, input);
+        Compose(GameplayServerPack.DdsWireOf(context), context.World, context.EntityMap, context.NodeId.Value, env, input);
         // ⭐ CE-3446 — a threaded node: the UI reads the flow's readout on its presentation world and posts its verbs as jobs (every staged host)
         if (context.Presentation is { } presentation) DeployFlows.Stage(Flow!, presentation);
     }

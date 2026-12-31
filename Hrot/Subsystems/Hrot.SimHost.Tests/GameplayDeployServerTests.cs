@@ -45,13 +45,13 @@ namespace Hrot.SimHost.Tests
         private readonly NetworkEntityMap _map = new();
         private readonly DeployProcessorSystem _proc;
         private readonly ServerPlayerSlotReaderSystem _slots;
-        private readonly List<GameplaySample<DeployStatusTopic>> _takenStatus = new();
-        private readonly List<GameplaySample<PlayerSlotTopic>> _takenSlots = new();
-        private readonly List<GameplaySample<DeployOfferTopic>> _takenOffers = new();
-        private readonly List<DeployStatusTopic> _statuses = new();
+        private readonly List<GameplaySample<DeployStatusMessage>> _takenStatus = new();
+        private readonly List<GameplaySample<PlayerSlotMessage>> _takenSlots = new();
+        private readonly List<GameplaySample<DeployOfferMessage>> _takenOffers = new();
+        private readonly List<DeployStatusMessage> _statuses = new();
         private readonly List<int> _statusDisposed = new();
-        private readonly List<(bool valid, PlayerSlotTopic slot)> _slotLog = new();
-        private readonly Dictionary<int, DeployOfferTopic> _offersSeen = new();
+        private readonly List<(bool valid, PlayerSlotMessage slot)> _slotLog = new();
+        private readonly Dictionary<int, DeployOfferMessage> _offersSeen = new();
         private readonly List<(long Tkb, SimTransform At, object[] Components, int NetId)> _spawnCalls = new();
         private int _allocated;   // ⭐ CE-4737 — the allocator's counter (ids 900…)
         private readonly List<(Entity Man, bool Alive, string Reason)> _closed = new();   // ⭐ CE-4733 — the gate's evaluation closes
@@ -71,7 +71,7 @@ namespace Hrot.SimHost.Tests
         protected virtual void AwaitStationMatched() { }
 
         /// <summary>A writer of SLOT samples that plays the SERVER for the slot reader (the reader's own rail).</summary>
-        protected abstract IGameplayOut<PlayerSlotTopic> SlotWriterPlayingTheServer();
+        protected abstract IGameplayOut<PlayerSlotMessage> SlotWriterPlayingTheServer();
 
         private static readonly Lazy<Fdp.Toolkit.Behavior.BehaviorRegistry> Registry = new(() =>
         {
@@ -174,11 +174,11 @@ namespace Hrot.SimHost.Tests
             }
         }
 
-        private DeployStatusTopic Request(int station, ForceId side, int unitNetId, bool observe = false)
+        private DeployStatusMessage Request(int station, ForceId side, int unitNetId, bool observe = false)
         {
             string id = Guid.NewGuid().ToString("N");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)side, UnitNetId = unitNetId, Observe = observe });
-            DeployStatusTopic answer = default;
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = station, Side = (byte)side, UnitNetId = unitNetId, Observe = observe });
+            DeployStatusMessage answer = default;
             PumpUntil(() => { foreach (var s in _statuses) if (s.RequestId == id) { answer = s; return true; } return false; }, "a status for the request");
             return answer;
         }
@@ -223,20 +223,20 @@ namespace Hrot.SimHost.Tests
         private string Ask(int station, ForceId side, int unitNetId, byte kit = 0, int areaNetId = 0)
         {
             string id = Guid.NewGuid().ToString("N");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)side, UnitNetId = unitNetId, Kit = kit, AreaNetId = areaNetId });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = station, Side = (byte)side, UnitNetId = unitNetId, Kit = kit, AreaNetId = areaNetId });
             return id;
         }
 
-        private DeployStatusTopic Answer(string id)
+        private DeployStatusMessage Answer(string id)
         {
-            DeployStatusTopic answer = default;
+            DeployStatusMessage answer = default;
             PumpUntil(() => { foreach (var s in _statuses) if (s.RequestId == id) { answer = s; return true; } return false; }, "a status for the request");
             return answer;
         }
 
-        private PlayerSlotTopic LastSlot(int station, Func<PlayerSlotTopic, bool>? where = null)
+        private PlayerSlotMessage LastSlot(int station, Func<PlayerSlotMessage, bool>? where = null)
         {
-            PlayerSlotTopic found = default;
+            PlayerSlotMessage found = default;
             PumpUntil(() =>
             {
                 for (int i = _slotLog.Count - 1; i >= 0; i--)
@@ -271,16 +271,16 @@ namespace Hrot.SimHost.Tests
         /// ⭐ CE-4731 (training stations §19 TST-5) — THE WIRE ROUND-TRIP of the appended training fields, over the generated IDL marshalling (the DDS subclass) and the
         /// in-process hub: a request carrying a trainee, a check-in, two devices (one with a replica and parameters) and a cabin seat arrives with every field; a status
         /// carrying device ids and the cabin's vehicle comes back with every field. The game's own fields keep their values beside them (appended, R-42).
-        /// 🔴 Mutations: a field dropped from the generated struct (or a nested <see cref="DeployDeviceWire"/> member) ⇒ that assert red.
+        /// 🔴 Mutations: a field dropped from the generated struct (or a nested <see cref="DeployDeviceMessage"/> member) ⇒ that assert red.
         /// </summary>
         [Fact]
         public void TheTrainingFields_RoundTripTheWire_RequestAndStatus()
         {
-            var sent = new DeployRequestTopic
+            var sent = new DeployRequestMessage
             {
                 RequestId = "dr-5b81", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = -70011, Kit = 2, AreaNetId = 20483,
                 Trainee = "7f3c1e2a-5b0d-4c51-9e3e-1f2a4b6c8d90", CheckIn = "ci-0042",
-                Devices = new List<DeployDeviceWire>
+                Devices = new List<DeployDeviceMessage>
                 {
                     new() { TkbType = 650, Replica = "R-0417", ParamsJson = "{\"zeroM\":100}", Seat = -1, WeaponTkbType = 625, LinkTo = 1, LinkTo2 = -1, Controls = 7007 },   // ⭐ CE-2522 — the drone it commands · ⭐ CE-3510 — the replica's weapon, appended · ⭐ CE-4737 — and its link, appended
                     new() { TkbType = 641, Replica = "", ParamsJson = "", Seat = 2, LinkTo = 0, LinkTo2 = 0, Controls = -1 },
@@ -288,7 +288,7 @@ namespace Hrot.SimHost.Tests
                 Cabin = "cabin-1", VehicleType = 512, VehicleSpawnNetId = 20500, VehicleSeat = "Gunner",
             };
             _station.RequestWriter!.Write(sent);
-            var took = new List<GameplaySample<DeployRequestTopic>>();
+            var took = new List<GameplaySample<DeployRequestMessage>>();
             Until(() => { _wire.Requests!.TakeInto(took); return took.Exists(s => s.Alive && s.Data.RequestId == "dr-5b81"); }, "the server must read the training request");
             var got = took.Find(s => s.Alive && s.Data.RequestId == "dr-5b81").Data;
             Assert.Equal((StationA, (byte)ForceId.Friend, -70011, (byte)2, 20483, false), (got.StationNodeId, got.Side, got.UnitNetId, got.Kit, got.AreaNetId, got.Leave));
@@ -304,12 +304,12 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((7007L, -1L), (got.Devices[0].Controls, got.Devices[1].Controls));   // ⭐ CE-2522 (stations §24 PK-1b) — the appended pairing field crosses the wire (a drone's id, −1 = the only drone)
             Assert.Equal(("cabin-1", 512L, 20500, "Gunner"), (got.Cabin, got.VehicleType, got.VehicleSpawnNetId, got.VehicleSeat));
 
-            _wire.Status!.Write(new DeployStatusTopic
+            _wire.Status!.Write(new DeployStatusMessage
             {
                 StationNodeId = StationA, RequestId = "dr-5b81", Accepted = true, Reason = "", UnitNetId = 80112,
                 DeviceNetIds = new List<int> { 80113, 80114 }, VehicleNetId = 80100, VehicleCreated = true, SeatDeviceNetId = 80101,
             });
-            DeployStatusTopic back = default;
+            DeployStatusMessage back = default;
             Until(() => { foreach (var s in _statuses) if (s.RequestId == "dr-5b81") { back = s; return true; } return false; }, "the station must read the training status");
             Assert.True(back.Accepted);
             Assert.Equal(80112, back.UnitNetId);
@@ -321,8 +321,8 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void AGameRequest_CarriesNoTrainingFields()
         {
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "game-1", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = Rifleman });
-            var took = new List<GameplaySample<DeployRequestTopic>>();
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = "game-1", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = Rifleman });
+            var took = new List<GameplaySample<DeployRequestMessage>>();
             Until(() => { _wire.Requests!.TakeInto(took); return took.Exists(s => s.Alive && s.Data.RequestId == "game-1"); }, "the server must read the game request");
             var got = took.Find(s => s.Alive && s.Data.RequestId == "game-1").Data;
             Assert.True(string.IsNullOrEmpty(got.Trainee));
@@ -463,7 +463,7 @@ namespace Hrot.SimHost.Tests
             Assert.True(Request(StationB, ForceId.Friend, Rifleman + 1).Accepted);
             Assert.Equal(2, _proc.SlotCount);
 
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "leave", StationNodeId = StationA, Leave = true });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = "leave", StationNodeId = StationA, Leave = true });
             PumpUntil(() => _proc.SlotCount == 1, "the slot freed");
             // the release is on the bus: published by the Execute that freed the slot (no swap since), readable after the next swap
             _w.Bus.SwapBuffers();
@@ -530,7 +530,7 @@ namespace Hrot.SimHost.Tests
             Unit(Rifleman, ForceId.Friend);
             for (int i = 0; i < 6; i++) Tick();
             Assert.Empty(_offersSeen);
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "r", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = Rifleman });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = "r", StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = Rifleman });
             for (int i = 0; i < 6; i++) Tick();
             Assert.Equal(0, _proc.SlotCount);                       // the request of a live Player is not taken against the recording
             Assert.Empty(_slotLog); Assert.Empty(_statuses);
@@ -558,15 +558,15 @@ namespace Hrot.SimHost.Tests
         public void TheSlotReader_FillsAndClearsTheReservations()
         {
             var writer = SlotWriterPlayingTheServer();
-            writer.Write(new PlayerSlotTopic { StationNodeId = StationA, Name = "x", Side = (byte)ForceId.Friend, State = (byte)PlayerSlotState.TakingControl, UnitNetId = Rifleman });
-            writer.Write(new PlayerSlotTopic { StationNodeId = StationB, Name = "y", Side = (byte)ForceId.Hostile, State = (byte)PlayerSlotState.Choosing });
+            writer.Write(new PlayerSlotMessage { StationNodeId = StationA, Name = "x", Side = (byte)ForceId.Friend, State = (byte)PlayerSlotState.TakingControl, UnitNetId = Rifleman });
+            writer.Write(new PlayerSlotMessage { StationNodeId = StationB, Name = "y", Side = (byte)ForceId.Hostile, State = (byte)PlayerSlotState.Choosing });
             var res = StationReservations.Of(_w);
             PumpUntil(() => res.Count == 2, "both slots");
             Assert.True(res.TryOf(StationA, out var a)); Assert.Equal(new StationReservations.Reservation(ForceId.Friend, Rifleman), a);
             Assert.True(res.TryOf(StationB, out var b)); Assert.Equal(new StationReservations.Reservation(ForceId.Hostile, 0), b);
             Assert.True(res.TryReservedFor(Rifleman, out int st)); Assert.Equal(StationA, st);
 
-            writer.DisposeInstance(new PlayerSlotTopic { StationNodeId = StationA });
+            writer.DisposeInstance(new PlayerSlotMessage { StationNodeId = StationA });
             PumpUntil(() => res.Count == 1, "the dispose");
             Assert.False(res.TryOf(StationA, out _));
             Assert.False(res.TryReservedFor(Rifleman, out _));
@@ -896,7 +896,7 @@ namespace Hrot.SimHost.Tests
         private string AskAsTrainee(int station, int unitNetId, string trainee, string checkIn, int areaNetId = 0, string? requestId = null)
         {
             string id = requestId ?? Guid.NewGuid().ToString("N");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = unitNetId,
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = unitNetId,
                 AreaNetId = areaNetId, Trainee = trainee, CheckIn = checkIn });
             return id;
         }
@@ -994,8 +994,8 @@ namespace Hrot.SimHost.Tests
             var game = Unit(Rifleman, ForceId.Friend, "Rifleman 1");      // a game player at station B
             Assert.True(Request(StationB, ForceId.Friend, Rifleman).Accepted);
 
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-1", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ci });
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-2", StationNodeId = StationB, Leave = true });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = "out-1", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ci });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = "out-2", StationNodeId = StationB, Leave = true });
             PumpUntil(() => !_w.IsAlive(man), "the trainee's man is despawned at his check-out");
             Assert.Contains(_closed, c => c.Man == man && c.Alive && c.Reason == "left");   // ⭐ CE-4776 (§43) — a check-out closes his evaluation "left" while he lives (was: none, before the episode path — red at base since fa82b9640, fixed with CE-3510)
             for (int i = 0; i < 5; i++) Tick();
@@ -1049,8 +1049,8 @@ namespace Hrot.SimHost.Tests
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
             string id = Guid.NewGuid().ToString("N");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1 }, new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "", Seat = -1 } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1 }, new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "", Seat = -1 } } });
             PumpUntil(() => _spawnCalls.Count == 3, "the man and his two devices");
             Assert.Equal(TkbEntityTypes.Infantry_Rifleman, _spawnCalls[0].Tkb);
             int man = _spawnCalls[0].NetId;
@@ -1081,8 +1081,8 @@ namespace Hrot.SimHost.Tests
             RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1 }, new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "", Seat = -1 } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1 }, new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "", Seat = -1 } } });
             PumpUntil(() => _spawnCalls.Count == 3, "the man and his two devices");
             Guid GuidOf(int call) => ((Fdp.Toolkit.Scenario.EntityGuid)_spawnCalls[call].Components.First(c => c is Fdp.Toolkit.Scenario.EntityGuid)).Value;
             var man = Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(Guid.Empty, "trainee-man:" + ci + ":1");
@@ -1104,8 +1104,8 @@ namespace Hrot.SimHost.Tests
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
             string id = Guid.NewGuid().ToString("N");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                Devices = new List<DeployDeviceWire>
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceMessage>
                 {
                     new() { TkbType = TkbEntityTypes.Device_LaserRangefinder, Replica = "RF-V01", Seat = -1, LinkTo = 1, LinkTo2 = -1 },
                     new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", Seat = -1, LinkTo = 0, LinkTo2 = -1 },
@@ -1156,8 +1156,8 @@ namespace Hrot.SimHost.Tests
             var writes = new List<(Entity, Entity)>();
             _proc.PairingWrite = (w, device, drone) => { writes.Add((device, drone)); return null; };
             string ci = CheckIn("CZ-1", "lane-1");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_DroneStation, Replica = "DS-V01", Seat = -1, LinkTo = -1, LinkTo2 = -1, Controls = controls } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_DroneStation, Replica = "DS-V01", Seat = -1, LinkTo = -1, LinkTo2 = -1, Controls = controls } } });
             PumpUntil(() => _spawnCalls.Count == 2, "the man and his station");
             deviceNet = _spawnCalls[1].NetId;
             return writes;
@@ -1219,8 +1219,8 @@ namespace Hrot.SimHost.Tests
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
             string id = Guid.NewGuid().ToString("N");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-V01", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-V01", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
             PumpUntil(() => _spawnCalls.Count == 3, "the man, his device and his weapon");
             Assert.Equal(((long)TkbEntityTypes.Urban_TraineeBody, TkbEntityTypes.Device_Rifle, TkbEntityTypes.WeaponSystem_M4A1),
                          (_spawnCalls[0].Tkb, _spawnCalls[1].Tkb, _spawnCalls[2].Tkb));
@@ -1258,8 +1258,8 @@ namespace Hrot.SimHost.Tests
             RoleEntity(300, ForceId.Friend, TkbEntityTypes.Urban_TraineeBody, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", ParamsJson = authored, Seat = -1, WeaponTkbType = weapon } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", ParamsJson = authored, Seat = -1, WeaponTkbType = weapon } } });
             PumpUntil(() => _spawnCalls.Count == 3, "the man, his device and his weapon");
             var p = (Fdp.Toolkit.Behavior.Devices.DeviceParams)_spawnCalls[1].Components.First(c => c is Fdp.Toolkit.Behavior.Devices.DeviceParams);
             var json = System.Text.Json.Nodes.JsonNode.Parse(p.Json)!.AsObject();
@@ -1276,11 +1276,11 @@ namespace Hrot.SimHost.Tests
             RoleEntity(300, ForceId.Friend, TkbEntityTypes.Urban_TraineeBody, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            DeployStatusTopic Ask(long weapon)
+            DeployStatusMessage Ask(long weapon)
             {
                 string id = Guid.NewGuid().ToString("N");
-                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                    Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-V01", Seat = -1, WeaponTkbType = weapon } } });
+                _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-V01", Seat = -1, WeaponTkbType = weapon } } });
                 return Answer(id);
             }
             var tripod = Ask(TkbEntityTypes.WeaponSystem_M2Hmg);   // a crewed gun: never carried in the hands
@@ -1297,15 +1297,15 @@ namespace Hrot.SimHost.Tests
             RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            DeployStatusTopic Ask(List<DeployDeviceWire> devices)
+            DeployStatusMessage Ask(List<DeployDeviceMessage> devices)
             {
                 string id = Guid.NewGuid().ToString("N");
-                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci, Devices = devices });
+                _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci, Devices = devices });
                 return Answer(id);
             }
-            var unknown = Ask(new List<DeployDeviceWire> { new() { TkbType = 99999, Seat = -1 } });
+            var unknown = Ask(new List<DeployDeviceMessage> { new() { TkbType = 99999, Seat = -1 } });
             Assert.False(unknown.Accepted); Assert.StartsWith("DeviceTypeUnknown", unknown.Reason);
-            var five = new List<DeployDeviceWire>();
+            var five = new List<DeployDeviceMessage>();
             for (int i = 0; i < 5; i++) five.Add(new() { TkbType = TkbEntityTypes.Device_Binoculars, Seat = -1 });
             var full = Ask(five);
             Assert.False(full.Accepted); Assert.StartsWith("DeviceNotEquippable", full.Reason);
@@ -1324,11 +1324,11 @@ namespace Hrot.SimHost.Tests
             RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            DeployStatusTopic Ask(string json)
+            DeployStatusMessage Ask(string json)
             {
                 string id = Guid.NewGuid().ToString("N");
-                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                    Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = json, Seat = -1 } } });
+                _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = json, Seat = -1 } } });
                 return Answer(id);
             }
             var typo = Ask("{\"zooom\": 10}");
@@ -1338,8 +1338,8 @@ namespace Hrot.SimHost.Tests
             Assert.Empty(_spawnCalls);
 
             string ok = Guid.NewGuid().ToString("N");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = ok, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
-                Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = "{\"zoom\": 10}", Seat = -1 } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = ok, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
+                Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Binoculars, Replica = "B-V01", ParamsJson = "{\"zoom\": 10}", Seat = -1 } } });
             PumpUntil(() => _spawnCalls.Count == 2, "the man and his binoculars");
             var p = (Fdp.Toolkit.Behavior.Devices.DeviceParams)_spawnCalls[1].Components.First(c => c is Fdp.Toolkit.Behavior.Devices.DeviceParams);
             Assert.Equal("{\"zoom\": 10}", p.Json);
@@ -1359,11 +1359,11 @@ namespace Hrot.SimHost.Tests
             RoleEntity(301, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Armed", 0, kit1: TkbEntityTypes.Infantry_AutomaticRifleman, kit1Name: "AR");
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            DeployStatusTopic Ask(int role, long weapon)
+            DeployStatusMessage Ask(int role, long weapon)
             {
                 string id = Guid.NewGuid().ToString("N");
-                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = role, Kit = 0, Trainee = "7f3c", CheckIn = ci,
-                    Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1, WeaponTkbType = weapon } } });
+                _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = role, Kit = 0, Trainee = "7f3c", CheckIn = ci,
+                    Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1, WeaponTkbType = weapon } } });
                 return Answer(id);
             }
             var refused = Ask(301, TkbEntityTypes.WeaponSystem_M4A1);   // every kit of "Armed" carries a rifle of its own
@@ -1372,8 +1372,8 @@ namespace Hrot.SimHost.Tests
             Assert.Empty(_spawnCalls);
 
             // the unarmed body: kit 1 is chosen though the request said kit 0
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0,
-                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0,
+                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
             PumpUntil(() => _spawnCalls.Count == 3, "the trainee body, his device and his M4A1");
             Assert.Equal(TkbEntityTypes.Urban_TraineeBody, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
         }
@@ -1387,8 +1387,8 @@ namespace Hrot.SimHost.Tests
             RoleEntity(301, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Armed", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 301, Kit = 0,
-                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1 } } });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 301, Kit = 0,
+                Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceMessage> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1 } } });
             PumpUntil(() => _spawnCalls.Count == 2, "the armed man and his device");
             Assert.Equal(TkbEntityTypes.Infantry_Rifleman, _spawnCalls[0].Tkb);
         }
@@ -1427,7 +1427,7 @@ namespace Hrot.SimHost.Tests
             string Cab(int station, string trainee, string ci, string seat)
             {
                 string id = Guid.NewGuid().ToString("N");
-                _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = trainee, CheckIn = ci,
+                _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = id, StationNodeId = station, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = trainee, CheckIn = ci,
                     Cabin = "cabin-1", VehicleType = vehicleType, VehicleSpawnNetId = 400, VehicleSeat = seat });
                 return id;
             }
@@ -1481,10 +1481,10 @@ namespace Hrot.SimHost.Tests
             Assert.True(ansB.Accepted, ansB.Reason);
             Assert.Equal((vehicleId, false, 901), (ansB.VehicleNetId, ansB.VehicleCreated, ansB.SeatDeviceNetId));
 
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-a", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ciA });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = "out-a", StationNodeId = StationA, Leave = true, Trainee = "7f3c", CheckIn = ciA });
             for (int i = 0; i < 10; i++) Tick();
             Assert.True(_w.IsAlive(vehicle), "the gunner is still aboard: the vehicle stays");
-            _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = "out-b", StationNodeId = StationB, Leave = true, Trainee = "9a11", CheckIn = ciB });
+            _station.RequestWriter!.Write(new DeployRequestMessage { RequestId = "out-b", StationNodeId = StationB, Leave = true, Trainee = "9a11", CheckIn = ciB });
             PumpUntil(() => !_w.IsAlive(vehicle), "the last one out removes the vehicle");
             Assert.False(_w.IsAlive(driverDevice)); Assert.False(_w.IsAlive(gunnerDevice));
         }
@@ -1548,7 +1548,7 @@ namespace Hrot.SimHost.Tests
         protected override void AwaitStationMatched()
             => PumpUntilPublic(() => _stationWire.RequestWriter!.CurrentStatus.CurrentCount > 0, "the station's request writer must match the server's reader");
 
-        protected override IGameplayOut<PlayerSlotTopic> SlotWriterPlayingTheServer() => ((IGameplayWire)_stationWire).SlotWriter!;   // the station's own slot writer plays the server
+        protected override IGameplayOut<PlayerSlotMessage> SlotWriterPlayingTheServer() => ((IGameplayWire)_stationWire).SlotWriter!;   // the station's own slot writer plays the server
 
         public override void Dispose() { _stationWire.Dispose(); _serverWire.Dispose(); _stationP.Dispose(); _serverP.Dispose(); base.Dispose(); }
 
@@ -1580,7 +1580,8 @@ namespace Hrot.SimHost.Tests
             var map = new NetworkEntityMap();
             var unit = world.CreateEntity();
             world.AddComponent(unit, new NetworkIdentity { Value = 7 }); world.AddComponent(unit, new Playable { Side = ForceId.Friend, SlotName = new FixedString32("p") }); map.Register(7, unit);
-            pack.Compose(node, map, nodeId: 9, election: null, systems);
+            pack.Compose(new GameplayWire(node), map, nodeId: 9, election: null, systems);   // ⭐ CE-3943 — the DDS wire is the network assembly's; the rail builds it
+            var wire = Assert.IsType<GameplayWire>(pack.Wire);
             Assert.Equal(2, systems.Count);
 
             var sch = new SystemScheduler { FeatureGate = features };
@@ -1590,18 +1591,79 @@ namespace Hrot.SimHost.Tests
 
             features.SetNodeOverride(GameplayFeatures.DeployServerId, "{\"Enabled\":false}");
             Frames(60);                                                         // ~1.2 s: far more than DDS discovery needs on loopback
-            Assert.Equal(0, pack.Wire!.CreatedCount);
-            Assert.False(pack.Wire.RequestsCreated || pack.Wire.SlotReaderCreated || pack.Wire.OffersCreated || pack.Wire.StatusCreated || pack.Wire.SlotWriterCreated);
+            Assert.Equal(0, wire.CreatedCount);
+            Assert.False(wire.RequestsCreated || wire.SlotReaderCreated || wire.OffersCreated || wire.StatusCreated || wire.SlotWriterCreated);
             Assert.Equal(0, PeersSeen());
 
             features.SetNodeOverride(GameplayFeatures.DeployServerId, "{\"Enabled\":true}");
             var end = Environment.TickCount64 + 15_000;
             while ((reqW.CurrentStatus.CurrentCount == 0 || ofR.CurrentStatus.CurrentCount == 0 || slW.CurrentStatus.CurrentCount == 0) && Environment.TickCount64 < end) Frames(1);
-            Assert.True(pack.Wire.RequestsCreated); Assert.True(pack.Wire.SlotReaderCreated); Assert.True(pack.Wire.OffersCreated);
+            Assert.True(wire.RequestsCreated); Assert.True(wire.SlotReaderCreated); Assert.True(wire.OffersCreated);
             Assert.True(reqW.CurrentStatus.CurrentCount > 0, "the node's request reader must match the watcher's request writer");
             Assert.True(ofR.CurrentStatus.CurrentCount > 0, "the node's offer writer must match the watcher's offer reader");
             Assert.True(slW.CurrentStatus.CurrentCount > 0, "the node's slot reader must match the watcher's slot writer");
-            pack.Wire.Dispose(); world.Dispose();
+            wire.Dispose(); world.Dispose();
+        }
+
+        /// <summary>⭐ CE-3943 (DESIGN_Player_Join §9.6, R-134) — the engine's gameplay messages and their DDS twins are TWO copies of one struct, kept
+        /// equal by this rail: the same fields in the same order (the wire appends, R-42), the topics in the network assembly under their old namespace (so
+        /// the DDS type and topic names did not change), the messages in the engine — and a value with EVERY field set survives
+        /// message → topic → message. ✅ Red-proof (compiles): drop <c>VehicleSeat</c> from <c>GameplayWireConvert.ToTopic</c> ⇒ the round trip loses it ⇒ red.</summary>
+        [Fact]
+        public void EveryGameplayMessage_MatchesItsTopic_FieldForField_AndSurvivesTheWireCopy()
+        {
+            var pairs = new (Type Msg, Type Topic)[]
+            {
+                (typeof(DeployRequestMessage), typeof(DeployRequestTopic)), (typeof(DeployDeviceMessage), typeof(DeployDeviceWire)),
+                (typeof(DeployStatusMessage), typeof(DeployStatusTopic)), (typeof(PlayerSlotMessage), typeof(PlayerSlotTopic)),
+                (typeof(DeployOfferMessage), typeof(DeployOfferTopic)),
+            };
+            static System.Reflection.FieldInfo[] Fields(Type t) => t.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).OrderBy(f => f.MetadataToken).ToArray();
+            foreach (var (msg, topic) in pairs)
+            {
+                Assert.Equal("Hrot.Network.Gameplay", topic.Assembly.GetName().Name);
+                Assert.Equal("Hrot.Gameplay." + topic.Name, topic.FullName);              // the DDS names are the type's full name — unchanged by the move
+                Assert.Equal("Hrot.Core", msg.Assembly.GetName().Name);
+                Assert.Equal(Fields(topic).Select(f => f.Name), Fields(msg).Select(f => f.Name));
+                var mapped = Fields(msg).Select(f => f.FieldType == typeof(List<DeployDeviceMessage>) ? typeof(List<DeployDeviceWire>) : f.FieldType);
+                Assert.Equal(Fields(topic).Select(f => f.FieldType), mapped);
+            }
+
+            // every field set to a value no default equals
+            static object Filled(Type t, int seed)
+            {
+                object o = Activator.CreateInstance(t)!;
+                int i = seed;
+                foreach (var f in Fields(t))
+                {
+                    i++;
+                    var ft = f.FieldType;
+                    object v = ft == typeof(int) ? i : ft == typeof(long) ? (object)(1000L + i) : ft == typeof(byte) ? (byte)i : ft == typeof(sbyte) ? (sbyte)i
+                             : ft == typeof(bool) ? true : ft == typeof(double) ? 0.5 + i : ft == typeof(string) ? "s" + i
+                             : ft == typeof(List<int>) ? new List<int> { i, i + 1 } : ft == typeof(List<string>) ? new List<string> { "k" + i }
+                             : ft == typeof(List<DeployDeviceMessage>) ? new List<DeployDeviceMessage> { (DeployDeviceMessage)Filled(typeof(DeployDeviceMessage), 50), (DeployDeviceMessage)Filled(typeof(DeployDeviceMessage), 70) }
+                             : throw new InvalidOperationException($"the rail does not know how to fill {t.Name}.{f.Name} ({ft.Name}) — extend it");
+                    f.SetValue(o, v);
+                }
+                return o;
+            }
+            static string Shape(object o) => string.Join("|", Fields(o.GetType()).Select(f => f.GetValue(o) switch
+            {
+                System.Collections.IEnumerable e when f.FieldType != typeof(string) => "[" + string.Join(",", e.Cast<object>().Select(x => x.GetType().IsValueType && !x.GetType().IsPrimitive ? Shape(x) : x.ToString())) + "]",
+                var v => Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture),
+            }));
+
+            var request = (DeployRequestMessage)Filled(typeof(DeployRequestMessage), 0);
+            var device = (DeployDeviceMessage)Filled(typeof(DeployDeviceMessage), 10);
+            var status = (DeployStatusMessage)Filled(typeof(DeployStatusMessage), 20);
+            var slot = (PlayerSlotMessage)Filled(typeof(PlayerSlotMessage), 30);
+            var offer = (DeployOfferMessage)Filled(typeof(DeployOfferMessage), 40);
+            Assert.Equal(Shape(request), Shape(GameplayWireConvert.ToMessage(GameplayWireConvert.ToTopic(request))));
+            Assert.Equal(Shape(device), Shape(GameplayWireConvert.ToMessage(GameplayWireConvert.ToTopic(device))));
+            Assert.Equal(Shape(status), Shape(GameplayWireConvert.ToMessage(GameplayWireConvert.ToTopic(status))));
+            Assert.Equal(Shape(slot), Shape(GameplayWireConvert.ToMessage(GameplayWireConvert.ToTopic(slot))));
+            Assert.Equal(Shape(offer), Shape(GameplayWireConvert.ToMessage(GameplayWireConvert.ToTopic(offer))));
+            Assert.Contains("|s15", Shape(request));   // the last field (VehicleSeat) really was set — the round trip compares something
         }
 
     }
@@ -1619,7 +1681,7 @@ namespace Hrot.SimHost.Tests
             server = _serverEnd; station = _clientEnd;
         }
 
-        protected override IGameplayOut<PlayerSlotTopic> SlotWriterPlayingTheServer() => _serverEnd.SlotWriter!;
+        protected override IGameplayOut<PlayerSlotMessage> SlotWriterPlayingTheServer() => _serverEnd.SlotWriter!;
 
         public override void Dispose() { _clientEnd.Dispose(); _serverEnd.Dispose(); base.Dispose(); }
     }
