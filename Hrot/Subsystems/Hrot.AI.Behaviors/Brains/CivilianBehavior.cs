@@ -237,7 +237,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ <c>CE-13405</c> — where his talk stands.</summary>
-        public enum TalkPhase : byte { Start = 0, Seek = 1, Over = 2, Out = 3, Back = 4, Chat = 5, Goodbye = 6 }
+        public enum TalkPhase : byte { Start = 0, Seek = 1, Over = 2, Out = 3, Chat = 4, Goodbye = 5 }
 
         /// <summary>⭐ <c>CE-13405</c> (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §10) — his talk: whether he talks at all, and the one under way.</summary>
         [StructLayout(LayoutKind.Sequential)]
@@ -644,13 +644,9 @@ namespace Hrot.AI.Behaviors.Brains
                     var me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
                     var other = Conversation.MutualSeeker(world, self);
                     if (other.IsNull) other = Conversation.ChosenBy(world, self);
-                    Vector3 place, centre;
+                    Vector3 place;
                     if (!other.IsNull)
-                    {
-                        var him = world.GetComponentRO<SimTransform>(other).Position.AsVector3;
-                        place = self.Index < other.Index ? me : Conversation.Beside(him, me);   // the lower index waits where he is
-                        centre = him;
-                    }
+                        place = self.Index < other.Index ? me : Conversation.Beside(world.GetComponentRO<SimTransform>(other).Position.AsVector3, me);   // the lower index waits where he is
                     else
                     {
                         other = Conversation.PairToJoin(world, self);
@@ -658,20 +654,19 @@ namespace Hrot.AI.Behaviors.Brains
                         var a = world.GetComponentRO<SimTransform>(other).Position.AsVector3;
                         var b = world.GetComponentRO<SimTransform>(Partners.Of(world, other)).Position.AsVector3;
                         place = Conversation.Third(a, b, me);
-                        centre = (a + b) * 0.5f;
                     }
                     Partners.Set(world, self, other);
                     ws.Until = (SimInstant)(now + Conversation.GatherSeconds);
-                    Conversation.SetOff(ref ws, self, world, place, centre);
+                    Conversation.SetOff(ref ws, self, world, place);
                     break;
                 }
 
                 case TalkPhase.Out:
-                case TalkPhase.Back:
                 {
                     var whom = Partners.Of(world, self);
                     if (whom.IsNull || !world.IsAlive(whom) || now >= ws.Until) { Goodbye(ref ws, self, world, now); break; }
-                    if (!Conversation.TakePlace(ref ws, self, world, world.GetComponentRO<SimTransform>(whom).Position.AsVector3)) break;
+                    Conversation.Face(world, self, whom);
+                    if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) break;
                     var rng = SimRng.FromSim((int)self.Index, 0x13408, (float)now);
                     ws.Until = (SimInstant)(now + Conversation.LongMinSeconds + rng.NextSingle() * (Conversation.LongMaxSeconds - Conversation.LongMinSeconds));
                     ws.Phase = (byte)TalkPhase.Chat;
@@ -684,7 +679,11 @@ namespace Hrot.AI.Behaviors.Brains
                     int n = Conversation.Ring(world, self, ring);
                     bool shed = n > Conversation.MostInIt && ring[Conversation.MostInIt] == self;
                     if (n < 2 || shed || now >= ws.Until) Goodbye(ref ws, self, world, now);
-                    else Conversation.Speak(self, world, ring[..Math.Min(n, Conversation.MostInIt)], now);
+                    else
+                    {
+                        Conversation.Speak(self, world, ring[..Math.Min(n, Conversation.MostInIt)], now);
+                        Conversation.Face(world, self, Partners.Of(world, self));
+                    }
                     break;
                 }
 
@@ -699,6 +698,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             LocomotionMoveTo.Stop(world, self);
             Partners.Clear(world, self);
+            Hrot.MuscleCharacter.Animation.Look.LookRequest.Release(world, self);
             Gestures.Set(world, self, GestureKind.Waving);
             ws.Until = (SimInstant)(now + Conversation.GoodbyeSeconds);
             ws.Phase = (byte)TalkPhase.Goodbye;
@@ -708,7 +708,8 @@ namespace Hrot.AI.Behaviors.Brains
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Talk")]
         public static void Deactivate_Talk(ref CivilianParams p, ref TalkState ws, Entity self, EntityRepository world)
         {
-            if (ws.Phase is (byte)TalkPhase.Out or (byte)TalkPhase.Back) LocomotionMoveTo.Stop(world, self);
+            if (ws.Phase == (byte)TalkPhase.Out) LocomotionMoveTo.Stop(world, self);
+            if (!Partners.Of(world, self).IsNull) Hrot.MuscleCharacter.Animation.Look.LookRequest.Release(world, self);
             Partners.Clear(world, self);
             if (Gestures.Of(world, self) is GestureKind.Talking or GestureKind.Waving) Gestures.Set(world, self, GestureKind.None);
             ws.Phase = (byte)TalkPhase.Start;

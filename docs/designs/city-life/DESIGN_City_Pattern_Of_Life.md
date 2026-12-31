@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-31 (§10 CE-13405 people talk and argue — READY-TO-BUILD, ui) · 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
-build-state: §10 (CE-13405 talk and argue) READY-TO-BUILD (ui) · S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
-current-answer: §10 CE-13405 people talk and argue (ui) · §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
+build-state: §10 (CE-13405 talk and argue) BUILT (ui; as built §10.12) · S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
+current-answer: §10 CE-13405 people talk and argue, with §10.12 as built (ui) · §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
@@ -546,7 +546,7 @@ needs bystanders at a distance **by construction**.
 | **the one-frame phone** | the `Called` guard fired on the SAME tick the call was sent, so the machine left `Calling` at once and the gesture lasted one frame. ⭐ The hang-up time (`Until`) lives on the component, and the guard waits for it |
 
 
-## 10. CE-13405 — PEOPLE TALK AND ARGUE *(ui, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_Talk_Argue_And_Park_Benches.md) frozen at `cd8632a5fa`; [steer R-4473](../../blueprints/batches/STEER_Coordinator_To_Ui_Incident_And_Stability_First.md); build-state: **READY-TO-BUILD**)*
+## 10. CE-13405 — PEOPLE TALK AND ARGUE *(ui, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_Talk_Argue_And_Park_Benches.md) frozen at `cd8632a5fa`; [steer R-4473](../../blueprints/batches/STEER_Coordinator_To_Ui_Incident_And_Stability_First.md); build-state: **BUILT** `2026-12-31` — ⭐ read §10.12 (as built) with it: it supersedes TA-7 and part of §10.7)*
 
 > 🔒 User, `2026-12-31` (via the handoff): the Unreal IG has clips for *"emotional discussion between people standing on the street, like angrily pointing at
 > someone or yelling at someone … talking to other person standing … So please make sure HROT supports those."*
@@ -698,7 +698,7 @@ skipped (as §9.4 names it for the call).*
 | **TA-4** | ⭐ **how the partner travels** | **a NEW component `Partner {Other, Seeking}`** (12 B, unmanaged, recorded, `NoScenario`), added WITH its value the first time he seeks or quarrels; replicated as `dtPartner` / `EntityPartner {EntityId, PartnerId}` (8 B, on change) by translators shaped exactly like `EntityUtteranceTranslators` (`TryGetNetworkId` / `TryGetEntity`). 📐 Wire: a pair publishes ~2 samples per conversation (+1 per turn in a trio, the listeners re-aim); recording: 12 B per talker, only on change | ⭐ **a field on `Demeanour`** — measured: it moves **123 of 369 goldens (9 smoke canaries)**, a wide blast radius under R-4473 · `Utterance.Target` alone — a listener has no utterance, and DPS `Utterance` is an event without a duration · a field on `CivilianState` — brain-local, and the same golden churn |
 | **TA-5** | what `Partner.Other` names | **whom he attends to now**: the speaker his addressee (in a trio, a seeded pick of the two), a listener the speaker; in a quarrel, his opponent | a fixed ring id — the IG would still need the face/head target |
 | **TA-6** | the gestures | **`Talking = 15`, `Pointing = 16`, `Yelling = 17` APPENDED** (merge `coordinator` right before; `wire-id-check`); a yell always ALSO says `Insult` to him (shouted — heard by `HeardWithin` and acoustic perception), as `StreetFight` already does; calm talk says `Talk` (quiet) | speech as a gesture only — Civilians §5o rejected it (*"a man can shout AND raise his fist"*): the voice stays `Utterance` · no gestures, the IG infers from `Partner` + mood — the guessing the user wants gone |
-| **TA-7** | facing | **by the approach**: the comer walks to a point 1 m beyond his ring point, then to it (arrival 0.3 m) and ends facing the centre; the anchor makes a 0.5 m turn-step out and back; the IG turns the head / upper body to `PartnerId` | a facing request on the locomotion channel — `MoveToParams` is full and it touches every mover (R-4473) |
+| **TA-7** ⛔ SUPERSEDED, §10.12 | facing | **by the approach**: the comer walks to a point 1 m beyond his ring point, then to it (arrival 0.3 m) and ends facing the centre; the anchor makes a 0.5 m turn-step out and back; the IG turns the head / upper body to `PartnerId` | a facing request on the locomotion channel — `MoveToParams` is full and it touches every mover (R-4473) |
 | **TA-8** | spacing | **1.7 m** for a pair (a trio on a 1.0 m ring, 1.73 m apart) — just outside the walk's 1.6 m avoidance, inside the 2 m of Civilians §5o; ⭐ the closer, realistic 1.0–1.3 m is an **ASK to terrain's CE-13408** (§10.8), never decided here | 1.2 m now — the walk's avoidance pushes them round each other (📐 drone measured the circling in CE-13378) |
 | **TA-9** | ⭐ **the gate — "a situation"** | conversation: only a calm `Routine` civilian with **`talkShare` > 0 — default 0**, so no existing scenario changes; argument: **only an order** (`StreetFight` with `quarrel` > 0, macro `inject/street-fight` params `quarrel`, `blows`) — never emergent | talk on by default — every town scenario's civilians start chatting (asked: [DECISIONS_Ui](../../blueprints/batches/DECISIONS_Ui.md)) · an emergent argument — a cause would have to be invented |
 | **TA-10** | the argument's shape | `StreetFight` gains a **`Quarrel`** phase before `Argue`: stands at 1.7 m, anger 0.3 → 1.0 over `quarrel` s, each man's own beat 2–4 s: anger < 0.45 `Talking`, < 0.7 `Yelling`, then `Pointing` / `Yelling`; `Partner = opponent`; then `Argue` (blows on, the default) or `Part` (blows off). **Mode stays Routine in Quarrel** | a separate `Argue` behaviour — a second walk-up / part, and an order hand-over between two behaviours · `Brawl` in Quarrel — an argument would draw a crowd and a police call |
@@ -822,6 +822,26 @@ fallback), never loosened to pass.
 | ⑤ | `StreetFight` Quarrel: fields at the end of `StreetFightState`; `quarrel` / `blows` on the DTO + `Resolve`; `Meet` stops at 1.7 m when quarrelling; `Brawl` only from `Argue`; `End` clears `Partner` only if it names the opponent | `StreetFightBehavior.cs:50`, `:62`, `:104`, `:119`, `:185`; `StreetFightParamsJsonDto.cs:18` | `StreetFightTests` rails; `s6-street-fight` golden unchanged |
 | ⑥ | macro params `quarrel` (0), `blows` (true) + bindings; the two scenarios with §10.7's rows; goldens; stepped hash | `macros/inject/street-fight/scenario.json` | both scenarios pass; 1 / 4 / 8 threads agree |
 | ⑦ | fold the as-built into §10; `CAPABILITIES.md`; the NOTE to the coordinator with §10.8; `--smoke` | this file | the gate table, SMOKE row |
+
+### 10.12 As built *(`2026-12-31`)* — what differs from §10.3–§10.10
+
+| designed | ⭐ built, and why |
+|---|---|
+| ⛔ TA-7: *no facing request for a standing man*; he ends facing by a two-leg walk / a turn-step | ⭐ **there is one**: `LookRequest.AtEntity` — a standing person turns head AND body to his look (`CarKinematicsSystem`, the looking-person gait). 📐 The turn-step turned nobody: a move under 1.5 m never turns the body (`HumanGait.ShortStepMetres`, CE-2528). The comer walks to his place; then each looks at whom he attends to. `TalkPhase`: Start · Seek · Over · Out · Chat · Goodbye |
+| the floor alone decides who speaks | he also speaks only once the man he addresses is in front of him (within 45°), when he can turn at all |
+| TA-12: Busy by gesture or partner | both: `RestlessHolds` — 📐 without the partner half a listener stepped away and the talk drifted apart |
+| pairing: mutual nearest seeker | also: a man who already attends to me is taken (`Conversation.ChosenBy`) — so a serial run, where reads are live, pairs like a parallel one |
+| `StreetFight` unchanged apart from the new phase | a man talking, yelling or pointing counts as still at it (`InTheFight`), else the first fists up saw the other "out" and parted |
+| §10.7 scenario names `Arguer A/B` | the macro's own `Fighter A/B` |
+| §10.7 row 4 *each of the trio speaks* (`quantifier: all`) | three rows, one per man — `all` asks for them at the same moment, which the one-at-a-time rule forbids |
+| argument row 6 *no crowd before the fists* | *no crowd while he yells* — the crowd gathers in the very sample the fists go up |
+| argument row 7 *it blows over* at the end | after the blows — a man who has left the fight goes home indoors and is gone by the end |
+| two scenario names with `*` suffixes | the grammar matches `*text` as "name contains" |
+
+Classes: `Conversation` (static, `Brains/Conversation.cs`), `Partner` / `Partners` (`Civilians/Speech.cs`), `dtPartner` 286, component 161.
+Proof: `CivilianHsmTests.CE13405_*`, `StreetFightTests.CE13405_*`, `PeopleDisplayWireTests.CE13405_*`, `Map3DTests.CE13405_*`, `TacticsTreesTests`
+(`CE18132` rows, `CE13405_AListener_*`); scenarios `lc-street-talk`, `lc-street-argument`; 1 / 4 / 8 threads state equal on `lc-street-talk`.
+Known limits: facing is proved by the scenario's rows only (the unit world has no look channel); a man in `CivilianReact` never talks.
 
 ### 10.11 CE-13406 — park benches, how they reuse this *(a sketch, not designed)*
 

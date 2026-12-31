@@ -6947,6 +6947,15 @@
      ]
     },
     {
+     "id": "CITY-STREET-TALK",
+     "capability": "People stop to talk in pairs and threes, face each other and take turns; a quarrel heats up to yelling and pointing before any blow",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/lc-street-talk",
+      "scenarios/tests/lc-street-argument"
+     ]
+    },
+    {
      "id": "CITY-STREET-FIGHT",
      "capability": "A street fight (one macro): two men argue, then come to blows; people stop and stand round at a distance and one phones it in; one police car comes, its officer tells them to stop; the one who listens walks away, the one who keeps on is arrested; a blow between two civilians makes neither an enemy of the police; left alone the fight blows over; a police car on its beat that sees it deals with it alone, nothing leaves the station",
      "mechanism": "living-city",

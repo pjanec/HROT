@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "Kind": "macro",
-  "description": "What: Living City E3 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13; CE-13378) - a STREET FIGHT: two men (keys @FighterA, @FighterB) quarrel: they walk up to each other, argue for some ten seconds with their fists raised, then hit each other, with breathers in between. Left alone it blows over: after a few minutes, or when one has had enough, they walk away from each other. With `stubborn` on (the default) the first man keeps on when a policeman tells them to stop, so he is arrested. Place it on a pavement where people pass. Nobody is called: an onlooker does it (PL-8). Judge: they argue before they hit, most blows knock nobody down, people stand round at a distance. Fail: they hit at once, or one of them becomes hostile to the police for hitting the other.",
+  "description": "What: Living City E3 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md \u00a713; CE-13378) - a STREET FIGHT: two men (keys @FighterA, @FighterB) quarrel: they walk up to each other, argue for some ten seconds with their fists raised, then hit each other, with breathers in between. Left alone it blows over: after a few minutes, or when one has had enough, they walk away from each other. With `stubborn` on (the default) the first man keeps on when a policeman tells them to stop, so he is arrested. Place it on a pavement where people pass. Nobody is called: an onlooker does it (PL-8). Judge: they argue before they hit, most blows knock nobody down, people stand round at a distance. Fail: they hit at once, or one of them becomes hostile to the police for hitting the other. `quarrel` (seconds, 0) puts an argument before the fists: they talk, then yell and point (CE-13405); with `blows` off it stays words and they part.",
   "Anchor": {
    "Position": [
     0,
@@ -19,6 +19,16 @@
   "Params": [
    {
     "Name": "stubborn",
+    "TypeId": "bool",
+    "Default": true
+   },
+   {
+    "Name": "quarrel",
+    "TypeId": "float",
+    "Default": 0
+   },
+   {
+    "Name": "blows",
     "TypeId": "bool",
     "Default": true
    }
@@ -57,13 +67,17 @@
     "Name": "StreetFight",
     "Params": {
      "opponent": "@FighterB",
-     "stubborn": true
+     "stubborn": true,
+     "quarrel": 0,
+     "blows": true
     },
     "Origin": "Superior"
    },
    "ParamBindings": {
     "Bindings": {
-     "Behavior.Params.stubborn": "stubborn"
+     "Behavior.Params.stubborn": "stubborn",
+     "Behavior.Params.quarrel": "quarrel",
+     "Behavior.Params.blows": "blows"
     }
    }
   },
@@ -99,9 +113,17 @@
     "Name": "StreetFight",
     "Params": {
      "opponent": "@FighterA",
-     "stubborn": false
+     "stubborn": false,
+     "quarrel": 0,
+     "blows": true
     },
     "Origin": "Superior"
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "Behavior.Params.quarrel": "quarrel",
+     "Behavior.Params.blows": "blows"
+    }
    }
   }
  }
