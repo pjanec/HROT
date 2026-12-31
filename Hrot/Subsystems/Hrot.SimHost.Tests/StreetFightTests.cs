@@ -121,6 +121,8 @@ namespace Hrot.SimHost.Tests
         public void CE13378_TwoMen_ArgueFirst_ThenHitEachOther_AndStayNeutral()
         {
             var s = new Street();
+            s.Tick();
+            Assert.NotEqual(CivilianMode.Brawl, s.W.GetComponentRO<CivilianState>(s.A).Mode);   // 6 m apart: nothing to look at yet
             while (System.MathF.Abs(s.X(s.A) - s.X(s.B)) > 2.8f) s.Tick();
             s.Tick();
             Assert.True(s.Walks(s.A) != s.Walks(s.B), "the last metres only one of them walks: two would steer round each other for good");

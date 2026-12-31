@@ -88,6 +88,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var phase = (Phase)s.Phase;
             if (phase == Phase.Part) return Leave(ref p, ref s, self, world, now);
+            if (!there && phase == Phase.Meet) return Part(ref s, self, world, now);   // he is gone before they met
 
             if (now - (double)s.ShoutAt > OneShoutSeconds && Utterances.HeardWithin(world, self, UtteranceKind.Warning, EarshotM, now, out _))
             {
@@ -99,7 +100,9 @@ namespace Hrot.AI.Behaviors.Brains
             if ((s.Shouts > 0 && !stubborn) || s.HealthAtStart - HealthOf(world, self) >= EnoughHealth || now - (double)s.Began >= LongestSeconds || (out_ && !stubborn && phase != Phase.Meet))
                 return Part(ref s, self, world, now);
 
-            CivilianMind.SetMode(world, self, CivilianMode.Brawl);
+            // ⭐ a fight to see from when they square up, not while they are still walking up to each other (📐 people stopped to look at two men 6 m apart)
+            if (phase != Phase.Meet || Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3, world.GetComponentRO<SimTransform>(other).Position.AsVector3) <= StandsHisGroundM)
+                CivilianMind.SetMode(world, self, CivilianMode.Brawl);
             if (Effects.IsKnockedDown(world, self)) { Halt(ref s, self, world); return NodeStatus.Running; }
 
             if (phase == Phase.ShoutOn || (out_ && phase != Phase.Meet))
