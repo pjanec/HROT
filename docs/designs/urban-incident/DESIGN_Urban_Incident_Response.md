@@ -2486,6 +2486,7 @@ sequenceDiagram
 | ⭐ `CE-18124`: leaving, home nearer than the exit road ⇒ straight home | the exit road is the rendezvous, often beyond the scene |
 | ⭐ `CE-18124`: a wounded man standing still does not step aside (`CarKinematicsSystem`, as a man down) | 📐 at the CCS he gave way to every medic who came to treat him |
 | ⭐ `CE-18125`: the police fetch a P1 beside a fire; only one IN it (2 m of its edge) is the firefighters' (`FindCasualtiesToFetch`, the treatment ask with that margin) | C3's own words; 📐 with the water's 15 m, two men 8 m from a burning car bled out while the police stood 40 m off |
+| ⭐ `CE-18126`: ground that burns is priced ×200 for every route on foot or wheels (`UnderFireSight.BurningOf`, built in the same serial pass as the places under fire) | 📐 a policeman and two walking wounded crossed the burning hall. Priced, never closed: a firefighter's way ends in it |
 | the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
 | the wreck rules stay | they stop it at once, before it drives into one |
 | ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |

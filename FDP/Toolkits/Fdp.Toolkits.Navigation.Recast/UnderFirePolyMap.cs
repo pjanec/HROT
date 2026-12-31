@@ -22,6 +22,46 @@ public sealed class UnderFirePolyMap : IUnderFireCostBuilder
 
     public object MeshToken { get; }
 
+    /// <inheritdoc/>
+    public IReadOnlyDictionary<long, float> BuildBurning(IReadOnlyList<Vector3> fires)
+    {
+        var map = new Dictionary<long, float>();
+        Span<Vector2> samples = stackalloc Vector2[MaxPolyVerts + 1];
+        for (int t = 0; t < _mesh.GetMaxTiles(); t++)
+        {
+            var tile = _mesh.GetTile(t);
+            if (tile?.data?.header == null) continue;
+            var data = tile.data;
+            bool near = false;   // a tile no fire reaches is skipped whole (most of the mesh)
+            foreach (var f in fires)
+                if (f.X + f.Z >= data.header.bmin.X && f.X - f.Z <= data.header.bmax.X && f.Y + f.Z >= data.header.bmin.Z && f.Y - f.Z <= data.header.bmax.Z) { near = true; break; }
+            if (!near) continue;
+            long baseRef = _mesh.GetPolyRefBase(tile);
+            for (int p = 0; p < data.header.polyCount; p++)
+            {
+                var poly = data.polys[p];
+                if (poly.GetPolyType() == DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION || poly.vertCount < 3) continue;
+                int n = 0;
+                var c = Vector2.Zero;
+                for (int j = 0; j < poly.vertCount && n < samples.Length - 1; j++)
+                {
+                    int v = poly.verts[j] * 3;
+                    samples[n] = new Vector2(data.verts[v], data.verts[v + 2]);   // engine x, y = Recast x, z
+                    c += samples[n++];
+                }
+                samples[n] = c / n;
+                n++;
+                int burning = 0;
+                for (int i = 0; i < n; i++)
+                    foreach (var f in fires)
+                        if (Vector2.DistanceSquared(samples[i], new Vector2(f.X, f.Y)) <= f.Z * f.Z) { burning++; break; }
+                float share = burning / (float)n;
+                if (share >= UnderFireSight.BurningShare) map[baseRef | (long)p] = MathF.Max(1f, UnderFireSight.BurningCost * share);
+            }
+        }
+        return map;
+    }
+
     public IReadOnlyDictionary<long, float> Build(UnderFireSight sight, byte sidePlus1)
     {
         var map = new Dictionary<long, float>();

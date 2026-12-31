@@ -975,6 +975,8 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         if (trench) cost *= TrenchCostFactor;   // ⭐ CE-13016 (TR-2) — a trench floor is cheaper ground for infantry, ALWAYS (the order is planned before any threat is known)
         // ⭐ CE-13016 (TR-2) — and never priced as under fire: the floor is below the lip (the 5 m sight grid would price a 2 m trench in a seen cell as seen)
         if (!trench && _sidePlus1 != 0 && _doors != null && _doors.UnderFireSight.CostOf(_doorPolys, _sidePlus1) is { } underFire && underFire.TryGetValue(curRef, out float covered)) cost *= covered;
+        // ⭐ CE-18126 — ground that burns, for everybody: round it when there is a way, through it only when the way ends in it
+        if (_doors != null && _doors.UnderFireSight.BurningOf(_doorPolys) is { } burns && burns.TryGetValue(curRef, out float fire)) cost *= fire;
         if (_doorPolys.TryGetValue(curRef, out int door)
             && !(prevRef != 0 && _doorPolys.TryGetValue(prevRef, out int prevDoor) && prevDoor == door)   // once per door, on entry
             && StateOf(door) == TerrainDoorState.Closed)
