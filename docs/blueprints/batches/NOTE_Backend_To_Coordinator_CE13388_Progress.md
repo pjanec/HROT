@@ -13,3 +13,13 @@ current-answer: the whole note
 | ⚠ **found on the way — NOT mine, for you to route** | `bc-room-clear` under `HROT_READ_CHECK=1` CRASHES at once: *"a read of Alerted on entity 13 while processing 0 — not in the declared last-tick mask"* from `ClearRoomPlay.Update → AreaAlert.KeepInArea → AreaAlert.Keep → Alerts.Pin` (`Alerted.cs:35`). ⚠ It is the squad play touching OTHER men's `Alerted` in a parallel phase — a read undeclared, and likely a cross-entity write (R-4212). `who-has`: no row names it. The smoke runs without the read check, so it hides there |
 
 _backend lane, 2026-12-31_
+
+## ⭐ Update — the OUTCOME row's cause is FOUND, and it is backend's own CE-3931 meeting the room drill
+
+| | |
+|---|---|
+| 🔒 bisected | `git bisect --first-parent 626a9ce5d8 5c16c036a8` (the 12-30 smoke red, the 12-26 smoke 76/76): first bad = `4852fa6477` (aero's merge of drone `975dff18f9`, 12-30 22:41) — its window holds backend's CE-3930 (blast knockdown) and CE-3931 (a hit that throws a man down keeps him down 5 s, then 2.6 s unsteady) |
+| 🔒 isolated, on today's tree | CE-3930's knockdown OFF ⇒ still red · ⭐ **CE-3931's throw-down OFF ⇒ "both insurgents are down" PASSES** |
+| what happens | Insurgent 1 hits a Blue man at the door at 7.2 s ⇒ (CE-3931, user-ruled: *"floor head torso leg"*) he is thrown down ~7.6 s ⇒ the drill stalls: Insurgent 1 is not hit again until 59.6 s |
+| ⭐ my lean | ⛔ do NOT revert CE-3931 (a user ruling; the hit itself is realistic). ⭐ The UNREALISTIC part is the drill: a team whose man goes down at the threshold goes on — the next man takes his point, the casualty is pulled clear — it does not stand ~40 s with an armed man in the room. ⇒ a `RoomDrill` change (`Hrot.AI.Behaviors/Brains/RoomDrill.cs`, shared by every room / building clearing; behaviors is BUILDING CE-13049 on clearing) — ⚠ wide blast radius ⇒ yours / the user's to route; ⛔ backend has not touched it |
+| until then | the row is an OUTCOME (R-3130): it does not block; ⭐ the realism row beside it (blue-on-blue) is green |
