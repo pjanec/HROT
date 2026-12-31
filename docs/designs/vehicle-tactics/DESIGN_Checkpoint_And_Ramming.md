@@ -17,6 +17,7 @@ related-designs:
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS static obstacles that SUMO cars respect and road closure (CE-4590)
   - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS vehicle part damage (the mobility kill the disabling shots aim for)
   - ../../DESIGN_Injury_States.md — OWNS the injury states a vehicle impact writes into
+  - ../city-life/DESIGN_Living_City_Everyday_Calls.md — CE-13375 THE ARREST: a man DETAINED here now runs the Held reaction (row 0 of CivilianSop) — stands, held, led by his holder
   - ../../DESIGN_Terrain_Authoring.md — OWNS the `checkpoint` terrain recipe this design's site extends
 -->
 

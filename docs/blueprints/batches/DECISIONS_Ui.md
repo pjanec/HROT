@@ -1,10 +1,19 @@
 <!--STATUS
 state: LIVE — the ui lane's open questions for the coordinator / user (PROTOCOL_Autonomous_Lanes §3), newest at the top
-updated: 2026-12-27
+updated: 2026-12-31
 current-answer: the whole file
 -->
 
 # DECISIONS — ui
+
+## CE-13375 — at the police station, does the arrested man VANISH at the bay or WALK IN through the door? *(ui, `2026-12-31`; non-blocking — built with the lean)*
+
+**Question:** the arrest ends at the police station ([S6 design, CE-13375 D5](../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md)). **Lean: (a)** "a police
+station is `Home` with an unload" — when the car stands at the station he is taken out and leaves the world (in the station's care), counted in the station's
+stock, exactly as the hospital admits a casualty (`HospitalAdmission`, R-4456). **(b)** he is walked from the car through the station door and disappears
+inside — looks better from a UAV or the 3-D view, costs an indoor walk and a door per station type. **Why it needs you:** it is a look-vs-cost call only you
+can weigh; nothing waits on it — (a) is built, (b) can be added later on top of it (the walk before the same hand-over). What would change the lean: if
+trainees watch the station closely (a film, the IG at the station).
 
 ## CE-6668 — a scenario SAVED with a half-built rule cannot be opened again: admit it disabled on an EDIT load, or stop the save? *(ui, `2026-12-27`; found walking T59)*
 
