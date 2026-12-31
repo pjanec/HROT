@@ -5147,6 +5147,36 @@ namespace CarKinem.Tests.Systems
             Assert.True(then > 5f, $"and it drives on once he is clear ({then:F1} m)");
         }
 
+        /// <summary>⭐⭐ <c>CE-18137</c> — an ambulance turns off to its left while a man stands beside its right rear: it pulls straight on until its tail is past him, then turns; it never touches him.
+        /// 📐 lc-showcase-square, 322 s: its tail swung over the paramedic. 🔴 Red-proof: <c>SwingsOverSomeone</c> not asked ⇒ red.</summary>
+        [Theory]
+        [InlineData(-2.7f, -1.4f)]
+        [InlineData(-1.5f, -1.4f)]
+        public void CE18137_ATurningAmbulance_DoesNotSwingItsTailOverAMan(float along, float side)
+        {
+            var (repo, e, pool) = HullWorld(Vector2.Zero, Quaternion.Identity, new[] { Vector3.Zero, new Vector3(3f, 5f, 0f), new Vector3(0f, 14f, 0f), new Vector3(0f, 24f, 0f) }, world: Street(90f));
+            var van = VehiclePresets.GetPreset(VehicleClass.PersonalCar); van.Length = 5.9f; van.Width = 2.2f; van.WheelBase = 3.54f;
+            repo.SetComponent(e, van);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var at = new Vector2(along, side);
+            var man = StandingCar(repo, new Vector3(at, 0f)); repo.SetComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool); float deepest = float.MinValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var tf = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                var d = at - new Vector2(tf.Position.X, tf.Position.Y); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                deepest = MathF.Max(deepest, MathF.Min(2.95f - MathF.Abs(Vector2.Dot(d, f)), 1.1f - MathF.Abs(d.X * f.Y - d.Y * f.X)));
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" ({tf.Position.X:F1},{tf.Position.Y:F1})"));
+            }
+            bool arrived = repo.GetComponent<NavState>(e).HasArrived == 1;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(deepest < -0.2f, $"it moved within {-deepest:F2} m of him:" + log);
+            Assert.True(arrived, "drives on: it never got away:" + log);
+        }
+
         /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.
         /// 🔴 Red-proofs: <c>PersonCrossing</c> not asked ⇒ row 1 · its side test dropped ⇒ row 2 · the civilian test dropped ⇒ row 3.</summary>
         [Theory]
