@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: a squad mounts and dismounts an APC by its rear ramp / doors — CE-13421 (`2027-01-01`, overnight)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-16043**; the types' ramp / door points come from drone's **CE-13418 step ⑤** (the Puma's ramp, the VAB's rear doors) — start with whichever has landed, or with the behaviour on a test type.
+Dispatched at `1f241020c7`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-16043**; the types' ramp / door points come from drone's **CE-13418 step ⑤** (the Puma's ramp, the VAB's rear doors) — start with whichever has landed, or with the behaviour on a test type.
 🔒 User: *"unreal is adding APC rear doors/ramps."* ⭐ Your landing-craft ramp rules are the model (CE-13394, CE-15028, CE-3794, CE-16043) — apply them to the APC family, ⛔ never a second ramp rule.
 
 | row | what | done when |

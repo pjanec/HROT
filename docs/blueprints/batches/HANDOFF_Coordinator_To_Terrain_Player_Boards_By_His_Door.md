@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: the player's use key boards by the door he stands at — CE-13420 (`2027-01-01`, overnight)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for the crowd-panic showcase and the personal space).
+Dispatched at `1f241020c7`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for the crowd-panic showcase and the personal space).
 🔒 User: *"a human player's avatar taking a vehicle using 'use' key can enter vehicle via its door."*
 
 | | as it is (measured) | to build |
