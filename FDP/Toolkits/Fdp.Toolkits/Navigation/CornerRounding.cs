@@ -170,7 +170,11 @@ namespace Fdp.Toolkit.Navigation
             //   Only where the C3 arc's tail along the straight (R·tan(turn/2)) is longer than EarlyTurnTailM: a tail within a street's width (a Bradley's 3.8 m, a 10 m radius) keeps C3's outward shift and its clearance.
             if (shiftOut && turn >= EarlyTurnMinRad && radius * MathF.Tan(turn * 0.5f) > EarlyTurnTailM && TryEarlyTurn(p0, v, p1, da, db, la, lb, turn, radius, navmesh, layerMask, outPoints)) return true;
 
+            // ⭐⭐ CE-18136 — the shift is a clearance (a metre or two at a street corner); at a hairpin its formula runs away (10 R at 170°), so it is never more than R (what a 120° turn asks).
+            //   📐 lc-showcase-square: a 5 m hop to the road's middle and back made a 165° corner, shifted 10 m out onto a house front; the ambulance drove at the house for good
             float shift = radius * (1f / MathF.Cos(turn * 0.5f) - 1f);
+            bool capped = shift > radius;
+            if (capped) shift = radius;
 
             // C4 — room for the shift on the request's layer: full, ½, ¼, else keep the vertex as planned.
             Vector3 shifted = v;
@@ -190,7 +194,7 @@ namespace Fdp.Toolkit.Navigation
             //   re-solved (a few fixed-point steps, each re-checked for room) until the arc's innermost point sits ON the original
             //   vertex — else a large radius ends up inside it (measured: R 10 m cut 0.7 m inside V before).
             if (!Fillet(p0, shifted, p1, radius, out var f, shareIn, shareOut)) return false;
-            if (shiftFraction == 1f)
+            if (shiftFraction == 1f && !capped)
             {
                 for (int iter = 0; iter < 4; iter++)
                 {

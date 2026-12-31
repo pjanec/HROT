@@ -1,11 +1,14 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN (unstarted) — moved to aero `2026-12-31` 18:15
+superseded-by: docs/blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md
 updated: 2026-12-31
 current-answer: the row
 related-designs:
   - docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §14 the crime acts (yours)
 -->
-# HANDOFF — coordinator → backend: pulling the driver out (a carjacking) (`2026-12-31`)
+# ⛔ WITHDRAWN — MOVED TO AERO ([its handoff](HANDOFF_Coordinator_To_Aero_Carjacking.md)). Backend: do NOT start it.
+
+# (was) HANDOFF — coordinator → backend: pulling the driver out (a carjacking) (`2026-12-31`)
 
 Dispatched at `35bbae2042`. Your scope is FROZEN at that sha. ⭐ Start: **after your stability rows (CE-13385, CE-13388) and after ship's CE-13409** (the car's doors and the boarding phase) — R-4473.
 

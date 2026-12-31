@@ -987,43 +987,53 @@ namespace Hrot.Editor.DebugApi
         }
 
         /// <summary>⭐ <c>CE-3935</c> (G4, G6) — what an agent needs to READ a dump without a second lookup: <c>doing</c>, the running behaviour's NAME
-        /// (the dump carries only <c>BehaviorState.ActiveBehaviorHash</c>), and <c>references</c>, every entity reference in it (a handle such as
-        /// <c>"[20, v1]"</c>, an <c>{Index, Generation}</c> pair, a packed contact id) mapped to the NETWORK id the other routes take
-        /// (<c>null</c> = not a replicated unit: a route, a child, a gone one). ⭐ The dump itself is unchanged.</summary>
+        /// (the dump carries only <c>BehaviorState.ActiveBehaviorHash</c>), and every entity-typed field shown as the NETWORK id the other routes take,
+        /// IN PLACE (<c>"HeldBy": 1008</c>, not the local handle <c>"[20, v1]"</c>). <c>references</c> records each replacement (the handle as written
+        /// → its network id); a reference with no network id (a route, a child, a gone unit) stays as it was and maps to <c>null</c>.</summary>
         private void AnnotateDump(JsonObject o)
         {
             var comps = o["components"] as JsonObject ?? o["Components"] as JsonObject;
             if (comps?["BehaviorState"]?["ActiveBehaviorHash"] is JsonValue hv && hv.TryGetValue<long>(out long h) && h != 0)
                 o["doing"] = BehaviorNameOf(unchecked((int)h)) ?? $"#{h}";
             var refs = new JsonObject();
-            Walk(comps, null);
+            if (comps is not null) WalkObject(comps);
             if (refs.Count > 0) o["references"] = refs;
 
-            void Add(string key, Entity e)
+            // the network id of a reference node, or null when it is not one / does not resolve; records it in refs
+            int? Resolve(JsonNode? n, string? name)
             {
-                if (refs.ContainsKey(key) || e.Index <= 0) return;
-                refs[key] = _entityMap.TryGetNetworkId(e, out int id) ? id : null;
+                string key; Entity e;
+                if (n is JsonObject j && j.Count == 2 && j["Index"] is JsonValue iv && j["Generation"] is JsonValue gv
+                    && iv.TryGetValue<int>(out int idx) && gv.TryGetValue<int>(out int gen))
+                { key = $"{idx}:{gen}"; e = new Entity(idx, (ushort)gen); }
+                else if (n is JsonValue v && v.TryGetValue<string>(out var str) && str.Length > 5 && str[0] == '[' && str[^1] == ']'
+                         && str.IndexOf(", v", StringComparison.Ordinal) is int c and > 1
+                         && int.TryParse(str.AsSpan(1, c - 1), out int si) && ushort.TryParse(str.AsSpan(c + 3, str.Length - c - 4), out ushort sg))
+                { key = str; e = new Entity(si, sg); }   // the serializer's handle form "[index, vGeneration]"
+                else return null;
+                // ⭐ Both forms are written ONLY for entity-typed fields: "[i, vG]" by the dump's resolver (DiagnosticGuidResolver, every Entity field the
+                //   translators write), {Index, Generation} by the reflection fallback for an Entity value. ⛔ A number is never guessed to be a handle.
+                if (e.Index <= 0) return null;
+                int? id = _entityMap.TryGetNetworkId(e, out int nid) ? nid : null;
+                refs[key] = id;
+                return id;
             }
-            void Walk(JsonNode? n, string? name)
+            void WalkObject(JsonObject j)
             {
-                switch (n)
+                foreach (var kv in j.ToArray())
                 {
-                    case JsonArray a: foreach (var x in a) Walk(x, name); return;
-                    case JsonObject j:
-                        if (j.Count == 2 && j["Index"] is JsonValue iv && j["Generation"] is JsonValue gv
-                            && iv.TryGetValue<int>(out int idx) && gv.TryGetValue<int>(out int gen))
-                        { Add($"{idx}:{gen}", new Entity(idx, (ushort)gen)); return; }
-                        foreach (var kv in j) Walk(kv.Value, kv.Key);
-                        return;
-                    case JsonValue v when v.TryGetValue<string>(out var str):
-                        // the serializer's handle form "[index, vGeneration]"
-                        if (str.Length > 5 && str[0] == '[' && str[^1] == ']' && str.IndexOf(", v", StringComparison.Ordinal) is int c and > 1
-                            && int.TryParse(str.AsSpan(1, c - 1), out int si) && ushort.TryParse(str.AsSpan(c + 3, str.Length - c - 4), out ushort sg))
-                            Add(str, new Entity(si, sg));
-                        return;
-                    case JsonValue v when name is "id" or "Id" && v.TryGetValue<ulong>(out ulong packed) && packed > uint.MaxValue:
-                        Add(packed.ToString(System.Globalization.CultureInfo.InvariantCulture), new Entity(packed));   // a packed handle (a contact's id)
-                        return;
+                    if (Resolve(kv.Value, kv.Key) is int id) { j[kv.Key] = id; continue; }
+                    if (kv.Value is JsonObject child) WalkObject(child);
+                    else if (kv.Value is JsonArray a) WalkArray(a, kv.Key);
+                }
+            }
+            void WalkArray(JsonArray a, string? name)
+            {
+                for (int k = 0; k < a.Count; k++)
+                {
+                    if (Resolve(a[k], name) is int id) { a[k] = id; continue; }
+                    if (a[k] is JsonObject child) WalkObject(child);
+                    else if (a[k] is JsonArray inner) WalkArray(inner, name);
                 }
             }
         }
