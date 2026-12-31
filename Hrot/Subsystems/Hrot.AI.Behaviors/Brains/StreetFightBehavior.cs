@@ -37,6 +37,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float EarshotM = 15f, OneShoutSeconds = 4f;
         /// <summary>He walks this far away from the other man (m), or for this long at most (s).</summary>
         public const float WalkOffM = 25f, WalkOffSeconds = 25f;
+        /// <summary>This near (m) one of the two stands still and lets the other come.</summary>
+        public const float StandsHisGroundM = 3f;
         private const float WalkSpeed = 1.4f, RewalkM = 0.5f;
 
         public enum Phase : byte { Meet = 0, Argue = 1, Fight = 2, Breather = 3, ShoutOn = 4, Part = 5 }
@@ -111,7 +113,7 @@ namespace Hrot.AI.Behaviors.Brains
             float far = Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3, him);
             if (phase == Phase.Meet)
             {
-                if (far > FaceToFaceM + 0.2f) { Walk(ref s, self, world, him); return NodeStatus.Running; }
+                if (far > FaceToFaceM + 0.2f) { Close(ref s, self, other, world, him, far); return NodeStatus.Running; }
                 Halt(ref s, self, world);
                 s.Phase = (byte)Phase.Argue;
                 s.Until = (SimInstant)(now + 10.0 + 4.0 * Draw(self, s.Blows, 1));
@@ -127,7 +129,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
             if ((Phase)s.Phase != Phase.Fight) return NodeStatus.Running;
-            if (far > FaceToFaceM + 0.2f) { Walk(ref s, self, world, him); return NodeStatus.Running; }
+            if (far > FaceToFaceM + 0.2f) { Close(ref s, self, other, world, him, far); return NodeStatus.Running; }
             Halt(ref s, self, world);
             if (now < (double)s.NextBlowAt || Effects.IsKnockedDown(world, other)) return NodeStatus.Running;
             bool heavy = s.Blows % KnockdownEvery == KnockdownEvery - 1;
@@ -199,10 +201,19 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>0 to 1, from who he is and how far the fight is: the same every run.</summary>
         private static float Draw(Entity self, int step, int salt) => SimRng.FromSim((int)self.Index, 0x13378 + step * 8 + salt, 0f).NextSingle();
 
+        /// <summary>
+        /// ⭐ Near the other man only ONE of them walks up; the other stands his ground. 📐 Both walking: each steered round the other and they circled 1.8 m apart for good (<c>s6-street-fight</c>).
+        /// </summary>
+        private static void Close(ref StreetFightState s, Entity self, Entity other, EntityRepository world, Vector3 him, float far)
+        {
+            if (far <= StandsHisGroundM && self.Index > other.Index) Halt(ref s, self, world);
+            else Walk(ref s, self, world, him);
+        }
+
         private static void Walk(ref StreetFightState s, Entity self, EntityRepository world, Vector3 to)
         {
             if (s.Walking != 0 && Flat(s.WalkTo, to) <= RewalkM && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return;
-            if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, FaceToFaceM * 0.8f, MoveGait.Upright, onSurface: true, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
+            if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, FaceToFaceM * 0.8f, MoveGait.Upright, onSurface: true, source: MoveSource.Attack)) { s.Walking = 1; s.WalkTo = to; }
         }
 
         private static void Halt(ref StreetFightState s, Entity self, EntityRepository world)

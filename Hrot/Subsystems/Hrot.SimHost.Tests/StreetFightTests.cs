@@ -71,6 +71,8 @@ namespace Hrot.SimHost.Tests
             public bool Fists(Entity e) => Gestures.Of(W, e) == GestureKind.FistRaised;
 
             /// <summary>He walks: 0.2 m a tick toward where his move sends him.</summary>
+            public bool Walks(Entity e) => W.GetComponentRO<LocomotionChannel>(e).ActiveAction == NavigationConstants.ActionIdMoveTo;
+
             private unsafe void Step(Entity e)
             {
                 ref var ch = ref W.GetComponentRW<LocomotionChannel>(e);
@@ -119,7 +121,10 @@ namespace Hrot.SimHost.Tests
         public void CE13378_TwoMen_ArgueFirst_ThenHitEachOther_AndStayNeutral()
         {
             var s = new Street();
-            s.Run(9.0);
+            while (System.MathF.Abs(s.X(s.A) - s.X(s.B)) > 2.8f) s.Tick();
+            s.Tick();
+            Assert.True(s.Walks(s.A) != s.Walks(s.B), "the last metres only one of them walks: two would steer round each other for good");
+            s.Run(7.0);
             Assert.True(System.MathF.Abs(s.X(s.A) - s.X(s.B)) <= 1.6f, "they stand face to face");
             Assert.True(s.Fists(s.A) && s.Fists(s.B));
             Assert.Empty(s.Blows);
