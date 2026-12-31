@@ -533,3 +533,4 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 - 2026-12-31 — (user) backend TAKES the CE-13206 window fix itself (behaviors is on trench clearing): `NOTE_Backend_To_Behaviors_And_Coordinator_Backend_Takes_CE13206_Window_Fix.md`.
 - ✅ 2026-12-31 — **CE-3934** the window duel DONE (report `NOTE_Backend_To_Coordinator_Window_Duel_Done.md`). ⏳ SMOKE once, then idle.
 - 2026-12-31 03:5x — SMOKE 77/78 after CE-3934 (red `bc-room-clear`, not backend's change by A/B — `NOTE_Backend_To_Coordinator_Smoke_After_Window_Duel.md`). The coordinator's plan piece is done. **idle — waiting for a handoff.**
+- 2026-12-31 05:15 — NEW handoff `HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md` (dispatched `c460dd5ac8`): **CE-13384** 🟡 BUILDING (the player's crime acts through the use key); **CE-13385** (the traffic stop) waits for ui's CE-13375 to merge.

@@ -3,7 +3,7 @@ using Fdp.Core;
 
 namespace Hrot.Map.Definitions.Behavior
 {
-    /// <summary>⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — the authored contract of <c>BreakUpFight</c>.</summary>
+    /// <summary>⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — the authored contract of <c>BreakUpFight</c>.</summary>
     [ParamsDto]
     public struct BreakUpFightParamsJsonDto
     {

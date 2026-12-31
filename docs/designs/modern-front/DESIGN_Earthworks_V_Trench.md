@@ -233,6 +233,13 @@ the edge down); nothing new goes on the wire (`ManualDrive.Vertical` exists).*
 | ⏳ still open | CE-13065 (§10): the boards reach the walls, so the slot no longer exists; VT-14 stays as the safety net (VT-19) |
 | ⛔ not built yet | VT-12 / VT-13 (the player's Space at the lip, walking over the edge drops in) — DESIGN_Link_Traversal CE-3726, waits on ui's CE-13063 |
 
+### 9b. AS BUILT — the boards are a floor for the gait's slope rule too (CE-2636, behaviors `2026-12-31`)
+
+⭐ CE-13003's 45° rule (`CarKinematicsSystem`, `DESIGN_Terrain_Height` §10 SL-3) read the heightfield ahead of a man — and on V boards that is the V's cut UNDER them (📐 `front-trench-defend`:
+`GroundGrade.Ahead` −2.15, 860 refusals in 15 s, every man authored in the trench frozen; `front-trench-move` passed only because its man walks the line from the trench's end).
+⭐ A step whose start AND end are on the boards (`CarKinematicsSystem.OnTrenchBoards` — `FightingPositions.TryBoardPoint` answers his own spot at the boards' height) skips the rule, exactly
+as a floor frame does (CE-5132). Rail `CarKinematicsSystemTests.CE2636_AManOnATrenchsBoards_WalksRoundTheBend`.
+
 ## 10. The boards reach the walls — no slot, the trench as narrow as before *(user `2026-12-18`, R-4418)*
 
 > 🔒 User: *"The unreal likely mentioned also widening the board. I told him not to because I thought it meant widening the width of the floor in the
