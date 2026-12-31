@@ -14,9 +14,11 @@ related-designs:
 
 | row | state |
 |---|---|
-| **CE-18118** the 425 m jump | 🔨 BUILT: `FrameContacts` never believes an old place; vehicles queue at the rendezvous. Rail red-proved. ⏳ `ir-incident-medics` running |
-| **CE-13370** each vehicle its own place | 🔨 BUILT: `IncidentPlaces`, one table for every service (Urban Incident §21.6g). Rails pass. ⏳ red-proofs and `ir-incident-medics`, `ir-dispatch`, `ir-command-handover` running |
-| the smoke set once, the report | ⏳ after both |
+| **CE-18118** the 425 m jump | ✅ DONE, rails red-proved |
+| **CE-13370** each vehicle its own place | ✅ DONE, rails red-proved |
+| the smoke set once | 🔨 RUNNING since `2026-12-31` 00:25; then the report, then idle |
+
+Result, scenarios and what is left to others: [NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built](NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built.md).
 
 Self-wake-up on (`aero self-wake-up`, hourly at :30; the user, `2026-12-30`). ⛔ No submarine work (the user).
 
