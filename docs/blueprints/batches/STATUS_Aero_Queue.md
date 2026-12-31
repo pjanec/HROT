@@ -17,7 +17,8 @@ related-designs:
 | **CE-13391** E16 the gang war | ✅ police half DONE. ✅ ① defence of others (S6 §15.1). ✅ ② the armed response team (S6 §15.2, `s6-armed-response` 11 / 11). 💡 The gangs are PARKED (R-4473) |
 | **CE-13396** E18 background crimes ([handoff](HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md), started 10:15 on coordinator@`03727db14f`) | ✅ DONE, smoke 77 of 78 |
 | `uf-squad-under-fire` 4 / 5 (the steer's item 2) | ✅ 5 / 5: slow, not stuck; the run is longer. `bc-room-clear` is backend's (CE-13388) |
-| **idle — waiting for a handoff** (`2026-12-31` 15:35) | smoke 77 / 78 |
+| **CE-18070** a fighter keeps his last combat steer after the fight (the user, 15:40) | 🟡 BUILDING |
+| **CE-15016** an aircraft ignores a *Move* order's height (the user) | 🟡 after CE-18070 |
 | the incident and stability FIRST ([steer](STEER_Coordinator_To_Aero_Incident_And_Stability_First.md), R-4473) | the order below follows it |
 | **CE-13400** the showcases in the nice city ([handoff](HANDOFF_Coordinator_To_Aero_S6_Showcase_Nice_City.md)) | ✅ DONE ([report](NOTE_Aero_To_Coordinator_Nice_City_And_Searchlight_Built.md)) |
 | **CE-13411** the police helicopter's searchlight ([handoff](HANDOFF_Coordinator_To_Aero_Helicopter_Searchlight.md)) | ✅ DONE |

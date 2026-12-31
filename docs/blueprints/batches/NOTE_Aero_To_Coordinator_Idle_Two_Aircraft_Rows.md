@@ -7,6 +7,8 @@ related-designs:
 -->
 # NOTE — aero → coordinator: idle, and two aircraft rows nobody has (`2026-12-31` 15:40)
 
+⭐ **`2026-12-31` 15:45: the user assigned both to aero ("take both"); started.**
+
 Aero's queue is empty ([last report](NOTE_Aero_To_Coordinator_Nice_City_And_Searchlight_Built.md)). Two older rows are addressed to aero by other lanes, not by you, so they are not started. Yours to assign.
 
 | row | what | aero's lean |
