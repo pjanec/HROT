@@ -66,8 +66,8 @@
     "on": "far",
     "who": "Accident front car",
     "point": [
-     482,
-     248.4
+     502,
+     395.2
     ],
     "m": 4
    },
@@ -78,8 +78,8 @@
    "on": "near",
    "who": "Police station strike 1 #1",
    "point": [
-    460.5,
-    248.4
+    480.5,
+    395.2
    ],
    "within": 8,
    "for": 20
@@ -119,22 +119,22 @@
    "after": "the police close the wrecks' lane: the closed side passes first"
   },
   {
-   "name": "the queue behind the wrecks PASSES: a car going east drives beside them in the oncoming lane",
+   "name": "the queue behind the wrecks PASSES: a car going east drives by beside them",
    "on": "field",
    "who": "*SUMO ",
    "path": "SimTransform.Position.1",
    "op": ">",
-   "value": 251.2,
+   "value": 397,
    "also": [
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 478
+     "value": 498
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 484
+     "value": 504
     },
     {
      "path": "SimTransform.Rotation.3",
@@ -151,22 +151,22 @@
     "who": "*SUMO ",
     "path": "SimTransform.Position.0",
     "op": ">",
-    "value": 480.2,
+    "value": 500.2,
     "also": [
      {
       "path": "SimTransform.Position.0",
       "op": "<",
-      "value": 483.8
+      "value": 503.8
      },
      {
       "path": "SimTransform.Position.1",
       "op": ">",
-      "value": 246.6
+      "value": 393.4
      },
      {
       "path": "SimTransform.Position.1",
       "op": "<",
-      "value": 250.2
+      "value": 397
      }
     ]
    },

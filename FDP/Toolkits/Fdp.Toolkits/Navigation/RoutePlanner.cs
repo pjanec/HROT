@@ -202,6 +202,14 @@ namespace Fdp.Toolkit.Navigation
             //   it walks up to the deck. ⛔ SUPERSEDED (H3): the surface at the level of the end they serve.
             var entry3 = new Vector3(entry.Point, RoadHeights.At(roads, entry.Segment, entry.Along, entry.Point, World));
             var exit3 = new Vector3(exit.Point, RoadHeights.At(roads, exit.Segment, exit.Along, exit.Point, World));
+            // ⭐ CE-15053 — a road driven in its LANE is joined and left in that lane, not on its centre line. 📐 demo-city-green, four lanes: a police car at 14 m/s in the outer lane was sent
+            //   4.8 m sideways to the centre and straight back into its lane, swung across the street and shuttled there, 26 m short of its goal straight ahead
+            _router.KeepLane = q.RoadUse is RoadUse.StronglyPrefer or RoadUse.InTrafficPriority;   // ⭐ CE-9003 (C-7) — a convoy drives its lane
+            if (_router.LaneEnds(roads, out var joins, out var leaves))
+            {
+                entry3 = new Vector3(joins, RoadHeights.At(roads, entry.Segment, entry.Along, joins, World));
+                exit3 = new Vector3(leaves, RoadHeights.At(roads, exit.Segment, exit.Along, leaves, World));
+            }
             // access leg
             if (navmesh != null) { if (!AppendNavmesh(navmesh, q.Start, entry3, q.LayerMask, doors)) Straight(q.Start, entry3); }
             else Straight(q.Start, entry3);
@@ -209,7 +217,6 @@ namespace Fdp.Toolkit.Navigation
             // ⭐ CE-1034 H5c (TH-J, TH-L) — every road point at the road's own height, by the rule the car drives by; no navmesh
             var world = World;
             var roadsCopy = roads;
-            _router.KeepLane = q.RoadUse is RoadUse.StronglyPrefer or RoadUse.InTrafficPriority;   // ⭐ CE-9003 (C-7) — a convoy drives its lane
             _router.EmitLeg(roads, _points, (seg, along, p) => RoadHeights.At(roadsCopy, seg, along, p, world));
             PadTraversals();
             // egress leg

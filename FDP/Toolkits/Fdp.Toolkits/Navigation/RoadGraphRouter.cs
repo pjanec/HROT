@@ -269,6 +269,37 @@ namespace Fdp.Toolkit.Navigation
             Partial(roads, _exit.Segment, _exitViaStartNode ? 0f : sx.Length, _exit.Along, output, z, lane);
         }
 
+        /// <summary>⭐ <c>CE-15053</c> — where the last <see cref="Route"/> joins and leaves the road when it is driven in its lane; false when it is driven as drawn (<see cref="KeepLane"/> off, a lane-line graph).</summary>
+        public bool LaneEnds(in RoadNetworkBlob roads, out Vector2 joins, out Vector2 leaves)
+        {
+            joins = _entry.Point; leaves = _exit.Point;
+            if (!KeepLane || !roads.LinesAreCentres) return false;
+            var se = roads.Segments[_entry.Segment];
+            var sx = roads.Segments[_exit.Segment];
+            bool outward, inward;   // along the segment's own direction, or against it
+            if (_sameSegment) outward = inward = _exit.Along >= _entry.Along;
+            else
+            {
+                int firstNode = _segments.Count > 0
+                    ? (_forward[0] ? roads.Segments[_segments[0]].StartNodeIndex : roads.Segments[_segments[0]].EndNodeIndex)
+                    : (_exitViaStartNode ? sx.StartNodeIndex : sx.EndNodeIndex);
+                outward = firstNode != se.StartNodeIndex;
+                inward = _exitViaStartNode;
+            }
+            joins += Lane(se, _entry.Along, outward);
+            leaves += Lane(sx, _exit.Along, inward);
+            return true;
+        }
+
+        /// <summary>From the centre line at <paramref name="along"/> to the outer lane on the travel side (<see cref="Partial"/>'s own offset).</summary>
+        private static Vector2 Lane(in RoadSegment seg, float along, bool forward)
+        {
+            var (_, tangent, _) = RoadGraphNavigator.SampleRoadSegment(seg, along);
+            if (tangent.LengthSquared() <= 1e-8f) return Vector2.Zero;
+            var d = Vector2.Normalize(tangent) * (forward ? 1f : -1f);
+            return new Vector2(d.Y, -d.X) * LaneOffset(in seg);
+        }
+
         /// <summary>Points from <paramref name="from"/> to <paramref name="to"/> metres along a segment (either direction).</summary>
         private static void Partial(in RoadNetworkBlob roads, int segIndex, float from, float to, List<Vector3> output, Func<int, float, Vector2, float> z, bool keepLane)
         {

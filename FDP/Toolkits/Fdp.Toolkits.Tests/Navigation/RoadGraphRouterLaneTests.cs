@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using CarKinem.Road;
@@ -52,6 +53,29 @@ namespace Fdp.Toolkit.Navigation.Tests
             var one = Road(1);
             try { Assert.All(Leg(one, new Vector2(20, 0), new Vector2(180, 0)), p => Assert.Equal(0f, p.Y, 2)); }
             finally { one.Dispose(); }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-15053</c> — a car in the outer lane of a four-lane road, its goal on the same road ahead, is never sent to the centre line and back: the route joins and leaves the road in the
+        /// lane it drives, each way, and when it turns into another road. 📐 Live on demo-city-green a police car swung across the street. 🔴 Red-proof (compiling): <c>LaneEnds</c> answering false ⇒ the first
+        /// road point is on the centre line.
+        /// </summary>
+        [Theory]
+        [InlineData(20f, 90f, -5.25f)]
+        [InlineData(180f, 110f, 5.25f)]
+        public void CE15053_ACarInItsLane_IsNotSentToTheCentreLineAndBack(float from, float to, float lane)
+        {
+            var road = Road(4);
+            try
+            {
+                var planner = new RoutePlanner();
+                Assert.NotNull(planner.Plan(new RouteQuery(new Vector3(from, lane, 0f), new Vector3(to, 0f, 0f), RoadUse.StronglyPrefer), road, null, null, out float distance));
+                for (int i = 0; i < planner.Points.Count - 1; i++) Assert.Equal(lane, planner.Points[i].Y, 2);
+                Assert.InRange(distance, 70f, 70f + 5.3f);                                      // straight ahead, then to the goal
+                Assert.NotNull(planner.Plan(new RouteQuery(new Vector3(from, lane, 0f), new Vector3(to, 0f, 0f), RoadUse.Neutral), road, null, null, out _));
+                Assert.Contains(planner.Points, p => MathF.Abs(p.Y) < 0.01f);                   // not asked to keep a lane: the centre line, as before
+            }
+            finally { road.Dispose(); }
         }
     }
 }

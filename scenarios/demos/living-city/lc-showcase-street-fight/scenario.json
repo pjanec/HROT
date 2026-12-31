@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "demo-city-green",
-  "description": "What: A STREET FIGHT IN THE NICE CITY (CE-13399; the feature test is s6-street-fight-patrol) - on the pavement outside a restaurant two men quarrel, fists raised, then come to blows; the guests step back and watch. A police car on its beat drives by, its crew see the fight and tell the dispatch HQ, and that same car stops. An officer gets out through the car's door, walks up and tells them to stop. One listens and walks away; the other keeps on, is cuffed, walked to the car, seated in the back through its rear door, and driven to the police station. Judge, watching: they argue before they hit; people keep a few metres off; the patrolling car itself answers and no second car comes; no weapon is drawn. Look from across the street at (525, 254) from the south. Check: scripts/scenario-regression.sh lc-showcase-street-fight"
+  "description": "What: A STREET FIGHT IN THE NICE CITY (CE-13399; the feature test is s6-street-fight-patrol) - on the pavement of the shopping street two men quarrel, fists raised, then come to blows; the shoppers step back and watch. A police car on its beat drives by, its crew see the fight and tell the dispatch HQ, and that same car stops. An officer gets out through the car's door, walks up and tells them to stop. One listens and walks away; the other keeps on, is cuffed, walked to the car, seated in the back through its rear door, and driven to the police station. Judge, watching: they argue before they hit; people keep a few metres off; the patrolling car itself answers and no second car comes; no weapon is drawn. Look from the east pavement at (644, 500). Check: scripts/scenario-regression.sh lc-showcase-street-fight"
  },
  "entities": {
   "13399002-0000-4000-8000-000000000001": {
@@ -128,15 +128,15 @@
   "13399002-0000-4000-8000-000000000020": {
    "SimTransform": {
     "Position": [
-     525,
-     254.4,
+     643.6,
+     500,
      0
     ],
     "Rotation": [
      0,
      0,
-     0,
-     1
+     0.7071068,
+     0.7071068
     ]
    },
    "TkbIdentity": {
@@ -154,15 +154,15 @@
   "13399002-0000-4000-8000-000000000040": {
    "SimTransform": {
     "Position": [
-     440,
-     248.4,
+     645.2,
+     600,
      0
     ],
     "Rotation": [
      0,
      0,
-     0,
-     1
+     0.7071068,
+     -0.7071068
     ]
    },
    "TkbIdentity": {
@@ -183,22 +183,22 @@
   "13399002-0000-4000-8000-000000000030": {
    "SimTransform": {
     "Position": [
-     513,
-     254.4,
+     643.6,
+     488,
      0
     ],
     "Rotation": [
      0,
      0,
-     0,
-     1
+     0.7071068,
+     0.7071068
     ]
    },
    "TkbIdentity": {
     "TkbType": 1102
    },
    "EntityInfo": {
-    "Name": "Guest 1",
+    "Name": "Shopper 1",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -218,22 +218,22 @@
   "13399002-0000-4000-8000-000000000031": {
    "SimTransform": {
     "Position": [
-     538,
-     254.4,
+     643.6,
+     513,
      0
     ],
     "Rotation": [
      0,
      0,
-     1,
-     0
+     0.7071068,
+     -0.7071068
     ]
    },
    "TkbIdentity": {
     "TkbType": 1101
    },
    "EntityInfo": {
-    "Name": "Guest 2",
+    "Name": "Shopper 2",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -253,8 +253,8 @@
   "13399002-0000-4000-8000-000000000032": {
    "SimTransform": {
     "Position": [
-     540,
-     255.2,
+     656.4,
+     504,
      0
     ],
     "Rotation": [
@@ -268,7 +268,7 @@
     "TkbType": 1102
    },
    "EntityInfo": {
-    "Name": "Guest 3",
+    "Name": "Shopper 3",
     "ForceId": "Neutral"
    },
    "Health": {
