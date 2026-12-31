@@ -10,7 +10,13 @@ related-designs:
 -->
 # STATUS — aero's queue
 
-## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
+## NOW *(`2026-12-31`; [HANDOFF the gang war](HANDOFF_Coordinator_To_Aero_S6_Gang_War.md), started at 06:35 on coordinator@`b029b5ed5d`)*
+
+| row | state |
+|---|---|
+| **CE-13391** E16 the gang war | 🟡 BUILDING: step 1, risk 5 (three sides) measured, then the design |
+
+## BEFORE *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
 
 | row | state |
 |---|---|
