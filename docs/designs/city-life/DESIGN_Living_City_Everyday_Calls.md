@@ -125,6 +125,25 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? |
 | 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call |
 
+### 5.2 Risk 2 answered — a crowd queues at a gate but SQUEEZES through it: bodies overlap (CE-13376) *(terrain, `2026-12-31`)*
+
+📐 **Measured** on the new small terrain `walled-square` (`scripts/gen-walled-square.py`: a 40 × 40 m square walled 3 m high, ONE 3 m gate in its east wall)
+with the probe scenario `cp-gate-300`: 300 civilians on a grid inside, each ordered to RUN (3 m/s) to a point beyond the gate.
+
+| measured | value | a real crowd |
+|---|---|---|
+| a queue forms | ✅ 40 within 6 m of the gate's inside by 8 s | ✅ |
+| the flow through the 3 m gate (25 → 200 out, 14.25 → 27 s) | ⛔ **13.7 people/s = 4.6 people per metre per second** | ~1.3–1.9 /(m·s) (bottleneck experiments: Weidmann; Seyfried et al.) ⇒ **2.5–3.5× too fast: bodies overlap in the gate** |
+| speed | ⚠ 300 civilians ran at ~0.15× real time in the headless verify (240 s of sim in 1 638 s of wall) | — |
+
+**Why** (`RVOAvoidance.cs:55-64`, called by `CarKinematicsSystem.ApplyCollisionAvoidance` `:2771` for every walker): a body overlap is answered only by a
+SPRING added to the walker's velocity (10 × the overlap) — his drive toward his goal keeps pressing, so in a press the spring yields and bodies interpenetrate.
+There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's dtCrowd is constructed only by tests; ORCA exists only inside SumoSharp).
+⇒ ⭐ the handoff's "first fix": civilian avoidance (§5.3).
+
+⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
+5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
+
 ### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
 
 📐 Measured headless on `living-town` with 40 SUMO cars, stepped, read over the debug API (`/entities/<id>`: position, speed, Health; the `[Traffic]` log lines).
@@ -313,6 +332,7 @@ graph TD
 | a crash is heard | ⛔ it was not: an answer's flag bits held the sound's class in THREE bits, so class 11 arrived as 3 (tracked engine) — and a flamethrower's roar (9) as footsteps, a dragon's (10) as wheels. A fourth bit; every class now survives |
 | everybody is called in at once, by the rendezvous | no rendezvous at all: the ambulance drove PAST the wrecks to one and its crew jumped out on the way. The run goes straight to the stand; a crew gets out only of a vehicle that STANDS |
 | the crew work from the ambulance's stand, 14 m past the wrecks | ⛔ it stood 11 m from the hurt man at 68 s, drove on to its stand with the crew aboard, and he bled out about 2 s before he was treated ⇒ at an accident the crew get out where it first STANDS within 18 m of the crash (`AccidentCrewOutM`), and the ambulance goes on to its stand alone. ⚠ The two seconds had been there from the start: which run showed them was a race in the engine (CE-15050, fixed) |
+| along the street to the stand (CE-18116, every incident) | ⛔ an accident's stand is in the closed lane: along the street it can be reached only in that lane's direction ⇒ the ambulance, let go 30 m off, turned round, passed the wrecks in the other lane and stuck in the next side street; the driver bled out. ⇒ at an accident (`RoundStep` set) the last stretch is off the road rule, straight and round the wrecks (`RoadUseOf(atAccident)`) |
 | the police car stands before the wrecks | ⛔ it reached its stand and drove home (`EmergencyRun` leaves a stand nobody loads at) ⇒ `HoldsStand`; ⛔ coming from ahead it drove INTO the burning car ⇒ `WayRound`: its own driving passes the wrecks in the oncoming lane, at 6 m/s |
 | — | ⛔ every emergency vehicle drove its WHOLE way out by itself, across yards, siren dark: `EmergencyRun`'s first leg ("out of the bay") had the rendezvous for its goal ⇒ where SUMO runs, the run starts in the traffic with right of way (Urban Incident §16a as it was meant) |
 | it stands on its stand | ⛔ 3 m from it the move still ran, failed on the queue beside it, and the retry drove it round the block ⇒ within 4 m it stops; ⛔ and where SUMO let go of the ambulance in the queue, the same move drove straight on for the point, missed it and ended in a yard with the hurt man aboard ⇒ within 60 m the careful approach takes over |
@@ -724,3 +744,23 @@ nobody, calls nobody, nothing comes — `never exists "Police station strike 1 #
 ⚠ **Collisions to say in the commits:** `EmergencyRunBehavior` (tutorial `CE-13371`, the held vehicle on its stand), `IncidentPicture` / `FoldRequest` (ship
 `CE-13373`, calls joining one incident), `Embarkation` (aero `CE-19053`, the arms-carry stop), `CivilianBehavior`'s call (ship `CE-13372`, `WitnessCall`'s cue) —
 merge each lane before the step that touches its file.
+
+### ⭐ `CE-13372` — **AS BUILT** *(ship, `2026-12-31`, `2b874c3c72` + `fbfec57668`)*
+
+⛔ **The design above said the change was "a cue table in one place". That was HALF RIGHT and is SUPERSEDED here** — the table was necessary and **not
+sufficient**, and the missing half was only visible once the rail ran.
+
+| ⭐ as built | |
+|---|---|
+| **`WitnessCall.Crash` → `Cue`** (`Explosion` · `Crash` · `Seen` · `CloseAct`) | ⭐ `WitnessCue.Crash` keeps the old value and meaning; the consumer switches on it |
+| **the SEEN arm** | `EmergencyDispatch.WoundedHeNoticed` — the radius scan that already answers *"what he noticed"*, with its cached query. ⛔ No new perception system, as the fence required |
+| ⭐⭐⭐ **AND A DOOR FROM ROUTINE, which the design did not foresee** | 📐 `RememberBlast` had **FOUR call sites and every one was an ALARMED path** (a crash heard, the blast that put him there, a man the blast hit) ⇒ 🔒 **a calm civilian never entered the noticing pipeline at all.** `CE-13364` had already opened this door for a crash; the seen cue goes through the same one. ⭐ **Red-proved**: close it ⇒ the seen rail fails |
+| ⭐ **`Fear` is the HEARD arm's requirement, not the function's** | it used to gate the whole stamper ⇒ a man who merely SEES, and so has no `Fear`, returned early |
+| ⛔⛔ **the seen radius is a CONSTANT, not a per-civilian field** | 📐 `CivilianParams` rides in the 256-byte blackboard: adding one float broke `CE13312_AFrozenMan` — **with the new arm DISABLED and the stamper restored**, which is what proved the STRUCT was the cause. ⚠ An authored radius later needs blackboard room, not another field |
+
+| ✅ gates | |
+|---|---|
+| rails | `CE13372_AManWhoSEESSomeoneDownBesideHim_CallsItIn_WithNoBang` · `CE13372_NoBangAndNobodyHurt_HeNeverCallsAtAll` (the *gated at the situation* rule) |
+| suite | **60 / 60** civilian + dispatch, on a freshly built project ⚠ (an earlier 58/58 was a STALE binary — the test project had failed to build) |
+
+⚠ **`CloseAct` is named and NOT stamped here** — the acts are `CE-13375`'s and `CE-13378`'s. ⭐ **`CE-13373`** (the HQ joining several calls into one incident) is next.

@@ -1087,11 +1087,14 @@ namespace CarKinem.Systems
             }
             
             // ⭐ CE-13369 — a hull that has had to do with a parked vehicle on this move is guarded against the vehicles about it as against a wall: turning back into the lane its TAIL swept the parked one, and
-            //   the brake looks only ahead. Only then: every other vehicle pays nothing
+            //   the brake looks only ahead. And one that TURNS at a manoeuvring speed: 📐 ir-incident-medics' ambulance set off 20 cm beside an abandoned car, its tail swung into it at 3 m/s, and the
+            //   knock killed the man aboard. Every other vehicle pays nothing; one ordered to ram is not held
             bool bumped = false;
-            if (recoverable && ft.PastParkedM > 0f)
+            bool guarded = recoverable && (ft.PastParkedM > 0f || MathF.Abs(state.SteerAngle) > TailSwingSteerRad && MathF.Abs(state.Speed) < TailSwingMaxMps)
+                           && !RamOrder.On(repo, entity, out _);
+            Span<ParkedHull> about = guarded ? stackalloc ParkedHull[MaxParked] : default;
+            if (guarded)
             {
-                Span<ParkedHull> about = stackalloc ParkedHull[MaxParked];
                 about = about[..StandingAbout(repo, entity, pos0, tf.Position.Z, spatialGrid, about)];
                 bumped = Bumps(about, in @params, pos0, fwd0, pos2D, fwd2D);
                 if (bumped) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
@@ -1124,8 +1127,11 @@ namespace CarKinem.Systems
                     ft.WallHeldSeconds += dt;
                     if (ft.WallHeldSeconds >= HullRecovery.HoldSeconds && ft.Recoveries < HullRecovery.MaxRecoveries)
                     {
-                        ft.PastParkedM = 0f;
-                        HullRecovery.Begin(ref ft, (sbyte)(forward ? -1 : 1), facing, AimOf(in nav, in @params, at, state.Speed) - at);
+                        // ⭐ CE-13369 — held by the vehicle BESIDE it: straight on past it first, and turn when the tail is clear, as a driver pulls out; the next try is straight back
+                        ft.PastParkedM = bumped ? @params.Length : 0f;
+                        if (bumped) ft.StraightNext = 1;
+                        bool pullOut = bumped && (ft.Recoveries & 1) == 0;
+                        HullRecovery.Begin(ref ft, (sbyte)(forward == pullOut ? 1 : -1), facing, AimOf(in nav, in @params, at, state.Speed) - at);
                     }
                 }
                 repo.SetComponent(entity, ft);
@@ -2659,6 +2665,9 @@ namespace CarKinem.Systems
 
         /// <summary>⭐ <c>CE-13369</c> — how many standing vehicles about are looked at, how far (m), the crawl of a hull turning out round one (m/s), and the most it does beside one.</summary>
         private const int MaxParked = 16;
+
+        /// <summary>⭐ <c>CE-13369</c> — a hull steering more than this (rad) below this speed (m/s) swings its tail out: guarded against the vehicles standing beside it.</summary>
+        private const float TailSwingSteerRad = 0.08f, TailSwingMaxMps = 6f;
         private const float ParkedReachM = 30f;
         /// <summary>⭐ <c>CE-13369</c> — the room kept to a parked vehicle on every side of it, beside the hull's own <see cref="HullRecovery.WayOnMarginM"/> (m): a door, a mirror, the drive that is not the rehearsal.</summary>
         private const float ParkedMarginM = 0.2f;
