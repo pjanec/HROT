@@ -186,6 +186,8 @@ namespace Hrot.Map.Common
         public const long Animal_Duck = 713, Animal_DuckFlock = 714;
         /// <summary>⭐ CE-4649 part D (AN-21a / AN-21f) — the RABBIT and the HUNTING DOG; 715/716 measured free on every lane 2026-11-17 by a whole-repo grep (origin/behaviors, ui, coordinator, terrain, backend), 713/714 re-checked.</summary>
         public const long Animal_Rabbit = 715, Animal_HuntingDog = 716;
+        /// <summary>⭐ CE-13379 (Everyday Calls §17) — a STRAY that goes for people and a BUFFALO: types of the species Dog and Cattle; 717/718 measured free on every lane 2026-12-31.</summary>
+        public const long Animal_StrayDog = 717, Animal_Buffalo = 718;
 
         // ⭐⭐ Weapon systems WS-4 (600–699) — separable weapons, entities of their own (Gen.WeaponSystem, DIS 1.1.*.50).
         public const long WeaponSystem_M2Hmg = 600;

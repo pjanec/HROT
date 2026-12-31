@@ -171,6 +171,7 @@ namespace Fdp.Toolkit.Civilians
                     if (!repo.IsAlive(man) || !repo.HasComponent<SimTransform>(man)) continue;
                     var at = (System.Numerics.Vector3)repo.GetComponentRO<SimTransform>(man).Position;
                     float l = WeaponInView.LevelOf(repo, e, man, DistanceTo(repo, e, at.X, at.Y), out byte s);
+                    if (l <= 0f) l = AnimalInView.LevelOf(repo, man, DistanceTo(repo, e, at.X, at.Y));   // ⭐ CE-13379 — or an animal that attacks (a fright like any other: Seen stays 0)
                     if (l > level) { level = l; seen = s; from = at; }
                 }
                 if (level <= 0f || !IsAfraidKind(repo, e)) continue;
@@ -221,7 +222,7 @@ namespace Fdp.Toolkit.Civilians
                         tasks.Handler = NearestHunter(here);
                         tasks.Quarry = NearestQuarry(repo, a, here);
                     }
-                    if (t.Territorial)   // ⭐ AB-5 — the guard dog's ground
+                    if (t.Territorial || t.Gores)   // ⭐ CE-13379 — and whom a panicked buffalo is about to run into · AB-5 — the guard dog's ground
                     {
                         bool hasHome = homes && repo.HasComponent<Home>(a);
                         var home = hasHome ? repo.GetComponentRO<Home>(a) : default;

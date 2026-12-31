@@ -19,6 +19,8 @@ namespace Hrot.Map.Common.Components
         Weapon = 4,
         /// <summary>⭐ <c>CE-13391</c> — he heard SHOTS: "they are shooting".</summary>
         Gunfire = 5,
+        /// <summary>⭐ <c>CE-13379</c> — he saw an animal attack people.</summary>
+        Animal = 6,
     }
 
     /// <summary>
