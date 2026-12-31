@@ -4,7 +4,7 @@ using Fdp.Core;
 namespace Hrot.Map.Definitions.Behavior
 {
     /// <summary>
-    /// ⭐ <c>CE-13385</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — the contract of <c>TrafficStopTalk</c>: the officer's half of a
+    /// ⭐ <c>CE-13385</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §16) — the contract of <c>TrafficStopTalk</c>: the officer's half of a
     /// traffic stop, sent by his patrol car once the stopped car stands at the kerb and his car behind it.
     /// </summary>
     [ParamsDto]

@@ -1463,7 +1463,7 @@ graph TD
 
 
 
-## 16. The traffic stop (CE-13385, E17) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
+## 16. The traffic stop (CE-13385, E17) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILT — `s6-traffic-stop` 17 / 17)*
 
 ### 16.1 INVENTORY *(graph: `search_graph name_pattern` `.*(Patrol).*` → 1 (a showcase example) · `.*(Violation|SpeedLimit|Speeding|Drunk|Swerv|Reckless).*` → 0 of ours · `.*(Kerb|Curb|Roadside|Shoulder|PullOver|Verge).*` → 0 · `.*(Pursuit|Pursue|Chase).*` → `PurePursuitController` (steering, not a chase) · `.*(Beacon|Siren|VehicleLights|LightRule).*` → 0 classes (the struct and system by grep) · `.*(Arrest|Custody|HoldAndCall).*` → ui's set · `.*(Intox|Alcohol|Temperament|Trait…).*` → `CombatTemperament` only; `search_code "pull over"` + grep; ⚠ coverage not checkable through the CLI)*
 

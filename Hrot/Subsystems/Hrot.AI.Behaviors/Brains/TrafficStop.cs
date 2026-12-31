@@ -19,7 +19,7 @@ namespace Hrot.AI.Behaviors.Brains
     public enum TrafficOffence : byte { NoOffence = 0, Speeding = 1, Swerving = 2 }
 
     /// <summary>
-    /// ⭐ <c>CE-13385</c> (S6 E17; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — the traffic stop a patrol car is making, and the car it
+    /// ⭐ <c>CE-13385</c> (S6 E17; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §16) — the traffic stop a patrol car is making, and the car it
     /// is watching for swerving. ⭐ It lives in the patrol's own state (<see cref="CityPatrolState.Stop"/>): a stop is part of his patrol, and the car he last
     /// stopped is remembered across it (⛔ a released speeder is not stopped again a second later).
     /// </summary>
@@ -53,7 +53,7 @@ namespace Hrot.AI.Behaviors.Brains
     }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-13385</c> (S6 E17; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — THE TRAFFIC STOP, the patrol car's half.
+    /// ⭐⭐ <c>CE-13385</c> (S6 E17; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §16) — THE TRAFFIC STOP, the patrol car's half.
     /// <para>⭐ He NOTICES a car breaking a rule in front of him by what it does, measured: faster than the town's limit (<see cref="SpeedingMps"/>), or
     /// SWERVING (its steering flips side <see cref="SwerveFlips"/> times within <see cref="SwerveSeconds"/> — a drunk driver weaves).</para>
     /// <para>⭐ Then: lights on (his own beacon) and after it; the car is asked to PULL OVER (<c>StopAtSignal</c> with a kerb offset — the checkpoint's stop, ⛔
@@ -381,7 +381,7 @@ namespace Hrot.AI.Behaviors.Brains
     }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-13385</c> (S6 E17; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — <c>TrafficStopTalk</c>: THE OFFICER'S HALF.
+    /// ⭐⭐ <c>CE-13385</c> (S6 E17; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §16) — <c>TrafficStopTalk</c>: THE OFFICER'S HALF.
     /// Out of his car → to the stopped car's REAR corner on the road side → along it to the driver's window (⭐ an officer walks up from BEHIND, never in front of a
     /// car whose driver could drive at him) → talks.
     /// <list type="bullet">
