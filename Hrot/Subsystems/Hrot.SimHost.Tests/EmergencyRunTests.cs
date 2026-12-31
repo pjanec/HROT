@@ -333,6 +333,75 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(onStand, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
         }
 
+        /// <summary>⭐ <c>CE-18124</c> — leaving the scene, home nearer than the exit road: straight home; else by the exit road. 🔴 Red-proof: the rule dropped ⇒ row 1 · its distance dropped ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(100f, true)]
+        [InlineData(400f, false)]
+        public void CE18124_HomeNearerThanTheExitRoad_ItDrivesStraightHome(float homeOff, bool straight)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(400, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(400, 0, 0), Home = new Vector3(200f - homeOff, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToExitRoad };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(straight ? (byte)EmergencyRunBehavior.Leg.Home : (byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-18123</c> — not called in and on its own way, it stops at the scene's edge; farther off, or driven by the traffic, it goes on to the rendezvous.
+        /// 🔴 Red-proofs: the rule dropped ⇒ row 1 · its distance dropped ⇒ row 2 · its traffic test dropped ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(140f, false, true)]
+        [InlineData(120f, false, false)]
+        [InlineData(140f, true, false)]
+        public void CE18123_NotCalledIn_ItWaitsAtTheEdgeOfTheScene(float x, bool traffic, bool waits)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(x, 0, 0));
+            w.AddComponent(v, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = traffic ? Fdp.Toolkit.Navigation.NavigationMode.Traffic : Fdp.Toolkit.Navigation.NavigationMode.DirectPoint });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(320, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToRvp, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(waits ? (byte)EmergencyRunBehavior.Leg.AtRvp : (byte)EmergencyRunBehavior.Leg.ToRvp, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-18123</c> — standing still 6 s near its stand it is held; far from it it waits on. 🔴 Red-proof: the still half dropped ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(20f, true)]
+        [InlineData(40f, false)]
+        public void CE18123_StandingStillNearItsStand_ItIsHeld(float metresOff, bool ends)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new SimVelocity());
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            for (double t = 1d; t <= 9d && s.Leg == (byte)EmergencyRunBehavior.Leg.ToStand; t += 0.5d)
+            {
+                w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.5f, TimeScale = 1f });
+                w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+                EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+                if (t < EmergencyRunBehavior.StillSeconds) Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+            }
+            Assert.Equal(ends ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-18123</c> — called in and nearer to its stand than the rendezvous is, it goes straight in; farther off, or not called in, it goes by the rendezvous.
+        /// 🔴 Red-proofs: the skip dropped ⇒ row 1 · its distance test dropped ⇒ row 2 · its call-in test dropped ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(150f, 1, true)]
+        [InlineData(20f, 1, false)]
+        [InlineData(150f, 0, false)]
+        public void CE18123_CalledIn_AndNearerThanTheRendezvous_ItGoesStraightIn(float x, int calledIn, bool straight)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(x, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = (byte)calledIn };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToRvp };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(straight ? (byte)EmergencyRunBehavior.Leg.ToStand : (byte)EmergencyRunBehavior.Leg.ToRvp, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-18122</c> — near its stand a run stops short of a living man lying in its way; a dead one, one beside its way, one on his feet does not stop it.
         /// 🔴 Red-proofs (compile): ManDownAhead not asked ⇒ row 1 · its side test dropped ⇒ row 2 · its state test dropped ⇒ rows 3 and 4.</summary>
         [Theory]
@@ -369,6 +438,7 @@ namespace Hrot.SimHost.Tests
         {
             var w = World();
             var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new SimVelocity { Linear = new Vector3(1f, 0, 0) });   // it moves, back and forth
             var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
             var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
             double until = EmergencyRunBehavior.HeldSeconds + 8d;   // its first shuffle still gains it 2 m

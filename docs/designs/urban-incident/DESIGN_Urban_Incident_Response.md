@@ -2478,6 +2478,11 @@ sequenceDiagram
 |---|---|
 | "no nearer", not "standing" | a hull looking for a way round backs up and comes on again: it never stands long |
 | 20 s, not the 10 s first proposed | going round a parked vehicle (CE-13369) takes up to about 18 s, and it should get there when it can |
+| ⭐ `CE-18123`: standing STILL 6 s is held too | one with a way round starts on it after 3 s; 📐 a police car stood beside the bleeding man 24 s with its crew aboard |
+| ⭐ `CE-18123`: called in, and nearer to its stand than the rendezvous is ⇒ straight in | 📐 the police drove 110 m away to the rendezvous and back; the 25 s cost the casualty his life |
+| ⭐ `CE-18123`: NOT called in and on its own way (the traffic has no open road to the rendezvous) ⇒ it waits 70 m from its stand, never through the scene | 📐 the hospital west of the square, every waiting place east of it (the query prefers the nearest station's side): the ambulance stood in the square before it was secure |
+| ⭐ `CE-18124`: leaving, home nearer than the exit road ⇒ straight home | the exit road is the rendezvous, often beyond the scene |
+| ⭐ `CE-18124`: a wounded man standing still does not step aside (`CarKinematicsSystem`, as a man down) | 📐 at the CCS he gave way to every medic who came to treat him |
 | the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
 | the wreck rules stay | they stop it at once, before it drives into one |
 | ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |
