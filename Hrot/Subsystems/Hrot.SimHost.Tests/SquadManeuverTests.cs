@@ -6323,13 +6323,79 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13375</c> (D6) — "I am holding a man": ONE police car, straight to its stand; no ambulance, no cordon, no helicopter; work starts with the car on scene.
+        /// A plain Police call stays a Major incident; no call, no incident and no orders. 🔴 Red-proofs (compiling): <c>KindOf</c> answering Major ⇒ a helicopter is
+        /// launched / the police secure the scene · SuspectHeld not split ⇒ no police request.
+        /// </summary>
+        [Fact]
+        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (ambulanceGroup, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<CarrierSeats>()) repo.RegisterComponent<CarrierSeats>();
+            if (!repo.IsComponentTypeRegistered<IsEmbarkedTag>()) repo.RegisterComponent<IsEmbarkedTag>();
+            Entity officer = repo.CreateEntity(), driver = repo.CreateEntity();
+            var seats = new CarrierSeats { SeatCount = 2 };
+            seats.Roles[0] = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            seats.Roles[1] = Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
+            var crew = new PassengerBuffer { Count = 2 };
+            crew.Passengers[0] = officer;
+            crew.Passengers[1] = driver;
+            repo.AddComponent(officer, new IsEmbarkedTag { VehicleEntity = police, Seat = 0 });
+            repo.AddComponent(driver, new IsEmbarkedTag { VehicleEntity = police, Seat = 1 });
+            repo.AddComponent(police, seats);
+            repo.AddComponent(police, crew);
+            p.Ticks(8);
+            Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentPicture>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander));
+            Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Blast);
+            p.Ticks(12);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, Incident(p).Kind);
+            p.S.Pause(60.0);
+            p.Ticks(8);
+            var toPolice = RunTo(p, police);
+            Near(toPolice.Stand, toPolice.Rvp, "no rendezvous outside");
+            Assert.Equal((1, 0), (toPolice.WaitsForCrew, toPolice.HoldsStand));   // step 6: it leaves with its officer and the prisoner
+            Running(p, police, BehaviorNames.EmergencyRun);
+            Assert.Equal(0, p.OrdersTo(officer, BehaviorNames.Arrest));   // still driving
+            Drive(p, police, toPolice.Stand + new Vector3(0f, 30f, 0f));
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal(0, p.OrdersTo(officer, BehaviorNames.Arrest));   // on scene, 30 m short of its stand
+            Drive(p, police, toPolice.Stand);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            p.Ticks(4);
+            Assert.Equal((1, 0), (p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));   // step 8: once, not the driver
+            Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
+            Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
+
+            var other = Headquarters();
+            EmergencyTypes(other);
+            Responder(other, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(other, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            other.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(other).Kind);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13355</c> (§3 <i>HQ -&gt;&gt; Amb: MedicalResponse</i>, §21.8) — once the incident is Working and the ambulance stands at its stand, EVERY
         /// live rider of it (seat 0 and the driver's seat 4 — a slot is a seat, never compacted) is ordered <c>MedicalResponse</c> round the incident
         /// point with HIS OWN ambulance as the vehicle, ONCE; nobody before it is on its stand. 🔴 Red-proofs (compiling): <c>OrderMedics</c> not called ⇒
         /// no order · the rider loop to <c>Count</c> ⇒ the seat-4 man gets none · the once-check dropped ⇒ an order every tick.
         /// </summary>
-        [Fact]
-        public void CE13355_AtItsStand_TheAmbulancesCrew_AreOrderedToWorkTheScene_WithTheirOwnAmbulance_Once()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]   // ⭐ CE-13371 — its run ended 20 m short, held for good. 🔴 Red-proofs: the stopped half dropped ⇒ no order; StoppedSeconds 0 ⇒ ordered while its move is only between two tries
+        public void CE13355_AtItsStand_TheAmbulancesCrew_AreOrderedToWorkTheScene_WithTheirOwnAmbulance_Once(bool heldShort)
         {
             var p = Headquarters();
             EmergencyTypes(p);
@@ -6368,7 +6434,18 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, (int)runs.Last(r => r.Entity.Equals(police)).Run.HoldsStand);
             Assert.Equal(0, (int)runs.Last(r => r.Entity.Equals(ambulance)).Run.HoldsStand);
 
-            Drive(p, ambulance, ambulanceStand);
+            Drive(p, ambulance, heldShort ? ambulanceStand + new Vector3(-20f, 0f, 0f) : ambulanceStand);
+            if (heldShort)
+            {
+                if (!repo.IsComponentTypeRegistered<NavigationIntent>()) repo.RegisterComponent<NavigationIntent>();
+                repo.AddComponent(ambulance, new NavigationIntent { Mode = NavigationMode.DirectPoint });
+                p.S.Pause(2f * IncidentScene.StoppedSeconds); p.Ticks(4);
+                Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // still driving
+                repo.SetComponent(ambulance, new NavigationIntent { Mode = NavigationMode.None });
+                p.Ticks(4);
+                Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // only between two tries, for all the HQ knows
+                p.S.Pause(IncidentScene.StoppedSeconds);
+            }
             p.Ticks(4);
             Assert.Equal((1, 1), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));
             var order = System.Text.Json.JsonSerializer.Deserialize<MedicalResponseParamsJsonDto>(

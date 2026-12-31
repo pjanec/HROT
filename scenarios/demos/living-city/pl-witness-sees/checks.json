@@ -1,0 +1,47 @@
+{
+ "$doc": "CE-13372 (S6 \u00a74 row 1) \u2014 the SEEN cue. pl-witness's sibling with the bomb taken out: the only thing to notice is a man lying hurt. \u26d4 No row here asks what the HQ DOES with the call: that is CE-13373's. This scenario proves only that a man who SEES something notices it and phones \u2014 which is all CE-13372 owns.",
+ "runFor": 220,
+ "expect": [
+  {
+   "name": "REALISM CE-13372: a bystander REMEMBERS something he never HEARD \u2014 there is no bang in this scenario at all",
+   "on": "field",
+   "who": "Bystander 1",
+   "path": "WitnessCall.HasFrom",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "and the cue he carries is SEEN (2), not the heard Explosion (0) \u2014 he reports only what he perceived",
+   "on": "field",
+   "who": "Bystander 1",
+   "path": "WitnessCall.Cue",
+   "op": "==",
+   "value": 2
+  },
+  {
+   "name": "he phones it in himself \u2014 nobody scripted it",
+   "on": "field",
+   "who": "Bystander 1",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "he stands still with the phone to his ear while he talks",
+   "on": "gesture",
+   "who": "Bystander 1",
+   "is": "PhoneCall"
+  },
+  {
+   "name": "REALISM: he does not phone the instant he sees it \u2014 his own shock first (he is silent for the first 5 s)",
+   "never": {
+    "on": "field",
+    "who": "Bystander 1",
+    "path": "WitnessCall.Called",
+    "op": "==",
+    "value": 1
+   },
+   "before": 5.0
+  }
+ ]
+}

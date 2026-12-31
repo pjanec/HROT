@@ -50,6 +50,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte WaitsForCasualty;
             /// <summary>⭐ <c>CE-13364</c> — 1 ⇒ it holds the stand until another order.</summary>
             public byte HoldsStand;
+            /// <summary>⭐ <c>CE-13375</c> — 1 ⇒ it holds the stand until its crew got out and is all back aboard.</summary>
+            public byte WaitsForCrew;
             /// <summary>⭐ <c>CE-13364</c> — the wrecks it goes round (<see cref="WayRound"/>).</summary>
             public Vector3 RoundFrom, RoundTo, RoundStep;
         }
@@ -70,6 +72,11 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 RoundAt;
             /// <summary>When the current leg's move last failed while it could still move; 0 = not waiting.</summary>
             public double BlockedSince;
+            /// <summary>⭐ <c>CE-13371</c> — the nearest it has come to its stand on this drive (m), and since when; <see cref="NearestAt"/> 0 = not near it yet.</summary>
+            public double NearestAt;
+            public float NearestM;
+            /// <summary>⭐ <c>CE-13375</c> — the crew aboard when it took its stand (0 = not counted yet), and 1 once one of them got out.</summary>
+            public byte CrewAboard, CrewWentOut;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -90,6 +97,7 @@ namespace Hrot.AI.Behaviors.Brains
                 CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
                 WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
                 HoldsStand = order.HoldsStand != 0 ? (byte)1 : (byte)0,
+                WaitsForCrew = order.WaitsForCrew != 0 ? (byte)1 : (byte)0,
                 RoundFrom = (Vector3)order.RoundFrom, RoundTo = (Vector3)order.RoundTo, RoundStep = order.RoundStep,
             };
         }
@@ -128,8 +136,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// vehicle asked <c>InTraffic</c> on a scenario with no traffic settings is handed to NOBODY and stands still for ever; so it falls back to our own
         /// route. ⭐ Home is priority ONLY with a casualty aboard (§18.2 <c>IR-28</c>).
         /// </summary>
-        public static RoadUse RoadUseOf(Leg leg, bool carriesCasualty, bool trafficRuns)
+        public static RoadUse RoadUseOf(Leg leg, bool carriesCasualty, bool trafficRuns, bool atAccident = false)
         {
+            // ⭐ CE-13364 — an accident's stand is in the CLOSED lane, 14 m from the wrecks, whichever way the lane runs: the last metres are the careful approach (WayRound), straight.
+            //   📐 Along the street it could only come from the lane's own direction: 30 m from its stand it turned round, passed the wrecks and stuck in the next side street
+            if (leg == Leg.ToStand && atAccident) return RoadUse.Never;
             if (!trafficRuns) return RoadUse.StronglyPrefer;            // ⭐ CE-9010 — never strand on a map SUMO does not drive
             return leg switch
             {
@@ -146,6 +157,26 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool BeaconOn(Leg leg, bool carriesCasualty)
             => leg == Leg.ToRvp || leg == Leg.ToStand || leg == Leg.AtRvp || (leg == Leg.Home && carriesCasualty);
 
+
+        /// <summary>
+        /// ⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D4) — true once a man of the crew got out and as many are aboard again as
+        /// were aboard when it took its stand. A man in custody is no crew, so the car never leaves on a prisoner instead of its officer. ⭐ Reads its own passenger list and
+        /// each rider's custody (a declared read); writes only the run's state. Allocation-free.
+        /// </summary>
+        public static bool CrewBack(ref EmergencyRunState s, EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
+            ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            byte crew = 0;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var rider = buffer.Passengers[i];
+                if (!rider.IsNull && world.IsAlive(rider) && !Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, rider)) crew++;
+            }
+            if (s.CrewAboard == 0) { s.CrewAboard = crew; return false; }
+            if (crew < s.CrewAboard) { s.CrewWentOut = 1; return false; }
+            return s.CrewWentOut != 0;
+        }
 
         /// <summary>
         /// ⭐ ONE TICK of the run — §16a's state diagram, one leg at a time. ⭐ Writes ONLY this vehicle (its locomotion, its own lights); a passenger's
@@ -179,7 +210,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
                 //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
                 //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
-                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)))
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
                 {
                     SetBeacon(world, self, BeaconOn(leg, false));
                     return NodeStatus.Running;
@@ -211,7 +242,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             if (s.Issued == 0)
             {
-                var use = RoadUseOf(leg, carries, TrafficRuns(world));
+                var use = RoadUseOf(leg, carries, TrafficRuns(world), atAccident: p.RoundStep != Vector3.Zero);
                 // ⭐ CE-13364 — its OWN driving goes round the wrecks (📐 a police car that came from ahead drove straight into the burning one)
                 var here = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : goal;
                 bool own = use is not (RoadUse.InTraffic or RoadUse.InTrafficPriority);
@@ -246,6 +277,7 @@ namespace Hrot.AI.Behaviors.Brains
                 float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
                 // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
                 if (left <= OnStandM || (leg == Leg.ToRvp && p.CalledIn == 0 && left <= StopShortM && IncidentScene.QueueAhead(world, self))   // ⭐ CE-18118 — behind the one already waiting there; ⛔ never one called in: 📐 at an accident the ambulance queued behind the police car and nobody took the hurt man
+                    || (leg == Leg.ToStand && left <= StopShortM && IncidentScene.ManDownAhead(world, self))   // ⭐ CE-18122 — never over the man it comes for
                     || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero 
                     && (IncidentScene.WreckAhead(world, self) || IncidentScene.WreckOn(world, goal))))
                 {
@@ -253,6 +285,16 @@ namespace Hrot.AI.Behaviors.Brains
                     Advance(ref s, Next(leg));
                     return NodeStatus.Running;
                 }
+            }
+
+            // ⭐⭐ CE-13371 — HELD FOR GOOD near its stand is ON its stand, whatever holds it (abandoned cars, a queue of its own): it stops there and its crew walks the rest. 📐 ir-dispatch: a car
+            //   left standing ON the ambulance's stand; the medics sat aboard to the end. ⛔ Not "standing": a hull looking for a way round backs up, and never stands long
+            if (leg == Leg.ToStand && s.Issued != 0 && world.HasComponent<SimTransform>(self)
+                && HeldForGood(ref s, Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y), new Vector2(goal.X, goal.Y)), now))
+            {
+                LocomotionMoveTo.Stop(world, self);
+                Advance(ref s, Next(leg));
+                return NodeStatus.Running;
             }
 
             // ⭐ CE-13364 — beside the wrecks it does not have to REACH the point: as soon as the next stretch is clear it drives on (📐 a car circled a point it could not turn onto)
@@ -307,6 +349,21 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13364</c> — this near its stand, a wreck in its way ends the drive (m).</summary>
         public const float StopShortM = 30f;
 
+        /// <summary>⭐ <c>CE-13371</c> — no nearer to its stand by <see cref="NearerM"/> (m) for this long (s) is held for good. Going round a parked vehicle (CE-13369) takes up to about 18 s:
+        /// 3 s behind it, 12 m back at 2 m/s, and the same 12 m forward again.</summary>
+        public const float HeldSeconds = 20f, NearerM = 1f;
+
+        /// <summary>⭐ <c>CE-13371</c> — keeps the nearest it has been; true once it is within <see cref="StopShortM"/> and has come no nearer for <see cref="HeldSeconds"/>.</summary>
+        private static bool HeldForGood(ref EmergencyRunState s, float left, double now)
+        {
+            if (s.NearestAt <= 0d ? left <= StopShortM : left < s.NearestM - NearerM)
+            {
+                s.NearestM = left; s.NearestAt = Math.Max(now, 1e-6);
+                return false;
+            }
+            return s.NearestAt > 0d && left <= StopShortM && now - s.NearestAt >= HeldSeconds;
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
         /// way may pass (m).</summary>
         public const float SceneSpeed = 6f, RoundArriveM = 2.5f, RoundClearM = 2.7f;
@@ -359,7 +416,7 @@ namespace Hrot.AI.Behaviors.Brains
             _ => Leg.Done,
         };
 
-        private static void Advance(ref EmergencyRunState s, Leg to) { s.Leg = (byte)to; s.Issued = 0; s.BlockedSince = 0; }
+        private static void Advance(ref EmergencyRunState s, Leg to) { s.Leg = (byte)to; s.Issued = 0; s.BlockedSince = 0; s.NearestAt = 0; s.NearestM = 0f; }
 
         /// <summary>⭐ <c>CE-13297</c> — this vehicle's OWN beacon (and the siren with it; <c>LightRuleSystem</c> sounds it only above a speed).
         /// ⭐ Written as a whole value, never mutated in place (CLAUDE.md "NEW COMPONENTS"), and only on this entity (<c>R-4212</c>).</summary>

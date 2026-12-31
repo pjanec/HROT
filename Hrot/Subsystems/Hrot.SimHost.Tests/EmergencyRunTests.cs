@@ -154,6 +154,49 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, s.CarriesCasualty);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13375</c> (D4) — the police car at an arrest leaves once its officer got out and is back: nobody out ⇒ it holds; the prisoner aboard instead of the officer ⇒
+        /// it still holds. 🔴 Red-proofs (compiling): the WaitsForCrew clause dropped ⇒ it leaves at once · a man in custody counted as crew ⇒ it leaves without its officer.
+        /// </summary>
+        [Fact]
+        public void CE13375_ThePoliceCar_WaitsForItsOfficer_AndAPrisonerAboardIsNoCrew()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            w.AddComponent(v, new PassengerBuffer());
+            var driver = w.CreateEntity();
+            var officer = w.CreateEntity();
+            var prisoner = w.CreateEntity();
+            w.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Restrained = 1 });
+            void Aboard(params Entity[] riders)
+            {
+                var buffer = new PassengerBuffer { Count = (byte)riders.Length };
+                for (int i = 0; i < riders.Length; i++) buffer.Passengers[i] = riders[i];
+                w.SetComponent(v, buffer);
+            }
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCrew = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+            void Holds(string why)
+            {
+                for (int i = 0; i < 5; i++) Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+                Assert.True(s.Leg == (byte)EmergencyRunBehavior.Leg.Working, why);
+            }
+
+            Aboard(officer, driver);
+            Holds("nobody got out");
+            Aboard(driver);
+            Holds("the officer is out");
+            Aboard(driver, prisoner);
+            Holds("the prisoner aboard is not the officer");
+            Aboard(driver, prisoner, officer);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
         /// <summary>⭐⭐ <c>CE-13364</c> — a run STARTS in the traffic with right of way where SUMO drives: the way out of the bay is no trip of its own. 🔴 Red-proof (compiles): the
         /// OutOfBay pass dropped ⇒ the first move goes to the rendezvous with RoadUse Never (📐 live: the whole way across yards, siren dark). With no traffic: as before.</summary>
         [Theory]
@@ -200,6 +243,30 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(2, legs);
             Assert.Equal(stand, EmergencyRunBehavior.WayRound(new Vector3(60, 0, 0), stand, in p));                                        // from behind: straight
             Assert.Equal(stand, EmergencyRunBehavior.WayRound(new Vector3(130, 0, 0), stand, new EmergencyRunBehavior.EmergencyRunParams()));   // nothing to go round
+        }
+
+        private static unsafe RoadUse IssuedRoadUse(EntityRepository w, Entity e)
+        {
+            var ch = w.GetComponentRO<LocomotionChannel>(e);
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, ch.ActiveAction);
+            MoveToParams p = *(MoveToParams*)ch.Params;
+            return NavigationConstants.RoadUseOf(p.Flags);
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — at an accident the last metres to the stand (in the closed lane) are driven straight, never along the street's lanes; at every other incident along the
+        /// street (CE-18116). 🔴 Red-proof (compiles): <c>atAccident</c> ignored ⇒ red (📐 <c>ir-traffic-accident</c>: past the wrecks into a side street, the driver bled out).</summary>
+        [Theory]
+        [InlineData(true, RoadUse.Never)]
+        [InlineData(false, RoadUse.StronglyPrefer)]
+        public void CE13364_AtAnAccident_TheWayToTheStand_IsNotTheStreets(bool accident, RoadUse use)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(170f, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1, RoundStep = accident ? new Vector3(0, 3.5f, 0) : Vector3.Zero };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(1, s.Issued);
+            Assert.Equal(use, IssuedRoadUse(w, v));
         }
 
         /// <summary>⭐ <c>CE-13364</c> — a vehicle that has come to its stand stops there though its move still runs. 🔴 Red-proof (compiles): the OnStandM stop dropped ⇒ it stays on
@@ -264,6 +331,57 @@ namespace Hrot.SimHost.Tests
                 w.AddComponent(wreck, new Fdp.Toolkit.Combat.Components.Health { Current = 40, Max = 100 });
             }
             Assert.Equal(onStand, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
+        }
+
+        /// <summary>⭐ <c>CE-18122</c> — near its stand a run stops short of a living man lying in its way; a dead one, one beside its way, one on his feet does not stop it.
+        /// 🔴 Red-proofs (compile): ManDownAhead not asked ⇒ row 1 · its side test dropped ⇒ row 2 · its state test dropped ⇒ rows 3 and 4.</summary>
+        [Theory]
+        [InlineData(5.5f, 0f, 20f, true)]
+        [InlineData(5.5f, 4f, 20f, false)]
+        [InlineData(5.5f, 0f, 0f, false)]
+        [InlineData(5.5f, 0f, 100f, false)]
+        [InlineData(-6f, 0f, 20f, false)]
+        [InlineData(15f, 0f, 20f, false)]   // still far enough off: it stands, and has 12 m to go
+        public void CE18122_AManLyingInItsWay_ItStopsShortOfHim(float ahead, float beside, float health, bool stops)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(180f, 0, 0));
+            w.AddComponent(v, new CarKinem.Core.VehicleParams { Length = 5.9f, Width = 2.2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+            var man = w.CreateEntity();
+            w.AddComponent(man, new SimTransform { Position = new Vector3(180f + ahead, beside, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(man, new CarKinem.Core.VehicleParams { Length = 0.6f, Width = 0.4f, Class = CarKinem.Core.VehicleClass.Pedestrian });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = health, Max = 100 });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-13371</c> — a run that comes no nearer to its stand for <c>HeldSeconds</c> ends its drive there, whatever holds it, though it shuffles back and forth looking for a way; one that
+        /// still gains ground, or is held too far off, drives on. 🔴 Red-proofs (compile): HeldForGood answers false ⇒ row 1 · it counts from the first moment near ⇒ row 2 · neither distance bound (it starts counting, and it ends, only within StopShortM) ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(20f, 0f, true)]    // held 20 m off, backing 3 m and coming on again
+        [InlineData(29f, 0.8f, false)] // slowly nearer
+        [InlineData(40f, 0f, false)]   // far from its stand
+        public void CE13371_HeldForGoodNearItsStand_ItIsOnItsStand(float metresOff, float nearerPerSecond, bool ends)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            double until = EmergencyRunBehavior.HeldSeconds + 8d;   // its first shuffle still gains it 2 m
+            for (double t = 1d; t <= 1d + until && s.Leg == (byte)EmergencyRunBehavior.Leg.ToStand; t += 0.5d)
+            {
+                w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.5f, TimeScale = 1f });
+                float shuffle = nearerPerSecond > 0f ? 0f : 1.5f + 1.5f * MathF.Sin((float)t);
+                w.GetComponentRW<SimTransform>(v).Position = new Vector3(200f - metresOff - shuffle + nearerPerSecond * (float)(t - 1d), 0, 0);
+                w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+                EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+                if (t < EmergencyRunBehavior.HeldSeconds) Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);   // never before its time
+            }
+            Assert.Equal(ends ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
         /// <summary>⭐ <c>CE-13364</c> — near its stand it stops short of a WRECK in its way; a whole car, one beside its line, or one far from the stand does not stop it.

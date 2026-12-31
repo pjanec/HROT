@@ -213,11 +213,13 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Started != 0 && EmbarkNodes.OwnsInteraction(world, self, p.Started, p.StartedAction))
             {
                 ref var running = ref world.GetComponentRW<InteractionChannel>(self);
-                if (running.Status == NodeStatus.Running) return NodeStatus.Running;
+                // ⭐ CE-15051 — the seating asks nothing while the loader stands out of range, and nobody walks him back: he was jostled a step away while he laid the man down
+                bool outOfReach = running.Status == NodeStatus.Running && p.StartedAction == BehaviorConstants.ActionIdEmbark && OutOfReach(world, self, vehicle);
+                if (running.Status == NodeStatus.Running && !outOfReach) return NodeStatus.Running;
                 var done = running.Status;
                 EmbarkNodes.Release(world, self);
                 p.Started = 0;
-                if (done != NodeStatus.Success) return NodeStatus.Failure;
+                if (!outOfReach && done != NodeStatus.Success) return NodeStatus.Failure;
             }
             p.Started = 0;
 
@@ -233,9 +235,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             float range = Embarkation.BoardingRange(world, vehicle);
-            var at = world.GetComponentRO<SimTransform>(self).Position;
-            var centre = world.GetComponentRO<SimTransform>(vehicle).Position;
-            if (!load.IsNull && Vector3.Distance(at, centre) > range)
+            if (OutOfReach(world, self, vehicle))   // ⭐ CE-15051 — carrying him, or he already lies there: the loader walks up to the vehicle
             {
                 var point = Embarkation.BoardingPoint(world, vehicle);
                 if (p.Walking != 0 && Vector3.Distance(point, p.WalkTo) <= EmbarkNodes.RewalkMetres)
@@ -260,12 +260,19 @@ namespace Hrot.AI.Behaviors.Brains
             }
             else
             {
-                EmbarkNodes.Start(world, self, ref channel, BehaviorConstants.ActionIdEmbark);    // then: seat him
-                Unsafe.As<byte, EmbarkParams>(ref channel.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = range, Passenger = p.Casualty };
+                SeatIn(world, self, ref channel, vehicle, p.Casualty, range);                      // then: seat him
                 p.StartedAction = BehaviorConstants.ActionIdEmbark;
             }
             p.Started = channel.ActionInstanceId;
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13375</c> — <paramref name="self"/> boards ANOTHER man (<paramref name="man"/>) into <paramref name="vehicle"/>: the Embark action with
+        /// <see cref="EmbarkParams.Passenger"/>. The one way to seat somebody else (<see cref="LoadCasualty"/>, the arrest).</summary>
+        internal static unsafe void SeatIn(EntityRepository world, Entity self, ref InteractionChannel channel, Entity vehicle, Entity man, float range)
+        {
+            EmbarkNodes.Start(world, self, ref channel, BehaviorConstants.ActionIdEmbark);
+            Unsafe.As<byte, EmbarkParams>(ref channel.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = range, Passenger = man };
         }
 
         /// <summary>
@@ -273,7 +280,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// doors a passenger goes in by (an ambulance's two rear leaves). A request on the bus, never a write; nothing is asked for a door already held, or of an
         /// aircraft. The arbiter shuts them when the vehicle drives off. Allocation-free.
         /// </summary>
-        private static void HoldLoadingDoors(EntityRepository world, Entity vehicle, Entity asker)
+        internal static void HoldLoadingDoors(EntityRepository world, Entity vehicle, Entity asker)
         {
             if (!world.Bus.IsRegistered<OpeningRequestEvent>() || Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, vehicle)
                 || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var type)) return;
@@ -291,6 +298,9 @@ namespace Hrot.AI.Behaviors.Brains
                 world.Bus.Publish(new OpeningRequestEvent { Vehicle = vehicle, Man = asker, Verb = OpeningVerb.Lower, DoorPlus1 = (byte)(openings[i].Id + 1) });
             }
         }
+
+        private static bool OutOfReach(EntityRepository world, Entity self, Entity vehicle)
+            => Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position) > Embarkation.BoardingRange(world, vehicle);
 
         private static void EndWalk(ref LoadCasualtyNodeParams p, Entity self, EntityRepository world)
         {

@@ -16,6 +16,8 @@ namespace Fdp.Toolkit.Squad.Command
         Major = 0,
         /// <summary>A traffic accident: no attacker, so no cordon, nobody waits at the rendezvous, no helicopters; the police close one lane.</summary>
         TrafficAccident = 1,
+        /// <summary>⭐ <c>CE-13375</c> — somebody holds a suspect: the police only, no cordon, no helicopter.</summary>
+        Arrest = 2,
     }
 
     /// <summary>
@@ -67,6 +69,8 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐⭐ <c>CE-13370</c> (§21.6g) — every place the scene plan gave, and which vehicle holds it: the waiting places round <see cref="Rvp"/> and the stands
         /// (<see cref="PoliceStand"/> and <see cref="AmbulanceStand"/> first). One vehicle, one place, for the whole incident.</summary>
         public IncidentPlaces Waiting, Stands;
+        /// <summary>⭐ <c>CE-13371</c> — since when the holder of each of <see cref="Stands"/> stands near it with no move of its own; zero = it does not.</summary>
+        public IncidentPlaceTimes StoppedSince;
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -75,6 +79,9 @@ namespace Fdp.Toolkit.Squad.Command
     public struct IncidentPlaceHolders { private int _0; }
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
     public struct IncidentPlaceServices { private byte _0; }
+
+    [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
+    public struct IncidentPlaceTimes { private SimInstant _0; }
 
     /// <summary>
     /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6g) — a fixed table of places: where each is, which service it is kept for
@@ -132,19 +139,20 @@ namespace Fdp.Toolkit.Squad.Command
         public const float DefaultMergeMetres = 300f;
 
         /// <summary>
-        /// A Casevac / Police / FireService request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
+        /// A Casevac / Police / FireService / accident / held-suspect request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
         /// one within the merge distance moves the point to it; Casevac counts keep the highest of each. Any other request is ignored.
         /// Serial code only (the staff's inbox): it adds the component with its values.
         /// </summary>
         public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now)
         {
             var kind = (RequestKind)r.Subtype;
-            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident)) return;
+            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
+                or RequestKind.SuspectHeld)) return;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
             {
                 var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
-                    Kind = kind == RequestKind.TrafficAccident ? IncidentKind.TrafficAccident : IncidentKind.Major };
+                    Kind = KindOf(kind) };
                 Count(ref fresh, kind, in r);
                 repo.AddComponent(toUnit, fresh);
                 return;
@@ -170,6 +178,16 @@ namespace Fdp.Toolkit.Squad.Command
             police = false;
             casevac &= p.Wia == 0 && p.Casualties == 0;
         }
+
+        private static IncidentKind KindOf(RequestKind call) => call switch
+        {
+            RequestKind.TrafficAccident => IncidentKind.TrafficAccident,
+            RequestKind.SuspectHeld => IncidentKind.Arrest,
+            _ => IncidentKind.Major,
+        };
+
+        /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest;
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {
