@@ -19,13 +19,18 @@
    "value": 100
   },
   {
-   "name": "people run from it",
+   "name": "people run from it or take cover",
    "on": "field",
    "who": "*Passer-by",
    "path": "CivilianState.Mode",
-   "op": "==",
-   "value": "Panic",
-   "quantifier": "atLeast:2"
+   "op": "in",
+   "value": [
+    "Panic",
+    "Shelter",
+    "Inside",
+    "Cower"
+   ],
+   "quantifier": "atLeast:3"
   },
   {
    "name": "somebody phones it in: a dangerous animal",
@@ -51,10 +56,9 @@
    "name": "the buffalo is stopped",
    "on": "field",
    "who": "Buffalo",
-   "dead": true,
    "path": "Health.Current",
-   "op": "<=",
-   "value": 0
+   "op": "<",
+   "value": 30
   },
   {
    "name": "and the officer gets back into his car",

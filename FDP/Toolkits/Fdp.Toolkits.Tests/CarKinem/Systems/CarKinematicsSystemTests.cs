@@ -1627,7 +1627,7 @@ namespace CarKinem.Tests.Systems
                 return e;
             }
             var man = Body(8f, VehiclePresets.GetPreset(VehicleClass.Pedestrian), 0.4f); repo.AddComponent(man, new NavState());
-            var dog = Body(0f, new VehicleParams { Class = VehicleClass.Quadruped, Length = 0.9f, Width = 0.3f, WheelBase = 0.54f, MaxSpeedFwd = 12f, MaxAccel = 4f, MaxDecel = 6f, MaxSteerAngle = 0.9f, MaxSteerRate = 2.5f,
+            var dog = Body(0f, new VehicleParams { Class = VehicleClass.Quadruped, Length = 0.9f, Width = 0.3f, WheelBase = 0.54f, MaxSpeedFwd = 12f, MaxAccel = 4f, MaxDecel = 6f, MaxSteerAngle = (Fdp.Core.Angle)0.9f, MaxSteerRate = 2.5f,
                 MaxLatAccel = 5f, AvoidanceRadius = 1.5f, LookaheadTimeMin = 0.4f, LookaheadTimeMax = 1.5f, AccelGain = 2.5f }, 0.45f);
             repo.AddComponent(dog, new Fdp.Toolkit.Animals.AnimalState { Flags = attacks ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : 0 });
             pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(8f, 0f, 0f) }, 100);
