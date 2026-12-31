@@ -125,12 +125,14 @@ namespace Fdp.Toolkit.Runner
             _frameTimer = Stopwatch.StartNew();
             // ⭐ CE-4366 (L-4, docs/DESIGN_Scale_Rig.md §5) — a headless node's loop never waited: one core at 100 % while idle, per node (the
             //   scale rig's three nodes on a 4-core VM starved the terrain load). HROT_HEADLESS_MAX_HZ caps the loop (opt-in; unset = as before).
-            long minFrameTicks = 0;
-            if (_headless && int.TryParse(EnvVars.Read(EnvVars.HrotHeadlessMaxHz), out int maxHz) && maxHz > 0)
-                minFrameTicks = Stopwatch.Frequency / maxHz;
+            //   ⭐ CE-3940 (the user's option A) — the host sets the cap (HeadlessMaxHz: the window's target rate, 60, so a live tick advances ~1/60 s as on a window);
+            //   the variable still overrides it (0 = none).
+            if (_headless && int.TryParse(EnvVars.Read(EnvVars.HrotHeadlessMaxHz), out int maxHz) && maxHz >= 0)
+                HeadlessMaxHz = maxHz;
+            // ⭐ CE-3940 — a REGULAR period (fixed deadlines, no catch-up burst, a precise passive wait; Windows: no power throttling) — HeadlessFrameClock
+            using var clock = _headless ? new HeadlessFrameClock() : null;
             while (_running)
             {
-                long frameStart = Stopwatch.GetTimestamp();
                 beforeFrame?.Invoke();
                 DrainConsoleActions();
                 float dt = GetDeltaTime();
@@ -141,13 +143,18 @@ namespace Fdp.Toolkit.Runner
                     DrawWorldAll();
                     DrawUIAll();
                 }
-                else if (minFrameTicks > 0)
+                else if (clock != null)
                 {
-                    long left = minFrameTicks - (Stopwatch.GetTimestamp() - frameStart);
-                    if (left > 0) System.Threading.Thread.Sleep(TimeSpan.FromTicks(left * TimeSpan.TicksPerSecond / Stopwatch.Frequency));
+                    clock.SetRate(HeadlessMaxHz);   // read per frame: Run to … lifts it (FramePacing)
+                    clock.WaitForNextFrame();
                 }
             }
         }
+
+        /// <summary>⭐ CE-3940 — the headless frame loop's cap in frames per second (0 = none). The host sets it (the window's target rate); a stepped run
+        /// that must go as fast as it can (<c>--verify</c>) leaves it 0, and <c>Run to …</c> lifts it while it steps (FramePacing).
+        /// ⛔ <c>HROT_HEADLESS_MAX_HZ</c> overrides it.</summary>
+        public int HeadlessMaxHz { get; set; }
 
         /// <summary>⭐ CE-4366 — the environment variable that caps a headless node's frame loop (frames per second; unset or 0 = no cap).</summary>
         public const string HeadlessMaxHzVariable = "HROT_HEADLESS_MAX_HZ";

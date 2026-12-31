@@ -1857,6 +1857,10 @@ public sealed partial class Engine : IEngine
         // Clear any stale idx-keyed side state (only non-empty when recycling a freed slot).
         _stopsByEntity.Remove(entityIndex);
         _avoidedByEntity.Remove(entityIndex);
+        // HROT CE-18135: and its re-routed route (EffectiveRouteId) with its dead-lane reroute budget -- else the new vehicle
+        // departs on the first edge of the OLD one's route.
+        _effectiveRouteIdByEntity.Remove(entityIndex);
+        _deadLaneRerouteCount.Remove(entityIndex);
 
         // P0-B: resolve def.TypeId to a concrete vType id FIRST -- a plain vType id (every
         // pre-P0-B scenario, and the overwhelming majority even after P0-B) is returned unchanged,

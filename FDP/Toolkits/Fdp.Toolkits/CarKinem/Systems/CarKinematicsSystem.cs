@@ -2758,6 +2758,7 @@ namespace CarKinem.Systems
             // ⭐ CE-18128 — a driver waits for those who pass, but not for ever: 📐 a police car stood 25 s at a street corner for a stream of people and cars, and the two men it came for bled out
             bool patienceOver = civil && repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.HasComponent<FrustrationTicks>(self) && (float)repo.GetComponentRO<FrustrationTicks>(self).YieldingSeconds >= PatienceSeconds;
             if (civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < PullOutBelowMps) reach = MathF.Max(reach, PullOutLookM);   // ⭐ CE-18128 — who comes past?
+            bool stands = civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < VehicleStandingMps;
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
             int n = grid.QueryNeighbors(pos, reach, near);
             float best = cap;
@@ -2765,6 +2766,8 @@ namespace CarKinem.Systems
             {
                 var (other, at) = near[i];
                 if (other.IsNull || other == self) continue;
+                // ⭐⭐ CE-18137 — it stands and somebody stands at it, within its outline: it does not set off before he has stepped clear (no patience: nobody stays there)
+                if (stands && SomeoneAtIt(repo, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; continue; }
                 if (civil && PersonCrossing(repo, other, at, pos, travel, in p, out float toHim))
                 {
                     float mayPass = toHim < 0.5f ? 0f : MathF.Sqrt(2f * decel * toHim);
@@ -2880,6 +2883,22 @@ namespace CarKinem.Systems
             if (beside > reach && beside - closing > reach) return false;
             gap = MathF.Max(0f, along - 0.5f * p.Length - CrossingGapM);
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-18137</c> — how far (m) outside a standing vehicle's outline somebody still stands AT it.</summary>
+        private const float AtItM = 0.2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18137</c> — <paramref name="other"/> is a person on his feet, not aboard, within this vehicle's outline (at its doors). 📐 lc-showcase-square, 317 s: a paramedic laid a hurt man in
+        /// through the rear doors, the ambulance had its casualty and drove off that instant, over him. ⛔ A man DOWN there does not hold it: nobody would ever step clear. 0 B.
+        /// </summary>
+        private static bool SomeoneAtIt(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p)
+        {
+            var to = at - pos;
+            if (MathF.Abs(Vector2.Dot(to, travel)) > 0.5f * p.Length + AtItM || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + AtItM) return false;
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) return false;
+            return !repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() || !Fdp.Toolkit.Combat.Injury.IsIncapacitated(repo, other);
         }
 
         /// <summary>⭐⭐ <c>CE-18117</c> — <paramref name="e"/> is a VEHICLE and it is STANDING (under <see cref="VehicleStandingMps"/>). ⛔ Not a person,

@@ -47,6 +47,7 @@ namespace Hrot.AI.Behaviors.Brains
                 case UseVerbKind.BreachDoor:
                     return world.HasComponent<DoorState>(action.Target) && world.GetComponentRO<DoorState>(action.Target).State == TerrainDoorState.Locked
                         ? CrimeActKind.BreakIn : CrimeActKind.NoCrime;
+                case UseVerbKind.PullOut:   // ⭐ CE-13410 — the driver of a civilian car thrown out of it
                 case UseVerbKind.Drive:
                 case UseVerbKind.Pilot:
                     return SideOf(world, action.Target) == ForceId.Neutral && SideOf(world, actor) != ForceId.Friend ? CrimeActKind.CarTheft : CrimeActKind.NoCrime;
