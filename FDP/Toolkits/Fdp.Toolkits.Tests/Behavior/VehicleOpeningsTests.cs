@@ -106,7 +106,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             OpeningDto Door(byte id, DoorName name, float x, float y, params int[] seats)
                 => new() { Id = id, Kind = OpeningKind.Door, Name = name, PointX = x, PointY = y, Seats = new(seats), OpenSeconds = 1f };
             type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto>
-                { Door(1, DoorName.FrontLeft, 0.5f, 1.8f, 0), Door(2, DoorName.RearRight, -0.5f, -1.8f, 1, 2), new() { Id = 3, Remove = true } } });
+                { Door(1, DoorName.FrontLeft, 0.5f, 1.8f, 0), Door(2, DoorName.RearRight, -0.5f, -1.8f, 1, 2) with { ExitPointX = -0.6f, ExitPointY = -1.6f }, new() { Id = 3, Remove = true } } });
             var carrier = new CarrierDefDto();
             carrier.Seats.Add(new SeatDto { Role = SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.55f });
             carrier.Seats.Add(new SeatDto { X = -0.75f, Y = -0.45f, Z = 0.55f });
@@ -176,8 +176,11 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal((2, 1), ((int)_w.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(driver).OpeningIdPlus1, (int)_w.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(driver).Side));
             Assert.Equal(0f, Leaf(car, 0));                                           // his hand is not there yet
             Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsEnclosedPassenger(_w, driver));
-            run(1.5);
-            Assert.Equal((1f, 0f), (Leaf(car, 0), Leaf(car, 1)));                     // ★ open, his only
+            run(1.3);
+            Assert.True(Leaf(car, 0) > 0f);                                           // ★ it opens (1.13 s) while he stands at the door (the IG's clip, step 2)
+            Assert.InRange(Local(driver).Y, 1.79f, 1.81f);
+            run(0.8);
+            Assert.Equal((1f, 0f), (Leaf(car, 0), Leaf(car, 1)));                     // open, his only
             Assert.InRange(Local(driver).Y, 1.0f, 1.6f);                              // on the way
             Assert.InRange(Local(driver).Z, 0.1f, 0.4f);
             run(3.0);
@@ -208,7 +211,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             run(5);
             Assert.False(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
             Assert.True(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
-            run(5);
+            run(6);
             Assert.False(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
 
             foreach (var m in new[] { a, b }) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = m, Vehicle = car });
@@ -216,9 +219,10 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
             Assert.True(_w.HasComponent<IsEmbarkedTag>(b));
             Assert.Equal(1f, Leaf(car, 1));
-            run(3.2);
+            Assert.True(System.Numerics.Vector3.Distance(Local(a), new System.Numerics.Vector3(-0.75f, -0.45f, 0.55f)) < 0.05f);   // ★ still in his seat while the door opens
+            run(4.4);
             Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(a));
-            Assert.True(System.Numerics.Vector3.Distance(Local(a), new System.Numerics.Vector3(-0.5f, -1.8f, 0)) < 0.05f);   // on the ground at the door
+            Assert.True(System.Numerics.Vector3.Distance(Local(a), new System.Numerics.Vector3(-0.6f, -1.6f, 0)) < 0.05f);   // on the ground, where the clip out ends (nearer the car than where he boards)
             Assert.True(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
         }
 

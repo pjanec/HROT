@@ -237,6 +237,7 @@ graph TD
 | a radius per MODE, on the walker's own mode | the user's split (calm keeps it, a riot less, a panic none) · ⛔ one smaller radius for everyone — a calm street would bunch |
 | panic shell = body contact (0.4 m, trimmed from 0.5 — measured) | "in a panic … the opposite need"; §5.3 still keeps bodies apart · ⛔ zero — the RVO shell then pulls nothing apart and the contact push alone jitters |
 | civilians only, by construction | soldiers carry no civilian mode ⇒ the type's radius · ⛔ a soldier flag — a second gate where one already exists |
+| two people TALKING keep no personal space from EACH OTHER (his own `Partner.Other` is skipped as a neighbour — CE-13405's conversation places them at 1.0–1.3 m; body contact still holds) | 📐 standing 1.15 m apart: partners stay; strangers are pushed to 2.1 m · ⛔ a third, "conversation" radius — the conversation already owns its distance (`Conversation.SpacingM`) |
 
 ⚠ **What the scenario shows that the rail does not** (📐 measured, CE-13408): `s6-crowd-panic` never makes a CRUSH, whatever the spacing — only ~60 of 120
 are in `Panic` (the rest `Alarmed` / `Cower` / frozen; onlookers `Gather` back after ~22 s) and they reach the gate spread over ~10 s, about the gate's own
@@ -474,6 +475,8 @@ graph TD
 | `pl-witness`: a police car drove at 10 m/s into a car the bomb had wrecked beside its stand, and a bystander phoned THAT in as an accident | within 30 m of its stand a run stops short of a WRECK ahead, inside its braking distance (`IncidentScene.WreckAhead`); a queue does not stop it |
 | `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
 | `ir-incident-medics`: the police car drove home the tick it reached its stand, its officers still aboard; the casualty 20 m off bled out | the police car HOLDS its stand at every incident, not only at an accident (`HoldsStand`, `IncidentScene.Run`). ⚠ It then stands in the way of whoever is sent to the same place: each vehicle's own place is CE-13370 (aero), braking CE-18117 (ship), going round CE-13369 (tutorial) |
+
+⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-traffic-accident` on `demo-city-green` — the same play, in the curb lane of a four-lane street of shops at (502, 395). ⚠ For anyone placing `inject/traffic-accident`: **no person within about 5 m of the lane** on the last 20 m before the stop. A car keeps clear of people on the pavement, the ramming pickup too; with a passer-by 3.5 m from the lane it swerved, only clipped the car, was no wreck, and drove off through the scene 90 s later.
 
 ## ⭐⭐ `CE-13372` — **NOTICING, the civilians' side: the blast becomes ONE CUE AMONG MANY** *(ship, `2026-12-31`, S6 §4 row 1; build-state **READY-TO-BUILD**)*
 
@@ -1235,6 +1238,8 @@ graph TD
 | ⭐ the riot had the same reach fault (CE-15052) | a rioter circled the policeman out of an arm's reach ⇒ he does not avoid the person standing where he is going (`CarKinematicsSystem.GoesForHimM`) |
 
 **Known limits:** a blow has no sound: people notice by sight alone. ⛔ SUPERSEDED by CE-13387: *a lone patrol car sent to a BIG incident stands there with its crew aboard* — its riders now cordon (Urban Incident §24.6).
+
+⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-street-fight` on `demo-city-green` — the same play as `s6-street-fight-patrol`, on the shopping street's west pavement at (644, 500); the patrol comes down that street. 📐 The wide street showed CE-15053 (a car leaving the traffic joined its own route on the road's centre line and swung across the street): fixed in the route planner, not here.
 
 ## 14. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
 

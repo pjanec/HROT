@@ -1055,7 +1055,7 @@ loads in 24–62 s on every run, `indirect-fire-range` in 0.6 s. ⭐ No small te
 | ⭐ the habit | |
 |---|---|
 | ⭐⭐⭐ **reproduce ONCE with recording on, keep it** (`POST /exercises/keep`), **then ask the recording** — `POST /replay/search` (when) → `POST /replay/seek` (go there) → `GET /entities/{id}` · `/brain` · `/journal/history` (why) → `POST /replay/advance-frames` + a breakpoint (the next moment) | 📐 measured on `s6-traffic-stop`: a search over 10 000 frames ~2–3 s; it found two defects no rail had (CE-3936, CE-3937) |
-| ⭐⭐ **instrument only when the recording cannot answer — and SAY which case it is** | ① a value computed and thrown away inside one tick (a score not picked, a rejected candidate) · ② the ORDER of writes within one tick · ③ performance, threading races, wall-clock timing (profilers, `HROT_READ_CHECK`, `stepped-hash.py`) · ④ a cluster-node gap still open (no breakpoints over HTTP there, G9; a seek crash, CE-3939) |
+| ⭐⭐ **instrument only when the recording cannot answer — and SAY which case it is** | ① a value computed and thrown away inside one tick (a score not picked, a rejected candidate) · ② the ORDER of writes within one tick · ③ performance, threading races, wall-clock timing (profilers, `HROT_READ_CHECK`, `stepped-hash.py`) · ④ a cluster-node gap still open (no breakpoints over HTTP there, G9) |
 | ⭐⭐ **the same instrumentation needed TWICE ⇒ make it RECORDED state, never a log line** | keep it in the behaviour's state or the brain journal — every later recording then holds it, searchable |
 | ⛔ **a gap in the machinery is a finding** | fix it or file it against the runbook's owning design ([DESIGN_Replay_Browser_Debug_Http §8](../docs/DESIGN_Replay_Browser_Debug_Http.md)) |
 

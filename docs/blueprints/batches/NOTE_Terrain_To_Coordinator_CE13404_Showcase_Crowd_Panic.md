@@ -19,6 +19,7 @@ related-designs:
 | | |
 |---|---|
 | ⭐ `s6-street-robbery` (R4) — NOTE_Coordinator_To_Terrain_Street_Robbery_R4 | **the row was too wide, not the rule.** 📐 The passer-by within 3 m at ~30 s is Passer-by 3 in calm `Routine` (CE-13408 does not change a calm man's space): the robber, pistol already put away, RUNS past him to his hiding place. R4 says *"while he holds the pistol"* but had no such gate ⇒ gated on `WeaponPosture.Kind != AtEase` (F1's own test) — **the scenario passes in full**. People still keep away from a drawn gun |
+| ⭐ conversation spacing (NOTE_Coordinator_To_Terrain_Conversation_Spacing) | ✅ **built**: a man keeps no personal space from his own `Partner.Other` (body contact still holds) — 📐 two standing 1.15 m apart stay as partners, strangers are pushed to 2.1 m. ⭐ **For ui (CE-13405): `Conversation.SpacingM` can go from 1.7 m to 1.0–1.3 m** — nothing in the walk pushes partners apart any more |
 | ⭐ SMOKE (R-4443) on `328c0c48ef` (CE-13408 + the panic fix) | **77 / 78**, ~66 min (17:26 → 18:32); the one red `bc-room-clear` = backend's CE-13388 (red before) |
 
 ids allocated: none.

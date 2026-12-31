@@ -207,7 +207,7 @@ namespace Fdp.Toolkit.Navigation
             _router.KeepLane = q.RoadUse is RoadUse.StronglyPrefer or RoadUse.InTrafficPriority;   // ⭐ CE-9003 (C-7) — a convoy drives its lane
             _road.Clear();
             _router.EmitLeg(roads, _road, (seg, along, p) => RoadHeights.At(roadsCopy, seg, along, p, world));
-            // ⭐⭐ CE-18136 — it joins and leaves the road IN ITS LANE. 📐 lc-showcase-square: joined at the centre line, the route ran 4 m to the middle of the street and back to the lane: a hairpin
+            // ⭐⭐ CE-18136 / CE-15053 (found twice the same day) — it joins and leaves the road IN ITS LANE. 📐 lc-showcase-square: joined at the centre line, the route ran 4 m to the middle of the street and back to the lane: a hairpin
             var entry3 = _road[0];
             var exit3 = _road[^1];
             // access leg

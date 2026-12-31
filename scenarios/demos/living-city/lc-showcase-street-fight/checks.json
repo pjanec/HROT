@@ -1,0 +1,155 @@
+{
+ "$doc": "lc-showcase-street-fight (CE-13399): the play and rows of s6-street-fight-patrol, on demo-city-green. R-3130: realism rows strict.",
+ "runFor": 240,
+ "golden": {
+  "every": 10
+ },
+ "anchors": {
+  "seated": {
+   "on": "aboard",
+   "who": "Fighter A",
+   "of": "Patrol 1",
+   "how": "seated"
+  }
+ },
+ "later": [
+  "Dispatch",
+  "Fighter A",
+  "Fighter B",
+  "SecurityPatrol",
+  "SecurityPatrol #2",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "a car is on its beat",
+   "on": "task",
+   "who": "Patrol 1",
+   "is": "CityPatrol"
+  },
+  {
+   "name": "they argue: fists raised",
+   "on": "gesture",
+   "who": "Fighter A",
+   "is": "FistRaised"
+  },
+  {
+   "name": "they come to blows",
+   "on": "field",
+   "who": "Fighter B",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100
+  },
+  {
+   "name": "the PATROL reports it",
+   "on": "report",
+   "by": "Patrol 1",
+   "target": "Dispatch",
+   "is": "Request",
+   "after": "they argue: fists raised"
+  },
+  {
+   "name": "the HQ takes it for a disturbance",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "Disturbance"
+  },
+  {
+   "name": "the same car answers",
+   "on": "task",
+   "who": "Patrol 1",
+   "is": "EmergencyRun",
+   "after": "the PATROL reports it"
+  },
+  {
+   "name": "it stops by them",
+   "on": "near",
+   "who": "Patrol 1",
+   "point": [
+    646,
+    500
+   ],
+   "within": 20,
+   "after": "the same car answers"
+  },
+  {
+   "name": "the officer tells them to stop",
+   "on": "gesture",
+   "who": "SecurityPatrol",
+   "is": "Warning",
+   "after": "it stops by them"
+  },
+  {
+   "name": "the one who listens walks away",
+   "on": "far",
+   "who": "Fighter B",
+   "from": "Fighter A",
+   "m": 12,
+   "after": "the officer tells them to stop"
+  },
+  {
+   "name": "the officer cuffs the one who kept on",
+   "on": "field",
+   "who": "Fighter A",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1,
+   "after": "the officer tells them to stop"
+  },
+  {
+   "name": "he is seated in the patrol car",
+   "on": "aboard",
+   "who": "Fighter A",
+   "of": "Patrol 1",
+   "how": "seated"
+  },
+  {
+   "name": "it brings him to the police station",
+   "on": "near",
+   "who": "Patrol 1",
+   "point": "@police",
+   "within": 30,
+   "after": "seated"
+  },
+  {
+   "name": "REALISM: no car leaves the station for it",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 1 #1"
+   }
+  },
+  {
+   "name": "REALISM: a brawl makes nobody an enemy",
+   "never": {
+    "on": "field",
+    "who": "*Fighter",
+    "path": "EntityInfo.ForceId",
+    "op": "==",
+    "value": "Hostile"
+   }
+  },
+  {
+   "name": "REALISM: the man who stopped is not arrested",
+   "never": {
+    "on": "field",
+    "who": "Fighter B",
+    "path": "Custody.Restrained",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "REALISM: nobody sends an ambulance for a fist fight",
+   "never": {
+    "on": "exists",
+    "who": "Hospital strike 1 #1"
+   }
+  }
+ ]
+}
