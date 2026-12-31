@@ -326,6 +326,37 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>⭐ <c>CE-18122</c> — how far beside the hull a man down still lies in its way, and the room it leaves before him, from its nose (m).</summary>
+        public const float ManDownBesideM = 0.8f, ManDownRoomM = 3f;
+
+        /// <summary>
+        /// ⭐ <c>CE-18122</c> — a living man lies in front of <paramref name="vehicle"/> (incapacitated, in nobody's hands), inside the distance it needs to stop. 📐 <c>ir-incident-medics</c>: the second
+        /// ambulance rolled over the casualty the police had carried to the collection point. The dead do not hold it.
+        /// </summary>
+        public static bool ManDownAhead(EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()
+                || !world.HasComponent<CarKinem.Core.VehicleParams>(vehicle)) return false;
+            var t = world.GetComponentRO<SimTransform>(vehicle);
+            var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+            var way = Vector2.Normalize(new Vector2(f.X, f.Y));
+            var here = new Vector2(t.Position.X, t.Position.Y);
+            ref readonly var hull = ref world.GetComponentRO<CarKinem.Core.VehicleParams>(vehicle);
+            float speed = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(vehicle) ? world.GetComponentRO<SimVelocity>(vehicle).Linear.Length() : 0f;
+            float reach = 0.5f * hull.Length + ManDownRoomM + speed * speed / (2f * WreckBrake);
+            foreach (var e in Wrecks(world))
+            {
+                if (world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class != CarKinem.Core.VehicleClass.Pedestrian) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                var d = new Vector2(at.X, at.Y) - here;
+                float along = Vector2.Dot(d, way);
+                if (along <= 0f || along > reach || MathF.Abs(d.X * way.Y - d.Y * way.X) > 0.5f * hull.Width + ManDownBesideM) continue;
+                if (world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;
+                if (Fdp.Toolkit.Combat.Injury.StateOf(world, e) == Fdp.Toolkit.Combat.InjuryState.Incapacitated) return true;
+            }
+            return false;
+        }
+
         /// <summary>⭐ <c>CE-18118</c> — the room two waiting vehicles leave between them (m, bumper to bumper).</summary>
         public const float QueueGapM = 2.5f;
 
