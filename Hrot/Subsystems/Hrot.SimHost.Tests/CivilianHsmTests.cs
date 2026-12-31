@@ -1661,6 +1661,91 @@ namespace Hrot.SimHost.Tests
                          "nothing happened, yet he phoned it in");
         }
 
+        // ── ⭐ CE-13380 — a weapon in view (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11): what CivilianFearSystem writes, and what he does ──
+
+        /// <summary>He sees a weapon at <paramref name="from"/> for <paramref name="seconds"/> (the fear system's own write, 4 times a second).</summary>
+        private static void SeesAWeapon(World w, Vector3 from, float level, byte seen, double seconds)
+        {
+            for (double t = 0; t < seconds; t += 0.25)
+            {
+                ref var f = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+                f.Value = System.MathF.Max(f.Value, level);
+                f.FrightFrom = from; f.HasFrightFrom = 1; f.Seen = seen;
+                f.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+                w.Run(0.25);
+            }
+        }
+
+        /// <summary>Carried: he walks away from it, calm; when he has not seen it for a while he goes back to his day. 🔴 Red-proof: the guard gone ⇒ he strolls past the gunman.</summary>
+        [Fact]
+        public void CE13380_AManWithAWeapon_IsKeptAwayFrom_WithoutPanic()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            SeesAWeapon(w, at + new Vector3(8f, 0f, 0f), WeaponInView.CarriedLevel, WeaponInView.Seen, 1.0);
+            Assert.Equal("Dispersing", w.State());
+            Assert.True(Walk(w).Destination.X < at.X - 20f, $"away from him: {Walk(w).Destination} from {at}");
+            w.Run(CivilianBehavior.DisperseSeconds + 2.0);
+            Assert.Equal("Routine", w.State());
+        }
+
+        /// <summary>He comes up the street at her: she steps to the side he leaves free, not on ahead of him; walking off or standing, straight away. And once it is no longer aimed she does not crouch on in sight of him.
+        /// 🔴 Red-proofs: the heading not read ⇒ on ahead of him · the way out of the alarm gone ⇒ still crouched.</summary>
+        [Fact]
+        public void CE13380_SheStepsOutOfHisPath_AndTheAlarmEndsInWalkingAway()
+        {
+            var w = Walking(_ => true);
+            var me = new Vector3(2f, 30f, 0f);
+            var north = new Vector3(0f, 5f, 0f);
+            var step = CivilianBehavior.OutOfHisWay(me, Vector3.Zero, north, w.Unit);
+            Assert.True(step.X > 0.9f && step.Y < 0.4f, $"{step}");
+            Assert.True(CivilianBehavior.OutOfHisWay(me with { X = -2f }, Vector3.Zero, north, w.Unit).X < -0.9f);
+            Assert.True(CivilianBehavior.OutOfHisWay(me, Vector3.Zero, -north, w.Unit).Y > 0.9f);
+            Assert.True(CivilianBehavior.OutOfHisWay(me, Vector3.Zero, Vector3.Zero, w.Unit).Y > 0.9f);
+
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            SeesAWeapon(w, at + new Vector3(8f, 0f, 0f), WeaponInView.AimedLevel, WeaponInView.Seen, 0.5);
+            Assert.Equal("Alarmed", w.State());
+            w.Fear(WeaponInView.CarriedLevel);
+            SeesAWeapon(w, at + new Vector3(8f, 0f, 0f), WeaponInView.CarriedLevel, WeaponInView.Seen, 0.5);
+            Assert.Equal("Dispersing", w.State());
+        }
+
+        /// <summary>Aimed at HIM: he stands with his hands up while it lasts, and runs once it is lowered. 🔴 Red-proofs: the guard gone ⇒ he panics under the gun · not asked on the way out ⇒ his hands drop after 5 s.</summary>
+        [Fact]
+        public void CE13380_AWeaponAimedAtHim_HandsUp_ThenHeRuns()
+        {
+            var w = Walking(e => !CivilianBehavior.Frozen(CivilianBehavior.Defaults(), e));
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            SeesAWeapon(w, at + new Vector3(3f, 0f, 0f), WeaponInView.AimedAtHimLevel, WeaponInView.AimedAtHim, 8.0);
+            Assert.Equal("Surrender", w.State());
+            Assert.Equal(Fdp.Toolkit.Combat.GestureKind.HandsUp, Fdp.Toolkit.Combat.Gestures.Of(w.Repo, w.Unit));
+            w.Run(CivilianBehavior.SurrenderHoldSeconds + 1.5);
+            Assert.NotEqual("Surrender", w.State());
+            Assert.NotEqual(Fdp.Toolkit.Combat.GestureKind.HandsUp, Fdp.Toolkit.Combat.Gestures.Of(w.Repo, w.Unit));
+            Assert.True(w.Mode is CivilianMode.Panic or CivilianMode.Shelter or CivilianMode.Cower, $"{w.Mode}");
+        }
+
+        /// <summary>Some of those who saw it phone the police, to where the MAN was; most do not. 🔴 Red-proof: the share gone ⇒ the whole street calls.</summary>
+        [Fact]
+        public void CE13380_AShareOfThemCalls_ToWhereTheManWas()
+        {
+            int calls = 0;
+            for (int k = 0; k < 12; k++)
+            {
+                int skip = k;
+                var w = Walking(_ => skip-- == 0);
+                var gun = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position + new Vector3(12f, 0f, 0f);
+                SeesAWeapon(w, gun, WeaponInView.CarriedLevel, WeaponInView.Seen, 0.5);
+                if (!w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit)) continue;
+                calls++;
+                var c = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
+                Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.Weapon, c.Cue);
+                Assert.Equal(gun, c.From);
+            }
+            Assert.InRange(calls, 1, 8);
+        }
+
         /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
         /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
         [Fact]

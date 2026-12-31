@@ -847,6 +847,7 @@ stateDiagram-v2
   Dispersing --> Surrender : it is aimed at HIM
   Surrender --> Alarmed : lowered for 5 s
   Alarmed --> Panic : still that frightened, he runs
+  Alarmed --> Dispersing : no longer aimed, still in view
 ```
 *What it shows: the reaction grows with the weapon: carried, near, aimed at another, aimed at him.*
 
@@ -864,7 +865,8 @@ graph TD
 | | |
 |---|---|
 | ⭐ who frightens | a PERSON with a lethal weapon he can make out, who is Hostile or in civilian clothes. ⛔ Never the police, never a soldier who is not Hostile (rails) |
-| how much | carried: 0.25, under the alarm, so he only keeps away · a fearful quarter of people closer than 10 m: panic · aimed at someone in his view: 0.4, he crouches · aimed at him: 0.9 while it lasts, hands up |
+| how much | carried, within 20 m: 0.25, under the alarm, so he only keeps away · a fearful quarter of people closer than 10 m: panic · aimed at someone in his view: 0.4, he crouches · aimed at him: 0.9 while it lasts, hands up |
+| ⭐ which way | out of his path: when the man is coming this way she steps to the SIDE she is on and a little on; else straight away. 📐 First run of `s6-weapon-in-view`: straight away, six people walked up the street in front of him the whole way |
 | a LEVEL, not an impulse | seeing the same rifle for a minute does not add up to terror; it fades once out of sight |
 | a sound wins | someone who has just heard a shot or a blast keeps that fright and where it came from |
 | who calls | a share (30 %) of those who saw it, after the "seen" delay: one or two, not a whole street |
