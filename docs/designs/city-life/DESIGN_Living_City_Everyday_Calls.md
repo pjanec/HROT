@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30 (E15 / E16 armed crime; E17 / E18 + three shared pieces from the open-world games survey; NOTICING and the HUMAN PLAYER, user)
-build-state: §9 (E1) BUILT; every other row is DESIGN: recorded and inventoried (user `2026-12-30`), nothing approved to build, its UML comes before dispatch
+build-state: §9 (E1) BUILT; noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
 current-answer: §9 E1 the traffic accident (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none

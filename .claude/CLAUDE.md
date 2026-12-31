@@ -1258,6 +1258,21 @@ symbol in TEST assemblies too and classify: mechanical `s/old/new/` *(minutes)* 
 lanes `behaviors`, `backend`, `ui`, `tutorial`, `aero`, `drone`, `ship`, `terrain`, `unreal-ig` (the user's own Unreal session) · the WINDOWS session (⛔ not a
 branch, a place to RUN things). ⛔⛔ **THIS FILE NAMES NO *VOLATILE* BRANCH**; ⭐ **LANES RUN ON STABLE ROLE-NAMED BRANCHES** (`R-148`) — switch the session onto the bare name at start.
 
+### ⭐⭐⭐ NO DUPLICATED WORK — **the TRACKER ROW is the one registration of who is on what** *(user, `2026-12-31`, R-4470)*
+
+> 🔒 **User, verbatim:** *"Coordinator needs to avoid the lanes to do duplicated work … Otherwise the lanes would find the same trouble in parallel and
+> they would try to fix it in parallel."* · *"you find out. By monitoring what the other lanes are doing when merging them"* · *"we are still recording
+> the tasks to tracked items"* · *"maybe the board is not even needed because this can be found from the tasks themselves by checking their status line"*
+> 📌 `2026-12-30`: five pieces were built twice (the knockdown, the carry timing, the street legs, the own stand, the ambulance jump) — two sources of
+> assignment, assignments moved without the record changing, and two lanes meeting the same defect in the same scenario.
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **every task is a TRACKER ROW, and its STATUS LINE says who is on it** — `📋 OPEN (coordinator → <LANE>)` when assigned · ⭐ `🟡 BUILDING <date> (<lane>)` when a lane starts it · `✅ DONE` / `BUILT` / `FIXED` | ⛔ no second register (a board, a list in a handoff) — it would drift from the rows (ruling 9). ⭐ A handoff names the rows of its NEIGHBOURS (who else is on the same files / scenarios) by id |
+| ⭐⭐⭐ **a lane STARTING a row sets it `🟡 BUILDING <date> (<lane>)` and PUSHES at once** (with its started marker) — before the first line of code | ⭐ that push is what other lanes see between the coordinator's merges |
+| ⭐⭐⭐ **THE FOUND-IT RULE** — a lane that hits a defect OUTSIDE its rows runs `scripts/who-has.sh <keywords>` (it searches the row status lines on EVERY lane's pushed branch, in seconds) | ⭐ **a row exists and someone is on it** ⇒ ⛔ do NOT fix it; send the evidence to the coordinator · ⭐ **no one on it, and it blocks your own task** ⇒ create (from your id block) or take the row, mark it `🟡 BUILDING (<lane>)`, push, then fix it fully · ⭐ **no one on it, not blocking** ⇒ report it to the coordinator (who files and assigns the row), ⛔ do not fix |
+| ⭐⭐ **the coordinator keeps the rows' owners TRUE at every merge** — from the lanes' own commits (started markers, the rows their commits name, their notes), so a move the user made directly is caught even when nobody said it | ⭐ a row whose owner changed gets its status line corrected in the merge commit |
+
 ### ⭐⭐⭐ The rules that keep lanes from colliding
 
 | ⭐ | |

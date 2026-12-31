@@ -846,6 +846,7 @@ namespace CarKinem.Systems
                 }
                 if (recoverable && nav.Mode == KinematicsMode.CustomTrajectory && (ft.BehindParkedSeconds != 0f || yielding != 0 && !forAnimal))
                     GoRound(repo, entity, in nav, in @params, pos2D, fwd2D, tf.Position.Z, state.Speed, yielding != 0 && !forAnimal, dt, spatialGrid);
+                if (recoverable && frustration) ft = repo.GetComponent<FrustrationTicks>(entity);   // what this block wrote: the hold below stores the whole component
             }
             Vector2 desiredVelocity = targetHeading * targetSpeed;
             
@@ -1085,9 +1086,19 @@ namespace CarKinem.Systems
                 nav.ProgressS += state.Speed * dt;
             }
             
+            // ⭐ CE-13369 — a hull that has had to do with a parked vehicle on this move is guarded against the vehicles about it as against a wall: turning back into the lane its TAIL swept the parked one, and
+            //   the brake looks only ahead. Only then: every other vehicle pays nothing
+            bool bumped = false;
+            if (recoverable && ft.PastParkedM > 0f)
+            {
+                Span<ParkedHull> about = stackalloc ParkedHull[MaxParked];
+                about = about[..StandingAbout(repo, entity, pos0, tf.Position.Z, spatialGrid, about)];
+                bumped = Bumps(about, in @params, pos0, fwd0, pos2D, fwd2D);
+                if (bumped) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
+            }
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D,
                 keptPlanar ?? (facingMove ? (state.Speed > 0f ? planarOut : Vector2.Zero) : fwd2D * state.Speed), yawRate, person, dt,
-                bentWalker: person && bent, hull: @params);
+                bentWalker: person && bent, hull: @params) || bumped;
 
             // ⭐⭐ CE-3286 — the wall held this hull: at its move's end it has ARRIVED (the nose met the wall); else, held HoldSeconds, it backs out
             if (recoverable)
@@ -1146,7 +1157,7 @@ namespace CarKinem.Systems
             var before = pos2D;
             float yawRate = BicycleModel.Integrate(ref pos2D, ref fwd2D, ref state, steer, accel, dt, p.WheelBase,
                 ft.RecoverDir < 0 ? -target : 0f, p.MaxSpeedFwd > 0f ? p.MaxSpeedFwd : float.MaxValue, p.MaxLatAccel);
-            bool bumps = parked.Length > 0 && ParkedHull.AnyOverlaps(parked, pos2D, fwd2D, p.Length, p.Width) && !ParkedHull.AnyOverlaps(parked, pos0, fwd0, p.Length, p.Width);
+            bool bumps = Bumps(parked, in p, pos0, fwd0, pos2D, fwd2D);
             if (bumps) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, fwd2D * state.Speed, yawRate, false, dt, hull: p) || bumps;
             var at = new Vector2(tf.Position.X, tf.Position.Y);
@@ -1159,6 +1170,9 @@ namespace CarKinem.Systems
                 ft.RecoverCheckedMetres = ft.RecoverMetres;
                 over = clear = HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in back, in p, ref ft, at, FacingOf(tf.Rotation), tf.Position.Z, parked);
             }
+            // ⭐ CE-13369 — no more room to back: the tight way round, if there is one
+            if (over && !clear && ft.PastParkedM > 0f)
+                clear = HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in back, in p, ref ft, at, FacingOf(tf.Rotation), tf.Position.Z, parked, tight: true);
             if (over)
             {
                 if (back.ProgressS != nav.ProgressS) { nav.ProgressS = back.ProgressS; ft.BestProgressS = MathF.Min(ft.BestProgressS, nav.ProgressS); repo.SetComponent(entity, nav); }
@@ -2684,6 +2698,14 @@ namespace CarKinem.Systems
             return k;
         }
 
+        /// <summary>⭐ <c>CE-13369</c> — does this step put the hull into a vehicle standing about? The bodies themselves with 5 cm to spare (the margin of the boxes taken off again: inside the margin
+        /// it would be free to go on into the other); one already touching may move away.</summary>
+        private static bool Bumps(ReadOnlySpan<ParkedHull> parked, in VehicleParams p, Vector2 pos0, Vector2 fwd0, Vector2 pos, Vector2 fwd)
+        {
+            float l = p.Length - 2f * ParkedMarginM + 0.1f, w = p.Width - 2f * ParkedMarginM + 0.1f;
+            return parked.Length > 0 && ParkedHull.AnyOverlaps(parked, pos, fwd, l, w) && !ParkedHull.AnyOverlaps(parked, pos0, fwd0, l, w);
+        }
+
         /// <summary>⭐ <c>CE-13369</c> — PARKED: standing, and not on a drive of its own (an order still in progress: it waits in a queue, at a barrier, for a cow, and will go on).</summary>
         internal static bool IsParked(EntityRepository repo, Entity e)
         {
@@ -2736,7 +2758,7 @@ namespace CarKinem.Systems
                 first = along; ahead = other;
             }
             if (ahead.IsNull || !IsParked(repo, ahead)) return false;
-            past = first + 0.5f * repo.GetComponentRO<VehicleParams>(ahead).Length + p.Length;
+            past = first + 0.5f * (repo.GetComponentRO<VehicleParams>(ahead).Length + p.Length) + 2f * ParkedMarginM;   // its tail clear of the other's nose
             return true;
         }
 

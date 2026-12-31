@@ -11,7 +11,8 @@ current-answer: the INCIDENT PLAN section; below it is history
 |---|---|---|
 | 1 | score the showcase with CE-18119 | ✅ **18 / 21** on `tutorial` 22:39 (merged tree, before ship's brake and aero's jump) |
 | 2 | **CE-13369** go round a standing vehicle | ✅ BUILT, red-proved six ways; rails also green with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. ⏳ `ir-dispatch` and `ir-incident-medics` running on it |
-| 3 | score again after each landing; each red row to its owner | IN PROGRESS: merged ship `e8b2dfa1ca` (brake, hulls only), aero, drone, coordinator; running the incident scenarios + `lc-showcase-square`. The run before it (23:31) was void for the medics and the showcase: the brake stopped both police cars for one bystander |
+| 3 | score again after each landing; each red row to its owner | IN PROGRESS. ⭐ **`lc-showcase-square` 20 / 21** (`2026-12-31` 00:15, everything merged as of 23:51); red: *a casualty is taken aboard an ambulance*. ✅ `ir-traffic-accident`, `ir-police-cordon`, `ua-technical-scoot`, `ua-tank-corner`. ⛔ `ir-dispatch` (the ambulance's stand; the junction is full of abandoned cars), `ir-incident-medics` (4 rows, the ambulance never gets to the CCS). Running again with the tight way round and CE-18120 |
+| 3a | **CE-18120** the monitor's water reaches every burning room of the storey (aero's `ir-incident-fire` note) | ✅ BUILT, red-proved; the fire scenarios are running |
 | 4 | finish CE-13352: `preview.jpg`, smoke once, report | TODO, after the last merge |
 
 **Notes sent:** to ship: [the cow nudge](NOTE_Tutorial_To_Ship_The_Cow_Nudge_Now_Applies_To_Parked_Cars.md) (settled here with CE-13369) · [the brake stops for standing men](NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men.md) (✅ fixed by ship 23:47).

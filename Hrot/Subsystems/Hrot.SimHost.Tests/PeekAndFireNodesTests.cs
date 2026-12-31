@@ -891,13 +891,29 @@ namespace Hrot.SimHost.Tests
         [InlineData(false)]
         public void CE13206_TheFirstTakeCover_OfAManInCoverAtHisPost_KeepsHisSpot_AgainstANearPoint(bool coverAtHisFeet)
         {
-            var d = new Duel(Window());
+            var d = new Duel(Window()) { Kind = CoverKind.Cover };   // ⭐ CE-3934 — ordinary cover (a trench post, the case CE-13206 is for); at a WINDOW point he never keeps the opening (CE3934_*)
             d.Repo.AddComponent(d.Self, new SimTransform { Position = new Vector3(2f, 3f, 0f), Rotation = Quaternion.Identity });
             if (coverAtHisFeet) d.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new CoverAtFeet());
             d.Step();
             d.Answer(PeekAndFireNodes.CoverSite, 5, (3.5f, 3f, StanceId.Crouched));
             Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
             Assert.Equal(coverAtHisFeet ? new Vector3(2f, 3f, 0f) : new Vector3(3.5f, 3f, 0f), d.Moves[^1]);
+        }
+
+        /// <summary>⭐⭐ <c>CE-3934</c> (backend; 🔒 user 2026-12-30: "no one is so fast to kill a man behind a window in 0.5sec") — at a WINDOW the first TakeCover
+        /// never keeps the spot he stands on, however near the window's point: in the opening the wall beside him counts as cover, but the enemy outside sees him
+        /// there; he goes to the window's point (its stance, under the sill). Ordinary cover keeps the CE-13206 rule (the theory above). 🔴 Red-proof (compiling):
+        /// the window test dropped from KeepsHisCover ⇒ he keeps the opening ⇒ red. 📐 bt-window-duel: kept "here", hit at 0.2 s standing in the opening.</summary>
+        [Fact]
+        public void CE3934_AtAWindow_TheFirstTakeCover_GoesToTheWindowsPoint_NotTheSpotHeStandsOn()
+        {
+            var d = new Duel(Window()) { Kind = CoverKind.WindowFiring };
+            d.Repo.AddComponent(d.Self, new SimTransform { Position = new Vector3(2f, 3f, 0f), Rotation = Quaternion.Identity });
+            d.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new CoverAtFeet());   // the wall beside the opening: "in cover" here
+            d.Step();
+            d.Answer(PeekAndFireNodes.CoverSite, 5, (3.5f, 3f, StanceId.Crouched));
+            Assert.Equal(PeekPhase.Hidden, d.RunUntil(PeekPhase.Hidden));
+            Assert.Equal(new Vector3(3.5f, 3f, 0f), d.Moves[^1]);
         }
 
         /// <summary>⭐ CE-13206 — a POSTED man still short of his post (a trench bay 4 m on) keeps no spot of his own: he stands in cover on the bank,

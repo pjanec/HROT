@@ -554,12 +554,15 @@ stateDiagram-v2
 | it backs **straight** first | on full lock its tail met the house front of a 10 m street and every try was spent |
 | it backs into no vehicle | the wall guard knows only walls |
 | while `Passing` avoidance is off, and the brake judges the two hulls as they stand (a crawl of 1 m/s while turning out, a stop when they all but touch) | bent off the rehearsed way it met what it had cleared; the lane's 1.4 m margin would hold it beside the car for good |
+| the shift is up to **7 m** off the path (a wall's: 4 m) | a parked vehicle need not stand ON the path: 📌 `ir-dispatch`'s path runs in the middle of the street, the police car 2.8 m beside it, the free side 5.5 m off |
+| the comfortable way (half a hull more, the way back into the lane too) first; the **tight** one only when there is no more room to back | with the tight one first it set off in a 10 m street and ended against a house |
+| from the first parked vehicle on, no step of this move puts the hull into a vehicle about it, side and tail too (`Bumps`) | turning back into the lane its tail swept the parked one; the brake looks only ahead |
 | the nudge is for **animals only** | a car is not pushed aside |
 | no way: it stays behind the parked one | ⛔ never a push |
 
 ⚠ Not covered: the traffic simulation's own cars carry no `VehicleParams`, so neither the brake nor this sees them; a parked vehicle standing on the move's end point is never passed (there is nothing past it to reach).
 
-✅ Rails `CarKinematicsSystemTests.CE13369_*`: six streets from 24 m down to 8 m, one with no room, one queue.
+✅ Rails `CarKinematicsSystemTests.CE13369_*` (10): six streets from 24 m down to 8 m, one with no room, one queue, one shut farther on, and `ir-dispatch` as it stood; eight red-proofs.
 
 ## 5g. A wreck never moves, and a vehicle that is not driving is never pushed — `CE-3287` (`2026-10-20`, backend; R-3026)
 
