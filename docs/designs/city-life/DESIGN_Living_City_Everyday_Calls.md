@@ -1320,3 +1320,30 @@ man with **no `BehaviorState`** is invisible to it however hurt he is; and an **
 
 ⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end. The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
+
+## 15. E16 — the gang war (CE-13391) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Gang_War.md); build-state: BUILDING — §15.1 built; the two gangs wait for [decision 3](../../blueprints/batches/DECISIONS_Aero.md))*
+
+### 15.1 Defence of others *(built)*
+
+🔒 User, `2026-12-30`: *"not to kill the enemy at any cost, only when in danger"*. The police already may shoot a man who aims at THEM (AW-18, `ForceLevels.SelfDefence`). Now also one who endangers somebody else.
+
+```mermaid
+classDiagram
+  class ForceLevels { <<existing>> LevelFor, ConductPermits + DefenceOfOthers() NEW }
+  class EscalationLadder { <<existing>> asked after it }
+  class WeaponPosture { <<existing, replicated>> whom he aims at }
+  class Engagement { <<existing>> IsNoShoot: a civilian }
+  ForceLevels --> WeaponPosture : the gunman's
+  ForceLevels --> Engagement : his target
+  ForceLevels --> EscalationLadder
+```
+*What it shows: one more question in the one place that decides how much force a man may use; no second ROE.*
+
+| | |
+|---|---|
+| who is protected | a civilian the weapon is raised on, or a man of the officer's own side it is aimed at |
+| against whom | that gunman only, and only while he does it |
+| ⛔ not | a gangster who aims at another gangster (a gangster in civilian clothes is no civilian: he is Hostile) · a weapon only carried · a colleague who covers a suspect |
+| ⚠ what it permits, it does not order | an officer on another job (`Arrest`) still does not fire |
+| rails | `ArmamentTests.CE13391_APolicemanDefendsOthers` |
+
