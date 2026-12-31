@@ -3055,6 +3055,9 @@ namespace CarKinem.Systems
             //   mode ⇒ unchanged by construction (🔒 user: trenches, rooms and stairs).
             var mood = @params.Class == VehicleClass.Pedestrian ? MoodOf(repo, self) : default;
             float space = PersonalSpaceM(in @params, mood);
+            // ⭐ CE-13408 (NOTE_Coordinator_To_Terrain_Conversation_Spacing) — the man he TALKS to is no stranger: personal space is not kept from him (the
+            //   conversation places its two at 1.0–1.3 m, CE-13405); body contact (CE-13376) still keeps their bodies apart. Only his own Partner is read.
+            var partner = @params.Class == VehicleClass.Pedestrian ? Fdp.Toolkit.Civilians.Partners.Of(repo, self) : Entity.Null;
             // Query neighbors within avoidance radius
             Span<(Entity, Vector2)> neighbors = stackalloc (Entity, Vector2)[32];
             int count = spatialGrid.QueryNeighbors(selfPos, space * 2.5f, neighbors);
@@ -3083,6 +3086,7 @@ namespace CarKinem.Systems
                 if (!neighborEntity.IsNull && (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, self, neighborEntity) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, neighborEntity, self))) continue;
                 if (ram && !neighborEntity.IsNull && (neighborEntity == ramTarget
                     || (ramOrder.Crowd != 0 && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)))) continue;
+                if (!partner.IsNull && neighborEntity == partner) continue;   // ⭐ CE-13408 — his conversation partner (above)
                 // ⭐ CE-13378 — two men in a fight do not keep their distance: 📐 the 1.6 m two civilians keep is more than an arm's reach (1.5 m), so the one walking up pushed the other away for good
                 if (brawls && !neighborEntity.IsNull && MoodOf(repo, neighborEntity) == Fdp.Toolkit.Civilians.CivilianMode.Brawl) continue;
                 // ⭐ CE-15052 — nor does a rioter keep his distance from the man who stands where he is going: 📐 ua-civ-melee, he circled the policeman 1.6 m off for good
