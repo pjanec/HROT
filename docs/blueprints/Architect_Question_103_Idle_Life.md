@@ -188,6 +188,8 @@ As §3, with these differences (each measured during the build):
 | ⑦ idle gestures (I): four `GestureKind`s 7–10 on the existing gesture channel; written only when his gesture is None or idle; calm = not prone, no round near him for 30 s, no enemy SEEN for 10 s (`CoverFightConditions.SeenWithin`), held by nothing but an order to stay; judged at most once a second | the one channel the IG already reads (`dtGesture`); a behaviour's act always wins |
 | ⑧ cross-lane (ui's files, said): `EntityBodyLayer3D.Gestured` draws an idle kind as the plain figure; `EffectStateGizmo.GestureWord` gives it no label | ⛔ cast through, an idle kind fell to the figure's default and drew the THROW's wind-up, and the gizmo read "PROTEST". The drawing itself is ui's: handoff |
 
+⭐ **An idle step leads into no vehicle** *(CE-13416, aero, `2026-12-31`)*: `Restlessness.InsideAVehicle` refuses a step whose end is within a vehicle's hull or 0.3 m of it, as CE-16031's `InsideAFrame` does for a vehicle with a room inside; he tries another later. 📐 `s6-traffic-stop`: an officer at a car's window stepped into the middle of the car.
+
 ### 7.1 Steps 3 and 3c *(2026-10-24, with TS-B — `CE-2365`)*
 
 | | as built | note |

@@ -195,6 +195,60 @@ def ik_keys(c, frames, names):
     return out
 
 
+def compose(c, folder, names):
+    """U-87g: the CLIMB style (the agreed boarding contract: "the climbing-up part of an existing climbing clip plus Entering Car's seated part",
+    user 2026-12-31: never the crawl over the rim). Clip A's [a0, a1] (Climbing_To_Top's grab and two steps: the feet at 85 / 116 cm), placed by
+    A.place (yaw, at - the man facing the cab's side at the door, cm in the car's frame), then clip B from B.from (Car_Enter's stepping-in part) in
+    B's SEATED frame (the lab's solve, c.car), the last `blend` seconds of A crossfaded into B. Every bone's LOCAL rotation is slerped; the hips
+    (A's moved into B's frame by XB^-1 . XA) carry the travel. The result is written over a copy of B, its length A's part + B's rest"""
+    A = unreal.load_asset(f"{folder}/{c['compose']['A']['clip']}"); B = unreal.load_asset(f"{folder}/{c['src']}")
+    a0, a1 = float(c["compose"]["A"]["from"]), float(c["compose"]["A"]["to"]); bw = float(c["compose"].get("blend", 0.5))
+    b0 = float(c["compose"]["B"]["from"]); LB = B.get_play_length()
+    pl = c["compose"]["A"]["place"]
+    XA = unreal.Transform(unreal.Vector(*pl["at"]), unreal.Rotator(roll=0, pitch=0, yaw=float(pl.get("yaw", 0.0))), unreal.Vector(1, 1, 1))
+    car = c["car"]; sr = car["seatRot"]
+    XB = unreal.Transform(unreal.Vector(*car["seatAt"]), unreal.Rotator(roll=sr[0], pitch=sr[1], yaw=sr[2]), unreal.Vector(1, 1, 1))
+    XAB = unreal.MathLibrary.compose_transforms(XA, unreal.MathLibrary.invert_transform(XB))
+    pick = lambda *cand: next((n for n in cand if n in names), None)
+    hips = pick("Hips", "pelvis")
+    lenA = a1 - a0; N = int(round((lenA + (LB - b0)) * 30)) + 1
+    keys = {n: ([], [], []) for n in names}
+    for k in range(N):
+        t = k / 30.0
+        if t < lenA - bw: wa, ta, tb = 0.0, a0 + t, None
+        elif t < lenA: wa, ta, tb = (t - (lenA - bw)) / bw, a0 + t, b0 - lenA + t
+        else: wa, ta, tb = 1.0, None, min(LB, b0 + (t - lenA))
+        pa = pose(A, ta) if ta is not None else None
+        pb = pose(B, tb) if tb is not None else None
+        for n in names:
+            la = AP.get_bone_pose(pa, n, unreal.AnimPoseSpaces.LOCAL) if pa else None
+            lb = AP.get_bone_pose(pb, n, unreal.AnimPoseSpaces.LOCAL) if pb else None
+            if n == hips:
+                ref = pb or pose(B, b0)
+                hw = AP.get_bone_pose(ref, n, unreal.AnimPoseSpaces.WORLD); hl = AP.get_bone_pose(ref, n, unreal.AnimPoseSpaces.LOCAL)
+                parent = unreal.MathLibrary.compose_transforms(unreal.MathLibrary.invert_transform(hl), hw)   # world = local . parent
+                if pa:
+                    aw = unreal.MathLibrary.compose_transforms(AP.get_bone_pose(pa, n, unreal.AnimPoseSpaces.WORLD), XAB)
+                    la = unreal.MathLibrary.compose_transforms(aw, unreal.MathLibrary.invert_transform(parent))
+            if la and lb:
+                pos = la.translation + (lb.translation - la.translation) * wa
+                rot = slerp(la.rotation, lb.rotation, wa); scl = lb.scale3d
+            else:
+                l = la or lb; pos, rot, scl = l.translation, l.rotation, l.scale3d
+            keys[n][0].append(pos); keys[n][1].append(rot); keys[n][2].append(scl)
+    dst = f"{folder}/{c['dst']}"
+    if EAL.does_asset_exist(dst): EAL.delete_asset(dst)
+    anim = EAL.duplicate_asset(f"{folder}/{c['src']}", dst)
+    ctrl = anim.get_editor_property("controller")
+    ctrl.open_bracket("HROT compose", False)
+    ctrl.set_number_of_frames(unreal.FrameNumber(N - 1), False)
+    for n, (p, r, sc) in keys.items(): ctrl.set_bone_track_keys(n, p, r, sc, False)
+    ctrl.close_bracket(False)
+    EAL.save_loaded_asset(anim, False)
+    log(f"{c['dst']}: composed {c['compose']['A']['clip']} {a0}..{a1} s + {c['src']} from {b0} s (blend {bw} s) = {anim.get_play_length():.2f} s, {N} keys")
+    R["clips"][c["dst"]] = {"len": round(anim.get_play_length(), 2), "aPart": round(lenA, 2)}
+
+
 try:
     folder = JOB["folder"]
     src_pose = unreal.load_asset(f"{folder}/{JOB['pose']}")
@@ -204,6 +258,8 @@ try:
     target = {b: AP.get_bone_pose(P, b, unreal.AnimPoseSpaces.LOCAL).rotation for b in bones}
     log(f"pose {JOB['pose']}: legs {bones}")
     for c in JOB["clips"]:
+        if c.get("compose"):
+            compose(c, folder, names); continue
         src = f"{folder}/{c['src']}"; dst = f"{folder}/{c['dst']}"
         if EAL.does_asset_exist(dst): EAL.delete_asset(dst)
         anim = EAL.duplicate_asset(src, dst)

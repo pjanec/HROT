@@ -1052,3 +1052,25 @@ door system had touched this entity at all.** That is the *stop-on-fit* failure 
 | ✅ **ship's FIRST diagnosis was right about the mechanism** — the dead `AllowReplan` flag is what turns "stuck for a moment" into "failed for ever" | the watchdog is one of the two features it leaves inert |
 | ⛔ **and still NOT sufficient** — arm A was probed and `F2` stayed red (`0 of 2`) | ⇒ with replanning on he replans, exhausts the budget and fails anyway, because **something keeps obstructing him** |
 | 🔑 **the open question, now sharp** | **WHAT physically obstructs two men standing 0.6 m apart at `y ≈ 697.5`?** The handoff's own words — *"a ramp narrower than two abreast"* — point at each other or the hull; ⛔ ship has not measured it. ⭐ `MoveBlockedEvent` is published at `:443` and is the thread to pull |
+
+#### ⭐⭐⭐ `CE-13394` — **FROM THE RECORDING (R-4475): the two stuck men are ABREAST at the lip** *(ship, `2026-12-31`)*
+
+📐 **Method:** one live run kept (`/exercises/keep`), opened as a replay, `/replay/search` for `NavigationStatus.Result` `Changed` on the stuck man ⇒ **frame 7492**
+(t 38.4 s); progress changes run **6735 → ~6933** then stop. ⭐ Snapshot at **frame 7450**, just before he fails:
+
+| trooper | position | progress | speed |
+|---|---|---|---|
+| T1 | `(301.9, 711.5, +0.4)` | 11.2 | 0.91 ✅ moving |
+| T2 | `(302.0, 698.8, **−0.3**)` | 12.3 | 1.77 ✅ |
+| 🔴 **T3** | `(301.3, **697.5**, **+0.3**)` | 11.3 | **0.00** |
+| T4 | `(301.9, 699.4, **−0.3**)` | 11.5 | 1.79 ✅ |
+| 🔴 **T5** | `(300.7, **697.5**, **+0.3**)` | 9.7 | **0.03** |
+
+⇒ 🔒 **The three who get away have DESCENDED to `z ≈ −0.3`; the two who stall are still at `z +0.3`, at the SAME y, 0.6 m apart — shoulder to shoulder at the lip.**
+⭐ That is the coordinator's lean (*two abreast on a ramp that takes one*) with evidence behind it, and it matches terrain's original note exactly.
+
+| ⚠ stated honestly | |
+|---|---|
+| ⭐ **correlation is strong**: every mover is strung out and lower; both stalled men are level with each other and higher | ⛔ **the MECHANISM is still not measured** — a navmesh edge too narrow, two agent radii, or mutual avoidance deadlock are all consistent with this snapshot |
+| ⭐ the next measurement | the walkable width at `y ≈ 697.5` against the infantry agent radius, and whether the two are each other's avoidance partner |
+| ⛔ what is now RULED OUT by measurement | the door path (`no DoorPassage component`), the deck/ramp walk opt-in, the replan flag alone, the start height |

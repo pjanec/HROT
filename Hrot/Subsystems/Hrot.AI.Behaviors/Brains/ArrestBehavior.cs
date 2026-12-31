@@ -159,6 +159,10 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Phase = (byte)Phase.Hunt; s.Told = 0; s.Challenged = 0; s.UnseenSince = default;
                     return NodeStatus.Running;
 
+                case Phase.Approach when BoardingDoors.On(world, man, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle):   // ⭐ CE-13416 — he is stepping out of a car: nobody is cuffed in a doorway
+                    Halt(ref s, self, world);
+                    return NodeStatus.Running;
+
                 case Phase.Approach:
                     if (s.Challenged == 0 && far <= ChallengeM) { Callouts.Say(world, self, UtteranceKind.Challenge, man); s.Challenged = 1; }
                     if (!CustodyRules.Complies(world, man))
