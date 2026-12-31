@@ -1,4 +1,4 @@
-using Fdp.Toolkit.Behavior.Components;
+﻿using Fdp.Toolkit.Behavior.Components;
 using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -235,7 +235,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ <c>CE-13405</c> — where his talk stands.</summary>
-        public enum TalkPhase : byte { Start = 0, Seek = 1, Over = 2 }
+        public enum TalkPhase : byte { Start = 0, Seek = 1, Over = 2, Out = 3, Back = 4, Chat = 5, Goodbye = 6 }
 
         /// <summary>⭐ <c>CE-13405</c> (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §10) — his talk: whether he talks at all, and the one under way.</summary>
         [StructLayout(LayoutKind.Sequential)]
@@ -244,7 +244,7 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>The chance, per <see cref="TalkSlotSeconds"/>, that he wants to talk while he stands (0 = never; authored <c>talkShare</c>).</summary>
             public float Share;
             public byte Phase;
-            /// <summary>Where he stood when he found his partner.</summary>
+            /// <summary>His place in the talk (where he walks to, and stands).</summary>
             public Vector3 Anchor;
             public SimInstant Until;
             public SimInstant LastEnded;
@@ -618,28 +618,97 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiCondition]
         public static bool TalkOver(ref CivilianParams p, ref TalkState ws, Entity self, EntityRepository world) => ws.Phase == (byte)TalkPhase.Over;
 
-        /// <summary>⭐ <c>CE-13405</c> — he stops and looks for somebody to talk to; nobody in <see cref="TalkSeekSeconds"/> ⇒ back to his day.</summary>
+        /// <summary>
+        /// ⭐ <c>CE-13405</c> — his talk (📄 DESIGN_City_Pattern_Of_Life §10; the rules in <see cref="Conversation"/>): he stops and looks for somebody, walks to his place
+        /// facing him, takes turns talking, and says goodbye. Nobody in <see cref="TalkSeekSeconds"/>, or nobody left ⇒ back to his day.
+        /// </summary>
         [SharedAiAction]
         public static NodeStatus Talk(ref CivilianParams p, ref TalkState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Routine);
             double now = world.SimulationTime;
-            if (ws.Phase == (byte)TalkPhase.Start)
+            switch ((TalkPhase)ws.Phase)
             {
-                LocomotionMoveTo.Stop(world, self);
-                Partners.Seek(world, self);
-                ws.Until = (SimInstant)(now + TalkSeekSeconds);
-                ws.Phase = (byte)TalkPhase.Seek;
+                case TalkPhase.Start:
+                    LocomotionMoveTo.Stop(world, self);
+                    Partners.Seek(world, self);
+                    ws.Until = (SimInstant)(now + TalkSeekSeconds);
+                    ws.Phase = (byte)TalkPhase.Seek;
+                    break;
+
+                case TalkPhase.Seek:
+                {
+                    if (!world.HasComponent<SimTransform>(self) || now >= ws.Until) { ws.Phase = (byte)TalkPhase.Over; break; }
+                    var me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
+                    var other = Conversation.MutualSeeker(world, self);
+                    if (other.IsNull) other = Conversation.ChosenBy(world, self);
+                    Vector3 place, centre;
+                    if (!other.IsNull)
+                    {
+                        var him = world.GetComponentRO<SimTransform>(other).Position.AsVector3;
+                        place = self.Index < other.Index ? me : Conversation.Beside(him, me);   // the lower index waits where he is
+                        centre = him;
+                    }
+                    else
+                    {
+                        other = Conversation.PairToJoin(world, self);
+                        if (other.IsNull) break;
+                        var a = world.GetComponentRO<SimTransform>(other).Position.AsVector3;
+                        var b = world.GetComponentRO<SimTransform>(Partners.Of(world, other)).Position.AsVector3;
+                        place = Conversation.Third(a, b, me);
+                        centre = (a + b) * 0.5f;
+                    }
+                    Partners.Set(world, self, other);
+                    ws.Until = (SimInstant)(now + Conversation.GatherSeconds);
+                    Conversation.SetOff(ref ws, self, world, place, centre);
+                    break;
+                }
+
+                case TalkPhase.Out:
+                case TalkPhase.Back:
+                {
+                    var whom = Partners.Of(world, self);
+                    if (whom.IsNull || !world.IsAlive(whom) || now >= ws.Until) { Goodbye(ref ws, self, world, now); break; }
+                    if (!Conversation.TakePlace(ref ws, self, world, world.GetComponentRO<SimTransform>(whom).Position.AsVector3)) break;
+                    var rng = SimRng.FromSim((int)self.Index, 0x13408, (float)now);
+                    ws.Until = (SimInstant)(now + Conversation.LongMinSeconds + rng.NextSingle() * (Conversation.LongMaxSeconds - Conversation.LongMinSeconds));
+                    ws.Phase = (byte)TalkPhase.Chat;
+                    break;
+                }
+
+                case TalkPhase.Chat:
+                {
+                    Span<Entity> ring = stackalloc Entity[Conversation.MostInIt + 1];
+                    int n = Conversation.Ring(world, self, ring);
+                    bool shed = n > Conversation.MostInIt && ring[Conversation.MostInIt] == self;
+                    if (n < 2 || shed || now >= ws.Until) Goodbye(ref ws, self, world, now);
+                    else Conversation.Speak(self, world, ring[..Math.Min(n, Conversation.MostInIt)], now);
+                    break;
+                }
+
+                case TalkPhase.Goodbye:
+                    if (now >= ws.Until) ws.Phase = (byte)TalkPhase.Over;
+                    break;
             }
-            else if (ws.Phase == (byte)TalkPhase.Seek && now >= ws.Until) ws.Phase = (byte)TalkPhase.Over;
             return NodeStatus.Running;
         }
 
-        /// <summary>Leaving the talk, however it ends: he attends to nobody, and rests from talking.</summary>
+        private static void Goodbye(ref TalkState ws, Entity self, EntityRepository world, double now)
+        {
+            LocomotionMoveTo.Stop(world, self);
+            Partners.Clear(world, self);
+            Gestures.Set(world, self, GestureKind.Waving);
+            ws.Until = (SimInstant)(now + Conversation.GoodbyeSeconds);
+            ws.Phase = (byte)TalkPhase.Goodbye;
+        }
+
+        /// <summary>Leaving the talk, however it ends: he attends to nobody, his hands come down, and he rests from talking.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Talk")]
         public static void Deactivate_Talk(ref CivilianParams p, ref TalkState ws, Entity self, EntityRepository world)
         {
+            if (ws.Phase is (byte)TalkPhase.Out or (byte)TalkPhase.Back) LocomotionMoveTo.Stop(world, self);
             Partners.Clear(world, self);
+            if (Gestures.Of(world, self) is GestureKind.Talking or GestureKind.Waving) Gestures.Set(world, self, GestureKind.None);
             ws.Phase = (byte)TalkPhase.Start;
             ws.LastEnded = (SimInstant)world.SimulationTime;
         }
