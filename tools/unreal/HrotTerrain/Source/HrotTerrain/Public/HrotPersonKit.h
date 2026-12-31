@@ -34,6 +34,10 @@ public:
 	TObjectPtr<UStreamableRenderAsset> Rifle;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") FName WeaponSocket = TEXT("hand_r");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") FTransform WeaponOffset;
+	/** U-77 — the PISTOL in the same hand (HROT PersonState.HeldLook = Pistol): its mesh and transform relative to WeaponSocket (Lyra's pistol grip on
+	 *  the same weapon_r rule as the rifle, the 9mm C10 placed in Lyra's pistol's frame - hrot_person_kit.py) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") TObjectPtr<UStaticMesh> Pistol;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") FTransform PistolOffset;
 
 	/** U-18f — the shoulder-fired TUBE (an RPG-7): its mesh and its transform relative to WeaponSocket, on the shoulder in the aimed pose
 	 *  (measured by hrot_person_kit.py the way the vehicle lab's shoulder_launcher puts it: along the rifle's barrel, behind its muzzle) */
@@ -49,6 +53,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") TMap<FName, TObjectPtr<UAnimSequence>> Clips;
 	/** the clips' own ground speeds (m/s): the play rate is the person's speed over these, so the feet do not slide */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float WalkSpeed = 1.5f;
+	/** U-79 — the UNARMED walk's own ground speed (the civilians' Mixamo walk is not the rifle walk's 3 m/s clip); 0 = WalkSpeed */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float UnarmedWalkSpeed = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float RunSpeed = 3.6f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float CrouchSpeed = 1.2f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float CrawlSpeed = 0.6f;

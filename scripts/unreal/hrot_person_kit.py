@@ -22,11 +22,14 @@ R = {"log": []}
 # the shoulder tube (the vehicle lab's, scratchpad unreal/rpg/job.json "launcher": the Fab RPG-7, measured there by eye on a soldier)
 LAUNCHER = {"mesh": "/Game/Fab/RPG7/rpg7/StaticMeshes/rpg7.rpg7", "scale": 1.5, "back": 70, "up": 8}
 # role → clip name (regex, full match, in the body's clip folder) — the body's clips are retargeted copies (retarget.py)
+PISTOL = "/Game/Hrot/Weapons/Pistol9mm/SM_Pistol9mm_Pistol"   # U-77
+UNARMED_WALK = 1.55   # U-79: m/s, the Mixamo walk's own pace (150 cm per 0.967 s cycle); 0 = WalkSpeed
 ROLES = {
     "Rifle.Stand.Idle": "MM_Rifle_Idle_Hipfire", "Rifle.Stand.Walk": "MF_Rifle_Walk_Fwd", "Rifle.Stand.Run": "MF_Rifle_Jog_Fwd",
     "Rifle.Crouch.Idle": "MM_Rifle_Crouch_Idle", "Rifle.Crouch.Walk": "MM_Rifle_Crouch_Walk_Fwd",
     "Rifle.Prone.Idle": "RTG_Prone_Idle.*", "Rifle.Prone.Walk": "RTG_Prone_Forward.*",
-    "Unarmed.Stand.Idle": "RTG_Neutral_Idle.*", "Unarmed.Stand.Walk": "MM_Unarmed_Walk_Fwd", "Unarmed.Stand.Run": "MM_Unarmed_Jog_Fwd",
+    "Unarmed.Stand.Idle": "RTG_Neutral_Idle.*", "Unarmed.Stand.Walk": "RTG_Civilian_Walking.*",   # U-79: the Mixamo "Walking" (Y Bot, with skin) - Lyra's looked like a zombie
+    "Unarmed.Stand.Run": "MM_Unarmed_Jog_Fwd",
     "Unarmed.Crouch.Idle": "MM_Unarmed_Crouch_Idle", "Unarmed.Crouch.Walk": "MM_Unarmed_Crouch_Walk_Fwd",
     "Unarmed.Prone.Idle": "RTG_Prone_Idle.*", "Unarmed.Prone.Walk": "RTG_Prone_Forward.*",
     "Upper.Ready": "MM_Rifle_Idle_Hipfire", "Upper.Aimed": "MM_Rifle_Idle_ADS",
@@ -76,12 +79,20 @@ ROLES = {
     "Carry.Walk": "RTG_Carry_Walking.*", "Carry.Stand": "RTG_Carry_Standing.*", "Carry.Carried": "RTG_Being_Carried.*",
     "Carry.PutDown": "RTG_Placement_Carrier.*", "Carry.LaidDown": "RTG_Placement_Carried.*",   # U-75: the matched put-down pair (Mixamo Tender Placement)
     "Carry.PickUp": "RTG_Lifting_Object.*",   # U-75: the carrier lifts him (the casualty plays Carry.LaidDown backwards)
-    "GetUp.Shocked": "RTG_Getting_Up_Shocked.*",
+    "GetUp.Shocked": "RTG_Getting_Up_Shocked.*",   # U-75: back on his feet after being knocked down (HROT EffectState.KnockedDownUntil)
     # U-76 (user 2026-12-30: "now we play just smooth heading change with frozen posture which looks weird"): turning on the spot with the weapon
     # aimed, per stance and side - looped while HROT turns him (HrotDpsPeople: the yaw rate)
     "Rifle.Stand.TurnL": "RTG_Turn_Stand_Left.*", "Rifle.Stand.TurnR": "RTG_Turn_Stand_Right.*",
     "Rifle.Crouch.TurnL": "RTG_Turn_Crouch_Left.*", "Rifle.Crouch.TurnR": "RTG_Turn_Crouch_Right.*",
-    "Rifle.Prone.TurnL": "RTG_Turn_Prone_Left.*", "Rifle.Prone.TurnR": "RTG_Turn_Prone_Right.*",   # U-75: back on his feet after being knocked down (HROT EffectState.KnockedDownUntil)
+    "Rifle.Prone.TurnL": "RTG_Turn_Prone_Left.*", "Rifle.Prone.TurnR": "RTG_Turn_Prone_Right.*",
+    # U-77 (user 2026-12-30: "do we have a way how to render the police officer with pistol?"): HROT's PersonState.HeldLook = Pistol - Lyra's pistol set
+    # (hip, aimed, crouched, jog, fire) and the user's Mixamo "Pistol - lowered" (its first frame: the police low ready) and "Pistol kneeling aim";
+    # walking with it lowered = the plain walk, the pistol in one hand (no two-handed walk found)
+    "Pistol.Stand.Idle": "MM_Pistol_Idle_Hipfire", "Pistol.Stand.Aimed": "MM_Pistol_Idle_ADS",
+    "Pistol.Stand.Lowered": "RTG_Pistol_Lowered.*", "Pistol.Crouch.Aimed": "RTG_Pistol_Kneeling_Aim.*",
+    "Pistol.Stand.Walk": "RTG_Civilian_Walking.*", "Pistol.Stand.Run": "MM_Pistol_Jog_Fwd",
+    "Pistol.Crouch.Idle": "MM_Pistol_Crouch_Idle", "Pistol.Crouch.Walk": "MM_Pistol_Crouch_Walk_Fwd",
+    "Pistol.Fire": "MM_Pistol_Fire",
 }
 
 
@@ -121,6 +132,16 @@ def build(body, path):
     probe.destroy_actor()
     kit.set_editor_property("rifle", unreal.load_asset(hrot_person.HELD["rifle"]))
     kit.set_editor_property("weapon_socket", unreal.Name(sock)); kit.set_editor_property("weapon_offset", off)
+    # U-79: the civilians' walk (Mixamo "Walking", Unarmed.Stand.Walk) moves 150 cm per 0.967 s cycle = 1.55 m/s (measured on the mannequin's copy: its
+    # hips' travel; a body's copy carries it on its root or not at all - so it is set here, not by hrot_kit_speeds' root travel)
+    kit.set_editor_property("unarmed_walk_speed", UNARMED_WALK)
+    # U-77 — the PISTOL (HROT HeldLook Pistol): the 9mm C10 (TORI106, CC-BY; 19 cm, its barrel +X, grip under it) put into Lyra's pistol frame
+    # (SK_Pistol: barrel +Y, the hand's Grip socket at its origin) - turned 90 deg, its palm point (x -5, z 4 cm: measured on the mesh) onto that
+    # origin - then held on the SAME weapon_r rule as the rifle (Lyra's two guns share it)
+    pist = unreal.load_asset(PISTOL)
+    if pist:
+        fit = unreal.Transform(location=unreal.Vector(0, 5, -4), rotation=unreal.Rotator(roll=0, pitch=0, yaw=90))
+        kit.set_editor_property("pistol", pist); kit.set_editor_property("pistol_offset", fit * off)
     # U-18f — the shoulder TUBE: the vehicle lab's shoulder_launcher rule, measured once here instead of on a posed soldier — the tube along
     # the rifle's barrel line (its Y axis onto the barrel), its middle `back` cm behind the rifle's muzzle and `up` cm above the barrel, in
     # the RIFLE's frame (the muzzle socket is the rifle mesh's own: independent of the pose), then composed with the rifle's grip
