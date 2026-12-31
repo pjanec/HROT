@@ -224,6 +224,19 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>⭐ <c>CE-13416</c> — a man stepping out of a car is not cuffed in its doorway: the officer waits until he is out, then arrests him. 🔴 Red-proof (compiling): the wait removed ⇒ cuffed on the crossing.</summary>
+        [Fact]
+        public void CE13416_AManInADoorway_IsCuffedOnceHeIsOut()
+        {
+            var s = new Scene(held: true, complies: true);
+            s.W.AddComponent(s.Suspect, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle, Duration = 60f });
+            s.Run(20);
+            Assert.False(CustodyRules.IsRestrained(s.W, s.Suspect));
+            s.W.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(s.Suspect);
+            s.Run(40);
+            Assert.True(CustodyRules.IsRestrained(s.W, s.Suspect));
+        }
+
         /// <summary>
         /// ⭐ A held man: the officer gets out, cuffs him, searches him, walks him to the car, seats him in the back and boards — and ends in Success with both aboard.
         /// 🔴 Red-proofs: the restrain ask dropped; the prisoner not seated (<c>SeatIn</c> skipped).
