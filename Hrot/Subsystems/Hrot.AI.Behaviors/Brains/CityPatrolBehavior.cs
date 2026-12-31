@@ -106,8 +106,18 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         public static bool NoticeOnHisBeat(ref CityPatrolState ws, Entity self, EntityRepository world, Vector3 at)
         {
-            if (!CivilianBehavior.SeesSomethingWorthCalling(world, self)) return false;    // ⭐ THE SAME noticing, not a second one
             if (ws.HasReported != 0 && Flat(at, ws.Reported) <= NewSceneM) return false;   // ⛔ one call per scene, not one per tick
+            // ⭐ CE-13378 — two men fighting on the pavement: he says a fight, and where; the HQ sends the nearest car, which is his own
+            var fighter = BreakUpFightBehavior.Fighter(world, self, at, FightSeenM);
+            if (!fighter.IsNull)
+            {
+                var fight = world.GetComponentRO<SimTransform>(fighter).Position.AsVector3;
+                if (!EmergencyDispatch.Call(world, self, RequestKind.Disturbance, fight)) return false;
+                ws.Reported = fight;
+                ws.HasReported = 1;
+                return true;
+            }
+            if (!CivilianBehavior.SeesSomethingWorthCalling(world, self)) return false;    // ⭐ THE SAME noticing, not a second one
 
             // ⛔⛔ The scene is marked reported ONLY once the call actually went to an HQ. 📐 `EmergencyDispatch.Call` returns FALSE when this man has
             //   no HQ yet (`HqFor` is null) — marking it first would leave a policeman who drove past before his HQ existed silently never reporting
@@ -122,6 +132,9 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13373</c> — how far from the scene he last phoned in counts as a NEW scene (m).</summary>
         public const float NewSceneM = 60f;
+
+        /// <summary>⭐ <c>CE-13378</c> — how far off a policeman driving by makes out a fight (m).</summary>
+        public const float FightSeenM = 40f;
 
         /// <summary>One tick: drive this leg; at its end ask for the next road point in the district.</summary>
         [SharedAiAction]
