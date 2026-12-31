@@ -7046,6 +7046,15 @@
       ]
     },
     {
+     "id": "CITY-BACKGROUND-CRIME",
+     "capability": "Now and then a place starts a small crime among the people already there (a mugging, a parked car taken); the police come only when somebody saw it, and search by the description he gives",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-background-crime",
+      "scenarios/demos/living-city/s6-unseen-crime"
+     ]
+    },
+    {
      "id": "CITY-HELICOPTER-WATCH",
      "capability": "Police and news helicopters fly to an incident and circle it",
      "mechanism": "living-city",

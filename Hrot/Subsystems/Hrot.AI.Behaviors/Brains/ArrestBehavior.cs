@@ -145,6 +145,7 @@ namespace Hrot.AI.Behaviors.Brains
             float far = Vector3.Distance(at, him);
             bool aboard = IsEmbarked(world, man) && world.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity == vehicle;
 
+            if (far <= ReachM && HoldsABag(world, man)) s.Evidence = 1;   // ⭐ CE-13396 — in plain sight, before his hands are tied
             switch (phase)
             {
                 case Phase.Approach when p.Hunt != 0 && !CustodyRules.Complies(world, man) && far > ChallengeM:   // ⭐ CE-13381 — he got away again
@@ -183,7 +184,7 @@ namespace Hrot.AI.Behaviors.Brains
                     bool has = world.HasComponent<Custody>(man);
                     var custody = has ? world.GetComponentRO<Custody>(man) : default;
                     // ⭐ CE-13396 — stopped by a description alone: what he has on him decides. (Asked while he searches him: the search itself puts the weapons on the ground.)
-                    if (custody.Searching != 0 && Incriminated(world, man)) s.Evidence = 1;
+                    if (custody.Searching != 0 && HidesAWeapon(world, man)) s.Evidence = 1;
                     if (custody.Searched != 0 && p.Look != 0 && s.Evidence == 0)
                     {
                         CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
@@ -282,11 +283,14 @@ namespace Hrot.AI.Behaviors.Brains
             return lastSeen + new Vector3(MathF.Cos(a), MathF.Sin(a), 0f) * (RingM * ring);
         }
 
-        /// <summary>⭐ <c>CE-13396</c> — he has a weapon on him, or a bag that is not his.</summary>
-        private static bool Incriminated(EntityRepository world, Entity man)
+        /// <summary>⭐ <c>CE-13396</c> — a man with a bag in his hand: hers.</summary>
+        private static bool HoldsABag(EntityRepository world, Entity man)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>() && world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(man)
+                && world.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(man).HeldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Bag;
+
+        /// <summary>⭐ <c>CE-13396</c> — what the search turns up: a weapon on him.</summary>
+        private static bool HidesAWeapon(EntityRepository world, Entity man)
         {
-            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>() && world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(man)
-                && world.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(man).HeldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Bag) return true;
             for (int i = 0; i < PassengerBuffer.Capacity; i++) if (!StationWeaponBehavior.WeaponIn(world, man, i).IsNull) return true;
             return false;
         }

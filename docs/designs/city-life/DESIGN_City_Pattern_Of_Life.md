@@ -7,7 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
 related-designs:
-  - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
+  - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches); ⭐ §17 there: the background crimes, the first part of this design's life that runs
   - ../../DESIGN_Scenario_Macros.md — §19.3: the protest and market-day macros (LC-3, LC-4) this design's crowds use
   - PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
   - ../../DESIGN_Terrain_From_OSM.md — §16 OWNS the OSM import of the activity spots (the `poi` features in world.geojson) and of a garage with a Garage door

@@ -1562,7 +1562,7 @@ distance from ITSELF; the probe (port 8131, t 65 s) showed it **12.6 m** from th
 been right since the build; **two scenarios were wrong.**
 ⚠ **Grammar trap #9:** a `never` row may not NAME a unit the scenario does not have — the gate voids the whole scenario, unable to tell a deliberate absence from a typo.
 
-## 17. E18 — background crimes (CE-13396) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md); build-state: READY-TO-BUILD)*
+## 17. E18 — background crimes (CE-13396) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md); build-state: BUILT — `s6-background-crime`, `s6-unseen-crime`)*
 
 ### 17.1 INVENTORY *(graph: `search_graph name_pattern=".*(Population|PatternOfLife|Crime|Routine|Description).*" label=Class` → 15, one of ours, none a crime starter; grep over the brains, the civilians, the looks; ⚠ coverage cannot be checked through the CLI)*
 
@@ -1641,4 +1641,18 @@ graph TD
 | ⭐ a description, never a name | sex, age, garment, its colour (ten plain colours), what is on his head. ⛔ Rejected: the exact outfit (no witness could tell); the man himself (as it was) |
 | ⭐ the wrong man is let go | he has neither a weapon nor somebody's bag on him |
 | ⛔ not here | the drunk driver (waits for CE-13385) · the search for a stolen CAR (E10) · ATMs (no such spot on a map yet) |
+
+### 17.4 As built
+
+| | |
+|---|---|
+| 📐 the seen one (`s6-background-crime`) | the place starts the robbery at 9 s · the bag at 17 s · three people phone from 21 s · the officer on foot 41 s · the car leaves with the robber 154 s |
+| 📐 the unseen one (`s6-unseen-crime`) | a man takes a parked car and is gone; nobody phones, no police car leaves |
+| ⭐ a theft is a call of its own (`Theft`, request 14, incident 5) | small, the police only, and they look for the man by his looks: the coordinator's decision of `2026-12-31` for CE-13384. ⚠ Before, a witness of a theft reported "two men fighting" |
+| ⭐ §12 changed with it | the street robbery's officer also gets the description, no longer the man. Still 21 of 21 |
+| ⛔ found live: the robber cowered among the people he frightened | their panic came back to him. A man at a crime now turns only at shots, a blast or a wound (`FrightenedOrHurt`) |
+| ⛔ found live: he stood beside her with the bag | the place he was to run to lay in a block of houses. He tries the other directions, as does the stolen car |
+| every second dealt woman carries a bag | `AnimalAreaSystem`: else nobody in a dealt street can be robbed |
+| rails | `BackgroundCrimesTests` · `ArrestBehaviorTests.CE13396_*` · `SquadManeuverTests.CE13375_*` (now for a theft too) |
+| ⚠ limits | nobody looks for the stolen car · two people may share a description: the officer stops and searches the wrong one first · Unreal draws no robber type yet (he is a civilian man) |
 
