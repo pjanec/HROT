@@ -87,6 +87,22 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(CarryMode.Carried, _world.GetComponentRO<IsEmbarkedTag>(down2).Mode);
         }
 
+        /// <summary>⭐ <c>CE-18121</c> — two men raise one casualty in the same tick: the first has him, the second is refused and keeps his hands free; once he is set down the second may take him.
+        /// ✅ Red-proof: HeldBy answers false ⇒ both lists name him ⇒ red (📐 ir-incident-medics: he jumped between two medics every frame).</summary>
+        [Fact]
+        public void CE18121_AManInAnothersHands_IsNotPickedUp()
+        {
+            Entity first = Soldier(100f), second = Soldier(100f), down = Soldier(20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, down, first, mode: CarryMode.Carried));
+            Assert.Equal(EmbarkResult.Invalid, Embarkation.TryEmbark(_world, down, second, mode: CarryMode.Carried));
+            Assert.Equal(first, _world.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+            Assert.False(Embarkation.IsAboard(_world, down, second));
+            Assert.Equal(MoveAndFire, Caps(second) & MoveAndFire);
+
+            Assert.True(Embarkation.Disembark(_world, down, first));
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, down, second, mode: CarryMode.Carried));
+        }
+
         /// <summary>⭐ C7 — the carrier keeps moving but cannot fire while carrying; setting the casualty down gives his fire back, and the
         /// casualty stays down. ✅ Red-proof: ReleaseCarrier doing nothing ⇒ he never fires again ⇒ red.</summary>
         [Fact]
