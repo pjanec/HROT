@@ -29,6 +29,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         public bool Fearless { get; init; }
         /// <summary>Guards its home: barks at people near, attacks one who comes close (the dog, AN-5).</summary>
         public bool Territorial { get; init; }
+        /// <summary>⭐ <c>CE-13379</c> (Everyday Calls §17) — goes for people: the nearest one within 25 m, not only one who comes close (a stray). With <see cref="Territorial"/>.</summary>
+        public bool GoesForPeople { get; init; }
+        /// <summary>⭐ <c>CE-13379</c> — while it runs in panic it GORES whoever is in its way, and is dangerous (the buffalo).</summary>
+        public bool Gores { get; init; }
         /// <summary>Big enough to break a SMALL fence when panicked (cattle, horses — AN-7).</summary>
         public bool Breaks { get; init; }
         /// <summary>Clears low obstacles on a jump link (horses, goats, cats — AN-13, AN-17, AN-11).</summary>

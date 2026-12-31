@@ -56,22 +56,22 @@ namespace Fdp.Toolkit.Combat
         private static int s_strikes;   // ⭐ N-11 — counted from parallel brains
 
         /// <summary>True when <paramref name="victim"/> is within <see cref="ReachMetres"/> of <paramref name="striker"/>.</summary>
-        public static bool InReach(EntityRepository repo, Entity striker, Entity victim)
+        public static bool InReach(EntityRepository repo, Entity striker, Entity victim, float reach = ReachMetres)
         {
             if (!repo.IsAlive(striker) || !repo.IsAlive(victim) || !repo.HasComponent<SimTransform>(striker) || !repo.HasComponent<SimTransform>(victim))
                 return false;
             var a = repo.GetComponentRO<SimTransform>(striker).Position;
             var b = repo.GetComponentRO<SimTransform>(victim).Position;
-            return Vector2.DistanceSquared(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y)) <= ReachMetres * ReachMetres;
+            return Vector2.DistanceSquared(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y)) <= reach * reach;
         }
 
         /// <summary>Strikes <paramref name="victim"/> once when he is in reach: a Blunt <see cref="DamageAssessedEvent"/>, and ⭐ <c>CE-3266</c>
         /// a <see cref="StrikeNotification"/> with <paramref name="weapon"/> (when registered). False when out of reach, gone, or the damage
         /// event is not on this node's bus.</summary>
         public static bool Strike(EntityRepository repo, Entity striker, Entity victim, float damage = Damage, float knockdownSeconds = KnockdownSeconds,
-                                  MeleeWeapon weapon = MeleeWeapon.MeleeFist)
+                                  MeleeWeapon weapon = MeleeWeapon.MeleeFist, float reach = ReachMetres)
         {
-            if (!repo.Bus.IsRegistered<DamageAssessedEvent>() || !InReach(repo, striker, victim)) return false;
+            if (!repo.Bus.IsRegistered<DamageAssessedEvent>() || !InReach(repo, striker, victim, reach)) return false;
             if (repo.Bus.IsRegistered<StrikeNotification>())
                 repo.Bus.Publish(new StrikeNotification { Striker = striker, Target = victim, Weapon = weapon });
             repo.Bus.Publish(new DamageAssessedEvent

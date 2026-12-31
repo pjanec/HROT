@@ -26,5 +26,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13381</c> — the suspect is at large: look for him round the scene, run after him, then arrest him.</summary>
         [JsonPropertyName("hunt")]
         public bool Hunt;
+
+        /// <summary>⭐ <c>CE-13396</c> — what the caller said he looks like (<c>SuspectLook</c>, one number); 0 = nothing. He stops the first man who looks like that, and lets him go when he has nothing on him.</summary>
+        [JsonPropertyName("look")]
+        public uint Look;
     }
 }

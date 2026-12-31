@@ -9,15 +9,15 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 08:55)* — CE-13393, a drawn weapon is in his hand
+## 0. Now *(`2026-12-31` 10:50)* — CE-13395, bags and pistols can be dropped and picked up
 
 | row | state |
 |---|---|
-| **CE-13364**, **CE-13377** | DONE |
-| **CE-13378** the street fight + the patrol, **CE-15052** the rioter's reach | DONE ([NOTE](NOTE_Drone_To_Coordinator_Street_Fight_Built.md)) |
-| **CE-13393** ([handoff](HANDOFF_Coordinator_To_Drone_A_Drawn_Weapon_Is_In_His_Hand.md)) | BUILDING: written, rails running |
+| **CE-13364**, **CE-13377**, **CE-13378**, **CE-15052** | DONE |
+| **CE-13393** a drawn weapon is in his hand | DONE ([NOTE](NOTE_Drone_To_Coordinator_A_Drawn_Weapon_Is_In_His_Hand_Built.md)) |
+| **CE-13395** ([handoff](HANDOFF_Coordinator_To_Drone_Droppable_Bags_And_Pistols.md)) | BUILDING: designing (Civilians §7.10b) |
 
-**Next step on resume:** the rails, the figure's picture, `s6-street-robbery`, `s6-weapon-in-view`, `ua-armed-draw-aim`, `ua-armed-blend-back`, `tut-99b-the-covert-man`; the civilians design §7.14b; a note.
+**Next step on resume:** `s6-street-fight-patrol` on the merged tree (ui's change); the design of CE-13395, then its code.
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 
 ## 0a. Before *(`2026-12-27`)*
