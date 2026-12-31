@@ -1,0 +1,74 @@
+{
+ "$doc": "lc-street-argument (CE-13405; docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md \u00a710.7)",
+ "runFor": 300,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "the quarrel first",
+   "on": "gesture",
+   "who": "Fighter A",
+   "is": "Yelling"
+  },
+  {
+   "name": "REALISM: no blow before the words",
+   "never": {
+    "on": "field",
+    "who": "*Fighter",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   },
+   "before": "the quarrel first"
+  },
+  {
+   "name": "it grows: fists",
+   "on": "gesture",
+   "who": "Fighter A",
+   "is": "FistRaised",
+   "after": "the quarrel first"
+  },
+  {
+   "name": "blows",
+   "on": "field",
+   "who": "Fighter B",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100,
+   "after": "it grows: fists"
+  },
+  {
+   "name": "people look on",
+   "on": "field",
+   "who": "*Passer-by",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Gather",
+   "after": "it grows: fists"
+  },
+  {
+   "name": "REALISM: a mere argument draws no crowd",
+   "never": {
+    "on": "field",
+    "who": "*Passer-by",
+    "path": "CivilianState.Mode",
+    "op": "==",
+    "value": "Gather"
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Fighter A",
+    "is": "Yelling"
+   }
+  },
+  {
+   "name": "it blows over",
+   "on": "far",
+   "who": "Fighter B",
+   "from": "Fighter A",
+   "m": 12,
+   "after": "blows"
+  }
+ ]
+}
