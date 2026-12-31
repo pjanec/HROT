@@ -29,9 +29,9 @@ Now and then a place starts a small crime among the people already there: a robb
 | `Hrot.Core.Tests` · `Hrot.Editor.Tests` checks | ✅ 535 · 188 |
 | `Fdp.Toolkits.Tests` combat, civilian, command, squad (same) | 1218 pass, 22 red (below) |
 | related scenarios | ✅ `s6-street-robbery` 21 / 21 · `s6-player-car-theft` 5 / 5 · `s6-armed-response` 11 / 11 · `s6-street-fight` 21 / 21 · `s6-shoplifter` 16 / 16 · `lc-population` 9 / 9 · `ua-civ-contagion` 5 / 5 |
-| after merging your 12:20 | ⏳ running |
-| `pl-witness` | ⏳ running |
-| SMOKE | ⏳ running |
+| after merging your 12:20 | ✅ `Hrot.SimHost.Tests` 798 pass · `s6-background-crime` 13 / 13 · `s6-unseen-crime` 5 / 5 · `s6-street-robbery` 25 / 25 · `s6-armed-response` 11 / 11 |
+| `pl-witness` | 7 of 8, the same without aero's work (measured at `a9108186a2`): the second witness gathers at the scene and is hurt there at 102 s, 5 s before he would have phoned. It was 8 of 8 this morning, so it came with the merges in between |
+| SMOKE | **77 of 78**, 0 VOID, 51 min. Red: `bc-room-clear` 3 / 5, as in aero's last smoke. aero looks at it now, with `uf-squad-under-fire` (your steer) |
 
 Ids allocated: none. Goldens: the type list learns 1119, the picture atlas its picture.
 

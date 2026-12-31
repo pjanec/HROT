@@ -12,7 +12,7 @@ related-designs:
 
 ## 3. `CE-13391` — two gangs hostile to each other AND to the police: the engine has three sides *(`2026-12-31`)*
 
-**Status: ⏳ OPEN, for the user (through the coordinator). ⛔ Not built. The rest of CE-13391 goes on meanwhile: defence of others, the armed response unit.**
+**Status: 💡 PARKED `2026-12-31` (user, R-4473: *"Gang wars are deferred"*); ⛔ do not ask again. ⛔ Not built. The rest of CE-13391 goes on meanwhile: defence of others, the armed response unit.**
 
 | measured | |
 |---|---|
