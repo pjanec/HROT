@@ -98,5 +98,23 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Success, w.Finished);
             Assert.False(RamOrder.On(repo, w.Man, out _));
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-13399</c> (📄 DESIGN_Living_City_Everyday_Calls §9) — an ACCIDENT: he runs into the car ahead STRAIGHT ON (<c>RoadUse.Never</c>), aimed past it, and nobody meant it. 📐 On a four-lane street
+        /// the default road use took him by the road's centre line, round the car. 🔴 Red-proof (compiling): the road use left unspecified for an accident.
+        /// </summary>
+        [Fact]
+        public void CE13399_AnAccident_DrivesStraightAtTheCarAhead_NotByTheRoad()
+        {
+            var (w, target, _) = Rig();
+            var repo = w.Repo;
+            repo.GetComponentRW<SimTransform>(target).Position = new Vector3(20f, 0f, 0f);
+            repo.GetComponentRW<SimVelocity>(target).Linear = Vector3.Zero;
+            w.Start(BehaviorNames.RamTarget, "{\"Target\":" + TargetNet + ",\"Speed\":7.8,\"Accident\":1}");
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(Fdp.Toolkit.Navigation.RoadUse.Never, Fdp.Toolkit.Navigation.NavigationConstants.RoadUseOf(Move(repo, w.Man).Flags));
+            Assert.Equal(20f + RamTargetBehavior.AccidentOvershootM, Move(repo, w.Man).Destination.X, 1);
+            Assert.NotEqual(HostileActKind.Lethal, HostileActs.Of(repo, w.Man));
+        }
     }
 }

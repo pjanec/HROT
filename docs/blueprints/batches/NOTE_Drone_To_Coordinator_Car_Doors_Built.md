@@ -35,7 +35,7 @@ related-designs:
 | `ir-incident-medics` | 11 / 11 (10 before the doors) |
 | `ir-air-ambulance` · `ir-medics-treat` · `ir-dispatch` · `ir-fire-response` · `s6-shoplifter` · `s6-gunman-drops-his-pistol` · `s6-street-fight-patrol` | all rows pass |
 | `s6-traffic-stop` 16 / 17 · `s6-street-robbery` 24 / 25 · `uc-convoy-hit` 3 / 10 | findings 2, 3, 4: not the doors |
-| SMOKE | running; the result follows in this file |
+| SMOKE | 75 / 78 in about 95 min (two other runs beside it): `bc-room-clear` 4 / 5 (known, backend's; one row better than last time); `audio-glass`, `tr-station-screens-bad-pin` not judged (no screen here). Same three as before |
 
 ⭐ **A defect found on the way and fixed:** two medics stepping out while their ambulance still rolled at under 0.5 m/s were killed under it by the run-over rule.
 

@@ -122,7 +122,8 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (now >= (double)s.NextIssue)
             {
-                if (!LocomotionMoveTo.Issue(world, self, aim, p.Speed, 0.5f, MoveGait.Keep, source: LocomotionMoveTo.OrderSource(world, self))) return Done(self, world, NodeStatus.Failure);
+                if (!LocomotionMoveTo.Issue(world, self, aim, p.Speed, 0.5f, MoveGait.Keep, source: LocomotionMoveTo.OrderSource(world, self),
+                        roadUse: p.Accident != 0 ? RoadUse.Never : RoadUse.Unspecified)) return Done(self, world, NodeStatus.Failure);   // ⭐ CE-13399 — he runs into the car AHEAD of him: straight on, never by the road's centre line (📐 on four lanes he went round it)
                 s.NextIssue = (SimInstant)(now + ReissueSeconds);
             }
             return NodeStatus.Running;
