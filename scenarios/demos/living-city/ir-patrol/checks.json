@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24 (CE-13316) — the police patrol. · CE-15042 (backend, 2026-12-30): the call now sends THAT patrolling car (the HQ adopts its patrol cars; a beat is a move); it goes by the rendezvous before the stand, so it reaches the scene at ~290 s.",
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24 (CE-13316) — the police patrol. · CE-15042 (backend, 2026-12-30): the call now sends THAT patrolling car (the HQ adopts its patrol cars; a beat is a move); CE-13387 (ui, 2026-12-31): a called car now gives the cordon its own riders. The car is already at its police stand when the call comes, so the run is replaced by SecureScene in the next tick; the row that asked for EmergencyRun asks for the cordon and the officers getting out.",
   "runFor": 300,
   "golden": false,
   "do": [],
@@ -58,12 +58,21 @@
       "after": 40.0
     },
     {
-      "name": "the call sends THAT patrolling car - Patrol 2, on its beat nearest the scene, takes the run (CE-15042, IR-26)",
-      "on": "task",
-      "who": "Patrol 2",
-      "is": "EmergencyRun",
-      "after": 120.0
-    },
+   "name": "the call sends THAT patrolling car - Patrol 2, on its beat nearest the scene, answers it and takes the cordon (CE-15042, CE-13387, IR-26)",
+   "on": "task",
+   "who": "Patrol 2",
+   "is": "SecureScene",
+   "after": 120.0
+  },
+  {
+   "name": "REALISM: called there, its officers get out - nobody stays sitting in the car",
+   "on": "field",
+   "who": "Patrol 2",
+   "path": "PassengerBuffer.Count",
+   "op": "==",
+   "value": 0,
+   "after": "the call sends THAT patrolling car - Patrol 2, on its beat nearest the scene, answers it and takes the cordon (CE-15042, CE-13387, IR-26)"
+  },
     {
       "name": "and it reaches the scene",
       "on": "close",

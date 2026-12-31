@@ -22,6 +22,15 @@
       "value": 1
     },
     {
+      "name": "drawn, it is in his hand (the held item every node and the Unreal IG read; CE-13393)",
+      "on": "field",
+      "who": "Covert insurgent",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "Weapon",
+      "after": "he draws the pistol"
+    },
+    {
       "name": "drawn, he is still Neutral",
       "on": "side",
       "who": "Covert insurgent",

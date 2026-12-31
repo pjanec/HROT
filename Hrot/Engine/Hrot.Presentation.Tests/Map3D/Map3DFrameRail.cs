@@ -4116,6 +4116,29 @@ public sealed class Map3DFrameRail
         Soldier(TkbEntityTypes.Urban_JavelinTeam, 3.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
         Soldier(TkbEntityTypes.Urban_MortarTeam, 6.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);   // firing
         Soldier(TkbEntityTypes.Urban_MortarTeam, 9.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);  // carrying it
+        // ⭐ CE-13393 — two civilians with a drawn pistol: down at his side, and aimed
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+        void Covert(float dx, Fdp.Toolkit.Combat.Components.WeaponPostureKind posture)
+        {
+            var pistol = world.CreateEntity();
+            world.AddComponent(pistol, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)TkbEntityTypes.WeaponSystem_PickUpPistol });
+            var e = world.CreateEntity();
+            float x = spot.X + dx, y = spot.Y;
+            world.AddComponent(e, new SimTransform { Position = new Vector3(x, y, G(x, y)), Rotation = Quaternion.Identity });
+            world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)TkbEntityTypes.Civilian_AdultMale });
+            world.AddComponent(e, new StanceIntent { TargetStance = StanceId.Standing });
+            world.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var stations = new Fdp.Toolkit.Behavior.Components.CarrierStations { StationMask = 1 << 1 };
+            stations.Seats[1].Accepts = (byte)Fdp.Toolkit.Tkb.Domain.MountKinds.Carried;
+            world.AddComponent(e, stations);
+            var list = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 1 };
+            list.Passengers[1] = pistol;
+            world.AddComponent(e, list);
+            world.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = posture, HeldItem = Fdp.Toolkit.Combat.Components.HeldItemKind.Weapon, Point = new Vector3(x + 50f, y, G(x, y) + 1.4f) });
+        }
+        Covert(12.0f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
+        Covert(13.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();
@@ -4144,6 +4167,9 @@ public sealed class Map3DFrameRail
         sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X + 6.9f, spot.Y - 0.2f, ground + 0.8f), 4.2f, -3f * MathF.PI / 4f, -0.22f);   // the firing mortarman, from his front
         frame.Step(canvas.Draw);
         frame.Screenshot(Path.Combine(shots, "weapons-3-mortar-close.png"));
+        sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X + 12.8f, spot.Y, ground + 1.1f), 4.2f, -3f * MathF.PI / 4f, -0.12f);   // the civilians' pistols
+        frame.Step(canvas.Draw);
+        frame.Screenshot(Path.Combine(shots, "weapons-4-civilian-pistol.png"));
     }
 
     /// <summary>

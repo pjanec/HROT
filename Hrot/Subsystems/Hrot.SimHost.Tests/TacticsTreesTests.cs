@@ -2866,6 +2866,25 @@ namespace Hrot.SimHost.Tests
             Assert.NotEqual(before, Intent(w).IntentId);                    // off the frame: idle life again
         }
 
+        /// <summary>⭐⭐ <c>CE-18132</c> — a man treating another, on the phone or with his hands up takes no idle step (📌 lc-showcase-square: a first aider stepped out of reach every 6 s and never finished);
+        /// one holding a sign still shifts. 🔴 Red-proof: the Busy hold removed ⇒ the first three rows.</summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Treating, false)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.PhoneCall, false)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.HandsUp, false)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.HoldSign, true)]
+        public void CE18132_AManBusyWithHisHands_TakesNoIdleStep(Fdp.Toolkit.Combat.GestureKind act, bool steps)
+        {
+            var w = new World();
+            Idler(w);
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>()) w.Repo.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+            Assert.True(Fdp.Toolkit.Combat.Gestures.Set(w.Repo, w.Unit, act));
+            IdleAt(w, 0.0);
+            uint before = Intent(w).IntentId;
+            for (double t = 1; t < 40; t += 1) IdleAt(w, t);
+            Assert.Equal(steps, before != Intent(w).IntentId);
+        }
+
         /// <summary>⭐⭐ <c>CE-18131</c> — a wounded man takes no idle step (📌 ir-incident-medics: he stepped away from every medic who came); healed, he does again.
         /// 🔴 Red-proof: <c>RestlessHolds.Hurt</c> answers false ⇒ a step is written.</summary>
         [Fact]

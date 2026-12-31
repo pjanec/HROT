@@ -412,7 +412,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || CommandPictureOps.NetIdOf(world, g) != picture.PoliceLeadNetId) continue;
-                var v = SupportCommandBehavior.VehicleOf(world, g);
+                var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (Vector2.Distance(new Vector2(at.X, at.Y), StandOf(world, v, EmergencyService.Police, in picture) is var stand ? new Vector2(stand.X, stand.Y) : default) > LaneClosureNearM) return;
@@ -572,7 +572,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || CommandPictureOps.NetIdOf(world, g) != picture.PoliceLeadNetId) continue;
-                var v = SupportCommandBehavior.VehicleOf(world, g);
+                var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, CordonStandM, ref picture, now)) return;
@@ -696,7 +696,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Ambulance) continue;
-                var v = SupportCommandBehavior.VehicleOf(world, g);
+                var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 // ⭐ CE-13364 — at an accident they get out where it first stands beside the wrecks: 📐 it stood 11 m from the hurt man and drove on to its stand past the wrecks for 10 s,
@@ -738,7 +738,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
-                var v = SupportCommandBehavior.VehicleOf(world, g);
+                var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 var at = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
                 if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) > FireSightM) continue;   // not on scene
@@ -768,7 +768,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Ambulance) continue;
-                var v = SupportCommandBehavior.VehicleOf(world, g);
+                var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v)
                     || !CommandOrders.LastOrder(world, self, v, out var behaviour, out var sent) || behaviour != BehaviorNames.EmergencyRun) continue;
                 var order = JsonSerializer.Deserialize<EmergencyRunOrder>(sent, json);
