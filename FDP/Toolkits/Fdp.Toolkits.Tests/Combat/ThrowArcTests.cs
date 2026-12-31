@@ -25,6 +25,49 @@ namespace Fdp.Toolkit.Combat.Tests
             return new TerrainWorldQuery(w, DoorStates.Authored(w));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2637</c> — a throw from a trench's boards ROUND ITS BEND clears the bank or is refused; it never flies through the earth. The ditch
+        /// runs (0,0) → a bend at (7.5,−5) → (7.5,−15), the ground at 2 m: the thrower stands on the boards 2–7 m short of the bend, the aim 3 m down the
+        /// other leg. 📐 front-trench-junction: <see cref="ThrowArc.Clears"/> walked only <see cref="TerrainPenetration.Carry"/> (obstacles), so the low arc
+        /// was judged clear, flew through the bank and burst on the earth at the bend's inside, 4 m short and within 5 m of the file. The flight walked
+        /// here by the rules it flies by (Carry, then <c>GroundEntry</c>) must come down in the branch, near the aim. 🔴 Red-proof: the ground check
+        /// removed ⇒ the low arc is chosen and comes down on the bank.
+        /// </summary>
+        [Fact]
+        public void CE2637_AThrowRoundATrenchBend_ClearsTheBank_NeverFliesThroughIt()
+        {
+            var assets = TerrainAssets.ForFolder(Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "solid-yard"));
+            int n = 201; var h = new float[n * n]; Array.Fill(h, 2f);
+            var flat = new TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
+            var trench = FeatureExpander.OfKind(TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new Vector2(0, 0), new[] { new Vector2(0, 0), new Vector2(7.5f, -5), new Vector2(7.5f, -15) }, flat, assets, Array.Empty<string?>());
+            string doc = OverlayExpansion.WorldDocument(flat, System.Linq.Enumerable.ToList(trench)).ToJsonString();
+            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat); ov.AttachOverlayJson(doc);
+            var world = TerrainWorldMerge.Merge(flat, ov);
+            IWorldQuery q = new TerrainWorldQuery(world, DoorStates.Authored(world));
+            var to = new Vector3(7.5f, -8f, FightingPositions.BoardZ(world, new Vector2(7.5f, -8f)) + 0.3f);
+            int thrown = 0;
+            foreach (var f2 in new[] { new Vector2(1.8f, -1.2f), new Vector2(1.2f, -0.8f), new Vector2(3.3f, -2.2f) })
+            {
+                var from = new Vector3(f2, FightingPositions.BoardZ(world, f2) + 1.7f);
+                var low = FireProcessingSystem.ArcLaunch(from, to, M67Speed, high: false);
+                Assert.False(ThrowArc.Clears(q, from, to, low, 0f), $"premise, from {from}: the low arc runs into the bank");
+                if (!ThrowArc.TryLaunch(q, from, to, M67Speed, 0f, out var v, 4.7f)) continue;   // refused (Masked): no grenade on the bank
+                thrown++;
+                var at = from; var vel = v; const float dt = 0.005f; var down = at;
+                for (int i = 0; i < 4000; i++)
+                {
+                    var next = at + vel * dt; vel.Z -= CombatConstants.Gravity * dt;
+                    float dmg = 1f, pen = 0f;
+                    if (TerrainPenetration.Carry(q, at, next, ref dmg, ref pen, out float st)) { down = Vector3.Lerp(at, next, st); break; }
+                    if (q.GroundEntry(at, next, out float gt)) { down = Vector3.Lerp(at, next, gt); break; }
+                    at = next; down = at;
+                }
+                Assert.True(Vector2.Distance(new Vector2(down.X, down.Y), new Vector2(to.X, to.Y)) < 1.5f, $"from {from}: it comes down in the branch near the aim {to}, not at {down}");
+                Assert.True(down.Z < 1.5f, $"from {from}: down IN the trench (the ground is 2 m), not on the bank: {down}");
+            }
+            Assert.True(thrown > 0, "a lob round the bend exists from these points: the bombing goes on");
+        }
+
         [Fact]
         public void WL4_L1_ALowThrowIntoTheSandbags_IsLobbed_AndTheLobClearsThem()
         {

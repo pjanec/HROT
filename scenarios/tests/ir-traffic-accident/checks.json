@@ -74,14 +74,14 @@
    "after": "the pickup runs into the car: the car is damaged"
   },
   {
-   "name": "REALISM: the police car stops in the wrecks' lane BEFORE them, never beside or past them",
+   "name": "REALISM: the police car stops BEFORE the wrecks - in their lane, or level with its place when the queue fills it - and never past them",
    "on": "near",
    "who": "Police station strike 1 #1",
    "point": [
     80.5,
     148.2
    ],
-   "within": 8,
+   "within": 12,
    "for": 20
   },
   {

@@ -24,7 +24,7 @@ related-designs:
 | 8 | CE-13408 personal space by mode, civilians only (HANDOFF_Coordinator_To_Terrain_Personal_Space_By_Mode, `cd8632a5fa`; STEER …_Incident_And_Stability_First: CE-13397 → CE-13408 → CE-13404) | ✅ built `d3d73dfadd` (one done-when not met: s6-crowd-panic makes no crush — note) |
 | 9 | CE-13404 `lc-showcase-crowd-panic` on demo-city-green (HANDOFF_Coordinator_To_Terrain_S6_Showcase_Nice_City, `1fd836ea5f`) | ✅ 4/4 + preview; the panic fix `530797173b`; note NOTE_Terrain_To_Coordinator_CE13404_Showcase_Crowd_Panic |
 | 8a | CE-13408 follow-up — two people talking | ✅ a man keeps no personal space from his own `Partner` (rail red-proved; 353/0) — ui may set `Conversation.SpacingM` to 1.0–1.3 m |
-| ⭐ | next | **idle — waiting for a handoff** |
+| ⭐ | next | **idle — waiting for a handoff** (checked 20:37 UTC: nothing new addressed to terrain; merged `coordinator@b1a7bef371`) |
 | 8a | CE-13408 follow-up (NOTE_Coordinator_To_Terrain_Conversation_Spacing): two people talking keep 1.0–1.3 m to EACH OTHER | ⏳ when ui's `Partner` (CE-13405, DESIGN_City_Pattern_Of_Life: `Partner { Other }`) lands — one branch in ApplyCollisionAvoidance's neighbour loop |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
