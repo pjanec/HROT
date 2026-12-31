@@ -1360,3 +1360,18 @@ classDiagram
 | ⚠ what it permits, it does not order | an officer on another job (`Arrest`) still does not fire |
 | rails | `ArmamentTests.CE13391_APolicemanDefendsOthers` |
 
+
+### ⭐ `CE-13373` — **the live proof** *(ship, `2026-12-31`; `ir-patrol-finds` 4 / 4)*
+
+⭐ `ir-patrol`'s sibling: the scripted call **removed**, a man lying hurt on the beat instead ⇒ the ONLY way the HQ can learn of him is the patrol noticing.
+
+| ✅ row | |
+|---|---|
+| **an AMBULANCE comes for a man NOBODY PHONED IN** | the row's whole claim, end to end: his eyes → `EmergencyDispatch.Call` → the HQ's picture |
+| **the car STOPS where it found him** *(R-3130, reworded)* | ⛔ was `ir-patrol`'s *"a patrol car DRIVES its beat"* — true where there is nobody to find, and the WRONG expectation here. 📐 `ir-patrol` still passes that row with this same code |
+| no car is launched from the station's stock · neither leaves its district | the coordinator's ruling: **the patrol that noticed IS the incident's first police unit** (officers alighting is ui's `CE-13387`) |
+
+⚠ **Found by LIVE PROBE, and it was ship's own error twice over** — ⛔ the first checks asserted `close` with `who` **and** `from` both set to `Patrol 1`, i.e. the car's
+distance from ITSELF; the probe (port 8131, t 65 s) showed it **12.6 m** from the man the whole time and `Hospital strike 1 #1` already dispatched. ⇒ the behaviour had
+been right since the build; **two scenarios were wrong.**
+⚠ **Grammar trap #9:** a `never` row may not NAME a unit the scenario does not have — the gate voids the whole scenario, unable to tell a deliberate absence from a typo.
