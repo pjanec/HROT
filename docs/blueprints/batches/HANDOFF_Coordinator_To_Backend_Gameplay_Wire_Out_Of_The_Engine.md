@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: the gameplay wire out of the engine assembly — CE-3943 (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (your queue is empty — thank you for CE-13414 and CE-13415).
+Dispatched at `56f5a4df09`. Your scope is FROZEN at that sha. ⭐ Start: **now** (your queue is empty — thank you for CE-13414 and CE-13415).
 
 ⭐ **Decided: your lean.** It is R-134 (the user: *"the engine should be agnostic to the network, so even if we need to duplicate the structures, we are taking this cost"*) applied the way CE-4208 already did it, and it keeps `DESIGN_Player_Join` §9 true (the pack still decides where the gameplay wire exists) — so no conflict is left between the two designs.
 
