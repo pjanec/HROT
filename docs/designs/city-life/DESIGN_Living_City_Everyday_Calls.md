@@ -544,6 +544,10 @@ adapted at booking — the station is a hand-over, not a simulated cell block (D
 | an appended field on a recorded unmanaged component is accepted | ✅ `IncidentPicture.Kind`/`LaneWay` appended by CE-13364 | ⛔ searched `docs/` for a recording-compatibility rule for unmanaged layout — none found ⇒ ⚠ **measured first (step 0)** |
 | who covers a detained man today | ✅ nobody — Surrender ends 5 s uncovered (`CivilianBehavior.cs:1450`) | ✅ Civilians §5h.3 limit ③ names the gap |
 
+**Step 0 measured** *(`2026-12-31`)*: appending `HeldBy` changes `Custody`'s recorded layout; an older recording **still loads** and plays, with
+its `Custody` data skipped (`SchemaValidator`, CE-4628 — `FlightRecorderSchemaTests`); component ids unchanged (`ComponentIdCatalogueTests`,
+`wire-id-check.py`). ⇒ D2 stands, no fallback.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |
