@@ -9,17 +9,16 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 04:35)* — CE-13378, the street fight
+## 0. Now *(`2026-12-31` 08:55)* — CE-13393, a drawn weapon is in his hand
 
 | row | state |
 |---|---|
-| **CE-13364** the traffic accident | DONE ([NOTE](NOTE_Drone_To_Coordinator_Traffic_Accident_Closed.md)) |
-| **CE-13377** risks 4, 6, 7 | DONE ([NOTE](NOTE_Drone_To_Coordinator_S6_Risks.md)) |
-| **CE-13378** the street fight ([handoff](HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md)) | BUILDING since 04:35; ui's arrest merged from `origin/ui` (all 12 steps, its smoke still running). Step 1: the design |
+| **CE-13364**, **CE-13377** | DONE |
+| **CE-13378** the street fight + the patrol, **CE-15052** the rioter's reach | DONE ([NOTE](NOTE_Drone_To_Coordinator_Street_Fight_Built.md)) |
+| **CE-13393** ([handoff](HANDOFF_Coordinator_To_Drone_A_Drawn_Weapon_Is_In_His_Hand.md)) | BUILDING: written, rails running |
 
-**Next step on resume:** the S6 design's CE-13378 section: written ⇒ build it step by step; not ⇒ write it (§5.4 says what is missing). Extra gate: the riot feature's `--group` + the riot canaries.
+**Next step on resume:** the rails, the figure's picture, `s6-street-robbery`, `s6-weapon-in-view`, `ua-armed-draw-aim`, `ua-armed-blend-back`, `tut-99b-the-covert-man`; the civilians design §7.14b; a note.
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
-⭐ `2026-12-31` (R-4469): drone reports only to the coordinator (`NOTE_Drone_To_Coordinator_*`), takes work only from the coordinator or the user, and does its task fully itself, in any file, unless another lane is in it.
 
 ## 0a. Before *(`2026-12-27`)*
 
