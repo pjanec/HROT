@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-31 05:10 · current-answer: §1
+state: LIVE · updated: 2026-12-31 23:40 · current-answer: §0
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md — the protocol this runs under
   - PLAN_Coordinator_Incident_Finish.md — §2 gives behaviors NO incident piece; "behaviors — TrenchDefend, its plan 1–5" goes on
@@ -12,6 +12,12 @@ related-designs:
 ⭐ **Incident plan (`PLAN_Coordinator_Incident_Finish.md`): behaviors owns NO piece** — ⛔ nothing built in `CarKinematicsSystem`, `IncidentScene`, `EmergencyRunBehavior`, `HullRecovery`, `lc-showcase-square`. ⛔ No submarine work.
 Self-wake-up: `trig_015daaem4DjxRfaxPRdophn4` (hourly :40, this session) — ⚠ its stored prompt still says "merge every lane"; under the lane protocol of `2026-12-31` only `origin/coordinator` is merged (scheduled tasks are never edited by a lane — told to the coordinator).
 Tracker: CE-13358 `🟡 BUILDING (behaviors)` (R-4470).
+
+## 0. ⭐ IDLE `2026-12-31` 23:40 — waiting for the coordinator
+
+Done and pushed today: CE-13358 (TrenchDefend, `front-trench-defend` 4/4), CE-2636, CE-2637, CE-13049 (`front-trench-clear` all pass; junction R2 open), CE-13413.
+Smoke **76 / 76 + 2 / 2** (56 min). ⏸ CE-2373 is measured with a lean, and the fix is shared by every window defence ⇒ the coordinator decides
+([note](NOTE_Behaviors_To_Coordinator_CE13413_Fixed_CE2373_Measured.md)). ⏸ 00:05: after the ruling, the walk to frame B was measured `FailedBlocked` at the upper floor's 1 m stairwell strip, so the frame-side fix alone does not help ([note](NOTE_Behaviors_To_Coordinator_CE2373_Frame_B_Is_Blocked.md)). ⭐ Next on a go: whichever piece the coordinator picks, then CE-13049 R2.
 
 ## 1. Now
 

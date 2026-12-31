@@ -35,4 +35,4 @@ current-answer: the whole note
 ## State
 
 - **CE-13049:** `front-trench-clear` all PASS; `front-trench-junction` R2 still red (an AR goes up the bank by the junction — older than today).
-- **Smoke:** running now, before the hand-back.
+- **Smoke** (`scripts/scenario-regression.sh --smoke`, after CE-2637 + CE-13049 + CE-13413): **76 / 76 + windowed 2 / 2, 0 VOID, 56 min** ✅
