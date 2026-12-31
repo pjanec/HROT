@@ -73,6 +73,54 @@ namespace Fdp.Toolkit.Civilians.Tests
             => w.GetComponentRW<SimTransform>(e).Position = new Vector3(x, y, 0);
 
         /// <summary>
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — a street fight draws the calm within 30 m and tells them it IS a fight; not a man farther off, not the
+        /// fighters themselves; a hurt man is no fight; the fight over ⇒ nothing draws them. 🔴 Red-proofs: the brawlers not added ⇒ no focus; the reach of a hurt man used ⇒ the far one looks.
+        /// </summary>
+        [Fact]
+        public void CE13378_AFight_DrawsTheCalmNearIt_AndSaysItIsAFight()
+        {
+            var w = World();
+            var a = Civ(w, 0, 0, CivilianMode.Brawl);
+            var b = Civ(w, 1, 0, CivilianMode.Brawl);
+            var near = Civ(w, 20, 0);
+            var far = Civ(w, 45, 0);
+            var crowds = new CrowdSystem();
+            Frame(w, crowds);
+            Assert.Equal((1, 1), ((int)Mind(w, near).HasFocus, (int)Mind(w, near).FocusFight));
+            Assert.Equal((0, 0), ((int)Mind(w, far).HasFocus, (int)Mind(w, far).FocusFight));
+            Assert.Equal((0, 0), ((int)Mind(w, a).HasFocus, (int)Mind(w, b).HasFocus));
+            Mind(w, a).Mode = Mind(w, b).Mode = CivilianMode.Routine;
+            Frame(w, crowds);
+            Assert.Equal((0, 0), ((int)Mind(w, near).HasFocus, (int)Mind(w, near).FocusFight));
+            var hurt = w.CreateEntity();
+            w.AddComponent(hurt, new SimTransform { Position = new Vector3(20, 5, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(hurt, new Health { Current = 10, Max = 100 });
+            w.AddComponent(hurt, new InjuryThresholds { IncapacitatedBelow = 0.3f, WoundedBelow = 0.6f });
+            Frame(w, crowds);
+            Assert.Equal((1, 0), ((int)Mind(w, near).HasFocus, (int)Mind(w, near).FocusFight));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13378</c> — a blow does not frighten a man in a street fight; the same hit frightens anybody else, and a brawler badly hurt by it.
+        /// 🔴 Red-proof: the brawler's exemption dropped ⇒ the first blow sends him cowering.
+        /// </summary>
+        [Theory]
+        [InlineData(CivilianMode.Brawl, 90f, false)]
+        [InlineData(CivilianMode.Brawl, 40f, true)]
+        [InlineData(CivilianMode.Routine, 90f, true)]
+        public void CE13378_ABlow_FrightensABrawler_OnlyWhenItWoundsHim(CivilianMode mode, float health, bool frightened)
+        {
+            var w = World();
+            var man = Civ(w, 0, 0, mode);
+            w.AddComponent(man, new Health { Current = health, Max = 100 });
+            w.AddComponent(man, new InjuryThresholds { IncapacitatedBelow = 0.3f, WoundedBelow = 0.6f });
+            w.Bus.Publish(new SensorChangedEvent { Unit = man, What = SensorChange.Hit });
+            w.Bus.SwapBuffers();
+            new CivilianFearSystem().Execute(w, 0.1f);
+            Assert.Equal(frightened, Fr(w, man).Value > 0.3f);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2250</c> / <c>CE-4628</c> (docs/DESIGN_Civilians_And_Crowd_Control.md §5o; designs/animals/DESIGN_Animals.md §10a) — how a civilian SEEMS to
         /// every node: the crowd pass writes his mode, fear and anger in quarters on the replicated <c>Mood</c> (the face and the mood dot read it), and a
         /// frame in which no quarter moved leaves it untouched. 🔴 Red-proof: drop <c>WriteMoods</c> ⇒ no Mood ⇒ red.

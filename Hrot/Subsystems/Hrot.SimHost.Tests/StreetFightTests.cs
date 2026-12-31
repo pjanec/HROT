@@ -1,0 +1,204 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Fbt;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Behavior.Executors;
+using Fdp.Toolkit.Behavior.Systems;
+using Fdp.Toolkit.Civilians;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Combat.Events;
+using Fdp.Toolkit.Navigation;
+using Hrot.AI.Behaviors.Brains;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — the street fight (<c>StreetFight</c>) and the officer who breaks it up (<c>BreakUpFight</c>),
+    /// ticked directly. Walks are resolved by moving the man to where he is going.
+    /// </summary>
+    public sealed class StreetFightTests
+    {
+        private sealed class Street
+        {
+            public readonly EntityRepository W = new();
+            public readonly Entity A, B, Car, Officer;
+            public StreetFightBehavior.StreetFightParams Pa, Pb;
+            public StreetFightBehavior.StreetFightState Sa, Sb;
+            public BreakUpFightBehavior.BreakUpFightParams Po;
+            public BreakUpFightBehavior.BreakUpFightState So;
+            public NodeStatus LastA = NodeStatus.Running, LastB = NodeStatus.Running, LastO = NodeStatus.Running;
+            public readonly List<(Entity By, Entity On, float Seconds)> Blows = new();
+            public int Warnings;
+            public double T;
+            private readonly EmbarkationSystem _embark = new();
+            private bool _shouting;
+
+            public Street(bool stubbornA = false, bool withOfficer = false)
+            {
+                SimHostComponentRegistry.RegisterAll(W);
+                CognitiveComponentRegistry.RegisterAll(W);
+                W.SetSingleton(new GlobalTime());
+                A = Man(0f); B = Man(6f);
+                CivilianMind.Ensure(W, A); CivilianMind.Ensure(W, B);
+                foreach (var man in new[] { A, B }) W.SetDisType(man, new DISEntityType { Kind = Armament.CivilianKind, Domain = Armament.CivilianDomain, Category = Armament.CivilianCategory });
+                Pa = new StreetFightBehavior.StreetFightParams { Opponent = B, Stubborn = stubbornA ? (byte)1 : (byte)0 };
+                Pb = new StreetFightBehavior.StreetFightParams { Opponent = A };
+                Car = W.CreateEntity();
+                W.AddComponent(Car, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+                W.AddComponent(Car, new PassengerBuffer());
+                Officer = Man(withOfficer ? 28f : 500f);
+                W.SetDisType(Officer, new DISEntityType { Kind = Armament.CivilianKind, Domain = Armament.CivilianDomain, Category = Armament.SecurityForceCategory });
+                Po = new BreakUpFightBehavior.BreakUpFightParams { Vehicle = Car, Scene = new Vector3(3f, 0f, 0f) };
+            }
+
+            private Entity Man(float x)
+            {
+                var e = W.CreateEntity();
+                W.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = Quaternion.Identity });
+                W.AddComponent(e, new Health { Current = 100f, Max = 100f });
+                W.AddComponent(e, new ActorCapabilityState { Capabilities = ActorCapabilities.CanMove | ActorCapabilities.CanShoot | ActorCapabilities.CanInteract });
+                W.AddComponent(e, new LocomotionChannel());
+                W.AddComponent(e, new InteractionChannel());
+                return e;
+            }
+
+            public float X(Entity e) => W.GetComponentRO<SimTransform>(e).Position.AsVector3.X;
+            public bool Fists(Entity e) => Gestures.Of(W, e) == GestureKind.FistRaised;
+
+            /// <summary>He walks: 0.2 m a tick toward where his move sends him.</summary>
+            private unsafe void Step(Entity e)
+            {
+                ref var ch = ref W.GetComponentRW<LocomotionChannel>(e);
+                if (ch.ActiveAction != NavigationConstants.ActionIdMoveTo) return;
+                MoveToParams p;
+                fixed (byte* b = ch.Params) p = *(MoveToParams*)b;
+                ref var t = ref W.GetComponentRW<SimTransform>(e);
+                var at = t.Position.AsVector3; var to = p.Destination;
+                float d = Vector3.Distance(at, to);
+                if (d <= MathfMax(p.ArrivalRadius, 0.2f)) { ch.Status = NodeStatus.Success; return; }
+                ch.Status = NodeStatus.Running;
+                t.Position = at + (to - at) / d * 0.2f;
+            }
+            private static float MathfMax(float a, float b) => a > b ? a : b;
+
+            public void Tick(bool officer = false)
+            {
+                T += 0.1;
+                W.SetSingleton(new GlobalTime { TotalTime = T, DeltaTime = 0.1f, TimeScale = 1f });
+                W.SetSimulationTime((float)T);
+                foreach (ref readonly var hit in W.ReadEvents<DamageAssessedEvent>())
+                {
+                    Blows.Add((hit.Source, hit.HitEntity, hit.EffectSeconds));
+                    W.GetComponentRW<Health>(hit.HitEntity).Current -= hit.TotalDamage;
+                }
+                if (LastA == NodeStatus.Running) LastA = StreetFightBehavior.Tick(ref Pa, ref Sa, A, W);
+                if (LastB == NodeStatus.Running) LastB = StreetFightBehavior.Tick(ref Pb, ref Sb, B, W);
+                if (officer && LastO == NodeStatus.Running) LastO = BreakUpFightBehavior.Tick(ref Po, ref So, Officer, W);
+                bool shouting = Utterances.HeardWithin(W, A, UtteranceKind.Warning, 100f, T, out _);
+                if (shouting && !_shouting) Warnings++;
+                _shouting = shouting;
+                Step(A); Step(B); Step(Officer);
+                W.FlushCommandBuffers();
+                W.Bus.SwapBuffers();
+                _embark.Execute(W, 0.1f);
+            }
+
+            public void Run(double seconds, bool officer = false) { for (int i = 0; i < (int)(seconds * 10); i++) Tick(officer); }
+        }
+
+        /// <summary>
+        /// ⭐ They walk up to each other, argue at least 10 s with their fists raised before anybody hits, then hit each other, not every blow a knock-down; neither becomes Hostile and both are
+        /// seen as brawlers. 🔴 Red-proofs: the Argue phase skipped ⇒ blows at once; every blow heavy ⇒ always down.
+        /// </summary>
+        [Fact]
+        public void CE13378_TwoMen_ArgueFirst_ThenHitEachOther_AndStayNeutral()
+        {
+            var s = new Street();
+            s.Run(9.0);
+            Assert.True(System.MathF.Abs(s.X(s.A) - s.X(s.B)) <= 1.6f, "they stand face to face");
+            Assert.True(s.Fists(s.A) && s.Fists(s.B));
+            Assert.Empty(s.Blows);
+            s.Run(40.0);
+            Assert.Contains(s.Blows, b => b.By == s.A && b.On == s.B);
+            Assert.Contains(s.Blows, b => b.By == s.B && b.On == s.A);
+            Assert.InRange(s.Blows.Count, 6, 40);
+            Assert.Contains(s.Blows, b => b.Seconds > 0f);
+            Assert.True(s.Blows.Count(b => b.Seconds > 0f) * 2 < s.Blows.Count, "most blows knock nobody down");
+            Assert.Equal((HostileActKind.None, HostileActKind.None), (HostileActs.Of(s.W, s.A), HostileActs.Of(s.W, s.B)));
+            Assert.Equal(CivilianMode.Brawl, s.W.GetComponentRO<CivilianState>(s.A).Mode);
+        }
+
+        /// <summary>
+        /// ⭐ Nobody comes: each has had enough in the end and they walk away from each other, fists down. 🔴 Red-proof: the health and the time limit dropped ⇒ they fight for ever.
+        /// </summary>
+        [Fact]
+        public void CE13378_LeftAlone_TheFightBlowsOver()
+        {
+            var s = new Street();
+            s.Run(300.0);
+            Assert.Equal((NodeStatus.Success, NodeStatus.Success), (s.LastA, s.LastB));
+            Assert.False(s.Fists(s.A) || s.Fists(s.B));
+            Assert.True(System.MathF.Abs(s.X(s.A) - s.X(s.B)) > 15f, "they walked away from each other");
+            Assert.NotEqual(CivilianMode.Brawl, s.W.GetComponentRO<CivilianState>(s.A).Mode);
+            Assert.True(s.W.GetComponentRO<Health>(s.A).Current >= 60f && s.W.GetComponentRO<Health>(s.B).Current >= 60f);
+        }
+
+        /// <summary>⭐ The gate: no opponent ⇒ no fight, no fists, no brawler. 🔴 Red-proof: the check dropped ⇒ he raises his fists at nobody.</summary>
+        [Fact]
+        public void CE13378_WithNobodyToQuarrelWith_NothingHappens()
+        {
+            var s = new Street();
+            s.Pa.Opponent = Entity.Null;
+            Assert.Equal(NodeStatus.Failure, StreetFightBehavior.Tick(ref s.Pa, ref s.Sa, s.A, s.W));
+            Assert.False(s.Fists(s.A));
+            Assert.NotEqual(CivilianMode.Brawl, s.W.GetComponentRO<CivilianState>(s.A).Mode);
+        }
+
+        /// <summary>
+        /// ⭐⭐ The officer: out of the car, up to them, "stop" twice; the one who heard it walks away after the FIRST shout; the stubborn one keeps his fists up and the officer goes over to his
+        /// arrest. 🔴 Red-proofs: the stubborn flag ignored ⇒ nobody to arrest; one warning only ⇒ the arrest comes at once.
+        /// </summary>
+        [Fact]
+        public void CE13378_TheOfficer_WarnsTwice_OneWalksAway_TheStubbornOneIsArrested()
+        {
+            var s = new Street(stubbornA: true, withOfficer: true);
+            s.Run(25.0);
+            Assert.True(s.Fists(s.A) && s.Fists(s.B));
+            int ticks = 0;
+            while (s.Warnings == 0 && ticks++ < 400) s.Tick(officer: true);
+            Assert.Equal(1, s.Warnings);
+            s.Run(2.0, officer: true);
+            Assert.False(s.Fists(s.B));   // he heard it
+            Assert.True(s.Fists(s.A));
+            Assert.NotEqual((byte)BreakUpFightBehavior.Phase.Arrest, s.So.Phase);
+            s.Run(10.0, officer: true);
+            Assert.Equal(2, s.Warnings);
+            Assert.Equal(((byte)BreakUpFightBehavior.Phase.Arrest, s.A), (s.So.Phase, s.So.Suspect));
+        }
+
+        /// <summary>⭐ Both stop ⇒ nobody is arrested, the officer gets back into his car. Nobody there at all ⇒ the same. 🔴 Red-proof: Settle goes on to the arrest.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13378_TheyStop_OrNobodyIsThere_TheOfficerGoesBack(bool fight)
+        {
+            var s = new Street(withOfficer: true);
+            if (fight) s.Run(25.0);
+            else { s.LastA = s.LastB = NodeStatus.Success; }
+            bool arrested = false;
+            for (int i = 0; i < 900 && s.So.Phase != (byte)BreakUpFightBehavior.Phase.Board; i++)
+            {
+                s.Tick(officer: true);
+                arrested |= s.So.Phase == (byte)BreakUpFightBehavior.Phase.Arrest;
+            }
+            Assert.False(arrested);
+            Assert.Equal((byte)BreakUpFightBehavior.Phase.Board, s.So.Phase);
+            Assert.Equal(fight ? 1 : 0, s.Warnings);
+        }
+    }
+}

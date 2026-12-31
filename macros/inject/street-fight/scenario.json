@@ -1,0 +1,108 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: Living City E3 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12; CE-13378) - a STREET FIGHT: two men (keys @FighterA, @FighterB) quarrel: they walk up to each other, argue for some ten seconds with their fists raised, then hit each other, with breathers in between. Left alone it blows over: after a few minutes, or when one has had enough, they walk away from each other. With `stubborn` on (the default) the first man keeps on when a policeman tells them to stop, so he is arrested. Place it on a pavement where people pass. Nobody is called: an onlooker does it (PL-8). Judge: they argue before they hit, most blows knock nobody down, people stand round at a distance. Fail: they hit at once, or one of them becomes hostile to the police for hitting the other.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "stubborn",
+    "TypeId": "bool",
+    "Default": true
+   }
+  ]
+ },
+ "entities": {
+  "13378000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     -3,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Fighter A",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "FighterA"
+   },
+   "Behavior": {
+    "Name": "StreetFight",
+    "Params": {
+     "opponent": "@FighterB",
+     "stubborn": true
+    },
+    "Origin": "Superior"
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "Behavior.Params.stubborn": "stubborn"
+    }
+   }
+  },
+  "13378000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     3,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Fighter B",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "FighterB"
+   },
+   "Behavior": {
+    "Name": "StreetFight",
+    "Params": {
+     "opponent": "@FighterA",
+     "stubborn": false
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

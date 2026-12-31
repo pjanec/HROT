@@ -18,6 +18,8 @@ namespace Fdp.Toolkit.Squad.Command
         TrafficAccident = 1,
         /// <summary>⭐ <c>CE-13375</c> — somebody holds a suspect: the police only, no cordon, no helicopter.</summary>
         Arrest = 2,
+        /// <summary>⭐ <c>CE-13378</c> — a street fight: small; its officer breaks it up. Appended.</summary>
+        Disturbance = 3,
     }
 
     /// <summary>
@@ -147,7 +149,7 @@ namespace Fdp.Toolkit.Squad.Command
         {
             var kind = (RequestKind)r.Subtype;
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
-                or RequestKind.SuspectHeld)) return;
+                or RequestKind.SuspectHeld or RequestKind.Disturbance)) return;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
             {
@@ -183,11 +185,15 @@ namespace Fdp.Toolkit.Squad.Command
         {
             RequestKind.TrafficAccident => IncidentKind.TrafficAccident,
             RequestKind.SuspectHeld => IncidentKind.Arrest,
+            RequestKind.Disturbance => IncidentKind.Disturbance,
             _ => IncidentKind.Major,
         };
 
         /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
-        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest;
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.Disturbance;
+
+        /// <summary>⭐ <c>CE-13378</c> — the police car comes for its OFFICER's job (an arrest, a fight): it waits for him and drives home once he is back.</summary>
+        public static bool OfficersJob(IncidentKind kind) => kind is IncidentKind.Arrest or IncidentKind.Disturbance;
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {

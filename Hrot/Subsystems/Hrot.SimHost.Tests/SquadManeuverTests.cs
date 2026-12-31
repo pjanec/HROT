@@ -6327,8 +6327,10 @@ namespace Hrot.SimHost.Tests
         /// A plain Police call stays a Major incident; no call, no incident and no orders. 🔴 Red-proofs (compiling): <c>KindOf</c> answering Major ⇒ a helicopter is
         /// launched / the police secure the scene · SuspectHeld not split ⇒ no police request.
         /// </summary>
-        [Fact]
-        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone()
+        [Theory]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight)]   // ⭐ CE-13378 — two men fighting
+        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job)
         {
             var p = Headquarters();
             EmergencyTypes(p);
@@ -6356,25 +6358,25 @@ namespace Hrot.SimHost.Tests
             Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentPicture>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander));
             Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
 
-            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Blast);
+            Ask(p, call, Blast);
             p.Ticks(12);
-            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, Incident(p).Kind);
+            Assert.Equal(kind, Incident(p).Kind);
             p.S.Pause(60.0);
             p.Ticks(8);
             var toPolice = RunTo(p, police);
             Near(toPolice.Stand, toPolice.Rvp, "no rendezvous outside");
             Assert.Equal((1, 0), (toPolice.WaitsForCrew, toPolice.HoldsStand));   // step 6: it leaves with its officer and the prisoner
             Running(p, police, BehaviorNames.EmergencyRun);
-            Assert.Equal(0, p.OrdersTo(officer, BehaviorNames.Arrest));   // still driving
+            Assert.Equal(0, p.OrdersTo(officer, job));   // still driving
             Drive(p, police, toPolice.Stand + new Vector3(0f, 30f, 0f));
             p.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
-            Assert.Equal(0, p.OrdersTo(officer, BehaviorNames.Arrest));   // on scene, 30 m short of its stand
+            Assert.Equal(0, p.OrdersTo(officer, job));   // on scene, 30 m short of its stand
             Drive(p, police, toPolice.Stand);
             p.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
             p.Ticks(4);
-            Assert.Equal((1, 0), (p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));   // step 8: once, not the driver
+            Assert.Equal((1, 0), (p.OrdersTo(officer, job), p.OrdersTo(driver, job)));   // step 8: once, not the driver
             Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
             Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
 
