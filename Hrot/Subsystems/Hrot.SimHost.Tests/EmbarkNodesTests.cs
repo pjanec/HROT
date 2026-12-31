@@ -1235,7 +1235,7 @@ namespace Hrot.SimHost.Tests
 
         private Entity OccupiedCar(out Entity driver, out Entity passenger)
         {
-            var db = new TkbDatabase();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
             Hrot.Core.Tkb.UrbanCombatTkbCatalog.RegisterAll(db);
             _w.SetSingletonManaged<ITkbDatabase>(db);
             var car = Vehicle(Vector3.Zero);
@@ -1281,7 +1281,7 @@ namespace Hrot.SimHost.Tests
             int Offer() => System.Array.FindIndex(Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car), a => a.Verb == V && a.Available);
             Assert.True(Offer() > 0, "unarmed: behind Board");
             var gun = Vehicle(Vector3.Zero);
-            _w.AddComponent(gun, new Fdp.Toolkit.Combat.Components.WeaponSystemParams());
+            _w.AddComponent(gun, new Fdp.Toolkit.Combat.WeaponSystemParams());
             _w.GetComponentRW<PassengerBuffer>(op).Passengers[CarryStations.Hands(_w, op)] = gun;
             Assert.Equal(0, Offer());
             _w.GetComponentRW<SimVelocity>(car).Linear = new Vector3(2f, 0f, 0f);
