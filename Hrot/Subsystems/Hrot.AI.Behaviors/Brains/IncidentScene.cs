@@ -609,7 +609,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
-        private static bool IsDriver(EntityRepository world, Entity vehicle, Entity man)
+        public static bool IsDriver(EntityRepository world, Entity vehicle, Entity man)
         {
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() || !world.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(vehicle)
                 || !world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() || !world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man)) return false;

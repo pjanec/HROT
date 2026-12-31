@@ -1360,3 +1360,88 @@ classDiagram
 | ⚠ what it permits, it does not order | an officer on another job (`Arrest`) still does not fire |
 | rails | `ArmamentTests.CE13391_APolicemanDefendsOthers` |
 
+
+## 16. The traffic stop (CE-13385, E17) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
+
+### 16.1 INVENTORY *(graph: `search_graph name_pattern` `.*(Patrol).*` → 1 (a showcase example) · `.*(Violation|SpeedLimit|Speeding|Drunk|Swerv|Reckless).*` → 0 of ours · `.*(Kerb|Curb|Roadside|Shoulder|PullOver|Verge).*` → 0 · `.*(Pursuit|Pursue|Chase).*` → `PurePursuitController` (steering, not a chase) · `.*(Beacon|Siren|VehicleLights|LightRule).*` → 0 classes (the struct and system by grep) · `.*(Arrest|Custody|HoldAndCall).*` → ui's set · `.*(Intox|Alcohol|Temperament|Trait…).*` → `CombatTemperament` only; `search_code "pull over"` + grep; ⚠ coverage not checkable through the CLI)*
+
+| needed | exists? | used |
+|---|---|---|
+| a patrol on its beat | ✅ `CityPatrolBehavior.Patrol` (CE-13316), with ship's noticing (CE-13373) | ⭐ the stop is PART of the patrol: one state field + one hook after `NoticeOnHisBeat` |
+| a car that stops when asked | ✅ `StopAtSignalBehavior` (the checkpoint, CE-4622 K-6): a REACTION, stops on its own course, holds while its people are out, the paused task goes on | ⭐ extended, ⛔ not copied: `Kerb` — pull over to the right; a car left EMPTY stays |
+| "out, hands up" | ✅ `ComplyAtCheckpoint` | ⭐ sent to the drunk driver |
+| the arrest | ✅ ui's `Arrest` (CE-13375): challenge, cuff, search, lead, seat, board | ⭐ assigned to the officer with this car and this man |
+| lights | ✅ `VehicleLights.Emergency` + `EmergencyRunBehavior.SetBeacon` (the crew's switch, kept by `LightRuleSystem`) | ⭐ his own beacon |
+| a car breaking a rule · the patrol noticing it · the walk-up and talk | ⛔ none | ⭐ BUILT here |
+| a drunk driver's trait | ⛔ none; ⛔ no component id free below 512 | ⭐ none needed — see D2 |
+
+### 16.2 The picture
+
+```mermaid
+classDiagram
+  class CityPatrolBehavior { <<existing, ship>> +Patrol() NoticeOnHisBeat() }
+  class CityPatrolState { <<existing>> +TrafficStopState Stop }
+  class TrafficStops { <<new>> +Run() +Notice() +Swerves() +OfficerOf() SpeedingMps NoticeM SwerveFlips KerbM }
+  class TrafficStopState { <<new>> Phase Offence Car Officer Watch Flips Done DoneUntil }
+  class StopAtSignalBehavior { <<existing, extended>> +Tick() +ToKerb() Kerb }
+  class TrafficStopTalkBehavior { <<new>> +Tick() +Points() +DriverOf() }
+  class ComplyAtCheckpoint { <<existing>> }
+  class ArrestBehavior { <<existing, ui>> }
+  CityPatrolBehavior --> TrafficStops : each tick
+  CityPatrolState *-- TrafficStopState
+  TrafficStops ..> StopAtSignalBehavior : reaction "pull over"
+  TrafficStops ..> TrafficStopTalkBehavior : order to his officer
+  TrafficStopTalkBehavior ..> ComplyAtCheckpoint : reaction to the drunk driver
+  TrafficStopTalkBehavior ..> ArrestBehavior : order to himself
+```
+**Caption — what the picture shows that prose hid:** three of the five boxes already existed; the stop is the glue between them, and every arrow out of it is an EVENT (a reaction or an order), never a write to another entity.
+
+```mermaid
+sequenceDiagram
+  participant P as Patrol car (CityPatrol)
+  participant C as the car
+  participant O as his officer
+  participant D as its driver
+  P->>P: Notice: speed > 16.7 m/s, or steering flips side 3x in 8 s
+  P->>P: beacon on, after it (straight, re-aimed each 1 s)
+  P-->>C: StopAtSignal {50 m ahead, Kerb 0.9}
+  C->>C: slows, pulls over to the kerb, stands
+  P->>P: pulls in 9 m behind it, stops
+  P-->>O: TrafficStopTalk {car, patrol, offence}
+  O->>O: out, to the REAR corner (road side), to the window, talks
+  alt speeding
+    O->>O: a ticket (Warning), back, aboard
+    C->>C: waved on 120 s after it stopped
+  else swerving (a drunk driver)
+    O-->>D: ComplyAtCheckpoint (out, hands up)
+    O-->>O: Arrest {vehicle: patrol, suspect: driver}
+    O->>D: cuffs, searches, seats him in the back, boards
+    C->>C: EMPTY: stays where it stopped
+  end
+  P->>P: officer back aboard: beacon off, the beat goes on
+```
+
+```mermaid
+graph TD
+  BRAIN["the brain phase (every node with a brain)"] --> PAT["CityPatrol on the patrol car"]
+  PAT --> RUN["TrafficStops.Run (inside Patrol)"]
+  RUN -->|AssignTacticalIntentEvent, Reaction| SAS["StopAtSignal on the stopped car"]
+  RUN -->|AssignTacticalIntentEvent, Superior| TALK["TrafficStopTalk on the officer"]
+  TALK -->|Reaction| CAC["ComplyAtCheckpoint on the driver"]
+  TALK -->|Superior| ARR["Arrest on the officer"]
+  HQ["SupportCommand / IncidentMachine (the HQ)"]
+  classDef dead fill:#fff0f0,stroke:#c00
+  class HQ dead
+```
+**Caption:** the HQ is NOT in the picture — a traffic stop is the patrol's own work, no call and no incident (red: never reached by this feature). ⚠ So the arrested driver is not taken to the station here (that run belongs to the HQ's arrest incident).
+
+### 16.3 Decisions
+
+| # | decision | why · ⛔ rejected |
+|---|---|---|
+| D1 | ⭐ the patrol NOTICES by what the car does, measured: `VehicleState.Speed` > the town limit + 10 km/h; SWERVING = its steering past 4° on alternate sides 3× within 8 s, within 50 m | ⛔ a scripted "this car is an offender" flag: the patrol would know what it cannot see. ⚠ The limit is the TOWN's (`living-town` roads.json 13.9 m/s on every road); a per-road limit needs the road graph in the brain — not done |
+| D2 | ⭐ the OUTCOME follows what was seen: stopped for swerving ⇒ a drunk driver ⇒ "out, hands up" and the arrest; stopped for speeding ⇒ a ticket, let go | ⛔ a hidden "drunk" trait on the driver: no component id is free (509 was the last), and a trait the officer reads at the window adds nothing a swerving car does not already say. ⚠ A drunk who does NOT weave is not caught |
+| D3 | ⭐ pulling over is the checkpoint's `StopAtSignal` with a `Kerb` offset (both legs moved right, so the creep runs at the kerb) and a car left EMPTY stays | ⛔ a second "pull over" behaviour (ruling 9). ⛔ An empty checkpoint car still drives on at 300 s — only `Kerb > 0` holds it, so the checkpoint goldens do not move |
+| D4 | ⭐ the officer walks to the REAR corner on the road side, then the window — never in front | 🔒 how police approach a stopped car; a realism row checks it (`bearing`, never 0–60° within 10 m) |
+| D5 | ⭐ the chase is a straight move re-aimed each second, not a SUMO priority route | ⚠ a SUMO route re-planned every second to a moving point is not a chase; the car is ≤ 60 m ahead on his street when he starts |
+| D6 | ⭐ the car he stopped is not stopped again for an hour (`DoneUntil`, his own state) | 📐 a released speeder drives on at the same speed — without it the patrol would stop him again a second later |
