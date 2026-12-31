@@ -861,13 +861,18 @@ namespace Fdp.Toolkit.Behavior
             return passengerSeat;
         }
 
+        /// <summary>⭐ <c>CE-13409</c> — a person who cannot sit up by himself.</summary>
+        private static bool LaidInTheBack(EntityRepository repo, Entity man)
+            => repo.IsAlive(man) && !Fdp.Toolkit.Combat.Items.IsMountable(repo, man) && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, man);
+
         /// <summary>
         /// ⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D3) — the seat <paramref name="passenger"/> takes: a man IN CUSTODY boarding
         /// as a passenger takes the LAST free passenger seat (the back, away from the driver); everyone else <see cref="FreeSeat"/>. Allocation-free.
         /// </summary>
         public static int SeatFor(EntityRepository repo, Entity passenger, Entity vehicle, SeatRole role = SeatRole.Passenger)
         {
-            if (role != SeatRole.Passenger || !Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger)
+            // ⭐ CE-13409 (Vehicle Appearance §6h) — and a man who is DOWN: he is laid in the back, through the rear doors, never put in the seat beside the driver
+            if (role != SeatRole.Passenger || !(Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger) || LaidInTheBack(repo, passenger))
                 || !repo.IsAlive(vehicle) || !Has<PassengerBuffer>(repo, vehicle)) return FreeSeat(repo, vehicle, role);
             ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
             bool declared = Has<CarrierSeats>(repo, vehicle);
