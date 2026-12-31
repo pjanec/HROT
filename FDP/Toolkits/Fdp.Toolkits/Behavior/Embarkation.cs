@@ -538,7 +538,7 @@ namespace Fdp.Toolkit.Behavior
             var d = new Vector2(him.X - at.X, him.Y - at.Y);
             d = d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX;
             var s = new Vector2(him.X, him.Y) - d * ArmsStopMetres;
-            return new Vector3(s.X, s.Y, him.Z);   // ⭐ CE-19053 — on HIS floor. ⛔ It was the carrier's: 📐 wr-window-rescue, the man upstairs was walked to in the room under him
+            return new Vector3(s.X, s.Y, him.Z);   // ⭐ CE-19053 — on HIS floor. ⛔ It was the carrier's: 📐 s6-window-rescue, the man upstairs was walked to in the room under him
         }
 
         /// <summary>⭐ <c>CE-3932</c> — the carrier's distance from the pelvis of a man he lifts into / lays from his arms (m).</summary>

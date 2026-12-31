@@ -189,7 +189,7 @@ namespace Hrot.AI.Behaviors.Brains
             s.Phase = (byte)Phase.Fight;
             if (s.EngineWorking == 0)
             {
-                // ⭐ CE-13374 — a man in somebody's arms is not saved yet: the play ends its orders with it. 📐 wr-window-rescue: it ended the moment he was lifted, and the firefighter stood there
+                // ⭐ CE-13374 — a man in somebody's arms is not saved yet: the play ends its orders with it. 📐 s6-window-rescue: it ended the moment he was lifted, and the firefighter stood there
                 //   with him, upstairs, until the fire came
                 if (p.EnginePacked == 0 && Carrying(world, self)) { s.Phase = (byte)Phase.Rescue; return NodeStatus.Running; }
                 if (p.EnginePacked == 0) { s.Phase = (byte)Phase.Done; return NodeStatus.Success; }   // ⭐ no engine named: the play rescued, and that is all it was given
