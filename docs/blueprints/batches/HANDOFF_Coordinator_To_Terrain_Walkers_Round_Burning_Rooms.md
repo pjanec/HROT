@@ -5,7 +5,7 @@ current-answer: the rows table
 -->
 # HANDOFF — coordinator → terrain: a walker's way goes round a burning room (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13383**.
+Dispatched at `8b159517f3`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13383**.
 
 | row | what | done when |
 |---|---|---|

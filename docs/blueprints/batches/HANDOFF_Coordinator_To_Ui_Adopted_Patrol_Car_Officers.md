@@ -5,7 +5,7 @@ current-answer: the rows table
 -->
 # HANDOFF — coordinator → ui: an adopted patrol car lets its officers out (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13375**.
+Dispatched at `8b159517f3`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13375**.
 
 | row | what | done when |
 |---|---|---|

@@ -5,7 +5,7 @@ current-answer: the rows table
 -->
 # HANDOFF — coordinator → backend: two unrouted reds, judged by realism (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13385**.
+Dispatched at `8b159517f3`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **after CE-13385**.
 
 | row | what | done when |
 |---|---|---|
