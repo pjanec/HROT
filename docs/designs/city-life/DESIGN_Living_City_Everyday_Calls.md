@@ -1720,6 +1720,15 @@ graph TD
 | the officer | he sees it himself (`ActiveSensorTracks`), ⛔ never by its position in the world. In sight and attacking, within 60 m: he shoots. In sight and calm: he keeps watch 20 s, then it is over. Not in sight: where it was reported, then six points 30 m round it; nothing for 90 s: back to the car |
 | ⛔ not here | catching it with a pole or a dart · the owner of the dog · herding the buffalo into a yard · the possessed officer |
 
+### 17.3a What the first runs taught (`2026-12-31`)
+
+| 📐 `s6-dog-attack`, first run | ⇒ |
+|---|---|
+| nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
+| it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
+
+⭐ Every rail had been green: they handed the people a track of the dog, and the dog a man within reach.
+
 ### 17.4 Rails and scenarios
 
 | | |
