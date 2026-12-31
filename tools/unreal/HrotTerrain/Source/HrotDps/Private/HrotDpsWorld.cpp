@@ -1651,6 +1651,12 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	else if (uint8(D.Injury) != HrotDpsPeople::InjuryDead) P.DeadAt = 0;
 	if (uint8(D.Injury) != HrotDpsPeople::InjuryIncapacitated) P.DownSince = 0;
 	if (uint8(D.CarryMode) != P.CarryMode) UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d: carry mode %d (other %d)"), D.EntityId, int32(D.CarryMode), D.CarryOtherId);
+	{   // U-81: the pistol comes into his hand - a draw from then (not on his first sample: authored with it drawn, he does not draw it)
+		const bool bPistolNow = uint8(D.Held) == HrotDpsPeople::HeldWeapon && uint8(D.HeldLook) == HrotDpsPeople::HeldLookPistol;
+		const bool bPistolWas = P.Held == HrotDpsPeople::HeldWeapon && P.HeldLook == HrotDpsPeople::HeldLookPistol;
+		if (bPistolNow && !bPistolWas && P.EntityId != 0) { P.DrawAt = D.SimTime; Count(TEXT("pistol: drawn")); }
+		else if (!bPistolNow) P.DrawAt = 0;
+	}
 	P.CarryMode = uint8(D.CarryMode); P.EntityId = D.EntityId;   // U-69
 	{   // U-75: who carries whom - since when; a casualty no longer Carried is laid down (the clip's second part)
 		const uint8 Role = uint8(D.CarryRole);
@@ -2001,6 +2007,38 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 				E.DroppedGun = G; Count(TEXT("drawn: weapon dropped by the dead"));
 			}
 		}
+	// U-81 (user 2026-12-31: "woman's handbag that a thief could be stealing in a crime scene ... render carried in hand"): HROT's HeldItem Bag
+	// (CE-13381: a mugging's bag, a shopper's) - one of three bags by his id, hanging straight down from his right hand, its handle in the hand
+	{
+		UStaticMeshComponent* Bag = E.HeldBag.Get();
+		const bool bBag = In.Held == HrotDpsPeople::HeldBag && In.Injury != HrotDpsPeople::InjuryDead && In.Injury != HrotDpsPeople::InjuryIncapacitated;
+		USkeletalMeshComponent* Skin = bBag ? St->FindLeader() : nullptr;
+		if (!bBag || !Skin) { if (Bag) { Bag->DestroyComponent(); E.HeldBag = nullptr; } }
+		else
+		{
+			struct FBagLook { const TCHAR* Path; float HandleCm; };
+			static const FBagLook Bags[] = {   // the handle's height above the bag's bottom (its origin), measured on the converted models
+				{ TEXT("/Game/Hrot/Props/BagHobo/SM_BagHobo_Bag.SM_BagHobo_Bag"), 47.f },
+				{ TEXT("/Game/Hrot/Props/BagBurberry/SM_BagBurberry_Bag.SM_BagBurberry_Bag"), 17.f },
+				{ TEXT("/Game/Hrot/Props/BagGucci/SM_BagGucci_Bag.SM_BagGucci_Bag"), 31.f } };
+			static UStaticMesh* const Meshes[] = { HrotLoadRooted<UStaticMesh>(Bags[0].Path), HrotLoadRooted<UStaticMesh>(Bags[1].Path), HrotLoadRooted<UStaticMesh>(Bags[2].Path) };
+			const int32 Pick = int32(uint32(FMath::Abs(E.Person.EntityId)) % 3);
+			const FName Hand = Skin->DoesSocketExist(K->WeaponSocket) ? K->WeaponSocket : FName(TEXT("hand_r"));
+			if (!Bag && Meshes[Pick])
+			{
+				Bag = NewObject<UStaticMeshComponent>(Skin->GetOwner());
+				Bag->SetStaticMesh(Meshes[Pick]); Bag->SetMobility(EComponentMobility::Movable); Bag->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Bag->SetupAttachment(Skin, Hand); Bag->SetUsingAbsoluteRotation(true); Bag->RegisterComponent();
+				E.HeldBag = Bag; Count(TEXT("drawn: bag in the hand"));
+			}
+			if (Bag)   // it hangs: upright, facing his way, the handle at the hand
+			{
+				const FRotator Face(0.f, Skin->GetOwner()->GetActorRotation().Yaw, 0.f);
+				Bag->SetWorldRotation(Face);
+				Bag->SetWorldLocation(Skin->GetSocketLocation(Hand) - FVector(0, 0, Bags[Pick].HandleCm));
+			}
+		}
+	}
 	const bool bPistol = !bTube && L.bWeapon && L.bPistol && K->Pistol;   // U-77: HeldLook Pistol - the kit's pistol in the hand
 	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : bPistol ? static_cast<UStreamableRenderAsset*>(K->Pistol.Get())
 		: L.bWeapon ? K->Rifle.Get() : nullptr;

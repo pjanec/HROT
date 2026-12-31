@@ -311,6 +311,7 @@ private:
 		TArray<TWeakObjectPtr<class UStaticMeshComponent>> RackShells; int32 RackShown = -1; TSet<int32> RackDropped; int32 PutDownOtherId = 0;
 		double NextMoanAt = 0; double ScreamedFor = 0;
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
+		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
 		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun;   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
