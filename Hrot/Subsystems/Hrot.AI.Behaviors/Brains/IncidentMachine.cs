@@ -37,7 +37,7 @@ namespace Hrot.AI.Behaviors.Brains
                         Enter(ref picture, IncidentState.Working, now);
                     break;
                 // ⭐ CE-13364 (Everyday Calls §9) — an accident has no attacker: work starts with the first service on scene, nothing has to be secured
-                case IncidentState.Assessing when picture.Kind == IncidentKind.TrafficAccident:
+                case IncidentState.Assessing when IncidentPictureOps.IsSmall(picture.Kind):
                     Enter(ref picture, IncidentState.Working, now);
                     break;
                 case IncidentState.Assessing:

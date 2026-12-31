@@ -6323,6 +6323,48 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13375</c> (D6) — "I am holding a man": ONE police car, straight to its stand; no ambulance, no cordon, no helicopter; work starts with the car on scene.
+        /// A plain Police call stays a Major incident; no call, no incident and no orders. 🔴 Red-proofs (compiling): <c>KindOf</c> answering Major ⇒ a helicopter is
+        /// launched / the police secure the scene · SuspectHeld not split ⇒ no police request.
+        /// </summary>
+        [Fact]
+        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (ambulanceGroup, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            p.Ticks(8);
+            Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentPicture>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander));
+            Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Blast);
+            p.Ticks(12);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, Incident(p).Kind);
+            p.S.Pause(60.0);
+            p.Ticks(8);
+            var toPolice = RunTo(p, police);
+            Near(toPolice.Stand, toPolice.Rvp, "no rendezvous outside");
+            Running(p, police, BehaviorNames.EmergencyRun);
+            Drive(p, police, toPolice.Stand);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
+            Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
+
+            var other = Headquarters();
+            EmergencyTypes(other);
+            Responder(other, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(other, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            other.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(other).Kind);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13355</c> (§3 <i>HQ -&gt;&gt; Amb: MedicalResponse</i>, §21.8) — once the incident is Working and the ambulance stands at its stand, EVERY
         /// live rider of it (seat 0 and the driver's seat 4 — a slot is a seat, never compacted) is ordered <c>MedicalResponse</c> round the incident
         /// point with HIS OWN ambulance as the vehicle, ONCE; nobody before it is on its stand. 🔴 Red-proofs (compiling): <c>OrderMedics</c> not called ⇒

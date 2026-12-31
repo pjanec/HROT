@@ -373,7 +373,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
             ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
-            if (picture.Kind == IncidentKind.TrafficAccident) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
+            if (IncidentPictureOps.IsSmall(picture.Kind)) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
             if (picture.State < IncidentState.Called) return;   // ⭐ PD-2 — "when the incident opens"
             var scene = picture.Point;
             Watch(ref ws.PoliceHeliSent, ref ws.PoliceHeliLaunchedAt, ref ws, self, world, now, EmergencyService.Police, scene, 0f, 0f, 0f);

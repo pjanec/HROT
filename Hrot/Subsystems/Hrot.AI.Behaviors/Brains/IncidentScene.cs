@@ -451,14 +451,14 @@ namespace Hrot.AI.Behaviors.Brains
             int id = CommandPictureOps.NetIdOf(world, vehicle);
             int own = places.Stands.Take(id, service), waits = places.Waiting.Take(id, service);
             var stand = own >= 0 ? places.Stands.At[own] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
-            var rvp = picture.Kind == IncidentKind.TrafficAccident ? stand : waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
+            var rvp = IncidentPictureOps.IsSmall(picture.Kind) ? stand : waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
             var order = new EmergencyRunOrder
             {
                 Rvp = rvp,
                 Stand = stand,
                 ExitRoad = rvp,
                 Home = HomeOf(world, self, vehicle),
-                CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working || picture.Kind == IncidentKind.TrafficAccident ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
+                CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working || IncidentPictureOps.IsSmall(picture.Kind) ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
                 // ⭐ CE-13355 (§21.8) — an ambulance holds its stand until a casualty is aboard (CE-13330): 📐 the HQ's run left it unset, so it drove off empty
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
                 // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard

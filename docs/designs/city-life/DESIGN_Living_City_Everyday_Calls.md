@@ -647,6 +647,10 @@ CHECKPOINT-ESCALATION 10 / 11; the red `ua-civ-surrender` is red without this st
 sites" — the second is `BoardingPointForSeat` (where a swimmer aims), which has no passenger and no prisoner. Rail
 `EmbarkationTests.CE13375_AManInCustody_*`.
 
+**Step 5 as built** *(`2026-12-31`)*: as D6. `StaffSystems` splits `SuspectHeld` into the police request alone (no hurt ⇒ no casevac);
+`IncidentPictureOps.IsSmall` is read by the helicopters, the machine's "work without securing" and the run order (straight to the stand);
+the lane closure, wreck stands and crew-out stay accident-only. Rail `SquadManeuverTests.CE13375_AHeldSuspect_*`; `ir-traffic-accident` 21 / 21.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |

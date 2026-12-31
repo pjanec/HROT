@@ -16,6 +16,8 @@ namespace Fdp.Toolkit.Squad.Command
         Major = 0,
         /// <summary>A traffic accident: no attacker, so no cordon, nobody waits at the rendezvous, no helicopters; the police close one lane.</summary>
         TrafficAccident = 1,
+        /// <summary>⭐ <c>CE-13375</c> — somebody holds a suspect: the police only, no cordon, no helicopter.</summary>
+        Arrest = 2,
     }
 
     /// <summary>
@@ -137,19 +139,20 @@ namespace Fdp.Toolkit.Squad.Command
         public const float DefaultMergeMetres = 300f;
 
         /// <summary>
-        /// A Casevac / Police / FireService request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
+        /// A Casevac / Police / FireService / accident / held-suspect request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
         /// one within the merge distance moves the point to it; Casevac counts keep the highest of each. Any other request is ignored.
         /// Serial code only (the staff's inbox): it adds the component with its values.
         /// </summary>
         public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now)
         {
             var kind = (RequestKind)r.Subtype;
-            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident)) return;
+            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
+                or RequestKind.SuspectHeld)) return;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
             {
                 var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
-                    Kind = kind == RequestKind.TrafficAccident ? IncidentKind.TrafficAccident : IncidentKind.Major };
+                    Kind = KindOf(kind) };
                 Count(ref fresh, kind, in r);
                 repo.AddComponent(toUnit, fresh);
                 return;
@@ -175,6 +178,16 @@ namespace Fdp.Toolkit.Squad.Command
             police = false;
             casevac &= p.Wia == 0 && p.Casualties == 0;
         }
+
+        private static IncidentKind KindOf(RequestKind call) => call switch
+        {
+            RequestKind.TrafficAccident => IncidentKind.TrafficAccident,
+            RequestKind.SuspectHeld => IncidentKind.Arrest,
+            _ => IncidentKind.Major,
+        };
+
+        /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest;
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {
