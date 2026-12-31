@@ -14,6 +14,6 @@ clip."* ⇒ the IG COMPOSES the high-cab climb from clips it has. ⭐ **Nothing 
 |---|---|---|
 | `Sit` (a car) | Entering Car, fitted to HROT's door point and seat | Exiting Car, fitted, its walk-off cut |
 | `StepUp` (a jeep / SUV / van cab) | the same, the rise fitted (≈ +30 cm over the clip's own seat) | the same |
-| `Climb` (a truck cab, a high hatch) | ⭐ the trench climb-out clip (already in, U-46: a 1 – 1.2 m ledge, hands and a knee) over the first part of the crossing up to the cab floor, then Entering Car from its step-in (1.8 s) to seated, blended at the join | Exiting Car's seated part (turn, open, stand in the doorway), then a climbing-down clip (Climbing Down, already in) to the ground |
+| `Climb` (a truck cab, a high hatch) | ⭐ a CLIMBING-UP clip the IG already has — ONLY its climbing-up part (hands on the grab handle, a foot up, the body rising to the cab floor; ⛔ never the crawl over the rim of the trench climb-out) — the lab picks it from Rim To Crouch's first part, Climbing To Top, Climbing (2); then Entering Car from its step-in (1.8 s) to seated, blended at the join. ⛔ No trench CODE is reused or changed — only a clip | Exiting Car's seated part (turn, open, stand in the doorway), then a climbing-down clip (Climbing Down, already in) to the ground |
 
 ⭐ The only HROT-side wish: in a `Climb` crossing, HROT's own path may still be a straight line — the IG fits its two parts to HROT's start, end and length.

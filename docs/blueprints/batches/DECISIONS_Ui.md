@@ -6,6 +6,16 @@ current-answer: the whole file
 
 # DECISIONS — ui
 
+## CE-13405 — should every calm civilian TALK by default, or only where a scenario turns it on? *(ui, `2026-12-31`; non-blocking — built with the lean)*
+
+**Question:** people talking ([pattern of life §10](../../designs/city-life/DESIGN_City_Pattern_Of_Life.md), TA-9) is gated by a per-civilian `talkShare`.
+**Lean: default 0 now** — only a scenario (and later the pattern-of-life schedules, PL-3) that sets it gets conversations, so no existing scenario changes.
+The alternative, a default share (say 0.2) for every `Routine` civilian, makes every town livelier at once but moves the goldens of every civilian scenario
+(📐 `Demeanour` is in 123 of 369 goldens, 9 smoke canaries) and changes what people do in the incident scenarios R-4473 wants stable. **Why it needs you:** it
+is a wide-blast-radius default under R-4473. **What would change the lean:** a smoke run with the share on that shows no realism red — then turn it on with
+the PL-3 schedules (stage C), re-recording the goldens in that one change. ⭐ Sub-question, same lean (no): should a loud ARGUMENT (before any blow) draw
+onlookers or a police call? Today only a fight (fists, `Brawl`) does.
+
 ## CE-13375 — at the police station, does the arrested man VANISH at the bay or WALK IN through the door? *(ui, `2026-12-31`; non-blocking — built with the lean)*
 
 **Question:** the arrest ends at the police station ([S6 design, CE-13375 D5](../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md)). **Lean: (a)** "a police
