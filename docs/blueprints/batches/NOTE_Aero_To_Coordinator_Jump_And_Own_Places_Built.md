@@ -28,6 +28,8 @@ related-designs:
 | `ir-traffic-accident` | ⚠ **not repeatable, before and after aero's code.** Three runs each, side by side: without it (`7613083806`) pass, FAIL, pass; with it FAIL, pass, pass. Where both pass, the times are the same to the quarter second (treated 115.75 s, aboard 182 s, hospital 210 s). The runs already differ at the 60 s snapshot, and the driver bleeds to death at about 117 s: he lives or dies by two seconds. My guess for what differs, not measured: SUMO's own thread. ⭐ Lean: make the run repeat first, or give the driver a wound that leaves a margin; a golden taken now will not hold |
 | `ir-incident-fire` | ⛔ red before aero's code too ([note](NOTE_Aero_To_Coordinator_IrIncidentFire_Red.md)) |
 
+**SMOKE, once** (`regression-select.py --smoke`, runner built at coordinator + aero `2026-12-31` 00:25): **76 of 78**, 49 min. Red: `bc-room-clear` 4/5, `gw-fire-out` 2/4. Ship has reported both to you ([bc-room-clear](NOTE_Ship_To_Coordinator_bc_room_clear_Red.md), [gw-fire-out](NOTE_Ship_To_Backend_gw_fire_out_Red.md)); ⛔ not bisected by aero. Neither scenario has a vehicle that moves, and aero's two pieces touch only those.
+
 Rails: `CE18118_*` (3) and `CE13370_*`, each red on its own mutation (5); 67 of the feature's rails pass with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
 ⚠ Not covered: a second fire ENGINE's stand. The HQ sends one engine, which takes its own stand 15 m from the fire.
 

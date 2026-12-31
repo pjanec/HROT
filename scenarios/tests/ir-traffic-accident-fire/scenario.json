@@ -359,6 +359,5 @@
     "Recovered": 0
    }
   }
- },
- "description": "ir-incident-medics (CE-13355; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §3, §21.8) - the medics with NOTHING authored: the bomb of ir-dispatch bursts, the HQ sends the ambulance, waits for the police cordon, calls it in, and once it stands at its stand ITS CREW are ordered MedicalResponse with their own ambulance (IncidentScene.OrderMedics): they get out, search, triage and treat, the first man treated is stretchered aboard, and the run (WaitsForCasualty) takes him to the hospital. Two wounded civilians lie near the blast (Casualty 1, Casualty 2). What: no medic, stretcher or wait is authored anywhere. Judge: the crew get out at the stand and reach a casualty; a casualty is stabilised, carried aboard and driven to the hospital. Fail: the ambulance drives off empty, or the crew stay in it."
+ }
 }

@@ -802,6 +802,10 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-2345 (R-2066 B) — cover posts 8 m apart; the men still without one then take them 5 m apart, never closer
             DefencePostPicker.Pick(candidates[..count], men[..n], live[..n], postOf[..n], spread[..count], DefencePostPicker.CoverSpacingMetres);
             DefencePostPicker.Pick(candidates[..count], men[..n], live[..n], postOf[..n], spread[..count], DefencePostPicker.CoverSpacingShortMetres);
+            // ⭐ CE-13358 — fighting positions in a trench: never send a man past a squad-mate (one man wide)
+            Span<bool> hole = stackalloc bool[DefencePosts.Capacity];
+            for (int j = 0; j < count; j++) hole[j] = posts.Hole[order[j]] != 0;
+            DefencePostPicker.Untangle(candidates[..count], men[..n], live[..n], postOf[..n], hole[..count]);
             for (int i = 0; i < n; i++) posts.PostOf[i] = postOf[i] < 0 ? DefencePosts.None : (byte)order[postOf[i]];
         }
 
