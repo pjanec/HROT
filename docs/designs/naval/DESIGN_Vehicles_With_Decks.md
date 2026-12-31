@@ -926,3 +926,23 @@ hold or retry while the destination is still reachable, instead of ending `Failu
 cheap but does not by itself stop the task giving up.
 
 ⏳ **Next:** find `MoveToLocation`'s task and give it the retry; the two scenarios' `F2` rows are the proof.
+
+#### ⭐⭐⭐ `CE-13394` — **the whole chain, and why ARM A is the principled fix** *(ship, `2026-12-31`)*
+
+📐 **The exact line, which documents itself:**
+```csharp
+if (OwnMoveFailed(world, self, x, y)) return NodeStatus.Failure;   // ⭐ CE-3458 — fails up, never re-issues itself
+```
+⭐ **`CE-3458` was RIGHT**: before it, *"the move nodes re-activated on ANY channel failure, their own included … so a failed move re-issued itself every tick for
+good."* ⇒ ⛔ **an UNBOUNDED brain-level retry.** Removing it was correct.
+
+| ⭐⭐ the gap CE-3458 left, and nobody noticed | |
+|---|---|
+| the brain-level retry was removed **because it was unbounded** | ✅ right call |
+| ⭐ a **BOUNDED** retry already exists one layer down — `DefaultMaxReplans` + `ReplanTimeBudget`, enforced at `NavigationExecutionSystem.cs:556` | ⇒ it should have covered the gap |
+| 🔴 **but it is switched off for everyone**: the gate needs `AllowReplan` (bit 0) and **nothing in production sets it** | ⇒ **neither layer retries** — the man fails up to a superior who never re-issues, and goes `Idle` for good |
+
+⇒ 🔒 **So the defect is not that `MoveToLocation` fails up — it is that the bounded retry beneath it was never turned on.** ⭐ **That makes ARM A (set `AllowReplan`
+on a man's move) the PRINCIPLED fix, not a convenience**: it restores a retry that is bounded by construction, exactly where CE-3458 intended the boundary to be,
+and ⛔ it cannot bring back the every-tick loop CE-3458 killed, because the bound lives in the navigation layer.
+⚠ **Still the coordinator's / user's call** — it changes every man's move — but the lean is now an argument, not a preference.

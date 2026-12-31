@@ -91,7 +91,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     if (who == track.Occupant[s]) continue;
                     track.Occupant[s] = who;
                     var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[s] : SeatRole.Passenger;
-                    used |= VehicleOpeningsCatalog.ServingMask(openings, role);
+                    used |= VehicleOpeningsCatalog.ServingMask(openings, s, role);
                 }
                 // ⭐ CE-3759 — a man in a cabin stands up and sits down without the doors: they open for who ASKS for them (📌 bus-firefight-moving: eight men leaving their seats opened both doors at 10 m/s)
                 if (used != 0) used &= ~LayoutDoors(repo, v, openings);
