@@ -16,8 +16,10 @@ related-designs:
 |---|---|
 | **CE-18118** the 425 m jump | ✅ DONE, rails red-proved |
 | **CE-13370** each vehicle its own place | ✅ DONE, rails red-proved |
-| **CE-13374** the window rescue by ladder ([handoff](HANDOFF_Coordinator_To_Aero_S6_The_Window_Rescue.md)) | ✅ DONE, `s6-window-rescue` 10 / 10, rails red-proved ([report](NOTE_Aero_To_Coordinator_Window_Rescue_Built.md)); smoke running since 01:51 |
-| the smoke set once | ✅ 76 of 78; the reds are in the note |
+| **CE-13374** the window rescue by ladder ([handoff](HANDOFF_Coordinator_To_Aero_S6_The_Window_Rescue.md)) | ✅ DONE, `s6-window-rescue` 10 / 10, rails red-proved ([report](NOTE_Aero_To_Coordinator_Window_Rescue_Built.md)); smoke 76 of 78, 0 VOID, 44 min |
+| the smoke set once (CE-18118, CE-13370) | ✅ 76 of 78; the reds are in the note |
+
+⭐ **idle — waiting for a handoff** (`2026-12-31`)
 
 Result, scenarios and what is left to others: [NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built](NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built.md).
 
