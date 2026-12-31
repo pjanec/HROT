@@ -95,6 +95,23 @@ namespace Fdp.Toolkit.Behavior
             return true;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13393</c> (docs/DESIGN_Civilians_And_Crowd_Control.md §7.14b) — a carried WEAPON changes its station: drawn to the hands it is what he HOLDS (<see cref="HeldItemKind.Weapon"/>,
+        /// replicated with his posture); stowed, hidden or gone from his hands, he holds it no more. The ONE place: called by the passenger-side writer
+        /// (<see cref="Embarkation.Board"/> / <see cref="Embarkation.Leave"/>), which every draw, stow, drop and search passes through on every node, the brain's owner included.
+        /// ⛔ A weapon he comes into the world with is not drawn: a soldier's rifle stays the posture's. A bag stays in the other hand. 0 B.
+        /// </summary>
+        internal static void Restationed(EntityRepository world, Entity man, Entity thing, int seat)
+        {
+            int was = SeatOf(world, thing, out var holder);
+            if (was < 0 || (holder == man && was == seat) || !Items.IsMountable(world, thing) || Stations(world, holder) is not { } stations) return;
+            if (holder == man && stations.IsStation(seat) && !stations.IsStowed(seat))
+            {
+                if (HeldItems.Of(world, man) != HeldItemKind.Bag) HeldItems.Set(world, man, HeldItemKind.Weapon);
+            }
+            else if (stations.IsStation(was) && !stations.IsStowed(was) && HeldItems.Of(world, holder) == HeldItemKind.Weapon) HeldItems.Set(world, holder, HeldItemKind.None);
+        }
+
         private static int Find(ISimulationView view, Entity man, bool stowed, bool concealed)
         {
             if (Stations(view, man) is not { } s) return -1;
