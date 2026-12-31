@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: vehicle doors and getting in / out — on the EXISTING vehicle appearance state (`2026-12-31`)
 
-Dispatched at `<DISPATCH>` *(re-dispatched under rule 1a — unstarted; earlier stamps `35bbae2042`, `6fce24186b`, `212775e820`; REWRITTEN: the door state already exists, ⛔ no new component)*. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13394** — the incident and stability come first (R-4473).
+Dispatched at `3272cf5618` *(re-dispatched under rule 1a — unstarted; earlier stamps `35bbae2042`, `6fce24186b`, `212775e820`; REWRITTEN: the door state already exists, ⛔ no new component)*. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13394** — the incident and stability come first (R-4473).
 
 🔒 User, `2026-12-31`: *"Unreal now has animation for entering the car … opening and getting inside to the seat. The same for exiting"* · *"we might need some cooperation between the character and the vehicle, so that the vehicle can open the doors"* · *"… the ambulance, the rear one … an helicopter, the side ones … front left, front right, and rear left, rear right"* · *"this should be a component that will be added to the car whenever we need to control the doors"*.
 

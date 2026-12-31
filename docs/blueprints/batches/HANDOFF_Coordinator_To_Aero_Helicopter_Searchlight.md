@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: the police helicopter's searchlight (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13400** — the incident and stability come first (R-4473).
+Dispatched at `3272cf5618`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13400** — the incident and stability come first (R-4473).
 
 🔒 User, `2026-12-31`: *"and search light for helicopter."*
 
