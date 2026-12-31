@@ -157,7 +157,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (s.IssuedAt == default && moving && gap < BehindM + GoGapM) return Step.Busy;   // hysteresis: not stop-go at one line
                     if (s.IssuedAt == default || LocomotionMoveTo.Status(world, self) != NodeStatus.Running && new Vector2(at.X - s.Behind.X, at.Y - s.Behind.Y).Length() > BehindM)
                     {
-                        LocomotionMoveTo.Issue(world, self, s.Behind, ChaseSpeed, BehindM * 0.4f, MoveGait.Keep, onSurface: true, source: MoveSource.Order);
+                        LocomotionMoveTo.Issue(world, self, s.Behind, ChaseSpeed, BehindM * 0.4f, MoveGait.Keep, onSurface: true, source: MoveSource.Order, roadUse: RoadUse.Never);
                         s.IssuedAt = (SimInstant)now;
                     }
                     return Step.Busy;
@@ -167,7 +167,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if ((double)s.IssuedAt <= 0)
                     {
                         // ⭐ the last metres straight in behind it, at the kerb as it is (⛔ not the traffic's lane: he parks, he does not queue)
-                        LocomotionMoveTo.Issue(world, self, behind, PullInSpeed, PullInArrivalM, MoveGait.Keep, onSurface: true, source: MoveSource.Order);
+                        LocomotionMoveTo.Issue(world, self, behind, PullInSpeed, PullInArrivalM, MoveGait.Keep, onSurface: true, source: MoveSource.Order, roadUse: RoadUse.Never);
                         s.IssuedAt = (SimInstant)now;
                         return Step.Busy;
                     }
