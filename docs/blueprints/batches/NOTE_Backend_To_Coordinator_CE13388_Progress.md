@@ -23,3 +23,15 @@ _backend lane, 2026-12-31_
 | what happens | Insurgent 1 hits a Blue man at the door at 7.2 s ⇒ (CE-3931, user-ruled: *"floor head torso leg"*) he is thrown down ~7.6 s ⇒ the drill stalls: Insurgent 1 is not hit again until 59.6 s |
 | ⭐ my lean | ⛔ do NOT revert CE-3931 (a user ruling; the hit itself is realistic). ⭐ The UNREALISTIC part is the drill: a team whose man goes down at the threshold goes on — the next man takes his point, the casualty is pulled clear — it does not stand ~40 s with an armed man in the room. ⇒ a `RoomDrill` change (`Hrot.AI.Behaviors/Brains/RoomDrill.cs`, shared by every room / building clearing; behaviors is BUILDING CE-13049 on clearing) — ⚠ wide blast radius ⇒ yours / the user's to route; ⛔ backend has not touched it |
 | until then | the row is an OUTCOME (R-3130): it does not block; ⭐ the realism row beside it (blue-on-blue) is green |
+
+## ⭐ Update — `ia-area-defend` row 1, and CE-13388 handed back
+
+| | |
+|---|---|
+| 📐 measured (probe rows, today's tree) | Blue South inside 30 m of the centre at **32 s**, the guard's first round at **83 s**; Blue East inside 30 m at **133.5 s**, fired at **172 s** — ⇒ the guard lets each attacker walk into his area for 40–50 s before he engages. Blue South never fires; the guard ends standing |
+| 🔒 how old | ⭐ the SAME rows, the same timing, at `5c16c036a8` (2026-12-26 — the 76/76 smoke; `ia-area-defend` is not a canary) ⇒ older than every change of the last five days, ⛔ not a regression to bisect |
+| ⭐ judged (R-3130) | UNREALISTIC — a defending rifleman engages a man walking into his area; ⛔ not a row to reword |
+| owner | the scenario's own rows: behaviors' area defence — **CE-2371 / CE-2373** (AQ104 K / L, the guard round between posts; ⚠ the scenario's own `$doc` already warns on what "sees" means) ⇒ ⏳ yours to route |
+
+⭐ **CE-13388 handed back:** ① the blue-on-blue ✅ FIXED (`96e7381739`) · ② `bc-room-clear`'s outcome — cause found (CE-3931 × `RoomDrill`), the drill fix is wide ⇒ yours · ③ `ia-area-defend` row 1 — old, behaviors' CE-2371 / CE-2373 ⇒ yours. ⛔ No realism row was bent; ⛔ no row reworded (neither red is realistic).
+⭐ Next for backend: **CE-13402** (CE-13397 is done).
