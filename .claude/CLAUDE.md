@@ -1253,7 +1253,7 @@ symbol in TEST assemblies too and classify: mechanical `s/old/new/` *(minutes)* 
 
 ⭐ **The lanes today** *(branch = where it works, not what it owns)*: `coordinator` (assigns, merges, decides — writes code only when asked) · the working
 lanes `behaviors`, `backend`, `ui`, `tutorial`, `aero`, `drone`, `ship`, `terrain`, `unreal-ig` (the user's own Unreal session) · the WINDOWS session (⛔ not a
-branch, a place to RUN things). ⛔⛔ **THIS FILE NAMES NO *VOLATILE* BRANCH**; ⭐ lanes run on their stable branch name (`R-148`).
+branch, a place to RUN things). ⛔⛔ **THIS FILE NAMES NO *VOLATILE* BRANCH**; ⭐ **LANES RUN ON STABLE ROLE-NAMED BRANCHES** (`R-148`) — switch the session onto the bare name at start.
 
 ### ⭐⭐⭐ The rules that keep lanes from colliding
 
