@@ -23,7 +23,7 @@ reaches ⇒ he goes in by the stairs. A man on the ground floor is carried out a
 | `s6-window-rescue` | ✅ 10 of 10 |
 | `ir-fire-rescue` · `ir-incident-fire` · `lt-placed-ladder` | ✅ 5 of 5 · 9 of 9 · 4 of 4 |
 | `ua-casualty-care` | ⚠ 9 of 10: the squad never leaves its casualty drill. The same single red row as [ui reported](NOTE_Ui_To_Behaviors_Casualty_Care_Drill_Never_Ends.md) before this change; the carry itself passes |
-| `ir-incident-medics` | ⚠ 8 of 11: the crew's stand, CE-13371 (tutorial, building), and the P1 dead at 223 s. With and without CE-19053: ⏳ running |
+| `ir-incident-medics` | ⚠ 8 of 11: the crew's stand, CE-13371 (tutorial, building), and the P1 dead at 223 s. The same three rows, at the same times, with and without CE-19053 |
 | `Fdp.Toolkits.Tests` (Eqs, Ladder, Embark, PersonCarrier), `--no-build` | ✅ 315 pass |
 | `Hrot.SimHost.Tests` (fire, casualty, carry, embark, ladder, incident, hosting) with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`, `--no-build` | 461 pass, 1 red (CE-2616, below), 1 skipped (not new) |
 | `Hrot.Core.Tests` (behaviour, scenario) · `Hrot.Presentation.Tests` (behaviour params, order menu), `--no-build` | ✅ 29 pass · 74 pass, 1 red (below) |
