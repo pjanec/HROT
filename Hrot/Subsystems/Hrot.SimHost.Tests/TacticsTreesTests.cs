@@ -2888,6 +2888,20 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(steps, before != Intent(w).IntentId);
         }
 
+        /// <summary>⭐ <c>CE-13405</c> — a man listening (no gesture, but he attends to somebody) takes no idle step either. 🔴 Red-proof: the partner hold removed.</summary>
+        [Fact]
+        public void CE13405_AListener_TakesNoIdleStep()
+        {
+            var w = new World();
+            Idler(w);
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Partner>()) w.Repo.RegisterComponent<Fdp.Toolkit.Civilians.Partner>();
+            Assert.True(Fdp.Toolkit.Civilians.Partners.Set(w.Repo, w.Unit, w.Repo.CreateEntity()));
+            IdleAt(w, 0.0);
+            uint before = Intent(w).IntentId;
+            for (double t = 1; t < 40; t += 1) IdleAt(w, t);
+            Assert.Equal(before, Intent(w).IntentId);
+        }
+
         /// <summary>⭐⭐ <c>CE-18131</c> — a wounded man takes no idle step (📌 ir-incident-medics: he stepped away from every medic who came); healed, he does again.
         /// 🔴 Red-proof: <c>RestlessHolds.Hurt</c> answers false ⇒ a step is written.</summary>
         [Fact]

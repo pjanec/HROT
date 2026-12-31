@@ -2418,6 +2418,7 @@ namespace Fdp.Core
             
             // Cast to managed table and set
             table.SetRawObject(entity.Index, componentObj);
+            (table as IManagedChunkedTable)?.StampAtLeast(entity.Index, _globalVersion);   // ⭐ CE-3939 — the recorder sees the write (not only snapshot sync)
             
             // Update component mask
             ref var header2 = ref _entityIndex.GetComponentMask(entity.Index);
@@ -2444,6 +2445,7 @@ namespace Fdp.Core
             
             // Cast to managed table and set
             table.SetRawObject(entity.Index, componentObj);
+            (table as IManagedChunkedTable)?.StampAtLeast(entity.Index, _globalVersion);   // ⭐ CE-3939 — the recorder sees the write (not only snapshot sync)
             
             // Update component mask
             ref var header2b = ref _entityIndex.GetComponentMask(entity.Index);
@@ -2470,6 +2472,7 @@ namespace Fdp.Core
             
             // Cast to managed table and clear
             table.ClearRaw(entity.Index);
+            (table as IManagedChunkedTable)?.StampAtLeast(entity.Index, _globalVersion);   // ⭐ CE-3939 — a removal reaches the recording too
             
             // Clear component mask bit
             ref var header2c = ref _entityIndex.GetComponentMask(entity.Index);

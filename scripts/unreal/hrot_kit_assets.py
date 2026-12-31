@@ -56,7 +56,38 @@ def masked_material():
     MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
 
 
+def glass_material():
+    """M_HrotVehicleGlass (U-87e, user 2026-12-31: "could we make the frontshield glass and door glass transparent? and able to receive the bullet
+    hole on glass"): a TRANSLUCENT tinted pane - Color, Opacity, Roughness. Its instances are named MI_<kit>_Glass<n>, so the hit marks
+    (HrotMark::SurfaceOf: a material name with "glass") draw the cracked glass hole on it"""
+    path = "/Game/Hrot/M_HrotVehicleGlass"
+    if EAL.does_asset_exist(path): return unreal.load_asset(path)
+    m = AT.create_asset("M_HrotVehicleGlass", "/Game/Hrot", unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    m.set_editor_property("two_sided", True)
+    c = MEL.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0); c.set_editor_property("parameter_name", "Color")
+    c.set_editor_property("default_value", unreal.LinearColor(0.03, 0.045, 0.05, 1))
+    MEL.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    o = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 200); o.set_editor_property("parameter_name", "Opacity"); o.set_editor_property("default_value", 0.3)
+    MEL.connect_material_property(o, "", unreal.MaterialProperty.MP_OPACITY)
+    r = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 350); r.set_editor_property("parameter_name", "Roughness"); r.set_editor_property("default_value", 0.05)
+    MEL.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    sp = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 500); sp.set_editor_property("r", 0.9)
+    MEL.connect_material_property(sp, "", unreal.MaterialProperty.MP_SPECULAR)
+    MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
+
+
 def instance(i, tex, base, look=None):
+    if (look or {}).get("glass"):   # U-87e: see-through glass (hrot_gltf_kit.py flags a BLEND pane under 50 % opaque)
+        name = f"MI_{JOB['name']}_Glass{i}"; path = f"{DEST}/{name}"
+        mi = unreal.load_asset(path) if EAL.does_asset_exist(path) else AT.create_asset(name, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(mi, glass_material())
+        c = (look or {}).get("color") or [0.03, 0.045, 0.05]
+        MEL.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
+        MEL.set_material_instance_scalar_parameter_value(mi, "Opacity", float(JOB.get("glassOpacity", 0.3)))
+        MEL.update_material_instance(mi); EAL.save_loaded_asset(mi)
+        return mi
     name = f"MI_{JOB['name']}_Mat{i}"; path = f"{DEST}/{name}"
     mi = unreal.load_asset(path) if EAL.does_asset_exist(path) else AT.create_asset(name, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     if isinstance(tex, list):   # a flat colour (no texture in the glTF)

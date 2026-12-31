@@ -224,6 +224,11 @@ public class TheDescriptorMapIsWiredTests
         Assert.Contains(GlobalComponentIds.CombatProficiency, new Hrot.Map.Common.Replication.Egress.EntityCombatProficiencyEgressTranslator(null).TargetComponentIds);
         Assert.Contains(GlobalComponentIds.WeaponPosture, new Hrot.Map.Common.Replication.Egress.EntityWeaponPostureEgressTranslator(null, map).TargetComponentIds);
         Assert.Contains(GlobalComponentIds.PartDamage, new Hrot.Map.Common.Replication.Egress.EntityPartDamageEgressTranslator(null).TargetComponentIds);
+        // ⭐ CE-13414 — the four the mirror had lost: production declares each (VehicleLights' translator declared nothing before)
+        Assert.Contains(GlobalComponentIds.VehicleLights, new Hrot.Map.Common.Replication.Egress.EntityVehicleLightsEgressTranslator(null).TargetComponentIds);
+        Assert.Contains(GlobalComponentIds.DroneBattery, new Hrot.Map.Common.Replication.Egress.EntityDroneBatteryEgressTranslator((CycloneDDS.Runtime.DdsParticipant?)null).TargetComponentIds);
+        Assert.Contains(GlobalComponentIds.CargoRig, new Hrot.Map.Common.Replication.Egress.EntityCargoRigEgressTranslator((CycloneDDS.Runtime.DdsParticipant?)null).TargetComponentIds);
+        Assert.Contains(GlobalComponentIds.TrafficDemand, new Hrot.Map.Common.Replication.Egress.EntityTrafficDemandEgressTranslator(null).TargetComponentIds);
     }
 
     /// <summary>

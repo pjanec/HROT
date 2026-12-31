@@ -513,6 +513,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | Full name | Kind | Keyed | QoS | Assembly | Role |
 |---|---|---|---|---|---|
 | `Hrot.NED.Descriptors.EntityMission` | descriptor | yes: entity id | S | Hrot.Network.NED | Active mission plan of an entity |
+| `Hrot.NED.Descriptors.EntityPartner` | descriptor | yes: entity id | S | Hrot.Network.NED | Whom a person talks or argues with |
 | `Hrot.NED.Descriptors.NavigationIntent` | descriptor | yes: entity id | S | Hrot.Network.NED | Brain's navigation command (CQRS command side). `Mode` (`ENavigationMode`): NONE 0 · DIRECT_POINT 1 · FOLLOW_ROUTE 2 · JOIN_FORMATION 3 · ROAD_GRAPH 4 · PATH_TO_POINT 5 · MANUAL 6 · TRAFFIC 7 · ⭐ AIR_COMBAT 8 (CE-10000, AC-2 — the motion node flies the `EntityAirCombatSteer`; both sides map it, RV-6) · FLY_INDOORS 9 · LAND 10 (CE-13137) · DROP_RUN 11 (CE-13163 — a plane on its drop run; its status phase reads Dropping); `OrderedOffDeck` (appended, CE-3814): 1 = ordered by a superior / operator — a man aboard a craft may leave its deck for the water; 0 = keep aboard; ⭐ `MaySwim` (appended, CE-3824 — DESIGN_Swimmers_On_The_Navmesh R3): 1 = the move may swim (a swim / ford order, an embark onto a vessel in the water, a goal in the water) — the shore band's water opens to its path; 0 = closed |
 | `Hrot.NED.Descriptors.NavigationStatus` | descriptor | yes: entity id | S | Hrot.Network.NED | Muscle's navigation feedback (CQRS status side) |
 | `Hrot.NED.Descriptors.PathRequestBatch` | message | yes: source node id | B | Hrot.Network.NED | Batched path requests to the navigation solver; each request's layer mask also carries modifier bits and the mover's SIDE (§Concepts 16); `DdsPathRequest.KeepAboard` (appended, CE-3813): 1 = the mover stands aboard a craft and nobody ordered the move, so the solver must not route him to a point in the water that is on no deck (answer unreachable); ⭐ `DdsPathRequest.MaySwim` (appended, CE-3824): 1 = the move may swim — the solver opens the shore band's water |
@@ -795,6 +796,7 @@ or its number differs.
 | 283 | `dtHullState` | `Hrot.NED.Descriptors.EntityHullState` | CE-19010 |
 | 284 | `dtLiquidStream` | `Hrot.NED.Descriptors.EntityLiquidStream` | CE-3909: a unit's flame / water stream, the Muscle → every node |
 | 285 | `dtGameplaySettings` | `Hrot.NED.Descriptors.EntityGameplaySettings` | CE-6677: the scenario's gameplay settings, the Brain → every node |
+| 286 | `dtPartner` | `Hrot.NED.Descriptors.EntityPartner` | CE-13405: whom a person talks or argues with, the Brain → every node |
 
 ## SUMO traffic — a separate protocol on the same domain
 

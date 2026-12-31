@@ -1,0 +1,250 @@
+{
+ "$doc": "lc-street-talk (CE-13405; docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md \u00a710.7)",
+ "runFor": 240,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "a pair talks",
+   "on": "gesture",
+   "who": "Talker A1",
+   "is": "Talking"
+  },
+  {
+   "name": "the other answers",
+   "on": "gesture",
+   "who": "Talker A2",
+   "is": "Talking",
+   "after": "a pair talks"
+  },
+  {
+   "name": "turns come back",
+   "on": "gesture",
+   "who": "Talker A1",
+   "is": "Talking",
+   "after": "the other answers"
+  },
+  {
+   "name": "friend C1 speaks",
+   "on": "gesture",
+   "who": "Talker C1",
+   "is": "Talking"
+  },
+  {
+   "name": "friend C2 speaks",
+   "on": "gesture",
+   "who": "Talker C2",
+   "is": "Talking"
+  },
+  {
+   "name": "friend C3 speaks",
+   "on": "gesture",
+   "who": "Talker C3",
+   "is": "Talking"
+  },
+  {
+   "name": "REALISM: one talks at a time (A)",
+   "never": {
+    "on": "gesture",
+    "who": "*Talker A",
+    "is": "Talking",
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one talks at a time (B)",
+   "never": {
+    "on": "gesture",
+    "who": "*Talker B",
+    "is": "Talking",
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one talks at a time (C)",
+   "never": {
+    "on": "gesture",
+    "who": "*Talker C",
+    "is": "Talking",
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: A1 faces the one he talks to",
+   "never": {
+    "on": "bearing",
+    "who": "Talker A1",
+    "of": "Talker A2",
+    "min": 60,
+    "max": 180
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Talker A1",
+    "is": "Talking"
+   }
+  },
+  {
+   "name": "REALISM: A2 faces the one he talks to",
+   "never": {
+    "on": "bearing",
+    "who": "Talker A2",
+    "of": "Talker A1",
+    "min": 60,
+    "max": 180
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Talker A2",
+    "is": "Talking"
+   }
+  },
+  {
+   "name": "REALISM: B1 faces the one he talks to",
+   "never": {
+    "on": "bearing",
+    "who": "Talker B1",
+    "of": "Talker B2",
+    "min": 60,
+    "max": 180
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Talker B1",
+    "is": "Talking"
+   }
+  },
+  {
+   "name": "REALISM: B2 faces the one he talks to",
+   "never": {
+    "on": "bearing",
+    "who": "Talker B2",
+    "of": "Talker B1",
+    "min": 60,
+    "max": 180
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Talker B2",
+    "is": "Talking"
+   }
+  },
+  {
+   "name": "REALISM: A1 does not talk to empty air",
+   "never": {
+    "on": "gesture",
+    "who": "Talker A1",
+    "is": "Talking"
+   },
+   "while": {
+    "on": "far",
+    "who": "Talker A1",
+    "from": "Talker A2",
+    "m": 3
+   }
+  },
+  {
+   "name": "REALISM: B1 does not talk to empty air",
+   "never": {
+    "on": "gesture",
+    "who": "Talker B1",
+    "is": "Talking"
+   },
+   "while": {
+    "on": "far",
+    "who": "Talker B1",
+    "from": "Talker B2",
+    "m": 3
+   }
+  },
+  {
+   "name": "they stand at a talking distance",
+   "on": "close",
+   "who": "Talker A1",
+   "from": "Talker A2",
+   "m": 2.5,
+   "after": "a pair talks"
+  },
+  {
+   "name": "REALISM: bodies do not overlap",
+   "never": {
+    "on": "close",
+    "who": "Talker A1",
+    "from": "Talker A2",
+    "m": 0.6
+   }
+  },
+  {
+   "name": "REALISM: no yelling without a quarrel",
+   "never": {
+    "on": "gesture",
+    "who": "*Talker",
+    "is": "Yelling"
+   }
+  },
+  {
+   "name": "REALISM: no pointing without a quarrel",
+   "never": {
+    "on": "gesture",
+    "who": "*Talker",
+    "is": "Pointing"
+   }
+  },
+  {
+   "name": "the gate: a passer-by with no talkShare never talks",
+   "never": {
+    "on": "gesture",
+    "who": "*Passer-by",
+    "is": "Talking"
+   }
+  },
+  {
+   "name": "the argument heats up",
+   "on": "gesture",
+   "who": "Fighter A",
+   "is": "Yelling"
+  },
+  {
+   "name": "and he points at him",
+   "on": "gesture",
+   "who": "Fighter A",
+   "is": "Pointing",
+   "after": "the argument heats up"
+  },
+  {
+   "name": "his anger shows",
+   "on": "field",
+   "who": "Fighter A",
+   "path": "Demeanour.Anger",
+   "op": ">=",
+   "value": 3,
+   "after": "the argument heats up"
+  },
+  {
+   "name": "REALISM: an argument is not a fight",
+   "never": {
+    "on": "field",
+    "who": "*Fighter",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "they part",
+   "on": "far",
+   "who": "Fighter B",
+   "from": "Fighter A",
+   "m": 12,
+   "after": "and he points at him"
+  },
+  {
+   "name": "a goodbye",
+   "on": "gesture",
+   "who": "Talker A1",
+   "is": "Waving",
+   "after": "turns come back"
+  }
+ ]
+}

@@ -237,6 +237,7 @@ graph TD
 | a radius per MODE, on the walker's own mode | the user's split (calm keeps it, a riot less, a panic none) · ⛔ one smaller radius for everyone — a calm street would bunch |
 | panic shell = body contact (0.4 m, trimmed from 0.5 — measured) | "in a panic … the opposite need"; §5.3 still keeps bodies apart · ⛔ zero — the RVO shell then pulls nothing apart and the contact push alone jitters |
 | civilians only, by construction | soldiers carry no civilian mode ⇒ the type's radius · ⛔ a soldier flag — a second gate where one already exists |
+| two people TALKING keep no personal space from EACH OTHER (his own `Partner.Other` is skipped as a neighbour — CE-13405's conversation places them at 1.0–1.3 m; body contact still holds) | 📐 standing 1.15 m apart: partners stay; strangers are pushed to 2.1 m · ⛔ a third, "conversation" radius — the conversation already owns its distance (`Conversation.SpacingM`) |
 
 ⚠ **What the scenario shows that the rail does not** (📐 measured, CE-13408): `s6-crowd-panic` never makes a CRUSH, whatever the spacing — only ~60 of 120
 are in `Panic` (the rest `Alarmed` / `Cower` / frozen; onlookers `Gather` back after ~22 s) and they reach the gate spread over ~10 s, about the gate's own
@@ -1811,7 +1812,7 @@ graph TD
 | rails | `BackgroundCrimesTests` · `ArrestBehaviorTests.CE13396_*` · `SquadManeuverTests.CE13375_*` (now for a theft too) |
 | ⚠ limits | nobody looks for the stolen car · two people may share a description: the officer stops and searches the wrong one first · Unreal draws no robber type yet (he is a civilian man) |
 
-## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILDING)*
+## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILT `2026-12-31`)*
 
 🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
 
@@ -1895,3 +1896,12 @@ graph TD
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 
+### 19.4 As built *(aero, `2026-12-31`)* — matches §19.2
+
+| | |
+|---|---|
+| ✅ `s6-carjacking` 11 / 11 | the pull 16.3 s, the thief in the seat from 27.3 s, a police car 33.3 s, the car away 48.3 s |
+| he does not run after a moving car | beyond 6 m he lets it come (`ChaseM`); he gives up after 60 s |
+| between the pull and the getting in | 3 to 6 s: the driver lies at the door point, the thief steps round him |
+| rails | `EmbarkNodesTests.CE13410_*`: the player, the robber; 7 mutants red |
+| ⚠ limits | on `living-town` two cars meeting on a road collide head-on (its road data; reported) · no traffic light there · the traffic's own cars carry nobody and cannot be carjacked · the background crimes do not start a carjacking |

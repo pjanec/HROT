@@ -99,6 +99,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   45 s beside a man who bled out under his hands
             if (Gestures.Of(world, self) is GestureKind.Treating or GestureKind.PhoneCall or GestureKind.HandsUp
                 or GestureKind.Talking or GestureKind.Pointing or GestureKind.Yelling) return RestlessHold.Busy;   // ⭐ CE-13405 — a man in a talk keeps his place
+            if (!Fdp.Toolkit.Civilians.Partners.Of(world, self).IsNull) return RestlessHold.Busy;   // ⭐ CE-13405 — …and so does the one listening
             // ⑤ still on purpose: ⭐ smoke B-1 (`2026-12-26`) — an InertSop man is the explicit "no response" (AQ97 A/C: "Inert never gets a task and never
             //   moves, whatever comes near him"; the tutorials' static targets and observers) — the one check the stress model already uses (CE-4652).
             //   📐 df-lone-soldier-reflex: idle life stepped him 1–2 m west at 8 s
