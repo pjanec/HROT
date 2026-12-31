@@ -1159,6 +1159,9 @@ namespace CarKinem.Systems
                 ft.RecoverCheckedMetres = ft.RecoverMetres;
                 over = clear = HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in back, in p, ref ft, at, FacingOf(tf.Rotation), tf.Position.Z, parked);
             }
+            // ⭐ CE-13369 — no more room to back: the tight way round, if there is one
+            if (over && !clear && ft.PastParkedM > 0f)
+                clear = HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in back, in p, ref ft, at, FacingOf(tf.Rotation), tf.Position.Z, parked, tight: true);
             if (over)
             {
                 if (back.ProgressS != nav.ProgressS) { nav.ProgressS = back.ProgressS; ft.BestProgressS = MathF.Min(ft.BestProgressS, nav.ProgressS); repo.SetComponent(entity, nav); }
@@ -2736,7 +2739,7 @@ namespace CarKinem.Systems
                 first = along; ahead = other;
             }
             if (ahead.IsNull || !IsParked(repo, ahead)) return false;
-            past = first + 0.5f * repo.GetComponentRO<VehicleParams>(ahead).Length + p.Length;
+            past = first + 0.5f * (repo.GetComponentRO<VehicleParams>(ahead).Length + p.Length) + 2f * ParkedMarginM;   // its tail clear of the other's nose
             return true;
         }
 
