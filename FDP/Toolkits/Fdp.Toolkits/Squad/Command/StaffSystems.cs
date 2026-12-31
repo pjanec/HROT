@@ -797,10 +797,12 @@ namespace Fdp.Toolkit.Squad.Command
                     FoldElement(ref picture, from, r, now);
                     break;
                 case ReportKind.Request:
-                    if ((RequestKind)r.Subtype is RequestKind.TrafficAccident or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance)   // ⭐ CE-13364 / CE-13375 — one call, the requests that exist (Everyday Calls §9)
+                    if ((RequestKind)r.Subtype is RequestKind.TrafficAccident or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft)   // ⭐ CE-13364 / CE-13375 — one call, the requests that exist (Everyday Calls §9)
                     {
                         IncidentPictureOps.Split(repo, toUnit, in r, out bool police, out bool casevac);
                         if (police) { var ask = r; ask.Subtype = (byte)RequestKind.Police; AddRequest(repo, ref picture, from, in ask, now, subject); }
+                        if ((RequestKind)r.Subtype == RequestKind.ShotsFired && IncidentPictureOps.FirstShots(repo, toUnit))   // ⭐ CE-13391
+                        { var ask = r; ask.Subtype = (byte)RequestKind.ArmedResponse; AddRequest(repo, ref picture, from, in ask, now, subject); }
                         if (casevac) { var ask = r; ask.Subtype = (byte)RequestKind.Casevac; AddRequest(repo, ref picture, from, in ask, now, subject); }
                     }
                     else AddRequest(repo, ref picture, from, in r, now, subject);

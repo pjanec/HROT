@@ -9,17 +9,16 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 04:35)* — CE-13378, the street fight
+## 0. Now *(`2026-12-31` 13:55)* — CE-13409, vehicle doors and getting in / out
 
 | row | state |
 |---|---|
-| **CE-13364** the traffic accident | DONE ([NOTE](NOTE_Drone_To_Coordinator_Traffic_Accident_Closed.md)) |
-| **CE-13377** risks 4, 6, 7 | DONE ([NOTE](NOTE_Drone_To_Coordinator_S6_Risks.md)) |
-| **CE-13378** the street fight ([handoff](HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md)) | BUILDING since 04:35; ui's arrest merged from `origin/ui` (all 12 steps, its smoke still running). Step 1: the design |
+| **CE-13393** a drawn weapon is in his hand · **CE-13395** bags and pistols fall and are picked up | DONE ([NOTE](NOTE_Drone_To_Coordinator_Bags_And_Pistols_Built.md)); smoke 75 / 78 |
+| **CE-13409** ([handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)) | BUILDING: step 0 published, step 1 in work |
+| **CE-13399** the two nice-city showcases | after CE-13409 |
 
-**Next step on resume:** the S6 design's CE-13378 section: written ⇒ build it step by step; not ⇒ write it (§5.4 says what is missing). Extra gate: the riot feature's `--group` + the riot canaries.
+**Next step on resume:** step 1 of CE-13409 (the crossing; design §6h). Step 0 is published: [the lab data](NOTE_Drone_To_Coordinator_Boarding_Lab_Data.md).
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
-⭐ `2026-12-31` (R-4469): drone reports only to the coordinator (`NOTE_Drone_To_Coordinator_*`), takes work only from the coordinator or the user, and does its task fully itself, in any file, unless another lane is in it.
 
 ## 0a. Before *(`2026-12-27`)*
 

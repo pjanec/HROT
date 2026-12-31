@@ -67,6 +67,14 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-13351 (§19.1) — the PATROL POLICEMAN, a police car's crew: the same template (non-lethal ROE, self-defence lifts it, he holds the line when
             //   given nothing) with the soldier's sidearm and the patrol dress (the uniform without the riot kit — Outfits keys the riot look on the shield man)
             Security(tkb, "SecurityPatrol",   TkbEntityTypes.Security_Patrol,   UrbanCombatTkbCatalog.Pistol());
+            // ⭐⭐ CE-13391 (Everyday Calls §15) — the ARMED RESPONSE officer: the same police ROE, a soldier's rifle, senses and SOP (cover, fire and movement under a squad's plays)
+            Security(tkb, "SecurityArmedResponse", TkbEntityTypes.Security_ArmedResponse, soldierly: true, UrbanCombatTkbCatalog.Rifle(), UrbanCombatTkbCatalog.Pistol(), StunGrenades());
+
+            // ⭐ CE-13396 (Everyday Calls, E18) — the ROBBER: the adult man, a pick-up pistol in his hidden station (a seat preset, WS-4)
+            Civilian(tkb, "CivilianRobber", TkbEntityTypes.Civilian_Robber, height: 1.78f, radius: 0.30f, runSpeed: 6.0f, AgeBand.Adult, PersonSex.Male);
+            var hides = CarrierDefDto.PersonCarrier();
+            hides.Seats[3] = hides.Seats[3] with { StartWith = TkbEntityTypes.WeaponSystem_PickUpPistol };
+            tkb.GetByType(TkbEntityTypes.Civilian_Robber)!.AddDescriptor(hides);
 
             Firefighter(tkb);   // ⭐ CE-3902 (flame §9 W-7)
             Paramedic(tkb);     // ⭐ CE-3924 (unreal-ig's city models ②D)
@@ -174,19 +182,23 @@ namespace Hrot.Core.Tkb
             DispersionMils = 6f, AmmoGuid = TkbEntityTypes.Munition_BatonRound, Category = WeaponCategory.SmallArms,
         };
 
-        private static void Security(ITkbDatabase tkb, string name, long type, params WeaponMountDto[] mounts)
+        private static void Security(ITkbDatabase tkb, string name, long type, params WeaponMountDto[] mounts) => Security(tkb, name, type, soldierly: false, mounts);
+
+        /// <param name="soldierly">⭐ <c>CE-13391</c> — he fights as a soldier does (the soldier SOP, eyes and ears, a rifle's report) under the police ROE; else he holds the line when given nothing.</param>
+        private static void Security(ITkbDatabase tkb, string name, long type, bool soldierly, params WeaponMountDto[] mounts)
         {
             var t = new TkbTemplate(name, type);
             UrbanCombatTkbCatalog.Master(t, name);
             Person(t, height: 1.80f, radius: 0.30f, runSpeed: 5.5f, avoidance: VehicleParametersDto.CloseOrderAvoidanceRadius);   // ⭐ R-2065 — a line stands close; the class template's helmet and vest stay
             t.AddDescriptor(new PersonDto { Age = AgeBand.Adult });
-            t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree,
+            var profile = new BehaviorProfileDto { DefaultSop = soldierly ? UrbanCombatTkbCatalog.SoldierSop : "", SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree,
                                                     CanMove = true, CanShoot = true, CanInteract = true,
                                                     // ⭐ CE-2239 part 1 (CV-8, §5j FL-1) — the police use non-lethal force; self-defence lifts it (AW-18)
                                                     DefaultRoeForceLevel = Fdp.Toolkit.Behavior.Components.RoeForceLevel.NonLethal,
                                                     // ⭐ CE-2239 part 2 (behaviors, cross-lane; §5j FL-5) — placed with no task, a policeman holds the line
-                                                    DefaultBehavior = Hrot.Map.Definitions.Behavior.BehaviorNames.HoldTheLine,   // ⭐ CE-4151 — by name (params null = its authored defaults, Reach 40 m)
-                                                    DefaultBehaviorHash = BehaviorHash.FromName(Hrot.Map.Definitions.Behavior.BehaviorNames.HoldTheLine) });   // the fallback on a node without the managed AssignBehaviorEvent
+                                                    DefaultBehavior = soldierly ? "" : Hrot.Map.Definitions.Behavior.BehaviorNames.HoldTheLine,   // ⭐ CE-4151 — by name (params null = its authored defaults, Reach 40 m)
+                                                    DefaultBehaviorHash = soldierly ? 0 : BehaviorHash.FromName(Hrot.Map.Definitions.Behavior.BehaviorNames.HoldTheLine) };   // the fallback on a node without the managed AssignBehaviorEvent
+            t.AddDescriptor(profile);
             t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = 150f, HearingRange = 300f, FieldOfViewDegrees = 360f });
             var suite = new WeaponSuiteDto();
             foreach (var m in mounts) suite.Mounts.Add(m);
@@ -196,7 +208,7 @@ namespace Hrot.Core.Tkb
             bool launcher = System.Array.Exists(mounts, m => m.Category == WeaponCategory.SmallArms);
             bool grenades = System.Array.Exists(mounts, m => m.Category == WeaponCategory.Grenade);
             t.AddDescriptor(UrbanCombatTkbCatalog.Sounds(UrbanCombatTkbCatalog.FootstepsRange, SoundSourceClass.Footsteps,
-                launcher ? 200f : 0f, launcher ? SoundSourceClass.SmallArms : SoundSourceClass.Unknown, grenades ? 400f : 0f));
+                soldierly ? UrbanCombatTkbCatalog.RifleShotRange : launcher ? 200f : 0f, launcher ? SoundSourceClass.SmallArms : SoundSourceClass.Unknown, grenades ? 400f : 0f));
             tkb.Register(t);
         }
 

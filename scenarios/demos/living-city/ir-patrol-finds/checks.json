@@ -1,0 +1,50 @@
+{
+ "$doc": "CE-13373 \u2014 the policeman's half, live. ir-patrol's sibling with the scripted call REMOVED and a man lying hurt on the beat instead, so the ONLY way the HQ can learn of him is the patrol noticing it himself. \ud83d\udcd0 MEASURED by live probe (2026-12-31, port 8131): at t 65 s the entity list holds 'Hospital strike 1 #1' \u2014 an ambulance dispatched \u2014 with no civilian in the scenario. \u26a0 An earlier attempt asserted a `close` row with `who` AND `from` both set to 'Patrol 1', i.e. the patrol's distance from ITSELF; the probe showed it sitting 12.6 m from the man the whole time. The cue was malformed, not the behaviour. \u26a0 GRAMMAR trap #9: a `never` row may not NAME a unit the scenario does not have \u2014 the gate refuses the whole scenario (it cannot tell a deliberate absence from a typo). The no-civilian point lives in the description instead.",
+ "runFor": 240,
+ "golden": false,
+ "do": [],
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "REALISM CE-13373 (R-3130, reworded): the car STOPS where it found him instead of driving on \u2014 a policeman who sees a man down does not carry on round his beat. (Was ir-patrol's 'a patrol car DRIVES its beat': true where there is nobody to find, and the WRONG expectation here. \ud83d\udcd0 ir-patrol itself still passes that row with this same code, and a live probe showed this car 12.6 m from the man at t 65 s \u2014 it stopped, it did not break.)",
+   "on": "close",
+   "who": "Patrol 1",
+   "point": [
+    212.0,
+    161.0,
+    0.0
+   ],
+   "m": 40.0
+  },
+  {
+   "name": "neither leaves its district",
+   "on": "close",
+   "who": "Patrol 1",
+   "point": [
+    200.0,
+    157.0
+   ],
+   "m": 420,
+   "for": 150,
+   "after": 40.0
+  },
+  {
+   "name": "no car is launched from the station's stock - a free car was out",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 1 #1"
+   }
+  },
+  {
+   "name": "REALISM CE-13373: an AMBULANCE comes for a man NOBODY PHONED IN \u2014 the patrolling policeman's own eyes are the only way the HQ could have learned of him",
+   "on": "exists",
+   "who": "Hospital strike 1 #1"
+  }
+ ]
+}

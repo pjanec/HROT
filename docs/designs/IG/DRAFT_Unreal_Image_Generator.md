@@ -8,6 +8,7 @@ known-conflict: none
 related-designs:
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); the drone size moves into the TKB body (DW-6)
   - ../../DESIGN_Ned_As_The_Client_Wire.md — PROPOSES that the client reads simulation STATE from NED (cluster or editor) and only looks + the player station from DPS
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — §10 (CE-13405) OWNS when people talk and argue in HROT: gestures Talking / Pointing / Yelling and PersonState.PartnerId (asked of the gateway, §10.8)
   - ../../reference/NED_DDS_Protocol.md — OWNS the wire an outside node reads and writes (its first outside reader is the DIS/HLA gateway)
   - ../naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md (on acro) — acro: the harbour demo as built in HROT (the scene U-56 draws)
   - DESIGN-IG.md — the image-generator node role (IG) inside HROT, today raylib / the 3-D map; the Unreal client is another IG
@@ -1440,6 +1441,77 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 |---|---|
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
+
+## ⭐ U-83 Emotive gestures for civilians and crowds, the shopping-bag walk *(unreal-ig, `2026-12-31`; build-state: BUILT, live ⏳ ua-civ-protest)*
+
+🔒 User: *"emotive gestures for civilians and crowd"* (13 Mixamo clips). ⭐ Driven ONLY by what HROT sends — the gesture (his act) first, then his mood
+(`CivilianMode`, `Fear` / `Anger` in quarters 0..4); the clip by his id so a crowd is not in step. ⛔ Nothing invents an act HROT does not send.
+
+| HROT sends (standing still, unarmed) | drawn |
+|---|---|
+| `Waving` | frightened (Fear ≥ 3) or Alarmed / Panic: **both hands up** (calling for help); else one of two waves |
+| `FistRaised` (protest, the street fight's argue) | Anger ≥ 3: **yelling in anger**; else **shaking the fist** or **yelling out**; walking: the shaken fist over the walk |
+| `Warning` (an unarmed warner) | the **angry point** |
+| no gesture, mode Protest | cheering · yelling out · shaking the fist (a chanting crowd) |
+| no gesture, mode Riot | yelling in anger · the angry point |
+| no gesture, mode Gather / Watch | one of **four talks** (a group talking) |
+| no gesture, Routine, Anger ≥ 2 | **arguing** |
+| `HeldItem Bag`, walking | the **shopping-bag walk** (right hand), the bag model in that hand (U-81) |
+| U-84: no gesture, mode Watch | every third onlooker **points forward** at it; the rest talk (five talks: Talking 1–4, **Agreeing**) |
+| U-84: no gesture, mode Alarmed | every other man **points back over his shoulder** at what scared him |
+| U-84: `Treating`, the casualty within 1.6 m Incapacitated | **CPR** (user: *"for medics at laying body"*); a Wounded casualty keeps the two treating clips — the IG reads HROT's injury of the man at his knees |
+
+⏳ HROT has no gesture for a conversation, applause or an argument between two people — the mood mapping above stands in; a real `Talking` / `Cheering`
+gesture would need HROT (and the gateway to name it, see U-81's enum finding).
+
+## ⭐ U-82 Cuffed, the phone call, the punch *(unreal-ig, `2026-12-31`; build-state: BUILT — the punch waits for the gateway, live ⏳ s6-street-robbery)*
+
+| what | as built | waits for |
+|---|---|---|
+| cuffed (HROT `GestureKind.Cuffed` 14, CE-13375 the arrest; user's Mixamo "Male Standing with hand behind his back") | role `Gesture.Cuffed`: standing still the whole clip; walked to the car its UPPER body over his walk | the gateway naming 14 (SimNetGateway `NOTE-2026-12-31-Unreal-Cuffed-And-Melee-Strike.md`, `e08e26a`) — the number passes already |
+| the phone call (Held Phone / `GesturePhoneCall` 13; user's "Talking On A Cell Phone", "Talking Phone Pacing") | two standing calls by the person's id (`Phone`, `Phone.1`); walking, `Phone.1`'s upper body over the walk. `Phone.Pace` imported, not used (a pacing clip moves; pinned to HROT's position its feet would slide) | — |
+| the punch (user's "Punching", "Getting Hit by punch") | roles `Gesture.Punch`, `Hit.Punch` on every kit | ⭐ HROT's `StrikeNotification` (striker, target, weapon — CE-3266) is not on DPS; asked as an event. ⛔ not guessed from `FistRaised` (a protest raises its fist too; no blow time) |
+
+## ⭐ U-81 Crime-scene looks — drawing the pistol, the handbag in the hand *(unreal-ig, `2026-12-31`; build-state: BUILT, live ⏳ s6-street-robbery)*
+
+| what | as built | measured |
+|---|---|---|
+| drawing the pistol (user's Mixamo "Drawing Gun", Y Bot) | role `Pistol.Stand.Draw` on all 16 bodies; `PersonIn.DrawAt` = the sample where `Held` Weapon + `HeldLook` Pistol first holds (not his first sample — authored drawn, he does not draw); standing still, the clip plays once from then (`PistolDrawSeconds`), then the low ready. HROT moves the pistol to the hands at once, so the IG times the draw from that moment | ⏳ |
+| the hidden / holstered pistol | hidden (a concealed station): nothing drawn — the gateway does not send it (gateway R-154) ✅ by construction. Holstered (a stowed, not concealed station; HROT draws it on the right hip): ⏳ the IG does not read `Carried` yet | — |
+| the handbag (user: "a thief could be stealing in a crime scene … render carried in hand") | HROT's `HeldItemKind.Bag` (5, CE-13381, S6 §12) → one of three models by the person's id: "YSL 5 à 7 Hobo Bag" (Carlos.Maciel), "Burberry Bag" (Yevhen Artamonov), "Gucci" (Konstantin R.), all Sketchfab CC-BY, `/Game/Hrot/Props/Bag*`; hanging upright from the weapon socket of the right hand, the handle at the hand. ⚠ the gateway does not name 5 in `HeldItem` yet (SimNetGateway `NOTE-2026-12-31-Unreal-HeldItem-Bag.md`); a bag ENTITY (dropped, evidence) is a question to the coordinator | ⏳ |
+
+## ⭐ U-80 Panic and weather sounds *(unreal-ig, `2026-12-30`; build-state: BUILT, live ⏳)*
+
+| what | as built | measured |
+|---|---|---|
+| the crowd's panic (user: "panic sounds for crowd after incident") | `UHrotDpsWorld::VoicePanic`: HROT's civilian in PANIC → a single scream now and then per man (heard to 120 m); the IG counts panicking civilians near the view → `UHrotSoundscape::PanicAmount` (count / 6) fades in the crowd-panic bed | ⏳ not yet counted in a live probe |
+| the weather | `HrotSoundscape`: past 0.7 heavy rain becomes a STORM (rain with rolling thunder + a crack every 15–60 s, near or far); a town's rain; strong wind's cold roar + gusts. `-HrotSndRain=` / `-HrotSndWind=` force it (probe) | — |
+| sources | freesound, `sound_cut.py --set panic / weather`; CC0, CC-BY 4.0, one CC-BY-NC 4.0 (Robinhood76, internal demonstrator) — credits in the script | — |
+
+## ⭐ U-79 The civilians' walk, the zombie posture fixed, the dead settle with their weapon *(unreal-ig, `2026-12-30`…`31`; build-state: BUILT — live ✅ ir-blast-civilians)*
+
+| what | as built | measured |
+|---|---|---|
+| ⛔ the "zombie" posture (user: bent knees, tilted back, distorted feet) | ⭐ ROOT CAUSE: the Mixamo→Manny retargeter's **Run IK Rig** op pulled the feet toward the pelvis. `hrot_mixamo.py` / `hrot_retarget.py` now clear the op stack (`remove_all_ops`) and disable that op (`disableOps`, default `["Run IK Rig"]`); every batch and every body rebuilt | walk knee bend at mid-stride: Mixamo raw 30.7°, IK on **52.6°**, IK off **29.4°**; feet on the ground ±1–3 cm. CrowdBody walk 45° → 26°, idle 33° → 15° |
+| the unarmed walk | the user's Y Bot "Walking" → `Unarmed.Stand.Walk` / `Pistol.Stand.Walk`, its own pace `UNARMED_WALK = 1.55 m/s` (`UHrotPersonKit` unarmed walk speed) | — |
+| the dead settle (user: "Sleeping Idle is also quite good for dead soldiers") | past 3 s, by id: the death clip's end or one of two held frames of Sleeping Idle | ⏳ no live probe |
+| the dropped weapon (user: "just the dropped rifle would be good to show nearby") | 0.6 s after death the rifle (or the kit's pistol) lies flat by his hand — a picture only, HROT keeps no dropped weapon | ⏳ no live probe |
+
+## ⭐ U-78 Knocked down — the fall, the dazed get-up on HROT's time *(unreal-ig, `2026-12-30`; HROT CE-3930 / CE-3931, gateway T-118; build-state: BUILT, live ⏳)*
+
+| what | as built |
+|---|---|
+| `PersonState.KnockedDownUntil` | the user's "Getting Up — shocked" (7.6 s) timed so its 5.0 s on-his-feet mark is `KnockedDownUntil`; the fall 1.2 s; under 2.5 s the hit's stagger instead (`HrotDpsPeople.h` `GetUpOnFeet / KnockMinSeconds`) |
+| ⏳ | `StunnedUntil` / `IrritatedUntil` (gateway DD-051 §11, CE-11142) not drawn yet |
+
+## ⭐ U-77 The police officer with a pistol, the police bodies, two helicopters *(unreal-ig, `2026-12-30`…`31`; build-state: BUILT — live ✅ ir-traffic-accident)*
+
+| what | as built | measured |
+|---|---|---|
+| the pistol (`PersonState.HeldLook` Pistol) | `UHrotPersonKit::Pistol` (Pistol9mm) in the same hand; roles `Pistol.Stand.Lowered` (Y Bot "Pistol lowered"), `Pistol.Crouch.Aimed` ("Pistol Kneeling aim"), `Pistol.Stand.Walk`, plus Lyra `MM_Pistol_*`; a kit without them falls back to the rifle's clip of that stance | lab ✅ |
+| the police bodies (user's re-rigs, cm) | PoliceOfficer / PoliceMale1 / PoliceFemale1 (65 bones, Hips root, ~180 cm), 81-role kits; HROT's patrol officer **TKB 1204** gets one by `id % 3` (`KitOfPerson`) | ir-traffic-accident: officer 1203 at low ready |
+| ⛔ T-pose live, posed in the lab | ⭐ ROOT CAUSE: the police kits were loaded on demand and held only by the weak `E.Kit` → garbage-collected → `ApplyPerson` fell back to the US soldier kit, whose clips cannot drive the police skeleton. Fixed: `HrotLoadRooted`. A one-time warning now names a SHOWN body that cannot animate | after the fix: 0 "cannot animate", 0 "foreign skeleton" |
+| the helicopters | 428 police — "Helicopter-police" (surveytown, CC-BY); 429 news — "Animated civilian Helicopter" (assetfactory, **Sketchfab Standard**: kept out of git under `Vehicles/Standard/`, a machine without it draws the EC 135) | lab ✅ |
 
 ## ⭐ U-76 Turning on the spot, dying where he lies, the wounded voice *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ tut-25 (turns), u75-carry-probe (voice))*
 

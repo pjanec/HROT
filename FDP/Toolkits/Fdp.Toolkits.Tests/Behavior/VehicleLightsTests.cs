@@ -66,6 +66,58 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13411</c> — a searchlight is its crew's: by night lit and within a degree of what they point it at as the machine turns, kept by the light rule beside the nav lights; dark by day, blacked out, or once switched
+        /// off; nothing is written while the aim holds, and a tank (no such lamp) is left alone. 🔴 Red-proofs (compiling): the darkness not asked ⇒ lit by day · the hull's turn not taken out ⇒ the beam swings with the nose ·
+        /// the rule not keeping it ⇒ it goes out at the next step.
+        /// </summary>
+        [Fact]
+        public void CE13411_TheCrewsSearchlight_ByNight_OnWhatTheyWatch()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>();
+            var clock = _w.CreateEntity();
+            _w.AddComponent(clock, Fdp.Toolkit.Weather.ScenarioClock.Default);
+            void Clock(int hour) => _w.SetComponent(clock, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = new DateTime(2025, 6, 21, hour, 0, 0, DateTimeKind.Utc).Ticks });
+            const uint Lamp = 0b1000u;
+            var heli = Put(Heli, HeatSourceState.Running);
+            var tank = Put(Tank, HeatSourceState.Running);
+            var scene = new System.Numerics.Vector3(100f, 0f, 0f);
+            uint On(Entity e) => _w.GetComponentRO<VehicleLights>(e).OnMask;
+            void Stand(float x, float y, float z, float yawDeg)
+                => _w.SetComponent(heli, new SimTransform { Position = new System.Numerics.Vector3(x, y, z), Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, yawDeg * MathF.PI / 180f) });
+
+            Clock(12); Stand(0f, 0f, 100f, 0f); Step();
+            Assert.False(LightRuleSystem.Dark(_w, heli));
+            Fdp.Toolkit.Behavior.Searchlights.PointAt(_w, heli, scene);
+            Assert.Equal(0b0011u, On(heli));   // not even for the moment before the rule looks
+            Step();
+            Assert.Equal(0b0011u, On(heli));   // noon
+
+            Clock(0); Step();
+            Assert.True(LightRuleSystem.Dark(_w, heli));
+            Fdp.Toolkit.Behavior.Searchlights.PointAt(_w, heli, scene);
+            uint tankBefore = On(tank);
+            Fdp.Toolkit.Behavior.Searchlights.PointAt(_w, tank, scene);
+            Assert.Equal(tankBefore, On(tank));
+            Step(); Step();
+            Assert.Equal(0b0011u | Lamp, On(heli));
+            Assert.Equal(0f, _w.GetComponentRO<VehicleLights>(heli).SearchAz, 3);
+            Assert.Equal(-MathF.PI / 4f, _w.GetComponentRO<VehicleLights>(heli).SearchEl, 3);
+
+            Stand(100f, -100f, 100f, 30f);   // round the scene, which lies at 90° in the world, the nose at 30°
+            Fdp.Toolkit.Behavior.Searchlights.PointAt(_w, heli, scene);
+            Assert.Equal(60f, _w.GetComponentRO<VehicleLights>(heli).SearchAz * 180f / MathF.PI, 1);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) Fdp.Toolkit.Behavior.Searchlights.PointAt(_w, heli, scene);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+
+            Fdp.Toolkit.Behavior.Searchlights.Off(_w, heli); Step();
+            Assert.Equal(0b0011u, On(heli));
+            Fdp.Toolkit.Behavior.Searchlights.PointAt(_w, heli, scene);
+            _w.GetComponentRW<VehicleLights>(heli).Discipline = LightDiscipline.Blackout; Step();
+            Assert.Equal(0u, On(heli));
+        }
+
+        /// <summary>
         /// ⭐ The rule, pure: an MBT's class lights (head 0, tail 1, brake 2, convoy 3) — head + tail only dark under Normal, the convoy marker only under Convoy, nothing
         /// blacked out / off / engine off, brake never stored; a helicopter's nav + anti-collision whenever its engine runs, day or night, never blacked out.
         /// 🔴 Red-proof: drop the darkness term ⇒ the day row lights the tank ⇒ red.

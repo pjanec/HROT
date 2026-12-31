@@ -21,6 +21,151 @@ namespace Hrot.SimHost.Tests
             CognitiveComponentRegistry.RegisterAll(_w);
         }
 
+        // ── ⭐⭐ CE-13385 (S6 E17) — the traffic stop: what the patrol NOTICES, and where the officer walks ─────────────────────────────
+
+        private Entity CarAt(Vector3 at, float speed, Fdp.Core.ForceId side = Fdp.Core.ForceId.Neutral, bool withDriver = true, float steer = 0f)
+        {
+            var car = _w.CreateEntity();
+            _w.AddComponent(car, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });   // faces +X
+            _w.AddComponent(car, new global::CarKinem.Core.VehicleState { Speed = speed, SteerAngle = (Fdp.Core.Angle)steer });
+            _w.AddComponent(car, new Fdp.Core.EntityInfo { ForceId = side });
+            var buffer = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            if (withDriver) { buffer.Passengers[0] = _w.CreateEntity(); buffer.Count = 1; }
+            _w.AddComponent(car, buffer);
+            return car;
+        }
+
+        private Entity Patrol()
+        {
+            var patrol = CarAt(new Vector3(0, 0, 0), 8f, Fdp.Core.ForceId.Friend);
+            return patrol;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13385</c> — WHERE a car pulls over, on <c>living-town</c>'s real road graph: on ITS road, at the RIGHT-hand kerb (⛔ not in its lane,
+        /// ⛔ not on the far side, ⛔ not on the crossing street, ⛔ not in a junction), whatever its heading at that instant — a weaving car 30° off its road included.
+        /// 📐 The road file says its lines are lanes (<c>LinesAreCentres</c> false) though they run down the middle of a two-lane road: the car's own offset
+        /// from the line says which. ✅ Red-proof (compiling): the half-width taken from the flag alone ⇒ the northbound car stops at x 150.65 ⇒ red.</summary>
+        [Fact]
+        public void CE13385_ThePullOverPoint_IsAtTheRightKerbOfItsOwnRoad_OnLivingTown()
+        {
+            var path = System.IO.Path.Combine(RepoRoot(), "assets", "terrain", "living-town", "roads.json");
+            _w.SetSingletonManaged(new global::CarKinem.Road.RoadNetworkHolder(global::CarKinem.Road.RoadNetworkLoader.LoadFromJson(path), takeOwnership: true));
+            // northbound on x = 150 (its lane x 151.75): the kerb is east, x ≈ 152.4, ahead on the same street
+            var stop = TrafficStops.PullOverPoint(_w, new Vector3(151.75f, 48.6f, 0f), new Vector2(0f, 1f), 88.8f, out bool onRoad);
+            Assert.True(onRoad);
+            Assert.InRange(stop.X, 152.2f, 152.6f);
+            Assert.InRange(stop.Y, 130f, 145f);
+            // eastbound on y = 245 (its lane y 243.25), WEAVING: heading 30° to the right at that instant — the kerb is south, y ≈ 242.6, on y = 245's street
+            var weave = Vector2.Normalize(new Vector2(0.86f, -0.51f));
+            var stop2 = TrafficStops.PullOverPoint(_w, new Vector3(96.8f, 242.4f, 0f), weave, 50f, out bool onRoad2);
+            Assert.True(onRoad2, "the weaving car's road was not found");
+            Assert.InRange(stop2.Y, 242.4f, 242.8f);
+            Assert.InRange(stop2.X, 130f, 150f - TrafficStops.JunctionClearM + 0.5f);              // ⭐ short of the junction at x 150, never in it
+            // ⭐ a weaving car caught ON the centre line at that instant still pulls over to ITS kerb (📐 it was stopped in its lane)
+            var stop3 = TrafficStops.PullOverPoint(_w, new Vector3(80.9f, 245.0f, 0f), new Vector2(0.72f, 0.70f), 50f, out bool onRoad3);
+            Assert.True(onRoad3);
+            Assert.InRange(stop3.Y, 242.4f, 242.8f);
+            // ⭐ and a junction it drives THROUGH on the way is no stop: the speeder 6 m before the y 55 junction still stops beyond it, before y 150
+            Assert.True(stop.Y > 55f + TrafficStops.JunctionClearM && stop.Y <= 150f - TrafficStops.JunctionClearM + 0.5f, $"between the junctions: {stop}");
+        }
+
+        /// <summary>⭐⭐ <c>CE-13402</c> — "speeding" is over the limit of the car's OWN road: on demo-city-green 62 km/h is speeding on a 50 street and lawful on a
+        /// 60 avenue. ✅ Red-proof (compiling): the town's limit for every road ⇒ the avenue car is "speeding" ⇒ red.</summary>
+        [Fact]
+        public void CE13402_Speeding_IsOverTheLimitOfItsOwnRoad()
+        {
+            var path = System.IO.Path.Combine(RepoRoot(), "assets", "terrain", "demo-city-green", "roads.json");
+            _w.SetSingletonManaged(new global::CarKinem.Road.RoadNetworkHolder(global::CarKinem.Road.RoadNetworkLoader.LoadFromJson(path), takeOwnership: true));
+            Assert.Equal(13.89f, TrafficStops.LimitAt(_w, new Vector3(275f, 398.4f, 0f)), 2);    // segment 9, y 400: a 50 street
+            Assert.Equal(16.67f, TrafficStops.LimitAt(_w, new Vector3(275f, 148.4f, 0f)), 2);    // segment 7, y 150: a 60 avenue
+            var patrol = Patrol();
+            _w.GetComponentRW<SimTransform>(patrol).Position = new Vector3(260f, 392f, 0f);
+            var s = new TrafficStopState();
+            var street = CarAt(new Vector3(275f, 398.4f, 0f), 17.2f);                                 // 62 km/h in a 50
+            Assert.Equal(TrafficOffence.Speeding, TrafficStops.Notice(ref s, patrol, _w, new Vector3(260f, 392f, 0f), 10, out _));
+            _w.DestroyEntity(street);
+            _w.GetComponentRW<SimTransform>(patrol).Position = new Vector3(260f, 142f, 0f);
+            CarAt(new Vector3(275f, 148.4f, 0f), 17.2f);                                              // 62 km/h on a 60 avenue
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, new Vector3(260f, 142f, 0f), 10, out _));
+        }
+
+        private static string RepoRoot()
+        {
+            var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+            while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "assets", "terrain"))) dir = dir.Parent;
+            return dir?.FullName ?? throw new System.InvalidOperationException("repo root not found");
+        }
+
+        /// <summary>⭐⭐ <c>CE-13385</c> — a car FASTER than the town's limit (+10 km/h) within <see cref="TrafficStops.NoticeM"/> is noticed as SPEEDING; ⛔ one at the
+        /// limit, one too far, a police car (his own side), an empty car and the car he stopped last are not. ✅ Red-proof (compiling): the speed test against
+        /// the limit dropped (any moving car) ⇒ the car at the limit is "speeding" ⇒ red.</summary>
+        [Fact]
+        public void CE13385_APatrol_NoticesASpeeder_NotALawfulCar_NotAPoliceCar_NotAnEmptyOne()
+        {
+            var patrol = Patrol();
+            double now = 10;
+            var s = new TrafficStopState();
+            var lawful = CarAt(new Vector3(20, 0, 0), TrafficStops.TownLimitMps);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(lawful);
+            var police = CarAt(new Vector3(20, 0, 0), 25f, Fdp.Core.ForceId.Friend);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(police);
+            var empty = CarAt(new Vector3(20, 0, 0), 25f, withDriver: false);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(empty);
+            var far = CarAt(new Vector3(TrafficStops.NoticeM + 5f, 0, 0), 25f);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(far);
+            var speeder = CarAt(new Vector3(20, 0, 0), TrafficStops.SpeedingMps + 1f);
+            Assert.Equal(TrafficOffence.Speeding, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out var seen));
+            Assert.Equal(speeder, seen);
+            s.Done = speeder; s.DoneUntil = (SimInstant)(now + 60);                                   // the car he stopped last
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13385</c> — SWERVING is the steering flipping side <see cref="TrafficStops.SwerveFlips"/> times within <see cref="TrafficStops.SwerveSeconds"/>
+        /// (a drunk driver weaving); ⛔ a turn held on one side, and flips spread over too long, are not. ✅ Red-proof (compiling): the flip counted on every
+        /// sample past the threshold (not on a change of side) ⇒ the held turn is "swerving" ⇒ red.</summary>
+        [Fact]
+        public void CE13385_Swerving_IsTheSteeringFlippingSide_NotAHeldTurn()
+        {
+            var car = CarAt(new Vector3(20, 0, 0), 10f);
+            var s = new TrafficStopState();
+            float big = TrafficStops.SwerveRad * 2f;
+            double t = 0;
+            for (int i = 0; i < 40; i++, t += 0.1) Assert.False(TrafficStops.Swerves(ref s, car, big, t));   // a turn: one side, held
+            s = new TrafficStopState();
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 0.0));
+            Assert.False(TrafficStops.Swerves(ref s, car, -big, 1.0));
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 2.0));
+            Assert.True(TrafficStops.Swerves(ref s, car, -big, 3.0));                                        // the third flip within the window
+            s = new TrafficStopState();
+            double slow = TrafficStops.SwerveSeconds * 0.6;                                                    // the same flips, spread too thin
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 0.0));
+            Assert.False(TrafficStops.Swerves(ref s, car, -big, slow));
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 2 * slow));
+            Assert.False(TrafficStops.Swerves(ref s, car, -big, 3 * slow));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13385</c> — the officer walks up from BEHIND, on the road side: the rear corner is behind the car and to its LEFT (away from the kerb),
+        /// the window beside the driver; the man at the wheel is the one aboard. ✅ Red-proof (compiling): the rear point put ahead of the car ⇒ red.</summary>
+        [Fact]
+        public void CE13385_TheOfficer_WalksUpFromBehind_OnTheRoadSide_ToTheDriversWindow()
+        {
+            var car = CarAt(new Vector3(100, 50, 0), 0f);                                           // faces +X: its left is +Y, the kerb at -Y
+            TrafficStopTalkBehavior.Points(_w, car, Vector2.Zero, out var rear, out var window);
+            // ⭐ and along its ROAD when given: a car pulled in at an angle (here facing +Y) on a road running +X — he still comes up from behind on the road
+            _w.GetComponentRW<SimTransform>(car).Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.2f);
+            TrafficStopTalkBehavior.Points(_w, car, Vector2.UnitX, out var rear2, out _);
+            Assert.True(rear2.X < 100f - 3f && rear2.Y > 51f, $"behind it along the road, on the road side: {rear2}");
+            Assert.True(rear.X < 100f - 3f, $"rear corner behind the car: {rear}");
+            Assert.True(rear.Y > 50f + 1f, $"on the road side: {rear}");
+            Assert.True(window.X > 99f && window.X < 101.5f && window.Y > 51f, $"the driver's window: {window}");
+            var driver = _w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(car).Passengers[0];
+            Assert.Equal(driver, TrafficStopTalkBehavior.DriverOf(_w, car));
+        }
+
         /// <summary>⭐⭐ <c>CE-13373</c> — a man lying on his beat: the patrolling policeman NOTICES him, with no bang and nobody to tell him.
         /// ✅ Red-proof: take the <c>NoticeOnHisBeat</c> call out of <c>Patrol</c>'s tick, or make the predicate always false, and this reds.</summary>
         [Fact]

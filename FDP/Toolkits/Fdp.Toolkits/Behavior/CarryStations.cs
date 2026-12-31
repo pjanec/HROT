@@ -60,6 +60,15 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>The man's HIDDEN station (stowed, concealed), or −1.</summary>
         public static int Hidden(ISimulationView view, Entity man) => Find(view, man, stowed: true, concealed: true);
 
+        /// <summary>⭐ <c>CE-13395</c> — the carried weapon in <paramref name="man"/>'s HANDS station, or <see cref="Entity.Null"/>.</summary>
+        public static Entity WeaponInHands(EntityRepository world, Entity man)
+        {
+            int hands = Hands(world, man);
+            if (hands < 0 || !world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(man)) return Entity.Null;
+            var thing = world.GetComponentRO<PassengerBuffer>(man).Passengers[hands];
+            return WeaponSystems.IsWeaponSystem(world, thing) ? thing : Entity.Null;
+        }
+
         /// <summary>
         /// Put <paramref name="thing"/>, which <paramref name="man"/> already carries, in his station <paramref name="seat"/> — on the node that
         /// owns his list. False when it is not his, the seat is not a station accepting it, or the seat is taken. The slot moves; every node
@@ -95,6 +104,23 @@ namespace Fdp.Toolkit.Behavior
             return true;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13393</c> (docs/DESIGN_Civilians_And_Crowd_Control.md §7.14b) — a carried WEAPON changes its station: drawn to the hands it is what he HOLDS (<see cref="HeldItemKind.Weapon"/>,
+        /// replicated with his posture); stowed, hidden or gone from his hands, he holds it no more. The ONE place: called by the passenger-side writer
+        /// (<see cref="Embarkation.Board"/> / <see cref="Embarkation.Leave"/>), which every draw, stow, drop and search passes through on every node, the brain's owner included.
+        /// ⛔ A weapon he comes into the world with is not drawn: a soldier's rifle stays the posture's. A bag stays in the other hand. 0 B.
+        /// </summary>
+        internal static void Restationed(EntityRepository world, Entity man, Entity thing, int seat)
+        {
+            int was = SeatOf(world, thing, out var holder);
+            if (was < 0 || (holder == man && was == seat) || !Items.IsMountable(world, thing) || Stations(world, holder) is not { } stations) return;
+            if (holder == man && stations.IsStation(seat) && !stations.IsStowed(seat))
+            {
+                if (HeldItems.Of(world, man) != HeldItemKind.Bag) HeldItems.Set(world, man, HeldItemKind.Weapon);
+            }
+            else if (stations.IsStation(was) && !stations.IsStowed(was) && HeldItems.Of(world, holder) == HeldItemKind.Weapon) HeldItems.Set(world, holder, HeldItemKind.None);
+        }
+
         private static int Find(ISimulationView view, Entity man, bool stowed, bool concealed)
         {
             if (Stations(view, man) is not { } s) return -1;
@@ -124,7 +150,15 @@ namespace Fdp.Toolkit.Behavior
 
         public void Execute(ISimulationView view, float deltaTime)
         {
-            if (view is not EntityRepository world || !world.Bus.IsRegistered<RestationEvent>()) return;
+            if (view is not EntityRepository world) return;
+            // ⭐ CE-13395 (§7.14c DP-5) — a man taken out of the fight lets go of what he holds, once, on the node that runs his brain
+            if (world.Bus.IsRegistered<Fdp.Toolkit.Combat.Events.ManDownedEvent>())
+            {
+                var downs = world.ReadEvents<Fdp.Toolkit.Combat.Events.ManDownedEvent>();
+                for (int i = 0; i < downs.Length; i++)
+                    if (world.IsAlive(downs[i].Victim) && Possession.PossessionSystem.OwnsBrain(world, downs[i].Victim)) HeldThings.DropAll(world, downs[i].Victim);
+            }
+            if (!world.Bus.IsRegistered<RestationEvent>()) return;
             var asks = world.ReadEvents<RestationEvent>();
             for (int i = 0; i < asks.Length; i++)
                 if (CarryStations.Move(world, asks[i].Man, asks[i].Thing, asks[i].Seat)) Moved++;

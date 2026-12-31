@@ -2598,18 +2598,49 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3924 — unreal-ig's Type II van: 5.90 long, 2.62 high; the width stays the BODY's (their 2.76 is over the mirrors)
             Van(TkbEntityTypes.Truck_Ambulance, "Ambulance", "#F5F5F5", 3_800, 5.9f, 2.2f, 2.62f, ambulance);
             Emergency(TkbEntityTypes.Truck_Ambulance, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance);
+            // ⭐⭐ CE-13409 (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6h) — a type's DOORS: the name, the seats it serves, the hinge and the point where a man stands
+            //   (DoorClearM out from the hull's side), and how he gets in. Published to the IG's boarding lab: change a number only with a note.
+            const float DoorClearM = 0.7f;
+            static Fdp.Toolkit.Tkb.Domain.OpeningDto Door(byte id, Fdp.Toolkit.Tkb.Domain.DoorName name, float hingeX, float pointX, float width, Fdp.Toolkit.Tkb.Domain.BoardingStyle style, params int[] seats)
+            {
+                bool left = name is Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft or Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft or Fdp.Toolkit.Tkb.Domain.DoorName.SideLeft;
+                bool front = name is Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft or Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight;
+                float side = left ? 1f : -1f;
+                var door = new Fdp.Toolkit.Tkb.Domain.OpeningDto
+                {
+                    Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Name = name, Style = style, OpenSeconds = 1f, Seats = new(seats),
+                    Socket = $"door_{(front ? "front" : "rear")}_{(left ? "left" : "right")}",
+                    HingeX = hingeX, HingeY = side * width * 0.5f, PointX = pointX, PointY = side * (width * 0.5f + DoorClearM),
+                };
+                if (name == Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft) door.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Driver);   // a reader by role: the driver's; the back doors the passengers'
+                else if (!front) door.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger);
+                return door;
+            }
+            void FourDoors(long type, float width, Fdp.Toolkit.Tkb.Domain.BoardingStyle style, float frontHinge, float frontPoint, float rearHinge, float rearPoint)
+                => tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+                {
+                    // the seats of PassengerSeats(4) + the driver: 0 beside him · 1 back right · 2 back middle · 3 back left · 4 the driver
+                    Openings =
+                    {
+                        Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, frontHinge, frontPoint, width, style, 4), Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, frontHinge, frontPoint, width, style, 0),
+                        Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, rearHinge, rearPoint, width, style, 3), Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, rearHinge, rearPoint, width, style, 1, 2),
+                    },
+                });
             // ⭐ CE-3924 (NOTE_UnrealIg_To_Backend_City_Models ②A) — its two REAR LEAVES: opening 0 the LEFT (+y), 1 the RIGHT, the IG's part ids. The class Car's openings are
             //   1 (driver's door), 2 (front right), 3 (one rear door): the leaves take 0 and 1, the driver's door moves to 4, and 3 is dropped
             var passengers = new[] { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger };
-            Fdp.Toolkit.Tkb.Domain.OpeningDto Leaf(byte id, string socket)
-                => new() { Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new(passengers), OpenSeconds = 1.5f, Socket = socket };
+            Fdp.Toolkit.Tkb.Domain.OpeningDto Leaf(byte id, string socket, float side)
+                => new() { Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new(passengers), OpenSeconds = 1.5f, Socket = socket,
+                           Name = Fdp.Toolkit.Tkb.Domain.DoorName.Rear, Style = Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, Seats = new() { 2, 3 },
+                           HingeX = -2.95f, HingeY = side * 1.0f, PointX = -2.95f - DoorClearM - 0.3f, PointY = side * 0.35f };
             tkbDb.GetByType(TkbEntityTypes.Truck_Ambulance)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings =
                 {
-                    Leaf(0, "door_rear_left"), Leaf(1, "door_rear_right"),
+                    Leaf(0, "door_rear_left", 1f), Leaf(1, "door_rear_right", -1f),
                     new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 3, Remove = true },
-                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 4, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Driver }, Socket = "door_front_left" },
+                    Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 1.95f, 1.65f, 2.2f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0),
+                    Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 1.95f, 1.65f, 2.2f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1),
                 },
             });
 
@@ -2618,16 +2649,24 @@ namespace Hrot.Map.Definitions.Tkb
             newsVan.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1.3f, -0.45f, 1.15f, Crew));
             Van(TkbEntityTypes.Car_NewsVan, "News van", "#3A6EA5", 3_000, 5.3f, 2.0f, 2.5f, newsVan);
             Emergency(TkbEntityTypes.Car_NewsVan, Fdp.Toolkit.Tkb.Domain.EmergencyService.News);
+            tkbDb.GetByType(TkbEntityTypes.Car_NewsVan)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto   // ⭐ CE-13409 — a crew of two up front; the rear door is nobody's seat
+            {
+                Openings =
+                {
+                    Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 1.85f, 1.55f, 2.0f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0),
+                    Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 1.85f, 1.55f, 2.0f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1),
+                },
+            });
 
             // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
             var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
             // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
-            cruiser.Seats[0] = cruiser.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };
+            cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.25f, Y = -0.42f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13409 — he had no place; hips 0.55 m up: at 0.75 a man's head was through a sedan's roof
             // ⭐ CE-13375 (D3) — the back seat: seats 1–3 sit behind the cage (a prisoner takes the last free one)
-            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.75f, Y = -0.45f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.75f, Y = 0f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.75f, Y = 0.45f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
+            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.75f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.75f, Y = 0f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.75f, Y = 0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
             builder
                 .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")
                 .WithVisual(TkbEntityTypes.Car_PoliceCruiser, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
@@ -2648,9 +2687,24 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(TkbEntityTypes.Car_PoliceCruiser, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Car_PoliceCruiser, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_PoliceCruiser));
             Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
+            FourDoors(TkbEntityTypes.Car_PoliceCruiser, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, 0.50f, -0.20f, -0.50f);            // ⭐ CE-13409
+            FourDoors(TkbEntityTypes.Car_DefenderPolice, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, 0.50f, -0.15f, -0.40f);
+            FourDoors(TkbEntityTypes.Car_ArmedResponse, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, 0.50f, -0.15f, -0.40f);
+            tkbDb.GetByType(TkbEntityTypes.Truck_FireEngine)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                // its own seat order (unreal-ig's fire truck note): 0 front right · 1 back left · 2 back right · 3 back middle · 4 the driver
+                Openings =
+                {
+                    Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 1.75f, 1.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 4),
+                    Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 1.75f, 1.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 0),
+                    Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, 0.75f, 0.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 1),
+                    Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, 0.75f, 0.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 2, 3),
+                },
+            });
 
             // ⭐ CE-13296 — the police car, the fire engine (the CE-13296 emergency types that exist) and SUMO's type list (weight 0: never random demand)
             Emergency(TkbEntityTypes.Car_DefenderPolice, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
+            Emergency(TkbEntityTypes.Car_ArmedResponse, Fdp.Toolkit.Tkb.Domain.EmergencyService.ArmedResponse);   // ⭐ CE-13391
             Emergency(TkbEntityTypes.Truck_FireEngine, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire);
             foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
                 builder.WithTraffic(type, new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "emergency", Weight = 0f });
@@ -2733,7 +2787,7 @@ namespace Hrot.Map.Definitions.Tkb
             Station(TkbEntityTypes.Station_Fire, "Fire station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, pad: false,
                     (TkbEntityTypes.Truck_FireEngine, 3));
             Station(TkbEntityTypes.Station_Police, "Police station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, pad: true,
-                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1));
+                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
             Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
                     (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
             tkbDb.GetByType(TkbEntityTypes.Station_Hospital)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = 4, BedsP2 = 8, BedsP3 = 20 });
@@ -4027,28 +4081,37 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── the police DEFENDER 110: an unarmed car, a driver and four; the civilian car's soft skin ──
             var police = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
+            // ⭐ CE-13409 — every seat has a place: two in front, three on the bench; a Land Rover's hips are 0.95 m up
+            foreach (var (seat, sx, sy) in new[] { (0, 0.25f, -0.42f), (1, -0.65f, -0.45f), (2, -0.65f, 0f), (3, -0.65f, 0.45f) })
+                police.Seats[seat] = police.Seats[seat] with { X = sx, Y = sy, Z = 0.95f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
             police.Seats[0] = police.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13351 (§19.1) — his partner, a patrol policeman (was a civilian until the type existed, CE-13296)
-            police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+            police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.95f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
                 StartWith = TkbEntityTypes.Security_Patrol });
-            builder
-                .DefineVehicle(TkbEntityTypes.Car_DefenderPolice, "Police car (Defender 110)")
-                .WithVisual(TkbEntityTypes.Car_DefenderPolice, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; })
-                .WithPhysics(TkbEntityTypes.Car_DefenderPolice, p =>
+            void Defender(long type, string name, Fdp.Toolkit.Tkb.Domain.CarrierDefDto seats) => builder
+                .DefineVehicle(type, name)
+                .WithVisual(type, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; })
+                .WithPhysics(type, p =>
                 {
                     p.Mass = 2_200; p.Length = 4.60f; p.Width = 2.04f; p.Height = 2.28f;
                     p.MaxSpeed = 35f; p.MaxSpeedRev = 6f; p.Acceleration = 3f; p.TurnRate = 35f; p.Mobility = TerrainMobility.Wheeled;
                     p.Preset = CarKinem.Core.VehicleClass.PersonalCar;
                 })
-                .WithCombat(TkbEntityTypes.Car_DefenderPolice, c =>
+                .WithCombat(type, c =>
                 {
                     c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
                     c.MaxHealth = 300; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.6f; c.SensorRange = 500;
                 })
-                .WithCarrier(TkbEntityTypes.Car_DefenderPolice, police)
-                .WithFaction(TkbEntityTypes.Car_DefenderPolice, 3)
-                .WithBehavior(TkbEntityTypes.Car_DefenderPolice)
-                .WithSignatures(TkbEntityTypes.Car_DefenderPolice, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
-                .WithDisType(TkbEntityTypes.Car_DefenderPolice, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_DefenderPolice));
+                .WithCarrier(type, seats)
+                .WithFaction(type, 3)
+                .WithBehavior(type)
+                .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+            Defender(TkbEntityTypes.Car_DefenderPolice, "Police car (Defender 110)", police);
+            // ⭐ CE-13391 (Everyday Calls §15) — the same car with an armed response team aboard: the driver and four
+            var armed = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
+            for (int seat = 0; seat < 4; seat++) armed.Seats[seat] = police.Seats[seat] with { StartWith = TkbEntityTypes.Security_ArmedResponse };
+            armed.Seats.Add(police.Seats[4] with { StartWith = TkbEntityTypes.Security_ArmedResponse });
+            Defender(TkbEntityTypes.Car_ArmedResponse, "Armed response vehicle", armed);
 
             // ── ⭐ CE-3902 (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE (a 4×2 pumper, ~9.5 × 2.5 × 3.3 m, ~18 t; a driver and four): its ROOF MONITOR is a
             //    water cannon on a turret (the monitor turns and elevates; 32 m/s, 30 L/s, munition 6082), fired by the ordinary FireAtPoint order; the civilian car's soft skin ──

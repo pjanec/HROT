@@ -49,6 +49,9 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Phase, Drawn, Walking, Asked;
             public SimInstant Since;
             public Vector3 WalkTo;
+            /// <summary>⭐ <c>CE-13396</c> — where he started to run, and how many ways were closed to him.</summary>
+            public Vector3 RanFrom;
+            public byte Tries;
             public EngageState Engage;
         }
 
@@ -82,7 +85,10 @@ namespace Hrot.AI.Behaviors.Brains
             if ((Phase)s.Phase == Phase.Hide) { StanceRequest.Set(world, self, StanceId.Crouched, 0.4f); return NodeStatus.Running; }
             if ((Phase)s.Phase == Phase.Flee)
             {
-                if (!Walk(ref s, self, world, p.Escape, RunSpeed, 1.5f)) return NodeStatus.Running;
+                var to = EscapeOf(s.RanFrom, p.Escape, s.Tries);
+                if (!Walk(ref s, self, world, to, RunSpeed, 1.5f)) return NodeStatus.Running;
+                // ⭐ CE-13396 — no way there: another direction, as far. 📐 The place picked for him lay in a block of houses, and he stood beside his victim with her bag
+                if (Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(to.X, to.Y)) > NotThereM && s.Tries < 7) { s.Tries++; s.Walking = 0; return NodeStatus.Running; }
                 s.Phase = (byte)Phase.Hide;
                 return NodeStatus.Running;
             }
@@ -131,12 +137,26 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
+        /// <summary>He is not where he ran to when he stopped farther from it than this (m).</summary>
+        private const float NotThereM = 6f;
+
+        /// <summary>⭐ <c>CE-13396</c> — the <paramref name="tries"/>-th way he tries: the place meant for him, then 45° to one side and the other of it, and so on round.</summary>
+        public static Vector3 EscapeOf(Vector3 from, Vector3 escape, int tries)
+        {
+            if (tries <= 0) return escape;
+            float a = (tries + 1) / 2 * (MathF.PI / 4f) * ((tries & 1) != 0 ? 1f : -1f), c = MathF.Cos(a), sn = MathF.Sin(a);
+            var d = escape - from;
+            return from + new Vector3(d.X * c - d.Y * sn, d.X * sn + d.Y * c, 0f);
+        }
+
         /// <summary>Away: the weapon out of sight and off.</summary>
         private static NodeStatus Run(ref StreetRobberyState s, Entity self, EntityRepository world)
         {
             PostureNodes.StopFiring(world, self, ref s.Engage);
             if (s.Drawn != 0) Station(world, self, WeaponStation.Hidden);
             s.Walking = 0;
+            s.Tries = 0;
+            s.RanFrom = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
             s.Phase = (byte)Phase.Flee;
             return NodeStatus.Running;
         }

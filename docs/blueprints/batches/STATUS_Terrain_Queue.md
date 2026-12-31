@@ -17,7 +17,13 @@ related-designs:
 | 2 | the contact rule (civilian avoidance) | ✅ `807f5ee811` — coordinator GO (civilians only); 100 through a 3 m gap: closest 0.46 m (was 0.00), 1.79 p/(m·s); rail red-proved; S6 §5.3 |
 | 3 | `s6-crowd-panic` on `walled-square` | ✅ `ee2e95ea54` 4/4; stepped hash 1/4/8 threads STATE EQUAL through 25 s (the blast + the jam); read-check 4/4, no undeclared read |
 | 4 | CE-13383 the quantifier on a cue that cannot count | ✅ counted near / task / side / health / embark / gesture + refused elsewhere; rails red-proved, ScenarioChecksTests 172/0; 4 scenarios truly red → NOTE_Terrain_To_Coordinator_S6_Crowd_Done_And_CE13383 |
-| ⭐ | `--smoke` | ⏳ |
+| ⭐ | `--smoke` on `accfd4aad9` (after CE-13376 + CE-13383) | ✅ **76 / 78 PASS**, ~73 min · `bc-room-clear` red = backend's CE-13388 (red since the coordinator merge, not from here; re-run red again) · `af-ground` VOID ×2 (the airfield load makes no progress in 30 s — aero's CE-14034 shape) |
+| 5 | CE-13386 a walker's way round a burning room | ⛔ not started — duplicates tutorial's CE-18126 (built, `42f4d74dd6`); NOTE_Terrain_To_Coordinator_CE13386_Is_CE18126 |
+| 6 | CE-13392 the four true reds (HANDOFF_Coordinator_To_Terrain_Four_True_Reds, dispatched `0a0c404a4a`) | ✅ one reworded (`97b80d8157`), one = CE-18128, two need a row (bow-ramp jam) — NOTE_Terrain_To_Coordinator_CE13392_Four_Reds |
+| 7 | CE-13397 the nice city's road graph (HANDOFF_Coordinator_To_Terrain_Nice_City_Road_Graph, dispatched `18e036064b`) | ✅ `9e40e4c590` + ir-patrol-green 4/4 (A/B: without the graph both cars sit) + ir-dispatch-green 10/10 — NOTE_Terrain_To_Coordinator_CE13397_Nice_City_Roads |
+| 8 | CE-13408 personal space by mode, civilians only (HANDOFF_Coordinator_To_Terrain_Personal_Space_By_Mode, `cd8632a5fa`; STEER …_Incident_And_Stability_First: CE-13397 → CE-13408 → CE-13404) | ✅ built `d3d73dfadd` (one done-when not met: s6-crowd-panic makes no crush — note) |
+| 9 | CE-13404 `lc-showcase-crowd-panic` on demo-city-green (HANDOFF_Coordinator_To_Terrain_S6_Showcase_Nice_City, `1fd836ea5f`) | 🟡 started — built as a REAL crush (demand above an exit's capacity), carrying CE-13408's density row |
+| 8a | CE-13408 follow-up (NOTE_Coordinator_To_Terrain_Conversation_Spacing): two people talking keep 1.0–1.3 m to EACH OTHER | ⏳ when ui's `Partner` (CE-13405, DESIGN_City_Pattern_Of_Life: `Partner { Other }`) lands — one branch in ApplyCollisionAvoidance's neighbour loop |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |

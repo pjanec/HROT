@@ -47,6 +47,9 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 Reported;
         /// <summary>⭐ <c>CE-13373</c> — whether <see cref="Reported"/> holds anything yet.</summary>
         public byte HasReported;
+
+        /// <summary>⭐⭐ <c>CE-13385</c> (S6 E17) — the traffic stop he is making (or the car he is watching), part of his patrol: <see cref="TrafficStops"/>.</summary>
+        public TrafficStopState Stop;
     }
 
     /// <summary>
@@ -146,6 +149,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Started == 0) { p.Started = 1; p.Station = at; }      // his district is centred where he came on duty
 
             NoticeOnHisBeat(ref ws, self, world, at);                   // ⭐⭐ CE-13373 — he has eyes while he drives
+
+            // ⭐⭐ CE-13385 (S6 E17) — a car breaking a rule in front of him: he stops it. While the stop runs it owns his car; when it ends his leg is
+            //   asked again (the stop drove him off it)
+            var stop = TrafficStops.Run(ref ws.Stop, self, world, at);
+            if (stop == TrafficStops.Step.Busy) return NodeStatus.Running;
+            if (stop == TrafficStops.Step.Ended) ws.HasLeg = 0;
 
             float radius = p.PatrolRadiusMetres > 0f ? p.PatrolRadiusMetres : DefaultPatrolRadiusM;
             if (ws.HasLeg != 0 && Flat(at, ws.Leg) > ArrivedM) return NodeStatus.Running;   // still driving this leg

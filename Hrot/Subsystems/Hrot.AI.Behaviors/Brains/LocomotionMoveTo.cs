@@ -116,7 +116,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// command instance (the dispatcher's <c>MoveStarted</c> entry reads it). ⚠ Not on <c>MoveToParams</c> — that struct is full.</remarks>
         public static unsafe bool Issue(EntityRepository world, Entity self, Vector3 destination, float speed, float arrivalRadius,
                                         MoveGait gait = MoveGait.Tactical, bool reverseAllowed = false, bool onSurface = false,
-                                        MoveSource source = MoveSource.SourceUnknown, RoadUse roadUse = RoadUse.Unspecified, uint layerMask = 0, bool indoors = false, bool landing = false, bool dropRun = false)
+                                        MoveSource source = MoveSource.SourceUnknown, RoadUse roadUse = RoadUse.Unspecified, uint layerMask = 0, bool indoors = false, bool landing = false, bool dropRun = false,
+                                        bool allowReplan = false)
         {
             if (!world.HasComponent<LocomotionChannel>(self)) return false;
             if (TacticalGait.StanceFor(world, self, gait) is StanceId stance)
@@ -139,7 +140,14 @@ namespace Hrot.AI.Behaviors.Brains
                 Speed          = speed,
                 ReverseAllowed = reverseAllowed ? (byte)1 : (byte)0,
                 // ⭐ CE-9004 — the road use rides the flag bits (a convoy's lead: StronglyPrefer on our route, InTraffic(Priority) to SUMO)
-                Flags          = NavigationConstants.WithRoadUse(onSurface ? NavigationConstants.FlagDestinationOnSurface : (byte)0, roadUse),
+                // ⭐⭐⭐ CE-13394 — `allowReplan` sets bit 0 (`FlagBitAllowReplan`), WITHOUT which the mover can NEVER replan.
+                //   📐 MEASURED 2026-12-31: the gate is `allowReplan && ReplanCount < max && !timeBudget` (`NavigationExecutionSystem.cs:556`), and
+                //   this line set bit 0 for NOBODY — nothing in production did — so `RequestReplan` ("one implementation for the frustration watchdog
+                //   and the door passage system") could never fire for a man: blocked once ⇒ `FailedBlocked` FOR GOOD, `ReplanCount: 0`.
+                //   ⚠ The default stays FALSE on purpose: turning it on for every man's move is a separate, wider decision (ship's note to the
+                //   coordinator, arm A). ⭐ The deck / ramp path opts in, which is where men were measured jamming.
+                Flags          = (byte)(NavigationConstants.WithRoadUse(onSurface ? NavigationConstants.FlagDestinationOnSurface : (byte)0, roadUse)
+                                        | (allowReplan ? (byte)(1 << NavigationConstants.FlagBitAllowReplan) : (byte)0)),
                 // ⭐ CE-13040 (VT-4, LT-2) — THIS move's layer mask (0 = the mover's own): a move that may climb carries the ClimbModifier — ⛔ never a
                 //   per-man default (a man in a trench must not wander out on an ordinary move)
                 LayerMask      = layerMask,

@@ -114,6 +114,44 @@
    "after": "(F4) he runs and hides behind the news station"
   },
   {
+   "name": "(F7b) caught, he lets go of the bag",
+   "on": "field",
+   "who": "Robber",
+   "path": "WeaponPosture.HeldItem",
+   "op": "==",
+   "value": "None",
+   "after": "(F4) he runs and hides behind the news station"
+  },
+  {
+   "name": "(F7c) the officer picks the bag up",
+   "on": "field",
+   "who": "SecurityPatrol",
+   "path": "WeaponPosture.HeldItem",
+   "op": "==",
+   "value": "Bag",
+   "after": "(F7) the officer finds him and cuffs him"
+  },
+  {
+   "name": "(F7d) and the pistol the search found",
+   "on": "aboard",
+   "who": "Robber's pistol",
+   "of": "SecurityPatrol",
+   "how": "seated",
+   "after": "(F7) the officer finds him and cuffs him"
+  },
+  {
+   "name": "(R9) before he is caught he keeps the bag",
+   "never": {
+    "on": "field",
+    "who": "Robber",
+    "path": "WeaponPosture.HeldItem",
+    "op": "==",
+    "value": "None"
+   },
+   "after": "(F3) he has her bag",
+   "before": "(F4) he runs and hides behind the news station"
+  },
+  {
    "name": "(F8) he is seated in the police car",
    "on": "aboard",
    "who": "Robber",

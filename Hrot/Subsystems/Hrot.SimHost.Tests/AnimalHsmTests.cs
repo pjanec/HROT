@@ -34,7 +34,7 @@ namespace Hrot.SimHost.Tests
     [Collection("MeleeStrikes")]
     public sealed class AnimalHsmTests
     {
-        private const long CowType = 700, DogType = 705, FlockType = 707, RabbitType = 715, HuntingDogType = 716;
+        private const long CowType = 700, DogType = 705, FlockType = 707, RabbitType = 715, HuntingDogType = 716, StrayType = 717, BuffaloType = 718;
         private static readonly AnimalTemperamentDto HuntingDog = new()
         {
             Species = (byte)AnimalSpecies.HuntingDog, Fearless = true, Ranges = true, FlightZoneM = 30f, PanicZoneM = 8f, FleeSpeed = 8f, FleeDistanceM = 30f, Recovery = 15f, WalkSpeed = 2.5f,
@@ -87,6 +87,8 @@ namespace Hrot.SimHost.Tests
                 var flock = new TkbTemplate("BirdFlock", FlockType); flock.AddDescriptor(Flock); db.Register(flock);
                 var rabbit = new TkbTemplate("Rabbit", RabbitType); rabbit.AddDescriptor(Rabbit); db.Register(rabbit);
                 var hdog = new TkbTemplate("HuntingDog", HuntingDogType); hdog.AddDescriptor(HuntingDog); db.Register(hdog);
+                var stray = new TkbTemplate("StrayDog", StrayType); stray.AddDescriptor(Dog with { GoesForPeople = true }); db.Register(stray);
+                var buffalo = new TkbTemplate("Buffalo", BuffaloType); buffalo.AddDescriptor(Cattle with { Gores = true }); db.Register(buffalo);
                 Repo.SetSingletonManaged<ITkbDatabase>(db);
                 CgfBehaviorSetup.LoadFromAiAssembly(Registry);
                 _ingress = new BehaviorIngressSystem(Registry);
@@ -323,6 +325,56 @@ namespace Hrot.SimHost.Tests
             w.Run(1.0);
             Assert.Equal(AnimalMode.Calm, w.Mode(dog));
             Assert.True((w.Repo.GetComponentRO<AnimalState>(dog).Flags & AnimalFlags.Calling) == 0);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13379</c> (Everyday Calls §17) — a STRAY goes for a man 20 m off, dangerous, and bites him; when he is down it goes for the next one. ⛔ The ordinary dog, with no yard either,
+        /// only barks at that distance. 🔴 Red-proofs: <c>GoesFor</c> not read in <c>IntruderClose</c> ⇒ the stray only barks.</summary>
+        [Fact]
+        public void CE13379_AStray_GoesForPeople_TheOrdinaryDogOnlyBarks()
+        {
+            var w = new World { WithFear = true };
+            if (!w.Repo.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) w.Repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            var stray = w.Animal(StrayType, new Vector3(100, 0, 0), AnimalSpecies.Dog);
+            var dog = w.Animal(DogType, new Vector3(1000, 0, 0), AnimalSpecies.Dog);
+            w.Start(stray); w.Start(dog);
+            var man = w.Man(new Vector3(120, 0, 0)); w.Man(new Vector3(1020, 0, 0));
+            var other = w.Man(new Vector3(120, 12, 0));
+            w.Run(1.0);
+            bool Dangerous(Entity e) => (w.Repo.GetComponentRO<AnimalState>(e).Flags & AnimalFlags.Dangerous) != 0;
+            Assert.True(Dangerous(stray), "it goes for him");
+            Assert.Equal((AnimalMode.Guard, false), (w.Mode(dog), Dangerous(dog)));
+            Assert.True(Vector3.Distance(w.Move(stray).To, new Vector3(120, 0, 0)) < 1f);
+            int bites = Fdp.Toolkit.Combat.Melee.Strikes;
+            w.Repo.GetComponentRW<SimTransform>(stray).Position = new Vector3(119, 0, 0);
+            w.Run(0.5);
+            Assert.True(Fdp.Toolkit.Combat.Melee.Strikes > bites, "it bit him");
+            w.Repo.GetComponentRW<Health>(man).Current = 10f;   // he is down: let alone
+            w.Run(1.0);
+            Assert.True(Vector3.Distance(w.Move(stray).To, new Vector3(120, 12, 0)) < 1f, $"the next one: {w.Move(stray).To}");
+            w.Repo.GetComponentRW<SimTransform>(other).Position = new Vector3(400, 0, 0);
+            w.Run(2.0);
+            Assert.False(Dangerous(stray), "nobody near: it is a dog like any other");
+        }
+
+        /// <summary>⭐⭐ <c>CE-13379</c> — a BUFFALO in panic tosses the man in its way and is dangerous while it runs, not before; a cow in the same panic hurts nobody and is never dangerous.
+        /// 🔴 Red-proofs: <c>Gore</c> not called ⇒ the first row · <c>t.Gores</c> dropped from the fear system's step ⇒ it knows nobody near.</summary>
+        [Theory]
+        [InlineData(BuffaloType, true)]
+        [InlineData(CowType, false)]
+        public void CE13379_ABuffaloInPanic_TossesWhoIsInItsWay_ACowDoesNot(long type, bool gores)
+        {
+            var w = new World { WithFear = true };
+            if (!w.Repo.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) w.Repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            var beast = w.Animal(type, new Vector3(500, 0, 0), AnimalSpecies.Cattle);
+            w.Start(beast);
+            w.Run(1.0);
+            bool Dangerous() => (w.Repo.GetComponentRO<AnimalState>(beast).Flags & AnimalFlags.Dangerous) != 0;
+            Assert.False(Dangerous());
+            int blows = Fdp.Toolkit.Combat.Melee.Strikes;
+            w.Man(new Vector3(502, 0, 0));   // right beside it: it panics
+            w.Run(1.0);
+            Assert.Equal(AnimalMode.Flee, w.Mode(beast));
+            Assert.Equal((gores, gores), (Dangerous(), Fdp.Toolkit.Combat.Melee.Strikes > blows));
         }
 
         /// <summary>⭐ <c>CE-4623</c> AB-5 — a BIRD FLOCK sits perched; a fright flushes it (Flying) and it flies its flee distance away; it comes

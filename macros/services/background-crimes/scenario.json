@@ -1,0 +1,49 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "Kind": "macro",
+    "description": "What: Living City S6 E18 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 18; CE-13396) - BACKGROUND CRIMES: a marker that now and then starts a small crime among the people already there within 200 m: a robber (type 1119) takes a bag at gunpoint, or a man takes a parked car; one an hour by day, two by night. The police come only when somebody saw it and calls. Judge: placed in a street with people and parked cars, a crime happens sooner or later. Example: scenarios/demos/living-city/s6-background-crime",
+    "Anchor": {
+      "Position": [
+        0,
+        0,
+        0
+      ],
+      "Heading": 90
+    }
+  },
+  "entities": {
+    "13396002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Background crimes",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "BackgroundCrimes",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

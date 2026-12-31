@@ -33,7 +33,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float LimitSeconds = 300f;
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct StopAtSignalParams { public Vector3 StopAt; }
+        public struct StopAtSignalParams { public Vector3 StopAt; public float Kerb; }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct StopAtSignalState
@@ -55,7 +55,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BehaviorResolver(BehaviorNames.StopAtSignal)]
         public static void Resolve(in StopAtSignalParamsJsonDto authored, ref StopAtSignalBlackboard block, EntityRepository world, Entity self)
         {
-            block.Params = new StopAtSignalParams { StopAt = new Vector3(authored.X, authored.Y, 0f) };
+            block.Params = new StopAtSignalParams { StopAt = new Vector3(authored.X, authored.Y, 0f), Kerb = authored.Kerb > 0f ? authored.Kerb : 0f };
             block.State = default;
         }
 
@@ -72,6 +72,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.IsComponentTypeRegistered<global::CarKinem.Core.RamOrder>() && global::CarKinem.Core.RamOrder.On(world, self, out _)) return NodeStatus.Success;
             double now = world.SimulationTime > 0 ? world.SimulationTime : 1e-6;
             if (s.Since <= 0) s.Since = (SimInstant)now;
+            // ⭐ CE-13385 — a car PULLED OVER whose people were taken out and never came back (an arrested driver) stays where it stopped: ⛔ it never
+            //   drives on with nobody in it (its route would take it on, the driver being abstract)
+            if (p.Kerb > 0f && s.Phase == 1 && s.Left != 0 && Aboard(world, self) == 0) return NodeStatus.Running;
             if (now - s.Since >= LimitSeconds) return NodeStatus.Success;
             if (s.Phase == 0)
             {
@@ -80,7 +83,8 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Line = LineOnCourse(in p, self, world, 0f);
                     s.Short = LineOnCourse(in p, self, world, CreepMetres);
                     bool far = s.Short != s.Line;
-                    if (!LocomotionMoveTo.Issue(world, self, far ? s.Short : s.Line, far ? ApproachSpeed : CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true))
+                    if (p.Kerb > 0f) { far = KerbLegs(in p, self, world, out s.Line, out s.Short); }   // ⭐ CE-13385 — pull over: to the point given, at the kerb
+                    if (!LocomotionMoveTo.Issue(world, self, far ? s.Short : s.Line, far ? ApproachSpeed : CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true, roadUse: RoadUseOf(in p)))
                         return NodeStatus.Failure;
                     s.Issued = far ? (byte)1 : (byte)2;
                     return NodeStatus.Running;
@@ -88,7 +92,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
                 if (s.Issued == 1)
                 {
-                    if (!LocomotionMoveTo.Issue(world, self, s.Line, CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true)) return NodeStatus.Failure;
+                    if (!LocomotionMoveTo.Issue(world, self, s.Line, CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true, roadUse: RoadUseOf(in p))) return NodeStatus.Failure;
                     s.Issued = 2;
                     return NodeStatus.Running;
                 }
@@ -126,6 +130,27 @@ namespace Hrot.AI.Behaviors.Brains
             if (along <= ArrivalMetres) return here;
             if (shortBy > 0f) { if (along - shortBy <= ArrivalMetres) along = along > 0 ? along : 0f; else along -= shortBy; }
             return new Vector3(here.X + fwd.X * along, here.Y + fwd.Y * along, 0f);
+        }
+
+        /// <summary>⭐ <c>CE-13385</c> — a car PULLING OVER moves straight to the kerb, ⛔ never by the road graph (<c>RoadUse.Never</c>). 📐 Measured on living-town:
+        /// a vehicle's unset road use means "prefer roads", the short move went down the road graph's CENTRE LINE (x 150.0 for 30 m) and wandered through a
+        /// junction — the kerb offset was lost. The checkpoint's stop (no kerb) is unchanged: its ground has no roads.</summary>
+        private static Fdp.Toolkit.Navigation.RoadUse RoadUseOf(in StopAtSignalParams p) => p.Kerb > 0f ? Fdp.Toolkit.Navigation.RoadUse.Never : Fdp.Toolkit.Navigation.RoadUse.Unspecified;
+
+        /// <summary>⭐ <c>CE-13385</c> — PULLING OVER: the stop is the point GIVEN (the patrol put it at the kerb, on the road ahead — ⛔ not projected on the car's own
+        /// heading: 📐 a weaving car's heading sent it 14 m off the road), the creep leg <see cref="CreepMetres"/> short of it on the line from the car. True ⇒ two legs.</summary>
+        public static bool KerbLegs(in StopAtSignalParams p, Entity self, EntityRepository world, out Vector3 line, out Vector3 creepFrom)
+        {
+            line = new Vector3(p.StopAt.X, p.StopAt.Y, 0f);
+            creepFrom = line;
+            if (!world.HasComponent<SimTransform>(self)) return false;
+            var here = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            var to = new Vector2(line.X - here.X, line.Y - here.Y);
+            float d = to.Length();
+            if (d <= CreepMetres + ArrivalMetres) return false;
+            to /= d;
+            creepFrom = new Vector3(line.X - to.X * CreepMetres, line.Y - to.Y * CreepMetres, 0f);
+            return true;
         }
 
         /// <summary>The live people aboard (its own passenger list).</summary>

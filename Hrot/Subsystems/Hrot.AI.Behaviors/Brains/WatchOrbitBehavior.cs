@@ -102,6 +102,7 @@ namespace Hrot.AI.Behaviors.Brains
             float height = p.HeightAgl > 0f ? p.HeightAgl : DefaultHeightAgl;
             var centre = CentreOf(in p, self);
 
+            Light(in p, self, world, at);   // ⭐ CE-13411
             if (p.Stage == WatchOrbitParams.StageHome)
             {
                 if (new Vector2(at.X - p.Home.X, at.Y - p.Home.Y).Length() <= ArriveSceneM) return NodeStatus.Success;
@@ -128,6 +129,22 @@ namespace Hrot.AI.Behaviors.Brains
                                           AirAttackNodes.CircleArrivalM(radius), source: MoveSource.Order)
                 ? NodeStatus.Running : NodeStatus.Failure;
         }
+
+        /// <summary>The beam reaches this far (m).</summary>
+        public const float SearchlightReachM = 700f;
+
+        /// <summary>⭐ <c>CE-13411</c> — over the scene, by night, the crew keeps its searchlight on it; on the way out and home the beam is off.</summary>
+        private static void Light(in WatchOrbitParams p, Entity self, EntityRepository world, Vector3 at)
+        {
+            // the police light the scene; the news film what there is
+            if (SupportCommandBehavior.ServiceOf(world, self)?.Service != Fdp.Toolkit.Tkb.Domain.EmergencyService.Police) return;
+            if (p.Stage != WatchOrbitParams.StageHome && Vector3.Distance(at, p.Scene) <= SearchlightReachM) Searchlights.PointAt(world, self, p.Scene);
+            else Searchlights.Off(world, self);
+        }
+
+        /// <summary>He is given something else to do: the beam goes out.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.WatchOrbitBehavior.Watch")]
+        public static void Deactivate_Watch(ref WatchOrbitParams p, Entity self, EntityRepository world) => Searchlights.Off(world, self);
     }
 
     /// <summary>⭐ <c>CE-13317</c> — what a Trigger / mission plan (and later the S3 dispatch HQ, CE-13315, through the SAME entry) passes a watching aircraft.</summary>

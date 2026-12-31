@@ -962,6 +962,22 @@ public sealed partial class EffectTests
         Assert.NotEmpty(ProjectileLayer.SolidsOf(future));                        // an unknown, future shape: a lump, not nothing
     }
 
+    /// <summary>⭐ <c>CE-13395</c> — a bag dropped in the street (the built-in 6085) is drawn: a bag's size, lying ON the ground, its handle over it. 🔴 Red-proof: its look out of the catalogue ⇒ nothing drawn.</summary>
+    [Fact]
+    public void CE13395_ALyingHandbag_IsDrawn_OnTheGround()
+    {
+        var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+        var world = RoundsWorld(tkb);
+        Round(world, TkbEntityTypes.Munition_Handbag, new Vector3(5, 5, 0.5f), Vector3.Zero, (byte)Fdp.Toolkit.Combat.Components.WarheadRound.Landed);
+        var bag = Assert.Single(new ProjectileLayer(() => world, () => tkb) { GroundHeight = (_, _) => 0.5f }.Resolve());
+        Assert.True(bag.Lying);
+        Assert.Equal(MunitionShape.Bag, bag.Look.Shape);
+        var solids = ProjectileLayer.SolidsOf(bag);
+        Assert.InRange(solids.Min(p => MathF.Min(p.From.Z - p.RadiusFrom, p.To.Z - p.RadiusTo)), 0.45f, 0.55f);
+        Assert.InRange(solids.Max(p => MathF.Max(p.From.Z, p.To.Z)), 0.65f, 0.9f);
+        Assert.InRange(solids.Max(p => p.To.X) - solids.Min(p => p.From.X), 0.2f, 0.45f);
+    }
+
     /// <summary>⭐ CE-1190 — the thrown blades (the built-in TKB 6044 / 6045 / 6046): the hatchet TUMBLES end over end, the spear points
     /// along its velocity (no tumble), the star SPINS flat; and a blade lying on the ground is flat on it (its top within 0.15 m).</summary>
     [Fact]

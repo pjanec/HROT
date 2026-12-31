@@ -1,0 +1,59 @@
+{
+ "$doc": "docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md VA-3 (CE-13411). OnMask bits of a helicopter: 1 nav, 2 anti-collision, 4 landing, 8 searchlight. R-3130: realism rows strict.",
+ "runFor": 90,
+ "golden": {
+  "every": 15
+ },
+ "expect": [
+  {
+   "name": "(F1) the police helicopter's searchlight is lit over the scene",
+   "on": "field",
+   "who": "Police heli",
+   "path": "VehicleLights.OnMask",
+   "op": ">=",
+   "value": 8,
+   "before": 40
+  },
+  {
+   "name": "(F2) and still at the end",
+   "on": "field",
+   "who": "Police heli",
+   "path": "VehicleLights.OnMask",
+   "op": ">=",
+   "value": 8,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) on its circle the beam never leaves the ground below: never flatter than 25 degrees down",
+   "never": {
+    "on": "field",
+    "who": "Police heli",
+    "path": "VehicleLights.SearchEl",
+    "op": ">",
+    "value": -0.43
+   },
+   "after": 40
+  },
+  {
+   "name": "(R2) nor straight down: the scene is beside it",
+   "never": {
+    "on": "field",
+    "who": "Police heli",
+    "path": "VehicleLights.SearchEl",
+    "op": "<",
+    "value": -0.95
+   },
+   "after": 40
+  },
+  {
+   "name": "(R3) the news helicopter lights nobody",
+   "never": {
+    "on": "field",
+    "who": "News heli",
+    "path": "VehicleLights.OnMask",
+    "op": ">=",
+    "value": 8
+   }
+  }
+ ]
+}

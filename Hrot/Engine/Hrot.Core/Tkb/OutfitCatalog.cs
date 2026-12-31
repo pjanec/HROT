@@ -221,6 +221,17 @@ namespace Hrot.Core.Tkb
         public static string FireVest => HiVis;
         public static string FireCap => FireHelmet;
 
+        /// <summary>⭐ <c>CE-13391</c> — a GANG MEMBER's street clothes: a dark jacket or shirt, dark trousers, often a cap; no uniform.</summary>
+        public static readonly OutfitDto Gang = new()
+        {
+            Skin = S(O("Skin", 1f, SkinTones)),
+            Top = S(O(nameof(OutfitTop.Jacket), 60f, C(28, 28, 32), C(46, 48, 56), C(92, 24, 28)), O(nameof(OutfitTop.Shirt), 40f, C(40, 40, 44), C(110, 112, 116), C(92, 24, 28))),
+            Legs = S(O(nameof(OutfitLegs.Trousers), 100f, C(30, 32, 40), C(48, 56, 78), C(60, 60, 62))),
+            Head = S(O(nameof(OutfitHead.Cap), 50f, C(24, 24, 26), C(92, 24, 28)), O(nameof(OutfitHead.None), 50f)),
+            Hair = S(O(nameof(OutfitHair.Short), 100f, HairColours)),
+            Beard = S(O(nameof(OutfitBeard.None), 70f, HairColours[0]), O(nameof(OutfitBeard.Beard), 30f, HairColours[0])),
+        };
+
         /// <summary>⭐ CE-4649 (bows BW-12) — an ARCHER / CROSSBOWMAN's everyday clothes: a shirt or a jacket in earth tones, trousers, a cap or nothing, short hair, often
         /// bearded. Not a uniform: no camouflage (OF-11).</summary>
         public static readonly OutfitDto Archer = new()

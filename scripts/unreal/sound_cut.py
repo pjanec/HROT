@@ -19,7 +19,7 @@ Reads WAVs (PCM 16/24/32, float 32; mono, stereo, ambisonic AmbiX or surround), 
   bed     - a whole recording (one file, matched by its EXACT name) kept whole, stereo, RMS-levelled (a loud one is held at a -0.4 dBFS peak):
             the war ambience layers (U-19d); the output index is the recipe's count field (amb/<set>_NN)
 
-Usage: python sound_cut.py <raw root> <out root> [--set gdc|gdc23|pro|vox|burst|amb|siren|dog|farm|wounded] [--only <name substring>]
+Usage: python sound_cut.py <raw root> <out root> [--set gdc|gdc23|pro|vox|burst|amb|siren|dog|farm|wounded|panic|weather] [--only <name substring>]
 The recipes are below; a recipe's `src` is a substring of the file's path under the raw root. Nothing here reads the network.
 """
 import math, os, struct, sys
@@ -318,6 +318,26 @@ R_FARM = [
 # 592988 JalynCatbtg, 867172 Lord_Bennelengtone, 166943 qubodup (credit asked on his profile: "qubodup (freesound.org)"), 556006 Morshuman,
 # 811265 M0nsterHD. `--set wounded`. The takes are SEQUENCES (user: "might need cutting out the single moans"): shots, each from its onset until it
 # decays, at most the recipe's seconds - a moan while he lies, a scream as he goes down, a cough now and then
+# ---- U-80 (user 2026-12-30): the PANIC of a crowd after an incident, and the WEATHER's own events (raw WAVs in D:\\Work\\Unreal\\sounds\\panic_cc and
+# weather_cc, from the user's freesound downloads). Licences: IENBA 491405, Volonda 439518, conleec 171983, Nimlos 522025, ZIP.Creates 726319,
+# florianreichelt 459981, craigsmith 481148 - CC0; Erdie 165613, juskiddink 121148, be-steele 712962 - CC-BY 4.0 (credit "<name> (freesound.org)");
+# Robinhood76 678502 - CC-BY-NC 4.0 (the IG is an internal demonstrator; credited). `--set panic` / `--set weather`. The loops go to amb/ (looping on
+# import); the events (a scream, a thunder crack, a gust) to panic/ and wx/ (one-shots)
+R_PANIC = [
+    ("amb/crowd_panic", "ienba__crowd-in-panic", "loop", 20, 2, 0, -18),
+    ("amb/crowd_panic_b", "erdie__panic", "loop", 8, 2, 0, -18),
+    ("panic/scream_f", "volonda__girl_screams", "shots", 2.5, 1, 6, -3, 0.5),
+    ("panic/scream_f_b", "robinhood76__12130-panic-girl-scream", "shots", 1.2, 1, 1, -3),
+]
+R_WEATHER = [
+    ("amb/rain_storm", "juskiddink__rain-and-rolling-thunder", "loop", 45, 2, 0, -20),
+    ("amb/rain_city", "conleec__amb_m_city_rain", "loop", 30, 2, 0, -22),
+    ("amb/wind_cold", "craigsmith__r27-28-big-cold-winter-wind", "loop", 40, 2, 0, -22),
+    ("wx/thunder", "be-steele__thunder-and-lightning-strike", "shots", 12, 2, 2, -6, 4.0),
+    ("wx/thunder_b", "nimlos__three-mighty-thunders", "shots", 14, 2, 3, -6, 5.0),
+    ("wx/gust_s", "zipcreates__wind-8", "shots", 4, 2, 3, -14, 1.5),
+    ("wx/gust_l", "florianreichelt__strong-wind", "shots", 7, 2, 5, -12, 2.5),
+]
 R_WOUNDED = [
     ("pain/moan", "lord_bennelengtone__man-pain-moans", "shots", 3.0, 1, 4, -6, 0.8),
     ("pain/moan_b", "jalyncatbtg__moaning-and-groaning", "shots", 3.0, 1, 6, -6, 0.6),
@@ -616,7 +636,7 @@ def main():
         for f in fs:
             if f.lower().endswith(".wav"): files.append(os.path.join(d, f))
     total = 0
-    recipes = {"gdc": R, "pro": R_PRO, "gdc23": R_GDC23, "vox": R_VOX, "burst": R_BURST, "amb": R_AMB, "siren": R_SIREN, "dog": R_DOG, "farm": R_FARM, "wounded": R_WOUNDED}[sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "gdc"]
+    recipes = {"gdc": R, "pro": R_PRO, "gdc23": R_GDC23, "vox": R_VOX, "burst": R_BURST, "amb": R_AMB, "siren": R_SIREN, "dog": R_DOG, "farm": R_FARM, "wounded": R_WOUNDED, "panic": R_PANIC, "weather": R_WEATHER}[sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "gdc"]
     for rec in recipes:
         name, src, mode, seconds, want, count, target = rec[:7]
         min_s = rec[7] if len(rec) > 7 else 0.0

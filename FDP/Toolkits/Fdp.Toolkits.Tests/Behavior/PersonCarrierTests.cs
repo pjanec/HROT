@@ -560,6 +560,67 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(WeaponSystems.CanFire(_world, pistol));
         }
 
+        /// <summary>⭐⭐ <c>CE-13393</c> — a weapon DRAWN to the hands is what he holds; hidden, on his back or put down he holds nothing; a rifle he comes with is not drawn; the same on a node
+        /// that only sees the list move. 🔴 Red-proof: <c>Embarkation.Board</c> without <c>CarryStations.Restationed</c>.</summary>
+        [Fact]
+        public void CE13393_AWeaponDrawnToTheHands_IsHeld_AndAStowedOneIsNot()
+        {
+            var man = Soldier(100f);
+            if (!_world.HasComponent<WeaponPosture>(man)) { if (!_world.IsComponentTypeRegistered<WeaponPosture>()) _world.RegisterComponent<WeaponPosture>(); _world.AddComponent(man, new WeaponPosture()); }
+            var pistol = Gun();
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, pistol, man));
+            Assert.Equal(HeldItemKind.None, HeldItems.Of(_world, man));      // he came with it: the posture's, as every soldier's rifle
+            int hands = CarryStations.Hands(_world, man), hidden = CarryStations.Hidden(_world, man);
+            Assert.True(CarryStations.Move(_world, man, pistol, hidden));
+            Assert.Equal(HeldItemKind.None, HeldItems.Of(_world, man));
+            Assert.True(CarryStations.Move(_world, man, pistol, hands));
+            Assert.Equal(HeldItemKind.Weapon, HeldItems.Of(_world, man));    // ★ drawn
+            Assert.True(CarryStations.Move(_world, man, pistol, CarryStations.Back(_world, man)));
+            Assert.Equal(HeldItemKind.None, HeldItems.Of(_world, man));
+
+            ref var list = ref _world.GetComponentRW<PassengerBuffer>(man);  // the brain's node: the list arrives, the tag follows it
+            list.Passengers[CarryStations.Back(_world, man)] = Entity.Null; list.Passengers[hands] = pistol;
+            new EmbarkedStateSystem().Execute(_world, 0.1f);
+            Assert.Equal(HeldItemKind.Weapon, HeldItems.Of(_world, man));
+            _world.GetComponentRW<PassengerBuffer>(man).Passengers[hands] = Entity.Null;   // put down
+            new EmbarkedStateSystem().Execute(_world, 0.1f);
+            Assert.Equal(HeldItemKind.None, HeldItems.Of(_world, man));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 §7.14c DP-5) — a man taken out of the fight lets go of the pistol in his hands: it lies by him, nobody's, and another man takes it up. One he has hidden stays on him.
+        /// 🔴 Red-proof (compiling): the ManDownedEvent not read ⇒ he keeps it.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13395_AManWhoGoesDown_LetsGoOfThePistolInHisHands(bool hidden)
+        {
+            if (!_world.IsComponentTypeRegistered<WeaponPosture>()) _world.RegisterComponent<WeaponPosture>();
+            _world.RegisterEvent<ManDownedEvent>(); _world.RegisterEvent<RestationEvent>();
+            _world.RegisterEvent<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>(); _world.RegisterEvent<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
+            if (!_world.IsComponentTypeRegistered<BehaviorState>()) _world.RegisterComponent<BehaviorState>();
+            var man = Soldier(100f, new Vector3(3, 0, 0)); _world.AddComponent(man, new WeaponPosture());
+            _world.AddComponent(man, default(BehaviorState)); _world.SetAuthority<BehaviorState>(man, true);   // his brain runs here
+            var pistol = Gun();
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, pistol, man));
+            Assert.True(CarryStations.Move(_world, man, pistol, CarryStations.Hidden(_world, man)));
+            if (!hidden) Assert.True(CarryStations.Move(_world, man, pistol, CarryStations.Hands(_world, man)));
+
+            _world.GetComponentRW<SimTransform>(pistol).Position = new Vector3(3, 0, 0);   // it moves with him (CarrySystem)
+
+            _world.Bus.Publish(new ManDownedEvent { Victim = man });
+            _world.Bus.SwapBuffers();
+            new CarryStationSystem().Execute(_world, 0.1f);
+            _world.Bus.SwapBuffers();
+            new EmbarkationSystem().Execute(_world, 0.1f);
+            Assert.Equal(hidden, _world.HasComponent<IsEmbarkedTag>(pistol));
+            if (hidden) return;
+            Assert.Equal(HeldItemKind.None, HeldItems.Of(_world, man));
+            Assert.True(Vector3.Distance(_world.GetComponentRO<SimTransform>(pistol).Position, new Vector3(3, 0, 0)) < 2f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, pistol, Soldier(100f)));
+        }
+
         [Fact]
         public void CE3233_DrawStowConceal_TheSlotMoves_HiddenArmsNobody_StowedCannotFire_AndAReplicaFollows()
         {

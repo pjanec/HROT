@@ -119,6 +119,47 @@ namespace Hrot.SimHost.Tests
             public void Run(double seconds) { for (double t = 0; t < seconds; t += 0.016) Tick(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c DP-7) — calm again, she sees her bag lie a few metres off, walks to it, bends, picks it up and goes back to her day. Somebody who
+        /// lost none leaves it there. 🔴 Red-proof (compiling): the Lost test dropped ⇒ any passer-by takes the first bag he sees.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13395_CalmAgain_ShePicksUpHerOwnBag(bool hers)
+        {
+            var w = new World();
+            foreach (var reg in new System.Action[]
+            {
+                () => { if (!w.Repo.IsComponentTypeRegistered<WeaponPosture>()) w.Repo.RegisterComponent<WeaponPosture>(); },
+                () => { if (!w.Repo.IsComponentTypeRegistered<HeldBag>()) w.Repo.RegisterComponent<HeldBag>(); },
+            }) reg();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var lying = new Fdp.Interfaces.TkbTemplate("Handbag", Bags.LyingType);
+            lying.AddDescriptor(new HandItemDto { LiesSeconds = 3600f, Laid = true });
+            db.Register(lying);
+            w.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            w.Repo.SetAuthority<BehaviorState>(w.Unit, true);
+            w.Repo.AddComponent(w.Unit, new WeaponPosture());
+            if (hers) w.Repo.AddComponent(w.Unit, new HeldBag { Lost = 1 });
+            var at = new Vector3(108, 200, 0);
+            var bag = w.Repo.CreateEntity();
+            w.Repo.AddComponent(bag, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(bag, new BallisticProjectile { Ammo = Bags.LyingType, Warhead = WarheadRound.Landed | WarheadRound.Lingers, FuzeRemaining = 3600f, OriginalShooter = w.Unit });
+            w.Start();
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.Equal(hers ? "Fetch" : "Routine", w.State());
+            if (!hers) return;
+            w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(107.4f, 200, 0);   // she walked there
+            var things = new Fdp.Toolkit.Combat.Systems.RoundPickUpSystem();
+            for (int i = 0; i < 8; i++) { w.Tick(); for (int k = 0; k < 2; k++) { w.Repo.Bus.SwapBuffers(); things.Execute(w.Repo, 0.016f); } }   // asked and granted, then received
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.False(w.Repo.IsAlive(bag));
+            Assert.Equal(HeldItemKind.Bag, HeldItems.Of(w.Repo, w.Unit));
+            Assert.False(Bags.LostHis(w.Repo, w.Unit));
+            Assert.Equal("Routine", w.State());
+        }
+
         // ── ⭐ CE-7030 / CE-7031 (City Battle §3c) — curious at a distance, some film; a bold few stay close ──────────────────────
 
         /// <summary>He HEARD fighting from <paramref name="from"/> just now (what CivilianFearSystem writes on a shot or a blast).</summary>
@@ -1704,6 +1745,35 @@ namespace Hrot.SimHost.Tests
             Assert.False(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), "nothing he could see happened, yet he phoned it in");
         }
 
+        // ── ⭐ CE-13379 — an animal that attacks, in view (Everyday Calls §17) ──
+
+        /// <summary>⭐⭐ <c>CE-13379</c> — of the people who SEE an animal attacking, some call it in: an <see cref="Hrot.Map.Common.Components.WitnessCue.Animal"/> cue, where it is, naming it. ⛔ Nobody calls about a
+        /// calm one. 🔴 Red-proofs: the cue dropped from <c>RememberBlast</c> ⇒ no call · the Dangerous flag not asked ⇒ the calm row.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE13379_AnAnimalAttacksInView_IsCalledIn_ACalmOneIsNot(bool attacks)
+        {
+            var w = Walking(CivilianBehavior.CallsAboutAnAnimal);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position + new Vector3(12f, 0f, 0f);
+            var dog = w.Repo.CreateEntity();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.Repo.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()) w.Repo.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+            w.Repo.AddComponent(dog, new SimTransform { Position = at });
+            w.Repo.AddComponent(dog, new Fdp.Toolkit.Animals.AnimalState { Flags = attacks ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : 0 });
+            var tracks = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks { Count = 1 };
+            tracks.EntityIds[0] = (long)dog.PackedValue;
+            tracks.Modalities[0] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual;
+            if (w.Repo.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(w.Unit)) w.Repo.SetComponent(w.Unit, tracks); else w.Repo.AddComponent(w.Unit, tracks);
+            float Level(float d) => Fdp.Toolkit.Civilians.AnimalInView.LevelOf(w.Repo, dog, d);
+            Assert.Equal(attacks ? (0.65f, 0.9f, 0f) : (0f, 0f, 0f), (Level(12f), Level(5f), Level(35f)));
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.Equal(attacks, w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit));
+            if (!attacks) return;
+            var call = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
+            Assert.Equal(((byte)Hrot.Map.Common.Components.WitnessCue.Animal, dog, at), (call.Cue, call.Who, (Vector3)call.From));
+        }
+
         // ── ⭐ CE-13380 — a weapon in view (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11): what CivilianFearSystem writes, and what he does ──
 
         /// <summary>He sees a weapon at <paramref name="from"/> for <paramref name="seconds"/> (the fear system's own write, 4 times a second).</summary>
@@ -1802,6 +1872,27 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(gun, c.From);
             }
             Assert.InRange(calls, 1, 8);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13391</c> (Everyday Calls §15) — he hears SHOTS: that is what he will phone in; and a man with a gun he saw and has not reported yet becomes shots once they are fired.
+        /// 🔴 Red-proofs (compiling): gunfire not remembered ⇒ no call · the call he owes not upgraded ⇒ the police come for a man with a gun.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13391_Gunfire_IsCalledIn_AsShots(bool sawAWeaponFirst)
+        {
+            var w = Walking(_ => true);
+            if (sawAWeaponFirst)
+                w.Repo.AddComponent(w.Unit, new Hrot.Map.Common.Components.WitnessCall { HasFrom = 1, Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Weapon, Due = (Fdp.Core.SimInstant)(w.Repo.SimulationTime + 60d) });
+            w.Fear(0.5f);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(130f, 200f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms;
+            fear.HeardAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"no call; he is in {w.State()}");
+            Assert.Equal(Hrot.Map.Common.Components.WitnessCue.Gunfire, (Hrot.Map.Common.Components.WitnessCue)w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
         }
 
         /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.

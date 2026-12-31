@@ -1,0 +1,152 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 18 (CE-13396). R-3130: realism rows strict. The robber and the victim are whom the seed picks (Street 11, Street 10).",
+ "runFor": 300,
+ "golden": false,
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Police station strike 2",
+  "Police station strike 2 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Hospital strike 2",
+  "Hospital strike 2 #1",
+  "SecurityPatrol",
+  "SecurityPatrol #2",
+  "Street 1",
+  "Street 2",
+  "Street 3",
+  "Street 4",
+  "Street 5",
+  "Street 6",
+  "Street 7",
+  "Street 8",
+  "Street 9",
+  "Street 10",
+  "Street 11",
+  "Street 12",
+  "Street 13",
+  "Street 14",
+  "Street 15",
+  "Street 16"
+ ],
+ "anchors": {
+  "seated": {
+   "on": "aboard",
+   "who": "Street 11",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the place starts a robbery by itself",
+   "on": "task",
+   "who": "Street 11",
+   "is": "StreetRobbery",
+   "before": 60
+  },
+  {
+   "name": "(F2) he has her bag",
+   "on": "field",
+   "who": "Street 11",
+   "path": "WeaponPosture.HeldItem",
+   "op": "==",
+   "value": "Bag",
+   "before": 60
+  },
+  {
+   "name": "(F3) somebody who saw it phones: a man with a gun",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "ArmedMan",
+   "after": "(F1) the place starts a robbery by itself"
+  },
+  {
+   "name": "(F4) the officer looks for him",
+   "on": "task",
+   "who": "SecurityPatrol",
+   "is": "Arrest"
+  },
+  {
+   "name": "(F5) he finds him by his looks and cuffs him",
+   "on": "field",
+   "who": "Street 11",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1,
+   "after": "(F4) the officer looks for him"
+  },
+  {
+   "name": "(F6) he is seated in the police car",
+   "on": "aboard",
+   "who": "Street 11",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  },
+  {
+   "name": "(F7) the car brings him to the police station",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": "@police",
+   "within": 30,
+   "after": "seated"
+  },
+  {
+   "name": "(R1) nobody fires a shot",
+   "never": {
+    "on": "shot",
+    "n": 1
+   }
+  },
+  {
+   "name": "(R2) one police car, no ambulance",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 2"
+   }
+  },
+  {
+   "name": "(R3) one crime, as asked: nobody else robs anybody",
+   "never": {
+    "on": "task",
+    "who": [
+     "Street 3",
+     "Street 7",
+     "Street 15"
+    ],
+    "is": "StreetRobbery"
+   }
+  },
+  {
+   "name": "(R4) Street 3 is not taken away",
+   "never": {
+    "on": "aboard",
+    "who": "Street 3",
+    "of": "Police station strike 1 #1",
+    "how": "seated"
+   }
+  },
+  {
+   "name": "(R4) Street 7 is not taken away",
+   "never": {
+    "on": "aboard",
+    "who": "Street 7",
+    "of": "Police station strike 1 #1",
+    "how": "seated"
+   }
+  },
+  {
+   "name": "(R4) Street 15 is not taken away",
+   "never": {
+    "on": "aboard",
+    "who": "Street 15",
+    "of": "Police station strike 1 #1",
+    "how": "seated"
+   }
+  }
+ ]
+}

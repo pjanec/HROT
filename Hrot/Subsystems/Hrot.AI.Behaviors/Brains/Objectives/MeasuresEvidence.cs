@@ -76,7 +76,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             {
                 var shots = world.ReadEvents<WeaponFireIntent>();
                 for (int i = 0; i < shots.Length; i++)
-                    if (!shots[i].IsRemote && s_men.Contains(shots[i].Shooter)) t.Shots++;
+                    if (!shots[i].IsRemote && s_men.Contains(shots[i].Shooter) && !RoundPickUp.IsLaid(world, shots[i].AmmoGuid)) t.Shots++;   // ⭐ CE-13395 — a dropped bag is no shot
             }
             if (world.Bus.IsRegistered<DamageAssessedEvent>())
             {

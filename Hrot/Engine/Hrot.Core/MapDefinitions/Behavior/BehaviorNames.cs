@@ -178,6 +178,12 @@ namespace Hrot.Map.Definitions.Behavior
         public const string LadderRescue = "LadderRescue";
         /// <summary>⭐ <c>CE-13381</c> (Everyday Calls §12) — robs a passer-by of the bag at gunpoint, then runs and hides.</summary>
         public const string StreetRobbery = "StreetRobbery";
+        /// <summary>⭐ <c>CE-13391</c> — an armed response team's commander at an incident with shooting.</summary>
+        public const string ArmedResponse = "ArmedResponse";
+        /// <summary>⭐ <c>CE-13396</c> — a man takes a parked car that is not his and drives off.</summary>
+        public const string StealCar = "StealCar";
+        /// <summary>⭐ <c>CE-13396</c> — the small crimes of a place, at a low rate.</summary>
+        public const string BackgroundCrimes = "BackgroundCrimes";
 
         /// <summary>⭐ <c>CE-2152</c> C-c (R-b) — hold and put rounds on a named contact, seen or not (DESIGN_Squad_Tactics §7.5).</summary>
         public const string Suppress = "Suppress";
@@ -291,12 +297,17 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13375</c> (same design) — a policeman arrests a man already held: out of the car, challenge, cuff, search, walk him to the car, seat him in the back,
         /// board. Ordered by the HQ at an arrest incident, or by a patrol that sees a fight.</summary>
         public const string Arrest = "Arrest";
+        /// <summary>⭐ <c>CE-13385</c> (S6 E17, the traffic stop) — the officer's half of a traffic stop: out, round the back to the driver's window, talk; a ticket
+        /// and back to his car, or (a swerving car — a drunk driver) "out, hands up" and the arrest.</summary>
+        public const string TrafficStopTalk = "TrafficStopTalk";
         /// <summary>⭐ <c>CE-13375</c> (same design) — a guard (or anyone) holds a man who has given up and phones it in, once.</summary>
         public const string HoldAndCall = "HoldAndCall";
         /// <summary>⭐ <c>CE-13378</c> (same design, §13) — a man quarrels with another and comes to blows, until he has had enough or the police stop it.</summary>
         public const string StreetFight = "StreetFight";
         /// <summary>⭐ <c>CE-13378</c> — a policeman breaks up a fight and arrests the one who keeps on.</summary>
         public const string BreakUpFight = "BreakUpFight";
+        /// <summary>⭐ <c>CE-13379</c> (same design, §17) — a policeman looks for the animal that attacks people and shoots it while it does.</summary>
+        public const string AnimalControl = "AnimalControl";
         /// <summary>⭐ <c>CE-2239</c> part 2 (CV-11, FL-5; docs/DESIGN_Civilians_And_Crowd_Control.md §5j) — a policeman holds his post in
         /// the line, fires at the nearest Hostile within <c>Reach</c> (his ROE's force level picks the weapon) and strikes with the baton
         /// within arm's reach. The security types run it by default.</summary>

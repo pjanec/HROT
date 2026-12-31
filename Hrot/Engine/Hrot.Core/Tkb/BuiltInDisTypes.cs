@@ -85,6 +85,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Sub_Type209] = D(1, 4, 120, 5, 200, 0, 0),          // Type 209 (Jang Bogo) — Korea, conventional attack submarine · HROT 200 (CE-19010)
             [TkbEntityTypes.Spaag_Zsu234] = D(1, 1, 222, 2, 202, 0, 0),          // ZSU-23-4 Shilka — Russia AFV · HROT 202. ⚠ AFV on purpose: category 28 is a wheeled missile truck to the 3-D family, the hit shape and the firing smoke
             [TkbEntityTypes.Recon_Fennek] = D(1, 1, 78, 2, 201, 0, 0),           // Fennek — Germany AFV · HROT 201
+            [TkbEntityTypes.Car_ArmedResponse] = D(1, 1, 0, 81, 210, 1, 0),      // ⭐ CE-13391 the same with an armed response team — Car · HROT 210 · 1
             [TkbEntityTypes.Car_DefenderPolice] = D(1, 1, 0, 81, 210, 0, 0),     // Land Rover Defender, police — Car · HROT 210
             [TkbEntityTypes.Jet_FA18C] = D(1, 2, 225, 1, 9, 3, 0),               // F/A-18C Hornet — US Fighter
             [TkbEntityTypes.Ship_FrigateFfg7] = D(1, 3, 225, 6, 200, 0, 0),                 // FFG-7 — US Guided Missile Frigate · HROT 200
@@ -188,6 +189,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Animal_DuckFlock] = D(3, 2, 0, 200, 13, 0, 4),   // DuckFlock — SISO Bird · duck · irregular flock
             [TkbEntityTypes.Animal_Rabbit] = D(3, 1, 0, 200, 221, 0, 0),   // Rabbit — HROT Mammal · subcategory 221 = rabbit
             [TkbEntityTypes.Animal_HuntingDog] = D(3, 1, 0, 200, 20, 0, 0),   // HuntingDog — SISO Mammal · large dog (hunting)
+            [TkbEntityTypes.Animal_StrayDog] = D(3, 1, 0, 200, 10, 0, 200),   // StrayDog — SISO Mammal · medium dog + HROT extra 200 = stray
+            [TkbEntityTypes.Animal_Buffalo] = D(3, 1, 0, 200, 60, 0, 200),   // Buffalo — SISO Mammal · cow + HROT extra 200 = buffalo
             [TkbEntityTypes.Urban_CivilianCar] = D(1, 1, 0, 81, 10, 0, 0),   // CivilianCar — SISO Car (sub 10 — as the traffic NOTE)
             [TkbEntityTypes.Urban_TrafficHatchback] = D(1, 1, 0, 81, 52, 0, 0),   // Hatchback — SISO Car · hatchback
             [TkbEntityTypes.Urban_TrafficVan] = D(1, 1, 0, 83, 74, 0, 0),   // DeliveryVan — SISO Van, delivery
@@ -198,6 +201,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_TrafficSuv] = D(1, 1, 0, 81, 113, 0, 0),   // Suv — SISO Car · SUV
             [TkbEntityTypes.Civilian_Firefighter] = D(3, 1, 0, 130, 200, 0, 70),   // ⭐ CE-3902 Firefighter — SISO Civilian · HROT 200 = a firefighter (adult male)
             [TkbEntityTypes.Civilian_Paramedic] = D(3, 1, 0, 130, 201, 0, 70),   // ⭐ CE-3924 Paramedic — SISO Civilian · HROT 201 = a paramedic (adult male)
+            [TkbEntityTypes.Civilian_Robber] = D(3, 1, 0, 130, 13, 0, 70),   // CE-13396 CivilianRobber — SISO Civilian · handgun (adult male)
             [TkbEntityTypes.Civilian_AdultMale] = D(3, 1, 0, 130, 0, 0, 70),   // CivilianAdultMale — SISO Civilian · adult male
             [TkbEntityTypes.Civilian_AdultFemale] = D(3, 1, 0, 130, 0, 0, 170),   // CivilianAdultFemale — SISO Civilian · adult female
             [TkbEntityTypes.Civilian_Child] = D(3, 1, 0, 130, 0, 0, 30),   // CivilianMinor — SISO Civilian · child (male) — 'minor'
@@ -218,6 +222,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Security_Baton] = D(3, 1, 0, 50, 1, 0, 0),   // SecurityBaton — SISO Law enforcement · weapon non-specific (baton)
             [TkbEntityTypes.Security_Launcher] = D(3, 1, 0, 50, 30, 0, 0),   // SecurityLauncher — SISO Law enforcement · grenade launcher (40 mm baton / gas)
             [TkbEntityTypes.Security_Patrol] = D(3, 1, 0, 50, 13, 0, 0),   // SecurityPatrol — SISO Law enforcement · handgun (the patrol policeman, a police car's crew — CE-13351)
+            [TkbEntityTypes.Security_ArmedResponse] = D(3, 1, 0, 50, 5, 0, 0),   // SecurityArmedResponse — SISO Law enforcement · assault rifle (CE-13391)
             [TkbEntityTypes.Urban_MilitaryApc] = D(1, 1, 0, 2, 0, 0, 0),   // MilitaryAPC — SISO Armored fighting vehicle (generic APC)
             [TkbEntityTypes.Urban_InfantrySoldier] = D(3, 1, 0, 10, 5, 0, 0),   // InfantrySoldier — SISO Conventional forces · assault rifle
             [TkbEntityTypes.Urban_Insurgent] = D(3, 1, 0, 102, 45, 110, 0),   // Insurgent — SISO Insurgent · AT rocket · RPG-7
@@ -231,6 +236,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_MiddleEastMachineGunner] = D(3, 1, 0, 102, 35, 140, 0),   // MiddleEastMachineGunner — SISO Insurgent · machine gun · PK
             [TkbEntityTypes.Urban_Archer] = D(3, 1, 0, 100, 1, 200, 0),   // Archer — HROT Irregular · weapon non-specific · specific 200 = bow (SISO 0-160 used)
             [TkbEntityTypes.Urban_Crossbowman] = D(3, 1, 0, 100, 1, 201, 0),   // Crossbowman — HROT Irregular · weapon non-specific · specific 201 = crossbow
+            [TkbEntityTypes.Urban_GangMember] = D(3, 1, 0, 100, 5, 112, 0),   // GangMember — SISO Irregular forces · assault rifle · AK-47 (CE-13391)
+            [TkbEntityTypes.Urban_GangMemberPistol] = D(3, 1, 0, 100, 13, 0, 0),   // GangMemberPistol — SISO Irregular forces · handgun (CE-13391)
             [TkbEntityTypes.Urban_ArcheryTarget] = D(5, 1, 0, 5, 25, 200, 0),   // ArcheryTarget — HROT Target · specific 200 = archery target
             [TkbEntityTypes.Fun_NativeWarrior] = D(3, 1, 0, 100, 1, 202, 0),   // Native American warrior — HROT Irregular · weapon non-specific · specific 202 = warrior (TKB: bow + tomahawk — measured)
             [TkbEntityTypes.Urban_TraineeBody] = D(3, 1, 0, 10, 0, 0, 0),   // TraineeBody — SISO Conventional forces · no weapon (trainee body)
@@ -297,6 +304,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_40mmHedp] = D(2, 9, 225, 2, 4, 200, 0),   // 40mm HEDP — 40 mm · HROT specific 200 (CE-19040)
             [TkbEntityTypes.Munition_ThrowingHatchet] = D(2, 8, 0, 2, 202, 0, 0),   // throwing hatchet — HROT … 202 = throwing hatchet
             [TkbEntityTypes.Munition_ThrowingSpear] = D(2, 8, 0, 2, 203, 0, 0),   // throwing spear — HROT … 203 = throwing spear
+            [TkbEntityTypes.Munition_Handbag] = D(2, 8, 0, 2, 207, 0, 0),   // a lying handbag — HROT … 207 = handbag (CE-13395; SISO has none)
             [TkbEntityTypes.Munition_ThrowingStar] = D(2, 8, 0, 2, 204, 0, 0),   // throwing star — HROT … 204 = throwing star
             [TkbEntityTypes.Munition_60mmMortarSmoke] = D(2, 9, 225, 2, 5, 8, 0),   // 60mm mortar smoke — SISO M722 60 mm smoke
             [TkbEntityTypes.Munition_81mmMortarSmoke] = D(2, 9, 225, 2, 8, 10, 0),   // 81mm mortar smoke — SISO M370 81 mm smoke

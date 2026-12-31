@@ -195,6 +195,12 @@ namespace Hrot.AI.Behaviors.Brains
                 WriteUseStatus(world, self, ws.UseSeq, 0, UseOutcome.Done, UseReason.Ok);
                 return;
             }
+            if (action.Verb == UseVerbKind.Drop && action.ActionId == 0)   // ⭐ CE-13395 — the bag he holds: he writes only himself
+            {
+                bool dropped = Fdp.Toolkit.Civilians.Bags.Drop(world, self);
+                WriteUseStatus(world, self, ws.UseSeq, 0, dropped ? UseOutcome.Done : UseOutcome.Refused, dropped ? UseReason.Ok : UseReason.NothingToDo);
+                return;
+            }
             ref var channel = ref world.GetComponentRW<InteractionChannel>(self);
             EmbarkNodes.Start(world, self, ref channel, action.ActionId);
             OperatorUseActions.WriteParams(action, MemoryMarshal.CreateSpan(ref channel.Params[0], BehaviorConstants.ActionParamsByteSize));
