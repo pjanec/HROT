@@ -27,6 +27,8 @@ The officer's read of the prisoner's position is a `SimTransform` read no brain 
 Red on "a casualty is taken aboard an ambulance" with and without CE-13387 (same run at `0a174740cb`) — tutorial's CE-13352.
 
 ## Gates
+**SMOKE** (on `af0b896c63`, built once 11:00 UTC): **75 / 76 + 2 / 2, 64 min**, no VOID. Red canary `bc-room-clear` ⇒ `--group HOUSE-CLEARING` on a worktree of `af0b896c63`: **9 / 13**, red `bc-room-clear`, `bd-sixth-sense-clear-known`, `pc-ambush-bypass`, `pc-urban-ambush` — the same four that were red on coordinator `f60e188d96` alone, so older than CE-13387.
+
 **Final (with the ir-patrol-finds fix):** the same filter plus ArmedResponse 733 / 733; scenarios 8 / 8 (`ir-patrol-finds`, `ir-patrol`, `ir-police-cordon`, `ir-dispatch`, `ir-adopted-patrol-cordon`, `s6-shoplifter`, `s6-street-fight-patrol`, `s6-armed-response`). The rows below are earlier.
 
 **On the merged tree** (coordinator `71e774970f`): HQ / incident / arrest / civilian filter **727 / 727** with the parallel checks; scenarios **8 / 8** (`ir-patrol`, `ir-police-cordon`, `ir-dispatch`, `ir-adopted-patrol-cordon`, `s6-shoplifter`, drone's `s6-street-fight`, `s6-street-fight-patrol`, `s6-street-robbery`; drone's CE-13378 lone-car rail is in the filter); `s6-shoplifter-unheld` passed on the same tree (6 of 7 run, the one red was `ir-patrol`, above). `tracker-counts.py --check` OK. The rows below are from before that merge.
