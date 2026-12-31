@@ -1,0 +1,579 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: THE TRAFFIC STOP IN THE NICE CITY (CE-13402; the feature test is s6-traffic-stop, docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 16) - on demo-city-green. On the four-lane street along y 400 (a 50 km/h street) a car drives at 19 m/s (68 km/h); Patrol A, parked at the roadside on its beat, sees it pass, puts its lights on and follows; the car pulls in to the kerb and stops, the patrol stops behind it and Officer A walks up from behind to the driver's door, writes a ticket and goes back; the speeder drives on. On the street along y 650 a car weaves along its lane at a lawful 9 m/s - a drunk driver; Patrol B sees the swerving, stops it the same way, and Officer B orders the driver out and arrests him: cuffed, searched, seated in the back of the patrol car; his car stays where it stopped. Judge: each car stands at the kerb, not in its lane and not in a junction; each officer comes up from behind; the speeder is let go and never held; the drunk driver is arrested; nobody drives the drunk's car away. Check: scripts/scenario-regression.sh lc-showcase-traffic-stop"
+ },
+ "entities": {
+  "13402000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     210,
+     392.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol A",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 60.0,
+     "Speed": 4.0
+    },
+    "Origin": "Superior"
+   },
+   "PassengerBuffer": {
+    "Count": 2,
+    "Passengers": [
+     "13402000-0000-4000-8000-000000000011",
+     "13402000-0000-4000-8000-000000000012"
+    ],
+    "Seats": [
+     0,
+     4
+    ]
+   },
+   "SeatPresetsFilled": {
+    "Filled": 1
+   }
+  },
+  "13402000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     210,
+     392.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "Officer A",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13402000-0000-4000-8000-000000000010",
+    "Seat": 0
+   }
+  },
+  "13402000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     210,
+     392.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "Driver A",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13402000-0000-4000-8000-000000000010",
+    "Seat": 4
+   }
+  },
+  "13402000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     160,
+     398.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Speeder route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 160,
+      "Y": 398.4,
+      "Z": 0,
+      "TargetSpeed": 19,
+      "HeightAgl": 0
+     },
+     {
+      "X": 380,
+      "Y": 398.4,
+      "Z": 0,
+      "TargetSpeed": 19,
+      "HeightAgl": 0
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "13402000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     160,
+     398.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1002
+   },
+   "EntityInfo": {
+    "Name": "Speeder",
+    "ForceId": "Neutral"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13402000-0000-4000-8000-000000000015"
+    ],
+    "Seats": [
+     0
+    ]
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "13402000-0000-4000-8000-000000000013",
+     "Speed": 19
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13402000-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     160,
+     398.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Speeder driver",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13402000-0000-4000-8000-000000000014",
+    "Seat": 0
+   }
+  },
+  "13402000-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     185,
+     642.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol B",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 60.0,
+     "Speed": 6.0
+    },
+    "Origin": "Superior"
+   },
+   "PassengerBuffer": {
+    "Count": 2,
+    "Passengers": [
+     "13402000-0000-4000-8000-000000000021",
+     "13402000-0000-4000-8000-000000000022"
+    ],
+    "Seats": [
+     0,
+     4
+    ]
+   },
+   "SeatPresetsFilled": {
+    "Filled": 1
+   }
+  },
+  "13402000-0000-4000-8000-000000000021": {
+   "SimTransform": {
+    "Position": [
+     185,
+     642.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "Officer B",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13402000-0000-4000-8000-000000000020",
+    "Seat": 0
+   }
+  },
+  "13402000-0000-4000-8000-000000000022": {
+   "SimTransform": {
+    "Position": [
+     185,
+     642.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "Driver B",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13402000-0000-4000-8000-000000000020",
+    "Seat": 4
+   }
+  },
+  "13402000-0000-4000-8000-000000000023": {
+   "SimTransform": {
+    "Position": [
+     160,
+     648.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Weaving route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 160,
+      "Y": 648.4,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 172,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 184,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 196,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 208,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 220,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 232,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 244,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 256,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 268,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 280,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 292,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 304,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 316,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 328,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 340,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 352,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 364,
+      "Y": 649.1,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     },
+     {
+      "X": 376,
+      "Y": 647.6999999999999,
+      "Z": 0,
+      "TargetSpeed": 9,
+      "HeightAgl": 0
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "13402000-0000-4000-8000-000000000024": {
+   "SimTransform": {
+    "Position": [
+     160,
+     648.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1002
+   },
+   "EntityInfo": {
+    "Name": "Weaving car",
+    "ForceId": "Neutral"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13402000-0000-4000-8000-000000000025"
+    ],
+    "Seats": [
+     0
+    ]
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "13402000-0000-4000-8000-000000000023",
+     "Speed": 9
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13402000-0000-4000-8000-000000000025": {
+   "SimTransform": {
+    "Position": [
+     160,
+     648.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Drunk driver",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13402000-0000-4000-8000-000000000024",
+    "Seat": 0
+   }
+  }
+ }
+}

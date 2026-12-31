@@ -1,0 +1,194 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 16 (CE-13385; the showcase CE-13402) - the traffic stop in the nice city: the feature test's rows, the streets of demo-city-green. Anchors: each patrol at its stand behind the stopped car.",
+ "runFor": 240,
+ "golden": {
+  "every": 5
+ },
+ "anchors": {
+  "drunkHeld": {
+   "on": "field",
+   "who": "Drunk driver",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1
+  },
+  "patrolAStands": {
+   "on": "field",
+   "who": "Patrol A",
+   "path": "SimTransform.Position.0",
+   "op": ">=",
+   "value": 270
+  },
+  "patrolBStands": {
+   "on": "field",
+   "who": "Patrol B",
+   "path": "SimTransform.Position.0",
+   "op": ">=",
+   "value": 200
+  }
+ },
+ "expect": [
+  {
+   "name": "Patrol A notices the speeder: its lights go on",
+   "on": "field",
+   "who": "Patrol A",
+   "path": "VehicleLights.Emergency",
+   "op": ">=",
+   "value": 1
+  },
+  {
+   "name": "REALISM: the speeder pulls in to the kerb (its lane is y 398.4; the kerb y 393.6)",
+   "on": "field",
+   "who": "Speeder",
+   "path": "SimTransform.Position.1",
+   "op": "<=",
+   "value": 395.2,
+   "after": "patrolAStands"
+  },
+  {
+   "name": "and the speeder is not in a junction",
+   "on": "far",
+   "who": "Speeder",
+   "point": [
+    400,
+    400
+   ],
+   "m": 15,
+   "after": "patrolAStands"
+  },
+  {
+   "name": "Officer A walks up to the speeder's door (beside it, within 2.5 m)",
+   "on": "bearing",
+   "who": "Speeder",
+   "of": "Officer A",
+   "min": 30,
+   "max": 150,
+   "within": 2.5,
+   "after": "patrolAStands"
+  },
+  {
+   "name": "REALISM: Officer A comes up from behind - never in front of the speeder's car",
+   "never": {
+    "on": "bearing",
+    "who": "Speeder",
+    "of": "Officer A",
+    "min": 0,
+    "max": 60,
+    "within": 10
+   },
+   "after": "patrolAStands"
+  },
+  {
+   "name": "Officer A goes back to his car",
+   "on": "aboard",
+   "who": "Officer A",
+   "of": "Patrol A",
+   "after": "patrolAStands+20"
+  },
+  {
+   "name": "REALISM: the speeder is let go - he drives on",
+   "on": "field",
+   "who": "Speeder",
+   "path": "SimTransform.Position.0",
+   "op": ">=",
+   "value": 330,
+   "after": "patrolAStands+60"
+  },
+  {
+   "name": "REALISM: the speeder is never held",
+   "never": {
+    "on": "field",
+    "who": "Speeder driver",
+    "path": "Custody.Detained",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "Patrol B notices the weaving car: its lights go on",
+   "on": "field",
+   "who": "Patrol B",
+   "path": "VehicleLights.Emergency",
+   "op": ">=",
+   "value": 1
+  },
+  {
+   "name": "REALISM: the drunk driver is arrested - cuffed",
+   "on": "field",
+   "who": "Drunk driver",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "and seated in the back of Patrol B",
+   "on": "aboard",
+   "who": "Drunk driver",
+   "of": "Patrol B",
+   "after": "drunkHeld"
+  },
+  {
+   "name": "REALISM: the weaving car stopped at the kerb (its lane is y 648.4)",
+   "on": "field",
+   "who": "Weaving car",
+   "path": "SimTransform.Position.1",
+   "op": "<=",
+   "value": 645.2,
+   "after": "drunkHeld"
+  },
+  {
+   "name": "and on the road (its edge y 643.6: the car centre >= 644.4)",
+   "on": "field",
+   "who": "Weaving car",
+   "path": "SimTransform.Position.1",
+   "op": ">=",
+   "value": 644.4,
+   "after": "drunkHeld"
+  },
+  {
+   "name": "and the weaving car is not in a junction",
+   "on": "far",
+   "who": "Weaving car",
+   "point": [
+    400,
+    650
+   ],
+   "m": 15,
+   "after": "drunkHeld"
+  },
+  {
+   "name": "REALISM: Officer B comes up from behind - never in front of the weaving car",
+   "never": {
+    "on": "bearing",
+    "who": "Weaving car",
+    "of": "Officer B",
+    "min": 0,
+    "max": 60,
+    "within": 10
+   },
+   "after": "patrolBStands"
+  },
+  {
+   "name": "REALISM: nobody drives the drunk's car away",
+   "never": {
+    "on": "field",
+    "who": "Weaving car",
+    "path": "VehicleState.Speed",
+    "op": ">",
+    "value": 1
+   },
+   "after": "drunkHeld+5"
+  },
+  {
+   "name": "REALISM: the lawful-speed weaving car is not taken for a speeder - Officer A never goes to it",
+   "never": {
+    "on": "bearing",
+    "who": "Weaving car",
+    "of": "Officer A",
+    "min": 0,
+    "max": 180,
+    "within": 5
+   }
+  }
+ ]
+}
