@@ -830,3 +830,32 @@ sequenceDiagram
 | rails | `SpawnSystemTests.CE6629_OnTheGround_OverWater_IsBornOnTheWatersSurface_AndOverADeck_OnTheDeck` (both halves red-proved) |
 | live `2026-12-24` (`coast`, T19) | the carrier born at z **0** (was −25); a UH-60 clicked onto her centreline born at **19.54**, her deck; a click 40 m to starboard (off her deck) stays on the water |
 
+
+### ⭐⭐ `CE-13394` — **men jam on a bow ramp: the CAUSE, measured** *(ship, `2026-12-31`)*
+
+🔴 **The defect is not a ramp mechanism at all — it is that a blocked man NEVER REPLANS.**
+
+| 📐 measured by live probe (`nv-landing-craft-jeep`, port 8147, t ≈ 49 s) | |
+|---|---|
+| **Trooper 1** | `Result: Arrived` ✅ |
+| **Trooper 3** | `Result: InProgress`, `ProgressS 53.1` — still walking, nearly there |
+| 🔴 **Trooper 5** | `Result: FailedBlocked`, `ProgressS 9.7`, ⭐⭐ **`ReplanCount: 0`**, stopped at `(300.7, 697.5, 0.27)` — **42 m short, still at the craft** |
+
+⇒ 🔒 **He gave up ONCE, after 9.7 s, and never tried again.** ⚠ Terrain's note placed the stall *"on the ramp's top"*; the probe puts trooper 5 **at the craft**, so the
+description is approximate — the `ReplanCount: 0` is the hard fact.
+
+| ⛔ ruled out, each by reading the thing itself | |
+|---|---|
+| **`DeckApproach`** | its header says *"A HULL'S PATH"*; its `FailedBlocked` is `CE-4697`, a **tank** held by `HullClearance` |
+| **`RampLeg`** | `CarKinematicsSystem` only ⇒ vehicles. For MEN a ramp is ordinary walkable surface |
+| **`DeckNodes`' 180 s hold** (`:254`) | the men fail at 9–27 s, far short of `HoldS = 180`, and the troopers carry **no authored `Behavior`** ⇒ that hold is not on their path |
+
+### ⭐⭐⭐ The fix shape — **adopt the seam that already exists**
+📌 **`DoorPassageSystem` already solves this exact problem for a door**, and documents it: a **Closed** door *"HOLDS the agent (`NavState.IsBlocked`: the mover stops,
+path and progress kept)"*; a **Locked** one replans *"through the shared `NavigationExecutionSystem.RequestReplan`"*, and `FailedBlocked` is only *"when the intent
+allows none"*.
+⇒ ⭐ **A man blocked on a ramp should HOLD while the way is momentarily blocked, and REPLAN through the same shared seam if it stays blocked** — ⛔ not terminate at
+the first block, which is what `ReplanCount: 0` shows today. ⛔ **No new ramp queue is needed**; that would be a second implementation of what the door path does
+(ruling 9).
+
+⏳ **Not built** — the next step is to find which system reports the man's `FailedBlocked` and give it the door path's hold/replan, then the rail and both scenarios' F2 rows.
