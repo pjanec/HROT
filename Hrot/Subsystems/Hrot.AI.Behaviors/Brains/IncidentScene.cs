@@ -593,7 +593,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
-                var v = SupportCommandBehavior.VehicleOf(world, g);
+                var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
