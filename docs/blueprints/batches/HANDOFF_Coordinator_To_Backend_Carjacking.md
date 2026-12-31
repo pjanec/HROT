@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: pulling the driver out (a carjacking) (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after your stability rows (CE-13385, CE-13388) and after ship's CE-13409** (the car's doors and the boarding phase) — R-4473.
+Dispatched at `35bbae2042`. Your scope is FROZEN at that sha. ⭐ Start: **after your stability rows (CE-13385, CE-13388) and after ship's CE-13409** (the car's doors and the boarding phase) — R-4473.
 
 🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
 
