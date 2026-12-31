@@ -1635,7 +1635,7 @@ distance from ITSELF; the probe (port 8131, t 65 s) showed it **12.6 m** from th
 been right since the build; **two scenarios were wrong.**
 ⚠ **Grammar trap #9:** a `never` row may not NAME a unit the scenario does not have — the gate voids the whole scenario, unable to tell a deliberate absence from a typo.
 
-## 17. E5 + E6 — a dog that goes for people, a buffalo in the streets (CE-13379) *(tutorial, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Tutorial_S6_The_Dog_Buffalo.md); build-state: BUILDING)*
+## 17. E5 + E6 — a dog that goes for people, a buffalo in the streets (CE-13379) *(tutorial, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Tutorial_S6_The_Dog_Buffalo.md); build-state: BUILT — `s6-dog-attack` and `s6-buffalo` 11 / 11 each)*
 
 ⭐ Both are ONE thing to everybody else: **an animal attacking right now** (`AnimalFlags.Dangerous`, replicated, already read by the rules of force). People fear it and phone it in; the HQ sends one car; its officer has one new job.
 
@@ -1727,7 +1727,6 @@ graph TD
 |---|---|
 | nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
 | it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
-
 | nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
 | `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
 | a man in a shop phoned the officer's own shots in as a shooting: a MAJOR incident, and the car left without the officer | `AreItsOwnShots`: shots where the HQ's officer deals with an animal are his |
@@ -1741,8 +1740,8 @@ graph TD
 | | |
 |---|---|
 | no situation, nothing happens | the ordinary dog keeps its 6 m; a calm animal in view frightens nobody and brings no call |
-| `s6-dog-attack` | bites, people run, one car, the officer shoots it, he drives off; no policeman is hurt, nobody shoots anything else |
-| `s6-buffalo` | it runs through the street, people run from it, somebody is tossed, one car, it is shot |
+| `s6-dog-attack` | bites, people run, one car, the officer shoots it, he drives off; no policeman is hurt, nobody shoots anything else, nobody carries the dog off |
+| `s6-buffalo` | it runs through the street, people run from it, somebody is tossed, one car; calm when the officer finds it, he goes after it, it charges, it is shot; he walks back and they drive home |
 
 ## 18. E18 — background crimes (CE-13396) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md); build-state: READY-TO-BUILD)*
 

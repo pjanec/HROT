@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 35 | 25 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 36 | 25 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -1159,6 +1159,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-DROPPED-THINGS` — A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back · `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`
 - ⚠ `CITY-ARMED-RESPONSE` — Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in · `s6-armed-response`
 - `CITY-BACKGROUND-CRIME` — Now and then a place starts a small crime among the people already there (a mugging, a parked car taken); the police come only when somebody saw it, and search by the description he gives · `s6-background-crime`, `s6-unseen-crime`
+- ⚠ `CITY-DANGEROUS-ANIMAL` — A stray dog bites people in the street, an escaped buffalo tosses who is in its way; people run and phone it in, one patrol car comes and its officer deals with the animal · `s6-dog-attack`, `s6-buffalo`
 - `CITY-HELICOPTER-WATCH` — Police and news helicopters fly to an incident and circle it · `ir-helicopters`, `ir-searchlight`
 - ⚠ `CITY-AIR-AMBULANCE` — The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof · `ir-air-ambulance`
 - ⚠ `CITY-WITNESS-CALL` — A civilian who sees an incident calls it in with a phone-call gesture, and the dispatch HQ answers his call · `pl-witness`
