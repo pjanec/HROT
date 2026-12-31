@@ -6327,8 +6327,10 @@ namespace Hrot.SimHost.Tests
         /// A plain Police call stays a Major incident; no call, no incident and no orders. 🔴 Red-proofs (compiling): <c>KindOf</c> answering Major ⇒ a helicopter is
         /// launched / the police secure the scene · SuspectHeld not split ⇒ no police request.
         /// </summary>
-        [Fact]
-        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone()
+        [Theory]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him. 🔴 Red-proofs: not small ⇒ a helicopter · the hunt not ordered ⇒ he waits for a man in custody
+        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind)
         {
             var p = Headquarters();
             EmergencyTypes(p);
@@ -6356,9 +6358,9 @@ namespace Hrot.SimHost.Tests
             Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentPicture>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander));
             Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
 
-            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Blast);
+            Ask(p, call, Blast);
             p.Ticks(12);
-            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, Incident(p).Kind);
+            Assert.Equal(kind, Incident(p).Kind);
             p.S.Pause(60.0);
             p.Ticks(8);
             var toPolice = RunTo(p, police);
@@ -6375,6 +6377,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
             p.Ticks(4);
             Assert.Equal((1, 0), (p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));   // step 8: once, not the driver
+            foreach (var o in p.S.Orders) if (o.Entity.Equals(officer) && o.IntentId == BehaviorNames.Arrest) Assert.Equal(kind == Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, o.JsonParams.Contains("\"hunt\":true"));
             Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
             Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
 

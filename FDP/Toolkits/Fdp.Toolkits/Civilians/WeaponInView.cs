@@ -47,9 +47,9 @@ namespace Fdp.Toolkit.Civilians
             if (world.IsComponentTypeRegistered<WeaponPosture>() && world.HasComponent<WeaponPosture>(man))
             {
                 ref readonly var p = ref world.GetComponentRO<WeaponPosture>(man);
+                if (p.Kind != WeaponPostureKind.AtEase && p.Target == civilian) { seen = AimedAtHim; return AimedAtHimLevel; }   // ⭐ CE-13381 — held on him, raised (the weapon brain keeps a weapon it may not fire at Ready)
                 if (p.Kind == WeaponPostureKind.Aimed)
                 {
-                    if (p.Target == civilian) { seen = AimedAtHim; return AimedAtHimLevel; }
                     return distance <= FearfulWithinM && Fearful(civilian) ? FearfulLevel : AimedLevel;
                 }
             }
@@ -68,6 +68,23 @@ namespace Fdp.Toolkit.Civilians
             if (his.Value < WaryBelow) return false;
             float dx = his.FrightFrom.X - me.X, dy = his.FrightFrom.Y - me.Y;
             return his.HasFrightFrom == 0 || dx * dx + dy * dy > 4f;
+        }
+
+        /// <summary>⭐ <c>CE-13381</c> — the man out of uniform <paramref name="civilian"/> sees nearest to <paramref name="at"/> (within 5 m), or Null: whom he can name to the police.</summary>
+        public static unsafe Entity SeenAt(EntityRepository world, Entity civilian, System.Numerics.Vector3 at)
+        {
+            var found = Entity.Null;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>() || !world.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(civilian)) return found;
+            ref readonly var tracks = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(civilian);
+            float best = 25f;
+            for (int i = 0; i < tracks.Count; i++)
+            {
+                var man = new Entity((ulong)tracks.EntityIds[i]);
+                if (!world.IsAlive(man) || !world.HasComponent<SimTransform>(man) || !OutOfUniform(world, man)) continue;
+                float d = System.Numerics.Vector3.DistanceSquared((System.Numerics.Vector3)world.GetComponentRO<SimTransform>(man).Position, at);
+                if (d < best) { best = d; found = man; }
+            }
+            return found;
         }
 
         /// <summary>One of the fearful share, fixed by who he is.</summary>

@@ -1,0 +1,165 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 12 (CE-13381). R-3130: realism rows strict.",
+ "runFor": 420,
+ "golden": false,
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "News station strike 1",
+  "News station strike 1 #1",
+  "SecurityPatrol",
+  "SecurityPatrol #2"
+ ],
+ "anchors": {
+  "seated": {
+   "on": "aboard",
+   "who": "Robber",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) he holds the pistol on her",
+   "on": "field",
+   "who": "Robber",
+   "path": "WeaponPosture.Kind",
+   "op": "!=",
+   "value": "AtEase",
+   "before": 60
+  },
+  {
+   "name": "(F2) she raises her hands",
+   "on": "gesture",
+   "who": "Victim",
+   "is": "HandsUp",
+   "before": 60
+  },
+  {
+   "name": "(F3) he has her bag",
+   "on": "field",
+   "who": "Robber",
+   "path": "WeaponPosture.HeldItem",
+   "op": "==",
+   "value": "Bag",
+   "before": 60
+  },
+  {
+   "name": "(R1) she does not hold it any more",
+   "on": "field",
+   "who": "Victim",
+   "path": "WeaponPosture.HeldItem",
+   "op": "!=",
+   "value": "Bag",
+   "before": 60
+  },
+  {
+   "name": "(F4) he runs and hides behind the news station",
+   "on": "near",
+   "who": "Robber",
+   "point": [
+    62,
+    186
+   ],
+   "within": 6,
+   "before": 110
+  },
+  {
+   "name": "(F5) she phones the police herself",
+   "on": "field",
+   "who": "Victim",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1,
+   "after": "(F3) he has her bag"
+  },
+  {
+   "name": "(F6) the HQ takes it for a man with a gun",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "ArmedMan"
+  },
+  {
+   "name": "(F7) the officer finds him and cuffs him",
+   "on": "field",
+   "who": "Robber",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1,
+   "after": "(F4) he runs and hides behind the news station"
+  },
+  {
+   "name": "(F8) he is seated in the police car",
+   "on": "aboard",
+   "who": "Robber",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  },
+  {
+   "name": "(F9) the car brings him to the police station",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": "@police",
+   "within": 30,
+   "after": "seated"
+  },
+  {
+   "name": "(R2) nobody fires a shot",
+   "never": {
+    "on": "shot",
+    "n": 1
+   }
+  },
+  {
+   "name": "(R3) nobody is hurt",
+   "never": {
+    "on": "field",
+    "who": "*",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100,
+    "quantifier": "any"
+   }
+  },
+  {
+   "name": "(R4) nobody but the two of them stands within 3 m while he holds the pistol",
+   "never": {
+    "on": "close",
+    "who": "*Passer-by",
+    "from": "Robber",
+    "m": 3,
+    "for": 2
+   }
+  },
+  {
+   "name": "(R5) only the police come: no ambulance and no news helicopter",
+   "never": {
+    "on": "exists",
+    "who": "*Hospital strike"
+   }
+  },
+  {
+   "name": "(R6) no second police car: it is a small call",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 1 #2"
+   }
+  },
+  {
+   "name": "(R7) once cuffed he never walks free",
+   "never": {
+    "on": "field",
+    "who": "Robber",
+    "path": "Custody.Restrained",
+    "op": "==",
+    "value": 0
+   },
+   "after": "(F7) the officer finds him and cuffs him"
+  }
+ ]
+}
