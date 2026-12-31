@@ -1538,3 +1538,17 @@ graph TD
 | D4 | ⭐ the officer walks to the REAR corner on the road side, then the window — never in front | 🔒 how police approach a stopped car; a realism row checks it (`bearing`, never 0–60° within 10 m) |
 | D5 | ⭐ the chase is a straight move re-aimed each second, not a SUMO priority route | ⚠ a SUMO route re-planned every second to a moving point is not a chase; the car is ≤ 60 m ahead on his street when he starts |
 | D6 | ⭐ the car he stopped is not stopped again for an hour (`DoneUntil`, his own state) | 📐 a released speeder drives on at the same speed — without it the patrol would stop him again a second later |
+### ⭐ `CE-13373` — **the live proof** *(ship, `2026-12-31`; `ir-patrol-finds` 4 / 4)*
+
+⭐ `ir-patrol`'s sibling: the scripted call **removed**, a man lying hurt on the beat instead ⇒ the ONLY way the HQ can learn of him is the patrol noticing.
+
+| ✅ row | |
+|---|---|
+| **an AMBULANCE comes for a man NOBODY PHONED IN** | the row's whole claim, end to end: his eyes → `EmergencyDispatch.Call` → the HQ's picture |
+| **the car STOPS where it found him** *(R-3130, reworded)* | ⛔ was `ir-patrol`'s *"a patrol car DRIVES its beat"* — true where there is nobody to find, and the WRONG expectation here. 📐 `ir-patrol` still passes that row with this same code |
+| no car is launched from the station's stock · neither leaves its district | the coordinator's ruling: **the patrol that noticed IS the incident's first police unit** (officers alighting is ui's `CE-13387`) |
+
+⚠ **Found by LIVE PROBE, and it was ship's own error twice over** — ⛔ the first checks asserted `close` with `who` **and** `from` both set to `Patrol 1`, i.e. the car's
+distance from ITSELF; the probe (port 8131, t 65 s) showed it **12.6 m** from the man the whole time and `Hospital strike 1 #1` already dispatched. ⇒ the behaviour had
+been right since the build; **two scenarios were wrong.**
+⚠ **Grammar trap #9:** a `never` row may not NAME a unit the scenario does not have — the gate voids the whole scenario, unable to tell a deliberate absence from a typo.
