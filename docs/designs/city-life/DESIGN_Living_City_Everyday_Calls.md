@@ -143,6 +143,7 @@ There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's
 ⇒ ⭐ the handoff's "first fix": civilian avoidance — §5.3.
 
 ⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
+⭐ **Fixed by CE-13383** (`2026-12-31`): `near` / `task` / `side` / `health` / `embark` / `gesture` now COUNT, and a quantifier on a cue that cannot count is refused at load — [DESIGN_Scenario_Regression](../../DESIGN_Scenario_Regression.md) §3 ("`quantifier` — WHO counts").
 5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
 
 ### 5.3 The civilian CONTACT rule — a body is not walked into (CE-13376, R-5088 — coordinator under the handoff: GO, civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*

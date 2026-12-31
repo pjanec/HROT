@@ -567,6 +567,32 @@ namespace Hrot.Editor.Director
                     var specs = b.Is is JsonArray many ? many.Select(x => b with { Is = x?.DeepClone() }) : new[] { b };
                     // ⭐ CE-4732 (backend, cross-lane) — "trainee:<row>" is no NAME the world's unit table knows (the man exists only after the check-in):
                     //   it is resolved by UnitsNamed and read per unit below, as the field cue reads it. ⛔ Before, a live near / task cue on it read false.
+                    // ⭐⭐ CE-13383 — a COUNTED near / task / side / health / embark / gesture cue (all · atLeast:n · atLeast:P%) counts the units the name matches, each
+                    //   judged by the same per-unit test. ⛔ Before, the quantifier was parsed and IGNORED: "atLeast:250 near the point" held when ONE unit was there
+                    //   (29 rows in 22 scenarios read "any" while saying "all" / "atLeast"; 📌 found by S6's gate probe, 290 "out" at 5.5 s).
+                    if (c.Quantifier != "any" && a.Who is { } countedWho)
+                    {
+                        int units = 0, held = 0;
+                        var world_ = _w.World;
+                        foreach (var id in UnitsNamed(countedWho))
+                        {
+                            bool on;
+                            if (world_ != null)
+                            {
+                                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world_);
+                                if (e.IsNull) continue;
+                                on = specs.Any(s => AnchorBook.HoldsOn(s, world_, e, _w.BehaviourName));
+                            }
+                            else
+                            {
+                                if (Components(id) is not { } comps) continue;
+                                on = specs.Any(s => StateHolds(s, comps));
+                            }
+                            units++;
+                            if (Lasted(c, id, on)) held++;
+                        }
+                        return Quantified(c.Quantifier, units, held) ? _rel : null;
+                    }
                     if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "") && !CabinRef.Is(a.Who)) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
                     // ⭐ RT-5 (R-3094) — a world with no repository (the cluster tier reads a node over HTTP): the SAME value comparisons
                     //   (AnchorBook's TaskHolds / SideHolds / HealthHolds / EmbarkHolds / GestureHolds, CE-4117 N6) on the unit's dumped components.
