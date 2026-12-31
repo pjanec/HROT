@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: bags and pistols are droppable and pickable (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13393** (a drawn weapon is in his hand — the same seam).
+Dispatched at `003060d983`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13393** (a drawn weapon is in his hand — the same seam).
 
 🔒 User, `2026-12-31`: *"i think bags and pistols should be droppable and pickable"* (ruling R-4471).
 
