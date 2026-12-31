@@ -112,10 +112,30 @@
    "after": "the call reaches the HQ"
   },
   {
-   "name": "REALISM: no vehicle or man of the services is lost",
+   "name": "REALISM: no vehicle of the services is lost",
    "never": {
     "on": "field",
     "who": "*post strike",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "REALISM: no policeman is lost",
+   "never": {
+    "on": "field",
+    "who": "SecurityPatrol",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "REALISM: no paramedic is lost",
+   "never": {
+    "on": "field",
+    "who": "Paramedic",
     "path": "Health.Current",
     "op": "<=",
     "value": 0
@@ -149,11 +169,23 @@
    "after": "the police report the scene secure"
   },
   {
-   "name": "a casualty is taken aboard an ambulance",
+   "name": "a badly hurt man is picked up and carried",
    "on": "embark",
    "who": "*Market crowd",
    "is": true,
    "after": "the call reaches the HQ"
+  },
+  {
+   "name": "and an ambulance brings a badly hurt man to the hospital",
+   "on": "near",
+   "who": "*Market crowd guard",
+   "point": [
+    248,
+    426,
+    0
+   ],
+   "within": 30,
+   "after": "the police report the scene secure"
   },
   {
    "name": "a fire engine leaves the fire station",
