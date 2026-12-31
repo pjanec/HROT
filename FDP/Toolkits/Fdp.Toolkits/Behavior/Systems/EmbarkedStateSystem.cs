@@ -91,6 +91,14 @@ namespace Fdp.Toolkit.Behavior.Systems
             {
                 _order.TryGetValue(vehicle, out var k);
                 _order[vehicle] = k + 1;
+                // ⭐ CE-13409 — on the node that moves him (the list came over the wire): out through his seat's door, as the deciding node does it
+                if (Embarkation.OwnsPosition(repo, p) && repo.HasComponent<IsEmbarkedTag>(p) && repo.IsAlive(vehicle)
+                    && BoardingDoors.TryExit(repo, p, vehicle, repo.GetComponentRO<IsEmbarkedTag>(p).Seat, out var outBy))
+                {
+                    Embarkation.Leave(repo, p, outBy.From);
+                    repo.SetComponent(p, outBy);
+                }
+                else
                 Embarkation.Leave(repo, p, StandAt(repo, p, vehicle, k, _leaving[vehicle]));
                 Left++;
             }

@@ -423,11 +423,15 @@ namespace Fdp.Toolkit.Behavior
             bool overSide = !overRamp && exit == ExitKind.StepOut && IsBoat(repo, vehicle) && Has<SimTransform>(repo, passenger);
             bool fromArms = exit == ExitKind.StepOut && LaidFromArms(repo, vehicle, passenger, slot) && Has<SimTransform>(repo, vehicle);
             Vector3 seat = overSide ? repo.GetComponentRO<SimTransform>(passenger).Position : default;
+            // ⭐⭐ CE-13409 (Vehicle Appearance §6h) — out of a car through his seat's DOOR: from the seat to the ground beside it, over time
+            Fdp.Toolkit.Navigation.LinkTraversal outBy = default;
+            bool byDoor = exit == ExitKind.StepOut && !overRamp && !overSide && !fromArms && BoardingDoors.TryExit(repo, passenger, vehicle, slot, out outBy);
+            if (byDoor) { seat = outBy.From; at = outBy.To; }
             if (overSide) at = WaterSide(repo, vehicle, slot, buffer.Count, target);
             buffer.Passengers[slot] = Entity.Null;   // ⭐ CE-2151 B-b — the seat empties in place (no compaction: a slot IS a seat)
             buffer.SetMode(slot, CarryMode.Seated);
             buffer.Count--;
-            Leave(repo, passenger, overSide ? seat : at);
+            Leave(repo, passenger, overSide || byDoor ? seat : at);
             // ⭐ CE-3932 (note E) — laid ACROSS the carrier's path, his head to the carrier's right: his forward (UnitX) points from pelvis to head
             if (fromArms && OwnsPosition(repo, passenger))
             {
@@ -435,6 +439,7 @@ namespace Fdp.Toolkit.Behavior
                 repo.GetComponentRW<SimTransform>(passenger).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(right.Y, right.X));
             }
             if (overSide) StartOverSide(repo, passenger, seat, at);
+            if (byDoor && OwnsPosition(repo, passenger)) repo.SetComponent(passenger, outBy);
             if (exit != ExitKind.StepOut) ExitIntoDescent(repo, passenger, vehicle, exit, anchorIndex, target);
             if (IsPersonCarrier(repo, vehicle)) DropAssistant(repo, vehicle);   // ⭐ T-a — a person carries one load: the team ends with it
             ReleaseCarrier(repo, vehicle);

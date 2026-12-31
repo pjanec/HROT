@@ -160,12 +160,29 @@ namespace Fdp.Toolkit.Terrain
                     if (gap > 0.05f && gap <= StartSnapM) start = new Vector3(board.X, board.Y, here.Z);   // ⭐ his own Z: he is in the water, not on her
                     Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, p, start, pos);
                 }
+            // ⭐⭐ CE-13409 (Vehicle Appearance §6h) — a man just given a seat, standing at its door: he gets in over time. His position in a car's seat is the car's own, so a man already seated costs one distance
+            bool byDoor = false;
+            if (_crossings && !person)
+            {
+                bool on = repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p);
+                if (!on && Vector3.DistanceSquared(repo.GetComponentRO<SimTransform>(p).Position.AsVector3, pos) > 0.25f
+                    && Fdp.Toolkit.Behavior.BoardingDoors.TryEnter(repo, p, vehicle, tag.Seat, out var into)) { repo.AddComponent(p, into); on = true; }
+                byDoor = on && repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(p).Kind == Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle;
+                // the car drives off with him half in (nothing holds it: a wreck pushed, traffic's own body), or he goes down: he is in his seat at once (DB-4)
+                if (byDoor && (_velocities && repo.HasComponent<SimVelocity>(vehicle)
+                               && repo.GetComponentRO<SimVelocity>(vehicle).Linear.LengthSquared() >= Fdp.Toolkit.Behavior.BoardingDoors.DrivingMps * Fdp.Toolkit.Behavior.BoardingDoors.DrivingMps
+                               || !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, p)))
+                {
+                    repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p);
+                    byDoor = false;
+                }
+            }
             // ⭐ CE-3737 — the crossing runs toward the seat (retargeted each tick — the boat may move), by the ONE crossing step (LinkTraversals.Advance, the walker's and the
             //   crowd's); at its end it is removed and he sits
             if (_crossings && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p))
             {
                 var c = repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(p);
-                c.To = pos;
+                if (!byDoor) c.To = pos;   // ⭐ CE-13409 — through a door he goes to the seat's DECLARED place (the car stands)
                 if (!Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, _dt, out var on, out var facing))
                 {
                     repo.SetComponent(p, c);

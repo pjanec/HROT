@@ -1311,6 +1311,10 @@ namespace Hrot.NED.Descriptors
         /// <summary>The sim time (s) it started; the reader's progress is (now − Start) ÷ Duration.</summary>
         public double Start;
         public float Duration;
+        /// <summary>⭐ CE-13409 (APPENDED) — getting into (9) or out of (10) a vehicle: the door's opening id + 1 (0 = none), and its side: 1 = the vehicle's left, 2 = its right, 0 = none.</summary>
+        public byte OpeningIdPlus1;
+        /// <inheritdoc cref="OpeningIdPlus1"/>
+        public byte Side;
     }
 
     /// <summary>⭐ CE-4657 (TD-6, §3c) — one fire spot of <see cref="EntityFireState"/>, in the holder's coordinates; it goes out at <c>Since + Seconds</c>.</summary>
