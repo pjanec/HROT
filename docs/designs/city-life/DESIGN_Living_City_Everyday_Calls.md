@@ -476,6 +476,8 @@ graph TD
 | `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
 | `ir-incident-medics`: the police car drove home the tick it reached its stand, its officers still aboard; the casualty 20 m off bled out | the police car HOLDS its stand at every incident, not only at an accident (`HoldsStand`, `IncidentScene.Run`). ⚠ It then stands in the way of whoever is sent to the same place: each vehicle's own place is CE-13370 (aero), braking CE-18117 (ship), going round CE-13369 (tutorial) |
 
+⭐ **Past its stand** *(CE-15054, drone, `2026-12-31`)*: the queue passes the wrecks through the other lane, so the police car's place can be full of moving cars. One that has come within 10 m of its stand and moves away again stops there, level with it, and its crew walks the rest (`EmergencyRunBehavior.PastIt`, at an accident only). 📐 Before, it drove on for a goal behind it: 28 m past its stand and past the wrecks.
+
 ⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-traffic-accident` on `demo-city-green` — the same play, in the curb lane of a four-lane street of shops at (502, 395). ⚠ For anyone placing `inject/traffic-accident`: **no person within about 5 m of the lane** on the last 20 m before the stop. A car keeps clear of people on the pavement, the ramming pickup too; with a passer-by 3.5 m from the lane it swerved, only clipped the car, was no wreck, and drove off through the scene 90 s later.
 
 ## ⭐⭐ `CE-13372` — **NOTICING, the civilians' side: the blast becomes ONE CUE AMONG MANY** *(ship, `2026-12-31`, S6 §4 row 1; build-state **READY-TO-BUILD**)*
@@ -1810,7 +1812,7 @@ graph TD
 | rails | `BackgroundCrimesTests` · `ArrestBehaviorTests.CE13396_*` · `SquadManeuverTests.CE13375_*` (now for a theft too) |
 | ⚠ limits | nobody looks for the stolen car · two people may share a description: the officer stops and searches the wrong one first · Unreal draws no robber type yet (he is a civilian man) |
 
-## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILDING)*
+## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILT `2026-12-31`)*
 
 🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
 
@@ -1894,3 +1896,12 @@ graph TD
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 
+### 19.4 As built *(aero, `2026-12-31`)* — matches §19.2
+
+| | |
+|---|---|
+| ✅ `s6-carjacking` 11 / 11 | the pull 16.3 s, the thief in the seat from 27.3 s, a police car 33.3 s, the car away 48.3 s |
+| he does not run after a moving car | beyond 6 m he lets it come (`ChaseM`); he gives up after 60 s |
+| between the pull and the getting in | 3 to 6 s: the driver lies at the door point, the thief steps round him |
+| rails | `EmbarkNodesTests.CE13410_*`: the player, the robber; 7 mutants red |
+| ⚠ limits | on `living-town` two cars meeting on a road collide head-on (its road data; reported) · no traffic light there · the traffic's own cars carry nobody and cannot be carjacked · the background crimes do not start a carjacking |

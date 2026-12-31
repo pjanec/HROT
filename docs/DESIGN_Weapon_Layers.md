@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-25 (§5k barrel heat — CE-1358) · 2026-10-22 (§5f CE-3296 — a short throw is tossed, a throw nothing clears is refused) · 2026-10-20 (§5j fire pacing — CE-2323, R-2063)
+updated: 2026-12-31 (§5f CE-2637 — "clears" counts the ground) · 2026-10-25 (§5k barrel heat — CE-1358) · 2026-10-22 (§5f CE-3296 — a short throw is tossed, a throw nothing clears is refused) · 2026-10-20 (§5j fire pacing — CE-2323, R-2063)
 build-state: BUILDING (WL-7 §5i the body turns to the shot BUILT 2026-10-14 — backend, W-14 / R-3003; WL-1a §5a, WL-1b §5b, WL-2a §5c, WL-2b §5d, WL-3 §5e built; WL-4 §5f building — backend; WL-6 §5h the weapon posture BUILT 2026-10-11 by the ui lane, W-13 / R-272) — ⭐ HANDED to the backend / behaviors lane 2026-10-11 (blueprints/batches/HANDOFF_Weapon_Layers_To_Backend_Or_Behaviors.md); the ui lane builds no more of it — W-1..W-9 approved (U-W2), §6 ambient fire approved as revised (U-W5), W-10 turret dead reckoning noted (U-W5: design only, no implementation yet); W-11 approved (U-W6): the task lives on the turret part
 current-answer: §5l bursts (CE-11033, READY-TO-BUILD) · §5k-1 small arms overheat by rounds (CE-4144, BUILT) · §5k barrel heat (CE-1358) · W-14 + §5i the body turns to the shot (R-3003) · W-13 + §5h the weapon posture (R-272) · §1 the three layers (module diagram) · §2 classes · §3 sequences · §4 decisions W-1..W-9 (APPROVED), W-11 (APPROVED, supersedes W-2 per-mount), W-12 APPROVED · §5f WL-4 (backend, BUILT — the grenade at a hidden target, end to end; AQ89) · §5g WL-5 (W-12b/c, BUILT) · §5 slices · §6 ambient fire
 stale-below: nothing yet
@@ -931,6 +931,21 @@ muscle answers, and the ledger the brain already reads turns the answer into a h
 origin (eye / barrel) offset, or the open leaf. Every arc lies in one vertical plane, so if that plane meets the jamb no toss clears and
 the throw is now REFUSED (no burst at the feet). Rails: `ThrowArcTests.CE3296_AShortThrowOverCover_IsASoftToss_NotAFullSpeedLob`
 (red-proved), `CE3296_AThrowNothingClears_IsReportedSo`, `CE3296_ATimeFusedRound_NeverTakesAnArcThatOutlastsItsFuze` (red-proved). 📐 **behaviors' check** (`CE2257` with the squad on 2009 and the room Suspected, two runs, before the fuze rule): the drill's stun now bursts on the room's floor (45.3, 107.8, 0.0); no M67 on the jamb; one lob still burst 12.4 m up ⇒ the fuze rule. The twin's remaining reds (③ an insurgent up, ④ no RoomClear) involve no grenade damage — behaviors'.
+
+#### ⭐ `CE-2637` — "clears" counts the GROUND too *(behaviors, `2026-12-31`; build-state: BUILT)*
+
+📐 **Measured** (`front-trench-junction`, traced): both junction grenades, thrown from the trench boards 7.5 m short of a bend at an aim 3 m
+down the other leg, came down at (609.8, 105.1, z 1.9) — on the EARTH at the bend's inside, 4 m short of the aim — and the second burst within
+5 m of the file. ⭐ Cause: `ThrowArc.Clears` walked the arc through `TerrainPenetration.Carry` only (obstacles: walls, sandbags, glass), while the
+flight meets the ground through `IWorldQuery.GroundEntry` (`BallisticsSystem.EarthEntry`, CE-3744) ⇒ a low arc through a bank was judged clear.
+
+| ★ | rule | rejected (one line) |
+|---|---|---|
+| the check | each of the 12 segments also stops on `GroundEntry` — the SAME rule the flight stops by; the end clearance (0.3 m short of the aim) keeps the ground AT the aim from counting | a trench-specific check in the brain — a geometry read on the brain (R-2037), and every other throw over a rise had the same hole |
+| the outcome | the toss search (CE-3296) then finds the lob that clears the bank, or the throw is refused `Masked` | — |
+
+Rail: `ThrowArcTests.CE2637_AThrowRoundATrenchBend_ClearsTheBank_NeverFliesThroughIt` (red-proved: the ground check removed ⇒ the low arc comes
+down on the bank). Owning behaviour: [Trench Fighting §4b](DESIGN_Trench_Fighting.md).
 
 ### 5g. WL-5 — W-12b/c: which categories use the turret task, and the ATGM one round at a time *(✅ built `2026-10-11`, as drawn; backend; 🔒 user: *"Approved, add the Rifleman check then W-12b/c"*)*
 
