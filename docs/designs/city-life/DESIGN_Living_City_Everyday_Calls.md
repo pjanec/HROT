@@ -120,10 +120,10 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 1 | ⚠ a ladder raised AT RUNTIME — `LadderLinks` builds the climb links at bake time only | E2 needs the crew to put a ladder up during the run | can a placed ladder entity added at runtime get its link (a re-bake of one tile, or a link-free scripted climb)? |
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? ✅ **ANSWERED `2026-12-30` (CE-13363): YES, for two STAGED cars — §5.1** |
-| 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.2**: the blow yes, the anger no |
+| 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.4**: the blow yes, the anger no |
 | 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
-| 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.2: no reaction** |
-| 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.2** |
+| 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.4: no reaction** |
+| 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.4** |
 
 ### 5.2 Risk 2 answered — a crowd queues at a gate but SQUEEZES through it: bodies overlap (CE-13376) *(terrain, `2026-12-31`)*
 
@@ -221,7 +221,7 @@ graph TD
 | ⚠ the occupants' harm is a bullet's, not a crash's | `EmbarkedStateSystem.HitOccupants` hurts ONE man with a 30 % chance and gives him the vehicle's ABSOLUTE points (124 of a man's 100) ⇒ at 36 km/h a driver is dead or untouched, seldom hurt |
 | ⚠ `RamTarget` is an attack | its driver commits a lethal hostile act: right for a car bomb, wrong for an accident |
 
-### 5.2 Risks 4, 6 and 7 answered (CE-13377) *(drone, `2026-12-31`)*
+### 5.4 Risks 4, 6 and 7 answered (CE-13377) *(drone, `2026-12-31`)*
 
 📐 Measured headless on `ua-armed-shield` (test-town: six `CivilianHsm` civilians in a row 4 m apart, a Hostile gunman with a launcher; its rifleman removed), stepped, read over the debug API
 (`Fear`, `CivilianState`, `Health`, `EffectState`, the position). Searched: graph / grep for every reader of `PossessedBy`, `Melee.Strike` and the fear sources; coverage of the graph not checkable from the CLI.
