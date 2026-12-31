@@ -290,6 +290,20 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(onStand, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
         }
 
+        /// <summary>⭐ <c>CE-18124</c> — leaving the scene, home nearer than the exit road: straight home; else by the exit road. 🔴 Red-proof: the rule dropped ⇒ row 1 · its distance dropped ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(100f, true)]
+        [InlineData(400f, false)]
+        public void CE18124_HomeNearerThanTheExitRoad_ItDrivesStraightHome(float homeOff, bool straight)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(400, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(400, 0, 0), Home = new Vector3(200f - homeOff, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToExitRoad };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(straight ? (byte)EmergencyRunBehavior.Leg.Home : (byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-18123</c> — not called in and on its own way, it stops at the scene's edge; farther off, or driven by the traffic, it goes on to the rendezvous.
         /// 🔴 Red-proofs: the rule dropped ⇒ row 1 · its distance dropped ⇒ row 2 · its traffic test dropped ⇒ row 3.</summary>
         [Theory]

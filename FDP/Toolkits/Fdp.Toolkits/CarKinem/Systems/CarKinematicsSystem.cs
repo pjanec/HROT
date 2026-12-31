@@ -857,7 +857,9 @@ namespace CarKinem.Systems
             // ⭐ CE-4040 — the walker whose TURN it is at a doorway (DoorPassageSystem holds the rest) does not give way: the
             //   others stand waiting round the door, and giving way to them pushed him off the doorway's axis for good (a deadlock)
             // ⭐ CE-13369 — nor does a hull going round a parked one on the way it rehearsed: bent off it, it met the parked one or the wall it had cleared
-            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
+            // ⭐ CE-18124 — nor does a WOUNDED man who stands and waits: 📐 at the collection point he stepped aside for every medic who came to treat him, three of them after him for 150 s
+            bool waitsHurt = _health && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
+            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity);

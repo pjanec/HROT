@@ -215,6 +215,14 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
 
+            // ⭐ CE-18124 — home is nearer than the exit road: straight home. 📐 ir-incident-medics: the exit road is the rendezvous BEYOND the scene; the ambulance stayed in the square with the man aboard
+            if (leg == Leg.ToExitRoad && s.Issued == 0 && world.HasComponent<SimTransform>(self)
+                && (Vector3)world.GetComponentRO<SimTransform>(self).Position is var from && Flat(from, p.Home) <= Flat(from, p.ExitRoad))
+            {
+                Advance(ref s, Leg.Home);
+                return NodeStatus.Running;
+            }
+
             // ⭐ CE-18123 — NOT called in, on its own way to the rendezvous (the traffic has no open road there): never through the scene. It waits at its edge, and goes straight in from there when
             //   called. 📐 ir-incident-medics: the hospital west of the bombed square, the rendezvous east of it: the ambulance stood in the square before the police had it secure
             if (leg == Leg.ToRvp && p.CalledIn == 0 && p.RoundStep == Vector3.Zero && s.Issued != 0 && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self)
