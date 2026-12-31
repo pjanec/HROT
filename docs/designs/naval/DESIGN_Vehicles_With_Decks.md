@@ -901,3 +901,28 @@ measured WHICH path issues the troopers' move — they carry no authored `Behavi
 
 ⭐ **The one fact still missing — and it is now the whole row:** **WHICH call path issues the troopers' move.** ⭐ The cheap way to get it: the live probe's
 `/entities/{id}/journal`, which records the move's `MoveSource` (`LocomotionMoveTo.Issue` stamps it; a move that bypasses `Issue` leaves it unstamped — itself the answer).
+
+#### ⭐⭐⭐ `CE-13394` — **the REAL call path, from the journal** *(ship, `2026-12-31`)*
+
+📐 **`/entities/1006/journal`, the whole story in five lines:**
+
+| t | entry |
+|---|---|
+| 18.03 | `TaskStarted: started **MoveToLocation (Superior)**, replacing Idle` · `MoveStarted: move action 1 to (300, 740)` |
+| 25.52 | `TaskEnded: **MoveToLocation ended: Failure**` |
+| 25.55 | `TaskStarted: started **Idle** (Sop)` ⇒ 🔴 **and he never tries again** |
+
+⇒ 🔒 **The troopers are moved by a SUPERIOR'S `MoveToLocation` ORDER — not by `DeckNodes`, not by `EmbarkNodes`, not by anything naval.**
+⇒ ⛔ That is why arm B changed nothing, and it is the fact ship was missing all along.
+
+### ⭐⭐ The defect has TWO levels, and both are now measured
+| level | what happens | evidence |
+|---|---|---|
+| ⭐ **navigation** | the move can never replan — `AllowReplan` (bit 0) is set by nothing in production | `ReplanCount: 0` after 2 runs, the gate at `NavigationExecutionSystem.cs:556` |
+| ⭐⭐ **the brain / task** | `MoveToLocation` ends **Failure on the first block** and the man falls back to **`Idle` for good** — ⛔ nobody re-issues the order | the journal above, t 25.52 → 25.55 |
+
+⇒ ⭐ **The handoff's words name the second level exactly: *"never give up while it is free"*.** ⭐ The fix belongs where the order is kept — `MoveToLocation` should
+hold or retry while the destination is still reachable, instead of ending `Failure` at the first `FailedBlocked`; ⭐ the navigation flag (arm A) makes the retry
+cheap but does not by itself stop the task giving up.
+
+⏳ **Next:** find `MoveToLocation`'s task and give it the retry; the two scenarios' `F2` rows are the proof.
