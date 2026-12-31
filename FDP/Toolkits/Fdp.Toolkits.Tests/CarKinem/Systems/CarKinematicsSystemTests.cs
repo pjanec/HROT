@@ -1544,6 +1544,60 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — a man walking up to the one he fights gets within an arm's reach (1.5 m) and the other holds his
+        /// ground; two men not fighting keep their distance as before. 🔴 Red-proof: the brawlers' exemption dropped ⇒ the standing man is pushed away and never reached.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(bool fighting)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            repo.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+            repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var pool = new TrajectoryPoolManager();
+            Entity Man(float x)
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleState());
+                repo.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = SimMath.FacingEast });
+                repo.SetAuthority<SimTransform>(e, true);
+                repo.AddComponent(e, new SimVelocity());
+                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+                repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+                repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = fighting ? Fdp.Toolkit.Civilians.CivilianMode.Brawl : Fdp.Toolkit.Civilians.CivilianMode.Routine });
+                return e;
+            }
+            var walker = Man(0f);
+            var stands = Man(4f);
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f) }, 100);
+            repo.AddComponent(walker, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100, TargetSpeed = 1.4f, ArrivalRadius = 1f, FinalDestination = new Vector3(4f, 0f, 0f) });
+            repo.AddComponent(stands, new NavState());
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 8 * 60; i++)
+            {
+                if (Fdp.Core.ParallelReadCheck.HasDeclarations) { repo.Tick(); repo.CaptureLastTick(); }   // as the kernel does before the phase
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                nearest = MathF.Min(nearest, Vector3.Distance(repo.GetComponent<SimTransform>(walker).Position, repo.GetComponent<SimTransform>(stands).Position));
+            }
+            float pushed = MathF.Abs(repo.GetComponent<SimTransform>(stands).Position.X - 4f);
+            if (fighting)
+            {
+                Assert.True(nearest <= 1.4f, $"nearest {nearest:0.00} m");
+                Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
+            }
+            else Assert.True(nearest > 1.4f, $"nearest {nearest:0.00} m");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3; STEER_Coordinator_To_Terrain_Contact_Rule_Go) — a crowd of 100 sent through ONE 3 m gap in a wall presses at it; the CIVILIAN
         /// contact rule keeps every two bodies at least <see cref="CarKinematicsSystem.ContactDistanceM"/> − 0.1 m apart (📐 0.46 m, and the flow a real crowd's: 1.79 people per metre
         /// per second). The same crowd WITHOUT the civilian marker overlaps (📐 two at 0.00 m, 2 221 frames with a pair under 0.3 m) — which proves it presses. 🔴 Red-proof: drop
