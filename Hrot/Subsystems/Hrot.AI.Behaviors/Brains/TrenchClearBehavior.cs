@@ -56,6 +56,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ The JUNCTION drill (Trench Fighting §4 "Junction → Grenade: the branch first"; the realism steer row 4): at a junction the heading of the branch
         /// the file does NOT take (grenaded first), and once past it the rear guard — the file's last man — left at the junction facing it (−1 = none).</summary>
         public Vector3 Branch, JunctionAt;
+        /// <summary>⭐ The corner the file last rounded and the heading BACK along the leg before it (default = none yet): a stack that runs past that corner
+        /// goes on round it, along the trench, never straight on over the top (<see cref="TrenchClearPlay.AlongBack"/>).</summary>
+        public Vector3 PrevCorner, PrevBack;
+        /// <summary>⭐ The BOMBING PARTY (the trench drill: the bombers right behind the lead, the rest after): one bit per roster slot, set at the play's start
+        /// for every man then carrying a fragmentation grenade. Fixed for the clear ⇒ the file never reshuffles as grenades run out.</summary>
+        public ushort Bombers;
+        /// <summary>⭐ <c>CE-13049</c> — who has GOT IN: one bit per roster slot, set the first time the man is seen holding a fighting position
+        /// (<see cref="TrenchClearPlay.InFightingPosition"/>) and never cleared — 📐 front-trench-junction (traced): the occupant drops while a man walks the
+        /// boards between bays, so "in a fighting position" alone read the whole file as out of the trench at 195 s. An attacker who got in stays in (R2).</summary>
+        public ushort GotIn;
         public sbyte RearGuard;
         public byte AtEnd, Corners;
         public SimInstant StepAt;
@@ -166,7 +176,11 @@ namespace Hrot.AI.Behaviors.Brains
             ws.ThreatId = id;
             ws.ThreatPoint = at;
             for (int i = 0; i < ctx.Roster.Count; i++) partition[i] = new MemberPartitionInput(1f);
-            p.BayCount = 0; p.NoTrench = 0; p.GrenadeStep = GrenadeUndecided; p.Thrower = -1; p.RearGuard = -1;
+            p.BayCount = 0; p.NoTrench = 0; p.GrenadeStep = GrenadeUndecided; p.Thrower = -1; p.RearGuard = -1; p.PrevCorner = default; p.PrevBack = default;
+            p.Bombers = 0;
+            p.GotIn = 0;
+            for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
+                if (ctx.Live(i, out var m) && GrenadeCheck.Carried(ctx.World, m, RoomGrenadeKind.Fragmentation, out _, out _, out _)) p.Bombers |= (ushort)(1 << i);
             return SquadManeuverRunner.AnyLive(in ctx) ? PlayStart.Go : PlayStart.Fail;
         }
 
@@ -250,7 +264,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             float speed = p.Speed > 0f ? p.Speed : 3f;
             ushort phase = ctx.Squad.PhaseId;
-            int rank = RankOf(in ctx, member);
+            int rank = FileRank(ref p, in ctx, member);
             byte role = rank == 0 ? TrenchClearManeuver.RoleLead : member == p.Thrower ? TrenchClearManeuver.RoleThrower : TrenchClearManeuver.RoleFile;
             if (phase == TrenchClearManeuver.PhaseGrenade && p.Approaching != 0)
             {
@@ -274,6 +288,16 @@ namespace Hrot.AI.Behaviors.Brains
                     Kind = MemberOrderKind.Watch, Point = p.JunctionAt, Speed = speed, RoleId = TrenchClearManeuver.RoleFile, Cover = 0, KeepToWorks = 1,
                     Sector = MemberArc.Around(LookAt.BearingTo(p.JunctionAt, p.JunctionAt + p.Branch * 10f), RearGuardArcHalfWidth),
                     Post = new MemberPost { Set = 1, Radius = 1.5f, Hole = 1 },
+                };
+            // ⭐⭐ CE-13049 — a man still on the SURFACE climbs in first, at a bay (the hole post climbs in over the edge), before he takes his place in the
+            //   file: 📐 front-trench-junction (traced) — the B team (m5, m6 and the Grenadier m7, the last man with a grenade) stood on the surface 8 m off the
+            //   trench for the whole clear, because a walk along the boards (KeepToWorks) never climbs in, and the junction went ungrenaded (J1)
+            if (phase == TrenchClearManeuver.PhaseInTrench && rank != 0 && p.BayCount > 0 && p.Step != StepCleared
+                && ctx.Live(member, out var self) && !GotIn(ref p, in ctx, member, self))
+                return new MemberOrder
+                {
+                    Kind = MemberOrderKind.Watch, Point = p.Bay(rank % p.BayCount), Speed = speed, RoleId = role, Cover = 1,
+                    Post = new MemberPost { Set = 1, Radius = SquadDefendPlay.HolePostMetres, Hole = 1 },
                 };
             if (phase == TrenchClearManeuver.PhaseInTrench && p.Step != StepAsk && p.Step != StepAskBack && p.Step != StepCleared)
             {
@@ -427,6 +451,23 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ A man is IN the trench when he holds a fighting position in it (<see cref="Fdp.Toolkit.Terrain.FightingPositionOccupant"/>, its depth past
         /// <see cref="InTrenchDepthMetres"/>) — the replicated marker, the scenario's own "in" (redIn). ⛔ WAS a feet-height test against the bays (0.6 m) — 📐 live on
         /// front-trench-clear a man on the ground beside a 1 m trench passed it, and the play asked the trench graph from outside the trench.</summary>
+        /// <summary>⭐ Sets <see cref="TrenchClearParams.GotIn"/> for every live man now holding a fighting position; true when a bit was newly set. No allocation.</summary>
+        private static bool NoteGotIn(ref TrenchClearParams p, in SquadPlayContext ctx)
+        {
+            bool any = false;
+            for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
+            {
+                if ((p.GotIn & (1 << i)) != 0 || !ctx.Live(i, out var m) || !InFightingPosition(ctx.World, m)) continue;
+                p.GotIn |= (ushort)(1 << i);
+                any = true;
+            }
+            return any;
+        }
+
+        /// <summary>⭐ Whether the man has got into the trench (<see cref="TrenchClearParams.GotIn"/>, or a fighting position now).</summary>
+        private static bool GotIn(ref TrenchClearParams p, in SquadPlayContext ctx, int member, Entity man)
+            => member < 16 && (p.GotIn & (1 << member)) != 0 || InFightingPosition(ctx.World, man);
+
         public static bool InFightingPosition(EntityRepository world, Entity man)
             => !man.IsNull && world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()
                && world.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(man)
@@ -436,6 +477,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// (<see cref="TrenchAhead"/>, the trench graph on the SimHost node) — the brain never reads the terrain (R-4405).</summary>
         private static void InTrench(ref TrenchClearParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
         {
+            if (NoteGotIn(ref p, in ctx)) ws.Reissue = 1;   // ⭐ a man who just climbed in leaves his bay for his place in the file
             if (p.Step == StepCleared) return;
             var lead = SquadManeuverRunner.FirstLive(in ctx);
             if (lead.IsNull) return;
@@ -463,7 +505,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (!SquadManeuverRunner.AskTerrainAll(ref ws, in ctx, TrenchCornersNear.BlueprintId, BackSite, reach, lead, p.Corner, out var near)) return;
                     var span = near.GetSpanRO();
                     BackLeg(ref p, span[..Math.Clamp(near.Count, 0, span.Length)], at);
-                    p.HoldAt = p.Corner + p.Back * HoldShortMetres;
+                    p.HoldAt = AlongBack(ref p, HoldShort(ref p));
                     Next(ref p, ref ws, in ctx, StepToCorner);
                     return;
                 }
@@ -472,9 +514,13 @@ namespace Hrot.AI.Behaviors.Brains
                     Next(ref p, ref ws, in ctx, StepHold);   // ⭐ an END too: its last bay is grenaded and entered like any corner
                     return;
                 case StepHold:
-                    if (DecideCorner(ref p, in ctx)) { p.GrenadeStep = GrenadeToThrow; p.StepSince = (SimInstant)ctx.Now; Next(ref p, ref ws, in ctx, StepCornerGrenade); }
-                    else Next(ref p, ref ws, in ctx, StepRound);   // known empty: straight round
+                {
+                    byte corner = DecideCorner(ref p, in ctx);
+                    if (corner == CornerThrow) { p.GrenadeStep = GrenadeToThrow; p.StepSince = (SimInstant)ctx.Now; Next(ref p, ref ws, in ctx, StepCornerGrenade); }
+                    else if (corner == CornerSkip) Next(ref p, ref ws, in ctx, StepRound);   // no grenade, or the throw would hurt a friend where he stands in the file
+                    // ⭐ CornerWait: a squad mate is NOW within the burst (a late man walking the boards past the corner to the file) — hold until he is clear
                     return;
+                }
                 case StepCornerGrenade:
                     if (Grenade(ref p, ref ws, in ctx)) Next(ref p, ref ws, in ctx, StepRound);
                     return;
@@ -482,6 +528,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (Flat(at - (p.Corner + p.Leg * RoundMetres)) > 1.5f) return;
                     if (p.AtEnd != 0) { Next(ref p, ref ws, in ctx, StepCleared); return; }   // ⭐ at the trench's END itself: the line is held
                     if (p.Branch != default && p.RearGuard < 0) RearGuardFor(ref p, in ctx);   // ⭐ past a junction: its rear guard stays, facing the branch
+                    p.PrevCorner = p.Corner; p.PrevBack = p.Back;   // the stack behind the NEXT hold may run back round this corner
                     p.Corners++;
                     p.Toward = at + p.Leg * AheadMetres;   // on along the leg he turned onto
                     Next(ref p, ref ws, in ctx, p.Corners >= MaxCorners ? StepCleared : StepAsk);
@@ -498,8 +545,8 @@ namespace Hrot.AI.Behaviors.Brains
             int last = -1, rank = -1;
             for (int i = 0; i < ctx.Roster.Count; i++)
             {
-                if (!ctx.Live(i, out _) || i == p.Thrower) continue;
-                int r = RankOf(in ctx, i);
+                if (!ctx.Live(i, out var gm) || i == p.Thrower || !GotIn(ref p, in ctx, i, gm)) continue;   // ⭐ a man IN the trench (📐 J2: the last by file stood on the surface)
+                int r = FileRank(ref p, in ctx, i);
                 if (r > 0 && r > rank) { rank = r; last = i; }
             }
             if (last < 0) return;
@@ -512,7 +559,38 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ Where the man of rank <paramref name="rank"/> stands behind the hold point, on the leg the file came by (rank 0 = the hold itself).</summary>
         public static Vector3 StackPoint(ref TrenchClearParams p, int rank)
-            => rank <= 0 ? p.HoldAt : p.HoldAt + p.Back * MathF.Min(1f + StackMetres * (rank - 1), StackMaxMetres);
+            => rank <= 0 ? p.HoldAt : AlongBack(ref p, HoldShort(ref p) + MathF.Min(1f + StackMetres * (rank - 1), StackMaxMetres));
+
+        /// <summary>
+        /// ⭐ <c>CE-13049</c> — how far short of the corner #1 holds: <see cref="HoldShortMetres"/>, but on a leg too short for it AND the foremost bomber behind him
+        /// (the leg from the corner the file last rounded), 2.5 m short of that corner instead — both of them stand ON the leg, with a throw down it. 📐 front-trench-junction (J1):
+        /// the 9 m leg into the junction put #1 on the previous bend and the bomber's stack point round it — no throw down the leg, the junction passed ungrenaded.
+        /// The earth round the corner shields them from their own burst (CE-13042); the throw's own check (<c>GrenadeCheck.SafeFor</c>) still decides.
+        /// </summary>
+        public static float HoldShort(ref TrenchClearParams p)
+        {
+            if (p.PrevBack == default) return HoldShortMetres;
+            var toPrev = p.PrevCorner - p.Corner; toPrev.Z = 0f;
+            float leg = Vector3.Dot(toPrev, p.Back);
+            return leg > 4f && leg < HoldShortMetres + 2.5f ? leg - 2.5f : HoldShortMetres;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — the point <paramref name="metres"/> back from the corner ALONG THE TRENCH: on the leg the file came by, and past the corner it last
+        /// rounded, on round it along the leg before (<see cref="TrenchClearParams.PrevCorner"/>). 📐 front-trench-junction (R2): the leg into the junction is 9 m, so
+        /// the hold sat on the previous bend and the rear men's stack points ran straight on past it, onto the surface — the Automatic Rifleman climbed out to his.
+        /// The first corner (none rounded yet) keeps the straight leg: the file entered on it.
+        /// </summary>
+        public static Vector3 AlongBack(ref TrenchClearParams p, float metres)
+        {
+            if (p.PrevBack != default)
+            {
+                var toPrev = p.PrevCorner - p.Corner; toPrev.Z = 0f;
+                float leg = Vector3.Dot(toPrev, p.Back);
+                if (leg > 0.5f && metres > leg) return p.PrevCorner + p.PrevBack * (metres - leg);
+            }
+            return p.Corner + p.Back * metres;
+        }
 
         private static void Next(ref TrenchClearParams p, ref SquadPlayState ws, in SquadPlayContext ctx, byte step)
         {
@@ -588,7 +666,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ HoldAtCorner → Grenade (Trench Fighting §4, CB-67…70): EVERY corner — #2 throws a FRAGMENTATION grenade (the backend note: a stun round a shallow bend stuns the file) from where he stands
         /// behind #1, aimed <see cref="RoundMetres"/> down the leg — if it spares every friend (the earth counted since CE-13042).</summary>
-        private static bool DecideCorner(ref TrenchClearParams p, in SquadPlayContext ctx)
+        /// <summary>What <see cref="DecideCorner"/> answers: throw · go round without a grenade · hold, a friend is in the burst now.</summary>
+        public const byte CornerSkip = 0, CornerThrow = 1, CornerWait = 2;
+
+        private static byte DecideCorner(ref TrenchClearParams p, in SquadPlayContext ctx)
         {
             // ⭐ every corner is grenaded before it is rounded (the drill: "bomb every bay and corner"; the realism steer row 1) — a corner seen to be empty
             //   is still blind round its bend, so the known contacts do not decide it; only no grenade, or a throw that would hurt a friend, skips it
@@ -602,12 +683,15 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < ctx.Roster.Count; i++)
             {
                 if (!ctx.Live(i, out var m)) continue;
-                int rank = RankOf(in ctx, i);
+                int rank = FileRank(ref p, in ctx, i);
                 if (rank == 0 || rank >= foremost) continue;
+                // ⭐ only a man IN the trench throws round its corner: 📐 front-trench-junction (traced) — the B Grenadier stood on the surface 8 m off the
+                //   trench (his team never got in), was chosen, and the step waited its 30 s for him at every corner until the file timed out
+                if (!GotIn(ref p, in ctx, i, m)) continue;
                 if (!GrenadeCheck.Carried(ctx.World, m, RoomGrenadeKind.Fragmentation, out int mi, out _, out var wh)) continue;
                 foremost = rank; slot = i; mount = mi; warhead = wh;
             }
-            if (slot < 0) return false;
+            if (slot < 0) return CornerSkip;
             var from = StackPoint(ref p, foremost);
             // an END (no leg on): the end bay itself; a JUNCTION: down the branch first (the leg taken is covered by #1, the branch is blind to the file)
             var aim = p.Corner + (p.Branch != default ? p.Branch : p.Leg) * RoundMetres + new Vector3(0f, 0f, 0.3f);
@@ -616,18 +700,45 @@ namespace Hrot.AI.Behaviors.Brains
             Span<Vector3> men = stackalloc Vector3[Fdp.Core.CommandHierarchy.UnitRoster.Capacity];
             int n = 0;
             for (int i = 0; i < ctx.Roster.Count && n < men.Length; i++)
-                if (ctx.Live(i, out _)) men[n++] = i == slot ? from : StackPoint(ref p, RankOf(in ctx, i));
+                if (ctx.Live(i, out _)) men[n++] = i == slot ? from : StackPoint(ref p, FileRank(ref p, in ctx, i));
             var query = Fdp.Toolkit.World.WorldQuery.Of(ctx.World);
             var scratch = new System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing>();
-            if (!GrenadeCheck.SafeFor(query, warhead, aim, men[..n], scratch)) return false;
+            if (!GrenadeCheck.SafeFor(query, warhead, aim, men[..n], scratch)) return CornerSkip;
+            // ⭐⭐ CE-13049 — and where every man IS now: 📐 front-trench-clear (traced) — a man who climbed in late at the entry bay walked the boards past the
+            //   corner toward the file and stood 2.9 m from the aim at the throw, judged only at his stack point (R3). A friend in the burst now ⇒ hold
+            n = 0;
+            for (int i = 0; i < ctx.Roster.Count && n < men.Length; i++)
+                if (ctx.Live(i, out var now)) men[n++] = ctx.At(now);
+            if (!GrenadeCheck.SafeFor(query, warhead, aim, men[..n], scratch)) return CornerWait;
             p.Thrower = (sbyte)slot; p.Mount = (byte)mount; p.Aim = aim; p.ThrowFrom = from;
             p.Fuze = warhead.FuzeDelayS > 0f ? warhead.FuzeDelayS : 1.5f;
-            return true;
+            return CornerThrow;
         }
 
         private static Vector3 Flat2(Vector3 d) { d.Z = 0f; return d.LengthSquared() > 1e-6f ? Vector3.Normalize(d) : Vector3.UnitX; }
 
         /// <summary>The member's place among the live men by roster order (0 = #1).</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — the man's place in the FILE (0 = #1, the lead): the lead as by roster, then the BOMBING PARTY (<see cref="TrenchClearParams.Bombers"/>,
+        /// by roster), then the rest. 📐 front-trench-junction: by roster alone the Grenadiers stood mid-file — once the stack ran round a short leg's bend
+        /// (<see cref="AlongBack"/>) the foremost carrier's stack point lay round it, no throw down the leg, and the file passed the junction ungrenaded (J1).
+        /// The bombers right behind the lead is the drill (they throw, the lead covers). No allocation.
+        /// </summary>
+        private static int FileRank(ref TrenchClearParams p, in SquadPlayContext ctx, int member)
+        {
+            int rank = RankOf(in ctx, member);
+            if (rank == 0) return 0;
+            bool bomber = member < 16 && (p.Bombers & (1 << member)) != 0;
+            int ahead = 0;
+            for (int i = 0; i < ctx.Roster.Count; i++)
+            {
+                if (i == member || !ctx.Live(i, out _) || RankOf(in ctx, i) == 0) continue;
+                bool b = i < 16 && (p.Bombers & (1 << i)) != 0;
+                if ((b && !bomber) || (b == bomber && i < member)) ahead++;
+            }
+            return 1 + ahead;
+        }
+
         private static int RankOf(in SquadPlayContext ctx, int member)
         {
             int rank = 0;
