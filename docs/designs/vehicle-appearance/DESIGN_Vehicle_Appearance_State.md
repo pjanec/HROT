@@ -478,7 +478,7 @@ lights switch uses, so `LightRuleSystem` stays the only writer.*
 ⏳ **Proof:** rails `CE13297_*` (the rule, the translator byte, the request, the siren loop). The `lc-beacon` scenario is not built: its terrain `living-town` is on
 `coordinator` / `terrain`, not yet on `backend`, and it also needs an operator way to switch the beacon and a check that reads the byte.
 
-## 6h. Getting in and out through a DOOR *(CE-13409, drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md); build-state: BUILDING — step 0 (the data) built, step 1 (the crossing) this section, step 2 (the lab's points) later)*
+## 6h. Getting in and out through a DOOR *(CE-13409, drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md); build-state: BUILT `2026-12-31` — steps 0 and 1; step 2, the lab's own timed points in their own arm of `LinkTraversals.At`, waits for the lab's data)*
 
 🔒 User, `2026-12-31`: *"Unreal now has animation for entering the car … The same for exiting"* · *"cooperation between the character and the vehicle, so that the vehicle can open the doors"* ·
 *"the trenches were tuned to work pretty well. Be careful about changing it"*. The motion contract with the IG is [agreed](../../blueprints/batches/NOTE_Coordinator_To_Ship_Car_Doors_Contract_Agreed.md).

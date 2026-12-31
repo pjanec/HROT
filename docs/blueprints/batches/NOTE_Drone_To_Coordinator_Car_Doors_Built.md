@@ -23,7 +23,21 @@ related-designs:
 
 ⚠ **One difference from your text:** no new verb on `OpeningRequestEvent`. The seat is his from the start of the crossing, and the doors' owner already watches that.
 
-@@GATES@@
+## Gates (on the tree merged with `coordinator` 25c3acc198)
+
+| gate | result |
+|---|---|
+| new rails: 4 on getting in and out and the run-over, 3 on the wire, the ambulance's rear doors, 9 vehicle types' doors | pass; each red without its change (mutations) |
+| toolkit rails, parallel checks on | 2398 / 2404: 3 fail only on a busy machine and pass alone; 2 need terrain folders this checkout has not (`vltava-reach`, `te-osm-bridge`) |
+| `Hrot.SimHost.Tests`, the whole suite, parallel checks on | 3658 / 3671: 3 pass alone; the other 8 (finding 5) are red on `coordinator` 25c3acc198 too, built and run apart |
+| `Hrot.Core.Tests` | 544 / 544 |
+| `lc-car-doors` (new, golden) | 11 / 11; on 1 / 4 / 8 threads STATE EQUAL |
+| `ir-incident-medics` | 11 / 11 (10 before the doors) |
+| `ir-air-ambulance` · `ir-medics-treat` · `ir-dispatch` · `ir-fire-response` · `s6-shoplifter` · `s6-gunman-drops-his-pistol` · `s6-street-fight-patrol` | all rows pass |
+| `s6-traffic-stop` 16 / 17 · `s6-street-robbery` 24 / 25 · `uc-convoy-hit` 3 / 10 | findings 2, 3, 4: not the doors |
+| SMOKE | running; the result follows in this file |
+
+⭐ **A defect found on the way and fixed:** two medics stepping out while their ambulance still rolled at under 0.5 m/s were killed under it by the run-over rule.
 
 ## For unreal-ig (please relay): the gateway needs a change
 
@@ -40,7 +54,9 @@ related-designs:
 2. **`s6-traffic-stop` row "Officer B comes up from behind"** is red with and without the doors, at the same 46.75 s: the drunk driver is taken out and the officer stands ahead of him.
 3. **`s6-street-robbery` row (R4)**: a passer-by within 3 m of the robber at 30 s, before any vehicle comes. It passed before my merge of the personal-space rule; it looks like terrain's CE-13408.
 4. **`uc-convoy-hit`** is red with and without the doors: the carrier never reaches the charge (it stops short, as CE-2352 records).
-5. Two older rail reds in `Hrot.SimHost.Tests`: `R1068_NoCommittedScenario_StoresADisType` (`tut-4b-defend-area-platoon`, `pd-area-wide-sector` store a DIS) and
-   `EveryComponentTheVocabularyWritesIsCoveredByATranslator` (`VehicleLights`, `DroneBattery`, `CargoRig`, `TrafficDemand`).
+5. **Eight older rail reds in `Hrot.SimHost.Tests`**, all on your tip too: `R1068_NoCommittedScenario_StoresADisType` (`tut-4b-defend-area-platoon`, `pd-area-wide-sector`) ·
+   `EveryComponentTheVocabularyWritesIsCoveredByATranslator` (`VehicleLights`, `DroneBattery`, `CargoRig`, `TrafficDemand`) · `CreateTkb_StillCarriesTheNedCatalogueContent` (34 expected, 36) ·
+   `CE4208_EveryDdsType_LivesOnTheNetworkSide…` (the `Deploy…` topics in `Hrot.Gameplay`) · `CE1431_EveryBehaviourHostsAsBefore` (a snapshot to renew) ·
+   `TheCSharpTree_IsTheTreeItsJsonAssetWas("DangerCrossing")` (new `Ford`, `HeldSince` fields) · two of `EntityCreationPackRails.Unserviceable_…`.
 
 _drone lane, 2026-12-31. Next: CE-13399, the two showcases in the nice city._
