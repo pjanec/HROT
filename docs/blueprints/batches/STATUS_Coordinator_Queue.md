@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-31` 14:15** — user: the IG opens an ambulance's rear doors, a helicopter's side doors and a car's four side doors ⇒ ship's CE-13409 (unstarted — rule 1a, re-dispatched) widened: doors NAMED PER TYPE in the TKB (FrontLeft/Right, RearLeft/Right, Rear, SideLeft/Right), one bit each, opened by the vehicle's owner on request (boarding, the stretcher at the rear doors, the helicopter's side doors, the prisoner's back seat).
+
 ⭐ **`2026-12-31` 14:00** — user: Unreal's car entry / exit / driver-pull-out clips ⇒ measured: no vehicle door state, no boarding phase on the wire, no carjacking ⇒ **ship CE-13409** (the car's doors + the boarding phase, the man and the vehicle cooperating; after CE-13394) · **backend CE-13410** (pulling the driver out; after its stability rows and CE-13409). Both queued behind the stability work (R-4473).
 
 ⭐ **`2026-12-31` 13:45** — user: *"Gang wars are deferred … the goal is to make the city incident handling really working and stabilize the system"* ⇒ **R-4473**: CE-13407 and the gang half of CE-13391 PARKED as ideas; a STEER to every working lane: the incident's defects (CE-18128 the live ambulance crash first) and the realism / smoke reds first, then their feature rows; terrain's CE-13397 first (every showcase waits on it).
