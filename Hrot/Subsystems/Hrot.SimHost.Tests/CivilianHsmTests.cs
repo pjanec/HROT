@@ -701,6 +701,59 @@ namespace Hrot.SimHost.Tests
             foreach (var e in hsm) Assert.True(react.Contains(e), $"missing {e}; the reaction has: {string.Join(" | ", react)}");
         }
 
+        /// <summary>⭐ <c>CE-13405</c> — the gate: a man with no <c>talkShare</c> never talks; a talker who stands stops and looks for a partner, and with nobody about goes back
+        /// to his day and rests from it. 🔴 Red-proofs: <c>TalkDue</c> ignoring the share · the seek never ending.</summary>
+        [Fact]
+        public void CE13405_OnlyATalker_LooksForSomebodyToTalkTo_AndGivesUpAlone()
+        {
+            var silent = new World();
+            silent.Start("{\"WanderRadius\":8}");
+            for (int i = 0; i < 4000; i++) { Arrive(silent); silent.Tick(); Assert.NotEqual("Talk", silent.State()); }
+
+            var w = new World();
+            w.Start("{\"WanderRadius\":8,\"TalkShare\":1}");
+            bool talked = false, sought = false;
+            for (int i = 0; i < 4000 && !(talked && w.State() == "Routine"); i++)
+            {
+                Arrive(w);   // no executor here: a walk ends when we say so, and he stands
+                w.Tick();
+                if (w.State() != "Talk") continue;
+                talked = true;
+                sought |= w.Repo.HasComponent<Partner>(w.Unit) && w.Repo.GetComponentRO<Partner>(w.Unit).Seeking == 1;
+            }
+            Assert.True(talked && sought);
+            Assert.Equal("Routine", w.State());
+            Assert.Equal((byte)0, w.Repo.GetComponentRO<Partner>(w.Unit).Seeking);
+            for (int i = 0; i < 1000; i++) { Arrive(w); w.Tick(); Assert.NotEqual("Talk", w.State()); }   // 16 s: he rests from it
+        }
+
+        private static void Arrive(World w)
+        {
+            if (w.Loco.ActiveAction == NavigationConstants.ActionIdMoveTo && w.Loco.Status == Fbt.NodeStatus.Running)
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — every way out of his routine is a way out of his talk (a fright, a wound, a warning, a crowd …), read from the built machine.
+        /// 🔴 Red-proof: one edge left off <c>Talk</c>.</summary>
+        [Fact]
+        public void CE13405_ATalk_HasEveryWayOut_HisRoutineHas()
+        {
+            var machine = CivilianBehavior.BuildCivilianMachine();
+            System.Collections.Generic.HashSet<string> Out(string from)
+            {
+                var set = new System.Collections.Generic.HashSet<string>();
+                foreach (var st in machine.States.Values)
+                    foreach (var t in st.Transitions)
+                        if (st.Name == from) set.Add($"{t.Target.Name}:{(t.GuardFunction ?? "").Split('@')[0]}");
+                return set;
+            }
+            var routine = Out("Routine");
+            var talk = Out("Talk");
+            Assert.True(routine.RemoveWhere(e => e.StartsWith("Talk:")) == 1 && routine.Count > 8);
+            Assert.True(talk.RemoveWhere(e => e.StartsWith("Routine:")) == 1);
+            Assert.Empty(System.Linq.Enumerable.Except(routine, talk));
+        }
+
         [Fact]
         public void CE2235_HeStartsInHisRoutine_AndWalksToASpotNearHome()
         {
