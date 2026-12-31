@@ -864,7 +864,11 @@ namespace CarKinem.Systems
             //   others stand waiting round the door, and giving way to them pushed him off the doorway's axis for good (a deadlock)
             // ⭐ CE-13369 — nor does a hull going round a parked one on the way it rehearsed: bent off it, it met the parked one or the wall it had cleared
             // ⭐ CE-18124 — nor does a WOUNDED man who stands and waits: 📐 at the collection point he stepped aside for every medic who came to treat him, three of them after him for 150 s
-            bool waitsHurt = _health && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
+            //   ⭐ CE-13388 — a wounded CIVILIAN only (CE-18124's case: ir-incident-medics' walking casualties): a wounded SOLDIER on his feet in a fight
+            //   still steps out of his mates' way. 📐 bc-room-clear: holding his place in the doorway, a team-mate's burst went through him — "no Blue
+            //   round hits a Blue man" red from CE-18124's merge on (bisected); with this gate green again
+            bool waitsHurt = _health && _civilians && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(entity)
+                             && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
             Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
