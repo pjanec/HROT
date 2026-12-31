@@ -8,6 +8,7 @@ known-conflict: none
 related-designs:
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); the drone size moves into the TKB body (DW-6)
   - ../../DESIGN_Ned_As_The_Client_Wire.md — PROPOSES that the client reads simulation STATE from NED (cluster or editor) and only looks + the player station from DPS
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — §10 (CE-13405) OWNS when people talk and argue in HROT: gestures Talking / Pointing / Yelling and PersonState.PartnerId (asked of the gateway, §10.8)
   - ../../reference/NED_DDS_Protocol.md — OWNS the wire an outside node reads and writes (its first outside reader is the DIS/HLA gateway)
   - ../naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md (on acro) — acro: the harbour demo as built in HROT (the scene U-56 draws)
   - DESIGN-IG.md — the image-generator node role (IG) inside HROT, today raylib / the 3-D map; the Unreal client is another IG

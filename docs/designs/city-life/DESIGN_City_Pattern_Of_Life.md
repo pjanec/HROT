@@ -1,13 +1,16 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
-build-state: S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
-current-answer: §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
+updated: 2026-12-31 (§10 CE-13405 people talk and argue — READY-TO-BUILD, ui) · 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
+build-state: §10 (CE-13405 talk and argue) READY-TO-BUILD (ui) · S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
+current-answer: §10 CE-13405 people talk and argue (ui) · §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
 related-designs:
   - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
+  - DESIGN_Living_City_Everyday_Calls.md §13 — OWNS the street fight (StreetFight, CE-13378); §10 here adds its Quarrel front phase (the argument)
+  - ../../DESIGN_People_Display.md — OWNS how a person is drawn and the gesture vocabulary's meaning; §10 here appends Talking / Pointing / Yelling and the Partner
+  - ../IG/DRAFT_Unreal_Image_Generator.md — OWNS the IG's clips (U-83 / U-84 today guess talk from the mood); §10.8 lists what it needs
   - ../../DESIGN_Scenario_Macros.md — §19.3: the protest and market-day macros (LC-3, LC-4) this design's crowds use
   - PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
   - ../../DESIGN_Terrain_From_OSM.md — §16 OWNS the OSM import of the activity spots (the `poi` features in world.geojson) and of a garage with a Garage door
@@ -542,3 +545,275 @@ needs bystanders at a distance **by construction**.
 | **the id** | `WitnessCall` first took **487** — which is `HeatSource`, declared `public const int HeatSource = 487, FireState = 488;` on ONE line, so a `= 487;` scan missed it and the collision only appeared at run time (*"Component ID collision"*). ⭐ Now **500**; 📐 the whole 476–495 block is exhausted |
 | **the one-frame phone** | the `Called` guard fired on the SAME tick the call was sent, so the machine left `Calling` at once and the gesture lasted one frame. ⭐ The hang-up time (`Until`) lives on the component, and the guard waits for it |
 
+
+## 10. CE-13405 — PEOPLE TALK AND ARGUE *(ui, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_Talk_Argue_And_Park_Benches.md) frozen at `cd8632a5fa`; [steer R-4473](../../blueprints/batches/STEER_Coordinator_To_Ui_Incident_And_Stability_First.md); build-state: **READY-TO-BUILD**)*
+
+> 🔒 User, `2026-12-31` (via the handoff): the Unreal IG has clips for *"emotional discussion between people standing on the street, like angrily pointing at
+> someone or yelling at someone … talking to other person standing … So please make sure HROT supports those."*
+
+**Done when:** `lc-street-talk` on `living-town` — pairs and a trio chat (they face each other, one talks at a time), one argument heats up to yelling and pointing
+and they part; `lc-street-argument` — an argument that grows into drone's street fight (CE-13378). Rails red-proved. Civilians only; nothing changes for anyone
+who is not given `talkShare` or a quarrel (R-4473: stability first).
+
+### 10.1 INVENTORY *(`2026-12-31`, at `86a765c825`; graph AND grep; ⚠ `check_index_coverage` is not available through the CLI — absences are "not found", not proven)*
+
+Queries: `scripts/cbm.sh search_graph` `label: Class`, `name_pattern` `.*(Gesture|Demeanour|Conversation|Talk|Argu|StreetFight|Partner|Civilian).*` → **45**
+(no `Conversation`, `Talk`, `Argu…` or `Partner` class) and `.*(Fight|Speech|Callout|Bubble|Facing|Chat|Gather|Ring|Mood|Anger).*` → 396 (noise; the hits
+that matter: `CalloutState`, `Callouts`); `search_code` `StreetFight` → 3; `PhoneCall` → 22; grep over `Hrot/`, `FDP/`, `tools/unreal/`, `docs/`.
+
+| need | ⭐ what exists (measured) |
+|---|---|
+| what he says, TO WHOM, on the wire | ⭐⭐ **`Utterance {Kind, Target, Until}`** (`Civilians/Speech.cs:66`), replicated as `dtUtterance` with the target as a network id (`EntityUtteranceTranslators.cs:56`, `:121`); `UtteranceKind.Talk` (quiet) and `Insult` (shouted, `IsShouted`); readers `Of` · `Addressed` · `HeardWithin`. ⚠ It holds a SPEAKER only, while he speaks — a listener has none |
+| the gesture | `GestureKind` 0–14 (`Combat/Gestures.cs:12`, `Cuffed = 14` last), one door `Gestures.Set`; on the wire as `EntityDemeanour.Kind` |
+| the mood | `Demeanour {Kind, Mode, Fear, Anger}` (`CreatureComponents.cs:106`) — mood written by the serial `CrowdSystem.WriteMoods` (`CrowdSystem.cs:198`) from `CivilianState.Anger`; anger fades 0.02/s (`:59`, `:530`) |
+| the calm civilian | `CivilianHsm` `Routine` (`CivilianBehavior.cs:504`): walk within 12 m of `Home`, pause 3–10 s, phone in 30 % of pauses |
+| the argument | ⭐ **`StreetFightBehavior`** (CE-13378, `StreetFightBehavior.cs`): `Meet → Argue (fists raised, Insult) → Fight ⇄ Breather → Part`, an ORDER to each man naming the other (`inject/street-fight`). Mode `Brawl` from 3 m (`:104`) |
+| `Brawl` side effects | an incident for the crowd (`CrowdSystem.cs:284` → onlookers, `FocusFight`, the witness's call), no walk avoidance between two brawlers (`CarKinematicsSystem.cs:2998`), no fear from a blow (`CivilianFearSystem.cs:117`) |
+| facing a standing man | ⛔ **none**: *"there is no facing request for a standing man"* (`CivilianBehavior.cs:1008`, Civilians §5f ③); `MoveToParams` is full (`LocomotionMoveTo.cs:115`) |
+| idle life over a talker | `RestlessSystem` leaves a behaviour's gesture alone (`RestlessSystem.cs:348`) but steps an idle man about unless he is Busy (`:100`: Treating · PhoneCall · HandsUp) |
+| cross-entity reads in the brain phase | `Utterance` and `Demeanour` are declared stable reads (`BrainReads.cs:120`, `:145`) |
+| the IG today | it GUESSES: FistRaised + anger → yell / shake fist; Gather / Watch → `Talk.N` clips; anger ≥ 2 in Routine → `Argue` (`HrotDpsPeople.cpp:203-214`; `TalkClips = 5`, `HrotDpsPeople.h`). ⚠ An undeclared enum value makes an older IG build drop the whole `PersonState` sample (`NOTE_UiIntegration_To_UnrealIg_Strike_Cuffed_Bag.md`) |
+| golden cost of a field | `Demeanour` is in **123 of 369** goldens (9 smoke canaries), hashed per component and compared in full (Scenario_Regression §4, *"nothing masked"*) |
+
+### 10.2 The proven solution, and what we take *(CLAUDE.md "start from the proven solution")*
+
+| piece | what it is | ⭐ we… | why here |
+|---|---|---|---|
+| **F-formation** (Kendon) | a standing group shares an O-space: members stand on a ring and face its centre; a pair face each other | ✅ adopt — 2 face each other, 3 on a ring | it is what the IG's clips assume; a ring is the Gather ring's shape (`RingPoint`) |
+| **turn-taking** (conversation analysis) | one speaker at a time; the next takes the floor after a short gap at the end of a turn | ✅ adopt — by construction, from the speakers' own `Utterance.Until` | no messages between brains: the rule reads what is already replicated |
+| **ambient conversation points** (open-world games) | two pedestrians stop and "talk" (clip + head turn), no dialogue | ✅ adopt — HROT says WHO and WHEN; the IG plays the clip | sound and lips stay the IG's (DESIGN_IG_Squad_Radio: HROT is the trigger) |
+| dialogue trees, lip sync, topics | content | ⛔ reject | nothing in training reads what they say |
+
+### 10.3 The picture
+
+```mermaid
+classDiagram
+  class CivilianHsm { <<existing>> Routine · Alarmed · Gather · Watch · ... · Talk NEW state, declared LAST }
+  class TalkState { <<NEW blackboard slice, appended at the END>> Share · Phase · Anchor · Until · LastEnded }
+  class Conversation { <<NEW static, Hrot.AI.Behaviors>> PickPartner · Ring · FloorDue · RingPoint }
+  class StreetFightBehavior { <<existing>> Meet · Quarrel NEW · Argue · Fight · Breather · Part }
+  class StreetFightState { <<existing>> + QuarrelSeconds · NoBlows · NextBeatAt APPENDED at its end }
+  class Partner { <<NEW component, unmanaged, recorded, NoScenario>> Other : Entity · Seeking : byte }
+  class Partners { <<NEW door>> Seek · Set · Clear · Of }
+  class Utterance { <<existing>> Kind Talk or Insult · Target · Until }
+  class Gestures { <<existing door>> + Talking 15 · Pointing 16 · Yelling 17 APPENDED }
+  class Demeanour { <<existing, unchanged>> Kind · Mode · Fear · Anger }
+  class CrowdSystem { <<existing, unchanged>> WriteMoods from CivilianState.Anger }
+  class RestlessSystem { <<existing>> Busy += in a conversation }
+  class BrainReads { <<existing>> + Partner declared }
+  class EntityPartner { <<NEW topic dtPartner>> EntityId · PartnerId }
+  class SimNetGateway { <<external repo>> PersonState.Gesture names · PartnerId ASK }
+  CivilianHsm --> TalkState
+  CivilianHsm ..> Conversation
+  StreetFightBehavior --> StreetFightState
+  Conversation ..> Partner : reads the ring
+  Conversation ..> Utterance : reads the floor
+  CivilianHsm --> Partners : own entity
+  StreetFightBehavior --> Partners : own entity
+  CivilianHsm --> Gestures
+  StreetFightBehavior --> Gestures
+  CivilianHsm --> Utterance : Talk to him
+  StreetFightBehavior --> Utterance : Insult to him
+  Partners --> Partner
+  Gestures --> Demeanour : Kind
+  CrowdSystem --> Demeanour : mood
+  RestlessSystem ..> Partner
+  Partner ..> EntityPartner : egress, Utterance-shaped
+  EntityPartner ..> SimNetGateway
+```
+*What the picture shows that prose hid: ONE new component (`Partner`, only on people who talk or argue) and no new field on any component an existing scenario
+carries — so no existing golden moves. Speech stays `Utterance` (heard), the arms stay `Gestures` (seen); the partner is the only new fact on the wire.*
+
+```mermaid
+sequenceDiagram
+  participant A as civilian A (lower index)
+  participant B as civilian B
+  participant V as tick-start view
+  Note over A,B: both in Routine, pausing, each drew Share under talkShare
+  A->>A: Talk state: Partner.Seeking = 1
+  B->>B: Talk state: Partner.Seeking = 1
+  A->>V: next tick: nearest seeker within 6 m is B
+  B->>V: next tick: nearest seeker within 6 m is A
+  A->>A: mutual: Partner.Other = B, he stays (anchor), turn-step
+  B->>B: mutual: Partner.Other = A, two-leg walk to 1.7 m, ends facing A
+  A->>A: floor: A's last turn is oldest, so A: Talking + Utterance Talk to B, 3 to 8 s
+  B->>V: reads A's Utterance.Until
+  B->>B: listening: no gesture, Partner = A
+  B->>B: at A's Until + seeded gap: Talking + Utterance Talk to A
+  A->>A: his own end, 40 to 120 s: Waving 1.5 s, Partner cleared
+  B->>V: A's Partner no longer names B
+  B->>B: Waving 1.5 s, Partner cleared, back to Routine
+```
+*What the picture shows: nobody writes anybody else. Pairing is MUTUAL-NEAREST over the same tick-start view, so both decide the same tick; the floor goes to
+the member whose last turn ended earliest (tie: the lower index), so two never start together — one talks at a time BY CONSTRUCTION, not by luck.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Meet
+  Meet --> Quarrel : quarrel over 0, within 1.7 m
+  Meet --> Argue : quarrel 0, as today
+  Quarrel --> Argue : quarrel over, blows on
+  Quarrel --> Part : quarrel over, blows off
+  Argue --> Fight
+  Fight --> Breather
+  Breather --> Fight
+  Fight --> Part : enough, too long, or warned
+  Part --> [*]
+  note right of Quarrel
+    NEW: anger 0.3 to 1.0, Talking then Yelling and Pointing,
+    Insult to him on each yell. Mode NOT Brawl:
+    no crowd incident, no police call
+  end note
+```
+*What the picture shows: the argument is the street fight's FRONT, not a second behaviour; with `quarrel` 0 (every existing scenario) the machine is today's.*
+
+```mermaid
+graph TD
+  subgraph CGF["CGF node, every frame"]
+    FS[CivilianFearSystem, serial] --> CR[CrowdSystem, serial: WriteMoods]
+    CR --> BP[BrainPhase, PARALLEL per entity]
+    BP --> T[CivilianHsm Talk state]
+    BP --> Q[StreetFight Quarrel phase]
+    BP --> RS[RestlessSystem, serial, gateOnAuthority]
+  end
+  T -->|own Partner, Utterance, gesture| EG[egress on the brain owner: dtPartner NEW, dtUtterance, dtDemeanour]
+  Q -->|own Partner, Utterance, gesture, CivilianState.Anger| EG
+  EG --> IN[ingress on every other node]
+  IN --> GW[SimNetGateway extension in a HROT node: DPS PersonState]
+  GW --> UE[Unreal IG: the clip, the head turned to PartnerId]
+  CRA[CivilianReact: a civilian under an order] -.->|never enters Talk| T
+  style CRA fill:#fdd,stroke:#c00,stroke-dasharray: 5 5
+```
+*What the picture shows: every writer is inside the brain phase on the node that owns the brain (`CgfLogicPack.cs:252`, `:257`, `:370`); the IG learns
+the partner only through the gateway (an ASK, §10.8). Dead edge, red: `CivilianReact` (a civilian whose task is an order) never talks — named, not silently
+skipped (as §9.4 names it for the call).*
+
+### 10.4 Decisions *(leans; each rests on the claim table §10.5)*
+
+| # | decision | ⭐ lean | rejected — one line each |
+|---|---|---|---|
+| **TA-1** | where the conversation lives | a **`Talk` state of `CivilianHsm`**, entered from `Routine` by a read-only guard (`TalkDue`: `talkShare` > 0, he stands, his per-man draw for this 20 s slot, 60 s since his last talk), with **every edge `Routine` has** (fear, Watch, Gather, Casualty, Calling, Drop, Surrender, Dispersing); declared LAST so no state id moves | a step inside the `Routine` activity — it cannot read the new params without shifting the blackboard (goldens) · a new behaviour — a second civilian machine (PL-4) |
+| **TA-2** | who pairs with whom | **mutual nearest seeker within 6 m**, read from `Partner.Seeking` on the tick-start view; a third joins a standing pair within 5 m when no lower-index seeker joins the same tick; a ring of 4 sheds its highest index | the serial `CrowdSystem` as matchmaker — it would need ring fields on `CivilianState` (123 goldens move) · an invitation by `Utterance` — O(all speakers) per brain and three-way races broken by time-outs |
+| **TA-3** | turn-taking | the member whose **last `Utterance` ended earliest** takes the floor at `max(Until) + gap` (gap 0.3–1.5 s seeded by the ring and that time); a turn is 3–8 s; tie → lower index | fixed slots — mechanical, never a short reply · each man at random — two talk at once |
+| **TA-4** | ⭐ **how the partner travels** | **a NEW component `Partner {Other, Seeking}`** (12 B, unmanaged, recorded, `NoScenario`), added WITH its value the first time he seeks or quarrels; replicated as `dtPartner` / `EntityPartner {EntityId, PartnerId}` (8 B, on change) by translators shaped exactly like `EntityUtteranceTranslators` (`TryGetNetworkId` / `TryGetEntity`). 📐 Wire: a pair publishes ~2 samples per conversation (+1 per turn in a trio, the listeners re-aim); recording: 12 B per talker, only on change | ⭐ **a field on `Demeanour`** — measured: it moves **123 of 369 goldens (9 smoke canaries)**, a wide blast radius under R-4473 · `Utterance.Target` alone — a listener has no utterance, and DPS `Utterance` is an event without a duration · a field on `CivilianState` — brain-local, and the same golden churn |
+| **TA-5** | what `Partner.Other` names | **whom he attends to now**: the speaker his addressee (in a trio, a seeded pick of the two), a listener the speaker; in a quarrel, his opponent | a fixed ring id — the IG would still need the face/head target |
+| **TA-6** | the gestures | **`Talking = 15`, `Pointing = 16`, `Yelling = 17` APPENDED** (merge `coordinator` right before; `wire-id-check`); a yell always ALSO says `Insult` to him (shouted — heard by `HeardWithin` and acoustic perception), as `StreetFight` already does; calm talk says `Talk` (quiet) | speech as a gesture only — Civilians §5o rejected it (*"a man can shout AND raise his fist"*): the voice stays `Utterance` · no gestures, the IG infers from `Partner` + mood — the guessing the user wants gone |
+| **TA-7** | facing | **by the approach**: the comer walks to a point 1 m beyond his ring point, then to it (arrival 0.3 m) and ends facing the centre; the anchor makes a 0.5 m turn-step out and back; the IG turns the head / upper body to `PartnerId` | a facing request on the locomotion channel — `MoveToParams` is full and it touches every mover (R-4473) |
+| **TA-8** | spacing | **1.7 m** for a pair (a trio on a 1.0 m ring, 1.73 m apart) — just outside the walk's 1.6 m avoidance, inside the 2 m of Civilians §5o; ⭐ the closer, realistic 1.0–1.3 m is an **ASK to terrain's CE-13408** (§10.8), never decided here | 1.2 m now — the walk's avoidance pushes them round each other (📐 drone measured the circling in CE-13378) |
+| **TA-9** | ⭐ **the gate — "a situation"** | conversation: only a calm `Routine` civilian with **`talkShare` > 0 — default 0**, so no existing scenario changes; argument: **only an order** (`StreetFight` with `quarrel` > 0, macro `inject/street-fight` params `quarrel`, `blows`) — never emergent | talk on by default — every town scenario's civilians start chatting (asked: [DECISIONS_Ui](../../blueprints/batches/DECISIONS_Ui.md)) · an emergent argument — a cause would have to be invented |
+| **TA-10** | the argument's shape | `StreetFight` gains a **`Quarrel`** phase before `Argue`: stands at 1.7 m, anger 0.3 → 1.0 over `quarrel` s, each man's own beat 2–4 s: anger < 0.45 `Talking`, < 0.7 `Yelling`, then `Pointing` / `Yelling`; `Partner = opponent`; then `Argue` (blows on, the default) or `Part` (blows off). **Mode stays Routine in Quarrel** | a separate `Argue` behaviour — a second walk-up / part, and an order hand-over between two behaviours · `Brawl` in Quarrel — an argument would draw a crowd and a police call |
+| **TA-11** | no golden moves | the new params and state go at the **END** of their blackboards (`TalkState` after `Drop`; the quarrel fields at the end of `StreetFightState`, the last member), zero when unused | params in `CivilianParams` / `StreetFightParams` — shifts every later byte: all `CivilianHsm` goldens, and the street fights' |
+| **TA-12** | idle life | `RestlessSystem` holds a man **Busy** while `Partner.Other` is set or his gesture is Talking / Pointing / Yelling | a listener idling off his ring point every 6 s (the CE-18132 trap) |
+
+### 10.5 Claim table — what the leans rest on
+
+| the lean rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the proven solution is the F-formation + one-speaker turn-taking; adopted, not dialogue | — | §10.2 (literature; open-world "scenario points") |
+| `Utterance` carries a target across the wire, as a net id | ✅ `EntityUtteranceTranslators.cs:56`, `:121` | ✅ People_Display §8 G1; Civilians §5o (CE-2249: *"talk — two civilians standing in Routine / Gather within 2 m"*) |
+| a field on `Demeanour` moves 123 / 369 goldens | ✅ measured: `grep -l '"Demeanour"' scenarios/**/golden.json`; 9 in `docs/smoke.json` | ✅ Scenario_Regression §4: every component hashed, *"nothing masked"* |
+| an HSM guard cannot write | ✅ §9.6 here (measured, CE-15037) | ✅ §9.7 |
+| no facing request for a standing man | ✅ `CivilianBehavior.cs:1008`; `LocomotionMoveTo.cs:115` (`MoveToParams` full) | ✅ Civilians §5f ③ |
+| `Brawl` makes an incident and drops avoidance | ✅ `CrowdSystem.cs:284`; `CarKinematicsSystem.cs:2998` | ✅ Everyday_Calls §13.5 |
+| `Partner` / `Utterance` / `Demeanour` are legal cross reads | ✅ `BrainReads.cs:120`, `:145` (Partner: added in step ②) | ✅ CLAUDE.md parallel table, row 2 |
+| the IG guesses from the mood today | ✅ `HrotDpsPeople.cpp:203-214` | ✅ DRAFT_Unreal_Image_Generator U-83 / U-84 |
+| blackboard bytes after the old end are zero ⇒ same hash | ⛔ **assumed — step ⓪ measures it**; if false, TA-11 costs a golden re-record and goes to the user before step ③ | ⛔ searched Scenario_Regression, none found |
+| a man keeps his arrival heading while standing | ⛔ **assumed — step ⓪ measures it**; if false, TA-7 falls back to the IG turning him (no HROT heading claim, the `bearing` rows dropped) | ⛔ searched Civilians §5f, Person locomotion docs: none found |
+| appending a state last keeps every state id | ⛔ **assumed — step ③'s zero-churn gate proves it** | ⛔ searched, none found |
+
+### 10.6 The parallel rule, per new step *(CLAUDE.md "BEHAVIOUR CODE RUNS IN PARALLEL")*
+
+| step | reads (other entities — from the tick-start view) | writes (own entity only) | rule it meets |
+|---|---|---|---|
+| seek | — | `Partner{Seeking=1}` via `Partners.Seek` — ADDED with its value when missing | add WITH the final value (D-31) |
+| pair / join | others' `Partner`, `SimTransform`, `Demeanour.Mode` (declared) | `Partner.Other` | no write to another; a mutual rule both sides evaluate alike |
+| approach | the anchor's `SimTransform` | own `LocomotionMoveTo` | — |
+| floor / talk | ring members' `Utterance.Until`, `Partner` (declared) | own `Utterance` (`Say`), own gesture (`Gestures.Set`), `Partner.Other` | no follow-up needed: nothing is addressed to another entity's components |
+| leave | ring members' `Partner` | own `Partner` cleared (component kept), `Waving` | no structural change mid-phase |
+| quarrel | the opponent's `SimTransform` (as today) | own `CivilianState.Anger`, gesture, `Utterance Insult`, `Partner` | the mood half of `Demeanour` stays the serial `CrowdSystem`'s |
+| seeds | — | — | `SimRng.FromSim(self.Index, …)` / the ring's lowest index; no `static` mutable state, no wall clock, no lock |
+
+⭐ Hot path (R-2084): the ring scan is a `for` over the query of `Partner` holders (only people who ever sought), no LINQ, no allocation; the scan runs only
+in the `Talk` state, once per tick. Proved by `GC.GetAllocatedBytesForCurrentThread()` == 0 over a steady talk tick (a rail in step ④).
+
+### 10.7 Scenarios *(R-4277; `living-town`, small data; realism rows R-3130)*
+
+**`lc-street-talk`** (`scenarios/tests/`, runFor 240) — *What:* on a pavement two pairs (`Talker A1/A2`, `Talker B1/B2`) and a trio (`Talker C1/C2/C3`)
+stand chatting (CivilianHsm, `talkShare: 1`, homes 1.5 m apart); four passers-by walk past (`talkShare` 0); one ARGUMENT (`inject/street-fight`,
+`quarrel: 60`, `blows: false`, `stubborn: false` → `Arguer A/B`) heats up from talk to yelling and pointing, then they part. *Judge:* they face each other, one
+talks at a time, nobody talks to empty air, the argument never comes to blows, nobody without a situation yells.
+
+| # | row | checks.json |
+|---|---|---|
+| 1 | a pair talks | `{"on":"gesture","who":"Talker A1","is":"Talking"}` |
+| 2 | the other answers | `{"on":"gesture","who":"Talker A2","is":"Talking","after":"a pair talks"}` |
+| 3 | turns come back | `{"on":"gesture","who":"Talker A1","is":"Talking","after":"the other answers"}` |
+| 4 | each of the trio speaks | `{"on":"gesture","who":"Talker C*","is":"Talking","quantifier":"all"}` |
+| 5 | **REALISM** one talks at a time (pair) | `{"never":{"on":"gesture","who":"Talker A*","is":"Talking","quantifier":"atLeast:2"}}` — same for `Talker B*`, `Talker C*` |
+| 6 | **REALISM** he faces the one he talks to | `{"never":{"on":"bearing","who":"Talker A1","of":"Talker A2","min":60,"max":180},"while":{"on":"gesture","who":"Talker A1","is":"Talking"}}` (and A2→A1) |
+| 7 | **REALISM** nobody talks to empty air | `{"never":{"on":"gesture","who":"Talker A1","is":"Talking"},"while":{"on":"far","who":"Talker A1","from":"Talker A2","m":3}}` (per pair) |
+| 8 | **REALISM** a talking distance, no body overlap | `{"on":"close","who":"Talker A1","from":"Talker A2","m":2.5}` · `{"never":{"on":"close","who":"Talker A1","from":"Talker A2","m":0.6}}` |
+| 9 | **REALISM** no argument without a situation | `{"never":{"on":"gesture","who":"Talker*","is":"Yelling"}}` · same for `Pointing`, and for `*Passer-by` |
+| 10 | the gate: a passer-by with no `talkShare` never talks | `{"never":{"on":"gesture","who":"*Passer-by","is":"Talking"}}` |
+| 11 | the argument heats up | `{"on":"gesture","who":"Arguer A","is":"Yelling"}` |
+| 12 | … and he points at him | `{"on":"gesture","who":"Arguer A","is":"Pointing","after":"the argument heats up"}` |
+| 13 | his anger shows | `{"on":"field","who":"Arguer A","path":"Demeanour.Anger","op":">=","value":3,"after":"the argument heats up"}` |
+| 14 | **REALISM** an argument is not a fight | `{"never":{"on":"field","who":"Arguer *","path":"Health.Current","op":"<","value":100}}` |
+| 15 | they part | `{"on":"far","who":"Arguer B","from":"Arguer A","m":12,"after":"… and he points at him"}` |
+| 16 | a goodbye | `{"on":"gesture","who":"Talker A1","is":"Waving","after":"turns come back"}` |
+
+**`lc-street-argument`** (runFor 300) — *What:* `inject/street-fight` with `quarrel: 30`, `blows: true`, `stubborn: false`; six passers-by; no HQ (a situation
+stands alone, R-4467). The argument grows into the street fight; people gather once fists are up; it blows over.
+
+| # | row | checks.json |
+|---|---|---|
+| 1 | the quarrel first | `{"on":"gesture","who":"Arguer A","is":"Yelling"}` |
+| 2 | **REALISM** no blow before the words | `{"never":{"on":"field","who":"Arguer *","path":"Health.Current","op":"<","value":100},"before":"the quarrel first"}` |
+| 3 | it grows: fists | `{"on":"gesture","who":"Arguer A","is":"FistRaised","after":"the quarrel first"}` |
+| 4 | blows | `{"on":"field","who":"Arguer B","path":"Health.Current","op":"<","value":100,"after":"it grows: fists"}` |
+| 5 | people look on | `{"on":"field","who":"*Passer-by","path":"CivilianState.Mode","op":"==","value":"Gather","after":"it grows: fists"}` |
+| 6 | (rule TA-10) a mere argument draws no crowd | `{"never":{"on":"field","who":"*Passer-by","path":"CivilianState.Mode","op":"==","value":"Gather"},"before":"it grows: fists"}` |
+| 7 | it blows over | `{"on":"far","who":"Arguer B","from":"Arguer A","m":12,"atEnd":true}` |
+
+⚠ Rows 6 / 13 depend on the IG-independent HROT fields only. ⚠ If step ⓪ finds the arrival heading is not kept, row 6 of `lc-street-talk` is dropped (TA-7's
+fallback), never loosened to pass.
+
+### 10.8 What is asked of others *(through the coordinator — R-4469)*
+
+| to | ask |
+|---|---|
+| **gateway** (SimNetGateway repo, `DpsTypes.idl`) | ① name `GestureKind` **15 Talking · 16 Pointing · 17 Yelling** (an older build drops the whole `PersonState` on an undeclared value — the gateway's R-191: rebuild all parties); ② **`PersonState.PartnerId`** from HROT's `Partner.Other` (entity → DPS id; 0 = none or not a person); ③ confirm DPS `Utterance` carries `TargetId` (the suggested shape in `NOTE_UnrealIg_To_Hrot_Squad_Voice.md` §3) |
+| **unreal-ig** | ① `Talking` → the `Talk.N` clips; partner set + no gesture → LISTENING (idle facing him, `Agreeing` now and then); `Yelling` → `Gesture.Yell` / `YellAngry` by anger; `Pointing` → `Gesture.Point` aimed at the partner; ② turn the head / upper body to `PartnerId` (HROT turns the body only by the approach, TA-7); ③ stop guessing talk / argue from the mood when `PartnerId` is set (keep the mood fallback when it is not); `Waving` is the goodbye; ④ later, CE-13406: the same with a SITTING posture |
+| **terrain — CE-13408** (personal space by mode) | partners whose `Partner.Other` name each other stand at a conversation distance **1.0–1.3 m** (arguers 1.0–1.2 m) without the walk's avoidance pushing them apart; until then this row uses 1.7 m (TA-8). ⛔ Not decided here |
+| **coordinator** | CE-2249's *"talk in Routine"* half is delivered by this row (its `Talk` utterance) — update that row's text; `DECISIONS_Ui` row: talk on by default? |
+
+### 10.9 Rails and the gate *(each red-proved by a compiling mutation; each with its no-situation case)*
+
+| suite (the feature's own — T-1) | rails |
+|---|---|
+| `CivilianHsmTests` (+ a `Town` fixture of 2–4 men) | two seekers pair, a lone seeker does not · `talkShare` 0 never enters Talk (the gate) · mutual-nearest picks the same pair from both sides · a trio forms, a fourth is shed · one floor at a time over 120 s (two never Talking) · the floor alternates in a pair · `Talk` carries every edge `Routine` has (enumerated from the built HSM) · a fright ends the talk and clears `Partner` · a partner who leaves ends it for the other · zero allocation over a steady tick |
+| `StreetFightTests` | `quarrel` 0 = today's phases exactly · Quarrel: Talking → Yelling → Pointing as anger rises, an `Insult` per yell, Mode not `Brawl` · blows off ⇒ they part, no `Melee.Strike` · blows on ⇒ `Argue` after the quarrel · `Partner` = opponent and cleared at the end |
+| `GestureTests` · `PeopleDisplayWireTests` (NED) | 15 / 16 / 17 pinned and no earlier value moved · `EntityPartner` round trip; an unknown partner → `Entity.Null` |
+| `RestlessSystem` rails (`TacticsTreesTests` `CE2368_…`) | a man in a conversation is Busy |
+| gate | all of the above also under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` · `scripts/scenario-regression.sh lc-street-talk lc-street-argument` · `python3 scripts/stepped-hash.py --threads 1,4,8` on `lc-street-talk` · ⭐ **zero churn**: `s6-street-fight`, `ua-civ-routine-alarm`, `pl-witness` goldens UNCHANGED · `wire-id-check.py` · `--smoke` once before hand-back |
+
+### 10.10 Build order — one step at a time *(each a Sonnet brief; success = its rails green + red-proved)*
+
+| step | do | seam (file:line) | success |
+|---|---|---|---|
+| ⓪ | MEASURE, no code: `Unsafe.SizeOf<CivilianBlackboard>()` / `<StreetFightBlackboard>()` vs their blackboard block (256 / 1024) and that the block's tail is zero; does a standing man keep his arrival heading (a 2-leg MoveTo in a test world, read `SimTransform.Rotation` 10 s later); a free component id (`ComponentIdCatalogueTests`; freed 161 / 165 / 262–269, R-4451) and descriptor ordinal (after `dtGameplaySettings = 285`) on every pushed lane | `CivilianBehavior.cs:249`, `StreetFightBehavior.cs:59`, `AllDescriptors.cs:328` | numbers in the report; a false premise ⇒ STOP that item and tell the coordinator (R-106) |
+| ① | merge `coordinator`; append `Talking = 15, Pointing = 16, Yelling = 17`; `RestlessHolds` Busy for them | `Gestures.cs:43`; `RestlessSystem.cs:100` | `GestureTests`, the Busy rail; `wire-id-check` |
+| ② | `Partner` component + `Partners` door beside `Utterance`; register; declare the read; `EntityPartner` + `dtPartner` + translators copied from the Utterance pair; ownership mapping; the pack | `Speech.cs:66`; `HrotSharedComponentRegistry.cs:132`; `BrainReads.cs:120`; `SimDescriptors.cs:1559`; `EntityUtteranceTranslators.cs`; `NedOwnershipGroupBinding.cs:176`; `SharedTranslatorPack.cs:236`; `RoleGroupOwnershipStrategyTests.cs:45` | round-trip rail; unknown partner → Null |
+| ③ | `TalkState` appended LAST to `CivilianBlackboard`; `talkShare` on `CivilianParamsJsonDto` + `Resolve`; the `Talk` state declared LAST with Routine's edges; guard `TalkDue` (read-only), `TalkOver` | `CivilianBehavior.cs:261`, `:278`, `:320-411`; `CivilianParamsJsonDto.cs` | the gate rail, the every-edge rail; ⭐ the three zero-churn goldens unchanged |
+| ④ | `Conversation` (pure static, unit-tested): pick, ring, join / shed, ring point + two-leg approach, floor, leave; the `Talk` activity calling it | new `Hrot.AI.Behaviors/Brains/Conversation.cs` | the `CivilianHsmTests` rails of §10.9, zero allocation |
+| ⑤ | `StreetFight` Quarrel: fields at the end of `StreetFightState`; `quarrel` / `blows` on the DTO + `Resolve`; `Meet` stops at 1.7 m when quarrelling; `Brawl` only from `Argue`; `End` clears `Partner` only if it names the opponent | `StreetFightBehavior.cs:50`, `:62`, `:104`, `:119`, `:185`; `StreetFightParamsJsonDto.cs:18` | `StreetFightTests` rails; `s6-street-fight` golden unchanged |
+| ⑥ | macro params `quarrel` (0), `blows` (true) + bindings; the two scenarios with §10.7's rows; goldens; stepped hash | `macros/inject/street-fight/scenario.json` | both scenarios pass; 1 / 4 / 8 threads agree |
+| ⑦ | fold the as-built into §10; `CAPABILITIES.md`; the NOTE to the coordinator with §10.8; `--smoke` | this file | the gate table, SMOKE row |
+
+### 10.11 CE-13406 — park benches, how they reuse this *(a sketch, not designed)*
+
+A bench is a PL-1 activity spot (`SpotKind.Bench`, R-4455) with N seat places facing one way. A walker strolling a park path takes a free seat (a SITTING
+posture on the wire — CE-13406 decides its form), stays a while, and stands and runs on a fright. Two seated on one bench within 1.5 m use **this same
+`Talk` state and `Conversation`**: pairing (mutual nearest seeker, now among the seated), the floor rule, `Partner`, the gestures and the goodbye are
+unchanged; only the APPROACH step is replaced by "already seated" (no walk, no turn-step — the bench gives the facing, the IG turns the head to `PartnerId`).
+⇒ step ④ writes the approach as one replaceable step, so CE-13406 adds a seat strategy, never a second conversation.
