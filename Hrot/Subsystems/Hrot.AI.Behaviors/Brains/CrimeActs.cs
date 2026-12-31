@@ -29,9 +29,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// The crime <paramref name="action"/> (a use press of <paramref name="actor"/>) is, or <see cref="CrimeActKind.NoCrime"/>:
         /// <list type="bullet">
-        ///   <item>⭐ <b>a car theft</b> — Drive / Pilot a CIVILIAN vehicle (side Neutral, the default) by anyone not on the Friend side. ⚠ No owner exists in any
-        ///     scenario, so "not his" is by side: a policeman boarding a police car is not a theft; a civilian, a criminal turned hostile by an earlier blow
-        ///     (<c>HostileActs</c>, CE-13377 measured) or an insurgent taking a civilian car is.</item>
+        ///   <item>⭐ <b>a car theft</b> — Drive / Pilot a CIVILIAN vehicle (side Neutral, the default), or get into an EMPTY one by any verb (Board), by anyone not on
+        ///     the Friend side. ⚠ No owner exists in any scenario, so "not his" is by side: a policeman boarding a police car is not a theft; a civilian, a criminal
+        ///     turned hostile by an earlier blow (<c>HostileActs</c>, CE-13377 measured) or an insurgent taking a civilian car is. 📐 Board counts because the civilian
+        ///     car (1002) has NO driver seat (four seats beside an abstract driver): boarding it empty is how it is taken — s6-player-car-theft's first run marked
+        ///     nothing. ⛔ Boarding a civilian vehicle with people already in it (a taxi, a lift) is not a theft.</item>
         ///   <item>⭐ <b>a break-in</b> — Breach a LOCKED door.</item>
         ///   <item>⭐ <b>a mugging</b> — Take the bag.</item>
         /// </list>
@@ -48,6 +50,9 @@ namespace Hrot.AI.Behaviors.Brains
                 case UseVerbKind.Drive:
                 case UseVerbKind.Pilot:
                     return SideOf(world, action.Target) == ForceId.Neutral && SideOf(world, actor) != ForceId.Friend ? CrimeActKind.CarTheft : CrimeActKind.NoCrime;
+                case UseVerbKind.Board:
+                    return SideOf(world, action.Target) == ForceId.Neutral && SideOf(world, actor) != ForceId.Friend && Empty(world, action.Target)
+                        ? CrimeActKind.CarTheft : CrimeActKind.NoCrime;
                 default:
                     return CrimeActKind.NoCrime;
             }
@@ -117,6 +122,9 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return found;
         }
+
+        private static bool Empty(EntityRepository world, Entity vehicle)
+            => !world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(vehicle) || world.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(vehicle).Count == 0;
 
         private static ForceId SideOf(EntityRepository world, Entity e)
             => world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(e) ? world.GetComponentRO<EntityInfo>(e).ForceId : ForceId.Neutral;

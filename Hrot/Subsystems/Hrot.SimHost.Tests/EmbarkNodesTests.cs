@@ -1136,8 +1136,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-13384</c> — THE ONE TABLE of which use press is a crime: a CIVILIAN car taken by a civilian, by a man turned hostile, but ⛔ not by a policeman;
-        /// a LOCKED door forced, ⛔ not a closed one; a bag taken; ⛔ boarding as a passenger is nothing. 🔴 Red-proof (compiling): the Friend test dropped ⇒ the
-        /// policeman "steals" ⇒ red.
+        /// getting into an EMPTY civilian car (the civilian car has no driver seat: Board is how it is taken), ⛔ not one with someone in it; a LOCKED door forced,
+        /// ⛔ not a closed one; a bag taken. 🔴 Red-proof (compiling): the Friend test dropped ⇒ the policeman "steals" ⇒ red.
         /// </summary>
         [Fact]
         public void CE13384_TheCrimeTable_ACivilianCarTaken_ALockedDoorForced_ABagTaken_ButNotAPolicemanOrAClosedDoor()
@@ -1155,7 +1155,11 @@ namespace Hrot.SimHost.Tests
             var policeCar = Vehicle(new Vector3(3f, 4f, 0f));
             SideOf(policeCar, ForceId.Friend);
             Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, police, UseOn(V, policeCar)));
-            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, car)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, car)));   // empty
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, police, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, car)));
+            var taxi = Vehicle(new Vector3(3f, 8f, 0f));
+            _w.GetComponentRW<PassengerBuffer>(taxi).Count = 1;   // someone is in it already
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, taxi)));
 
             var locked = DoorAt(new Vector3(1f, 0f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Locked);
             var closed = DoorAt(new Vector3(1f, 1f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Closed);
