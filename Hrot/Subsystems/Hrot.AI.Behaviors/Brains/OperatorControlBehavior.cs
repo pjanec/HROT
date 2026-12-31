@@ -467,7 +467,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (victim.IsNull || now < ws.NextStrikeAt || !Standing(world, victim) || Effects.IsKnockedDown(world, victim)) return;
             if (!Melee.Strike(world, self, victim)) return;
             if (!Armament.IsCombatant(world, self))   // a possessed CIVILIAN's blow is his act, as his brain's is (CIV-4); a soldier's is not (AW-16)
-                Fdp.Toolkit.Civilians.HostileActs.Commit(world, self, Fdp.Toolkit.Civilians.HostileActKind.NonLethal);
+                Fdp.Toolkit.Civilians.HostileActs.ByBlow(world, self, victim);   // ⭐ CE-13378 — at another civilian it is a brawl, no hostile act
             ws.NextStrikeAt = (Fdp.Core.SimInstant)(now + Melee.CooldownSeconds);
         }
 

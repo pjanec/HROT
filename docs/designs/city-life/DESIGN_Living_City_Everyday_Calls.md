@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-31 (CE-13375 the arrest + E9 designed, READY-TO-BUILD — ui)
-build-state: §9 (E1), §10 (E2, the window rescue), §11 (a weapon in view) and §12 (E15, the street robbery) BUILT; CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
-current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · §11 a weapon in view (built) · §12 E15 the street robbery (built) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1), §10 (E2, the window rescue), §11 (a weapon in view) §12 (E15, the street robbery) BUILT; §13 (E3, the street fight) BUILDING (drone); CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · §11 a weapon in view (built) · §12 E15 the street robbery (built) · §13 E3 the street fight (drone, building) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -1054,3 +1054,105 @@ graph TD
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
 
+## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: READY-TO-BUILD)*
+
+**Done when:** `s6-street-fight` on `living-town`: two men argue and come to blows, people stand round at a distance, one of them phones, a police car comes, an officer
+separates and warns them, one walks away, the one who keeps on is arrested and driven off. No fight ⇒ nothing (rails).
+
+### 13.1 INVENTORY *(grep + reading; `search_graph` was still indexing, its absences are unconfirmed)*
+
+| need | what exists |
+|---|---|
+| a blow | ✅ `Melee.Strike` (any two people, §5.4) |
+| two men with a grudge | ⛔ `Riot` looks only for the forces ⇒ ⭐ a behaviour of its own; `CivilianParams` has no room for a target (ship's finding) |
+| he stays Neutral | ⛔ `HostileActs.Commit` on every blow ⇒ asked only for a blow at the forces |
+| a blow does not send HIM cowering | ⛔ a hit frightens by 0.98, `CivilianSop` then replaces his task |
+| onlookers at a distance | ✅ `Gather` (a ring round `CivilianState.Focus`), drawn by `CrowdSystem.Attract`, which knows only hurt people |
+| the witness | ✅ the `Routine` door, `WitnessCall`, the free cue `CloseAct` |
+| the call → one police car → its officer gets a job → drives off when he is back | ✅ `EmergencyDispatch.Call`, `IncidentPictureOps.IsSmall`, `IncidentScene.Run` / `OrderArrest`, `WaitsForCrew` (CE-13375) |
+| "break it up!" heard | ✅ `Utterances.HeardWithin(Warning)`; ⭐ the same shout moves the onlookers on (`WarnedOff` → `Dispersing`, CE-13320) |
+| the arrest | ✅ `ArrestBehavior` with `suspect` |
+| a passing patrol sees it | ⏳ ship's CE-13373 (a policeman notices by the same piece) |
+
+### 13.2 The picture
+
+```mermaid
+classDiagram
+  class StreetFightBehavior { <<NEW, Civilian order>> opponent, stubborn · argue, blows, breather, part }
+  class BreakUpFightBehavior { <<NEW, police order>> out · walk up · warn twice · then Arrest or back to the car }
+  class ArrestBehavior { <<existing>> Tick(suspect) }
+  class Melee { <<existing>> Strike }
+  class HostileActs { <<existing>> +ByBlow NEW: only a blow at the forces commits }
+  class CivilianFearSystem { <<existing>> a brawler is not frightened by a blow }
+  class CrowdSystem { <<existing>> Attract: +a fight is an incident }
+  class CivilianState { <<existing>> Mode +Brawl · +FocusFight APPENDED }
+  class CivilianBehavior { <<existing>> Routine / Gather: RememberBlast +CloseAct }
+  class RequestKind { <<existing>> +Disturbance }
+  class IncidentKind { <<existing>> +Disturbance, small }
+  class IncidentScene { <<existing>> OrderArrest: +BreakUpFight at a disturbance }
+  StreetFightBehavior --> Melee
+  StreetFightBehavior --> CivilianState : writes his own Mode
+  Melee ..> HostileActs
+  CivilianFearSystem ..> CivilianState : reads Mode
+  CrowdSystem --> CivilianState : Focus, FocusFight of each onlooker
+  CivilianBehavior ..> CivilianState : his own
+  CivilianBehavior --> RequestKind : the call
+  RequestKind --> IncidentKind
+  IncidentScene --> BreakUpFightBehavior
+  BreakUpFightBehavior --> ArrestBehavior : the one who keeps on
+```
+*What it shows: two new boxes, no new component. The brain never scans for fights: the crowd step, serial, tells each onlooker.*
+
+```mermaid
+sequenceDiagram
+  participant A as man A (stubborn)
+  participant B as man B
+  participant C as CrowdSystem (serial, before the brains)
+  participant W as an onlooker
+  participant HQ as dispatch HQ
+  participant O as the officer
+  A->>B: walk up, argue 12 s, fists raised
+  A->>B: blows, both ways, with breathers
+  C->>W: focus = the fight, FocusFight 1
+  W->>W: Gather: stands on the ring, some film
+  W->>HQ: Disturbance (cue CloseAct), once, after his delay
+  HQ->>O: a small incident: one police car, then BreakUpFight
+  O->>A: walks up to 4 m, "Break it up!" (Warning)
+  O->>B: the same shout
+  B->>B: heard it: steps back, walks away
+  W->>W: heard it: moves on
+  A->>B: keeps on (stubborn)
+  O->>A: warns again, 5 s, then Arrest(A)
+  A->>A: told: hands up, held (CE-13375)
+  O->>HQ: back in the car with him, it drives to the station
+```
+*What it shows: one shout does two jobs, and the arrest is the existing one, called with its suspect.*
+
+```mermaid
+graph TD
+  CS[CrowdSystem, CivilianFearSystem: CGF simulation list, serial, every frame] -->|his Focus, his Fear| BP[brain phase, parallel: StreetFight, CivilianHsm, SupportCommand, BreakUpFight]
+  BP -->|DamageAssessed event| DMG[HealthApplicationSystem, the victim's owner]
+  BP -->|report, after the phase| STAFF[staff inbox, HQ's node]
+  STAFF --> BP
+  P[CityPatrol sees a fight]:::dead -.->|CE-13373, ship| STAFF
+  classDef dead fill:#fdd,stroke:#c00
+```
+*What it shows: every caller exists and runs on every host with a brain. Red: a patrol that sees it, until ship's row lands.*
+
+### 13.3 Decisions
+
+| | |
+|---|---|
+| ⭐ the fight is an ORDER to each man (`StreetFight {opponent, stubborn}`), given by the macro `inject/street-fight` | the situation's own object (R-4466): no order, no fight. ⛔ a state in `CivilianHsm`: no room for the opponent, and every civilian would carry it |
+| the blows | 2 health, every 2 to 4 s (each man his own rhythm, seeded by who he is); every fourth knocks down for 2 s; after 5 to 8 a breather. ⛔ `Melee`'s 5 health and a knock-down each time: two men falling over in turn |
+| how it ends without the police | after 14 blows taken, or 3 minutes, a man has had enough; both walk off |
+| ⭐ a blow is a hostile act only against the FORCES (`Armament.IsSecurityForce`, or a combatant) | steer 03:10. The riot is untouched: its target is always the forces |
+| fear | a brawler (`Mode` Brawl) is not frightened by being hit unless he is wounded by it; a shot or a blast still ends the fight |
+| who calls | an onlooker in his turn, as for anything he SAW (§ CE-13372); he says "a fight", with nobody hurt ⇒ no ambulance |
+| whom the officer takes | a man with his fists still up 5 s after the SECOND warning; none ⇒ he goes back to the car |
+| what he recognises | the raised fists (`GestureKind.FistRaised`, replicated), so an officer on another node sees the fight too. ⛔ `CivilianState` is brain-local |
+
+### 13.4 Build order *(each step its rail, red-proved, and its no-situation case)*
+
+① `HostileActs.ByBlow` + the two callers · ② `StreetFight` + the fear rule · ③ the crowd's focus + `CloseAct` + the call · ④ `Disturbance` at the HQ · ⑤ `BreakUpFight` ·
+⑥ the macro + `s6-street-fight` (+ its golden, 1 / 4 / 8 threads) · ⑦ the riot group, SMOKE, the docs. A second scenario, the passing patrol, follows ship's CE-13373.

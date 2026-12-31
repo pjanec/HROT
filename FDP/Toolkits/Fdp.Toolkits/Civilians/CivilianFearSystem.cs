@@ -113,7 +113,10 @@ namespace Fdp.Toolkit.Civilians
                     }
                     if (!civilians || !IsAfraidKind(repo, change.Unit)) continue;
                     if (change.What == SensorChange.NearMiss) Frighten(repo, change.Unit, CivilianFear.NearMissImpulse, now);
-                    else if (change.What == SensorChange.Hit) Frighten(repo, change.Unit, CivilianFear.HitImpulse, now);
+                    // ⭐ CE-13378 — a man in a street fight is not frightened by a blow; badly hurt he is
+                    else if (change.What == SensorChange.Hit && !(repo.HasComponent<CivilianState>(change.Unit) && repo.GetComponentRO<CivilianState>(change.Unit).Mode == CivilianMode.Brawl
+                             && Fdp.Toolkit.Combat.Injury.StateOf(repo, change.Unit) == Fdp.Toolkit.Combat.InjuryState.Ok))
+                        Frighten(repo, change.Unit, CivilianFear.HitImpulse, now);
                 }
 
             // ⭐ CE-2239 part 2 (FL-6, §5j) — a stun grenade or tear gas hurts nobody and is not heard as violence, yet it is force used on

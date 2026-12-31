@@ -33,6 +33,8 @@ namespace Fdp.Toolkit.Civilians
         /// <summary>⭐ <c>CE-7030</c> (City Battle §3c) — CURIOUS: fighting heard far off (not close enough to frighten him); he stops and looks,
         /// some film it with a phone.</summary>
         Watch = 14,
+        /// <summary>⭐ <c>CE-13378</c> — fighting another civilian (<c>StreetFight</c>): a blow does not frighten him, and people near look on.</summary>
+        Brawl = 15,
     }
 
     /// <summary>
@@ -67,6 +69,8 @@ namespace Fdp.Toolkit.Civilians
         /// <summary>⭐ <c>CE-2241</c> ② (§5m PV-2) — the latest end of a knock-down, stun or irritation on him that has already spiked his
         /// neighbours' anger, so one blow spikes it once. Written by <see cref="CrowdSystem"/>.</summary>
         public SimInstant ForceSeenUntil;
+        /// <summary>⭐ <c>CE-13378</c> — 1 when <see cref="Focus"/> is a FIGHT he looks on at (<c>CrowdSystem</c>): what he may phone in. Appended.</summary>
+        public byte FocusFight;
     }
 
     /// <summary>⭐ <c>CE-2235</c> — the one writer of <see cref="CivilianState"/>'s presence and mode.</summary>

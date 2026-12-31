@@ -343,6 +343,24 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.True(KnownCombatants.Knows(_world.Repo, witness, civ));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12.3) — a civilian's BLOW is a hostile act only when he hit a soldier or a policeman; hitting another
+        /// civilian leaves both on their side. 🔴 Red-proof: the victim not asked ⇒ the brawler turns Hostile.
+        /// </summary>
+        [Fact]
+        public void CE13378_ABlow_IsAHostileAct_OnlyAgainstTheForces()
+        {
+            var civ = Man(StonesCivType, new Vector3(1f, 0f, 0f), ForceId.Neutral, civilian: true);
+            var other = Man(PhoneCivType, new Vector3(2f, 0f, 0f), ForceId.Neutral, civilian: true);
+            if (!_world.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) _world.Repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            _world.Repo.AddComponent(civ, new Fdp.Toolkit.Civilians.CivilianState());
+            Assert.False(Fdp.Toolkit.Civilians.HostileActs.ByBlow(_world.Repo, civ, other));
+            Assert.False(Fdp.Toolkit.Civilians.HostileActs.Committed(_world.Repo, civ));
+            Assert.True(Fdp.Toolkit.Civilians.HostileActs.ByBlow(_world.Repo, civ, Police(Vector3.Zero)));
+            Assert.True(Fdp.Toolkit.Civilians.HostileActs.Committed(_world.Repo, civ));
+            Assert.True(Fdp.Toolkit.Civilians.HostileActs.ByBlow(_world.Repo, other, Observer()));
+        }
+
         /// <summary>⭐ <c>CE-2238</c> part 4 (KC-1 revised; measured on <c>ua-armed-blend-back</c>) — a mark survives the memory's own
         /// write-back in the SAME frame: <c>ThreatEvaluationSystem</c> copies the witness's memory and queues the copy, the act marks him,
         /// then the queue plays back. ✅ Red-proof: the list kept inside <c>TargetMemory</c> (the copy is from before the mark) ⇒ red.</summary>
