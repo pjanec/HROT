@@ -121,7 +121,7 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? ✅ **ANSWERED `2026-12-30` (CE-13363): YES, for two STAGED cars — §5.1** |
 | 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.2**: the blow yes, the anger no |
-| 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
+| 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? ✅ **MEASURED `2026-12-31` (aero, CE-13391): NO.** `ForceId` has three values, and equal means *friend* everywhere: the eyes skip a man of the same side (`VisionBroadphase`), nobody fires at him (`LineOfFire`), he is not a target. Two gangs that are both Hostile ignore each other; one made Friend is the police's friend; one made Neutral is never fired at. 📐 16 comparisons of one side with another in 14 files; about 200 production files name the three values, and so do the wire, the map symbols and Unreal. ⇒ the decision is in [DECISIONS_Aero](../../blueprints/batches/DECISIONS_Aero.md) |
 | 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.2: no reaction** |
 | 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.2** |
 
@@ -143,6 +143,7 @@ There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's
 ⇒ ⭐ the handoff's "first fix": civilian avoidance — §5.3.
 
 ⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
+⭐ **Fixed by CE-13383** (`2026-12-31`): `near` / `task` / `side` / `health` / `embark` / `gesture` now COUNT, and a quantifier on a cue that cannot count is refused at load — [DESIGN_Scenario_Regression](../../DESIGN_Scenario_Regression.md) §3 ("`quantifier` — WHO counts").
 5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
 
 ### 5.3 The civilian CONTACT rule — a body is not walked into (CE-13376, R-5088 — coordinator under the handoff: GO, civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
@@ -1247,6 +1248,18 @@ graph TD
 | the witness | ⭐ a fourth arm in `RememberBlast`: an act within `WitnessSeenWithinM` ⇒ `WitnessCue.CloseAct`, from where the act is, the seen delay. Gated at the situation: no act, no call |
 | ⛔ the till | not built: no shop, counter or till exists. Lean (to the coordinator): a shop robbery is the mugging of the man behind the counter (his till as a held item), once a shopkeeper exists |
 
+### 14.4 As built *(backend, `2026-12-31`; `86be5b577d` + `b9318bb883`)* — matches §14.2, one deviation
+
+| | |
+|---|---|
+| ✅ the verbs | `TakeBag` (appended to `UseVerbKind`; `UseReason.HoldsOn` appended), offered first on a man with a bag (`OperatorUseActions.Body`), done in the brain (ActionId 0) through `Bags.Take` after the phase · `Drive`/`Pilot`/`Board` and `BreachDoor` unchanged, only judged |
+| ✅ the table | `CrimeActs.Of` — ⚠ **DEVIATION from §14.3:** Board counts. 📐 `s6-player-car-theft`'s first run marked nothing; a log showed `verb=Board`: the civilian car (1002) has NO driver seat (four beside an abstract driver), so boarding it EMPTY is how it is taken. ⭐ A car with someone in it (a taxi, a lift) is not a theft |
+| ✅ the mark | `CrimeActs.Mark` from `OperatorControlBehavior.OperateUse`, on HIMSELF, added with its final value; `CrimeAct` id 509, registered with `WitnessCall` |
+| ✅ the witness | `CivilianBehavior.SeesACrimeWorthCalling` on the `Routine` door (beside drone's fight arm, merged the same night) and the crime arm in `RememberBlast` ⇒ `WitnessCue.CloseAct`, `From` the act, `Who` the man · the read declared in `AiBrainReads` |
+| ✅ rails (red-proved, 7 compiling mutations) | `EmbarkNodesTests.CE13384_TheCrimeTable_*` · `_ForcingALockedDoor_*` · `_TakingTheBag_*` · `CivilianHsmTests.CE13384_AManWhoSeesACarTaken_*` · `_AnActLongOver_OrFarFromHim_*` · `OperatorUseActionsTests.CE13384_*` |
+| ✅ scenario | `s6-player-car-theft` 5 / 5 with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: the thief in the seat 5.75 s, the near passer-by notices it as a close act 5.75 s and phones 38.25 s; nobody before; the far one never |
+| ⏳ not here | the till (no shop exists) and the size of the HQ's answer to a theft call — both to the coordinator ([note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13384_Two_Decisions.md)) |
+
 ## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
 
 ### ⭐⭐⭐ `INVENTORY` — **and it changes the row: ONE HALF IS ALREADY BUILT**
@@ -1320,3 +1333,30 @@ man with **no `BehaviorState`** is invisible to it however hurt he is; and an **
 
 ⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end. The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
+
+## 15. E16 — the gang war (CE-13391) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Gang_War.md); build-state: BUILDING — §15.1 built; the two gangs wait for [decision 3](../../blueprints/batches/DECISIONS_Aero.md))*
+
+### 15.1 Defence of others *(built)*
+
+🔒 User, `2026-12-30`: *"not to kill the enemy at any cost, only when in danger"*. The police already may shoot a man who aims at THEM (AW-18, `ForceLevels.SelfDefence`). Now also one who endangers somebody else.
+
+```mermaid
+classDiagram
+  class ForceLevels { <<existing>> LevelFor, ConductPermits + DefenceOfOthers() NEW }
+  class EscalationLadder { <<existing>> asked after it }
+  class WeaponPosture { <<existing, replicated>> whom he aims at }
+  class Engagement { <<existing>> IsNoShoot: a civilian }
+  ForceLevels --> WeaponPosture : the gunman's
+  ForceLevels --> Engagement : his target
+  ForceLevels --> EscalationLadder
+```
+*What it shows: one more question in the one place that decides how much force a man may use; no second ROE.*
+
+| | |
+|---|---|
+| who is protected | a civilian the weapon is raised on, or a man of the officer's own side it is aimed at |
+| against whom | that gunman only, and only while he does it |
+| ⛔ not | a gangster who aims at another gangster (a gangster in civilian clothes is no civilian: he is Hostile) · a weapon only carried · a colleague who covers a suspect |
+| ⚠ what it permits, it does not order | an officer on another job (`Arrest`) still does not fire |
+| rails | `ArmamentTests.CE13391_APolicemanDefendsOthers` |
+

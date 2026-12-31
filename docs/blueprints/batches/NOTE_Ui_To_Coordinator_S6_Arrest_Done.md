@@ -24,7 +24,7 @@ the design section; drone's `CE-13378` can call the `Arrest` order as its "API f
 | checkpoint group (detainees now run `Held`) | `--group CHECKPOINT-ESCALATION` (step 2) | 10 / 11; `ua-civ-surrender` red also without step 2 (`7ca6f9ec86`) | |
 | **SMOKE** | `scripts/scenario-regression.sh --smoke` at `e78f88f559` | **75 / 76** + windowed 2 / 2, 0 VOID, 60 min | |
 | the red canary | `bc-room-clear`: "both insurgents are down" | **older than this batch**: same row red on `origin/coordinator@f60e188d96` alone | |
-| `HOUSE-CLEARING` group | `--group HOUSE-CLEARING` | 9 / 13: `bc-room-clear`, `bd-sixth-sense-clear-known`, `pc-ambush-bypass`, `pc-urban-ambush`; the last three are being run on coordinator alone, result follows | |
+| `HOUSE-CLEARING` group | `--group HOUSE-CLEARING` | 9 / 13: `bc-room-clear`, `bd-sixth-sense-clear-known`, `pc-ambush-bypass`, `pc-urban-ambush`; **all four are older than this batch**: the same rows red on `origin/coordinator@f60e188d96` alone | |
 
 Golden movement: one new golden (`s6-shoplifter`); `CivilianSop.tree.txt` +4 lines, the custody row. No skips or quarantines added.
 
@@ -35,7 +35,7 @@ except the `GestureKind` value 14.
 
 | what | detail |
 |---|---|
-| `bc-room-clear` red on coordinator | evidence above |
+| `bc-room-clear`, `bd-sixth-sense-clear-known`, `pc-ambush-bypass`, `pc-urban-ambush` red on coordinator | evidence above |
 | `ua-civ-surrender` red | 3 rows (the rioter's blow), older than step 2; near `CE-2634` |
 | `CE-13382` (aero) | not from my step 2 by mechanism: `Held` registers no `CivilianBehavior.*` action key. Read from the code and drone's note, not reproduced at the pre-step-2 commit |
 | `StaffComposerParallelTests.CE4518` | red under `HROT_READ_CHECK=1` (an undeclared `UnitRoster` read), green without it; not from my one-condition change, not checked at base |
