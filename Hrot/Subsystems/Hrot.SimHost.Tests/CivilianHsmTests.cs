@@ -1978,11 +1978,13 @@ namespace Hrot.SimHost.Tests
         /// <summary>⭐⭐ <c>CE-13379</c> — of the people who SEE an animal attacking, some call it in: an <see cref="Hrot.Map.Common.Components.WitnessCue.Animal"/> cue, where it is, naming it. ⛔ Nobody calls about a
         /// calm one. 🔴 Red-proofs: the cue dropped from <c>RememberBlast</c> ⇒ no call · the Dangerous flag not asked ⇒ the calm row.</summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public unsafe void CE13379_AnAnimalAttacksInView_IsCalledIn_ACalmOneIsNot(bool attacks)
+        [InlineData(true, false, true)]
+        [InlineData(false, false, false)]
+        [InlineData(true, true, true)]    // not one of those who call, but it hurt him
+        public unsafe void CE13379_AnAnimalAttacksInView_IsCalledIn_ACalmOneIsNot(bool attacks, bool hurt, bool calls)
         {
-            var w = Walking(CivilianBehavior.CallsAboutAnAnimal);
+            var w = Walking(e => CivilianBehavior.CallsAboutAnAnimal(e) != hurt);
+            if (hurt) { var h = w.Repo.GetComponent<Fdp.Toolkit.Combat.Components.Health>(w.Unit); h.Current = h.Max - 8f; w.Repo.SetComponent(w.Unit, h); }
             var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position + new Vector3(12f, 0f, 0f);
             var dog = w.Repo.CreateEntity();
             if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.Repo.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
@@ -1996,8 +1998,8 @@ namespace Hrot.SimHost.Tests
             float Level(float d) => Fdp.Toolkit.Civilians.AnimalInView.LevelOf(w.Repo, dog, d);
             Assert.Equal(attacks ? (0.65f, 0.9f, 0f) : (0f, 0f, 0f), (Level(12f), Level(5f), Level(35f)));
             for (int i = 0; i < 10; i++) w.Tick();
-            Assert.Equal(attacks, w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit));
-            if (!attacks) return;
+            Assert.Equal(calls, w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit));
+            if (!calls) return;
             var call = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
             Assert.Equal(((byte)Hrot.Map.Common.Components.WitnessCue.Animal, dog, at), (call.Cue, call.Who, (Vector3)call.From));
         }

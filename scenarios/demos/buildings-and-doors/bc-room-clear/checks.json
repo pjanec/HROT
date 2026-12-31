@@ -13,6 +13,10 @@
         112
       ],
       "within": 3
+    },
+    "bang": {
+      "on": "blast",
+      "by": "*Blue Rifleman"
     }
   },
   "expect": [
@@ -53,6 +57,18 @@
       "name": "the squad bangs out: one of its grenades bursts (CE-2341 - the room is suspected and they carry them)",
       "on": "blast",
       "by": "*Blue Rifleman"
+    },
+    {
+      "name": "(R1) realism: once the squad's grenade bursts, a man is IN the room within 10 s - the stack goes on over its men down (CE-13413: the next in the stack takes the point, never the leader walked up from the tail)",
+      "on": "near",
+      "who": "*Blue",
+      "point": [
+        42.5,
+        108
+      ],
+      "within": 2,
+      "after": "bang",
+      "before": "bang+10"
     }
   ]
 }

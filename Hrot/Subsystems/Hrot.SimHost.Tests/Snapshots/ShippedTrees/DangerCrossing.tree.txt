@@ -3,14 +3,14 @@ group Library/Movement
 sop-orders no
 writes-channels []
 json-params Hrot.AI.Behaviors.Brains.DangerCrossingParams
-variable Params Hrot.AI.Behaviors.Brains.DangerCrossingConfig = {"sensor":{"RouteTo":[0, 0, 0],"CorridorHalfWidth":0,"RefreshSeconds":0,"MaxAreas":0},"holdAhead":{"MinThreat":0.5,"WithinMetres":60,"KindMask":0},"hold":{"MinThreat":0.5,"Speed":1.5,"ArrivalRadius":1.5},"crossAhead":{"MinThreat":0,"WithinMetres":15,"KindMask":14},"cross":{"Speed":4.5,"ArrivalRadius":1.5},"walk":{"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified"}}
+variable Params Hrot.AI.Behaviors.Brains.DangerCrossingConfig = {"sensor":{"RouteTo":[0, 0, 0],"CorridorHalfWidth":0,"RefreshSeconds":0,"MaxAreas":0},"holdAhead":{"MinThreat":0.5,"WithinMetres":60,"KindMask":0},"hold":{"MinThreat":0.5,"Speed":1.5,"ArrivalRadius":1.5},"crossAhead":{"MinThreat":0,"WithinMetres":15,"KindMask":14},"cross":{"Speed":4.5,"ArrivalRadius":1.5},"walk":{"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified","Ford":0,"HeldSince":0,"OnVehicle":0,"Z":0}}
 parse (empty) -> ok
   c3079100-0000-0000-0000-000000000003 {"RouteTo":[0, 0, 0],"CorridorHalfWidth":0,"RefreshSeconds":0,"MaxAreas":0}
   c3079100-0000-0000-0000-000000000006 {"MinThreat":0.5,"WithinMetres":60,"KindMask":0}
   c3079100-0000-0000-0000-000000000007 {"MinThreat":0.5,"Speed":1.5,"ArrivalRadius":1.5}
   c3079100-0000-0000-0000-000000000009 {"MinThreat":0,"WithinMetres":15,"KindMask":14}
   c3079100-0000-0000-0000-000000000010 {"Speed":4.5,"ArrivalRadius":1.5}
-  c3079100-0000-0000-0000-000000000011 {"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified"}
+  c3079100-0000-0000-0000-000000000011 {"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified","Ford":0,"HeldSince":0,"OnVehicle":0,"Z":0}
 parse {} -> ok
 parse {"bogus":1} -> ok
   c3079100-0000-0000-0000-000000000003 {"RouteTo":[0, 0, 0],"CorridorHalfWidth":0,"RefreshSeconds":0,"MaxAreas":0}
@@ -18,14 +18,14 @@ parse {"bogus":1} -> ok
   c3079100-0000-0000-0000-000000000007 {"MinThreat":0.5,"Speed":1.5,"ArrivalRadius":1.5}
   c3079100-0000-0000-0000-000000000009 {"MinThreat":0,"WithinMetres":15,"KindMask":14}
   c3079100-0000-0000-0000-000000000010 {"Speed":4.5,"ArrivalRadius":1.5}
-  c3079100-0000-0000-0000-000000000011 {"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified"}
+  c3079100-0000-0000-0000-000000000011 {"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified","Ford":0,"HeldSince":0,"OnVehicle":0,"Z":0}
 parse {"Objective":[10,20,0],"WalkSpeed":2,"RushSpeed":5,"CrossWithin":9} -> ok
   c3079100-0000-0000-0000-000000000003 {"RouteTo":[10, 20, 0],"CorridorHalfWidth":0,"RefreshSeconds":0,"MaxAreas":0}
   c3079100-0000-0000-0000-000000000006 {"MinThreat":0.5,"WithinMetres":60,"KindMask":0}
   c3079100-0000-0000-0000-000000000007 {"MinThreat":0.5,"Speed":2,"ArrivalRadius":1.5}
   c3079100-0000-0000-0000-000000000009 {"MinThreat":0,"WithinMetres":9,"KindMask":14}
   c3079100-0000-0000-0000-000000000010 {"Speed":5,"ArrivalRadius":1.5}
-  c3079100-0000-0000-0000-000000000011 {"X":10,"Y":20,"Speed":2,"ArrivalRadius":3,"RoadUse":"Unspecified"}
+  c3079100-0000-0000-0000-000000000011 {"X":10,"Y":20,"Speed":2,"ArrivalRadius":3,"RoadUse":"Unspecified","Ford":0,"HeldSince":0,"OnVehicle":0,"Z":0}
 Sequence c3079100-0000-0000-0000-000000000002 "Watch the route, then go"
   # CE-3079 H5 — docs/DESIGN_Utility_AI_Demo_Scenarios.md §10.4. The objective is set TWICE in the order's params: sensor.RouteTo (the route watched) and walk.X/Y (where it walks).
   Action c3079100-0000-0000-0000-000000000003 call Hrot.AI.Behaviors.Brains.DangerAreaNodes.EnsureSensor p:DangerSensorParams={"RouteTo":[0, 0, 0],"CorridorHalfWidth":0,"RefreshSeconds":0,"MaxAreas":0} state:DangerSensorState "Danger sensor: me → objective"
@@ -44,5 +44,5 @@ Sequence c3079100-0000-0000-0000-000000000002 "Watch the route, then go"
         # a finished crossing falls through to the walk, never ends the run
         Action c3079100-0000-0000-0000-000000000010 call Hrot.AI.Behaviors.Brains.DangerAreaNodes.Cross p:CrossParams={"Speed":4.5,"ArrivalRadius":1.5} state:CrossState "Cross: near → far side"
           # Never re-crosses the area it just crossed (a stale answer can still list it).
-    Action c3079100-0000-0000-0000-000000000011 call Hrot.AI.Behaviors.Brains.CgfNodes.Action_WriteMoveToChannel p:MoveToLocationParams={"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified"} "Walk to the objective"
+    Action c3079100-0000-0000-0000-000000000011 call Hrot.AI.Behaviors.Brains.CgfNodes.Action_WriteMoveToChannel p:MoveToLocationParams={"X":0,"Y":0,"Speed":1.5,"ArrivalRadius":3,"RoadUse":"Unspecified","Ford":0,"HeldSince":0,"OnVehicle":0,"Z":0} "Walk to the objective"
       # Success on arrival ends the run.

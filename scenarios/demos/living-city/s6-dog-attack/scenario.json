@@ -1,0 +1,362 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: Living City S6 E5 - A DOG ATTACKING PEOPLE (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17 (CE-13379)). A stray dog in a street of living-town goes for the people there and bites them. Whoever sees it runs from it; some phone the police. The dispatch sends one patrol car; one officer gets out, looks for the dog, shoots it while it attacks, makes sure and gets back in. Judge: people run away from the dog; one car comes, not three; the officer fires only at the dog and never into the people."
+ },
+ "entities": {
+  "13379000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     46,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 717
+   },
+   "EntityInfo": {
+    "Name": "Stray dog",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "13379000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     66,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "1 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13379000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     72,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "2 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13379000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     84,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "3 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13379000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     92,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "4 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13379000-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     104,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "5 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13379000-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     34,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "6 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13379000-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     28,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "7 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13379000-0000-4000-8000-000000000061": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13379000-0000-4000-8000-000000000062": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Dispatch",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Dispatch"
+   },
+   "Behavior": {
+    "Name": "SupportCommand",
+    "Params": {
+     "serviceAreaM": 3000
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
