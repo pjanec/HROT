@@ -15,7 +15,7 @@ namespace HrotDpsPeople
 	// the contract's enum values (DpsTypes.idl)
 	enum : uint8 { Standing = 0, Crouched = 1, Prone = 2 };                                    // Stance
 	enum : uint8 { AtEase = 0, Ready = 1, Aimed = 2 };                                         // WeaponPosture
-	enum : uint8 { HeldNone = 0, HeldWeapon = 1, HeldThrowable = 2, HeldPhone = 3, HeldBinoculars = 4 };   // HeldItem
+	enum : uint8 { HeldNone = 0, HeldWeapon = 1, HeldThrowable = 2, HeldPhone = 3, HeldBinoculars = 4, HeldBag = 5 };   // HeldItem (U-81: Bag = HROT's HeldItemKind.Bag, CE-13381)
 	enum : uint8 { InjuryOk = 0, InjuryWounded = 1, InjuryIncapacitated = 2, InjuryDead = 3 }; // Injury
 	enum : uint8 { GestureWaving = 4, GestureThrowing = 5 };                                   // Gesture (the ones drawn so far)
 	// U-71 (HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals row 2, CE-13335): HROT's GestureKind appended past the DPS enum's last (IdleLookAbout 10) -
@@ -79,6 +79,7 @@ namespace HrotDpsPeople
 		uint8 CarryRole = 0;
 		uint8 DeadLying = 0;
 		uint8 HeldLook = 0;
+		double DrawAt = 0;   // U-81: when the pistol came into his hand (sim s; 0 = not seen drawn) - the draw clip plays from then
 		double KnockedDownUntil = 0, KnockAt = 0;
 		double DeadAt = 0;   // U-79: when he died (sim s; 0 = alive)   // U-78: PersonState.KnockedDownUntil (sim s; he is on his feet then) and when this knockdown began    // U-77: PersonState.HeldLook (0 Rifle, 1 Pistol, ...): what the weapon in his hands looks like   // U-76: died while lying down (LyingFaceUp / LyingFaceDown) - he stays as he lay; 0 = died otherwise
 		double CarrySince = 0, PutDownAt = 0; uint8 PutDownRole = 0;   // PutDownRole: the role he had (Carried / Carrying) when it ended
@@ -90,6 +91,8 @@ namespace HrotDpsPeople
 	// measured on the clip (S/carry): carried in the arms over [0, CarriedLoopEnd) s, laid down over [CarriedLoopEnd, CarriedLayDownEnd) s
 	inline constexpr uint8 CarryRoleCarried = 1, CarryRoleCarrying = 4;
 	inline constexpr uint8 LyingFaceUp = 1, LyingFaceDown = 2;
+	// U-81 (user 2026-12-31: crime scenes - "drawing pistol (see ybot Drawing Gun.fbx)"): the draw's length on the clip (measured), played once from DrawAt
+	inline constexpr double PistolDrawSeconds = 2.0;   // RTG_Drawing_Gun: 2.0 s (measured)
 	inline constexpr uint8 HeldLookPistol = 1;
 	// U-78 (HROT CE-3930 / CE-3931, gateway T-118): KNOCKED DOWN - the user's "Getting Up - shocked" (7.6 s: face down dazed, pushed up 1.5-4.5 s, on his
 	// feet at 5.0 s, unsteady to 7.6 s) timed so its 5.0 s mark is KnockedDownUntil; HROT holds a shocked man down >= 5.0 s, then 2.6 s stunned.

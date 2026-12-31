@@ -1441,6 +1441,14 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-81 Crime-scene looks — drawing the pistol, the handbag in the hand *(unreal-ig, `2026-12-31`; build-state: BUILT, live ⏳ s6-street-robbery)*
+
+| what | as built | measured |
+|---|---|---|
+| drawing the pistol (user's Mixamo "Drawing Gun", Y Bot) | role `Pistol.Stand.Draw` on all 16 bodies; `PersonIn.DrawAt` = the sample where `Held` Weapon + `HeldLook` Pistol first holds (not his first sample — authored drawn, he does not draw); standing still, the clip plays once from then (`PistolDrawSeconds`), then the low ready. HROT moves the pistol to the hands at once, so the IG times the draw from that moment | ⏳ |
+| the hidden / holstered pistol | hidden (a concealed station): nothing drawn — the gateway does not send it (gateway R-154) ✅ by construction. Holstered (a stowed, not concealed station; HROT draws it on the right hip): ⏳ the IG does not read `Carried` yet | — |
+| the handbag (user: "a thief could be stealing in a crime scene … render carried in hand") | HROT's `HeldItemKind.Bag` (5, CE-13381, S6 §12) → one of three models by the person's id: "YSL 5 à 7 Hobo Bag" (Carlos.Maciel), "Burberry Bag" (Yevhen Artamonov), "Gucci" (Konstantin R.), all Sketchfab CC-BY, `/Game/Hrot/Props/Bag*`; hanging upright from the weapon socket of the right hand, the handle at the hand. ⚠ the gateway does not name 5 in `HeldItem` yet (SimNetGateway `NOTE-2026-12-31-Unreal-HeldItem-Bag.md`); a bag ENTITY (dropped, evidence) is a question to the coordinator | ⏳ |
+
 ## ⭐ U-80 Panic and weather sounds *(unreal-ig, `2026-12-30`; build-state: BUILT, live ⏳)*
 
 | what | as built | measured |

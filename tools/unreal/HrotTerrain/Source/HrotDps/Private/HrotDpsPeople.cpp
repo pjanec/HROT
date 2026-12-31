@@ -202,6 +202,9 @@ namespace HrotDpsPeople
 		if (bArmed && In.HeldLook == HeldLookPistol && L.Stance != Prone && L.TurnRate == 0.f && L.Base.ToString().StartsWith(TEXT("Rifle.")))
 		{
 			L.bPistol = true;
+			// U-81: the pistol just came into his hand (HROT moves it from a station to his hands at once) - the draw, once, standing still
+			if (G == EGait::Idle && L.Stance == Standing && In.DrawAt > 0 && In.Now >= In.DrawAt && In.Now < In.DrawAt + PistolDrawSeconds)
+			{ L.Base = TEXT("Pistol.Stand.Draw"); L.BlendTime = 0.15f; L.WinFrom = 0.f; L.WinTo = float(PistolDrawSeconds); L.WinT0 = In.DrawAt; L.bWinLoop = false; return L; }
 			if (G != EGait::Idle) L.Base = FName(*FString::Printf(TEXT("Pistol.%s.%s"), StanceName(L.Stance), GaitName(G)));
 			else if (In.Posture == Aimed) { L.Base = FName(*FString::Printf(TEXT("Pistol.%s.Aimed"), StanceName(L.Stance))); L.bCanAim = true; }
 			else if (In.Posture == Ready || L.Stance != Standing) L.Base = FName(*FString::Printf(TEXT("Pistol.%s.Idle"), StanceName(L.Stance)));
@@ -254,6 +257,7 @@ namespace HrotDpsPeople
 		if (S == TEXT("Swim.Tread")) return TEXT("Unarmed.Stand.Idle");
 		if (S.StartsWith(TEXT("Rifle.")) && (S.EndsWith(TEXT(".TurnL")) || S.EndsWith(TEXT(".TurnR")))) return FName(*(S.LeftChop(5) + TEXT("Idle")));   // U-76: a kit without the turn
 		// U-77: a kit without a pistol clip: lowered / aimed -> its hip idle -> the rifle's clip of that stance and gait
+		if (S == TEXT("Pistol.Stand.Draw")) return TEXT("Pistol.Stand.Idle");   // U-81
 		if (S.StartsWith(TEXT("Pistol.")) && (S.EndsWith(TEXT(".Lowered")) || S.EndsWith(TEXT(".Aimed")))) return FName(*(S.Left(S.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd)) + TEXT(".Idle")));
 		if (S.StartsWith(TEXT("Pistol."))) return FName(*(TEXT("Rifle.") + S.Mid(7)));
 		if (S.StartsWith(TEXT("Unarmed.")) && !S.EndsWith(TEXT(".Idle"))) return FName(*(S.Left(S.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd)) + TEXT(".Idle")));

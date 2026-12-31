@@ -89,7 +89,7 @@ ROLES = {
     # (hip, aimed, crouched, jog, fire) and the user's Mixamo "Pistol - lowered" (its first frame: the police low ready) and "Pistol kneeling aim";
     # walking with it lowered = the plain walk, the pistol in one hand (no two-handed walk found)
     "Pistol.Stand.Idle": "MM_Pistol_Idle_Hipfire", "Pistol.Stand.Aimed": "MM_Pistol_Idle_ADS",
-    "Pistol.Stand.Lowered": "RTG_Pistol_Lowered.*", "Pistol.Crouch.Aimed": "RTG_Pistol_Kneeling_Aim.*",
+    "Pistol.Stand.Lowered": "RTG_Pistol_Lowered.*", "Pistol.Stand.Draw": "RTG_Drawing_Gun.*", "Pistol.Crouch.Aimed": "RTG_Pistol_Kneeling_Aim.*",
     "Pistol.Stand.Walk": "RTG_Civilian_Walking.*", "Pistol.Stand.Run": "MM_Pistol_Jog_Fwd",
     "Pistol.Crouch.Idle": "MM_Pistol_Crouch_Idle", "Pistol.Crouch.Walk": "MM_Pistol_Crouch_Walk_Fwd",
     "Pistol.Fire": "MM_Pistol_Fire",
