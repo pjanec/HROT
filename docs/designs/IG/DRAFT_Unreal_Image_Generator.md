@@ -1441,6 +1441,28 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-83 Emotive gestures for civilians and crowds, the shopping-bag walk *(unreal-ig, `2026-12-31`; build-state: BUILT, live ⏳ ua-civ-protest)*
+
+🔒 User: *"emotive gestures for civilians and crowd"* (13 Mixamo clips). ⭐ Driven ONLY by what HROT sends — the gesture (his act) first, then his mood
+(`CivilianMode`, `Fear` / `Anger` in quarters 0..4); the clip by his id so a crowd is not in step. ⛔ Nothing invents an act HROT does not send.
+
+| HROT sends (standing still, unarmed) | drawn |
+|---|---|
+| `Waving` | frightened (Fear ≥ 3) or Alarmed / Panic: **both hands up** (calling for help); else one of two waves |
+| `FistRaised` (protest, the street fight's argue) | Anger ≥ 3: **yelling in anger**; else **shaking the fist** or **yelling out**; walking: the shaken fist over the walk |
+| `Warning` (an unarmed warner) | the **angry point** |
+| no gesture, mode Protest | cheering · yelling out · shaking the fist (a chanting crowd) |
+| no gesture, mode Riot | yelling in anger · the angry point |
+| no gesture, mode Gather / Watch | one of **four talks** (a group talking) |
+| no gesture, Routine, Anger ≥ 2 | **arguing** |
+| `HeldItem Bag`, walking | the **shopping-bag walk** (right hand), the bag model in that hand (U-81) |
+| U-84: no gesture, mode Watch | every third onlooker **points forward** at it; the rest talk (five talks: Talking 1–4, **Agreeing**) |
+| U-84: no gesture, mode Alarmed | every other man **points back over his shoulder** at what scared him |
+| U-84: `Treating`, the casualty within 1.6 m Incapacitated | **CPR** (user: *"for medics at laying body"*); a Wounded casualty keeps the two treating clips — the IG reads HROT's injury of the man at his knees |
+
+⏳ HROT has no gesture for a conversation, applause or an argument between two people — the mood mapping above stands in; a real `Talking` / `Cheering`
+gesture would need HROT (and the gateway to name it, see U-81's enum finding).
+
 ## ⭐ U-82 Cuffed, the phone call, the punch *(unreal-ig, `2026-12-31`; build-state: BUILT — the punch waits for the gateway, live ⏳ s6-street-robbery)*
 
 | what | as built | waits for |

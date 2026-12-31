@@ -23,5 +23,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>What the patrol saw: 1 speeding (a ticket), 2 swerving (a drunk driver: arrested).</summary>
         [JsonPropertyName("offence")]
         public int Offence;
+
+        /// <summary>The direction of the stopped car's road (unit, world): he walks up along it, from behind. Zero ⇒ the car's own heading.</summary>
+        [JsonPropertyName("wayX")] public float WayX;
+        [JsonPropertyName("wayY")] public float WayY;
     }
 }

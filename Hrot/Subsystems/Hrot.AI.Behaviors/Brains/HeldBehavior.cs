@@ -27,12 +27,14 @@ namespace Hrot.AI.Behaviors.Brains
         private const float WalkSpeed = 1.6f;
         /// <summary>The holder moved this far (m) from the place last walked to ⇒ a new move.</summary>
         private const float RetargetM = 1f;
+        /// <summary>A new move is asked no sooner than this (s) after the last: each ask drops the path being planned, so a man asked again every half second never starts.</summary>
+        public const double RetargetSeconds = 2.0;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct HeldParams { public byte Unused; }
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct HeldState { public Vector3 Walking; public byte Moving; }
+        public struct HeldState { public Vector3 Walking; public byte Moving; public SimInstant WalkedAt; }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct HeldBlackboard
@@ -84,9 +86,10 @@ namespace Hrot.AI.Behaviors.Brains
             Vector3 at = world.GetComponentRO<SimTransform>(holder).Position.AsVector3;
             float far = Vector3.Distance(at, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
             if (ws.Moving == 0 ? far <= FollowFromM : far <= FollowToM) { Stand(ref ws, self, world); return NodeStatus.Running; }
-            if (ws.Moving == 0 || Vector3.Distance(at, ws.Walking) > RetargetM)
+            double now = world.SimulationTime;
+            if (ws.Moving == 0 || (Vector3.Distance(at, ws.Walking) > RetargetM && now - ws.WalkedAt >= RetargetSeconds))
             {
-                if (LocomotionMoveTo.Issue(world, self, at, WalkSpeed, FollowToM, source: MoveSource.Order)) { ws.Walking = at; ws.Moving = 1; }
+                if (LocomotionMoveTo.Issue(world, self, at, WalkSpeed, FollowToM, source: MoveSource.Order)) { ws.Walking = at; ws.Moving = 1; ws.WalkedAt = (SimInstant)now; }
             }
             return NodeStatus.Running;
         }

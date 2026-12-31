@@ -1,0 +1,41 @@
+{
+ "$doc": "ir-adopted-patrol-cordon (CE-13387): a beat car the HQ adopts is the police on scene like a launched one.",
+ "runFor": 420,
+ "golden": false,
+ "do": [],
+ "later": [
+  "Dispatch"
+ ],
+ "expect": [
+  {
+   "name": "the call sends the nearer beat car",
+   "on": "task",
+   "who": "Patrol 2",
+   "is": "EmergencyRun",
+   "after": 30.0
+  },
+  {
+   "name": "the adopted car is ordered to cordon the scene",
+   "on": "task",
+   "who": "Patrol 2",
+   "is": "SecureScene"
+  },
+  {
+   "name": "REALISM: the adopted car's officers get out and cordon - nobody stays sitting in it",
+   "on": "field",
+   "who": "Patrol 2",
+   "path": "PassengerBuffer.Count",
+   "op": "==",
+   "value": 0,
+   "after": "the adopted car is ordered to cordon the scene"
+  },
+  {
+   "name": "the other car keeps its beat",
+   "never": {
+    "on": "task",
+    "who": "Patrol 1",
+    "is": "SecureScene"
+   }
+  }
+ ]
+}

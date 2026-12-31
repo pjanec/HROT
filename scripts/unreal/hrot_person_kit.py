@@ -37,6 +37,12 @@ ROLES = {
     "Dying": "RTG_Dying.*", "Transition.CrouchToProne": "RTG_Crouch_To_Prone.*",
     "Phone": "RTG_Talking_On_Phone.*", "Phone.1": "RTG_Phone_Talking.*", "Phone.Pace": "RTG_Phone_Pacing.*", "Gesture.Cuffed": "RTG_Cuffed_Standing.*", "Gesture.Punch": "RTG_Punching.*", "Hit.Punch": "RTG_Hit_By_Punch.*",  # U-82
     "Gesture.Wave": "RTG_Waving.*", "Gesture.Throw": "RTG_Throw.*",
+    # U-83 (user 2026-12-31: "emotive gestures for civilians and crowd"): yelling, the shaken fist, cheering, two waves, the angry point, four
+    # talks, arguing; and the walk with a shopping bag in the right hand (HeldItem Bag)
+    "Gesture.Yell": "RTG_Yelling_Out.*", "Gesture.YellAngry": "RTG_Yelling_Angry.*", "Gesture.ShakeFist": "RTG_Shake_Fist.*", "Gesture.Cheer": "RTG_Cheering.*",
+    "Gesture.Wave.1": "RTG_Wave_One.*", "Gesture.WaveBoth": "RTG_Wave_Both.*", "Gesture.Point": "RTG_Angry_Point.*", "Gesture.Argue": "RTG_Arguing.*",
+    "Talk.0": "RTG_Talking_1.*", "Talk.1": "RTG_Talking_2.*", "Talk.2": "RTG_Talking_3.*", "Talk.3": "RTG_Talking_4.*", "Bag.Walk": "RTG_Bag_Walking.*",
+    "Gesture.PointBack": "RTG_Point_Back.*", "Gesture.PointForward": "RTG_Point_Forward.*", "Talk.4": "RTG_Agreeing.*", "Medic.Cpr": "RTG_Cpr.*",   # U-84
     "Action.Fire": "MM_Rifle_Fire", "Hit.Front": "MM_HitReact_Front_Hvy_01",   # U-18e: the kick (an ADDITIVE clip) and the flinch
     # U-42 (DD-045): the user's Mixamo climbs, picked from the contact sheet (animlab --only climb-*): up / down a ladder (down = reversed);
     # OUT of a trench = "Climbing (2)" - leaning onto the hands and swinging a leg over (user: "crawl over the rim ... ideal for climbing out of

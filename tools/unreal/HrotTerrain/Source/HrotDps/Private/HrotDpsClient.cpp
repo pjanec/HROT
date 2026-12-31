@@ -32,7 +32,7 @@ bool FHrotDpsClient::IsEventTopic(const FString& Topic)
 {
 	// the gateway's event topics (its answer, §5): counted per sample; every other world topic is state, counted per instance
 	static const TSet<FString> Events = { TEXT("DPS_Fire"), TEXT("DPS_Detonation"), TEXT("DPS_Effect"), TEXT("DPS_Impact"), TEXT("DPS_ManDowned"),
-		TEXT("DPS_PlayerMessage"), TEXT("DPS_MoverTracks") };
+		TEXT("DPS_PlayerMessage"), TEXT("DPS_MoverTracks"), TEXT("DPS_Strike") };
 	return Events.Contains(Topic);
 }
 

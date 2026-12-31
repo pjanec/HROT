@@ -1,0 +1,212 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13387 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a724) - AN ADOPTED PATROL CAR'S OFFICERS. Two police cars patrol living-town; no police station is in this town, so only they can answer. At 30 s a call comes in at @Scene (120, 200). The dispatch HQ sends the nearer car; when the scene is to be secured, that car's officers get out and cordon it. Judge: the car goes to the call, its two officers leave it and take posts round the scene, the other car keeps patrolling. Fail: the officers sit in the car. Check: scripts/scenario-regression.sh ir-adopted-patrol-cordon"
+ },
+ "entities": {
+  "13315000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13315000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   }
+  },
+  "13315000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13316000-0000-4000-8000-000000000050": {
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Scene",
+    "ForceId": "Neutral"
+   },
+   "SimTransform": {
+    "Position": [
+     120.0,
+     200.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "RefKey": {
+    "Value": "Scene"
+   }
+  },
+  "13316000-0000-4000-8000-000000000062": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "a call comes in near one of them",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "a call comes in near one of them"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 30
+     },
+     "do": [
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Police",
+        "count": 1,
+        "at": "@Scene"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "13316000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     200.0,
+     157.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400.0
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13316000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     120.0,
+     200.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400.0
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
