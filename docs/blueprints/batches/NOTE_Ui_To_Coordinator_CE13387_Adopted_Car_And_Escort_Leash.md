@@ -11,6 +11,9 @@
 ## A reworded row in another lane's scenario: ir-patrol (drone CE-13316; the row from backend's CE-15042)
 Red with CE-13387, green on coordinator alone. Measured: at the call (120.3 s) Patrol 2 stands (speed 0) within 10 m of its police stand, 33 m from the scene, two officers aboard; `EmergencyRun` is replaced by `SecureScene` 0.02 s later. It does not cordon before arriving, and it did answer the call — realistic (R-3130), so the row was reworded from "takes the run (EmergencyRun)" to "takes the cordon", plus "its officers get out".
 
+## A red of ours that reached the first push (8d61da4cd9): ir-patrol-finds (ship CE-13373), now fixed
+Green on coordinator alone, red with CE-13387: the HQ cordoned the free patrol car before answering the police call, then launched a station car. `OrderCordon` now waits for the call while the car is free. The rail is the scenario row *"no car is launched from the station's stock"* (red at 8d61da4cd9, green with the fix); no unit rail was added. I had pushed before that run finished, on your instruction not to hold the stack.
+
 ## The s6-shoplifter leash red after the merge (not CE-13387)
 Red without CE-13387 too, at `0a174740cb` (same row, 38.25 s). Measured by a position probe:
 1. the officer's move to the car was asked as `Tactical`; he was alarmed, so it was re-paced to a 4 m/s rush, and he only waited past 6 m (the design said 3);
@@ -24,6 +27,8 @@ The officer's read of the prisoner's position is a `SimTransform` read no brain 
 Red on "a casualty is taken aboard an ambulance" with and without CE-13387 (same run at `0a174740cb`) — tutorial's CE-13352.
 
 ## Gates
+**Final (with the ir-patrol-finds fix):** the same filter plus ArmedResponse 733 / 733; scenarios 8 / 8 (`ir-patrol-finds`, `ir-patrol`, `ir-police-cordon`, `ir-dispatch`, `ir-adopted-patrol-cordon`, `s6-shoplifter`, `s6-street-fight-patrol`, `s6-armed-response`). The rows below are earlier.
+
 **On the merged tree** (coordinator `71e774970f`): HQ / incident / arrest / civilian filter **727 / 727** with the parallel checks; scenarios **8 / 8** (`ir-patrol`, `ir-police-cordon`, `ir-dispatch`, `ir-adopted-patrol-cordon`, `s6-shoplifter`, drone's `s6-street-fight`, `s6-street-fight-patrol`, `s6-street-robbery`; drone's CE-13378 lone-car rail is in the filter); `s6-shoplifter-unheld` passed on the same tree (6 of 7 run, the one red was `ir-patrol`, above). `tracker-counts.py --check` OK. The rows below are from before that merge.
 Base: ui `0a174740cb` (coordinator `f195df0bae` merged). Builds are of the test project / ClusterRunner before each run; `--no-build` for the test run.
 

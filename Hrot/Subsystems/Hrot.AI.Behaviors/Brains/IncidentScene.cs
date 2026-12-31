@@ -575,6 +575,8 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
+                // ⭐ CE-13387 — the police CALL comes first: a free car cordoned before it is answered is busy by then, and the HQ launches a second one (ir-patrol-finds)
+                if (CommandPictureOps.FirstRequest(world, self, Fdp.Toolkit.Squad.Command.RequestKind.Police) >= 0 && !CommandOrders.Busy(world, self, v)) return;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, CordonStandM, ref picture, now)) return;
                 if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
                 var scene = picture.Point;
