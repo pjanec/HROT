@@ -687,8 +687,8 @@
   "13352000-0000-4000-8000-000000000017": {
    "SimTransform": {
     "Position": [
-     651.5,
-     565,
+     645,
+     473.5,
      0
     ],
     "Rotation": [
@@ -699,25 +699,41 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 178
+    "TkbType": 662
    },
    "EntityInfo": {
-    "Name": "Patrol car",
+    "Name": "Market police post",
     "ForceId": "Neutral"
    },
-   "Behavior": {
-    "Name": "CityPatrol",
-    "Params": {
-     "PatrolRadiusMetres": 200.0
-    },
-    "Origin": "Superior"
+   "RefKey": {
+    "Value": "market-police-post"
+   },
+   "DroneStock": {
+    "Type0": 166,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 1,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
    }
   },
   "13352000-0000-4000-8000-000000000020": {
    "SimTransform": {
     "Position": [
-     706.5,
-     433.3,
+     708.6,
+     432.6,
      0
     ],
     "Rotation": [
@@ -747,8 +763,8 @@
   "13352000-0000-4000-8000-000000000021": {
    "SimTransform": {
     "Position": [
-     700.0,
-     433.8,
+     698.2,
+     432.4,
      0
     ],
     "Rotation": [
@@ -896,6 +912,60 @@
      "PauseMinSeconds": 60,
      "PauseMaxSeconds": 120
     },
+    "Origin": "Superior"
+   }
+  },
+  "13352000-0000-4000-8000-000000000030": {
+   "SimTransform": {
+    "Position": [
+     706.0,
+     433.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "Market crowd guard 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "HoldTheLine",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "13352000-0000-4000-8000-000000000031": {
+   "SimTransform": {
+    "Position": [
+     700.7,
+     433.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "Market crowd guard 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "HoldTheLine",
+    "Params": {},
     "Origin": "Superior"
    }
   }
