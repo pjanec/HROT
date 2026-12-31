@@ -17,7 +17,7 @@ namespace HrotDpsPeople
 	enum : uint8 { AtEase = 0, Ready = 1, Aimed = 2 };                                         // WeaponPosture
 	enum : uint8 { HeldNone = 0, HeldWeapon = 1, HeldThrowable = 2, HeldPhone = 3, HeldBinoculars = 4, HeldBag = 5 };   // HeldItem (U-81: Bag = HROT's HeldItemKind.Bag, CE-13381)
 	enum : uint8 { InjuryOk = 0, InjuryWounded = 1, InjuryIncapacitated = 2, InjuryDead = 3 }; // Injury
-	enum : uint8 { GestureWaving = 4, GestureThrowing = 5 };                                   // Gesture (the ones drawn so far)
+	enum : uint8 { GestureFistRaised = 2, GestureWaving = 4, GestureThrowing = 5, GestureWarning = 6 };                                   // Gesture (the ones drawn so far)
 	// U-71 (HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals row 2, CE-13335): HROT's GestureKind appended past the DPS enum's last (IdleLookAbout 10) -
 	// PanicRun 11 (CE-13308: a civilian running clear of a blast, hands over his head), Treating 12 (the medic), PhoneCall 13 (CE-13333: a witness calling it in);
 	// the gateway casts HROT's byte through ((D.Gesture)(byte)), so they arrive by HROT's numbers
@@ -46,6 +46,8 @@ namespace HrotDpsPeople
 		double StanceChangedAt = 0;   // sim s; 0 = no transition stated
 		float StanceSeconds = 0;
 		uint8 Posture = AtEase, Held = HeldNone, Injury = InjuryOk, Gesture = 0;
+		uint8 Fear = 0, Anger = 0;
+		bool bCprNear = false;   // U-84: a treating medic's casualty (within 1.6 m) is down INCAPACITATED - CPR, not a dressing (the IG's own read of HROT's two people)   // U-83: PersonState.Fear / Anger in quarters (0 calm .. 4)
 		bool bInSeat = false, bSeatExposed = false;
 		double Now = 0;               // sim s
 		float Speed = 0;              // m/s over the ground
@@ -85,6 +87,8 @@ namespace HrotDpsPeople
 		double CarrySince = 0, PutDownAt = 0; uint8 PutDownRole = 0;   // PutDownRole: the role he had (Carried / Carrying) when it ended
 	};
 	inline constexpr uint8 CivCasualty = 7;
+	inline constexpr uint8 CivRoutine = 1, CivAlarmed = 2, CivPanic = 3, CivProtest = 8, CivRiot = 9, CivGather = 12, CivWatch = 14;   // U-83 (CivilianMode)
+	inline constexpr int32 TalkClips = 5;   // U-84: Talking 1-4 and Agreeing
 	inline constexpr int32 ShockWalkClips = 3, MedicClips = 2;
 	inline constexpr uint8 CarryStretcher = 3;
 	// U-75: PersonState.CarryRole (DpsTypes: None, Carried, Dragged, OnStretcher, Carrying, Dragging, ...) and the Being Carried clip's parts,
