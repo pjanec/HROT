@@ -1,0 +1,3519 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "walled-square",
+  "description": "What: Living City S6 E7, the crowd panic as a STANDING situation (no response \u2014 something to watch from a UAV; R-4467). On walled-square (a 40 x 40 m square walled 3 m high, ONE 3 m gate in its east wall at (80, 60)) 120 civilians stand about the square on no order. At 5 s a charge (8 kg) goes off by its own timer near the west wall (43, 60). They hear it, a fifth freeze, the rest panic and run for a point 60 m from the blast - beyond the east wall, so out through the one gate - and jam at it. The civilian contact rule (CE-13376, S6 design \u00a75.3) keeps their bodies from passing through each other in the press. Judge: (R1) at least 60 panic; (R2) a jam forms at the gate - 25 within 5 m of its inside (77, 60) between 8 and 60 s; (R3) the flow through the gate is a real crowd's (~1.3-1.9 people per metre per second, so at most ~6 a second): never 70 out beyond the gate before 20 s; (R4) the square empties - at least 70 out beyond the gate before 110 s. CE-13376."
+ },
+ "entities": {
+  "c1337610-0000-4000-8000-000000000000": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 1",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 2",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 3",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 4",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 5",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 6",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 7",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 8",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 9",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     44.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 10",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 11",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 12",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 13",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 14",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 15",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 16",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 17",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 18",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000018": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 19",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000019": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     47.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 20",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 21",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000021": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 22",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000022": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 23",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000023": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 24",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000024": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 25",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000025": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 26",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000026": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 27",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000027": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 28",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000028": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 29",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000029": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     50.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 30",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000030": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 31",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000031": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 32",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000032": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 33",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000033": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 34",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000034": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 35",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000035": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 36",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000036": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 37",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000037": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 38",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000038": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 39",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000039": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     53.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 40",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000040": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 41",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000041": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 42",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000042": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 43",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000043": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 44",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000044": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 45",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000045": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 46",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000046": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 47",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000047": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 48",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000048": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 49",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000049": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     56.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 50",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000050": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 51",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000051": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 52",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000052": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 53",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000053": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 54",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000054": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 55",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000055": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 56",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000056": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 57",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000057": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 58",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000058": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 59",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000059": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     59.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 60",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000060": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 61",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000061": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 62",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000062": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 63",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000063": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 64",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000064": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 65",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000065": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 66",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000066": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 67",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000067": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 68",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000068": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 69",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000069": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 70",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000070": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 71",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000071": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 72",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000072": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 73",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000073": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 74",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000074": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 75",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000075": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 76",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000076": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 77",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000077": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 78",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000078": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 79",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000079": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     65.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 80",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000080": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 81",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000081": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 82",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000082": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 83",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000083": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 84",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000084": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 85",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000085": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 86",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000086": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 87",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000087": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 88",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000088": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 89",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000089": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     68.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 90",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000090": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 91",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000091": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 92",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000092": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 93",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000093": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 94",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000094": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 95",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000095": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 96",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000096": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 97",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000097": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 98",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000098": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 99",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000099": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     71.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 100",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 101",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 102",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 103",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000103": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 104",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000104": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 105",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000105": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 106",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000106": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 107",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000107": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 108",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000108": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 109",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000109": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     74.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 110",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000110": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 111",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000111": {
+   "SimTransform": {
+    "Position": [
+     57.3,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 112",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000112": {
+   "SimTransform": {
+    "Position": [
+     59.6,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 113",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000113": {
+   "SimTransform": {
+    "Position": [
+     61.9,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 114",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000114": {
+   "SimTransform": {
+    "Position": [
+     64.2,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 115",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000115": {
+   "SimTransform": {
+    "Position": [
+     66.5,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 116",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000116": {
+   "SimTransform": {
+    "Position": [
+     68.8,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 117",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000117": {
+   "SimTransform": {
+    "Position": [
+     71.1,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 118",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000118": {
+   "SimTransform": {
+    "Position": [
+     73.4,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 119",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-000000000119": {
+   "SimTransform": {
+    "Position": [
+     75.7,
+     77.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Visitor 120",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1337610-0000-4000-8000-100000000001": {
+   "SimTransform": {
+    "Position": [
+     43,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Charge",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 5
+   }
+  }
+ }
+}
