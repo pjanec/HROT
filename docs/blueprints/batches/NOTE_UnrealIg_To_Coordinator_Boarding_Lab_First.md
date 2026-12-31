@@ -21,6 +21,10 @@ POINTS (`LinkTraversals.ClimbOutT / ClimbOutBackM / ClimbOutRise`) — HROT's cr
 | 5 / 6 — the door timing and the default lengths | ⭐ from the lab too: the numbers sent are the clips' own; the lab sets the final ones per style |
 | 7 — the IG fits the clip between the two points | ⭐ becomes: the IG plays the clip anchored to HROT's position (the same path), as it plays the trench climb |
 
+> ⛔⛔ **The trench climb is NOT touched** (user, 17:35: *"the trenches were tuned to work pretty well. Be careful about changing it"*): kinds 9 / 10 get
+> their OWN arm and their OWN tables in `LinkTraversals.At`; the `Climb` arm, `ClimbOutT / ClimbOutBackM / ClimbOutRise` and `ClimbOutSeconds` stay exactly as they
+> are, and so does the IG's trench code (U-46). A truck cab reusing the climb-out CLIP in the IG copies its use, never changes the trench's.
+
 ## The IG's plan (staged; it may change the strategy — the user expects that)
 
 | stage | what | output |
