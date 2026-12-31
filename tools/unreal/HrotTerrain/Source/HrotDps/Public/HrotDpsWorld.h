@@ -414,6 +414,7 @@ private:
 		int32 AboardVehicleId = 0;
 		FVector3d AboardLocal = FVector3d::ZeroVector;   // contract m, the vehicle's frame (x forward, y left, z up from its origin)
 		float AboardYaw = 0;                             // rad, CCW from the vehicle's +X
+		double PunchAt = -1, PunchedAt = -1;   // U-82: a blow struck by him / at him (real s; -1 none)
 		double ThrowAt = -1; bool bThrowing = false; bool bFlamerLook = false, bFlamerChecked = false;   // the flamethrower man by his mount category - looked up once   // CE-12016: a grenade / stone thrown (its Fire), drawn for the throw clip's length
 		bool bRiding = false, bNoSeatCounted = false;
 		TWeakObjectPtr<AActor> RidingOn;
@@ -639,6 +640,7 @@ private:
 	void OnStatus(const struct FHrotDpsSample& S);   // DD-025 EntityStatus
 	void OnArticulation(const struct FHrotDpsSample& S);
 	void OnFire(const struct FHrotDpsSample& S);
+	void OnStrike(const struct FHrotDpsSample& S);   // U-82
 	void OnDetonation(const struct FHrotDpsSample& S);
 	void OnEffect(const struct FHrotDpsSample& S);
 	void OnPersonState(const struct FHrotDpsSample& S);

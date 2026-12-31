@@ -130,6 +130,7 @@ namespace
 	using FEntityStatusSample = SimNetGateway_Protocol_DdsPlayer_EntityStatus;
 	using FArt = SimNetGateway_Protocol_DdsPlayer_Articulation;
 	using FFire = SimNetGateway_Protocol_DdsPlayer_Fire;
+	using FStrike = SimNetGateway_Protocol_DdsPlayer_Strike;   // U-82: a blow (gateway DD-052, T-120)
 	using FDet = SimNetGateway_Protocol_DdsPlayer_Detonation;
 	using FEffect = SimNetGateway_Protocol_DdsPlayer_Effect;
 	using FPerson = SimNetGateway_Protocol_DdsPlayer_PersonState;
@@ -352,6 +353,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_EntityStatus"), &UHrotDpsWorld::OnStatus);   // U-18y (DD-025): the cards' bars and info
 	Sub(TEXT("DPS_Articulation"), &UHrotDpsWorld::OnArticulation);
 	Sub(TEXT("DPS_Fire"), &UHrotDpsWorld::OnFire);
+	Sub(TEXT("DPS_Strike"), &UHrotDpsWorld::OnStrike);   // U-82
 	Sub(TEXT("DPS_Detonation"), &UHrotDpsWorld::OnDetonation);
 	Sub(TEXT("DPS_Effect"), &UHrotDpsWorld::OnEffect);
 	Sub(TEXT("DPS_PersonState"), &UHrotDpsWorld::OnPersonState);
@@ -703,6 +705,19 @@ bool UHrotDpsWorld::NearestMountedGunTip(const FVector& Around, AActor* Prefer, 
 			if (AHrotVehicle* V = Cast<AHrotVehicle>(It.Value.Actor.Get()))
 				if (FVector::DistSquared(V->GetActorLocation(), Around) < 1500.0 * 1500.0) Try(V);
 	return bFound;
+}
+
+// U-82 (user 2026-12-31: street fight - "Punching", "Getting Hit by punch"): HROT's StrikeNotification as the gateway's Strike (DD-052) - the punch on
+// the striker, the hit reaction on the target, from now; a knockdown that follows is KnockedDownUntil (U-78) and wins over the reaction
+void UHrotDpsWorld::OnStrike(const FHrotDpsSample& S)
+{
+	if (!S.bValid) return;
+	const FStrike& D = *static_cast<const FStrike*>(S.Data);
+	const double Real = RealNow();
+	Clock.OnSample(D.SimTime, Real);
+	if (FEnt* A = D.StrikerId ? Ents.Find(D.StrikerId) : nullptr) if (A->bHasPerson) A->PunchAt = Real;
+	if (FEnt* T = D.TargetId ? Ents.Find(D.TargetId) : nullptr) if (T->bHasPerson) T->PunchedAt = Real;
+	Count(FString::Printf(TEXT("strike: weapon %d"), int32(D.Weapon)));
 }
 
 void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
@@ -1673,6 +1688,7 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 		P.CarryRole = Role; E.CarryOtherId = D.CarryOtherId;
 	}
 	P.CivilianMode = uint8(D.CivilianMode);   // U-70
+	P.Fear = D.Fear; P.Anger = D.Anger;   // U-83
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
 	P.HeldLook = uint8(D.HeldLook);   // U-77
 	{   // U-78: knocked down - when it began (the first sample that says so); a new knockdown (a later time while down) keeps its start
@@ -1884,6 +1900,13 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 					int32(L->IsComponentTickEnabled()), int32(L->bNoSkeletonUpdate), int32(L->bPauseAnims), L->GetSkinnedAsset() ? *L->GetSkinnedAsset()->GetName() : TEXT("none"));
 	}
 	HrotDpsPeople::FIn In = E.Person;
+	if (In.Gesture == HrotDpsPeople::GestureTreating)   // U-84: who lies at his knees - HROT's state of the casualty decides CPR
+	{
+		const FVector At = A->GetActorLocation();
+		for (const TPair<int32, FEnt>& O : Ents)
+			if (&O.Value != &E && O.Value.Person.Injury == HrotDpsPeople::InjuryIncapacitated)
+				if (const AActor* C = O.Value.Actor.Get(); C && FVector::DistSquared2D(C->GetActorLocation(), At) < FMath::Square(160.f)) { In.bCprNear = true; break; }
+	}
 	In.Now = SimNow;
 	VoiceWounded(E, SimNow);
 	VoicePanic(E, SimNow);   // U-80
@@ -1976,7 +1999,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	{
 		// U-79: a standing UNARMED walk (the civilians', the pistol-lowered walk) has its own clip and speed
 		const bool bUnarmedWalk = L.Stance == HrotDpsPeople::Standing && L.Gait == HrotDpsPeople::EGait::Walk && K->UnarmedWalkSpeed > 0.f
-			&& (L.Base == FName(TEXT("Unarmed.Stand.Walk")) || L.Base == FName(TEXT("Pistol.Stand.Walk")));
+			&& (L.Base == FName(TEXT("Unarmed.Stand.Walk")) || L.Base == FName(TEXT("Pistol.Stand.Walk")) || L.Base == FName(TEXT("Bag.Walk")));   // U-83: the bag walk too
 		const float Native = L.Stance == HrotDpsPeople::Prone ? K->CrawlSpeed : L.Stance == HrotDpsPeople::Crouched ? K->CrouchSpeed
 		                   : L.Gait == HrotDpsPeople::EGait::Run ? K->RunSpeed : bUnarmedWalk ? K->UnarmedWalkSpeed : K->WalkSpeed;
 		Rate = HrotDpsPeople::GaitRate(In.Speed, Native);
@@ -2064,6 +2087,18 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			E.bThrowing = true;
 		}
 		else { E.ThrowAt = -1; E.bThrowing = false; }
+	}
+	// U-82: a blow - the striker's punch, the target's hit reaction, each over its clip once (standing: the whole body; else the upper body);
+	// a man knocked down by it plays the fall instead (U-78)
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		double& At = Side == 0 ? E.PunchAt : E.PunchedAt;
+		if (At < 0) continue;
+		UAnimSequence* Clip = K->Clip(Side == 0 ? TEXT("Gesture.Punch") : TEXT("Hit.Punch"));
+		const bool bDown = E.Person.KnockedDownUntil > SimNow || E.Person.Injury >= HrotDpsPeople::InjuryIncapacitated;
+		if (!Clip || bDown || Real - At >= Clip->GetPlayLength()) { At = -1; continue; }
+		if (E.bRiding || L.Stance != HrotDpsPeople::Standing) St->UpperAnim = Clip;
+		else { St->BaseAnim = Clip; St->bBaseLoops = false; }
 	}
 	if (L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkLadder)   // U-42: on a ladder he faces the rungs - from the LOWER stand point toward the HIGHER one
 	{
