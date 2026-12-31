@@ -290,6 +290,24 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(onStand, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
         }
 
+        /// <summary>⭐ <c>CE-18123</c> — not called in and on its own way, it stops at the scene's edge; farther off, or driven by the traffic, it goes on to the rendezvous.
+        /// 🔴 Red-proofs: the rule dropped ⇒ row 1 · its distance dropped ⇒ row 2 · its traffic test dropped ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(140f, false, true)]
+        [InlineData(120f, false, false)]
+        [InlineData(140f, true, false)]
+        public void CE18123_NotCalledIn_ItWaitsAtTheEdgeOfTheScene(float x, bool traffic, bool waits)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(x, 0, 0));
+            w.AddComponent(v, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = traffic ? Fdp.Toolkit.Navigation.NavigationMode.Traffic : Fdp.Toolkit.Navigation.NavigationMode.DirectPoint });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(320, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToRvp, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(waits ? (byte)EmergencyRunBehavior.Leg.AtRvp : (byte)EmergencyRunBehavior.Leg.ToRvp, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-18123</c> — standing still 6 s near its stand it is held; far from it it waits on. 🔴 Red-proof: the still half dropped ⇒ row 1.</summary>
         [Theory]
         [InlineData(20f, true)]

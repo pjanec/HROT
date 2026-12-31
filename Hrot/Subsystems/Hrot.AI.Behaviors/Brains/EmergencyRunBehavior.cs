@@ -215,6 +215,16 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
 
+            // ⭐ CE-18123 — NOT called in, on its own way to the rendezvous (the traffic has no open road there): never through the scene. It waits at its edge, and goes straight in from there when
+            //   called. 📐 ir-incident-medics: the hospital west of the bombed square, the rendezvous east of it: the ambulance stood in the square before the police had it secure
+            if (leg == Leg.ToRvp && p.CalledIn == 0 && p.RoundStep == Vector3.Zero && s.Issued != 0 && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self)
+                && Flat((Vector3)world.GetComponentRO<SimTransform>(self).Position, p.Stand) < MathF.Min(SceneEdgeM, Flat(p.Rvp, p.Stand)))
+            {
+                LocomotionMoveTo.Stop(world, self);
+                Advance(ref s, Leg.AtRvp);
+                return NodeStatus.Running;
+            }
+
             // ⭐ CE-13315 slice C (behaviors, cross-lane; ship's NOTE "call-in resets the run") — a leg whose goal he already stands at needs no move: it is
             //   passed. 📐 The dispatch HQ calls a staged vehicle in by re-ordering the run (Resolve starts at OutOfBay): the vehicle stands ON its RVP, and a
             //   traffic move to where it already is FAILS — it retried every RetrySeconds for good (ir-command-handover: the ambulance never went in).
@@ -342,6 +352,9 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-18123</c> — standing STILL this long (s) near its stand is held as well: one with a way round starts on it after 3 s (CE-13369), so it has none.</summary>
         public const float StillSeconds = 6f;
+
+        /// <summary>⭐ <c>CE-18123</c> — a vehicle not called in stops this far from its stand (m): the inner 50 m of a major incident and the room to stop in.</summary>
+        public const float SceneEdgeM = 70f;
 
         private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
 
