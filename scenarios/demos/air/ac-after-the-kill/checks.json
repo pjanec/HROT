@@ -1,0 +1,79 @@
+{
+ "$doc": "DESIGN_Air_Combat 8g (CE-18070). R-3130: realism rows strict.",
+ "runFor": 240,
+ "golden": false,
+ "do": [
+  {
+   "name": "flies: Fulcrum",
+   "at": 0,
+   "set": {
+    "who": "Fulcrum",
+    "component": "NavigationIntent",
+    "patch": {
+     "Mode": "DirectPoint",
+     "IntentId": 1,
+     "FinalDestination": [
+      60000,
+      0,
+      2100
+     ],
+     "TargetSpeed": 200
+    }
+   }
+  }
+ ],
+ "anchors": {
+  "killed": {
+   "on": "field",
+   "who": "Fulcrum",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the MiG goes down",
+   "on": "field",
+   "who": "Fulcrum",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0,
+   "before": 90
+  },
+  {
+   "name": "(F2) he holds at the end",
+   "on": "field",
+   "who": "Viper",
+   "path": "AirCombatSteer.Manoeuvre",
+   "op": "in",
+   "value": [
+    "ReturnToArena",
+    11
+   ],
+   "atEnd": true
+  },
+  {
+   "name": "(R1) he does not climb away: never above 3500 m",
+   "never": {
+    "on": "field",
+    "who": "Viper",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 3500
+   },
+   "after": "killed"
+  },
+  {
+   "name": "(R2) nor sink: never below 1200 m",
+   "never": {
+    "on": "field",
+    "who": "Viper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1200
+   },
+   "after": "killed"
+  }
+ ]
+}

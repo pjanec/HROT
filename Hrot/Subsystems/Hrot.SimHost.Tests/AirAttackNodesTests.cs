@@ -2527,6 +2527,39 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-18070</c> — a fight that is over leaves no combat steer standing: he HOLDS (the level orbit, no bandit) — after a plain kill and once clear after a disengage, round a point beside him; stopped in mid-fight, the
+        /// same. A hold already flown is left as it is. 🔴 Red-proofs (compiling): the disengage's Hold removed ⇒ Disengage stands · the kill holding only in an arena ⇒ None · the stop's Hold removed ⇒ LeadPursuit stands.
+        /// </summary>
+        [Theory]
+        [InlineData("kill")]
+        [InlineData("disengage")]
+        [InlineData("stopped")]
+        public void CE18070_TheFightOver_HeHoldsWhereHeIs(string end)
+        {
+            var me = SpawnPlane(new Vector3(1000f, 0f, 2000f));
+            _w.GetComponentRW<SimVelocity>(me).Linear = new Vector3(200f, 0f, 0f);
+            _w.AddComponent(me, new NavigationIntent { Mode = NavigationMode.AirCombat, IntentId = 3 });
+            var bandit = SpawnPlane(new Vector3(3000f, 0f, 2000f));
+            _w.AddComponent(bandit, new Health { Current = end == "kill" ? 0f : 100f, Max = 100f });
+            _w.AddComponent(me, new Fdp.Toolkit.Motion.AirCombatSteer { Manoeuvre = end == "disengage" ? Fdp.Toolkit.Motion.Manoeuvre.Disengage : Fdp.Toolkit.Motion.Manoeuvre.LeadPursuit, Target = bandit, Throttle = 1f });
+            _w.AddComponent(me, new Fdp.Toolkit.Motion.AirCombatState { StartedAt = (SimInstant)1.0, Target = bandit,
+                Manoeuvre = end == "disengage" ? Fdp.Toolkit.Motion.Manoeuvre.Disengage : Fdp.Toolkit.Motion.Manoeuvre.LeadPursuit });
+            var p = new AirAttackParams { Target = bandit };
+            var ws = new AirAttackState { Profile = AirAttackProfile.AirCombat, Home = new Vector3(1500f, 0f, 2000f) };   // 500 m on: clear
+            if (end == "stopped") AirAttackNodes.Deactivate_Attack(ref p, ref ws, me, _w);
+            else Assert.Equal(NodeStatus.Success, AirCombatNodes.Fight(ref p, ref ws, me, _w, 60.0));
+
+            var hold = _w.GetComponentRO<Fdp.Toolkit.Motion.AirCombatSteer>(me);
+            Assert.Equal(Fdp.Toolkit.Motion.Manoeuvre.ReturnToArena, hold.Manoeuvre);
+            Assert.True(hold.Target.IsNull);
+            Assert.Equal(new Vector3(1000f, Fdp.Toolkit.Motion.FixedWingModel.HoldOrbitM, 2000f), hold.Point);   // to his left: the circle he is on already
+
+            _w.GetComponentRW<SimTransform>(me).Position = new Vector3(5000f, 5000f, 2000f);
+            AirAttackNodes.Deactivate_Attack(ref p, ref ws, me, _w);
+            Assert.Equal(hold.Point, _w.GetComponentRO<Fdp.Toolkit.Motion.AirCombatSteer>(me).Point);   // the hold stands
+        }
+
+        /// <summary>
         /// ⭐ CE-10006 (AC-9, R-10030) — a ROUTE transit (<c>FollowRoute</c>, the shared route action) defends like a Move: a helicopter on its
         /// route is warned of an infra-red launch off its left bow ⇒ the route action stops writing the route, the one <c>MissileDefence</c>
         /// puts a beam break (a MoveTo at the helicopter's evade height, never closing on the missile) on the locomotion channel and asks the

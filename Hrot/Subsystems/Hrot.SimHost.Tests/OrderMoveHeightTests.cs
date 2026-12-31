@@ -103,6 +103,35 @@ namespace Hrot.SimHost.Tests
 
 
         /// <summary>
+        /// ⭐⭐ <c>CE-15016</c> — an aircraft's <i>Move</i> flies at the height the order gives; "not given", a point on the ground and one lower than 30 m over the surface are the cruise height over it. Over water the surface is the
+        /// WATER: a point at sea level over a deep bed is no height (📐 the bed is 35 m down on the sea terrains), and cruise is counted from the water. 🔴 Red-proofs (compiling): the resolver dropping Z ⇒ 120 for every row · the
+        /// surface taken as the ground alone ⇒ the lake rows red.
+        /// </summary>
+        [Theory]
+        [InlineData(400f, 400f, 400f)]                          // the order's height
+        [InlineData(0f, 120f, 170f)]                            // on the ground / the bed ⇒ cruise over the surface
+        [InlineData(WorldPoint.HeightNotGiven, 120f, 170f)]     // a 2-D point
+        [InlineData(20f, 120f, 170f)]                           // too low to be meant
+        [InlineData(60f, 60f, 170f)]                            // 60 m over the ground; only 10 m over the lake (its level 50)
+        public void CE15016_AnAircraftsMove_FliesAtTheOrdersHeight(float orderZ, float overLand, float overTheLake)
+        {
+            var repo = WorldWithDeck();
+            repo.SetSingletonManaged(TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"lake","level":50,"label":"lake"},
+                 "geometry":{"type":"Polygon","coordinates":[[[1000,1000],[2000,1000],[2000,2000],[1000,2000],[1000,1000]]]}}]}
+                """));
+            foreach (var (x, want) in new[] { (500f, overLand), (1500f, overTheLake) })
+            {
+                var heli = repo.CreateEntity();
+                repo.AddComponent(heli, new LocomotionChannel());
+                var block = default(AirPlatformMoveBehavior.AirPlatformMoveBlackboard);
+                AirPlatformMoveBehavior.Resolve(new MoveOrder { Location = new Vector3(x, x, orderZ), Speed = 40f }, ref block, repo, heli);
+                Assert.Equal(Fbt.NodeStatus.Running, AirOrderNodes.FlyTo(ref block.Fly, heli, repo));
+                Assert.Equal(want, Issued(repo, heli).Destination.Z, 1);
+            }
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-18071</c> — <i>Move to location</i> on a FIXED-WING flies at the order's height (given ≥ 30 m above the ground), else at the cruise height — never to
         /// the surface (📐 tut-52b: an F-16 sent home that way broke "never below 30 m"; MiGs at 2 100 m sank to 643 m). A HELICOPTER keeps landing by it (2-D, on the
         /// surface — nv-carrier-heli-land). 🔴 Red-proof: the fixed-wing branch removed ⇒ the plane's move is 2-D at height 0.

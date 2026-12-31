@@ -108,22 +108,7 @@ namespace Hrot.AI.Behaviors.Brains
                 StopGun(world, self, ref ws);
                 if (cs.Target == p.Target && cs.Kills < 255) cs.Kills++;
                 cs.Target = Entity.Null;
-                // ⭐ CE-10005 — the order down is cleared to straight and level: 📐 on the cluster run the motion node kept flying the last steer
-                //   (a lead pursuit of the falling wreck) and GCAS pulled the winner out of a 9 g dive at the ground again and again
-                //   — and in an arena it HOLDS over it (AC-13: "else … Hold over the arena"; 📐 flown straight, the 1v1's winner left 10 km)
-                if (world.HasComponent<AirCombatSteer>(self))
-                {
-                    // the arena it fought in (its steer names it — a winner far out after a drag is still that arena's), else the one around it
-                    var hold = world.GetComponentRO<AirCombatSteer>(self).Arena;
-                    bool held = !hold.IsNull && world.IsAlive(hold) && world.HasComponent<AirArena>(hold);
-                    var holdArena = held ? world.GetComponentRO<AirArena>(hold) : default;
-                    if (!held && Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, self, out var at, out _)) held = AirArenaSystem.Containing(world, at, out hold, out holdArena);
-                    WriteSteer(world, self, new AirCombatSteer
-                    {
-                        Manoeuvre = held ? Manoeuvre.ReturnToArena : Manoeuvre.None, Point = held ? holdArena.Centre : Vector3.Zero, Arena = held ? hold : Entity.Null,
-                        Throttle = 0.85f, FloorAgl = world.GetComponentRO<AirCombatSteer>(self).FloorAgl,
-                    });
-                }
+                Hold(world, self, overTheArena: true);
                 return NodeStatus.Success;
             }
             cs.Target = p.Target;
@@ -177,7 +162,11 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 point = ws.Home;
                 throttle = 1f;
-                if (Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(point.X, point.Y)) < 1500f) return NodeStatus.Success;
+                if (Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(point.X, point.Y)) < 1500f)
+                {
+                    Hold(world, self, overTheArena: false);   // clear of the fight — not back over the arena he has just left
+                    return NodeStatus.Success;
+                }
             }
             else if (Winchester(world, self, in cs) || Damaged(world, self))
             {
@@ -581,6 +570,48 @@ namespace Hrot.AI.Behaviors.Brains
             if (intent.Mode == NavigationMode.AirCombat) return;
             intent.Mode = NavigationMode.AirCombat;
             unchecked { intent.IntentId++; }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18070</c> — the fight is over: he levels off and HOLDS, a level orbit (<see cref="Manoeuvre.ReturnToArena"/> with no bandit, the motion node's one hold, CE-3563) until he is given something else to do.
+        /// <paramref name="overTheArena"/>: over the arena he fought in when there is one (AC-13; 📐 flown straight, the 1v1's winner left 10 km), else — and after a disengage — round a point beside him, so he rolls into the turn
+        /// where he is. 📐 Before, only a kill INSIDE an arena did: a plain kill flew straight on (52 km in 170 s), a disengage kept pulling at the point he had passed (2 900 m → 11 600 m). ⛔ Never left on the last pursuit:
+        /// the motion node goes on flying it (📐 a winner diving after the falling wreck, CE-10005).
+        /// </summary>
+        private static void Hold(EntityRepository world, Entity self, bool overTheArena)
+        {
+            if (!world.HasComponent<AirCombatSteer>(self)) return;
+            var last = world.GetComponentRO<AirCombatSteer>(self);
+            bool known = Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, self, out var at, out var v);
+            var arenaE = Entity.Null;
+            var arena = default(AirArena);
+            bool held = false;
+            if (overTheArena)
+            {
+                // the arena it fought in (its steer names it — a winner far out after a drag is still that arena's), else the one around it
+                arenaE = last.Arena;
+                held = !arenaE.IsNull && world.IsAlive(arenaE) && world.HasComponent<AirArena>(arenaE);
+                if (held) arena = world.GetComponentRO<AirArena>(arenaE);
+                else if (known) held = AirArenaSystem.Containing(world, at, out arenaE, out arena);
+            }
+            var ahead = Flat(v);
+            var beside = at + new Vector3(-ahead.Y, ahead.X, 0f) * Fdp.Toolkit.Motion.FixedWingModel.HoldOrbitM;
+            WriteSteer(world, self, new AirCombatSteer
+            {
+                Manoeuvre = held || known ? Manoeuvre.ReturnToArena : Manoeuvre.None, Point = held ? arena.Centre : beside, Arena = held ? arenaE : Entity.Null,
+                Throttle = 0.85f, FloorAgl = last.FloorAgl,
+            });
+        }
+
+        /// <summary>⭐ <c>CE-18070</c> — the attack is taken from him in mid-fight (stopped, or another order): the gun stops, and he holds unless the next order flies him. Nothing to do when no fight is being flown, or it has ended
+        /// in a hold already.</summary>
+        public static void Leave(EntityRepository world, Entity self, ref AirAttackState ws)
+        {
+            StopGun(world, self, ref ws);
+            if (!world.HasComponent<NavigationIntent>(self) || world.GetComponentRO<NavigationIntent>(self).Mode != NavigationMode.AirCombat) return;
+            if (!world.IsComponentTypeRegistered<AirCombatSteer>() || !world.HasComponent<AirCombatSteer>(self)) return;
+            var s = world.GetComponentRO<AirCombatSteer>(self);
+            if (s.Manoeuvre != Manoeuvre.ReturnToArena || !s.Target.IsNull) Hold(world, self, overTheArena: false);
         }
 
         /// <summary>The order down, written only when it changed (every change is a sample on the wire).</summary>
