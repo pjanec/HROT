@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: a showcase in the nice city — CE-13422 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13419**. 🔒 User: *"sure there could be no true showcase without nice city; same with other incidents/city-life"* (R-4477, extends R-4472).
+Dispatched at `7972ce872b`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13419**. 🔒 User: *"sure there could be no true showcase without nice city; same with other incidents/city-life"* (R-4477, extends R-4472).
 
 | row | what |
 |---|---|
