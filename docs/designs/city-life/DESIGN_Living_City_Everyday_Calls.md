@@ -1246,3 +1246,77 @@ graph TD
 | a mugging | ⭐ a new verb `TakeBag` (appended to `UseVerbKind`, the wire), offered when `Bags.CanTake`; done at once by `Bags.Take` after the phase. ⛔ No executor: nothing takes time |
 | the witness | ⭐ a fourth arm in `RememberBlast`: an act within `WitnessSeenWithinM` ⇒ `WitnessCue.CloseAct`, from where the act is, the seen delay. Gated at the situation: no act, no call |
 | ⛔ the till | not built: no shop, counter or till exists. Lean (to the coordinator): a shop robbery is the mugging of the man behind the counter (his till as a held item), once a shopkeeper exists |
+
+## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
+
+### ⭐⭐⭐ `INVENTORY` — **and it changes the row: ONE HALF IS ALREADY BUILT**
+
+| query / grep | what it returned |
+|---|---|
+| `search_graph '{"name_pattern":".*Incident.*","label":"Class"}'` | **2** — `TrafficIncident`, SumoSharp's `Incident`. ⛔ Neither is the HQ's |
+| `grep -rn "IncidentPicture"` | `Fdp.Toolkits/Squad/Command/IncidentPicture.cs` + `IncidentMachine` + `SupportCommandBehavior` |
+| ⭐⭐⭐ `grep -rn "MergeMetres"` | 🔒 **THE MERGE IS BUILT AND READ** — `IncidentPicture.cs:161` and `:176` (`float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres`, **300 m**), fed from `IncidentMachine.cs:22` ← `SupportCommandBehavior.IncidentMergeM`, with its own rail `IncidentPictureTests.cs:58` |
+| `CivilianBehavior.Calling` | 🔒 **a civilian's call ALREADY LANDS IN THE HQ's PICTURE** — `EmergencyDispatch.Call(...)` through the ONE report path (`ReportInjection.InjectTo`), the same one `RaiseRequest` uses |
+| ⭐⭐ `CityPatrolBehavior.cs` | 🔴 **ONE action, `Patrol` — NO noticing, NO reporting.** That is the row's real gap |
+
+⇒ ⭐⭐⭐ **"Several calls join ONE incident" needs NO new code.** ⛔ Building a second merge would be the duplicate this repo keeps producing (ruling 9).
+⭐ **What this row builds is the policeman's half, and the row's own words say how: _"a patrolling policeman notices by the same piece"_.**
+
+```mermaid
+graph TD
+  subgraph built["⭐ ALREADY BUILT — do not rebuild"]
+    CIV["CivilianBehavior.Routine<br/>(CE-13372's door)"] -->|sees| REM["RememberBlast → WitnessCall"]
+    REM --> CALL["CivilianBehavior.Calling"]
+    CALL -->|EmergencyDispatch.Call| INJ["ReportInjection.InjectTo<br/>the ONE report path"]
+    INJ --> PIC["IncidentPictureOps<br/>merge within MergeMetres (300 m)"]
+    PIC --> HQ["the HQ's one incident"]
+  end
+  subgraph build["⭐⭐ THIS ROW BUILDS"]
+    PAT["CityPatrolBehavior.Patrol"] -.->|"① the SAME noticing<br/>SeesSomethingWorthCalling"| REM2["he notices"]
+    REM2 -.->|"② the SAME piece<br/>EmergencyDispatch.Call"| INJ
+  end
+  classDef dead fill:#fff0f0,stroke:#c00
+  class PAT,REM2 dead
+```
+**Caption — what the picture shows that prose hid:** every arrow into the HQ already exists; the policeman is the only node with no edge to `EmergencyDispatch.Call`.
+⇒ the row is an ADOPTION, and its proof is a scenario, not a new mechanism.
+
+```mermaid
+sequenceDiagram
+  participant P as patrolling policeman
+  participant N as CivilianBehavior.SeesSomethingWorthCalling
+  participant D as EmergencyDispatch.Call
+  participant H as the HQ's IncidentPicture
+  P->>N: on patrol, is there something worth calling?
+  N-->>P: a man down within WitnessSeenWithinM
+  P->>D: Police (+ Casevac when he can see hurt)
+  D->>H: through ReportInjection.InjectTo
+  H->>H: within MergeMetres of an open incident ⇒ JOIN IT
+  Note over H: a civilian's call and his join the SAME incident — by the existing merge
+```
+
+| ⭐ acceptance | |
+|---|---|
+| **the policeman notices and reports** | a rail: on patrol beside a man down, he calls — through `EmergencyDispatch.Call`, not a copy |
+| **his call JOINS, it does not open a second incident** | the proof that the built merge serves this row: a scenario where a civilian and the policeman both report and the HQ holds **ONE** incident |
+| ⛔ **no new merge, no new report path, no new perception** | the three pieces already exist; this row only gives the patrol brain an edge to them |
+
+### ⭐ `CE-13373` — **AS BUILT** *(ship, `2026-12-31`)*
+
+| ⭐ as built | |
+|---|---|
+| **`CityPatrolBehavior.NoticeOnHisBeat`** called at the top of `Patrol`'s tick | ⭐ EDGES only: the noticing is `CivilianBehavior.SeesSomethingWorthCalling`, the report `EmergencyDispatch.Call`, the joining the HQ's own `MergeMetres` — ⛔ **no merge, no report path and no perception written here** |
+| **`CityPatrolState.Reported` / `HasReported`**, `NewSceneM 60` | a man on his beat is ONE call, not one per tick; a scene beyond 60 m is a new one |
+| ⛔⛔ **the scene is marked reported ONLY once a call LANDS** | 📐 `EmergencyDispatch.Call` returns **false** when the man has no HQ yet (`HqFor` null). Marking first would leave a policeman who drove past before his HQ existed **silently never reporting it**. ⇒ he keeps noticing until a call leaves |
+
+| ✅ gates | |
+|---|---|
+| rails (in the patrol's OWN suite, T-1) | `CE13373_APatrollingPoliceman_NoticesAManDownOnHisBeat` · `CE13373_AQuietBeat_IsNeverReported` · `CE13373_TheSameSceneIsOneCall_ButANewSceneIsANewCall` |
+| red-proof | ⭐⭐ `if (false && …)` on the noticing guard ⇒ `AQuietBeat` **FAILS**. ⚠ **The FIRST red-proof PASSED and that was the finding**: with no HQ in the fixture the call could not land either way, so the rails were testing the no-HQ path. ⇒ the fixture now builds an HQ, and only then does the guard decide |
+| suite / parallel | **77 / 77**, and **77 / 77** under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+
+⚠ **Two fixture facts, both MEASURED after a rail went red** — the scan `EmergencyDispatch.Noticed` queries `.With<BehaviorState>().With<SimTransform>()`, so a hurt
+man with **no `BehaviorState`** is invisible to it however hurt he is; and an **HQ is just an entity whose `BehaviorState.ActiveBehaviorHash` is `SupportCommand`'s**.
+
+⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end. The merge it would exercise is built and
+unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.

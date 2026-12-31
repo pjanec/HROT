@@ -403,3 +403,31 @@ serves both cases.
 |---|---|
 | ⭐ **my lean**: when a crossing ENDS and the man is tagged to a vehicle he is no longer on, unseat him there — one place, every link kind (board, shore, ladder, lift), rather than a second rule per caller (ruling 9) | ⚠ the end-of-crossing step is `CarrySystem`'s (`CE-3737`, *"at its end it is removed and he sits"*) — so the check costs nothing extra |
 | ⛔ **not built**: it changes what every crossing means for the tag, and the approved decision covered the rail, not this | ⭐ the `(C2)` row stays RED and now fails for a cause with a name |
+
+## 🔑 `CE-16029` — **a `[DataPolicy(NoPreview)]` component is silently dropped from every scenario save** *(ship, `2026-12-31`; needs a ruling)*
+
+⭐ **Filed as a DECISION, not built**, because the row's own measurement says the fix is a choice between two meanings — ⛔ ship will not pick it silently.
+
+### 📐 The mechanism (measured `2026-12-25`, re-checked `2026-12-31`)
+`ScenarioSerializer.Serialize` chooses what to write from **`repo.GetSaveableMask()`**, then asks `FdpAutoSerializer.TryExtract`, which answers from
+`_entries` — and **`FdpAutoSerializer.Build()` fills `_entries` from the SNAPSHOT/CLONE set, not the saveable set.** ⇒ a component that is `NoPreview`
+and has no `SnapshotViaClone` has **no entry**, `TryExtract` returns null, and the save drops it **without a word**.
+
+| the claim | code | design |
+|---|---|---|
+| the two sets are crossed | ✅ the row's measurement, `ScenarioSerializer` / `FdpAutoSerializer.Build` | ✅ `CE-3299 D7` |
+| ⭐ **a real production component is affected** | ✅ **`PositionGeodetic.cs:11-12`** — `[DataPolicy(NoPreview)]`, **no `SnapshotViaClone`**, and its own comment says *"world state, **recorded and saved**, kept out of the background snapshot"* ⇒ **the code contradicts the declaration** | ✅ same |
+| ⛔ **how many components in total are affected** | ⛔ **NOT measured by ship** — a file-level grep (34 hits) conflates tests and unrelated uses. ⚠ Say so rather than imply a count | ⛔ — |
+
+### ⭐⭐ Ship's lean: **make `FdpAutoSerializer.Build()` walk the SAVEABLE set**
+⭐ Because **`NoPreview`'s declared meaning is "saved, just not previewed"** — `PositionGeodetic`'s own comment says exactly that. ⇒ the serializer is
+wrong, not the declaration; the alternative (redefining `NoPreview` to mean "not saved either") would **silently change what every existing
+declaration means**, and `PositionGeodetic` would then be wrong on purpose.
+⚠ **What would change the lean:** if the snapshot set is deliberately the narrower one for a reason not in the row — then the fix is to rename the
+policy so the declaration stops lying.
+⚠ **Blast radius unmeasured** (see the table): the ruling should come with a count, which ship can produce in one pass if asked.
+
+### ✅ One open question in `CE-16029`'s row is now ANSWERED
+Its last bullet said this *"does NOT explain `CE-16024` §4b (`ScenarioSaveLoadTests`) — `SimTransform`/`SimVelocity` are both `Default`, so that one is
+still unexplained."* ⭐ **It is explained: `CE-16030`, fixed `2026-12-31` — the fixture wrote to `<root>/<id>` while the provider reads
+`<root>/scenarios/<id>`.** ⇒ ⛔ the two were never the same defect.
