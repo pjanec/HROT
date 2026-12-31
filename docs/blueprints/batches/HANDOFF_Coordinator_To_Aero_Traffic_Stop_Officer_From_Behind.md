@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: the traffic-stop officer walks up from AHEAD — CE-13416, moved to you (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for the carjacking). Moved from backend (unstarted; backend is on CE-13415). Stability first (R-4473).
+Dispatched at `f829a1833b`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for the carjacking). Moved from backend (unstarted; backend is on CE-13415). Stability first (R-4473).
 
 | row | what | done when |
 |---|---|---|
