@@ -3839,6 +3839,100 @@ sequenceDiagram
 Rails: `PersonCarrierTests.CE13393_…` (draw, hide, back, a replica's list, put down) · `Map3DTests.CE1236_…` (the pistol's look) · frame `CE1236_V` (`weapons-4-civilian-pistol.png`) ·
 a row in `ua-armed-draw-aim`. Red-proofs: `Restationed` not called ⇒ None · `Drawn` not asked ⇒ a rifle.
 
+#### 7.14c Bags and pistols are DROPPED and PICKED UP — `CE-13395` *(drone, `2026-12-31`; R-4471; [handoff](blueprints/batches/HANDOFF_Coordinator_To_Drone_Droppable_Bags_And_Pistols.md); build-state: BUILT, drawn as built)*
+
+**INVENTORY** *(codebase-memory `search_graph` `.*(RoundPickUp|PickUpGrant|LyingItem|DropItem|HandItem|HeldItem|Bags).*` (60) and `.*(Drop|Evidence|Lying|Reclaim|Corpse).*` classes (33); then grep; coverage cannot be
+checked through the CLI)*:
+
+| question | measured | where |
+|---|---|---|
+| a PISTOL that lies and is taken | ⭐ **exists**: a pistol (617) is an entity in a man's station; put down it lies, `Take` / `Drop` are the player's verbs | `OperatorUse.cs` `Item` / `Drops`, `Embarkation.Disembark` |
+| ... who drops one today | only a player, and a search (`RevealHidden`: the hidden one falls at his feet and stays there). ⛔ A surrender lays down BUILT-IN mounts only: a drawn pistol stays in his hand; a dead man keeps his too | `Custody.cs:220`, `WeaponLaying.LayDownAll` |
+| a BAG that lies | ⛔ nothing: a bag is a byte (`HeldItem`), it goes from hand to hand (`Bags.Take`) | `Bags.cs` |
+| a lying thing a hand picks up | `RoundPickUp`: the round's owner grants it once and destroys it; the grant carries the FIRST holder (`OriginalShooter`), on the wire | §7.10, CE-4155 |
+| how a round comes to be on SimHost | `WeaponFireIntent` (on the wire with its munition, point and `OriginalShooter`) → `FireProcessingSystem` | `HandsFuzeSystem.CookOff` is the precedent |
+| when a man goes down | one event on every node, `ManDownedEvent` | `ManDowned.cs` |
+
+```mermaid
+classDiagram
+  direction LR
+  class HandItemDto { <<existing, + 1 field>> LiesSeconds · + Laid : put down, never thrown }
+  class Munition_Handbag { <<NEW munition 6085>> a look · HandItem Laid, lies 1 h }
+  class Bags { <<existing, CE-13381>> CanTake · Take · + Drop · + Receive · + OwnerOf }
+  class HeldBag { <<NEW component 511, brain only>> Owner : whose bag he holds · Lost : his own was taken }
+  class HeldThings { <<NEW static>> DropAll : the bag and the weapon in his hands (he goes down) · GiveUp : the weapon, and a bag that is not his }
+  class FireProcessingSystem { <<existing>> + a Laid munition is laid at the point : no flight, no shot }
+  class RoundPickUp { <<existing>> CanAsk / Receive : a Laid item goes to Bags, not to the throwing hands }
+  class CarryStationSystem { <<existing, every node>> + ManDownedEvent : what he held falls }
+  class SurrenderBehavior { <<existing>> for good : GiveUp }
+  class HeldBehavior { <<existing>> GiveUp }
+  class ArrestBehavior { <<existing>> + phase Collect after the search }
+  class CivilianBehavior { <<existing>> + state Fetch : she takes her own bag back }
+  Munition_Handbag --> HandItemDto
+  HeldThings ..> Bags : Drop
+  Bags ..> FireProcessingSystem : WeaponFireIntent, the handbag, at his feet
+  RoundPickUp ..> Bags : Receive
+  Bags --> HeldBag
+  SurrenderBehavior ..> HeldThings : GiveUp
+  HeldBehavior ..> HeldThings : GiveUp
+  CarryStationSystem ..> HeldThings
+  ArrestBehavior ..> RoundPickUp : Ask, the bag
+  CivilianBehavior ..> RoundPickUp : Ask, her bag
+```
+*What it shows: no new transport, no second pick-up system; a bag only needed a way to BE a lying thing, and a pistol only people who let go of it.*
+
+```mermaid
+sequenceDiagram
+  participant R as the robber (his brain)
+  participant F as FireProcessingSystem (SimHost)
+  participant O as the officer (his brain)
+  participant P as RoundPickUpSystem
+  O->>R: Surrender
+  R->>R: HeldThings.GiveUp: HeldItem None
+  R->>F: WeaponFireIntent (handbag, at his feet, first holder = the woman)
+  F->>F: Laid: a round at rest, Landed; replicated by its look; NO fire notification
+  O->>O: cuffs, searches (the hidden pistol falls)
+  O->>P: PickUpRoundEvent (the bag)
+  P->>P: the one grant: the round goes, the grant names the first holder
+  P->>O: Bags.Receive: HeldItem Bag, HeldBag.Owner = the woman
+  O->>O: PickUp (the pistol), pocketed (Hidden station)
+```
+
+```mermaid
+graph TD
+  subgraph SimHost
+    C[CombatModule] --> F[FireProcessingSystem]
+    C --> B[BallisticsSystem: the lying time]
+  end
+  subgraph every node
+    I[Interactions capability] --> R[RoundPickUpSystem]
+    I --> S[CarryStationSystem]
+  end
+  H[HeldThings / Bags]:::lib -. called by the behaviours and by S .-> F
+  classDef lib fill:#eee,stroke:#999
+```
+*Caption: no new system. `HeldThings` and `Bags` are library calls, on the node that owns the man's brain.*
+
+| id | decision | rejected: the one fact against it |
+|---|---|---|
+| **DP-1** | a lying bag IS a lying hand item: a munition type with a look, laid by the fire path | a new item entity with its own spawn request: a second pick-up path (the handoff forbids it) |
+| **DP-2** | `HandItemDto.Laid`: laid where he stands, no flight, no hit test, no fire notification | thrown at his feet as a cooked grenade is: a man standing close would be hit by it, and it would count as a shot |
+| **DP-3** | the owner travels in the field a thrown-back round already has (`OriginalShooter`) | a new wire field: this one crosses both messages already |
+| **DP-4** | a surrender FOR GOOD drops the weapon in his hands and a bag that is not his; one with a time (the feint) keeps today's laying down | dropping in the feint too: he could not take it up again as `ua-armed-surrender` needs |
+| **DP-5** | a man who goes down drops the bag, and the weapon in his HANDS station (not the one on his back or hidden) | dropping everything he carries: a slung or hidden weapon stays on a body |
+| **DP-6** | the officer collects what lies within 5 m of where he cuffed the man, after the search, and pockets the pistol | carrying it in the hand to the car: he needs his hands for the man |
+| **DP-7** | the person whose bag was taken takes it back herself when it lies within 15 m and she is calm | any passer-by returning it: nobody on the brain's node can see whose it is until he has it |
+
+⚠ **Limits, said before the build:** a bag thrown down in front of an officer who has a bag already stays there (one bag per man) · a soldier's built-in rifle or pistol is not a thing and still only lies at his feet
+as `LaidDown` draws it.
+
+**Learned in the build.** ① 📐 `s6-gunman-drops-his-pistol`: a man being searched is nudged some 4 m on before the search ends, so the officer looks round the place where he CUFFED him, not round the man.
+② Aero's CE-13396 lets a man go when the search finds nothing on him: what he let go of when he gave up counts as found, and a bag of his OWN never does (it stays in his hand).
+③ A rioter never takes a bag for a stone: a lying thing with no warhead already fails `Throwables`' harmless-round test.
+
+Rails: `RoundPickUpTests.CE13395_…` · `PersonCarrierTests.CE13395_…` · `SurrenderBehaviorTests.CE13395_…` · `ArrestBehaviorTests.CE13395_…` · `CivilianHsmTests.CE13395_…` · `EmbarkNodesTests.CE13395_…` ·
+`EffectTests.CE13395_…` · across nodes `EntityOrdersAcrossNodesTests.CE13395_…`. Scenarios: `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`, `s6-street-robbery` (F7b–F7d, R9).
+
 ### 7.15 B-14 — the cloud's SOURCE: a canister that vents, is picked up and thrown back *(AW-9 — R-2025; `CE-3236`; backend, `2026-10-17`; build-state: BUILT — as-built §7.15a)*
 
 INVENTORY *(grep + reads at `backend@e6eec6145`; codebase-memory CLI `search_graph` `.*Vent.*` → 0; `check_index_coverage` not available through the CLI)*:

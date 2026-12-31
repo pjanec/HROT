@@ -1818,6 +1818,9 @@ namespace Fdp.Core
         /// now (a car taken, a door forced, a bag snatched), marked on HIM so a witness can see it. ⚠ Backend's block 434–449 is full on every lane; 509 measured free
         /// on every pushed lane that day (the coordinator's 500–511, as drone and aero did).</summary>
         public const int CrimeAct = 509;
+        /// <summary>⭐ <c>CE-13395</c> (drone, <c>2026-12-31</c>; 📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c) — <c>HeldBag</c>: whose bag a man holds, and whether his own was
+        /// taken. Measured free that day on every pushed lane.</summary>
+        public const int HeldBag = 511;
         /// <summary>⭐ CE-13316 (drone) — what a station's launched vehicles do once out (the launch's play).</summary>
         public const int StationLaunchPlan = 507;
         /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next

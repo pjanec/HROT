@@ -207,6 +207,21 @@ public sealed class TerrainDefinitionTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-13397</c> — the nice city (<c>demo-city-green</c>) runs on demo-city's streets, so it carries demo-city-roads' road graph: declared in its own
+    /// folder (a node stages, hashes and reloads a terrain as ONE folder) and byte for byte the owner's file. 🔴 Red-proof: edit either file ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE13397_TheGreenCity_CarriesDemoCityRoadsRoadGraph_ByteForByte()
+    {
+        var root = Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!);
+        var green = System.IO.Path.Combine(root, "demo-city-green");
+        var d = TerrainDefinitionParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(green, "terrain.json")));
+        Assert.Equal(new[] { "roads.json" }, d.RoadNetworks);
+        Assert.Equal(System.IO.File.ReadAllBytes(System.IO.Path.Combine(root, "demo-city-roads", "roads.json")),
+                     System.IO.File.ReadAllBytes(System.IO.Path.Combine(green, "roads.json")));
+    }
+
+    /// <summary>
     /// ⭐ CE-4396 — the node's transform starts LOCAL-ONLY (no default place) and a set origin gives the UTM frame at that point;
     /// the round trip stays exact.
     /// </summary>

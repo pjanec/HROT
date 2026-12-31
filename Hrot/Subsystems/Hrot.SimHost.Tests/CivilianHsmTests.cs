@@ -119,6 +119,47 @@ namespace Hrot.SimHost.Tests
             public void Run(double seconds) { for (double t = 0; t < seconds; t += 0.016) Tick(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c DP-7) — calm again, she sees her bag lie a few metres off, walks to it, bends, picks it up and goes back to her day. Somebody who
+        /// lost none leaves it there. 🔴 Red-proof (compiling): the Lost test dropped ⇒ any passer-by takes the first bag he sees.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13395_CalmAgain_ShePicksUpHerOwnBag(bool hers)
+        {
+            var w = new World();
+            foreach (var reg in new System.Action[]
+            {
+                () => { if (!w.Repo.IsComponentTypeRegistered<WeaponPosture>()) w.Repo.RegisterComponent<WeaponPosture>(); },
+                () => { if (!w.Repo.IsComponentTypeRegistered<HeldBag>()) w.Repo.RegisterComponent<HeldBag>(); },
+            }) reg();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var lying = new Fdp.Interfaces.TkbTemplate("Handbag", Bags.LyingType);
+            lying.AddDescriptor(new HandItemDto { LiesSeconds = 3600f, Laid = true });
+            db.Register(lying);
+            w.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            w.Repo.SetAuthority<BehaviorState>(w.Unit, true);
+            w.Repo.AddComponent(w.Unit, new WeaponPosture());
+            if (hers) w.Repo.AddComponent(w.Unit, new HeldBag { Lost = 1 });
+            var at = new Vector3(108, 200, 0);
+            var bag = w.Repo.CreateEntity();
+            w.Repo.AddComponent(bag, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(bag, new BallisticProjectile { Ammo = Bags.LyingType, Warhead = WarheadRound.Landed | WarheadRound.Lingers, FuzeRemaining = 3600f, OriginalShooter = w.Unit });
+            w.Start();
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.Equal(hers ? "Fetch" : "Routine", w.State());
+            if (!hers) return;
+            w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(107.4f, 200, 0);   // she walked there
+            var things = new Fdp.Toolkit.Combat.Systems.RoundPickUpSystem();
+            for (int i = 0; i < 8; i++) { w.Tick(); for (int k = 0; k < 2; k++) { w.Repo.Bus.SwapBuffers(); things.Execute(w.Repo, 0.016f); } }   // asked and granted, then received
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.False(w.Repo.IsAlive(bag));
+            Assert.Equal(HeldItemKind.Bag, HeldItems.Of(w.Repo, w.Unit));
+            Assert.False(Bags.LostHis(w.Repo, w.Unit));
+            Assert.Equal("Routine", w.State());
+        }
+
         // ── ⭐ CE-7030 / CE-7031 (City Battle §3c) — curious at a distance, some film; a bold few stay close ──────────────────────
 
         /// <summary>He HEARD fighting from <paramref name="from"/> just now (what CivilianFearSystem writes on a shot or a blast).</summary>

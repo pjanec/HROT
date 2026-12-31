@@ -1,0 +1,306 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "CE-13397 - ir-dispatch on demo-city-green (the nice city: parks, footpaths, trees), which now shares demo-city-roads' road graph. The hospital stands on the six-lane avenue (172, 450), about 90 m south of the blast as in ir-dispatch; the police station where the showcase puts its post; the blast is on the pavement of the six-lane avenue (x = 150) between them, at (168, 540): about 210-240 m of driving from each. What: Living City LC-1 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4; CE-13315 slice A) - the DISPATCH HQ answers a call from its stations. The services macro (services/emergency-services) places the HQ (key @Dispatch); on its first ticks it takes the town's hospital and police station under it. The bomb macro goes off in the Square and its call (Casevac, then Police) reaches the HQ. Nothing is free, so the HQ orders the hospital and the police station to launch one vehicle each from their own stock; each new vehicle joins the HQ and is sent to the blast point in traffic with right of way - beacon and siren on. Judge: the call reaches the HQ, an ambulance and a police car leave their stations, drive with beacon and siren, and reach the blast area. Fail: no vehicle leaves, one drives without its siren, or it never arrives. Check: scripts/scenario-regression.sh ir-dispatch"
+ },
+ "entities": {
+  "13315000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     172.0,
+     450.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13315000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     673.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13315000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   }
+  },
+  "13315000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13315000-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     143.0,
+     540.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Bomb attack"
+   },
+   "MacroInstance": {
+    "Macro": "inject/incident-bomb",
+    "Args": {}
+   }
+  },
+  "13315000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     166.0,
+     538.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Square civilian 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13315000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     170.0,
+     542.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Square civilian 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13315000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     173.0,
+     539.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Square civilian 3",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13315000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     167.0,
+     544.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Square civilian 4",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
