@@ -6,6 +6,7 @@ current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modul
 stale-below: nothing
 known-conflict: the V-trench design §9 VT-11 names the traversal `EarthworkClimb` (trench-only); this design generalises it — VT-11's behaviour is kept, its name is not
 related-designs:
+  - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — §6h OWNS getting in and out of a vehicle through its door: the kinds EnterVehicle / ExitVehicle on this component, their timing and the door's (CE-13409)
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — §10 USES the placed ladder at runtime: a firefighter raises one to a window (CE-13374); ⚠ a ladder leads to the HIGHEST floor in its reach
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a ladder crossing kept in a moving hull's own coordinates (DESIGN, 2026-12-24)

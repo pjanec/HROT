@@ -249,6 +249,50 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Equal(0, world.GetComponent<TargetMemory>(observer).Count);   // the lease lapsed: forgotten as before
         }
 
+        private struct PinOtherJob : Fdp.Core.Jobs.IEntityBatchJob
+        {
+            public EntityRepository Repo;
+            public Entity Other;
+            public long Id;
+            public void Execute(Entity e, int index, Fdp.Core.Jobs.BatchContext ctx)
+            {
+                s_pinned = Alerts.Pin(Repo, Other, Id, 100.0);                   // a squad's play pins its MEMBER — another entity
+                s_idInPhase = Repo.GetComponent<Alerted>(Other).Id0;              // what the member holds during the phase
+            }
+            public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }
+        }
+        private static bool s_pinned;
+        private static long s_idInPhase;
+
+        /// <summary>
+        /// ⭐⭐ CE-13412 (R-4212) — a pin on ANOTHER man inside the per-entity parallel phase is a FOLLOW-UP: nothing of his is touched in the phase, and
+        /// after it his lease is there. 📐 bc-room-clear under HROT_READ_CHECK=1 crashed on `ClearRoomPlay → AreaAlert.KeepInArea → Alerts.Pin`.
+        /// ⚠ The member already HAS an <c>Alerted</c> (an add is deferred by the repository anyway, so only a held one shows the in-phase write).
+        /// 🔴 Red-proof (compiling): the deferral dropped ⇒ the pin writes the member inside the phase ⇒ his slot holds the id in the phase ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13412_APinOnAnotherMan_InsideTheParallelPhase_IsAFollowUp()
+        {
+            bool was = Fdp.Core.Jobs.ParallelEntities.Enabled;
+            Fdp.Core.Jobs.ParallelEntities.Enabled = true;
+            try
+            {
+                var world = PerceptionTestWorldFactory.Create();
+                if (!world.IsComponentTypeRegistered<Alerted>()) world.RegisterComponent<Alerted>();
+                var squad = world.CreateEntity();
+                var member = world.CreateEntity();
+                world.AddComponent(member, new Alerted());                             // he holds an (empty) table already
+                long id = Target(world);
+                s_pinned = false; s_idInPhase = -1;
+                Fdp.Core.Jobs.ParallelEntities.Run(world, new[] { squad }, 1, new PinOtherJob { Repo = world, Other = member, Id = id });
+                Assert.True(s_pinned);
+                Assert.Equal(0L, s_idInPhase);                                      // ⛔ not written in the phase
+                Assert.Equal(id, world.GetComponent<Alerted>(member).Id0);
+                Assert.Equal(100.0 + Alerts.LeaseSeconds, world.GetComponent<Alerted>(member).Until0, 3);
+            }
+            finally { Fdp.Core.Jobs.ParallelEntities.Enabled = was; }
+        }
+
         /// <summary>⭐ CE-3046 — a target that no longer exists is forgotten at once, whatever its score.</summary>
         [Fact]
         public unsafe void ThreatEvaluation_DeadTarget_IsForgotten_CE3046()

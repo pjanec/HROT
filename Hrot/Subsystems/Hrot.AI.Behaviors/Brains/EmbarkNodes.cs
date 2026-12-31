@@ -97,6 +97,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<IsEmbarkedTag>(self) && world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity == vehicle)
             {
                 EndWalk(ref p, self, world);
+                if (BoardingDoors.StillGettingIn(world, self, vehicle)) return NodeStatus.Running;   // ⭐ CE-13409 — aboard when he sits
                 if (p.Started != 0 && OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdEmbark)) Release(world, self);
                 p.Started = 0;
                 return NodeStatus.Success;
@@ -195,10 +196,12 @@ namespace Hrot.AI.Behaviors.Brains
                      //   showed him sitting at **sd 0.97 m** while the muscle's side climb needs `StartReachM` **0.6 m** — 0.37 m too far, every
                      //   tick, so the climb NEVER fired and he fell through to the seated flight. ⇒ he swims INSIDE the climb's own window.
                      ? side > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM * 0.5f
+                     : BoardingDoors.TryPointFor(world, self, vehicle, p.Role, out var door)   // ⭐ CE-13409 — his seat's door; where he has gone as near as he can (a car by a wall), the circle counts
+                     ? Vector3.Distance(at.AsVector3, door) > BoardingDoors.AtDoorM && (p.Walks < MaxWalks || Vector3.Distance(at, centre) > range)
                      : Vector3.Distance(at, centre) > range;     // ⭐ everything else: exactly as before
             if (far)
             {
-                var point = Embarkation.BoardingPoint(world, vehicle);
+                var point = BoardingDoors.PointFor(world, self, vehicle, p.Role);
                 // ⭐⭐ CE-3866 (DESIGN_Swimmers_On_The_Navmesh §8.2 ⑦) — a swimmer meets a moving vessel at the intercept; a faster one is not chased
                 if (!Embarkation.TryInterceptAim(world, self, vehicle, point, out point))
                 {

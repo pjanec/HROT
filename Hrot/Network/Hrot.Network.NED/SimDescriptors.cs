@@ -1311,6 +1311,10 @@ namespace Hrot.NED.Descriptors
         /// <summary>The sim time (s) it started; the reader's progress is (now − Start) ÷ Duration.</summary>
         public double Start;
         public float Duration;
+        /// <summary>⭐ CE-13409 (APPENDED) — getting into (9) or out of (10) a vehicle: the door's opening id + 1 (0 = none), and its side: 1 = the vehicle's left, 2 = its right, 0 = none.</summary>
+        public byte OpeningIdPlus1;
+        /// <inheritdoc cref="OpeningIdPlus1"/>
+        public byte Side;
     }
 
     /// <summary>⭐ CE-4657 (TD-6, §3c) — one fire spot of <see cref="EntityFireState"/>, in the holder's coordinates; it goes out at <c>Since + Seconds</c>.</summary>
@@ -1556,6 +1560,16 @@ namespace Hrot.NED.Descriptors
         public byte Kind;
         public int TargetId;
         public double Until;
+    }
+
+    // ⭐ CE-13405 — whom a person talks or argues with, his brain's owner → every node. PartnerId = a NETWORK id (0 = nobody).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityPartner
+    {
+        [DdsKey] public int EntityId;
+        public int PartnerId;
     }
 
     // ⭐ CE-3265 (G2, §7.18) — how a civilian seems: his mode, fear and anger in quarters, his brain's owner → every node.

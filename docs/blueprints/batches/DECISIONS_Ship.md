@@ -431,3 +431,28 @@ policy so the declaration stops lying.
 Its last bullet said this *"does NOT explain `CE-16024` §4b (`ScenarioSaveLoadTests`) — `SimTransform`/`SimVelocity` are both `Default`, so that one is
 still unexplained."* ⭐ **It is explained: `CE-16030`, fixed `2026-12-31` — the fixture wrote to `<root>/<id>` while the provider reads
 `<root>/scenarios/<id>`.** ⇒ ⛔ the two were never the same defect.
+
+## 🔑 `CE-13394` — **turn the BOUNDED retry back on for a man's move?** *(ship, `2026-12-31`; needs a ruling)*
+
+⭐ **The whole chain is measured** (📄 [design](../../designs/naval/DESIGN_Vehicles_With_Decks.md)): a trooper gets `MoveToLocation (Superior)`, it ends **Failure**
+at the first block (`CgfNodes` — *"CE-3458 — fails up, never re-issues itself"*), he falls to **`Idle` for good**, and the navigation layer cannot save him because
+its **bounded** retry (`DefaultMaxReplans`, `ReplanTimeBudget`) is gated on `AllowReplan` — **a flag nothing in production sets**.
+
+| | |
+|---|---|
+| ⭐⭐ **A — set `AllowReplan` on a man's move** (`LocomotionMoveTo`) | **ship's lean, and now an argument, not a preference:** `CE-3458` deliberately removed the UNBOUNDED brain-level retry; the bounded one beneath it was meant to cover the gap and was never switched on. ⛔ It cannot restore CE-3458's every-tick loop — the bound lives in the navigation layer |
+| **B — the deck/ramp sites only** | ⛔ **MEASURED AND INSUFFICIENT**: built (`a48ef4fb43`), both `F2` rows still red, `ReplanCount` still **0** ⇒ these men never go through those sites |
+| 🔴 **blast radius of A** | **every man's move in the game**, and it revives the frustration watchdog + the door-passage replan for infantry |
+
+### ⛔⛔ MEASURED `2026-12-31` — **ARM A DOES NOT FIX THIS ROW EITHER. Ship's lean is REFUTED.**
+📐 The probe (set `allowReplan = true` as the default, build, run both scenarios, revert — one script, tree clean afterwards): **`0 of 2` pass**, both `F2` rows
+still red. ⇒ 🔒 **turning the bounded retry on does NOT get the troopers off the craft.**
+
+| ⇒ what that means | |
+|---|---|
+| ⛔ **the A/B question is MOOT for CE-13394** | neither arm fixes it; the row needs a different cause |
+| ⭐ **A may still be right ON ITS OWN MERITS** — the frustration watchdog and the door-passage replan are genuinely inert for infantry without it | ⚠ but that is a separate argument, no longer justified by this row, and ship is **not** pressing it |
+| ⭐⭐ **the next hypothesis, unmeasured** | the men report **`FailedBlocked`**, not `FailedUnreachable` ⇒ something *is* in their way rather than the path not existing. ⭐ The next probe should ask **WHAT blocks them** at `(300.x, 697.54)` — the craft's own hull, each other, or the ramp's collision |
+
+⭐ **Ship's honest position: the cause chain is measured and correct — `MoveToLocation` fails up, nobody re-issues, the bounded retry is off — but NONE of that is
+sufficient to explain why they cannot get off.** ⛔ Something else blocks them, and ship has not found it.

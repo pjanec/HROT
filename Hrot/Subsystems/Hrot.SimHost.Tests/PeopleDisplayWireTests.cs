@@ -33,6 +33,7 @@ namespace Hrot.SimHost.Tests
             w.RegisterComponent<NetworkIdentity>();
             w.RegisterComponent<Utterance>();
             w.RegisterComponent<Demeanour>();
+            w.RegisterComponent<Partner>();
             w.RegisterEvent<StrikeNotification>();
             var map = new NetworkEntityMap();
             Entity a = w.CreateEntity(), b = w.CreateEntity();
@@ -54,6 +55,28 @@ namespace Hrot.SimHost.Tests
                 Assert.True(Utterances.Addressed(node, man, 40, out var who, out var kind));
                 Assert.Equal((officer, UtteranceKind.CmdHandsUp), (who, kind));
                 Assert.Equal(42.5, node.GetComponentRO<Utterance>(officer).Until);
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — whom a man talks with reaches the other node as that node's entity; a partner it does not know is nobody. ✅ Red-proof: the ingress
+        /// dropping the partner ⇒ red.</summary>
+        [Fact]
+        public void CE13405_APartner_ReachesTheOtherNode_AndAnUnknownOneIsNobody()
+        {
+            var (node, map, a, b) = Node();
+            using (node)
+            {
+                void Arrive(int partnerId)
+                {
+                    var sample = EntityPartnerEgressTranslator.ToSample(60, partnerId);
+                    using var cmd = new EntityCommandBuffer();
+                    new EntityPartnerIngressTranslator(participant: null, map).Apply(in sample, cmd, node);
+                    cmd.Playback(node);
+                }
+                Arrive(61);
+                Assert.Equal(b, Partners.Of(node, a));
+                Arrive(999);
+                Assert.Equal(Entity.Null, Partners.Of(node, a));
             }
         }
 

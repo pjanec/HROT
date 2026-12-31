@@ -97,6 +97,152 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(0f, _w.GetComponentRO<VehicleOpenings>(alone).ProgressAt(0, 3f, _t));
         }
 
+        /// <summary>⭐ CE-13409 — a small car: the driver (seat 0, front left), two men on the back seat who share the back right door, one who has no door of his own.</summary>
+        private (Entity Car, System.Func<System.Numerics.Vector3, Entity> Man, System.Action<double> Run) Car()
+        {
+            const long Sedan = 392, Person = 393;
+            var db = _w.GetSingletonManaged<ITkbDatabase>();
+            var type = new TkbTemplate("Sedan", Sedan) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            OpeningDto Door(byte id, DoorName name, float x, float y, params int[] seats)
+                => new() { Id = id, Kind = OpeningKind.Door, Name = name, PointX = x, PointY = y, Seats = new(seats), OpenSeconds = 1f };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto>
+                { Door(1, DoorName.FrontLeft, 0.5f, 1.8f, 0), Door(2, DoorName.RearRight, -0.5f, -1.8f, 1, 2), new() { Id = 3, Remove = true } } });
+            var carrier = new CarrierDefDto();
+            carrier.Seats.Add(new SeatDto { Role = SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.55f });
+            carrier.Seats.Add(new SeatDto { X = -0.75f, Y = -0.45f, Z = 0.55f });
+            carrier.Seats.Add(new SeatDto { X = -0.75f, Y = 0.01f, Z = 0.55f });
+            type.AddDescriptor(carrier);
+            db.Register(type);
+            db.Register(new TkbTemplate("Person", Person) { DisType = new DISEntityType { Kind = 3, Domain = 1 } });
+            _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<SimVelocity>(); _w.RegisterComponent<IsEmbarkedTag>(); _w.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            _w.RegisterEvent<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>(); _w.RegisterEvent<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>();
+            var car = Vehicle(Sedan, SeatRole.Driver, SeatRole.Passenger, SeatRole.Passenger);
+            _w.AddComponent(car, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(car, new SimVelocity());
+            Entity Man(System.Numerics.Vector3 local)
+            {
+                var e = _w.CreateEntity();
+                _w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)Person });
+                _w.AddComponent(e, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0) + local, Rotation = System.Numerics.Quaternion.Identity });
+                _w.AddComponent(e, new SimVelocity());
+                _w.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
+                return e;
+            }
+            var embark = new EmbarkationSystem(); var carry = new Fdp.Toolkit.Terrain.CarrySystem();
+            void Run(double seconds)
+            {
+                for (double until = _t + seconds; _t < until - 1e-6;)
+                {
+                    _t += 0.1;
+                    _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = _t, DeltaTime = 0.1f, TimeScale = 1f });
+                    _w.Bus.SwapBuffers();
+                    embark.Execute(_w, 0.1f);
+                    _sys.Execute(_w, 0.1f);
+                    // the walker's step plays the way OUT
+                    foreach (var m in _w.Query().With<Fdp.Toolkit.Navigation.LinkTraversal>().Build())
+                    {
+                        if (_w.HasComponent<IsEmbarkedTag>(m)) continue;
+                        var c = _w.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(m);
+                        bool done = Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, 0.1f, out var pos, out _);
+                        _w.GetComponentRW<SimTransform>(m).Position = pos;
+                        if (done) _w.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(m); else _w.SetComponent(m, c);
+                    }
+                    carry.Execute(_w, 0.1f);
+                }
+            }
+            return (car, Man, Run);
+        }
+
+        private float Leaf(Entity car, int slot) => _w.GetComponentRO<VehicleOpenings>(car).ProgressAt(slot, 1f, _t);
+        private System.Numerics.Vector3 Local(Entity e) => _w.GetComponentRO<SimTransform>(e).Position.AsVector3 - new System.Numerics.Vector3(100, 50, 0);
+        private bool Crossing(Entity man, Fdp.Toolkit.Navigation.TraversalKind kind) => BoardingDoors.On(_w, man, kind);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13409</c> (📄 DESIGN_Vehicle_Appearance_State §6h) — the driver at his door is given his seat: the leaf opens BEFORE he is in, he moves from the door to the seat over
+        /// <see cref="BoardingDoors.EnterSeconds"/>, seen all the way, the door shuts behind him, and then he sits, hidden. Only HIS door opens.
+        /// 🔴 Red-proofs (compiling): the crossing not begun (<c>TryEnter</c> false) ⇒ he is in the seat at once · the leaf's plan dropped ⇒ it opens at 0 and shuts by the idle rule ·
+        /// the crossing not asked in <c>PhysicalPresence</c> ⇒ he vanishes at the kerb.
+        /// </summary>
+        [Fact]
+        public void CE13409_HeGetsInThroughHisDoor_TheLeafOpensFirst_AndShutsBehindHim()
+        {
+            var (car, man, run) = Car();
+            var driver = man(new System.Numerics.Vector3(0.5f, 1.8f, 0));
+            run(0.2);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = driver, Vehicle = car, Role = SeatRole.Driver });
+            run(0.2);
+            Assert.True(Crossing(driver, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+            Assert.Equal((2, 1), ((int)_w.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(driver).OpeningIdPlus1, (int)_w.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(driver).Side));
+            Assert.Equal(0f, Leaf(car, 0));                                           // his hand is not there yet
+            Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsEnclosedPassenger(_w, driver));
+            run(1.5);
+            Assert.Equal((1f, 0f), (Leaf(car, 0), Leaf(car, 1)));                     // ★ open, his only
+            Assert.InRange(Local(driver).Y, 1.0f, 1.6f);                              // on the way
+            Assert.InRange(Local(driver).Z, 0.1f, 0.4f);
+            run(3.0);
+            Assert.Equal(0f, Leaf(car, 0));                                           // shut behind him
+            Assert.True(Crossing(driver, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+            run(0.6);
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(driver));
+            Assert.True(Fdp.Toolkit.Perception.PhysicalPresence.IsEnclosedPassenger(_w, driver));
+            Assert.True(Local(driver).Length() < 0.01f);
+            run(5);
+            Assert.Equal(0f, Leaf(car, 0));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13409</c> (§6h DB-3) — two men share the back right door: the second waits until the first sits, and getting out again they come one after the other, each set down at the door, not beside the hull.
+        /// 🔴 Red-proof (compiling): <c>Busy</c> answering false ⇒ both are in the doorway at once.
+        /// </summary>
+        [Fact]
+        public void CE13409_TwoMenAtOneDoor_GoOneAfterTheOther_InAndOut()
+        {
+            var (car, man, run) = Car();
+            Entity a = man(new System.Numerics.Vector3(-0.5f, -1.8f, 0)), b = man(new System.Numerics.Vector3(-0.5f, -2.4f, 0));
+            run(0.2);
+            foreach (var m in new[] { a, b }) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = m, Vehicle = car });
+            run(1);
+            Assert.True(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+            Assert.False(_w.HasComponent<IsEmbarkedTag>(b));                          // ★ he waits
+            run(5);
+            Assert.False(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+            Assert.True(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+            run(5);
+            Assert.False(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+
+            foreach (var m in new[] { a, b }) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = m, Vehicle = car });
+            run(1.7);
+            Assert.True(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
+            Assert.True(_w.HasComponent<IsEmbarkedTag>(b));
+            Assert.Equal(1f, Leaf(car, 1));
+            run(3.2);
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(a));
+            Assert.True(System.Numerics.Vector3.Distance(Local(a), new System.Numerics.Vector3(-0.5f, -1.8f, 0)) < 0.05f);   // on the ground at the door
+            Assert.True(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
+        }
+
+        /// <summary>⭐ <c>CE-13409</c> — the car drives off with him half in: he is in his seat at once; a man who is down is loaded, he does not step in; one who stands on the far side is put in, as before.</summary>
+        [Fact]
+        public void CE13409_WhoCannotCross_IsPutInHisSeat_AsBefore()
+        {
+            var (car, man, run) = Car();
+            Entity a = man(new System.Numerics.Vector3(-0.5f, -1.8f, 0)), far = man(new System.Numerics.Vector3(-0.5f, 4f, 0));
+            run(0.2);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = a, Vehicle = car });
+            run(1);
+            Assert.True(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+            _w.GetComponentRW<SimVelocity>(car).Linear = new System.Numerics.Vector3(5, 0, 0);
+            run(0.2);
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(a));
+            Assert.True(Local(a).Length() < 0.01f);
+            _w.GetComponentRW<SimVelocity>(car).Linear = default;
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = far, Vehicle = car });
+            run(0.3);
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(far));
+            Assert.True(_w.HasComponent<IsEmbarkedTag>(far) && Local(far).Length() < 0.01f);
+        }
+
         private Entity Vehicle(long type, params SeatRole[] roles)
         {
             var v = _w.CreateEntity();

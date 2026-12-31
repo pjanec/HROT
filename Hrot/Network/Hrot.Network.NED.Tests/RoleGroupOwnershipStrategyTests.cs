@@ -43,6 +43,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtCombatProficiency),     // ⭐ CE-3259 — what a soldier CAN do
         D(EDescriptorType.dtEngagementArea),        // ⭐ CE-3261 — a sector
         D(EDescriptorType.dtUtterance),             // ⭐ CE-3264 — speech
+        D(EDescriptorType.dtPartner),               // ⭐ CE-13405 — whom a man talks or argues with
         D(EDescriptorType.dtDemeanour),             // ⭐ CE-3265 — mood
         D(EDescriptorType.dtObjectiveStatus),     // ⭐ rules S1-a — an objective's status (its own Brain)
         D(EDescriptorType.dtExerciseResult),      // ⭐ rules S2-e — the exercise's phase and outcome (the World Environment's Brain)

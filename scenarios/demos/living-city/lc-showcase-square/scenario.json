@@ -393,8 +393,8 @@
   "e8564004-b016-4089-96e6-dc5662f9edd2": {
    "SimTransform": {
     "Position": [
-     247.800003,
-     426,
+     250.8,
+     426.0,
      0
     ],
     "Rotation": [
@@ -573,8 +573,8 @@
   "860ad3d5-1e60-4856-b0ef-99ecb948fb3a": {
    "SimTransform": {
     "Position": [
-     256.399994,
-     179,
+     252.5,
+     179.0,
      0
     ],
     "Rotation": [
@@ -856,8 +856,8 @@
   "13352000-0000-4000-8000-000000000024": {
    "SimTransform": {
     "Position": [
-     701.2,
-     431.9,
+     701.9,
+     431.8,
      0
     ],
     "Rotation": [
@@ -945,8 +945,8 @@
   "13352000-0000-4000-8000-000000000031": {
    "SimTransform": {
     "Position": [
-     700.7,
-     433.4,
+     702.4,
+     433.1,
      0
     ],
     "Rotation": [
@@ -971,7 +971,7 @@
   }
  },
  "Header": {
-  "TerrainName": "demo-city-roads",
+  "TerrainName": "demo-city-green",
   "Description": "What: the Living City showcase (CE-13352, R-4461) on demo-city's market square. An ordinary morning: walkers round the market hall, cars on the streets. At 0:30 a car leaves the street, drives through the crowd to the hall and explodes. People are killed and hurt, the rest drop flat, freeze or run, and the hall burns. A witness calls; from there NOTHING is scripted: the dispatch HQ finds the stations, the rendezvous and the stands itself. Judge: the police come first and ring the square; ambulances wait at the rendezvous until it is safe, then go in, treat and carry the wounded to the hospital; the fire engine stops short of the fire and puts the hall out; the police and news helicopters circle. No car of the services is lost on the way. Fail: a service that never comes, a vehicle that drives into the fire or into another one, a casualty left lying. Check: scripts/scenario-regression.sh lc-showcase-square",
   "World": {
    "ScenarioClock": {

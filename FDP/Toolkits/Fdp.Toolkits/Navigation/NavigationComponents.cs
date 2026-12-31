@@ -189,6 +189,12 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>⭐ CE-3735 (Water_And_Boats §9d BW-1) — over a boat's side: from a seat down to the water beside the hull, or up from the water to the deck.</summary>
         OverSide = 8,
+
+        /// <summary>⭐ CE-13409 (Vehicle Appearance §6h) — into a vehicle through its door: from where he stands at it to his seat.</summary>
+        EnterVehicle = 9,
+
+        /// <summary>⭐ CE-13409 — out of a vehicle through its door: from his seat to the ground beside it.</summary>
+        ExitVehicle = 10,
     }
 
     /// <summary>

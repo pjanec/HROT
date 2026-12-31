@@ -157,4 +157,50 @@ namespace Fdp.Toolkit.Civilians
             return !speaker.IsNull;
         }
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-13405</c> (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §10, TA-4 / TA-5) — WHOM a person attends to in a talk or an argument: the man he faces
+    /// and addresses (a speaker his addressee, a listener the speaker, an arguer his opponent). On the man himself, Brain group, replicated as <c>dtPartner</c> (286).
+    /// Written only through <see cref="Partners"/>, on the node that owns his brain.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.Partner)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct Partner
+    {
+        /// <summary>Whom he attends to; <see cref="Entity.Null"/> = nobody.</summary>
+        public Entity Other;
+        /// <summary>1 while he stands looking for somebody to talk to. ⚠ Not replicated: only the brains on his own node pair.</summary>
+        public byte Seeking;
+    }
+
+    /// <summary>⭐ <c>CE-13405</c> — the one writer and reader of <see cref="Partner"/>. Each writes only when something changes, and only the man's own component.</summary>
+    public static class Partners
+    {
+        /// <summary><paramref name="man"/> starts looking for somebody to talk to.</summary>
+        public static bool Seek(EntityRepository repo, Entity man) => Write(repo, man, new Partner { Seeking = 1 });
+
+        /// <summary><paramref name="man"/> now attends to <paramref name="other"/>.</summary>
+        public static bool Set(EntityRepository repo, Entity man, Entity other) => Write(repo, man, new Partner { Other = other });
+
+        /// <summary>He attends to nobody and seeks nobody (the component stays; one never added is not added).</summary>
+        public static bool Clear(EntityRepository repo, Entity man)
+            => repo.IsAlive(man) && repo.IsComponentTypeRegistered<Partner>() && (!repo.HasComponent<Partner>(man) || Write(repo, man, default));
+
+        /// <summary>Whom <paramref name="man"/> attends to; <see cref="Entity.Null"/> when nobody.</summary>
+        public static Entity Of(ISimulationView view, Entity man)
+        {
+            if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<Partner>()) return Entity.Null;
+            return view.IsAlive(man) && view.HasComponent<Partner>(man) ? view.GetComponentRO<Partner>(man).Other : Entity.Null;
+        }
+
+        private static bool Write(EntityRepository repo, Entity man, in Partner value)
+        {
+            if (!repo.IsAlive(man) || !repo.IsComponentTypeRegistered<Partner>()) return false;
+            if (!repo.HasComponent<Partner>(man)) { repo.AddComponent(man, value); return true; }
+            ref readonly var now = ref repo.GetComponentRO<Partner>(man);
+            if (now.Other != value.Other || now.Seeking != value.Seeking) repo.GetComponentRW<Partner>(man) = value;
+            return true;
+        }
+    }
 }
