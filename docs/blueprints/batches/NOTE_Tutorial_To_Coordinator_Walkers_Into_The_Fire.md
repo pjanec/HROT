@@ -12,3 +12,12 @@ related-designs:
 Cause, not measured further: the way is planned as on any day; I found nothing in the planner that knows a room is on fire. `scripts/who-has.sh` shows no row for it. It does not block my rows, so I do not touch it. It needs a row: a person (a medic, a policeman too) keeps out of a burning room unless his order takes him in (firefighters).
 
 _tutorial lane_
+
+---
+
+## A second one: a patrol car that answers a call never lets its officers out
+
+📐 `lc-showcase-square`, 04:50, with a police car (type 178, no station) beside the market: the HQ adopts it (CE-15042), sends it, it is on its stand at 73 s; its two officers sit aboard to the end of the run. `IncidentScene.OrderCordon` gives `SecureScene` to a police GROUP and finds the vehicle through it
+(`VehicleOf`); an adopted car is its own vehicle (`BareCar`) and has no group. So the first police on the scene do nothing, and the cordon waits for a car from the station. No row covers it (`who-has.sh "patrol"`). I do not need it: the showcase has a police post at the market instead.
+
+_tutorial lane_
