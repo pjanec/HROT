@@ -733,6 +733,20 @@ namespace Fdp.Toolkit.Navigation.Tests
             return Vector2.Distance(p, a + ab * t);
         }
 
+        /// <summary>⭐⭐ <c>CE-18136</c> — a hairpin's corner is moved out by the turn radius at most. 📐 lc-showcase-square, as it was: a 4 m hop to the middle of the street and back made a 166° corner; the
+        /// clearance formula asked for 37 m and got half of it: the route ran to the house front 9.5 m off, and the ambulance with it.
+        /// 🔴 Red-proof: the cap dropped ⇒ red.</summary>
+        [Fact]
+        public void CE18136_AHairpinsCorner_IsNotMovedOutBeyondTheTurnRadius()
+        {
+            float r = CornerRounding.TurnRadius(3.54f, 0.6f);
+            var street = new LNavmesh { NoRoom = p => p.X > 680f };
+            var path = new[] { new Vector3(646.33f, 530.93f, 0f), new Vector3(650f, 530f, 0f), new Vector3(645.2f, 530f, 0f), new Vector3(645.2f, 400f, 0f) };
+            var pts = new System.Collections.Generic.List<Vector3>();
+            CornerRounding.Round(path, null, r, street, 0xFFFFFFFFu, pts, new System.Collections.Generic.List<byte>());
+            Assert.All(pts, p => Assert.True(p.X <= 650f + r + 0.1f, $"a point {p.X - 650f:F1} m beyond the corner (radius {r:F1})"));
+        }
+
         /// <summary>⭐ C4 / C6 / C2 — no room outward ⇒ the vertex stays; a door vertex is never rounded; radius 0 rounds nothing;
         /// a few-degree road sample stays.</summary>
         [Fact]
