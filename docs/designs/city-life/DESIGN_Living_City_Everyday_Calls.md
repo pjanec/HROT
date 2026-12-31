@@ -655,6 +655,11 @@ the lane closure, wreck stands and crew-out stay accident-only. Rail `SquadManeu
 tick on the stand); the crew is the riders NOT in custody, so a prisoner aboard never stands in for the officer. An `Arrest` police run sets it and
 clears `HoldsStand`. Rail `EmergencyRunTests.CE13375_ThePoliceCar_*`.
 
+**Step 7 as built** *(`2026-12-31`)*: `ArrestBehavior` (`Brains/ArrestBehavior.cs`, `ArrestParamsJsonDto {vehicle, scene, suspect}`), reusing
+`EmbarkNodes.Disembark` / `Embark` for his own seat and `CarryNodes.SeatIn` for the prisoner. ⚠ A man who does not comply is told (`Surrender`
+reaction) and the officer keeps 7.5 m off; ⛔ superseded: "covered" — no weapon is aimed (that is the use-of-force row). Rails
+`ArrestBehaviorTests` call the behaviour directly, so the parallel read check is exercised only by the scenario (step 11).
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |
