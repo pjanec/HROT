@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: Living City S6 — the risk probes + the street fight (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now — CE-13364 first, then the S6 rows**.
+Dispatched at `49c07b1cd7`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now — CE-13364 first, then the S6 rows**.
 
 🔒 User, `2026-12-31`: *"feel free to continue with the other things overnight"* · *"please address handoffs to concrete lanes. that way they (when their
 wakeup trigger fires) will find it and take it"*.

@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: Living City S6 — noticing (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now (CE-13372 started)**.
+Dispatched at `49c07b1cd7`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now (CE-13372 started)**.
 
 🔒 User, `2026-12-31`: *"feel free to continue with the other things overnight"* · *"please address handoffs to concrete lanes. that way they (when their
 wakeup trigger fires) will find it and take it"*.
