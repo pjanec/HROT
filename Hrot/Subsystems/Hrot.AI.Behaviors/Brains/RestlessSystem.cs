@@ -251,7 +251,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             // ⭐⭐ CE-16031 — nor INTO a vehicle or a moving room he stands beside: its floor is ground to the step's planner. 📐 bus-stand-and-sit: out of the bus, 15 cm from its side, a man's idle step led him back in
             //   through the open door, and his next order walked him into its wall. He tries another step later
-            if (InsideAFrame(world, to))
+            if (InsideAFrame(world, to) || InsideAVehicle(world, self, to))   // ⭐ CE-13416 — nor into ANY vehicle: 📐 s6-traffic-stop, an officer beside a stopped car stepped into the middle of it
             {
                 r.NextAt = (SimInstant)(now + HeldRecheckSeconds);
                 r.LastPos = at;
@@ -283,6 +283,31 @@ namespace Hrot.AI.Behaviors.Brains
                 if (f.Pieces == null || !f.BoxHolds(p, 2f)) continue;
                 var l = f.ToLocal(p);
                 if (l.X >= f.Pieces.Min.X - FrameMarginM && l.X <= f.Pieces.Max.X + FrameMarginM && l.Y >= f.Pieces.Min.Y - FrameMarginM && l.Y <= f.Pieces.Max.Y + FrameMarginM) return true;
+            }
+            return false;
+        }
+
+        [ThreadStatic] private static EntityQuery? t_vehicles;
+        [ThreadStatic] private static EntityRepository? t_vehiclesFor;
+
+        /// <summary>⭐ <c>CE-13416</c> — is <paramref name="p"/> within the plan of a vehicle's hull (its length and width, <see cref="FrameMarginM"/> round it), at his height? Asked only when a step is about to be taken (every
+        /// 8–20 s per man); no allocation in the steady state.</summary>
+        public static bool InsideAVehicle(EntityRepository world, Entity self, Vector3 p)
+        {
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) return false;
+            if (!ReferenceEquals(t_vehiclesFor, world) || t_vehicles == null)
+            {
+                t_vehicles = world.Query().With<CarKinem.Core.VehicleParams>().With<SimTransform>().Build();
+                t_vehiclesFor = world;
+            }
+            foreach (var v in t_vehicles)
+            {
+                if (v == self) continue;
+                ref readonly var t = ref world.GetComponentRO<SimTransform>(v);
+                var d = p - (Vector3)t.Position;
+                if (MathF.Abs(d.X) > 12f || MathF.Abs(d.Y) > 12f || MathF.Abs(d.Z) > 3f || !Fdp.Toolkit.Spatial.Eqs.VehicleFootprint.Hull(world, v, out float length, out float width, out _)) continue;
+                var l = Vector3.Transform(d, Quaternion.Conjugate(t.Rotation));
+                if (MathF.Abs(l.X) <= length * 0.5f + FrameMarginM && MathF.Abs(l.Y) <= width * 0.5f + FrameMarginM) return true;
             }
             return false;
         }

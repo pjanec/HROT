@@ -1604,6 +1604,46 @@ namespace CarKinem.Tests.Systems
             else Assert.True(nearest > Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
         }
 
+        /// <summary>⭐⭐ <c>CE-13379</c> — a dog that ATTACKS runs up to its man, within a bite (1.5 m), though he stands where it is going; a calm one keeps its distance. 📐 s6-dog-attack: it went round him
+        /// 2 to 3 m off for good. 🔴 Red-proof: the attacking animal left out of <c>goesForAMan</c> ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13379_AnAttackingDog_ReachesItsMan(bool attacks)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var pool = new TrajectoryPoolManager();
+            Entity Body(float x, VehicleParams body, float radius)
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleState()); repo.AddComponent(e, new SimVelocity()); repo.AddComponent(e, body);
+                repo.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = SimMath.FacingEast });
+                repo.SetAuthority<SimTransform>(e, true);
+                repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = radius, CollisionLayer = 1 });
+                return e;
+            }
+            var man = Body(8f, VehiclePresets.GetPreset(VehicleClass.Pedestrian), 0.4f); repo.AddComponent(man, new NavState());
+            var dog = Body(0f, new VehicleParams { Class = VehicleClass.Quadruped, Length = 0.9f, Width = 0.3f, WheelBase = 0.54f, MaxSpeedFwd = 12f, MaxAccel = 4f, MaxDecel = 6f, MaxSteerAngle = (Fdp.Core.Angle)0.9f, MaxSteerRate = 2.5f,
+                MaxLatAccel = 5f, AvoidanceRadius = 1.5f, LookaheadTimeMin = 0.4f, LookaheadTimeMax = 1.5f, AccelGain = 2.5f }, 0.45f);
+            repo.AddComponent(dog, new Fdp.Toolkit.Animals.AnimalState { Flags = attacks ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : 0 });
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(8f, 0f, 0f) }, 100);
+            repo.AddComponent(dog, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100, TargetSpeed = 7f, ArrivalRadius = 0.5f, FinalDestination = new Vector3(8f, 0f, 0f) });
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 6 * 60; i++)
+            {
+                if (Fdp.Core.ParallelReadCheck.HasDeclarations) { repo.Tick(); repo.CaptureLastTick(); }
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                nearest = MathF.Min(nearest, Vector3.Distance(repo.GetComponent<SimTransform>(dog).Position, repo.GetComponent<SimTransform>(man).Position));
+            }
+            pool.Dispose(); repo.Dispose();
+            if (attacks) Assert.True(nearest < Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m"); else Assert.True(nearest > 0.8f, $"nearest {nearest:0.00} m");
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3; STEER_Coordinator_To_Terrain_Contact_Rule_Go) — a crowd of 100 sent through ONE 3 m gap in a wall presses at it; the CIVILIAN
         /// contact rule keeps every two bodies at least <see cref="CarKinematicsSystem.ContactDistanceM"/> − 0.1 m apart (📐 0.46 m, and the flow a real crowd's: 1.79 people per metre

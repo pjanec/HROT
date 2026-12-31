@@ -323,8 +323,11 @@ namespace Hrot.AI.Behaviors.Brains
 
             // ⭐⭐ CE-13371 — HELD FOR GOOD near its stand is ON its stand, whatever holds it (abandoned cars, a queue of its own): it stops there and its crew walks the rest. 📐 ir-dispatch: a car
             //   left standing ON the ambulance's stand; the medics sat aboard to the end. ⛔ Not "standing": a hull looking for a way round backs up, and never stands long
+            // ⭐ CE-15054 — and one that has gone PAST its stand at an accident stops there, level with it: its place is full of the queue (it passes the wrecks through the other lane). 📐 ir-traffic-accident: pushed
+            //   to the far side by those cars it passed 8.5 m beside its stand and drove on, 28 m past it and past the wrecks
             if (leg == Leg.ToStand && s.Issued != 0 && world.HasComponent<SimTransform>(self)
-                && HeldForGood(ref s, Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y), new Vector2(goal.X, goal.Y)), now, IncidentScene.Standing(world, self)))
+                && Flat((Vector3)world.GetComponentRO<SimTransform>(self).Position, goal) is var off
+                && (HeldForGood(ref s, off, now, IncidentScene.Standing(world, self)) || (p.RoundStep != Vector3.Zero && PastIt(in s, off))))
             {
                 LocomotionMoveTo.Stop(world, self);
                 Advance(ref s, Next(leg));
@@ -426,6 +429,11 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return s.NearestAt > 0d && left <= StopShortM && now - s.NearestAt >= HeldSeconds;
         }
+
+        /// <summary>⭐ <c>CE-15054</c> — it came this near its stand (m) and is moving away again: it will come no nearer.</summary>
+        public const float PastItM = 10f;
+
+        private static bool PastIt(in EmergencyRunState s, float left) => s.NearestAt > 0d && s.NearestM <= PastItM && left > s.NearestM + 0.5f * NearerM;
 
         /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
         /// way may pass (m).</summary>

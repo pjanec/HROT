@@ -8201,6 +8201,33 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13413</c> — the stack CLOSES UP over the men down: six men, the leader last (he stays out: more men than go in); two of the entry
+        /// are shot down before anybody is through ⇒ the next man IN THE STACK takes the point and goes, the leader stays last — ⛔ never the leader sent
+        /// from the tail to the door because the live men are now no more than the entry. 📐 <c>bc-room-clear</c> (traced): he walked from the tail to the
+        /// door (7 s) past the man who stood beside it. 🔴 Red-proof: the stack placed again from the roster ⇒ the leader goes to the door.
+        /// </summary>
+        [Fact]
+        public void CE13413_TwoOfTheStackDown_TheNextInTheStackTakesThePoint_TheLeaderStaysLast()
+        {
+            var s = new Squad(members: 6);
+            s.Surveys[ClearRoomPlay.RoomSite] = DeepRoomAnswer();
+            s.Order("{\"Room\":[3,16,0]}", BehaviorNames.ClearRoom);
+            for (int i = 0; i < 4; i++) s.Tick();
+            var plan = RoomEntryPlan.Plan(new[] { 0f, 10f, 6f, 10f, 6f, 22f, 0f, 22f }, 0f, new Vector2(1.5f, 10f), 1f, inFight: 6);
+            for (int k = 0; k < 5; k++) s.Teleport(s.Members[k + 1], plan.Stack(k));   // men 1..5 the stack, in order
+            s.Teleport(s.Members[0], plan.Stack(5));                                     // the leader last
+            TickFor(s, 0.5);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[1]), "#1 (man 1) goes");
+            Down(s, s.Members[1], 0f);
+            Down(s, s.Members[3], 0f);   // ⭐ two of the stack down: four left — no more than the entry
+            TickFor(s, 0.2);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[2]), "the next IN THE STACK (man 2) takes the point and goes");
+            Assert.DoesNotContain(s.Orders, o => o.Entity.Equals(s.Members[0]) && o.IntentId == BehaviorNames.AdvanceTo
+                && Vector3.Distance((Vector3)System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed)!.Objective, plan.DoorFront) < 1f);
+            Near(plan.Stack(3), PostureOf(s, s.Members[0]).Post.Point, "the leader stays LAST, one place up");
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2451</c> (the clearance stall after D-9) — an entry man BREAKS after #1 is through (he flees: he stays where he is, deaf to his
         /// orders); the other three go in to their points ⇒ the room still CLEARS. A broken man is no more able to take his place than a man down
         /// (CB-73's rule, as for `CE2261_BC5_AManDownBeforeTheEntry`): the drill counts him out. 📐 `ts-house-defenders` (stepped): a broken entry man
@@ -8402,6 +8429,111 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 30 && !done; i++) { s.Tick(); done = s.Finished(out result); }
             Assert.True(done, "the trench's end reached: cleared");
             Assert.Equal(Fbt.NodeStatus.Success, result);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — the corner grenade WAITS while a squad mate is in its burst now, even though his place in the file is safe: 📐 front-trench-clear
+        /// (traced) — a man who climbed in late at the entry bay walked the boards past the corner toward the file and stood 2.9 m from the aim at the throw
+        /// (R3), judged only at his stack point. Here man 3 stands 1 m from the aim: no throw, #1 still holds; he walks back to the file ⇒ the throw.
+        /// 🔴 Red-proof: the check at where the men ARE removed ⇒ the throw with him in the burst.
+        /// </summary>
+        [Fact]
+        public void CE13049_ACornerGrenade_Waits_WhileASquadMateIsInItsBurst()
+        {
+            var s = new Squad(members: 4);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f), new Vector3(37.5f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var corner = new Vector3(42f, 0f, -1.5f);
+            s.TrenchAheadOf = (from, toward) => new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) };
+            s.TrenchNearOf = from => new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),
+                                             TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) };
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }   // the approach
+            TickFor(s, 0.3);
+            for (int k = 0; k < 4; k++) { s.Teleport(s.Members[k], bays[k]); InAFightingPosition(s, s.Members[k], bays[k]); }
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+            AssaultRiflemen(s);   // ⭐ armed only now: the entry went straight in, the corner is grenaded
+            var hold = AdvanceToOf(s, s.Members[0]).Objective;
+            s.Teleport(s.Members[0], (Vector3)hold);
+            s.Teleport(s.Members[3], new Vector3(42f, 2f, -1.5f));   // ⭐ man 3 round the corner, 1 m from the aim (3 m down the leg)
+            TickFor(s, 0.5);
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);
+            Near((Vector3)hold, AdvanceToOf(s, s.Members[0]).Objective, "#1 still holds short of the corner — never round it while the grenade waits");
+            s.Teleport(s.Members[3], bays[1]);   // back behind, in the file
+            TickFor(s, 0.5);
+            s.Teleport(s.Members[1], (Vector3)AdvanceToOf(s, s.Members[1]).Objective);   // the thrower at his own stack point
+            TickFor(s, 0.5);
+            Assert.Contains(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint && o.Entity.Equals(s.Members[1]));   // ⭐ he is clear: the grenade goes
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — a man still on the SURFACE when #1 is in climbs in first, on a hole post at a bay, before he takes his place in the file; once in
+        /// he walks the boards with it, and stays counted IN while he walks between bays (the occupant drops then). 📐 front-trench-junction (traced): the B team
+        /// (the Grenadier with the squad's last grenade among them) stood on the surface 8 m off the trench for the whole clear, because a walk along the
+        /// boards never climbs in, and the junction went ungrenaded (J1). 🔴 Red-proof: no climb-in order ⇒ man 3's order is a walk to his stack point.
+        /// </summary>
+        [Fact]
+        public void CE13049_AManStillOnTheSurface_ClimbsInFirst_ThenTakesHisPlaceInTheFile()
+        {
+            var s = new Squad(members: 4);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f), new Vector3(37.5f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var corner = new Vector3(42f, 0f, -1.5f);
+            s.TrenchAheadOf = (from, toward) => new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) };
+            s.TrenchNearOf = from => new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),
+                                             TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) };
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }   // the approach
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);
+            for (int k = 0; k < 3; k++) { s.Teleport(s.Members[k], bays[k]); InAFightingPosition(s, s.Members[k], bays[k]); }
+            s.Teleport(s.Members[3], new Vector3(36f, -8f, 0f));   // ⭐ man 3 still up on the surface, 8 m off the trench
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+            Assert.Equal(1, AdvanceToOf(s, s.Members[2]).KeepToWorks);   // the men in it file along the boards
+            var up = PostureOf(s, s.Members[3]);
+            Assert.True(up.Post.Hole, "the man on the surface gets a hole post: his move climbs in over the edge");
+            Assert.Contains(bays, b => Vector3.Distance(b, (Vector3)up.Post.Point) < 0.1f);   // at one of the bays
+            InAFightingPosition(s, s.Members[3], bays[3]);
+            s.Teleport(s.Members[3], bays[3]);
+            TickFor(s, 0.3);
+            Assert.Equal(1, AdvanceToOf(s, s.Members[3]).KeepToWorks);   // in: his place in the file, along the boards
+            s.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(s.Members[3]);   // walking the boards between bays
+            s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // #1 reaches his hold: the orders are issued again
+            TickFor(s, 0.3);
+            Assert.Equal(1, AdvanceToOf(s, s.Members[3]).KeepToWorks);   // ⭐ still counted IN — never sent back to climb in again
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — the file's hold and stack lie ALONG THE TRENCH, round the corner it last rounded: the trench came from the west to a bend at (0,0)
+        /// and runs north from it to the next corner (0,9). 4 m back from (0,9) is (0,5) on this leg; 12 m back passes the bend and lies 3 m along the leg before
+        /// it, (−3,0) — ⛔ never (0,−3), straight on over the top (📐 front-trench-junction R2: a 9 m leg into the junction, the Automatic Rifleman's stack point
+        /// past the bend, on the surface; he climbed out to it). Before any corner is rounded the leg is straight. 🔴 Red-proof: the straight line ⇒ (0,−3).
+        /// </summary>
+        [Fact]
+        public void CE13049_TheStack_RunsRoundTheCornerTheFileRounded_NeverStraightOverTheTop()
+        {
+            var p = new TrenchClearParams { Corner = new Vector3(0f, 9f, 0.5f), Back = new Vector3(0f, -1f, 0f), PrevCorner = new Vector3(0f, 0f, 0.5f), PrevBack = new Vector3(-1f, 0f, 0f) };
+            Near(new Vector3(0f, 5f, 0.5f), TrenchClearPlay.AlongBack(ref p, 4f), "on this leg, short of the bend");
+            Near(new Vector3(-3f, 0f, 0.5f), TrenchClearPlay.AlongBack(ref p, 12f), "past the bend: on round it, along the leg before");
+            p.HoldAt = TrenchClearPlay.AlongBack(ref p, TrenchClearPlay.HoldShort(ref p));
+            Near(new Vector3(-(6.5f + 1f + 1.5f * 3f - 9f), 0f, 0.5f), TrenchClearPlay.StackPoint(ref p, 4), "the stack man of rank 4 (5.5 m behind the 6.5 m hold, 12 m from the corner): round the bend too");
+            Near(new Vector3(0f, 9f - 7.5f, 0.5f), TrenchClearPlay.StackPoint(ref p, 1), "the foremost bomber (rank 1): ON the leg, 1 m behind #1");
+            // ⭐ a leg too short for the hold AND the foremost bomber (9 m < 9 + 2.5): #1 holds 2.5 m short of the bend, so the bomber's stack point (1 m behind) is ON the leg
+            Assert.Equal(9f - 2.5f, TrenchClearPlay.HoldShort(ref p), 3);
+            var longLeg = new TrenchClearParams { Corner = new Vector3(0f, 18f, 0.5f), Back = new Vector3(0f, -1f, 0f), PrevCorner = new Vector3(0f, 0f, 0.5f), PrevBack = new Vector3(-1f, 0f, 0f) };
+            Assert.Equal(TrenchClearPlay.HoldShortMetres, TrenchClearPlay.HoldShort(ref longLeg), 3);   // a long leg: the full 9 m
+            var first = new TrenchClearParams { Corner = new Vector3(0f, 9f, 0.5f), Back = new Vector3(0f, -1f, 0f) };
+            Near(new Vector3(0f, -3f, 0.5f), TrenchClearPlay.AlongBack(ref first, 12f), "no corner rounded yet: the straight leg the file entered on");
         }
 
         /// <summary>⭐ CE-13049 — the man holds the fighting position at <paramref name="at"/> (what the fighting-position system marks on him there).</summary>

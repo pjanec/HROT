@@ -321,6 +321,30 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(there ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-15054</c> (📄 DESIGN_Living_City_Everyday_Calls §9) — at an accident its place is full of the queue: it is pushed aside, passes level with its stand and moves away again ⇒ it stops there, its crew walks
+        /// the rest. Still coming nearer, never near it, or no accident: it drives on. 🔴 Red-proof (compiling): <c>PastIt</c> answering false ⇒ the first row drives on (📐 28 m past, and past the wrecks).
+        /// </summary>
+        [Theory]
+        [InlineData(8.5f, 2f, 4f, true, true)]
+        [InlineData(8.5f, 6f, 3f, true, false)]
+        [InlineData(15f, 2f, 8f, true, false)]
+        [InlineData(8.5f, 2f, 4f, false, false)]
+        public void CE15054_PastItsStandAtAnAccident_ItStopsLevelWithIt(float aside, float before, float then, bool accident, bool stops)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - before, aside, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1, HoldsStand = 1 };
+            if (accident) { p.RoundFrom = new Vector3(214, 0, 0); p.RoundTo = new Vector3(222, 0, 0); p.RoundStep = new Vector3(0, 3.5f, 0); }
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+            w.GetComponentRW<SimTransform>(v).Position = new Vector3(stops || accident && aside > 10f || !accident ? 200f + then : 200f - then, aside, 0);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-15046</c> — a wreck ON its stand: it stops as soon as it is near, whichever way it faces, and is on its stand there; with the stand free it drives on.
         /// 🔴 Red-proof (compiles): WreckOn answers false ⇒ the first row drives on (📐 <c>ir-incident-medics</c>: round the block for a stand it could not reach).</summary>
         [Theory]

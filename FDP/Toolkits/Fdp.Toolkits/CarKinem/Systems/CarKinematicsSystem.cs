@@ -3116,7 +3116,8 @@ namespace CarKinem.Systems
             Entity ramTarget = ram && !ramOrder.Target.IsNone ? ramOrder.Target.Resolve(repo) : Entity.Null;
             bool brawls = mood == Fdp.Toolkit.Civilians.CivilianMode.Brawl;   // ⭐ CE-13378
             // ⭐ CE-15052 — a rioter walks AT a man to hit him
-            bool goesForAMan = mood == Fdp.Toolkit.Civilians.CivilianMode.Riot && repo.HasComponent<NavState>(self);
+            // ⭐ CE-13379 — nor does an animal that attacks: 📐 s6-dog-attack, a stray went round its man 2 to 3 m off for good (it bites within 1.5 m)
+            bool goesForAMan = (mood == Fdp.Toolkit.Civilians.CivilianMode.Riot || Fdp.Toolkit.Animals.Animals.IsDangerous(repo, self)) && repo.HasComponent<NavState>(self);
             var goal = goesForAMan ? repo.GetComponentRO<NavState>(self).FinalDestination : default;
             // ⭐ CE-3110 I-2c (R-271) — an EMBARKED neighbour rides inside some hull (an exposed passenger stays in the collider hash so it
             //   can be seen and hit): avoiding the hull covers it, and avoiding it too would make a vehicle swerve around its own riders.

@@ -1008,3 +1008,69 @@ the door's replicated state never reading `Open` for them, `AnswerTimeoutSeconds
 `VehicleOpeningsSystem` publishes the ramp as a `DoorState` the one door path already reads. ⚠ **Which belongs where is a design call ship has NOT made** — it
 touches the door path every man uses.
 ⏳ **Still to do:** the choice, the build, a rail that red-proves a man passing a down ramp, and both scenarios' `F2` rows.
+
+#### ⛔⛔⛔ `CE-13394` — **CORRECTION: the bridge ALREADY EXISTS (`CE-3757`). Ship's "no file knows both" was FALSE** *(ship, `2026-12-31`)*
+
+🔴 **Ship asserted** *"`DoorPassageSystem` never reads `VehicleOpenings`, and NO production file knows both types — only three test files do."*
+⛔ **That second half is WRONG and is retracted here.** 📐 `FrameDoors.cs` holds **both** (3 × `VehicleOpenings`, 11 × `DoorState`), and under `Terrain/` alone
+**three** production files do: `FrameDoors.cs`, `FramedBuildings.cs`, `TerrainBuildings.cs`. ⚠ Ship's grep piped one `grep -rln` into another and reported only
+tests; **an absence in a pattern is not an absence in the repo** — the failure this repo's own notes warn about.
+
+### ⭐⭐ What is ACTUALLY true — and it is a better-targeted defect
+⭐ **`CE-3757` already built the bridge**, in `FrameDoors.StatesOf`:
+```csharp
+// ⭐ CE-3757 — a door that IS the vehicle's opening has no door entity: its state is the vehicle's
+if (local.Doors[i].VehicleOpening < 0) continue;
+a[i] = IsOpeningOpen(repo, frame, local.Doors[i].VehicleOpening, ref moving) ? Open : Closed;
+```
+⇒ ⭐ the **POSE / geometry** path asks `VehicleOpenings` and gets the ramp's true state.
+
+| 🔴 the real gap | |
+|---|---|
+| `DoorPassageSystem.cs:126` resolves a door by **ENTITY** — `FrameDoors.Find(repo, frameId, doorIndex)` | ⛔ but `CE-3757` says an opening-door **deliberately HAS no entity** ⇒ `door.IsNull` ⇒ `var state = door.IsNull ? def.Initial : …` ⇒ **the ramp's INITIAL state for ever** |
+| ⇒ **the PASSAGE path does not use the bridge the POSE path already uses** | ⭐ that is the whole defect, and it is one question in one method, not a new publishing mechanism |
+
+⚠ **This may change the ruling.** The coordinator ruled **B** (*`VehicleOpeningsSystem` publishes the ramp as a `DoorState`*) on ship's false premise that no
+bridge existed. ⭐ With `CE-3757` in hand the smaller, duplicate-free fix is: **`DoorPassageSystem` asks the same question `StatesOf` asks** (the door's
+`VehicleOpening` index → `IsOpeningOpen`) instead of looking for an entity that by design is absent. ⛔ Ship has NOT built either — the coordinator should
+re-rule with this correction.
+
+#### ⛔⛔⛔ `CE-13394` — **CORRECTION 2: it is the FRUSTRATION WATCHDOG, not the door path** *(ship, `2026-12-31`)*
+
+📐 **The probe that settles it:** the stuck trooper has **NO `DoorPassage` component at all** (`has DoorPassage component: False`).
+⇒ 🔒 **`DoorPassageSystem` never engaged him.** ⛔ The ramp-as-door theory — and ship's lean built on `CE-3757` — is **WRONG for these men** and is retracted.
+⚠ Ship reasoned from *"`FailBlocked` has two callers; one is the door system; a ramp IS a door"* — **an explanation that FIT, reached without checking whether the
+door system had touched this entity at all.** That is the *stop-on-fit* failure the rules name.
+
+| ⭐ the REAL site | |
+|---|---|
+| `NavigationExecutionSystem.cs:458` — *"Hard failure: replan budget exhausted or not allowed"* ⇒ `FailBlocked(...)` | the **frustration watchdog**: the man is stuck/slow, it wants to replan, `CanReplan` is false (**`AllowReplan` set by nothing**) ⇒ the `else` arm fails him for good |
+
+### ⭐⭐ What this does and does not settle
+| | |
+|---|---|
+| ✅ **ship's FIRST diagnosis was right about the mechanism** — the dead `AllowReplan` flag is what turns "stuck for a moment" into "failed for ever" | the watchdog is one of the two features it leaves inert |
+| ⛔ **and still NOT sufficient** — arm A was probed and `F2` stayed red (`0 of 2`) | ⇒ with replanning on he replans, exhausts the budget and fails anyway, because **something keeps obstructing him** |
+| 🔑 **the open question, now sharp** | **WHAT physically obstructs two men standing 0.6 m apart at `y ≈ 697.5`?** The handoff's own words — *"a ramp narrower than two abreast"* — point at each other or the hull; ⛔ ship has not measured it. ⭐ `MoveBlockedEvent` is published at `:443` and is the thread to pull |
+
+#### ⭐⭐⭐ `CE-13394` — **FROM THE RECORDING (R-4475): the two stuck men are ABREAST at the lip** *(ship, `2026-12-31`)*
+
+📐 **Method:** one live run kept (`/exercises/keep`), opened as a replay, `/replay/search` for `NavigationStatus.Result` `Changed` on the stuck man ⇒ **frame 7492**
+(t 38.4 s); progress changes run **6735 → ~6933** then stop. ⭐ Snapshot at **frame 7450**, just before he fails:
+
+| trooper | position | progress | speed |
+|---|---|---|---|
+| T1 | `(301.9, 711.5, +0.4)` | 11.2 | 0.91 ✅ moving |
+| T2 | `(302.0, 698.8, **−0.3**)` | 12.3 | 1.77 ✅ |
+| 🔴 **T3** | `(301.3, **697.5**, **+0.3**)` | 11.3 | **0.00** |
+| T4 | `(301.9, 699.4, **−0.3**)` | 11.5 | 1.79 ✅ |
+| 🔴 **T5** | `(300.7, **697.5**, **+0.3**)` | 9.7 | **0.03** |
+
+⇒ 🔒 **The three who get away have DESCENDED to `z ≈ −0.3`; the two who stall are still at `z +0.3`, at the SAME y, 0.6 m apart — shoulder to shoulder at the lip.**
+⭐ That is the coordinator's lean (*two abreast on a ramp that takes one*) with evidence behind it, and it matches terrain's original note exactly.
+
+| ⚠ stated honestly | |
+|---|---|
+| ⭐ **correlation is strong**: every mover is strung out and lower; both stalled men are level with each other and higher | ⛔ **the MECHANISM is still not measured** — a navmesh edge too narrow, two agent radii, or mutual avoidance deadlock are all consistent with this snapshot |
+| ⭐ the next measurement | the walkable width at `y ≈ 697.5` against the infantry agent radius, and whether the two are each other's avoidance partner |
+| ⛔ what is now RULED OUT by measurement | the door path (`no DoorPassage component`), the deck/ramp walk opt-in, the replan flag alone, the start height |

@@ -476,6 +476,8 @@ graph TD
 | `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
 | `ir-incident-medics`: the police car drove home the tick it reached its stand, its officers still aboard; the casualty 20 m off bled out | the police car HOLDS its stand at every incident, not only at an accident (`HoldsStand`, `IncidentScene.Run`). ⚠ It then stands in the way of whoever is sent to the same place: each vehicle's own place is CE-13370 (aero), braking CE-18117 (ship), going round CE-13369 (tutorial) |
 
+⭐ **Past its stand** *(CE-15054, drone, `2026-12-31`)*: the queue passes the wrecks through the other lane, so the police car's place can be full of moving cars. One that has come within 10 m of its stand and moves away again stops there, level with it, and its crew walks the rest (`EmergencyRunBehavior.PastIt`, at an accident only). 📐 Before, it drove on for a goal behind it: 28 m past its stand and past the wrecks.
+
 ⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-traffic-accident` on `demo-city-green` — the same play, in the curb lane of a four-lane street of shops at (502, 395). ⚠ For anyone placing `inject/traffic-accident`: **no person within about 5 m of the lane** on the last 20 m before the stop. A car keeps clear of people on the pavement, the ramming pickup too; with a passer-by 3.5 m from the lane it swerved, only clipped the car, was no wreck, and drove off through the scene 90 s later.
 
 ## ⭐⭐ `CE-13372` — **NOTICING, the civilians' side: the blast becomes ONE CUE AMONG MANY** *(ship, `2026-12-31`, S6 §4 row 1; build-state **READY-TO-BUILD**)*
@@ -1613,6 +1615,7 @@ graph TD
 | ✅ the officer | `TrafficStopTalk`: out → the rear corner on the road side → the window, both along the ROAD (📐 by the car's skewed heading he walked round its front) → 25 s ticket and back to the door, aboard · or 12 s, `ComplyAtCheckpoint` to the driver, then ui's `Arrest` |
 | ✅ rails | `CityPatrolTests.CE13385_*` ×4 (the noticing, swerving, the walk-up points, the pull-over point on living-town's real roads) · `CheckpointBehaviorTests.CE13385_*` (the kerb point given, an empty car stays) |
 | ✅ scenario | `s6-traffic-stop` 17 / 17 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: lights 8.75 s · the speeder at the kerb past the junction 31.75 s · Officer A at the door 41 s, back 75 s, the speeder drives on 154 s, never held · Patrol B 4.25 s · the weaving car at the kerb 21 s · cuffed 52.5 s, seated 63.75 s · its car never moves again · neither officer ever in front of a car |
+| ⭐ the officer at the window, and the driver told out *(CE-13416, aero, `2026-12-31`; found in the run's recording)* | was: 6 s into the talk he counted as idle and his idle step (`Restlessness`) took him into the middle of the car; he then cuffed the driver in the doorway and stood where the man steps out. ⭐ Now: he is IN a talk (`Partners`), told out he steps back behind the door (`TrafficStopTalkBehavior.StepBack`: 1.3 m behind the window, 2.2 m off the car), and `Arrest` takes hold of a man only once his `ExitVehicle` is over. An idle step leads into no vehicle, for anybody (`Restlessness.InsideAVehicle`) |
 | 📐 scenario lessons | the police cruiser's TKB SPAWNS its own crew — authored riders need `SeatPresetsFilled` · a driver with `InertSop` never follows the arresting officer · without SUMO a `CityPatrol` stands still, so the patrols are parked at the roadside (a speed trap) · position rows are `SimTransform.Position.0/.1` (the dump is an array) |
 | ⏳ not here | the arrested driver is not taken to the station (no HQ incident in a traffic stop) · a drunk who does not weave is not caught |
 | ✅ showcase (CE-13402) | `lc-showcase-traffic-stop` on demo-city-green (four-lane 50 km/h streets; patrols parked at the roadside): the feature's rows, 17 / 17 under the parallel checks |
@@ -1718,6 +1721,15 @@ graph TD
 | the officer | he sees it himself (`ActiveSensorTracks`), ⛔ never by its position in the world. In sight and attacking, within 60 m: he shoots. In sight and calm: he keeps watch 20 s, then it is over. Not in sight: where it was reported, then six points 30 m round it; nothing for 90 s: back to the car |
 | ⛔ not here | catching it with a pole or a dart · the owner of the dog · herding the buffalo into a yard · the possessed officer |
 
+### 17.3a What the first runs taught (`2026-12-31`)
+
+| 📐 `s6-dog-attack`, first run | ⇒ |
+|---|---|
+| nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
+| it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
+
+⭐ Every rail had been green: they handed the people a track of the dog, and the dog a man within reach.
+
 ### 17.4 Rails and scenarios
 
 | | |
@@ -1810,7 +1822,7 @@ graph TD
 | rails | `BackgroundCrimesTests` · `ArrestBehaviorTests.CE13396_*` · `SquadManeuverTests.CE13375_*` (now for a theft too) |
 | ⚠ limits | nobody looks for the stolen car · two people may share a description: the officer stops and searches the wrong one first · Unreal draws no robber type yet (he is a civilian man) |
 
-## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILDING)*
+## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILT `2026-12-31`)*
 
 🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
 
@@ -1894,3 +1906,12 @@ graph TD
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 
+### 19.4 As built *(aero, `2026-12-31`)* — matches §19.2
+
+| | |
+|---|---|
+| ✅ `s6-carjacking` 11 / 11 | the pull 16.3 s, the thief in the seat from 27.3 s, a police car 33.3 s, the car away 48.3 s |
+| he does not run after a moving car | beyond 6 m he lets it come (`ChaseM`); he gives up after 60 s |
+| between the pull and the getting in | 3 to 6 s: the driver lies at the door point, the thief steps round him |
+| rails | `EmbarkNodesTests.CE13410_*`: the player, the robber; 7 mutants red |
+| ⚠ limits | on `living-town` two cars meeting on a road collide head-on (its road data; reported) · no traffic light there · the traffic's own cars carry nobody and cannot be carjacked · the background crimes do not start a carjacking |

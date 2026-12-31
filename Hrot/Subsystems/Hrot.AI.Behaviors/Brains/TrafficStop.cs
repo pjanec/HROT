@@ -488,6 +488,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (phase == Phase.Back)
             {
+                if (!s.Driver.IsNull && Fdp.Toolkit.Civilians.Partners.Of(world, self) == s.Driver) Fdp.Toolkit.Civilians.Partners.Clear(world, self);   // the talk is over
                 // ⭐ aboard his own car: done (📐 measured: aboard, his car driving off, he kept "walking" to its moving door for ever)
                 if (IsEmbarked(world, self) && world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity == p.Patrol) { Halt(ref s, self, world); return NodeStatus.Success; }
                 // ⭐ to his car's door first, then in (ui's Arrest does the same; 📐 embarking from 8 m away failed and left him standing)
@@ -515,6 +516,7 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Driver = DriverOf(world, car);
                     if (s.Driver.IsNull) { s.Phase = (byte)Phase.Back; return NodeStatus.Running; }
                     Callouts.Say(world, self, UtteranceKind.Talk, s.Driver);
+                    Fdp.Toolkit.Civilians.Partners.Set(world, self, s.Driver);   // ⭐ CE-13416 — in a talk: he keeps his place at the window. 📐 Without it he counted as idle and shifted his feet into the car
                     s.Phase = (byte)Phase.Talk; s.Since = (SimInstant)now;
                     return NodeStatus.Running;
 
@@ -539,11 +541,15 @@ namespace Hrot.AI.Behaviors.Brains
 
                 case Phase.DriverOut:
                     if (!world.IsAlive(s.Driver)) { s.Phase = (byte)Phase.Back; return NodeStatus.Running; }
+                    // ⭐⭐ CE-13416 — he makes room: back from the door, behind it, before the man steps out where he stood; and takes hold of him once he is OUT, on his feet beside the car
+                    if (IsEmbarked(world, s.Driver) || BoardingDoors.On(world, s.Driver, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle))
+                        Walk(ref s, self, world, at, StepBack(world, car, p.Way));
                     if (IsEmbarked(world, s.Driver))
                     {
                         if (now - (double)s.Since >= OutSeconds) { s.Phase = (byte)Phase.Back; }   // he would not get out: no arrest by force here
                         return NodeStatus.Running;
                     }
+                    if (BoardingDoors.On(world, s.Driver, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) return NodeStatus.Running;   // still in the doorway
                     // ⭐ he is out: the arrest, ui's — with this patrol car, this man
                     world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
                     {
@@ -560,6 +566,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Deactivate_Tick(ref TalkParams p, ref TalkState s, Entity self, EntityRepository world)
         {
             if (s.Walking != 0) LocomotionMoveTo.Stop(world, self);
+            if (!s.Driver.IsNull && Fdp.Toolkit.Civilians.Partners.Of(world, self) == s.Driver) Fdp.Toolkit.Civilians.Partners.Clear(world, self);
             s = default;
         }
 
@@ -576,6 +583,18 @@ namespace Hrot.AI.Behaviors.Brains
             rear = new Vector3(c.X - fwd.X * RearBackM + left.X * SideM, c.Y - fwd.Y * RearBackM + left.Y * SideM, c.Z);
             window = new Vector3(c.X + fwd.X * WindowAheadM + left.X * SideM, c.Y + fwd.Y * WindowAheadM + left.Y * SideM, c.Z);
         }
+
+        /// <summary>⭐ <c>CE-13416</c> — where he waits for a driver told to come out: behind the front door and a step further from the car, never in the doorway, never ahead of it.</summary>
+        public static Vector3 StepBack(EntityRepository world, Entity car, Vector2 way)
+        {
+            Points(world, car, way, out var rear, out var window);
+            var along = window - rear;
+            along = along.LengthSquared() > 1e-4f ? Vector3.Normalize(along) : Vector3.UnitX;
+            return window - along * StepBackM + new Vector3(-along.Y, along.X, 0f) * StepAsideM;
+        }
+
+        /// <summary>How far back along the car, and how far further out from it (m).</summary>
+        public const float StepBackM = 1.6f, StepAsideM = 0.7f;
 
         /// <summary>The man at the wheel: the driver's seat if the car has one, else the first person aboard (the civilian car's driver is abstract).</summary>
         public static Entity DriverOf(EntityRepository world, Entity car)
