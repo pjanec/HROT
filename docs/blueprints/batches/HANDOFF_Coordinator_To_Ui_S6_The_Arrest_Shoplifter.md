@@ -25,3 +25,5 @@ tracker and push BEFORE the first line of code · step 1 of each row: design its
 checks (`HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1`) · the design updated to the as-built · develop on minimal data (`living-town` or a new small terrain) ·
 `scripts/who-has.sh <keywords>` before touching anything outside your rows. ⭐ Reports: a `NOTE_<Lane>_To_Coordinator_*` per finished row with the gate contract,
 the SMOKE row once at the end — ⛔ never to another lane. ⛔ No lane touches submarines.
+
+⭐ **What the other lanes are doing right now:** [NOTE_Coordinator_To_Ui_What_Others_Do.md](NOTE_Coordinator_To_Ui_What_Others_Do.md) — regenerated at every coordinator merge; read it before each row and before fixing anything outside your rows.
