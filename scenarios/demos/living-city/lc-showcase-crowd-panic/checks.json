@@ -1,0 +1,314 @@
+{
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "P panic >= 100",
+   "on": "field",
+   "who": "*Concertgoer",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Panic",
+   "quantifier": "atLeast:100",
+   "after": 5,
+   "before": 30
+  },
+  {
+   "name": "D east r1 >= 6",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:6"
+  },
+  {
+   "name": "D east r1 >= 9",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:9"
+  },
+  {
+   "name": "D east r1 >= 12",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:12"
+  },
+  {
+   "name": "D east r1 >= 14",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:14"
+  },
+  {
+   "name": "D east r1 >= 16",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:16"
+  },
+  {
+   "name": "D east r1 >= 18",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:18"
+  },
+  {
+   "name": "D east r1 >= 20",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:20"
+  },
+  {
+   "name": "D east r2 >= 20",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:20"
+  },
+  {
+   "name": "D east r2 >= 30",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:30"
+  },
+  {
+   "name": "D east r2 >= 40",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:40"
+  },
+  {
+   "name": "D east r2 >= 50",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:50"
+  },
+  {
+   "name": "D east r2 >= 63",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    335.0,
+    482.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:63"
+  },
+  {
+   "name": "D north r1 >= 6",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:6"
+  },
+  {
+   "name": "D north r1 >= 9",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:9"
+  },
+  {
+   "name": "D north r1 >= 12",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:12"
+  },
+  {
+   "name": "D north r1 >= 14",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:14"
+  },
+  {
+   "name": "D north r1 >= 16",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:16"
+  },
+  {
+   "name": "D north r1 >= 18",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:18"
+  },
+  {
+   "name": "D north r1 >= 20",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 1,
+   "quantifier": "atLeast:20"
+  },
+  {
+   "name": "D north r2 >= 20",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:20"
+  },
+  {
+   "name": "D north r2 >= 30",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:30"
+  },
+  {
+   "name": "D north r2 >= 40",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:40"
+  },
+  {
+   "name": "D north r2 >= 50",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:50"
+  },
+  {
+   "name": "D north r2 >= 63",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    300.0,
+    500.0
+   ],
+   "m": 2,
+   "quantifier": "atLeast:63"
+  },
+  {
+   "name": "OUT >= 50 beyond the fence",
+   "on": "far",
+   "who": "*Concertgoer",
+   "point": [
+    317.0,
+    482.0
+   ],
+   "m": 24,
+   "quantifier": "atLeast:50"
+  },
+  {
+   "name": "OUT >= 100 beyond the fence",
+   "on": "far",
+   "who": "*Concertgoer",
+   "point": [
+    317.0,
+    482.0
+   ],
+   "m": 24,
+   "quantifier": "atLeast:100"
+  },
+  {
+   "name": "OUT >= 140 beyond the fence",
+   "on": "far",
+   "who": "*Concertgoer",
+   "point": [
+    317.0,
+    482.0
+   ],
+   "m": 24,
+   "quantifier": "atLeast:140"
+  }
+ ]
+}
