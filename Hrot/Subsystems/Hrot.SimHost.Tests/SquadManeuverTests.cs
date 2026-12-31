@@ -8201,6 +8201,33 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13413</c> — the stack CLOSES UP over the men down: six men, the leader last (he stays out: more men than go in); two of the entry
+        /// are shot down before anybody is through ⇒ the next man IN THE STACK takes the point and goes, the leader stays last — ⛔ never the leader sent
+        /// from the tail to the door because the live men are now no more than the entry. 📐 <c>bc-room-clear</c> (traced): he walked from the tail to the
+        /// door (7 s) past the man who stood beside it. 🔴 Red-proof: the stack placed again from the roster ⇒ the leader goes to the door.
+        /// </summary>
+        [Fact]
+        public void CE13413_TwoOfTheStackDown_TheNextInTheStackTakesThePoint_TheLeaderStaysLast()
+        {
+            var s = new Squad(members: 6);
+            s.Surveys[ClearRoomPlay.RoomSite] = DeepRoomAnswer();
+            s.Order("{\"Room\":[3,16,0]}", BehaviorNames.ClearRoom);
+            for (int i = 0; i < 4; i++) s.Tick();
+            var plan = RoomEntryPlan.Plan(new[] { 0f, 10f, 6f, 10f, 6f, 22f, 0f, 22f }, 0f, new Vector2(1.5f, 10f), 1f, inFight: 6);
+            for (int k = 0; k < 5; k++) s.Teleport(s.Members[k + 1], plan.Stack(k));   // men 1..5 the stack, in order
+            s.Teleport(s.Members[0], plan.Stack(5));                                     // the leader last
+            TickFor(s, 0.5);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[1]), "#1 (man 1) goes");
+            Down(s, s.Members[1], 0f);
+            Down(s, s.Members[3], 0f);   // ⭐ two of the stack down: four left — no more than the entry
+            TickFor(s, 0.2);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[2]), "the next IN THE STACK (man 2) takes the point and goes");
+            Assert.DoesNotContain(s.Orders, o => o.Entity.Equals(s.Members[0]) && o.IntentId == BehaviorNames.AdvanceTo
+                && Vector3.Distance((Vector3)System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed)!.Objective, plan.DoorFront) < 1f);
+            Near(plan.Stack(3), PostureOf(s, s.Members[0]).Post.Point, "the leader stays LAST, one place up");
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2451</c> (the clearance stall after D-9) — an entry man BREAKS after #1 is through (he flees: he stays where he is, deaf to his
         /// orders); the other three go in to their points ⇒ the room still CLEARS. A broken man is no more able to take his place than a man down
         /// (CB-73's rule, as for `CE2261_BC5_AManDownBeforeTheEntry`): the drill counts him out. 📐 `ts-house-defenders` (stepped): a broken entry man
