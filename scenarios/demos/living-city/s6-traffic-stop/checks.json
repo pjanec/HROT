@@ -86,9 +86,9 @@
    "name": "REALISM: the speeder is let go - he drives on",
    "on": "field",
    "who": "Speeder",
-   "path": "VehicleState.Speed",
+   "path": "SimTransform.Position.1",
    "op": ">=",
-   "value": 5,
+   "value": 190,
    "after": "patrolAStands+60"
   },
   {
