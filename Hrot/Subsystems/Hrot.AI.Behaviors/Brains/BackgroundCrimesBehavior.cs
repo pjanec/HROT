@@ -32,6 +32,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float VictimM = 60f, CarM = 60f;
         /// <summary>How far he runs with the bag (m).</summary>
         public const float EscapeM = 70f;
+        /// <summary>How far a stolen car goes (m).</summary>
+        public const float DriveOffM = 150f;
         /// <summary>Nobody to do it, or nobody to do it to: looked for again after this (s).</summary>
         public const double RetrySeconds = 10.0;
 
@@ -153,7 +155,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (world.GetComponentRO<TkbIdentity>(e).TkbType is var type && (type == TkbEntityTypes.Civilian_AdultMale || type == TkbEntityTypes.Civilian_Robber) && AtEase(world, e) && Within(world, e, there, CarM, out _)
                     && rng.NextSingle() * ++n < 1f) thief = e;
             if (thief.IsNull) return false;
-            Order(world, thief, BehaviorNames.StealCar, new StealCarParamsJsonDto { Car = Link(world, car), Away = Point(centre + (centre - there)) });   // across the place and out of sight
+            Order(world, thief, BehaviorNames.StealCar, new StealCarParamsJsonDto { Car = Link(world, car), Away = Point(Away(there, there - Vector3.UnitX, ref rng, DriveOffM)) });
             return true;
         }
 

@@ -32,7 +32,10 @@ namespace Hrot.AI.Behaviors.Brains
         [StructLayout(LayoutKind.Sequential)]
         public struct StealCarState
         {
-            public byte Phase, Issued;
+            public byte Phase, Issued, Tries;
+            /// <summary>Where the car stood, where it is sent, and when.</summary>
+            public Vector3 From, To;
+            public SimInstant OrderedAt;
             public EmbarkNodeParams Board;
         }
 
@@ -81,19 +84,38 @@ namespace Hrot.AI.Behaviors.Brains
                     if (boarded == NodeStatus.Running) return NodeStatus.Running;
                     if (boarded != NodeStatus.Success) return NodeStatus.Failure;
                     s.Phase = (byte)Phase.Drive;
-                    var json = System.Text.Json.JsonSerializer.Serialize(new MoveToLocationParamsJsonDto
-                    {
-                        Location = p.Away, Speed = DriveSpeed, ArrivalRadius = 8f, RoadUse = RoadUse.Prefer,
-                    }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
-                    world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
-                    {
-                        Entity = car, IntentId = BehaviorNames.MoveToLocation, JsonParams = json, Origin = BehaviorOrigin.Superior,
-                    });
+                    DriveOff(ref s, world, car, StreetRobberyBehavior.EscapeOf((Vector3)world.GetComponentRO<SimTransform>(car).Position, p.Away, 0));
                     return NodeStatus.Running;
 
                 default:   // he sits in it until it is there
-                    return Vector3.Distance((Vector3)world.GetComponentRO<SimTransform>(car).Position, p.Away) <= 12f ? NodeStatus.Success : NodeStatus.Running;
+                {
+                    var at = (Vector3)world.GetComponentRO<SimTransform>(car).Position;
+                    if (Flat(at, s.To) <= ThereM) return NodeStatus.Success;
+                    // ⭐ no road there: another direction, as far (as a robber's escape). A move that ended counts once it had the time to start
+                    bool ended = world.SimulationTime - (double)s.OrderedAt > 3.0 && world.HasComponent<BehaviorState>(car) && world.GetComponentRO<BehaviorState>(car).ActiveBehaviorHash == BehaviorIds.None;
+                    if (!ended) return NodeStatus.Running;
+                    if (Flat(at, s.From) >= GoneM || ++s.Tries > 7) return NodeStatus.Success;
+                    DriveOff(ref s, world, car, StreetRobberyBehavior.EscapeOf(s.From, p.Away, s.Tries));
+                    return NodeStatus.Running;
+                }
             }
+        }
+
+        /// <summary>He has got away once the car stopped this far from where it stood; it is there within this (m).</summary>
+        public const float GoneM = 60f, ThereM = 12f;
+
+        private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Y - b.Y).Length();
+
+        private static void DriveOff(ref StealCarState s, EntityRepository world, Entity car, Vector3 to)
+        {
+            if (s.Tries == 0) s.From = (Vector3)world.GetComponentRO<SimTransform>(car).Position;
+            s.To = to;
+            s.OrderedAt = (SimInstant)world.SimulationTime;
+            world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
+            {
+                Entity = car, IntentId = BehaviorNames.MoveToLocation, Origin = BehaviorOrigin.Superior,
+                JsonParams = System.Text.Json.JsonSerializer.Serialize(new MoveToLocationParamsJsonDto { Location = to, Speed = DriveSpeed, ArrivalRadius = 8f, RoadUse = RoadUse.Prefer }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed),
+            });
         }
 
         /// <summary>A civilian car standing empty.</summary>
