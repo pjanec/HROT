@@ -981,7 +981,51 @@ namespace Hrot.Editor.DebugApi
             var dumps = _extraction.ExtractEntities(new List<long> { networkId });
             if (dumps.Count == 0) return null;
 
-            return DumpToJsonNode(dumps[0]);
+            var node = DumpToJsonNode(dumps[0]);
+            if (node is JsonObject o) AnnotateDump(o);
+            return node;
+        }
+
+        /// <summary>⭐ <c>CE-3935</c> (G4, G6) — what an agent needs to READ a dump without a second lookup: <c>doing</c>, the running behaviour's NAME
+        /// (the dump carries only <c>BehaviorState.ActiveBehaviorHash</c>), and <c>references</c>, every entity reference in it (a handle such as
+        /// <c>"[20, v1]"</c>, an <c>{Index, Generation}</c> pair, a packed contact id) mapped to the NETWORK id the other routes take
+        /// (<c>null</c> = not a replicated unit: a route, a child, a gone one). ⭐ The dump itself is unchanged.</summary>
+        private void AnnotateDump(JsonObject o)
+        {
+            var comps = o["components"] as JsonObject ?? o["Components"] as JsonObject;
+            if (comps?["BehaviorState"]?["ActiveBehaviorHash"] is JsonValue hv && hv.TryGetValue<long>(out long h) && h != 0)
+                o["doing"] = BehaviorNameOf(unchecked((int)h)) ?? $"#{h}";
+            var refs = new JsonObject();
+            Walk(comps, null);
+            if (refs.Count > 0) o["references"] = refs;
+
+            void Add(string key, Entity e)
+            {
+                if (refs.ContainsKey(key) || e.Index <= 0) return;
+                refs[key] = _entityMap.TryGetNetworkId(e, out int id) ? id : null;
+            }
+            void Walk(JsonNode? n, string? name)
+            {
+                switch (n)
+                {
+                    case JsonArray a: foreach (var x in a) Walk(x, name); return;
+                    case JsonObject j:
+                        if (j.Count == 2 && j["Index"] is JsonValue iv && j["Generation"] is JsonValue gv
+                            && iv.TryGetValue<int>(out int idx) && gv.TryGetValue<int>(out int gen))
+                        { Add($"{idx}:{gen}", new Entity(idx, (ushort)gen)); return; }
+                        foreach (var kv in j) Walk(kv.Value, kv.Key);
+                        return;
+                    case JsonValue v when v.TryGetValue<string>(out var str):
+                        // the serializer's handle form "[index, vGeneration]"
+                        if (str.Length > 5 && str[0] == '[' && str[^1] == ']' && str.IndexOf(", v", StringComparison.Ordinal) is int c and > 1
+                            && int.TryParse(str.AsSpan(1, c - 1), out int si) && ushort.TryParse(str.AsSpan(c + 3, str.Length - c - 4), out ushort sg))
+                            Add(str, new Entity(si, sg));
+                        return;
+                    case JsonValue v when name is "id" or "Id" && v.TryGetValue<ulong>(out ulong packed) && packed > uint.MaxValue:
+                        Add(packed.ToString(System.Globalization.CultureInfo.InvariantCulture), new Entity(packed));   // a packed handle (a contact's id)
+                        return;
+                }
+            }
         }
 
         // ── Group C — Event history ────────────────────────────────────────────
@@ -2733,7 +2777,7 @@ namespace Hrot.Editor.DebugApi
             SearchPredicateDto condition;
             try
             {
-                var json = conditionNode.ToJsonString();
+                var json = NamedBehaviorParams(conditionNode).ToJsonString();   // ⭐ CE-3935 (G3) — a behaviour by name
                 condition = JsonSerializer.Deserialize<SearchPredicateDto>(json, SearchPredicateJsonOptions)
                     ?? throw new ArgumentException("condition deserialized to null.");
             }
@@ -2742,6 +2786,7 @@ namespace Hrot.Editor.DebugApi
             {
                 throw new ArgumentException($"Invalid condition: {ex.Message}");
             }
+            if (BehaviorParamProblem(condition) is { } bpProblem) throw new ArgumentException("Invalid condition: " + bpProblem);
 
             // Resolve optional filterNetworkId
             Entity? filterEntity = null;

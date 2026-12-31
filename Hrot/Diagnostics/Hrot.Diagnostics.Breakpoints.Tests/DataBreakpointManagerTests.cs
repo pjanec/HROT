@@ -886,6 +886,50 @@ public sealed class DataBreakpointSystemTests
     }
 }
 
+// ⭐ CE-3935 (G1) — a replay SEEK BACK sets the world version below the breakpoint's last scan (PlaybackSystem.ApplyFrame: version = the
+//   recorded tick): the restored chunks must still be scanned. 📐 Measured: armed at frame 4700, a change at 4685 never fired after a seek back.
+[Collection("ComponentRegistry")]
+public sealed class CE3935_ABreakpointAfterAReplaySeekBack_StillScansTests
+{
+    [Fact]
+    public void CE3935_AWorldVersionBelowTheLastScan_RescansTheRestoredChunks()
+    {
+        ComponentTypeRegistry.Clear();
+        var repo     = new EntityRepository();
+        var preTick  = new EntityRepository();
+        var manager  = new DataBreakpointManager(repo, preTick, new DebugSnapshotProvider(preTick), new MockDebugTimeController(),
+                           new PredicateCompiler(new ComponentEditServiceBuilder().Build()), new EventScannerCompiler(new ComponentEditServiceBuilder().Build()));
+        var system   = new DataBreakpointSystem(manager);
+        repo.RegisterComponent<SimTransform>();
+        var unit = repo.CreateEntity();
+        repo.AddComponent(unit, new SimTransform { Position = new WorldPoint(0f, 0f, 0f) });
+
+        manager.Add(new Breakpoint
+        {
+            Id = BreakpointId.Invalid, Enabled = true, OccurrenceThreshold = 1, DisplayName = "x>100",
+            Condition = new PropertyMatchDto { ComponentType = typeof(SimTransform), PropertyPath = "Position.X", Operator = SearchOperator.GreaterThan,
+                                               Predicate = new NumericPredicateDto { MinValue = 100, MaxValue = 1e9 } },
+        });
+
+        // armed late in the replay: the world is at a high recorded tick, nothing matches
+        SetVersion(repo, 5000);
+        system.Execute(repo, 0f);
+        Assert.False(manager.IsPaused);
+
+        // a seek BACK: the playback sets the version to an earlier frame's tick and restores the chunk at it — the condition now holds
+        SetVersion(repo, 300);
+        repo.GetComponentRW<SimTransform>(unit).Position = new WorldPoint(150f, 0f, 0f);
+        system.Execute(repo, 0f);
+
+        Assert.True(manager.IsPaused);
+    }
+
+    // the playback's own call (PlaybackSystem.ApplyFrame) — internal to Fdp.Core
+    private static void SetVersion(EntityRepository repo, uint version)
+        => typeof(EntityRepository).GetMethod("SetGlobalVersion", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+               .Invoke(repo, new object[] { version });
+}
+
 // ---------------------------------------------------------------------------
 // DataBreakpointSystemEventTests  (UBP-P2T2 -- event path)
 // ---------------------------------------------------------------------------
