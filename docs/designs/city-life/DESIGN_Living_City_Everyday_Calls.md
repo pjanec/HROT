@@ -376,3 +376,23 @@ calls) and *"the first one only"* both stay. ⭐ **`CE-13373` (the HQ joining se
 
 ⭐ **Done when:** a rail per cue, red-proved by a compiling mutation; a scenario on `living-town` where a civilian who SEES something calls it in and one who heard
 nothing does not; `ir-dispatch` and the everyday-call scenarios still green.
+
+### ⭐ `CE-13372` — **AS BUILT** *(ship, `2026-12-31`, `2b874c3c72` + `fbfec57668`)*
+
+⛔ **The design above said the change was "a cue table in one place". That was HALF RIGHT and is SUPERSEDED here** — the table was necessary and **not
+sufficient**, and the missing half was only visible once the rail ran.
+
+| ⭐ as built | |
+|---|---|
+| **`WitnessCall.Crash` → `Cue`** (`Explosion` · `Crash` · `Seen` · `CloseAct`) | ⭐ `WitnessCue.Crash` keeps the old value and meaning; the consumer switches on it |
+| **the SEEN arm** | `EmergencyDispatch.WoundedHeNoticed` — the radius scan that already answers *"what he noticed"*, with its cached query. ⛔ No new perception system, as the fence required |
+| ⭐⭐⭐ **AND A DOOR FROM ROUTINE, which the design did not foresee** | 📐 `RememberBlast` had **FOUR call sites and every one was an ALARMED path** (a crash heard, the blast that put him there, a man the blast hit) ⇒ 🔒 **a calm civilian never entered the noticing pipeline at all.** `CE-13364` had already opened this door for a crash; the seen cue goes through the same one. ⭐ **Red-proved**: close it ⇒ the seen rail fails |
+| ⭐ **`Fear` is the HEARD arm's requirement, not the function's** | it used to gate the whole stamper ⇒ a man who merely SEES, and so has no `Fear`, returned early |
+| ⛔⛔ **the seen radius is a CONSTANT, not a per-civilian field** | 📐 `CivilianParams` rides in the 256-byte blackboard: adding one float broke `CE13312_AFrozenMan` — **with the new arm DISABLED and the stamper restored**, which is what proved the STRUCT was the cause. ⚠ An authored radius later needs blackboard room, not another field |
+
+| ✅ gates | |
+|---|---|
+| rails | `CE13372_AManWhoSEESSomeoneDownBesideHim_CallsItIn_WithNoBang` · `CE13372_NoBangAndNobodyHurt_HeNeverCallsAtAll` (the *gated at the situation* rule) |
+| suite | **60 / 60** civilian + dispatch, on a freshly built project ⚠ (an earlier 58/58 was a STALE binary — the test project had failed to build) |
+
+⚠ **`CloseAct` is named and NOT stamped here** — the acts are `CE-13375`'s and `CE-13378`'s. ⭐ **`CE-13373`** (the HQ joining several calls into one incident) is next.
