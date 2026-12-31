@@ -59,7 +59,11 @@ namespace CarKinem.Controllers
         }
 
         /// <summary>⭐ <c>CE-18116</c> — how far a hull may swing wide of its path past the spot that held it (m), nearest first; each is tried to both sides.</summary>
-        public const float WideStepM = 0.5f, WideMaxM = 3f;
+        public const float WideStepM = 0.5f, WideMaxM = 4f;
+
+        /// <summary>⭐ <c>CE-13369</c> — the same round a PARKED vehicle (m): it need not stand on the path, so the free side can lie farther off it (📌 ir-dispatch: the path in the middle of the street,
+        /// the police car 2.8 m beside it, 5.5 m to the free side).</summary>
+        public const float WideMaxParkedM = 7f;
 
         /// <summary>⭐ <c>CE-18116</c> — how far past the held spot the way on must be clear, in hull lengths: the tail has to be round the corner too. The shift holds for two of them.</summary>
         public const float PastHullLengths = 3f, WideHullLengths = 2f;
@@ -73,6 +77,13 @@ namespace CarKinem.Controllers
         /// <summary>The path shift (m, + left) in force at the hull's progress; 0 = none.</summary>
         public static float WideAt(in FrustrationTicks ft, in NavState nav, float s)
             => ft.WideM != 0f && ft.WideTrajectoryId == nav.TrajectoryId && s < ft.WideUntilS ? ft.WideM : 0f;
+
+        /// <summary>⭐ <c>CE-13369</c> — is the hull on its way round a parked vehicle (from the way found to the point past it)?</summary>
+        public static bool Passing(in FrustrationTicks ft, in NavState nav)
+            => ft.PastParkedM > 0f && ft.RecoverDir == 0 && ft.WideTrajectoryId == nav.TrajectoryId && nav.ProgressS < ft.WideUntilS;
+
+        /// <summary>⭐ <c>CE-13369</c> — how long a vehicle stands behind a parked one before it goes round (s), and how often it looks again (s).</summary>
+        public const float GoRoundAfterSeconds = 3f, LookAgainSeconds = 1f;
 
         /// <summary>⭐ <c>CE-18116</c> — a hull that backed is that much further back ON ITS PATH too. ⛔ Was: its progress stayed at the held spot, so after 8 m of backing it still aimed past
         /// the corner and cut it again. The watchdog's best progress goes back with it: regaining the ground is no stall.</summary>
@@ -88,20 +99,28 @@ namespace CarKinem.Controllers
         /// False: back further. ⛔ Was the path only, judged over one hull length: where the PATH runs too close round a corner the hull drove into it again for good.
         /// </summary>
         public static bool FindWayOn(Fdp.Toolkit.World.IWorldQuery world, CarKinem.Trajectory.TrajectoryPoolManager? pool, in NavState nav, in VehicleParams p, ref FrustrationTicks ft,
-                                     Vector2 pos, Vector2 fwd, float z)
+                                     Vector2 pos, Vector2 fwd, float z, ReadOnlySpan<ParkedHull> parked = default, bool tight = false)
         {
-            float past = ft.RecoverMetres + PastHullLengths * p.Length;
+            // ⭐ CE-13369 — past the parked one, tail and all, and no farther: what stands beyond it is met when it is met. 📌 ir-dispatch's junction full of abandoned cars: asked for the way
+            //   beyond as well, the ambulance never passed the first
+            //   Half a hull more unless there is no more room to back (tight): the way back into the lane too.
+            float past = ft.RecoverMetres + (ft.PastParkedM > 0f ? ft.PastParkedM + (tight ? 0f : 0.5f * p.Length) : PastHullLengths * p.Length);
             var hull = p; hull.Width += 2f * WayOnMarginM; hull.Length += 2f * WayOnMarginM;   // a rehearsal is not the drive to the centimetre
             ft.WideM = 0f;
             if (HullClearance.Touches(world, pos, fwd, z, hull.Length, hull.Width)) return false;   // still at the wall: back further
-            if (HullClearance.WayOnClear(world, pool, in nav, in hull, pos, fwd, z, past)) return true;
+            if (ParkedHull.AnyOverlaps(parked, pos, fwd, hull.Length, hull.Width)) return false;
+            if (HullClearance.WayOnClear(world, pool, in nav, in hull, pos, fwd, z, past, parked: parked))
+            {
+                if (ft.PastParkedM > 0f) { ft.WideUntilS = nav.ProgressS + ft.RecoverMetres + ft.PastParkedM + 0.5f * p.Length; ft.WideTrajectoryId = nav.TrajectoryId; }
+                return true;
+            }
             if (nav.Mode != KinematicsMode.CustomTrajectory) return false;
-            float until = nav.ProgressS + ft.RecoverMetres + WideHullLengths * p.Length;
-            for (float w = WideStepM; w <= WideMaxM + 1e-3f; w += WideStepM)
+            float until = nav.ProgressS + ft.RecoverMetres + (ft.PastParkedM > 0f ? ft.PastParkedM + 0.5f * p.Length : WideHullLengths * p.Length);   // half a hull more: turning back in at once its tail would sweep the parked one
+            for (float w = WideStepM; w <= (ft.PastParkedM > 0f ? WideMaxParkedM : WideMaxM) + 1e-3f; w += WideStepM)
                 for (int side = 0; side < 2; side++)
                 {
                     float shift = side == 0 ? w : -w;
-                    if (!HullClearance.WayOnClear(world, pool, in nav, in hull, pos, fwd, z, past, shift, until)) continue;
+                    if (!HullClearance.WayOnClear(world, pool, in nav, in hull, pos, fwd, z, past, shift, until, parked)) continue;
                     ft.WideM = shift; ft.WideUntilS = until; ft.WideTrajectoryId = nav.TrajectoryId;
                     return true;
                 }

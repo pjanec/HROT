@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30 (E15 / E16 armed crime; E17 / E18 + three shared pieces from the open-world games survey; NOTICING and the HUMAN PLAYER, user)
-build-state: §9 (E1) BUILT; every other row is DESIGN: recorded and inventoried (user `2026-12-30`), nothing approved to build, its UML comes before dispatch
+build-state: §9 (E1) BUILT; noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
 current-answer: §9 E1 the traffic accident (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
@@ -331,3 +331,4 @@ graph TD
 | `ir-incident-fire`: the engine missed its 3 m stopping point, circled for it, and ended beside the burning room | the tutorial lane's CE-18115 owns it: `Firefight` stops at its stand-off from the EDGE of a fire (a second rule built here was taken out at the merge) |
 | `pl-witness`: a police car drove at 10 m/s into a car the bomb had wrecked beside its stand, and a bystander phoned THAT in as an accident | within 30 m of its stand a run stops short of a WRECK ahead, inside its braking distance (`IncidentScene.WreckAhead`); a queue does not stop it |
 | `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
+| `ir-incident-medics`: the police car drove home the tick it reached its stand, its officers still aboard; the casualty 20 m off bled out | the police car HOLDS its stand at every incident, not only at an accident (`HoldsStand`, `IncidentScene.Run`). ⚠ It then stands in the way of whoever is sent to the same place: each vehicle's own place is CE-13370 (aero), braking CE-18117 (ship), going round CE-13369 (tutorial) |

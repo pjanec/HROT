@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: the queue below, in order; the first row not ✅ and not ⏸ is the one IN PROGRESS
+updated: 2026-12-30
+current-answer: ## NOW
 stale-below: nothing
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md — the loop this file serves (§1, §1a the hourly self-wake-up)
@@ -9,6 +9,21 @@ related-designs:
   - ../../designs/airborne/DESIGN_Airborne_Insertion.md — §10 the canopies
 -->
 # STATUS — aero's queue
+
+## NOW *(`2026-12-30`, overnight; [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md) §2)*
+
+| row | state |
+|---|---|
+| **CE-18118** the 425 m jump | ✅ DONE, rails red-proved |
+| **CE-13370** each vehicle its own place | ✅ DONE, rails red-proved |
+| the smoke set once | 🔨 RUNNING since `2026-12-31` 00:25; then the report, then idle |
+
+Result, scenarios and what is left to others: [NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built](NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built.md).
+
+Self-wake-up on (`aero self-wake-up`, hourly at :30; the user, `2026-12-30`). ⛔ No submarine work (the user).
+
+---
+⬇ everything below is older.
 
 Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eBxFHrBmUa`), re-created `2026-12-23` at the user's ask ("create hourly wakeup for checking other lane status (as other lanes use)"). Merged: coordinator *(`0578899f`, `2026-12-23` 22:45)*, behaviors, ui, terrain.
 

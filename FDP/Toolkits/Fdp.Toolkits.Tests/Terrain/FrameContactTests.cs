@@ -372,6 +372,35 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(49f, At(c).X, 3);   // free to drive out of it
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-18118</c> — a car SUMO drove away and gave back beside another is never put back to where it stood BEFORE the traffic: it stays where it is, nobody is hurt; from the
+        /// next tick on it is an ordinary car again. 🔴 Red-proof: the old pose believed ⇒ it jumps 400 m and both are destroyed.
+        /// </summary>
+        [Fact]
+        public void CE18118_ACarGivenBackByTheTraffic_IsNeverPutBackToWhereItEnteredIt()
+        {
+            _w.RegisterComponent<global::CarKinem.Core.NavState>();
+            var car = Jeep(new Vector3(30f, 20f, 0f));
+            _w.AddComponent(car, new global::CarKinem.Core.NavState());
+            var parked = Jeep(new Vector3(430f, 20f, 0f));
+            Tick();                                                                     // it stands at 30, remembered
+            _w.SetComponent(car, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Traffic });
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(429f, 20f, 0f), Rotation = Quaternion.Identity });   // SUMO drove it there: into the parked one
+            Tick();
+            _w.SetComponent(car, new global::CarKinem.Core.NavState());                 // called in: ours again
+            Tick();
+            Assert.Equal(429f, At(car).X, 3);
+            Assert.Empty(_hits);
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(428f, 20f, 0f), Rotation = Quaternion.Identity });   // free to drive out of it
+            Tick();
+            Assert.Equal(428f, At(car).X, 3);
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(420f, 20f, 0f), Rotation = Quaternion.Identity });
+            Tick();
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(426.5f, 20f, 0f), Rotation = Quaternion.Identity });  // and stopped when it drives into it again
+            Tick();
+            Assert.Equal(420f, At(car).X, 3);
+        }
+
         /// <summary>⭐ <c>CE-19052</c> — a boat weighs the water it displaces (length × beam × draught × the block coefficient): no boat type states a mass. Anything without a hull: 0 (its default).
         /// 🔴 Red-proof: the draught left out ⇒ 10 t.</summary>
         [Fact]

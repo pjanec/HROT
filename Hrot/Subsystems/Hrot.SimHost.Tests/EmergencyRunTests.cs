@@ -310,6 +310,47 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(approaches ? (byte)EmergencyRunBehavior.Leg.AtRvp : (byte)EmergencyRunBehavior.Leg.ToRvp, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-18118</c> — at the rendezvous a vehicle stops behind the one already waiting there; one that drives, stands beside its line, or is still far ahead does not stop it, and
+        /// nothing does far from the rendezvous. 🔴 Red-proof (compiles): the QueueAhead stop dropped ⇒ the first row drives on (📐 <c>lc-showcase-square</c>: two ambulances 0.9 m apart).</summary>
+        [Theory]
+        [InlineData(15f, 8f, 0f, 0f, true)]
+        [InlineData(15f, 8f, 0f, 0f, false, 1)]   // called in: it goes on (📐 ir-traffic-accident)
+        [InlineData(15f, 8f, 0f, 6f, false)]
+        [InlineData(15f, 8f, 5f, 0f, false)]
+        [InlineData(15f, 14f, 0f, 0f, false)]
+        [InlineData(60f, 8f, 0f, 0f, false)]
+        public void CE18118_AtTheRvp_ItStopsBehindTheOneWaitingThere(float metresOff, float ahead, float beside, float itsSpeed, bool stops, int calledIn = 0)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new CarKinem.Core.VehicleParams { Length = 6f, Class = CarKinem.Core.VehicleClass.Truck });
+            var first = w.CreateEntity();
+            w.AddComponent(first, new SimTransform { Position = new Vector3(200f - metresOff + ahead, beside, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(first, new CarKinem.Core.VehicleParams { Length = 6f, Class = CarKinem.Core.VehicleClass.Truck });
+            w.AddComponent(first, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
+            w.AddComponent(first, new SimVelocity { Linear = new Vector3(itsSpeed, 0, 0) });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(200, 0, 0), Stand = new Vector3(400, 0, 0), Speed = 12f, CalledIn = (byte)calledIn };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToRvp, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.AtRvp : (byte)EmergencyRunBehavior.Leg.ToRvp, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-18118</c> — called in from its place in the queue (15 m from the point) it goes in; not called in, the same vehicle still drives up. 🔴 Red-proof (compiles): the
+        /// called-in reach dropped ⇒ it asks the traffic for a 15 m drive.</summary>
+        [Theory]
+        [InlineData(1, true)]
+        [InlineData(0, false)]
+        public void CE18118_CalledInFromTheQueue_ItGoesIn(int calledIn, bool goesIn)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(85f, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = (byte)calledIn };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.OutOfBay };
+            for (int i = 0; i < 4 && s.Leg != (byte)EmergencyRunBehavior.Leg.ToStand; i++) EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(goesIn, s.Leg == (byte)EmergencyRunBehavior.Leg.ToStand);
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — a run that HOLDS its stand (the police car shielding an accident) stays whatever is aboard. 🔴 Red-proof (compiles): the HoldsStand clause
         /// dropped ⇒ it drives home from the scene (📐 measured live).</summary>
         [Fact]

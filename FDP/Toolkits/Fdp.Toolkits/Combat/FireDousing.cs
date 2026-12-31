@@ -129,6 +129,19 @@ namespace Fdp.Toolkit.Combat.Systems
             return inside == (w.Inside != 0) ? 1f : FireDousing.ExteriorShare;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-18120</c> (R-4460, the user: <i>"no matter where the water actually lands, if it's on the wall or through the window"</i>) — water playing on the OUTSIDE of a building reaches
+        /// every burning room of the storey it hits, however far along; anywhere else it reaches what lies in its splash. ⛔ Was the splash only: 📌 ir-incident-fire's monitor hit the east
+        /// wall 7.7 m from the west room it aimed at, and doused nothing for six minutes. ⚠ A hose INSIDE keeps to its room: the crews go in room by room.
+        /// </summary>
+        private static bool Reached(Fdp.Toolkit.Terrain.TerrainWorld? terrain, System.Numerics.Vector3 c, float radius, in Fdp.Toolkit.Terrain.FireDouseEvent w)
+        {
+            if (FireDousing.Reaches(c, radius, in w)) return true;
+            int b = w.Footprint - 1;
+            return b >= 0 && w.Inside == 0 && terrain != null && b < terrain.Buildings.Count && MathF.Abs(c.Z - w.Z) <= FireDousing.VerticalReachM
+                   && Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new System.Numerics.Vector2(c.X, c.Y), c.Z) == b;
+        }
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || Fdp.Toolkit.Replay.ReplayState.IsActive(view)) return;
@@ -153,7 +166,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (!s.IsBurning(now)) continue;
                     var c = FireZones.Centre(in xf, in s);
                     for (int k = 0; k < water.Length; k++)
-                        if (FireDousing.Reaches(c, s.Radius, in water[k])) _reached[k]++;
+                        if (Reached(terrain, c, s.Radius, in water[k])) _reached[k]++;
                 }
             }
 
@@ -172,7 +185,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     var c = FireZones.Centre(in xf, in s);
                     float litres = 0f;
                     for (int k = 0; k < water.Length; k++)
-                        if (_reached[k] > 0 && FireDousing.Reaches(c, s.Radius, in water[k]))
+                        if (_reached[k] > 0 && Reached(terrain, c, s.Radius, in water[k]))
                             litres += water[k].Litres / _reached[k] * ShareOf(terrain, c, in water[k]);   // ⭐ CE-13350 — half across a wall, full on its own side
                     if (!(litres > 0f)) continue;
                     var cooled = FireDousing.Douse(in s, litres, now);

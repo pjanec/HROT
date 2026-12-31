@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-31 (§5 the overnight decisions)
 current-answer: §2 who does what (one owner per piece) · §3 the order · §4 done
 supersedes: in case of conflict, this plan wins over STEER_Coordinator_To_Lanes_Answers_2300.md, STEER_Coordinator_To_Drone_And_Ship_One_Owner_For_Collisions.md, HANDOFF_Coordinator_To_Ship_Showcase_Last_Hundred_Metres.md rows 2 and 4, and the lanes' plan notes of 22:50–23:05
 related-designs:
@@ -58,3 +58,14 @@ graph LR
 `lc-showcase-square` **21 / 21**, `ir-incident-medics` and `ir-dispatch` green, every scenario of §1's last row still green, the smoke run once at the end
 (tutorial, after the last merge). ⭐ A row that stays red after all of §2 is handed by tutorial to its owner as a note the same hour — ⛔ never reworded to pass
 unless it is an outcome row (R-3130).
+
+## 5. Overnight decisions *(coordinator, `2026-12-31` 00:10)*
+
+| | decision |
+|---|---|
+| ship: *"WreckAhead is NOT a brake"* (`0f940a8d`) | ✅ **KEEP `WreckAhead`** — ship measured it: it ENDS THE LEG (the stand is blocked, the crew gets out here; `EmergencyRunBehavior.cs:251-253`), which CE-18117's speed cap never does. Two concepts, not a duplicate. ⇒ the §2 row "`WreckAhead` out of the run" is **WITHDRAWN**; ship's revert stands; ship is done with §2 |
+| aero: *`ir-incident-fire` red since the merges* (`a0e7211f`) | ⭐ **tutorial's** — it went red between drone `093600edfa` and `7613083806` (drone + tutorial, before any aero code); the change in the engine's way and stand there is tutorial's CE-18115 (the stand clear of the fire's edge, stop the moment it is 15 m off) / CE-18116. Tutorial: measure where the engine stops and whether its water reaches the house; fix in CE-18115's code; `ir-incident-fire` green with `ir-fire-response`, `ir-blast-fire`, `ir-fire-rescue` still green |
+
+⭐ **From `2026-12-31` the live who-is-on-what is each row's status line in the [tracker](../Blueprint_Issues_Tracker.md)** (R-4470; `scripts/who-has.sh`) — this plan stays the record of how the pieces were cut.
+
+⭐ **A lane whose pieces here are done takes its row of the [S6 overnight plan](PLAN_Coordinator_S6_Overnight.md)** (user, `2026-12-31`).

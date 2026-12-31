@@ -1,36 +1,31 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-31
 current-answer: the queue table
 -->
-# STATUS — ship lane queue (`2026-12-30`)
+# STATUS — ship lane queue (`2026-12-30/31`)
 
-| row | state |
+## ⭐ The coordinator's `PLAN_Coordinator_Incident_Finish` — **ship's two §2 pieces**
+
+| piece | state |
 |---|---|
-| ✅ **CE-13359** — a man running to his weapon drops prone with nobody firing | **DONE** `a9eaa3ff10`. Three defects: the order carried no gait · `CE-6595` bounded a SUPERSEDED move as if it had ARRIVED · the gangway walk took no gait. Deck Gunner: `Standing`, reflex ABSENT, all the way; quay gunners: gun at t 43 s instead of 75. Realism row `(R4)` PASSES; rails 129/129; parallel 89/89 |
-| 📐 **CE-13365** — a disembarked man stays tagged aboard (coordinator steer) | **CAUSE NAMED, not built**: `CarrySystem.cs:251-255` drops `Aboard` but never unseats him, so `EmbarkedStateSystem` never calls `Leave`. ⛔ The fix needs a decision — who owns his position while a crossing plays (DECISIONS_Ship) |
-| ✅ **CE-13366** — a `crossing` cue for the checks grammar | **DONE** `8b21bb7d3e`. Latched (a crossing lives ~3 s); red-proved on `pc-side-climb` (`is: OverSide` 1/1 PASS · `is: Ladder` 0/1 FAIL). Design §updated |
-| ✅ **CE-16039 / CE-16038** | CLOSED by the user: the water route is swim-to-the-side + the existing seat crossing (already built); the deck walk is parked as polish for big ships |
-| ✅ **SMOKE** (R-4443) | `artifacts/smoke-1853`: **77 distinct PASS, 0 FAIL**, 8 `NORESULT` of which **7 passed on resume**; one genuinely stuck (`tut-63b-low-and-hunted`) — noted to coordinator |
-| ⚠ **not mine** | `usv-harbour-attack` fails `(F7) the missile boat turns away` — measured RED at the base before any of this work |
+| ✅ **CE-18117 — brake for a vehicle standing ahead** | **DONE.** `188d68ed67` the brake · `2975bee6fc` as-built §17a · `722bb40978` the report · `e8b2dfa1ca` tutorial's two findings fixed. ⭐ The standing-vehicle arm rides INSIDE `AnimalYieldSpeed` (`CE-3457`) — no new braking model; the gate widened from `_animals` so it works in a world without livestock. **Red-proved** (arm disabled ⇒ my rail fails, the cow rail still passes). **255 / 255** `CarKinematicsSystemTests` |
+| 🔴 **`WreckAhead` out of the run** | **PREMISE MEASURED FALSE — reverted, decision with the coordinator** (`0f940a8d9f`). ⭐ `WreckAhead` there is not a brake: the branch does `Stop` **AND `Advance(ref s, Next(leg))`** — it ENDS THE LEG (*"the stand is blocked, the crew gets out here"*). A speed cap cannot stand in for that; removing it leaves a crew sitting behind the wreck. ⭐ Ship's lean: **A, leave it in** |
 
-## ⏸ **IDLE — waiting for a handoff** *(`2026-12-30`, after `ea5107208c`)*
-
-⭐ Every buildable row of the batch and of the coordinator's steer is DONE and pushed; the one row left needs a decision, not work.
-
-| ⭐ open, and what it waits on | |
+## 📐 What the scenarios say
+| | |
 |---|---|
-| **CE-13365** — a disembarked man keeps `IsEmbarkedTag` | 🔒 **a decision: who owns a man's POSITION while a `LinkTraversal` plays** — the crossing, or `Leave`? ⭐ My lean: the crossing, with `Leave` declining to move a man mid-traversal, and a rail that red-proves against today's behaviour. Cause and measurement in `DECISIONS_Ship.md` |
-| **`tut-63b-low-and-hunted`** | stuck `NORESULT` in SMOKE — ⛔ shared staging, cause open, noted to coordinator (not ship's to fix on a guess) |
-| **CE-16028/29/30** | open for the user, unchanged |
+| `ir-dispatch` | ✅ the police car **reaches its stand** (21.9 m) · 🔴 **one** row — *"the ambulance goes in to the blast point"* ⇒ ⭐ **`CE-13369`'s (tutorial)**: it no longer drives INTO the police car, it stops BEHIND it, short of its stand — drone predicted exactly this |
+| `ir-incident-medics` | ✅ the P1 never bleeds out · stabilised 101.5 s · carried to the CCS 110 s · no medic before secure · 🔴 4 rows **red before this change** (drone's own measurement) |
+| ⚠ unverified | tutorial measured a 2.3 hp TOUCH as the ambulance stopped; the room now adds the other hull's half-length, but no contact damage appears in the log either way ⇒ ⭐ tutorial is best placed to re-measure |
 
-⭐ Verified at idle: tutorial's `CE-18115` fix to `FirefightBehavior` IS in this tree (via coordinator), so the lane carries no stale copy of its own file.
+## ⭐ Earlier in this run
+✅ `CE-13359` (a man running to his weapon dropped prone — three defects) · ✅ `CE-13366` (the `crossing` cue) · ✅ `CE-16039/16038` closed by the user ·
+📐 `CE-13365` built and red-proved, **partial**: the remaining path is a navmesh **shore link**, cause named · ✅ backend's two debts cleared.
 
-## ⭐ New handoff: **the showcase's last hundred metres** *(`2026-12-30`, dispatched `5e7a503496`)*
+## ⛔ NOT ship's — recorded so no wake-up takes them
+`CE-18116` the shop corner (**tutorial**, user said so) · `CE-18118` + `CE-13370` (**aero**) · `CE-13369` going round (**tutorial**) · closing `CE-13364` (**drone**) ·
+the showcase score (**tutorial**) · ⛔⛔ **submarines — no lane touches them** (user, `2026-12-30`).
 
-| row | state |
-|---|---|
-| **CE-13365** | ⭐ APPROVED and BUILT (`ea3d60ef91`), rail red-proved — ⚠ PARTIAL: the remaining path is a **navmesh shore link**, cause named above, not built |
-| ⛔ **CE-18116** — the car that catches on a shop corner | 🔒 **NOT SHIP'S** — user, `2026-12-30`: *"do not take the car-blocked-on-the-corner, tutorial lane is taking it"*. ⛔ Do not build it on a later wake-up |
-| **CE-18117** — a vehicle does not brake for one standing ahead | ⏳ NEXT. ⭐ drone's note: once this brakes for every standing vehicle, take `WreckAhead` out of the run and keep `WreckOn` + `OnItsStand` |
-| **CE-18118** — an ambulance at the RVP jumps 425 m | ⏳ after that; tutorial's reading (UNMEASURED) is SUMO re-inserting its car at the hospital end |
+## ⏸ Ship is **IDLE** once the smoke reports
+⭐ Both §2 pieces are done or correctly blocked. ⭐ Waiting on: the coordinator's A/B on `WreckAhead`. ⛔ Ship starts nothing else.

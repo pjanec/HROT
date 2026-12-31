@@ -525,6 +525,45 @@ sequenceDiagram
 
 ✅ Rail `CarKinematicsSystemTests.CE18116_ACarOnAPathTooCloseRoundACorner_SwingsWide_AndArrives` (the six that stood), red-proved: no shift ⇒ 6 of 6 red · progress not taken back ⇒ 5 · a try held at once counted ⇒ 2.
 
+### 5f.3 Going round a parked vehicle — `CE-13369` (`2026-12-31`, tutorial; R-4465's second half, after ship's brake CE-18117)
+
+📌 **Measured:** `ir-dispatch`: with the brake alone the called-in ambulance stops behind the police car on its stand at 146 s and stands there for good. In the open the cow nudge (CE-18059) took it on after 8 s and avoidance happened to bend it round; between house fronts nothing did.
+
+**Reused:** the brake's scan (CE-18117), the recovery and its rehearsal (§5f, §5f.2), the sideways shift. **New:** the rehearsal sees standing vehicles, and *parked* is told from *waiting*.
+
+```mermaid
+stateDiagram-v2
+    Driving --> Behind : the brake holds it behind a standing vehicle
+    Behind --> Driving : the one ahead drives on
+    Behind --> Behind : it is on its own drive (a queue, a barrier)
+    Behind --> Search : 3 s behind a PARKED one
+    Search --> Passing : a way on is clear from here
+    Search --> BackingOut : none from here
+    BackingOut --> Passing : clear, asked every 0.25 m
+    BackingOut --> Behind : a wall or a vehicle behind it, or 2 hull lengths
+    Passing --> Driving : past the parked one, tail and all
+    Passing --> Behind : something new stands in the way
+```
+
+*Caption:* the one state a brain never sees is `Passing`: its move is still the same move on the same path, only shifted. After three counted tries `Behind` is final for this move.
+
+| rule | why |
+|---|---|
+| **parked** = standing, and its `NavigationIntent` is none or its `NavigationStatus` is no longer in progress | a car in a queue will drive on; overtaking it is wrong |
+| the way on must clear the walls AND every vehicle standing within 30 m, with 0.2 m kept round each beside the hull's own 0.1 m, to where the hull is past the parked one, tail and all, and no farther | what stands beyond is met when it is met: 📌 `ir-dispatch`'s junction is full of abandoned cars, and asked for the way beyond as well the ambulance never passed the first |
+| it backs **straight** first | on full lock its tail met the house front of a 10 m street and every try was spent |
+| it backs into no vehicle | the wall guard knows only walls |
+| while `Passing` avoidance is off, and the brake judges the two hulls as they stand (a crawl of 1 m/s while turning out, a stop when they all but touch) | bent off the rehearsed way it met what it had cleared; the lane's 1.4 m margin would hold it beside the car for good |
+| the shift is up to **7 m** off the path (a wall's: 4 m) | a parked vehicle need not stand ON the path: 📌 `ir-dispatch`'s path runs in the middle of the street, the police car 2.8 m beside it, the free side 5.5 m off |
+| the comfortable way (half a hull more, the way back into the lane too) first; the **tight** one only when there is no more room to back | with the tight one first it set off in a 10 m street and ended against a house |
+| from the first parked vehicle on, no step of this move puts the hull into a vehicle about it, side and tail too (`Bumps`) | turning back into the lane its tail swept the parked one; the brake looks only ahead |
+| the nudge is for **animals only** | a car is not pushed aside |
+| no way: it stays behind the parked one | ⛔ never a push |
+
+⚠ Not covered: the traffic simulation's own cars carry no `VehicleParams`, so neither the brake nor this sees them; a parked vehicle standing on the move's end point is never passed (there is nothing past it to reach).
+
+✅ Rails `CarKinematicsSystemTests.CE13369_*` (10): six streets from 24 m down to 8 m, one with no room, one queue, one shut farther on, and `ir-dispatch` as it stood; eight red-proofs.
+
 ## 5g. A wreck never moves, and a vehicle that is not driving is never pushed — `CE-3287` (`2026-10-20`, backend; R-3026)
 
 🔒 User, `2026-10-20`: *"I have seen destroyed vehicle still moving, maybe being pushed by people coming close"* · *"parked vehicles should not be pushed either"*
