@@ -10,6 +10,13 @@ Handoff: [`HANDOFF_Coordinator_To_Backend_Bug_Queue.md`](HANDOFF_Coordinator_To_
 Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46ehyxagfrY9one`, hourly at :09, into session `session_01K2t99mVJpUyjiSMGLvv9TT`), created `2026-12-04 15:09 UTC` on the user's ask; its message is the §1a text verbatim. ⛔ NEVER deleted (R-4292). *(The `2026-11-18` one at :58 is no longer listed as enabled.)*
 
 ## 1. Now
+
+⭐ **`2026-12-31` 18:15 — the queue, in order** (the user's priority: "make sure the machinery works reliably"):
+1. 🟡 **CE-3939** — a cluster replay seek crashes the process (a door's managed `TerrainObjectKey` present but null on the SimHost node) — investigating.
+2. 🟡 **CE-13414** — two unowned red rails ([handoff](HANDOFF_Coordinator_To_Backend_Two_Red_Rails.md)) — marked, not started.
+3. 📋 **CE-13415 / CE-13416** — six older reds; the traffic-stop "comes up from behind" row ([handoff](HANDOFF_Coordinator_To_Backend_Older_Reds_And_Traffic_Stop_Row.md)).
+✅ done today: CE-3935 (the replay-analysis machinery), CE-3940 (headless 60 Hz). Filed for later: CE-3936, CE-3937, CE-3938.
+
 ⭐⭐⭐ `2026-12-21` OVERNIGHT — THE DRONE WAR (user: *"build all of them one by one. Work autonomously overnight. Do not stop. If you get stuck on some item or
 need decision, record that, skip that item and go to the next one. Enable the usual hourly wakeup checking for notes and handoffs"*). Self-wake-up: ✅
 `trig_01Tiv57vi46ehyxagfrY9one` (hourly :09). A decision ⇒ [DECISIONS_Backend.md](DECISIONS_Backend.md) with a lean, skip, go on. Design:
