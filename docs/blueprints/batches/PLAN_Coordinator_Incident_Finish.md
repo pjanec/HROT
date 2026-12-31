@@ -65,3 +65,5 @@ unless it is an outcome row (R-3130).
 |---|---|
 | ship: *"WreckAhead is NOT a brake"* (`0f940a8d`) | ✅ **KEEP `WreckAhead`** — ship measured it: it ENDS THE LEG (the stand is blocked, the crew gets out here; `EmergencyRunBehavior.cs:251-253`), which CE-18117's speed cap never does. Two concepts, not a duplicate. ⇒ the §2 row "`WreckAhead` out of the run" is **WITHDRAWN**; ship's revert stands; ship is done with §2 |
 | aero: *`ir-incident-fire` red since the merges* (`a0e7211f`) | ⭐ **tutorial's** — it went red between drone `093600edfa` and `7613083806` (drone + tutorial, before any aero code); the change in the engine's way and stand there is tutorial's CE-18115 (the stand clear of the fire's edge, stop the moment it is 15 m off) / CE-18116. Tutorial: measure where the engine stops and whether its water reaches the house; fix in CE-18115's code; `ir-incident-fire` green with `ir-fire-response`, `ir-blast-fire`, `ir-fire-rescue` still green |
+
+⭐ **From `2026-12-31` the live who-is-on-what is each row's status line in the [tracker](../Blueprint_Issues_Tracker.md)** (R-4470; `scripts/who-has.sh`) — this plan stays the record of how the pieces were cut.
