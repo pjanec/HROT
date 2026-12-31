@@ -77,6 +77,8 @@ namespace Hrot.SimHost.Tests
             var hurt = Man(w, new Vector3(104f, 100f, floor), hp: 5);
             var crew = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
             var fc = Commander(w, crew);
+            if (!w.TryGetTable(typeof(SubordinateOrders), out _)) w.RegisterManagedComponent<SubordinateOrders>();
+            w.AddComponent(fc, new BehaviorState { InstanceId = 5, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.FireResponse) });   // his ticking run keeps the orders it gave
             var p = new FireResponseBehavior.FireResponseParams { Scene = scene, Ccs = new Vector3(60f, 100f, 0f), SearchMetres = 40f };
             var s = new FireResponseBehavior.FireResponseState();
             Assert.Equal(NodeStatus.Running, FireResponseBehavior.Tick(ref p, ref s, fc, w));
