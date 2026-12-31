@@ -1231,7 +1231,7 @@ different owning component** *(round-trips → `ScenarioSerializer.Deserialize`,
 symbol in TEST assemblies too and classify: mechanical `s/old/new/` *(minutes)* vs re-home-each-claim
 *(real work)*.** ⛔ **A re-home reroute is NOT a "1-minute deletion" — do not estimate it as one.**
 
-## Lane protocol — **THE COORDINATOR ASSIGNS; A LANE DOES ITS TASK FULLY; ALL TALK GOES THROUGH THE COORDINATOR** *(user, `2026-12-31` — SUPERSEDES the peer-lane protocol of `2026-10-02`)*
+## Lane protocol — **PEER LANES; NONE LEAVES WORK FOR A "DEDICATED" LANE; ONLY THE COORDINATOR (OR THE USER) DECIDES WHO DOES WHAT** *(user, `2026-12-31` — SUPERSEDES the area-owning part of the peer-lane protocol of `2026-10-02`)*
 
 > 🔒 **User, verbatim:** *"We are changing the rules for assigning work to lanes. there are no more lanes exclusively dedicated to a concrete
 > area, like that a behavior stuff is going to behaviors, or backend stuff is going to backend lane. We are doing too much in parallel, and almost
@@ -1240,13 +1240,16 @@ symbol in TEST assemblies too and classify: mechanical `s/old/new/` *(minutes)* 
 > tasks and checks the progress, and the report is going to the coordinator. The coordinator decides what will happen next and what lane will take
 > it. So if something is needed, the coordinator needs to know about it. No direct communication with another lane, but the coordinator."*
 
+> 🔒 **User, then:** *"The lanes are still peers in terms of what they can do. The change is that they do not automatically leave some tasks for other dedicated lanes. Only the coordinator decides who will do what, or the user of course."*
+
 ### ⭐⭐⭐ The rules
 
 | ⭐ | |
 |---|---|
+| ⭐⭐⭐ **THE LANES ARE PEERS** | ⭐ every working lane can do any kind of work — behaviour, engine, UI, scenarios, designs, tests. ⛔ What changed is not WHAT a lane may do but WHO decides: ⛔ a lane never leaves part of its task for a "dedicated" lane on its own judgement, and ⛔ never decides that another lane should take something |
 | ⭐⭐⭐ **NO LANE OWNS AN AREA** | ⛔ "behaviour work goes to behaviors, engine work to backend" is GONE. ⭐ A lane's branch name (`behaviors`, `backend`, `ui`, `tutorial`, `aero`, `drone`, `ship`, `terrain`, `unreal-ig` …) is only where it works — ⛔ never a claim on a part of the code |
 | ⭐⭐⭐ **A LANE ON A TASK DOES IT AS FULLY AS IT CAN** | ⭐ whatever the task needs — behaviour code, engine code, UI, scenarios, designs, tests — the lane does ITSELF, across any file, ⛔ unless there is a **risk of collision** (another lane is in the same files right now, per the coordinator's plan). ⛔ Never "this part belongs to lane X, I'll leave it" — that waiting is exactly what this rule removes |
-| ⭐⭐⭐ **THE COORDINATOR ASSIGNS AND TRACKS** | ⭐ the `coordinator` session hands out every task (a handoff or a plan with one owner per piece), checks progress, merges the lanes, and decides what happens next and which lane takes it. ⛔ A lane does not pick up another lane's task or assign work to another lane |
+| ⭐⭐⭐ **ONLY THE COORDINATOR — OR THE USER — DECIDES WHO DOES WHAT** | ⭐ the `coordinator` session hands out every task (a handoff or a plan with one owner per piece), checks progress, merges the lanes, and decides what happens next and which lane takes it. ⛔ A lane does not pick up another lane's task or assign work to another lane; ⭐ the user may assign or move work directly at any time |
 | ⭐⭐⭐ **EVERY REPORT, FINDING, NEED OR QUESTION GOES TO THE COORDINATOR** | ⭐ a `NOTE_<Lane>_To_Coordinator_*.md` (or the report) — a finished row, a defect found outside the task, something the task needs that the lane cannot do, a decision. ⭐ The coordinator relays, assigns or decides. ⛔⛔ **No direct communication between lanes** — no `NOTE_<LaneA>_To_<LaneB>_*`, no `HANDOFF_<LaneA>_To_<LaneB>_*`, no `STEER` from a lane |
 | ⭐⭐ **A COLLISION RISK IS THE COORDINATOR'S CALL** | ⭐ the coordinator's plan names which lane is in which files right now; ⭐ a lane that finds it must touch files another lane is working in says so to the coordinator and goes on with the rest of its task meanwhile (R-106) |
 | ⭐⭐ **the user may still address a lane directly** | ⭐ what the user tells a lane binds it; the lane writes it to the coordinator in its next note so the plan stays true |
