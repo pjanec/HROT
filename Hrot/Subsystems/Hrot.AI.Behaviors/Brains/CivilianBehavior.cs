@@ -68,6 +68,14 @@ namespace Hrot.AI.Behaviors.Brains
         public const float DefaultFreezeShare = 0.2f, DefaultDropMinSeconds = 2f, DefaultDropMaxSeconds = 4f;
 
         /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the witness call: he must have heard the blast from within 150 m, and he phones after his own 20–90 s of shock.</summary>
+        /// <summary>⭐⭐ <c>CE-13372</c> — how near a man must be to SEE something worth phoning (m). ⚠ Much shorter than the heard radius: a bang
+        /// carries 150 m, a man going down does not. ⛔ 0 turns the seen cue off for that civilian.</summary>
+        /// ⛔⛔ A CONSTANT, NOT A PER-CIVILIAN FIELD, and that is measured, not a preference: <c>CivilianParams</c> rides in the
+        /// 256-byte blackboard, and adding one float to it broke <c>CE13312_AFrozenMan_CowersAfterTheDrop_NeverPanics</c> — ⭐ with the new cue arm
+        /// DISABLED and the stamper restored to its original shape, which is what proved the STRUCT was the cause and not the logic.
+        /// ⚠ So a civilian cannot yet be authored with his own seen radius; if that is ever wanted it needs room in the blackboard, not another field.</summary>
+        public const float WitnessSeenWithinM = 25f;
+
         public const float DefaultWitnessHeardWithinM = 150f, DefaultCallAfterMinSeconds = 20f, DefaultCallAfterMaxSeconds = 90f;
 
         /// <summary>⭐ <c>CE-13333</c> (WC-4) — how long he STANDS THERE TALKING (s). ⚠ Not cosmetic: the call was one tick long, so no map or IG ever saw the phone
@@ -134,6 +142,7 @@ namespace Hrot.AI.Behaviors.Brains
             /// been to call it in (m; 0 ⇒ he never calls), and the shock before he does (s, a seeded span per man).</summary>
             public float WitnessHeardWithinM;
             public SimDuration CallAfterMinSeconds, CallAfterMaxSeconds;
+
         }
 
         /// <summary>⭐ <c>CE-13312</c> — the drop after a blast: when he gets up again (0 = not dropping).</summary>
@@ -1324,7 +1333,7 @@ namespace Hrot.AI.Behaviors.Brains
                      : world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
             byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, from, p.WitnessHeardWithinM);
             // ⭐ CE-13364 (Everyday Calls §9) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
-            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Crash != 0)
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Crash)   // ⭐ CE-13372 — one cue among many now
             {
                 var accident = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.TrafficAccident, At = from, Count = 1,
                                                    Wia = EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM) };
@@ -1348,6 +1357,9 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13364</c> — a crash is no bomb: nobody has to get over a shock first, he calls after this share of his delay.</summary>
         public const float CrashCallDelayShare = 0.25f;
+
+        /// <summary>⭐⭐ <c>CE-13372</c> — the share of his shock a man waits before phoning something he SAW happen beside him: sooner than a far bang.</summary>
+        public const float SeenCallDelayShare = 0.4f;
 
         private static bool HeardACrash(EntityRepository world, Entity self)
             => world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).LastClass == (byte)SoundSourceClass.Crash;
@@ -1376,15 +1388,27 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return;
             ref readonly var fear = ref world.GetComponentRO<Fear>(self);
             bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §9)
-            if ((fear.LastClass != (byte)SoundSourceClass.Explosion && !crash) || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return;
             var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
-            var from = (Vector3)fear.FrightFrom;
-            if (new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) return;
+            bool heard = (fear.LastClass == (byte)SoundSourceClass.Explosion || crash) && fear.HeardAt > 0 && fear.HasFrightFrom != 0;
+            var from = heard ? (Vector3)fear.FrightFrom : at;
+            if (heard && new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) heard = false;
+            // ⭐⭐⭐ CE-13372 (S6 §4 row 1) — THE BLAST IS ONE CUE AMONG MANY. Before this the ONLY arrow into WitnessCall started at `Fear.LastClass`,
+            //   a HEARD sound, so a civilian who SAW a man go down beside him had no path to a call at all.
+            // ⭐ The SEEN arm reuses what already decides "what he noticed" — `EmergencyDispatch.WoundedHeNoticed`, a radius scan with its own cached
+            //   query — ⛔ deliberately NOT a new perception system, which this row's design fences out.
+            // ⚠ He reports where HE stands: that is what he can honestly say — he saw it here.
+            bool seen = !heard && EmergencyDispatch.WoundedHeNoticed(world, self, at, WitnessSeenWithinM) > 0;
+            if (!heard && !seen) return;
             // ⭐ added WITH its final value (the parallel rule, D-31): an add inside the brain phase lands next tick
             world.AddComponent(self, new Hrot.Map.Common.Components.WitnessCall
             {
-                From = from, HasFrom = 1, Called = 0, Crash = crash ? (byte)1 : (byte)0,
-                Due = (SimInstant)((double)fear.HeardAt + CallDelayOf(in p, self) * (crash ? CrashCallDelayShare : 1f)),
+                From = from, HasFrom = 1, Called = 0,
+                Cue = (byte)(seen ? Hrot.Map.Common.Components.WitnessCue.Seen
+                                  : crash ? Hrot.Map.Common.Components.WitnessCue.Crash
+                                          : Hrot.Map.Common.Components.WitnessCue.Explosion),   // ⭐ CE-13372
+                // ⭐ the delay stays per-cue, as CE-13364's crash share already did: a thing seen under his nose is phoned sooner than a far bang
+                Due = (SimInstant)((seen ? world.SimulationTime : (double)fear.HeardAt)
+                                   + CallDelayOf(in p, self) * (seen ? SeenCallDelayShare : crash ? CrashCallDelayShare : 1f)),
             });
         }
 

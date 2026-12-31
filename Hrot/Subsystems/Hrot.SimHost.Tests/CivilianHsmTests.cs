@@ -1562,7 +1562,8 @@ namespace Hrot.SimHost.Tests
                 Assert.True(called || w.State() == "Routine", $"a crash threatens nobody, yet he is in {w.State()}");
             }
             Assert.True(called, "he never phoned the crash in");
-            Assert.Equal(1, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Crash);
+            // ⭐ CE-13372 — the one-bit `Crash` became a CUE byte; `WitnessCue.Crash` keeps its value and its meaning
+            Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.Crash, w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
         }
 
         /// <summary>⭐ <c>CE-15037</c> — the LIVE case: a bystander 70 m off hears the blast but is never frightened enough to leave his ROUTINE.
