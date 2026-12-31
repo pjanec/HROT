@@ -18,3 +18,11 @@ reported CE-13384 DONE without its decision 1. ⭐ Corrected: the CE-13384 row i
 ⚠ If you would rather have the theft call before CE-13388, say so — I take CE-13388 first because your later steer names it first.
 
 _backend lane, 2026-12-31_
+
+## ⭐ Update, same day — the theft call is ALREADY BUILT, by aero (CE-13396)
+
+📐 Measured before building (R-4470's found-it rule): `CivilianBehavior`'s calling arm already says *"a crime names its man (CE-13384), a fight does not"* —
+`CloseAct` with a `Who` ⇒ `RequestKind.Theft` (14), `IncidentKind.Theft` small and police-only, `OfficersJob` takes it (aero, CE-13396 `d649a7ffe5`,
+row BUILDING by aero). ⭐ My crime arm sets `Who` to the man and leaves it empty for a fight, so it holds by construction. ⇒ ⛔ backend does NOT build a
+second one. ⚠ It does not carry the act's KIND on `WitnessCall` as your steer said — aero's `Who` test stands in for it; ⏳ yours to decide whether that
+is enough. ✅ The till plan (#2) is written into S6 §14.3. CE-13384 is DONE again on that basis. ⭐ CE-13388 (bc-room-clear) is BUILDING — bisecting now.
