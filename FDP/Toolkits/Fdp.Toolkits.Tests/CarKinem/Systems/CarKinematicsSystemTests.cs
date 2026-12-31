@@ -4887,6 +4887,38 @@ namespace CarKinem.Tests.Systems
             else Assert.True(slowest > 7f, $"the oncoming car slowed it to {slowest:F1} m/s");
         }
 
+        /// <summary>⭐⭐ <c>CE-18128</c> — a civilian car standing at the kerb lets one that comes past at 8 m/s across its way pass first, then pulls out; one driving away from it does not hold it.
+        /// 🔴 Red-proof: <c>PassesFirst</c> answers false ⇒ row 1 (they meet).</summary>
+        [Theory]
+        [InlineData(-1f, true)]
+        [InlineData(1f, false)]
+        public void CE18128_ACarPullingOut_LetsTheOnePassingGoFirst(float toward, bool waits)
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 6f, startSpeed: 0f, vehicle: car);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var other = StandingCar(repo, new Vector3(5f, 0f, 0f));
+            var south = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            bool met = false; float at1s = 0f;
+            for (int i = 0; i < 6 * 60; i++)
+            {
+                float y = toward < 0f ? 16f - 8f * i / 60f : 6f + 8f * i / 60f;
+                repo.SetComponent(other, new SimTransform { Position = new Vector3(5f, y, 0f), Rotation = south });
+                repo.SetComponent(other, new SimVelocity { Linear = new Vector3(0f, 8f * toward, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                met |= new CarKinem.Controllers.ParkedHull(new Vector2(5f, y), -Vector2.UnitY, car.Length * 0.5f, car.Width * 0.5f).Overlaps(new Vector2(p.X, p.Y), Vector2.UnitX, car.Length, car.Width);
+                if (i == 60) at1s = p.X;
+            }
+            float end = repo.GetComponent<SimTransform>(e).Position.X;
+            repo.Dispose();
+            Assert.False(met, "they met");
+            Assert.True(end > 10f, $"it pulls out in the end (x {end:F1})");
+            if (waits) Assert.True(at1s < 0.3f, $"it waits (x {at1s:F2} after 1 s)"); else Assert.True(at1s > 0.3f, $"nothing holds it (x {at1s:F2} after 1 s)");
+        }
+
         /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.
         /// 🔴 Red-proofs: <c>PersonCrossing</c> not asked ⇒ row 1 · its side test dropped ⇒ row 2 · the civilian test dropped ⇒ row 3.</summary>
         [Theory]

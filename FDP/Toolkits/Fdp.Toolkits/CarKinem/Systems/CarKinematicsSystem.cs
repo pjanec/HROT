@@ -2675,10 +2675,11 @@ namespace CarKinem.Systems
             //   (📌 the rail: a car planned at 4 m/s² stood with its nose ON the cow)
             float decel = 0.5f * (p.MaxDecel > 0.1f ? p.MaxDecel : 4f);
             float reach = MathF.Min(40f, p.Length * 0.5f + AnimalYieldGapM + cap * cap / (2f * decel) + 2f);
+            bool civil = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(self) && repo.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
+            if (civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < PullOutBelowMps) reach = MathF.Max(reach, PullOutLookM);   // ⭐ CE-18128 — who comes past?
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
             int n = grid.QueryNeighbors(pos, reach, near);
             float best = cap;
-            bool civil = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(self) && repo.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
             for (int i = 0; i < n; i++)
             {
                 var (other, at) = near[i];
@@ -2698,6 +2699,7 @@ namespace CarKinem.Systems
                 {
                     float follow = FollowSpeed(repo, other, at, pos, travel, decel, in p);
                     if (follow < best) { best = follow; forAnimal = false; }
+                    if (best > 0f && civil && PassesFirst(repo, self, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; }
                     continue;
                 }
                 var to = at - pos;
@@ -2741,6 +2743,27 @@ namespace CarKinem.Systems
             if (lead < 0.7f * MathF.Sqrt(v3.X * v3.X + v3.Y * v3.Y)) return float.MaxValue;   // across, or the other way: not a vehicle to follow
             float gap = along - 0.5f * (p.Length + o.Length) - FollowGapM;
             return gap <= 0f ? 0.8f * lead : MathF.Sqrt(lead * lead + 2f * decel * gap);
+        }
+
+        /// <summary>⭐ <c>CE-18128</c> — a vehicle slower than this (m/s) is pulling out; the speed it is read to pull out at (m/s); how far ahead both are read (s); the other counts from this speed on (m/s).</summary>
+        public const float PullOutBelowMps = 1f, PullOutMps = 3f, PassSeconds = 2.5f, PassingFromMps = 2f, PullOutLookM = 30f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18128</c> — this civilian vehicle is about to pull out and <paramref name="other"/>, driving, would meet it within <see cref="PassSeconds"/>: the other passes first.
+        /// ⛔ Only one that stands gives way, so two that drive never wait for each other. 📐 <c>ir-dispatch</c>, 102 s: the ambulance waiting at the scene's edge pulled out in front of the one
+        /// coming past it. 0 B.
+        /// </summary>
+        private static bool PassesFirst(EntityRepository repo, Entity self, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p)
+        {
+            if (!repo.HasComponent<VehicleState>(self) || MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) >= PullOutBelowMps) return false;
+            if (!repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(other) || !HasHull(repo, other) || !repo.HasComponent<SimTransform>(other)) return false;
+            var v3 = repo.GetComponentRO<SimVelocity>(other).Linear;
+            var v = new Vector2(v3.X, v3.Y);
+            if (v.LengthSquared() < PassingFromMps * PassingFromMps) return false;
+            var hull = HullOf(repo, other, at);
+            for (float t = 0.25f; t <= PassSeconds; t += 0.25f)
+                if ((hull with { At = at + v * t }).Overlaps(pos + travel * (PullOutMps * t), travel, p.Length + 1f, p.Width + 1f)) return true;
+            return false;
         }
 
         /// <summary>⭐ <c>CE-18127</c> — how far beside its hull a man on foot is still in a vehicle's way (m), how far ahead it reads his step (s), and the room it stops short of him (m).</summary>
