@@ -14,10 +14,10 @@ related-designs:
 | row | state |
 |---|---|
 | **CE-13393** a drawn weapon is in his hand · **CE-13395** bags and pistols fall and are picked up | DONE ([NOTE](NOTE_Drone_To_Coordinator_Bags_And_Pistols_Built.md)); smoke 75 / 78 |
-| **CE-13409** ([handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)) | BUILDING: step 0, the data for the IG's lab |
+| **CE-13409** ([handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)) | BUILDING: step 0 published, step 1 in work |
 | **CE-13399** the two nice-city showcases | after CE-13409 |
 
-**Next step on resume:** step 0 of CE-13409 (seats, doors, style of 178, 166, 176, 177, 170), its note, then step 1.
+**Next step on resume:** step 1 of CE-13409 (the crossing; design §6h). Step 0 is published: [the lab data](NOTE_Drone_To_Coordinator_Boarding_Lab_Data.md).
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 
 ## 0a. Before *(`2026-12-27`)*

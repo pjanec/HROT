@@ -14,6 +14,30 @@ namespace Fdp.Toolkit.Tkb.Domain
         CargoDoor = 3,
     }
 
+    /// <summary>⭐ <c>CE-13409</c> (§6h) — WHICH door it is, as every renderer names it. Two leaves of one double door carry the same name (an ambulance's <see cref="Rear"/>).</summary>
+    public enum DoorName : byte
+    {
+        Unnamed = 0,
+        FrontLeft = 1,
+        FrontRight = 2,
+        RearLeft = 3,
+        RearRight = 4,
+        Rear = 5,
+        SideLeft = 6,
+        SideRight = 7,
+    }
+
+    /// <summary>⭐ <c>CE-13409</c> (§6h, agreed with the IG) — how a man gets in through a door: a DESIGNER's fact per type, never read off the heights.</summary>
+    public enum BoardingStyle : byte
+    {
+        /// <summary>A car: he steps in and sits down.</summary>
+        Sit = 0,
+        /// <summary>A jeep, an SUV, a van's cab: one step up, then he sits.</summary>
+        StepUp = 1,
+        /// <summary>A truck's cab, a tracked vehicle's hatch: he climbs with his hands.</summary>
+        Climb = 2,
+    }
+
     /// <summary>
     /// ⭐ <c>CE-4670</c> (VA-S2, VA-8; docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §4) — ONE opening of a vehicle type: its id (the
     /// renderer's key, stable per type), its kind, the SEAT ROLES it serves (a class template cannot know a type's seat indices — a man boarding a seat of a
@@ -36,16 +60,34 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("The model socket a renderer maps the opening to.")]
         public string? Socket { get; init; }
 
+        // ⭐⭐ CE-13409 (§6h) — a door men board through: its name, the SEATS it serves, where a man stands to use it, and how he gets in
+        [Description("Door: which one it is (FrontLeft, RearRight, ...).")]
+        public DoorName Name { get; init; }
+
+        [Description("The seats (indices of this type) it serves; empty = every seat of the roles.")]
+        public List<int> Seats { get; init; } = new();
+
+        [Description("Door: how a man gets in through it.")]
+        public BoardingStyle Style { get; init; }
+
+        [Description("Door: where a man stands outside to use it, in the vehicle's frame (m: x forward, y left; on the ground). Both 0 = not declared: he boards beside the hull.")]
+        public float PointX { get; init; }
+        [Description("Door: where a man stands outside to use it: y (m, left).")]
+        public float PointY { get; init; }
+
+        /// <summary>Does it say where a man stands to use it?</summary>
+        public bool HasPoint => PointX != 0f || PointY != 0f;
+
         [Description("A type's override only: true drops the class template's opening of this id.")]
         public bool Remove { get; init; }
 
         // ⭐ CE-3746 (Vehicles_With_Decks H-7 / H-8, slice A) — a RAMP's shape, in the vehicle's frame (x forward, z up): the hinge, its length and width, and how far
         //   it turns from up to down (the LCM's (7.54, 0, 0.27), 95°: unreal-ig's kit). Length 0 = no shape (a man leaves beside the hull as before).
-        [Description("Ramp: the hinge's x in the vehicle's frame (m, forward).")]
+        [Description("Ramp, door: the hinge's x in the vehicle's frame (m, forward).")]
         public float HingeX { get; init; }
-        [Description("Ramp: the hinge's y in the vehicle's frame (m, left).")]
+        [Description("Ramp, door: the hinge's y in the vehicle's frame (m, left).")]
         public float HingeY { get; init; }
-        [Description("Ramp: the hinge's z in the vehicle's frame (m, up).")]
+        [Description("Ramp, door: the hinge's z in the vehicle's frame (m, up).")]
         public float HingeZ { get; init; }
         [Description("Ramp: its length from the hinge to its lip (m); 0 = no ramp shape.")]
         public float LengthM { get; init; }
