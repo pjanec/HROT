@@ -1034,3 +1034,21 @@ a[i] = IsOpeningOpen(repo, frame, local.Doors[i].VehicleOpening, ref moving) ? O
 bridge existed. ⭐ With `CE-3757` in hand the smaller, duplicate-free fix is: **`DoorPassageSystem` asks the same question `StatesOf` asks** (the door's
 `VehicleOpening` index → `IsOpeningOpen`) instead of looking for an entity that by design is absent. ⛔ Ship has NOT built either — the coordinator should
 re-rule with this correction.
+
+#### ⛔⛔⛔ `CE-13394` — **CORRECTION 2: it is the FRUSTRATION WATCHDOG, not the door path** *(ship, `2026-12-31`)*
+
+📐 **The probe that settles it:** the stuck trooper has **NO `DoorPassage` component at all** (`has DoorPassage component: False`).
+⇒ 🔒 **`DoorPassageSystem` never engaged him.** ⛔ The ramp-as-door theory — and ship's lean built on `CE-3757` — is **WRONG for these men** and is retracted.
+⚠ Ship reasoned from *"`FailBlocked` has two callers; one is the door system; a ramp IS a door"* — **an explanation that FIT, reached without checking whether the
+door system had touched this entity at all.** That is the *stop-on-fit* failure the rules name.
+
+| ⭐ the REAL site | |
+|---|---|
+| `NavigationExecutionSystem.cs:458` — *"Hard failure: replan budget exhausted or not allowed"* ⇒ `FailBlocked(...)` | the **frustration watchdog**: the man is stuck/slow, it wants to replan, `CanReplan` is false (**`AllowReplan` set by nothing**) ⇒ the `else` arm fails him for good |
+
+### ⭐⭐ What this does and does not settle
+| | |
+|---|---|
+| ✅ **ship's FIRST diagnosis was right about the mechanism** — the dead `AllowReplan` flag is what turns "stuck for a moment" into "failed for ever" | the watchdog is one of the two features it leaves inert |
+| ⛔ **and still NOT sufficient** — arm A was probed and `F2` stayed red (`0 of 2`) | ⇒ with replanning on he replans, exhausts the budget and fails anyway, because **something keeps obstructing him** |
+| 🔑 **the open question, now sharp** | **WHAT physically obstructs two men standing 0.6 m apart at `y ≈ 697.5`?** The handoff's own words — *"a ramp narrower than two abreast"* — point at each other or the hull; ⛔ ship has not measured it. ⭐ `MoveBlockedEvent` is published at `:443` and is the thread to pull |
