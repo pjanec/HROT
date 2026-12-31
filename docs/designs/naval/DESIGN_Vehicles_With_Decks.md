@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-31
 build-state: BUILT slice by slice — the AS BUILT sections §5a…§5n (§5n: a vehicle drives onto a deck, CE-5123); D-1…D-5 APPROVED (user 2026-12-21, §6); ⭐ two independent reviews folded in (§7 — they CORRECT H-2, H-3, H-7, H-11 and add items CE-3762…CE-3768)
-current-answer: ⭐ §5a…§5p for what is built · §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
-stale-below: nothing
+current-answer: ⭐ §5a…§5q for what is built · §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
+stale-below: the HISTORY at the end of the file (CE-13394's search) — its causes are all refuted, §5q has the measured one
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
 related-designs:
@@ -702,6 +702,43 @@ classDiagram
 
 ⚠ **Not covered:** a position or heading typed in a panel field, and deleting a vehicle, do not take the deck.
 
+### 5q AS BUILT — CE-13394 · CE-15028, a ramp and the men on their way OFF *(ship `2026-12-31`; coordinator's go-ahead `2026-12-31`)*
+
+🔒 **The cause of the jam, from the recording:** 📐 `nv-landing-craft-jeep` — the ramp was lowered at 2.2 s for the seated trooper, idled, and **started CLOSING at 20.197 s**, while four men ordered
+ashore at 18 s were still 3 to 7 m from it on the deck. "In use" meant a seat changing hands or a body standing ON the ramp; nobody was on it yet. At 23 to 25 s two men met it rising
+(both at y 697.54 — **the ramp's hinge line**) and gave up; two slipped past BESIDE it (x 301.8 to 302.0, the ramp's edge being x 301.7). ⛔ **Not the width:** the ramp is 3.4 m wide, the two stood 0.6 m
+apart; ⛔ not each other; ⛔ so no single file was built. (The search before it is in the HISTORY at the end of this file.)
+
+```mermaid
+sequenceDiagram
+    participant B as the man's brain (MoveToLocation)
+    participant W as WayOff (the one rule)
+    participant A as VehicleOpeningsSystem (the arbiter)
+    B->>W: Over(self, goal) - on a deck, the goal off it, the ramp usable?
+    W-->>B: yes, and the ramp is up
+    B->>A: OpeningRequest LowerToPass
+    Note over B: he waits where he stands
+    A-->>B: progress 1
+    B->>B: the move starts
+    loop the ramp idle past its time
+        A->>W: Anyone aboard on his way off?
+        W-->>A: yes - it stays down, the idle time starts again
+    end
+    A->>A: nobody - it comes up by itself
+```
+*Caption:* what the picture shows that prose hid — the same rule is asked at BOTH ends: by the one who wants to leave (is there a ramp to wait for?) and by the ramp (is anyone still coming?).
+
+| decision | reason |
+|---|---|
+| ⭐ `WayOff` holds the rule; `Over` for the brain, `Anyone` for the arbiter | one rule, so the two can never disagree about who is leaving |
+| ⭐ "on his way" = `Aboard` this vehicle, his move not ended, its goal outside the vehicle's body | a man walking about the deck, and one who arrived or gave up, hold nothing |
+| ⭐ only where a ramp is a way off: the vehicle stands (< 0.5 m/s), not in the air, an open-sea hull at its berth, the ramp's foot in at most 1.2 m of water | else he goes as before (over the side, a swim) |
+| ⭐ `OpeningVerb.LowerToPass`: as `Lower`, but not held | `Lower` stays down until somebody raises it; nobody is left aboard to do that |
+| ⭐ a `Raise` is refused too while someone is leaving | the same as with a man ON it |
+| ⏳ `FollowRoute` off a deck does not ask the ramp down (it is held for one already going) | no scenario shows it |
+
+Rails: `VehicleOpeningsTests.CE13394_ARampStaysDown_ForAManOnHisWayOff_AndComesUpBehindHim`. Scenarios: `nv-landing-craft-jeep`, `nv-ferry-jeep-drives-off`, ⭐ `nv-ferry-ramp-up-drives-off` (nobody lowers it first; `beach-yard`).
+
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
 
 Two reviewers, fresh, given the files not the conclusions: ① gaps and flaws of the design, ② every code claim re-verified. ✅ The verifier CONFIRMED every
@@ -830,6 +867,8 @@ sequenceDiagram
 | rails | `SpawnSystemTests.CE6629_OnTheGround_OverWater_IsBornOnTheWatersSurface_AndOverADeck_OnTheDeck` (both halves red-proved) |
 | live `2026-12-24` (`coast`, T19) | the carrier born at z **0** (was −25); a UH-60 clicked onto her centreline born at **19.54**, her deck; a click 40 m to starboard (off her deck) stays on the water |
 
+
+## ⛔ HISTORY — the search for CE-13394's cause *(superseded by §5q: every cause named below, the door, the replan flag, the watchdog, the width, is NOT it)*
 
 ### ⭐⭐ `CE-13394` — **men jam on a bow ramp: the CAUSE, measured** *(ship, `2026-12-31`)*
 

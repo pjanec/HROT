@@ -47,6 +47,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             db.Register(new TkbTemplate("Man", Man) { DisType = new DISEntityType { Kind = 3, Domain = 1 } });
             // ⭐ CE-3746 — a landing craft: one bow RAMP with a shape, serving the passengers (the LCM's numbers)
             var lcm = new TkbTemplate("Lcm", Lcm) { DisType = new DISEntityType { Kind = 1, Domain = 3, Category = 11 } };
+            lcm.AddDescriptor(new BodyGeometryDto { Length = 16.1f, Width = 4.9f });   // CE-13394 — "off the craft" is outside its body
             lcm.AddDescriptor(new VehicleOpeningsDto
             {
                 Openings = new List<OpeningDto>
@@ -572,6 +573,52 @@ namespace Fdp.Toolkit.Behavior.Tests
             _w.GetComponentRW<Fdp.Toolkit.Terrain.Aboard>(walker).Local = new System.Numerics.Vector3(3f, 0f, 0.27f);   // back in the well
             _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13394</c> / <c>CE-15028</c> (Vehicles_With_Decks §5p) — a ramp lowered TO PASS stays down past its idle time while a man aboard is on his way to a place off the craft, though nobody
+        /// stands on it, and a Raise is refused too; once his move has ended it comes up by itself. A man walking about the deck, one who has given up, or a craft under way holds nothing.
+        /// 📐 nv-landing-craft-jeep: it rose at 20.2 s in the faces of four men 3 to 7 m from it. 🔴 Red-proofs: the leaving check dropped · LowerToPass held as Lower · the goal test dropped · the
+        /// ended-move test dropped · the standing test dropped.
+        /// </summary>
+        [Fact]
+        public void CE13394_ARampStaysDown_ForAManOnHisWayOff_AndComesUpBehindHim()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            _w.RegisterComponent<NetworkIdentity>();
+            _w.RegisterComponent<SimTransform>();
+            _w.RegisterComponent<SimVelocity>();
+            _w.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+            _w.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+            _w.AddComponent(v, new NetworkIdentity { Value = 3749 });
+            _w.AddComponent(v, new SimTransform { Position = new System.Numerics.Vector3(100f, 50f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(v, new SimVelocity());
+            var man = _w.CreateEntity();
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3749), Local = new System.Numerics.Vector3(3f, 0f, 0.27f) });
+            _w.AddComponent(man, new SimTransform { Position = new System.Numerics.Vector3(103f, 50f, 0.27f), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(man, new Fdp.Toolkit.Navigation.NavigationIntent { IntentId = 7, Mode = Fdp.Toolkit.Navigation.NavigationMode.DirectPoint, FinalDestination = new System.Numerics.Vector3(150f, 50f, 0f) });
+            _w.AddComponent(man, new Fdp.Toolkit.Navigation.NavigationStatus { IntentId = 7, Result = Fdp.Toolkit.Navigation.NavigationResult.InProgress });
+            void Ask(OpeningVerb verb) { _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = man, Verb = verb, DoorPlus1 = 1 }); _w.Bus.SwapBuffers(); Step(); }
+            void Lowered() { Ask(OpeningVerb.LowerToPass); for (int i = 0; i < 20; i++) Step(); }   // far past the idle close
+            Step();
+
+            Lowered();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // ★ he is on his way: it stays down
+            Ask(OpeningVerb.Raise);
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // ★ nobody raises it in his face
+            _w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(man).Result = Fdp.Toolkit.Navigation.NavigationResult.FailedBlocked;
+            for (int i = 0; i < 20; i++) Step();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ his move is over: up by itself (it was lowered to pass)
+
+            ref var intent = ref _w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationIntent>(man);
+            intent.IntentId = 8; intent.FinalDestination = new System.Numerics.Vector3(97f, 50f, 0.27f);
+            Lowered();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ a walk about the deck holds nothing
+            _w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationIntent>(man).FinalDestination = new System.Numerics.Vector3(150f, 50f, 0f);
+            _w.GetComponentRW<SimVelocity>(v).Linear = new System.Numerics.Vector3(2f, 0f, 0f);
+            Lowered();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ a craft under way holds nothing
         }
 
         /// <summary>

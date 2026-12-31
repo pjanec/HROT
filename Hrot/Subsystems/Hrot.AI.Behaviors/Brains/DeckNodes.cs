@@ -126,6 +126,18 @@ namespace Hrot.AI.Behaviors.Brains
             return LocomotionMoveTo.WalkAboard(world, self, id, inside, Pace, 0.3f);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-15028</c> / <c>CE-13394</c> (§5p) — before a move OFF the deck starts: true while the ramp he leaves over is not down. It is asked down (to pass, not held) and he waits where he
+        /// is; ⛔ before, he walked or drove into the raised ramp and gave up. False when he stands on no deck, or its ramp is no way off (<see cref="WayOff.Over"/>): he goes as before.
+        /// </summary>
+        public static bool WaitsForTheRampOff(EntityRepository world, Entity self, Vector3 goal)
+        {
+            if (!WayOff.Over(world, self, goal, out var vehicle, out int slot, out var ramp) || !world.Bus.IsRegistered<OpeningRequestEvent>() || RampDown(world, vehicle, slot, ramp)) return false;
+            if (!RampMoving(world, vehicle, slot)) Ask(world, self, vehicle, ramp, OpeningVerb.LowerToPass);
+            LocomotionMoveTo.Stop(world, self);
+            return true;
+        }
+
         /// <summary>One tick: Success once he stands on the deck at his place.</summary>
         public static NodeStatus Stand(ref EmbarkNodeParams p, Entity self, EntityRepository world, Entity vehicle, int slot, OpeningDto ramp)
         {
