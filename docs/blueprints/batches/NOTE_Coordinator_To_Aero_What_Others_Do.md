@@ -46,6 +46,7 @@ evidence to the coordinator. ⭐ Also run `scripts/who-has.sh <keywords>` — it
 | **tutorial** | CE-13281 | 📋 assigned | TUTORIAL T105 ARMOUR AGAINST ARMOUR |
 | **tutorial** | CE-13343 | 📋 assigned | T114 Bulldozers and shells |
 | **tutorial** | CE-13425 | 📋 assigned | OPEN `2027-01-01` (coordinator → TUTORIAL lane, after CE-13379; 🔒 the USER `2027-01-01`: *"sure there could be no true showcase without nice city; same with oth |
+| **tutorial** | CE-13430 | 📋 assigned | OPEN `2027-01-01` (coordinator → TUTORIAL lane, after CE-13425 AND once backend's CE-13428 has landed; the USER: *".. could become a tutorial"*)** — TUTORIAL T1 |
 | **behaviors** | CE-13049 | 🟡 building | `front-trench-clear` ALL rows PASS; `front-trench-junction` J1, J2, R3 PASS — ⏳ R2 still red (the A Automatic Rifleman goes up the bank at 250 s walking the boards to his |
 | **behaviors** | CE-13358 | 🟡 building | the trench layer `b89fa1ad3` + one-man-wide untangle `50414dba7` + CE-2636 (men can walk the boards): `front-trench-defend` 4/4 PASS; left: the report and §5 as built — 📋 |
 | **behaviors** | CE-13417 | 📋 assigned | OPEN `2026-12-31` (coordinator → BEHAVIORS lane; behaviors' CE-2373 finding — stability first R-4473)** — THE ROUTE PLANNER AND THE WALKER DISAGREE ON A NARROW |

@@ -46,6 +46,7 @@ evidence to the coordinator. ⭐ Also run `scripts/who-has.sh <keywords>` — it
 | **tutorial** | CE-13281 | 📋 assigned | TUTORIAL T105 ARMOUR AGAINST ARMOUR |
 | **tutorial** | CE-13343 | 📋 assigned | T114 Bulldozers and shells |
 | **tutorial** | CE-13425 | 📋 assigned | OPEN `2027-01-01` (coordinator → TUTORIAL lane, after CE-13379; 🔒 the USER `2027-01-01`: *"sure there could be no true showcase without nice city; same with oth |
+| **tutorial** | CE-13430 | 📋 assigned | OPEN `2027-01-01` (coordinator → TUTORIAL lane, after CE-13425 AND once backend's CE-13428 has landed; the USER: *".. could become a tutorial"*)** — TUTORIAL T1 |
 | **backend** | CE-3943 | 🟡 building | 📐 15 files (8 in `Hrot.Gameplay`, `Fdp.Toolkits/Gameplay/Playable.cs`, `Training.Station/TrainingFlow.cs`, 5 tests). ⚠ The conflict is in the DESIGNS: `DESIGN_Player_Join |
 | **backend** | CE-13423 | 📋 assigned | OPEN `2027-01-01` (coordinator → BACKEND lane, after CE-3943; 🔒 the USER `2027-01-01`: *"sure there could be no true showcase without nice city; same with other |
 | **backend** | CE-13428 | 📋 assigned | OPEN `2027-01-01` (coordinator → BACKEND lane, after CE-3943, before CE-13423; 🔒 the USER `2027-01-01`: *"is something is independent on stabilization (like the |
