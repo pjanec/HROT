@@ -1816,6 +1816,16 @@ namespace CarKinem.Systems
             return query == null || (GroundGrade.OnGround(query, at, landingZ) && !query.InVolume(new Vector3(at, landingZ + SlotRoomProbeM)));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-2636</c> — a person at <paramref name="at"/> with feet at <paramref name="z"/> stands ON a V trench's boards: inside the V, within its boards' width
+        /// (<see cref="Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint"/> answers his own spot) and at the boards' height (<see cref="HumanGait.OnFloorTolerance"/>).
+        /// The ground-slope rule does not apply there: the boards are a floor, the heightfield under them the V's cut. Loops only, no allocation.
+        /// </summary>
+        internal static bool OnTrenchBoards(Fdp.Toolkit.Terrain.TerrainWorld world, Vector2 at, float z)
+            => Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(world, at, out var b)
+               && Vector2.DistanceSquared(new Vector2(b.X, b.Y), at) < 0.05f * 0.05f
+               && MathF.Abs(b.Z - z) <= HumanGait.OnFloorTolerance;
+
         /// <summary>⭐ How close to a frame's deck a body must stand to be aboard it (m): the floor tolerance of a man's step.</summary>
         public const float AboardFloorTolerance = 0.05f;
 
@@ -2031,7 +2041,10 @@ namespace CarKinem.Systems
                 if (step.LengthSquared() > 1e-8f && GroundGrade.OnGround(_terrain, here, tf.Position.Z) && GroundGrade.OnGround(_terrain, pos2D, z)
                     // ⭐ CE-5132 — not on a craft's ramp or deck lying a few cm over the ground: that is a floor. 📐 os-carrier-loads: on the Cinderella's lip, 3 cm over the quay, the rule read the quay's face
                     //   half a metre ahead and every marine stopped 0.4 m before the edge
-                    && !(_frames is { Count: > 0 } floors && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(floors, new Vector3(pos2D, z), AboardFloorTolerance) >= 0))
+                    && !(_frames is { Count: > 0 } floors && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(floors, new Vector3(pos2D, z), AboardFloorTolerance) >= 0)
+                    // ⭐⭐ CE-2636 — nor on a V trench's BOARDS (a slab floor, V-Trench VT-2; "no slot", §10 VT-16): the heightfield under them is the V's cut. 📐 front-trench-defend:
+                    //   a man on the boards stepping along them read GroundGrade.Ahead −2.15 (65°) — the V below — 860 refusals in 15 s, every man authored in the trench frozen
+                    && !(_terrainWorld != null && OnTrenchBoards(_terrainWorld, here, tf.Position.Z) && OnTrenchBoards(_terrainWorld, pos2D, z)))
                 {
                     var dir = Vector2.Normalize(step);
                     // ⭐ CE-3589 — the grade of the ground he steps ONTO: AHEAD of the new point (a forward difference). 📐 measured: the centred grade (±0.5 m) read the V's cut

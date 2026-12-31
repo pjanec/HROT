@@ -5104,6 +5104,35 @@ namespace CarKinem.Tests.Systems
             Assert.True(at.Y > 2f, $"he walks in onto the bunker's floor (the door wall's inner face at 1.4): {at}");
             Assert.InRange(at.Z, 0.45f, 0.6f);
         }
+        /// <summary>
+        /// ⭐⭐ <c>CE-2636</c> (📄 docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md VT-2 / §10 VT-16; Trench Fighting §5a) — a man ON a V trench's BOARDS walks along them, round a
+        /// bend: the boards are a slab floor, and CE-13003's 45° rule read the heightfield UNDER them (the V's cut). 📐 front-trench-defend's geometry, moved to the origin: the zig-zag
+        /// (−15,−10) → (0,0) → (15,−10), man 0's bay 8 m short of the bend (6.66,−4.44) and his post past it (−4.7,−3.1) — he read GroundGrade.Ahead −2.15 and never moved
+        /// (860 refusals in 15 s). 🔴 Red-proof: the boards exemption dropped ⇒ he stays in his bay.
+        /// </summary>
+        [Fact]
+        public void CE2636_AManOnATrenchsBoards_WalksRoundTheBend()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "solid-yard"));
+            int n = 201; var h = new float[n * n]; Array.Fill(h, 2f);
+            var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
+            var trench = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new Vector2(-15, -10), new[] { new Vector2(-15, -10), new Vector2(0, 0), new Vector2(15, -10) }, flat, assets, Array.Empty<string?>());
+            string doc = Fdp.Toolkit.Terrain.OverlayExpansion.WorldDocument(flat, trench.ToList()).ToJsonString();
+            var ov = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc, flat.Name, assets, flat); ov.AttachOverlayJson(doc);
+            var world = Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, ov);
+            var bay = new Vector2(6.66f, -4.44f);
+            var start = new Vector3(bay, Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, bay));
+            // the path a navmesh gives along the trench: his bay → the bend → his post (the boards' centre line); the walker follows each leg straight
+            var bend = new Vector3(0f, 0f, Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, Vector2.Zero));
+            var mid = WalkIn(world, start, bend, ticks: 600).Position;
+            Assert.True(Vector2.Distance(new Vector2(mid.X, mid.Y), Vector2.Zero) < 0.6f, $"he walks the boards from his bay to the bend: {mid} (from {start})");
+            Assert.InRange(mid.Z, bend.Z - 0.15f, bend.Z + 0.15f);   // on the boards, never in the V's slot
+            var post = new Vector3(-4.7f, -3.1f, Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, new Vector2(-4.7f, -3.1f)));
+            var at = WalkIn(world, new Vector3(mid.X, mid.Y, mid.Z), post, ticks: 600).Position;
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(post.X, post.Y)) < 0.6f, $"and on round it to his post: {at}");
+            Assert.InRange(at.Z, post.Z - 0.15f, post.Z + 0.15f);
+        }
+
         // ── ⭐⭐ CE-3595 (underground stage A3; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — a man in the earth rule's world: a buried room, a tunnel under a river ──────────
 
         private static SimTransform WalkIn(Fdp.Toolkit.Terrain.TerrainWorld world, Vector3 from, Vector3 to, int ticks = 360, float speed = 1.5f)
