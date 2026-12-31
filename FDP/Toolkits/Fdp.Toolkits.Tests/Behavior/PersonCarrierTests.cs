@@ -207,6 +207,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             var stop = Embarkation.ArmsCarryStop(new Vector3(0f, 3f, 0f), him);
             Assert.Equal(1.32f, Vector3.Distance(stop, him), 2);
             Assert.Equal(0f, Vector3.Distance(stop, Embarkation.ArmsCarryStop(stop, him)), 3);   // a fixed point: the walk does not chase it
+            Assert.Equal(3f, Embarkation.ArmsCarryStop(new Vector3(0f, 3f, 0f), him with { Z = 3f }).Z, 3);   // ⭐ CE-19053 — a man on another floor is walked to THERE
 
             Assert.InRange(6f * new PersonCarryDto().CarrySpeedFactor, 0.9f, 1.2f);
         }

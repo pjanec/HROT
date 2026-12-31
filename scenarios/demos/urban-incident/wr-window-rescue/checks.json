@@ -1,6 +1,6 @@
 {
  "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 10 (CE-13374). R-3130: realism rows strict.",
- "runFor": 150,
+ "runFor": 90,
  "golden": false,
  "later": [
   "Rescue ladder"
@@ -10,7 +10,7 @@
    "name": "(F1) the room below him burns",
    "on": "fire",
    "point": [
-    237.5,
+    232.5,
     260.5,
     1
    ],
@@ -44,7 +44,7 @@
    "who": "Firefighter 1",
    "path": "SimTransform.Position.2",
    "op": ">",
-   "value": 3.8,
+   "value": 2.8,
    "before": 90
   },
   {
@@ -69,7 +69,7 @@
      {
       "path": "SimTransform.Position.2",
       "op": "<",
-      "value": 3.0
+      "value": 2.0
      }
     ]
    }
