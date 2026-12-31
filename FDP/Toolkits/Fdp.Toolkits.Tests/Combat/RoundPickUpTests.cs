@@ -50,6 +50,8 @@ namespace Fdp.Toolkit.Tests.Combat
             _world.RegisterComponent<BallisticProjectile>();
             _world.RegisterComponent<PhysicsCollider>();
             _world.RegisterComponent<HeldFuze>();
+            _world.RegisterComponent<WeaponPosture>(); _world.RegisterComponent<Fdp.Toolkit.Civilians.HeldBag>(); _world.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();   // ⭐ CE-13395
+            _world.RegisterEvent<WeaponFireNotification>();
             _world.RegisterEvent<WeaponFireIntent>();
             _world.RegisterEvent<PickUpRoundEvent>();
             _world.RegisterEvent<PickUpGrantEvent>();
@@ -64,6 +66,7 @@ namespace Fdp.Toolkit.Tests.Combat
             _db.Register(Round("Stone", StoneAmmo, new WarheadDto { Kind = WarheadKind.Blunt, Indirect = true }, new HandItemDto { LiesSeconds = 60f }));
             _db.Register(Round("Grenade", GrenadeAmmo, new WarheadDto { Kind = WarheadKind.Fragmentation, BlastInjuryRadiusM = 5f, Indirect = true,
                                                                         Fuze = FuzeKind.Time, FuzeDelayS = 4.5f }, new HandItemDto()));
+            _db.Register(Round("Handbag", Fdp.Toolkit.Civilians.Bags.LyingType, null, new HandItemDto { LiesSeconds = 3600f, Laid = true }));   // ⭐ CE-13395
             _db.Register(Round("Bullet", BulletAmmo, null, null));
             _db.Register(Round("Gas canister", CanisterAmmo, new WarheadDto { Kind = WarheadKind.Irritant, EffectSeconds = 2f, CloudRadiusM = 8f,
                                                                               CloudSeconds = 90f, Indirect = true }, new HandItemDto()));
@@ -449,6 +452,47 @@ namespace Fdp.Toolkit.Tests.Combat
             Frame();
             Assert.False(_world.IsAlive(missed));
             Assert.Equal(1, PersonHands.Rounds(_world, picker, HatchetAmmo));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 §7.14c; R-4471) — a stolen bag dropped lies at his feet, is no shot and no stone, waits there, and whoever picks it up holds it and knows whose it is; the owner, getting hers
+        /// back, has lost nothing. 🔴 Red-proofs (compiling): the laying branch dropped ⇒ nothing lies · the owner not sent ⇒ it is the thief's · <c>Receive</c> giving it to the throwing hands ⇒ no bag held.
+        /// </summary>
+        [Fact]
+        public void CE13395_ADroppedBag_LiesAtHisFeet_AndIsPickedUp_WithItsOwnersName()
+        {
+            Entity Holder(Vector3 at) { var e = Man(at); _world.AddComponent(e, new WeaponPosture()); return e; }
+            var her = Holder(new Vector3(0, 1, 0)); var thief = Holder(Vector3.Zero); var officer = Holder(new Vector3(21, 0, 0));
+            HeldItems.Set(_world, her, HeldItemKind.Bag);
+            _world.AddComponent(her, new Fdp.Toolkit.Creatures.Demeanour()); Gestures.Set(_world, her, GestureKind.HandsUp);
+            Assert.False(Fdp.Toolkit.Civilians.Bags.Drop(_world, thief));                          // he holds none yet
+            Assert.True(Fdp.Toolkit.Civilians.Bags.Take(_world, thief, her));
+            Assert.Equal(her, Fdp.Toolkit.Civilians.Bags.OwnerOf(_world, thief));
+            Assert.True(Fdp.Toolkit.Civilians.Bags.LostHis(_world, her));
+
+            _world.GetComponentRW<SimTransform>(thief).Position = new Vector3(20, 0, 0);
+            Assert.True(Fdp.Toolkit.Civilians.Bags.Drop(_world, thief));
+            Assert.Equal(HeldItemKind.None, HeldItems.Of(_world, thief));
+            _world.Bus.SwapBuffers();
+            new FireProcessingSystem().Execute(_world, Dt);
+            var bag = Fdp.Toolkit.Civilians.Bags.Nearest(_world, new Vector3(20, 0, 0), 0.1f);
+            Assert.False(bag.IsNull);                                                              // ★ it lies where he stood
+            _world.Bus.SwapBuffers();
+            Assert.Empty(_world.Bus.Read<WeaponFireNotification>().ToArray());                     // no shot
+            Assert.False(Fdp.Toolkit.Civilians.Throwables.Nearest(_world, officer, 10f, out _));   // no stone
+            var sys = new BallisticsSystem();
+            for (int i = 0; i < 600; i++) Ballistics(sys, 1f);
+            Assert.True(_world.IsAlive(bag), "it is still there after ten minutes");
+
+            Assert.True(RoundPickUp.Ask(_world, officer, bag));
+            Frame(); Frame();
+            Assert.False(_world.IsAlive(bag));
+            Assert.Equal(HeldItemKind.Bag, HeldItems.Of(_world, officer));
+            Assert.Equal(0, PersonHands.Rounds(_world, officer, Fdp.Toolkit.Civilians.Bags.LyingType));
+            Assert.Equal(her, Fdp.Toolkit.Civilians.Bags.OwnerOf(_world, officer));                // ★ whose it is
+
+            Assert.True(Fdp.Toolkit.Civilians.Bags.Receive(_world, her, her));
+            Assert.False(Fdp.Toolkit.Civilians.Bags.LostHis(_world, her));
         }
     }
 }

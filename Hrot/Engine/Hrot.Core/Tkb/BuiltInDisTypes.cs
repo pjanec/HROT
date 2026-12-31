@@ -301,6 +301,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_40mmHedp] = D(2, 9, 225, 2, 4, 200, 0),   // 40mm HEDP — 40 mm · HROT specific 200 (CE-19040)
             [TkbEntityTypes.Munition_ThrowingHatchet] = D(2, 8, 0, 2, 202, 0, 0),   // throwing hatchet — HROT … 202 = throwing hatchet
             [TkbEntityTypes.Munition_ThrowingSpear] = D(2, 8, 0, 2, 203, 0, 0),   // throwing spear — HROT … 203 = throwing spear
+            [TkbEntityTypes.Munition_Handbag] = D(2, 8, 0, 2, 207, 0, 0),   // a lying handbag — HROT … 207 = handbag (CE-13395; SISO has none)
             [TkbEntityTypes.Munition_ThrowingStar] = D(2, 8, 0, 2, 204, 0, 0),   // throwing star — HROT … 204 = throwing star
             [TkbEntityTypes.Munition_60mmMortarSmoke] = D(2, 9, 225, 2, 5, 8, 0),   // 60mm mortar smoke — SISO M722 60 mm smoke
             [TkbEntityTypes.Munition_81mmMortarSmoke] = D(2, 9, 225, 2, 8, 10, 0),   // 81mm mortar smoke — SISO M370 81 mm smoke

@@ -14,6 +14,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>How long an INERT round of this lies where it stopped before it is gone (s); 0 = it goes at once, as any round.
         /// A round that bursts (an area round) lies until its fuze, whatever this says.</summary>
         [EditUnit("s")] public float LiesSeconds { get; init; }
+
+        /// <summary>⭐ <c>CE-13395</c> (§7.14c DP-2) — it is LAID down, never thrown (a bag): dropped, it lies at once where its holder stands (no flight, no hit, no shot), and
+        /// who picks it up holds it as a bag (<c>Bags</c>), not among his throwing stones.</summary>
+        public bool Laid { get; init; }
     }
 
     /// <summary>

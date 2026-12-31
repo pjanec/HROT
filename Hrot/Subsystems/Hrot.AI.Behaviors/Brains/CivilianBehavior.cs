@@ -226,6 +226,14 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 Target, FocusAt;
         }
 
+        /// <summary>⭐ <c>CE-13395</c> — the way to his own bag, lying on the ground.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct FetchState
+        {
+            public Entity Bag;
+            public byte Moving, Asked;
+        }
+
         /// <summary>The routine's working memory: walking to <see cref="Target"/>, or lingering until <see cref="PauseUntil"/>.</summary>
         [StructLayout(LayoutKind.Sequential)]
         public struct RoutineState
@@ -259,6 +267,7 @@ namespace Hrot.AI.Behaviors.Brains
             public SurrenderState Surrender;   // ⭐ CE-2241
             public WoundedState Wounded;   // ⭐ CE-13313
             public DropState Drop;   // ⭐ CE-13312
+            public FetchState Fetch;   // ⭐ CE-13395
         }
 
         public static CivilianParams Defaults() => new CivilianParams
@@ -348,7 +357,10 @@ namespace Hrot.AI.Behaviors.Brains
             var drop = builder.State("Drop")   // ⭐ CE-13312
                 .Activity<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, Drop);
 
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop })
+            var fetch = builder.State("Fetch")   // ⭐ CE-13395
+                .Activity<CivilianBlackboard, CivilianParams, FetchState>(bb => bb.Params, bb => bb.Fetch, Fetch);
+
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop, fetch })
             {
                 s.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
                 // ⭐⭐ CE-13333 (PL-8, WC-1) — WHEREVER HE IS, when his call is due he makes it. 📐 Measured on living-town (CE-15037): per-STATE
@@ -363,14 +375,14 @@ namespace Hrot.AI.Behaviors.Brains
             foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Covered).Polled().Priority(1);
             // ⭐⭐ CE-13380 (Everyday Calls §11) — a weapon in view: calm, he keeps away from it; aimed at HIM he stands with his hands up. ⛔ Not a man already running, protesting or rioting
-            foreach (var s in new[] { routine, watch, gather, alarmed })   // alarmed: he has phoned, or it is no longer aimed: he does not crouch there for as long as he sees it
+            foreach (var s in new[] { routine, watch, gather, alarmed, fetch })   // alarmed: he has phoned, or it is no longer aimed: he does not crouch there for as long as he sees it
                 s.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, KeepsAway).Polled();
-            foreach (var s in new[] { routine, alarmed, shelter, cower, gather, watch, dispersing })
+            foreach (var s in new[] { routine, alarmed, shelter, cower, gather, watch, dispersing, fetch })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Threatened).Polled().Priority(1);
             dispersing.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
             dispersing.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             // ⭐ CE-13312 (SD-2) — a fresh blast drops him flat from wherever fear would have alarmed him; after it: freeze, flee or alarm
-            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot })   // ⭐ a blast ends a protest too
+            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot, fetch })   // ⭐ a blast ends a protest too
                 s.On(0).GoTo("Drop").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, BlastFright).Polled().Priority(1);
             drop.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedFrozen).Polled();
             drop.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedPanicked).Polled();
@@ -384,6 +396,10 @@ namespace Hrot.AI.Behaviors.Brains
 
             surrender.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, SurrenderState>(bb => bb.Params, bb => bb.Surrender, Uncovered).Polled();
             routine.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
+            // ⭐⭐ CE-13395 (§7.14c DP-7) — calm again, she goes and takes back her own bag where it lies
+            routine.On(0).GoTo("Fetch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, HisBagLies).Polled();
+            fetch.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
+            fetch.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, FetchState>(bb => bb.Params, bb => bb.Fetch, FetchOver).Polled();
             routine.On(0).GoTo("Watch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Curious).Polled();       // ⭐ CE-7030
             watch.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             watch.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, NotCurious).Polled();
@@ -546,6 +562,48 @@ namespace Hrot.AI.Behaviors.Brains
         private static void PutAway(EntityRepository world, Entity self, HeldItemKind kind)
         {
             if (HeldItems.Of(world, self) == kind) HeldItems.Set(world, self, HeldItemKind.None);
+        }
+
+        /// <summary>⭐ <c>CE-13395</c> — how far off his own bag he sees it lie (m).</summary>
+        public const float OwnBagMetres = 15f;
+
+        /// <summary>⭐ <c>CE-13395</c> — his own bag was taken, and one lies near him.</summary>
+        [SharedAiCondition]
+        public static bool HisBagLies(ref CivilianParams p, Entity self, EntityRepository world)
+            => Bags.LostHis(world, self) && Bags.CanHold(world, self) && world.HasComponent<SimTransform>(self)
+               && !Bags.Nearest(world, world.GetComponentRO<SimTransform>(self).Position, OwnBagMetres).IsNull;
+
+        /// <summary>He has a bag in his hand again, or it does not lie there any more.</summary>
+        [SharedAiCondition]
+        public static bool FetchOver(ref CivilianParams p, ref FetchState ws, Entity self, EntityRepository world)
+            => !Bags.CanHold(world, self) || (!ws.Bag.IsNull && ws.Asked == 0 && !RoundPickUp.IsLying(world, ws.Bag));
+
+        /// <summary>⭐⭐ <c>CE-13395</c> (📄 §7.14c DP-7) — he walks to his bag, bends and picks it up. Running until the machine takes him back to his day.</summary>
+        [SharedAiAction]
+        public static NodeStatus Fetch(ref CivilianParams p, ref FetchState ws, Entity self, EntityRepository world)
+        {
+            CivilianMind.SetMode(world, self, CivilianMode.Routine);
+            if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
+            if (ws.Bag.IsNull) ws.Bag = Bags.Nearest(world, world.GetComponentRO<SimTransform>(self).Position, OwnBagMetres);
+            if (ws.Bag.IsNull || !world.IsAlive(ws.Bag)) return NodeStatus.Running;
+            if (RoundPickUp.CanAsk(world, self, ws.Bag))
+            {
+                if (ws.Moving != 0) { LocomotionMoveTo.Stop(world, self); ws.Moving = 0; }
+                StanceRequest.Set(world, self, StanceId.Crouched, CrouchSeconds);
+                if (RoundPickUp.Ask(world, self, ws.Bag)) ws.Asked = 1;
+                return NodeStatus.Running;
+            }
+            if (ws.Moving == 0 && LocomotionMoveTo.Issue(world, self, world.GetComponentRO<SimTransform>(ws.Bag).Position, p.WalkSpeed, 0.5f, MoveGait.Upright, onSurface: true, source: MoveSource.Wander)) ws.Moving = 1;
+            return NodeStatus.Running;
+        }
+
+        /// <summary>He has it, or was frightened off: he stands up.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Fetch")]
+        public static void Deactivate_Fetch(ref CivilianParams p, ref FetchState ws, Entity self, EntityRepository world)
+        {
+            LocomotionMoveTo.Stop(world, self);
+            StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
+            ws = default;
         }
 
         /// <summary>Alarmed: he stops and crouches where he is. Running until his fear fades (the machine's guard).</summary>

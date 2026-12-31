@@ -667,6 +667,9 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-19037</c> — the sea drone charge's burst (the library's <c>"250 kg sea drone charge"</c>). ⛔ Permanent (6076 measured free on every origin branch, 2026-12-25).</summary>
         public const long Munition_SeaDroneCharge = 6076;
 
+        /// <summary>⭐ <c>CE-13395</c> (R-4471; docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c) — a HANDBAG while it lies on the ground: dropped, picked up, never thrown. ⛔ Permanent (6085 measured free
+        /// on every origin branch, 2026-12-31).</summary>
+        public const long Munition_Handbag = Fdp.Toolkit.Civilians.Bags.LyingType;
         /// <summary>⭐ <c>CE-13349</c> — the incendiary device's load: it IGNITES like the charge and blasts like almost nothing.</summary>
         public const long Munition_IncendiaryDevice = 6084;   // ⚠ 6077-6080 are the Flak 88 / howitzer / Hedp rounds, declared on ONE multi-constant line that a per-constant scan misses
         /// <summary>⭐ <c>CE-19040</c> — the rounds of the Flak 88, the M-10 and the Fennek's grenade launcher. ⛔ Permanent (6077–6080 measured free, 2026-12-25).</summary>

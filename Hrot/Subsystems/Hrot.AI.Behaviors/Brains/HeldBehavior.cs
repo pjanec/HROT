@@ -75,6 +75,7 @@ namespace Hrot.AI.Behaviors.Brains
             var look = restrained ? GestureKind.Cuffed : GestureKind.HandsUp;
             if (Gestures.Of(world, self) != look) Gestures.Set(world, self, look);
             if (!WeaponLaying.AllLaidDown(world, self)) WeaponLaying.LayDownAll(world, self);
+            HeldThings.DropAll(world, self);   // ⭐ CE-13395 — his hands are up, or cuffed: nothing stays in them
 
             var holder = restrained && world.HasComponent<Custody>(self) ? world.GetComponentRO<Custody>(self).HeldBy : Entity.Null;
             bool seated = world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self);
