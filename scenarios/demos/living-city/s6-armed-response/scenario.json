@@ -7,209 +7,9 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "PROBE CE-13391"
+  "description": "What: Living City S6 E16, the police half (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 15; CE-13391) - THE ARMED RESPONSE TEAM. Four gangsters in street clothes attack two guards in a street and keep the street with rifles and pistols. People who hear the shots phone it in. The first patrol car stops out of the fight and its officers ring the place from a distance; the police station sends its armed response vehicle, which stops short of the gang on its own side; four officers get out and go forward by halves from cover to cover, and fire only at a man who endangers somebody. Once nobody is left to fight they report the scene safe; only then do the ambulances come in from their waiting place. Judge: no police car drives up to the gang, no officer hits a passer-by or another officer, no ambulance goes in while they shoot. Who falls is an outcome, not judged. Check: scripts/scenario-regression.sh s6-armed-response"
  },
  "entities": {
-  "13391000-0000-4000-8000-000000000001": {
-   "SimTransform": {
-    "Position": [
-     150,
-     150,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     1.0,
-     0.0
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 302
-   },
-   "EntityInfo": {
-    "Name": "Response team",
-    "ForceId": "Friend"
-   },
-   "Behavior": {
-    "Name": "FireAndMovement",
-    "Params": {
-     "Objective": [
-      64,
-      150,
-      0
-     ],
-     "RushMetres": 15,
-     "ArrivalRadius": 15
-    },
-    "Origin": "Superior"
-   }
-  },
-  "13391000-0000-4000-8000-000000000002": {
-   "SimTransform": {
-    "Position": [
-     150,
-     143,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     1.0,
-     0.0
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 1205
-   },
-   "EntityInfo": {
-    "Name": "1 Officer",
-    "ForceId": "Friend"
-   },
-   "Health": {
-    "Current": 100,
-    "Max": 100
-   },
-   "TargetMemory": {
-    "Entries": []
-   },
-   "UnitSubordinate": {
-    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
-    "Designation": "SquadLeader"
-   }
-  },
-  "13391000-0000-4000-8000-000000000003": {
-   "SimTransform": {
-    "Position": [
-     152,
-     146,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     1.0,
-     0.0
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 1205
-   },
-   "EntityInfo": {
-    "Name": "2 Officer",
-    "ForceId": "Friend"
-   },
-   "Health": {
-    "Current": 100,
-    "Max": 100
-   },
-   "TargetMemory": {
-    "Entries": []
-   },
-   "UnitSubordinate": {
-    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
-    "Designation": "Wingman"
-   }
-  },
-  "13391000-0000-4000-8000-000000000004": {
-   "SimTransform": {
-    "Position": [
-     152,
-     150,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     1.0,
-     0.0
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 1205
-   },
-   "EntityInfo": {
-    "Name": "3 Officer",
-    "ForceId": "Friend"
-   },
-   "Health": {
-    "Current": 100,
-    "Max": 100
-   },
-   "TargetMemory": {
-    "Entries": []
-   },
-   "UnitSubordinate": {
-    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
-    "Designation": "Wingman"
-   }
-  },
-  "13391000-0000-4000-8000-000000000005": {
-   "SimTransform": {
-    "Position": [
-     152,
-     154,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     1.0,
-     0.0
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 1205
-   },
-   "EntityInfo": {
-    "Name": "4 Officer",
-    "ForceId": "Friend"
-   },
-   "Health": {
-    "Current": 100,
-    "Max": 100
-   },
-   "TargetMemory": {
-    "Entries": []
-   },
-   "UnitSubordinate": {
-    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
-    "Designation": "Wingman"
-   }
-  },
-  "13391000-0000-4000-8000-000000000006": {
-   "SimTransform": {
-    "Position": [
-     150,
-     157,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     1.0,
-     0.0
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 1205
-   },
-   "EntityInfo": {
-    "Name": "5 Officer",
-    "ForceId": "Friend"
-   },
-   "Health": {
-    "Current": 100,
-    "Max": 100
-   },
-   "TargetMemory": {
-    "Entries": []
-   },
-   "UnitSubordinate": {
-    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
-    "Designation": "Wingman"
-   }
-  },
   "13391000-0000-4000-8000-000000000007": {
    "SimTransform": {
     "Position": [
@@ -344,7 +144,7 @@
     "TkbType": 1101
    },
    "EntityInfo": {
-    "Name": "Passer-by 1",
+    "Name": "1 Passer-by",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -379,7 +179,7 @@
     "TkbType": 1102
    },
    "EntityInfo": {
-    "Name": "Passer-by 2",
+    "Name": "2 Passer-by",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -414,7 +214,7 @@
     "TkbType": 1102
    },
    "EntityInfo": {
-    "Name": "Passer-by 3",
+    "Name": "3 Passer-by",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -449,7 +249,7 @@
     "TkbType": 1101
    },
    "EntityInfo": {
-    "Name": "Passer-by 4",
+    "Name": "4 Passer-by",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -484,7 +284,7 @@
     "TkbType": 1101
    },
    "EntityInfo": {
-    "Name": "Passer-by 5",
+    "Name": "5 Passer-by",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -519,7 +319,7 @@
     "TkbType": 1102
    },
    "EntityInfo": {
-    "Name": "Passer-by 6",
+    "Name": "6 Passer-by",
     "ForceId": "Neutral"
    },
    "Health": {
@@ -534,6 +334,186 @@
      "PauseMaxSeconds": 60
     },
     "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-000000000060": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13391000-0000-4000-8000-000000000061": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 179,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13391000-0000-4000-8000-000000000062": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Dispatch",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "Dispatch"
+   },
+   "Behavior": {
+    "Name": "SupportCommand",
+    "Params": {
+     "serviceAreaM": 3000
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-000000000063": {
+   "SimTransform": {
+    "Position": [
+     44,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "1 Guard",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13391000-0000-4000-8000-000000000064": {
+   "SimTransform": {
+    "Position": [
+     45,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1204
+   },
+   "EntityInfo": {
+    "Name": "2 Guard",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
    }
   }
  }

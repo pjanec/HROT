@@ -35,7 +35,8 @@ ROLES = {
     "Upper.Ready": "MM_Rifle_Idle_Hipfire", "Upper.Aimed": "MM_Rifle_Idle_ADS",
     "Death.Stand": "RTG_Death_From_The_Front.*", "Death.Crouch": "RTG_Crouch_Death.*", "Death.Prone": "RTG_Prone_Death.*",
     "Dying": "RTG_Dying.*", "Transition.CrouchToProne": "RTG_Crouch_To_Prone.*",
-    "Phone": "RTG_Talking_On_Phone.*", "Gesture.Wave": "RTG_Waving.*", "Gesture.Throw": "RTG_Throw.*",
+    "Phone": "RTG_Talking_On_Phone.*", "Phone.1": "RTG_Phone_Talking.*", "Phone.Pace": "RTG_Phone_Pacing.*", "Gesture.Cuffed": "RTG_Cuffed_Standing.*", "Gesture.Punch": "RTG_Punching.*", "Hit.Punch": "RTG_Hit_By_Punch.*",  # U-82
+    "Gesture.Wave": "RTG_Waving.*", "Gesture.Throw": "RTG_Throw.*",
     "Action.Fire": "MM_Rifle_Fire", "Hit.Front": "MM_HitReact_Front_Hvy_01",   # U-18e: the kick (an ADDITIVE clip) and the flinch
     # U-42 (DD-045): the user's Mixamo climbs, picked from the contact sheet (animlab --only climb-*): up / down a ladder (down = reversed);
     # OUT of a trench = "Climbing (2)" - leaning onto the hands and swinging a leg over (user: "crawl over the rim ... ideal for climbing out of
@@ -89,7 +90,7 @@ ROLES = {
     # (hip, aimed, crouched, jog, fire) and the user's Mixamo "Pistol - lowered" (its first frame: the police low ready) and "Pistol kneeling aim";
     # walking with it lowered = the plain walk, the pistol in one hand (no two-handed walk found)
     "Pistol.Stand.Idle": "MM_Pistol_Idle_Hipfire", "Pistol.Stand.Aimed": "MM_Pistol_Idle_ADS",
-    "Pistol.Stand.Lowered": "RTG_Pistol_Lowered.*", "Pistol.Crouch.Aimed": "RTG_Pistol_Kneeling_Aim.*",
+    "Pistol.Stand.Lowered": "RTG_Pistol_Lowered.*", "Pistol.Stand.Draw": "RTG_Drawing_Gun.*", "Pistol.Crouch.Aimed": "RTG_Pistol_Kneeling_Aim.*",
     "Pistol.Stand.Walk": "RTG_Civilian_Walking.*", "Pistol.Stand.Run": "MM_Pistol_Jog_Fwd",
     "Pistol.Crouch.Idle": "MM_Pistol_Crouch_Idle", "Pistol.Crouch.Walk": "MM_Pistol_Crouch_Walk_Fwd",
     "Pistol.Fire": "MM_Pistol_Fire",

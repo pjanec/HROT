@@ -2866,6 +2866,26 @@ namespace Hrot.SimHost.Tests
             Assert.NotEqual(before, Intent(w).IntentId);                    // off the frame: idle life again
         }
 
+        /// <summary>⭐⭐ <c>CE-18131</c> — a wounded man takes no idle step (📌 ir-incident-medics: he stepped away from every medic who came); healed, he does again.
+        /// 🔴 Red-proof: <c>RestlessHolds.Hurt</c> answers false ⇒ a step is written.</summary>
+        [Fact]
+        public void CE18131_AWoundedMan_TakesNoIdleStep()
+        {
+            var w = new World();
+            Idler(w);
+            w.Arm(0.45f);
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.InjuryThresholds>()) w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.InjuryThresholds>();
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            Assert.Equal(Fdp.Toolkit.Combat.InjuryState.Wounded, Fdp.Toolkit.Combat.Injury.StateOf(w.Repo, w.Unit));
+            IdleAt(w, 0.0);
+            uint before = Intent(w).IntentId;
+            for (double t = 1; t < 60; t += 1) IdleAt(w, t);
+            Assert.Equal(before, Intent(w).IntentId);
+            w.SetHealth(1f);
+            for (double t = 60; t < 90; t += 1) IdleAt(w, t);
+            Assert.NotEqual(before, Intent(w).IntentId);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-16031</c> — an idle soldier standing BESIDE a bus (its side 0.2 m from him) goes on taking idle steps, and none of them ends inside it. 📐 bus-stand-and-sit: just out of the bus, he stepped
         /// back in through its open door. 🔴 Red-proof: the vehicle not looked at ⇒ a step into the bus.
