@@ -50,7 +50,23 @@ passed, which is what ship's `CivilianBehavior` change put at risk.
 (change restored, tree clean). ⇒ reported to the coordinator with the evidence, **not taken** — nobody has a row for it.
 📄 [note](NOTE_Ship_To_Coordinator_bc_room_clear_Blue_On_Blue.md)
 
-## ⏸ Ship is **IDLE** — its rows are built; one scenario question is with the coordinator
+## 🟡 IN PROGRESS — **CE-13394: men jam on a landing craft's bow ramp** *(claimed `dde504cc85`, handoff `a1a130dc20`)*
+
+⭐ **Terrain measured the symptom:** `nv-landing-craft-jeep` — troopers 3 and 5 (side by side at the back, 0.6 m apart) walk ~10 m to the bow and end
+**`FailedBlocked` at 25–27 s on the ramp's top, idle for good**; `nv-ferry-jeep-drives-off` — troopers 2–5 never arrive. ⛔ Not CE-5074; related to CE-15028, not it.
+
+### 📐 Ship's opening INVENTORY (graph + grep — done, so the next run does not repeat it)
+| query | result |
+|---|---|
+| `search_graph '{"name_pattern":".*(Ramp\|BowRamp\|DeckWalk).*","label":"Class"}'` | **2**, neither the bow ramp (`EntranceSteps.Ramp` is terrain import; the other is a DTO) ⇒ ⛔ the ramp is NOT a class of its own |
+| `find.sh BowRamp --glob '*.cs'` | **nothing** ⇒ the name does not exist in code |
+| ⭐⭐ `find.sh FailedBlocked --glob '*.cs'` | the symptom's producers. ⛔ Most are `CarKinem` (vehicles). ⭐ **The non-vehicle ones are the lead: `Navigation/DeckApproach.cs`** (the deck/ramp walk), `Motion/NavalMotion.cs`, the executors |
+| ⭐ also worth reading | **`CarKinem/Systems/DoorPassageSystem.cs`** — men queueing through a passage too narrow for two abreast is the SAME shape the handoff describes; ⚠ whether the deck walk uses it is NOT yet measured |
+
+⭐ **Next:** read `DeckApproach` end to end (the whole-field read), then reproduce `nv-landing-craft-jeep` and probe the two stuck troopers.
+⛔ **Not yet done:** the reproduction, the cause, the rail, the parallel checks, the two scenarios' F2 rows.
+
+## ⏸ Ship's EARLIER queue (all closed)
 ⭐ **Every row of the steer is CLOSED:** `WreckAhead` (A, nothing to do) · **CE-16029** BUILT and measured INERT · **CE-13373** DONE (`ir-patrol-finds` 4/4) ·
 **CE-13389** FIXED. ⭐ Also closed tonight: **CE-13372**, **CE-16030**. ⏸ Waiting on a handoff.
 ⭐ Reported and not ship's: `bc-room-clear` 5/5→4/5 (not the brake — no vehicles in it) · `gw-fire-out` 4/4→2/4 (backend's window duel).
