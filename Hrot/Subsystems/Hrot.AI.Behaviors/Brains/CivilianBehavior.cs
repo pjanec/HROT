@@ -1339,23 +1339,13 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-13364 (Everyday Calls §9) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Crash)   // ⭐ CE-13372 — one cue among many now
             {
-                var accident = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.TrafficAccident, At = from, Count = 1,
-                                                   Wia = EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM) };
-                Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w => ReportInjection.InjectTo(w, self, hq, accident));
+                EmergencyDispatch.Call(world, self, RequestKind.TrafficAccident, from, EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM));
                 return NodeStatus.Success;
             }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
             //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
-            var police = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Police, At = from, Count = 1 };
-            var casevac = wia > 0
-                ? new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Casevac, At = from, Count = 1, Wia = wia }
-                : default;
-            bool hurt = wia > 0;
-            Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w =>
-            {
-                ReportInjection.InjectTo(w, self, hq, police);
-                if (hurt) ReportInjection.InjectTo(w, self, hq, casevac);
-            });
+            EmergencyDispatch.Call(world, self, RequestKind.Police, from);
+            if (wia > 0) EmergencyDispatch.Call(world, self, RequestKind.Casevac, from, wia);
             return NodeStatus.Success;
         }
 

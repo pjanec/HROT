@@ -669,6 +669,11 @@ empty slot); ⛔ superseded: "the read check is first exercised by step 11".
 calls it on both ways of passing Home, as a follow-up inside the parallel phase. Any carrier home at a police station with a man in custody, not
 only an arrest run. Rails `CustodyHandoverTests`.
 
+**Step 10 as built** *(`2026-12-31`)*: `EmergencyDispatch.Call(world, self, kind, at, wia)` — and `CivilianBehavior`'s witness call now goes
+through it (same reports, same order). `HoldAndCallBehavior` (`{suspect}`): walks to him, detains once he complies, calls `SuspectHeld` once,
+stays until somebody else holds him. The comply gate is enforced twice (the behaviour, and `CustodySystem` refuses the verb). Rails
+`HoldAndCallTests` and, in the brain phase under the parallel checks, `ArrestBehaviorTests.Pair.cs`.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |
