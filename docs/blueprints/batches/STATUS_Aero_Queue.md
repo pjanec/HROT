@@ -1,7 +1,16 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
-current-answer: ## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
+updated: 2026-12-31
+current-answer: ## NOW
+stale-below: nothing
+related-designs:
+  - PROTOCOL_Autonomous_Lanes.md — the loop this file serves (§1, §1a the hourly self-wake-up)
+  - ../../designs/air-attack/DESIGN_Airfields_And_Runways.md — going home, the HQ, helicopters at a field
+  - ../../designs/airborne/DESIGN_Airborne_Insertion.md — §10 the canopies
+-->
+# STATUS — aero's queue
+
+## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
 
 | row | state |
 |---|---|
@@ -10,15 +19,7 @@ current-answer: ## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](
 | **CE-13381** the street robbery | ✅ DONE, `s6-street-robbery` 21 / 21 ([report](NOTE_Aero_To_Coordinator_Street_Robbery_Built.md)) |
 | the smoke set once | 🟡 running |
 
-## BEFORE stale-below: nothing
-related-designs:
-  - PROTOCOL_Autonomous_Lanes.md — the loop this file serves (§1, §1a the hourly self-wake-up)
-  - ../../designs/air-attack/DESIGN_Airfields_And_Runways.md — going home, the HQ, helicopters at a field
-  - ../../designs/airborne/DESIGN_Airborne_Insertion.md — §10 the canopies
--->
-# STATUS — aero's queue
-
-## NOW *(`2026-12-30`, overnight; [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md) §2)*
+## BEFORE *(`2026-12-30`, overnight; [PLAN_Coordinator_Incident_Finish](PLAN_Coordinator_Incident_Finish.md) §2)*
 
 | row | state |
 |---|---|
