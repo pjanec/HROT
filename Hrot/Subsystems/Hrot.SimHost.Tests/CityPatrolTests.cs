@@ -21,6 +21,92 @@ namespace Hrot.SimHost.Tests
             CognitiveComponentRegistry.RegisterAll(_w);
         }
 
+        // ── ⭐⭐ CE-13385 (S6 E17) — the traffic stop: what the patrol NOTICES, and where the officer walks ─────────────────────────────
+
+        private Entity CarAt(Vector3 at, float speed, Fdp.Core.ForceId side = Fdp.Core.ForceId.Neutral, bool withDriver = true, float steer = 0f)
+        {
+            var car = _w.CreateEntity();
+            _w.AddComponent(car, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });   // faces +X
+            _w.AddComponent(car, new global::CarKinem.Core.VehicleState { Speed = speed, SteerAngle = (Fdp.Core.Angle)steer });
+            _w.AddComponent(car, new Fdp.Core.EntityInfo { ForceId = side });
+            var buffer = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            if (withDriver) { buffer.Passengers[0] = _w.CreateEntity(); buffer.Count = 1; }
+            _w.AddComponent(car, buffer);
+            return car;
+        }
+
+        private Entity Patrol()
+        {
+            var patrol = CarAt(new Vector3(0, 0, 0), 8f, Fdp.Core.ForceId.Friend);
+            return patrol;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13385</c> — a car FASTER than the town's limit (+10 km/h) within <see cref="TrafficStops.NoticeM"/> is noticed as SPEEDING; ⛔ one at the
+        /// limit, one too far, a police car (his own side), an empty car and the car he stopped last are not. ✅ Red-proof (compiling): the speed test against
+        /// the limit dropped (any moving car) ⇒ the car at the limit is "speeding" ⇒ red.</summary>
+        [Fact]
+        public void CE13385_APatrol_NoticesASpeeder_NotALawfulCar_NotAPoliceCar_NotAnEmptyOne()
+        {
+            var patrol = Patrol();
+            double now = 10;
+            var s = new TrafficStopState();
+            var lawful = CarAt(new Vector3(20, 0, 0), TrafficStops.TownLimitMps);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(lawful);
+            var police = CarAt(new Vector3(20, 0, 0), 25f, Fdp.Core.ForceId.Friend);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(police);
+            var empty = CarAt(new Vector3(20, 0, 0), 25f, withDriver: false);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(empty);
+            var far = CarAt(new Vector3(TrafficStops.NoticeM + 5f, 0, 0), 25f);
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+            _w.DestroyEntity(far);
+            var speeder = CarAt(new Vector3(20, 0, 0), TrafficStops.SpeedingMps + 1f);
+            Assert.Equal(TrafficOffence.Speeding, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out var seen));
+            Assert.Equal(speeder, seen);
+            s.Done = speeder; s.DoneUntil = (SimInstant)(now + 60);                                   // the car he stopped last
+            Assert.Equal(TrafficOffence.NoOffence, TrafficStops.Notice(ref s, patrol, _w, Vector3.Zero, now, out _));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13385</c> — SWERVING is the steering flipping side <see cref="TrafficStops.SwerveFlips"/> times within <see cref="TrafficStops.SwerveSeconds"/>
+        /// (a drunk driver weaving); ⛔ a turn held on one side, and flips spread over too long, are not. ✅ Red-proof (compiling): the flip counted on every
+        /// sample past the threshold (not on a change of side) ⇒ the held turn is "swerving" ⇒ red.</summary>
+        [Fact]
+        public void CE13385_Swerving_IsTheSteeringFlippingSide_NotAHeldTurn()
+        {
+            var car = CarAt(new Vector3(20, 0, 0), 10f);
+            var s = new TrafficStopState();
+            float big = TrafficStops.SwerveRad * 2f;
+            double t = 0;
+            for (int i = 0; i < 40; i++, t += 0.1) Assert.False(TrafficStops.Swerves(ref s, car, big, t));   // a turn: one side, held
+            s = new TrafficStopState();
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 0.0));
+            Assert.False(TrafficStops.Swerves(ref s, car, -big, 1.0));
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 2.0));
+            Assert.True(TrafficStops.Swerves(ref s, car, -big, 3.0));                                        // the third flip within the window
+            s = new TrafficStopState();
+            double slow = TrafficStops.SwerveSeconds * 0.6;                                                    // the same flips, spread too thin
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 0.0));
+            Assert.False(TrafficStops.Swerves(ref s, car, -big, slow));
+            Assert.False(TrafficStops.Swerves(ref s, car, big, 2 * slow));
+            Assert.False(TrafficStops.Swerves(ref s, car, -big, 3 * slow));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13385</c> — the officer walks up from BEHIND, on the road side: the rear corner is behind the car and to its LEFT (away from the kerb),
+        /// the window beside the driver; the man at the wheel is the one aboard. ✅ Red-proof (compiling): the rear point put ahead of the car ⇒ red.</summary>
+        [Fact]
+        public void CE13385_TheOfficer_WalksUpFromBehind_OnTheRoadSide_ToTheDriversWindow()
+        {
+            var car = CarAt(new Vector3(100, 50, 0), 0f);                                           // faces +X: its left is +Y, the kerb at -Y
+            TrafficStopTalkBehavior.Points(_w, car, out var rear, out var window);
+            Assert.True(rear.X < 100f - 3f, $"rear corner behind the car: {rear}");
+            Assert.True(rear.Y > 50f + 1f, $"on the road side: {rear}");
+            Assert.True(window.X > 99f && window.X < 101.5f && window.Y > 51f, $"the driver's window: {window}");
+            var driver = _w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(car).Passengers[0];
+            Assert.Equal(driver, TrafficStopTalkBehavior.DriverOf(_w, car));
+        }
+
         /// <summary>⭐⭐ <c>CE-13373</c> — a man lying on his beat: the patrolling policeman NOTICES him, with no bang and nobody to tell him.
         /// ✅ Red-proof: take the <c>NoticeOnHisBeat</c> call out of <c>Patrol</c>'s tick, or make the predicate always false, and this reds.</summary>
         [Fact]

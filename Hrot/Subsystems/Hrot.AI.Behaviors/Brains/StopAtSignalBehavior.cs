@@ -33,7 +33,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float LimitSeconds = 300f;
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct StopAtSignalParams { public Vector3 StopAt; }
+        public struct StopAtSignalParams { public Vector3 StopAt; public float Kerb; }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct StopAtSignalState
@@ -55,7 +55,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BehaviorResolver(BehaviorNames.StopAtSignal)]
         public static void Resolve(in StopAtSignalParamsJsonDto authored, ref StopAtSignalBlackboard block, EntityRepository world, Entity self)
         {
-            block.Params = new StopAtSignalParams { StopAt = new Vector3(authored.X, authored.Y, 0f) };
+            block.Params = new StopAtSignalParams { StopAt = new Vector3(authored.X, authored.Y, 0f), Kerb = authored.Kerb > 0f ? authored.Kerb : 0f };
             block.State = default;
         }
 
@@ -72,6 +72,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.IsComponentTypeRegistered<global::CarKinem.Core.RamOrder>() && global::CarKinem.Core.RamOrder.On(world, self, out _)) return NodeStatus.Success;
             double now = world.SimulationTime > 0 ? world.SimulationTime : 1e-6;
             if (s.Since <= 0) s.Since = (SimInstant)now;
+            // ⭐ CE-13385 — a car PULLED OVER whose people were taken out and never came back (an arrested driver) stays where it stopped: ⛔ it never
+            //   drives on with nobody in it (its route would take it on, the driver being abstract)
+            if (p.Kerb > 0f && s.Phase == 1 && s.Left != 0 && Aboard(world, self) == 0) return NodeStatus.Running;
             if (now - s.Since >= LimitSeconds) return NodeStatus.Success;
             if (s.Phase == 0)
             {
@@ -80,6 +83,7 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Line = LineOnCourse(in p, self, world, 0f);
                     s.Short = LineOnCourse(in p, self, world, CreepMetres);
                     bool far = s.Short != s.Line;
+                    if (p.Kerb > 0f) { s.Line = ToKerb(s.Line, p.Kerb, self, world); s.Short = ToKerb(s.Short, p.Kerb, self, world); }   // ⭐ CE-13385 — pull over
                     if (!LocomotionMoveTo.Issue(world, self, far ? s.Short : s.Line, far ? ApproachSpeed : CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true))
                         return NodeStatus.Failure;
                     s.Issued = far ? (byte)1 : (byte)2;
@@ -126,6 +130,19 @@ namespace Hrot.AI.Behaviors.Brains
             if (along <= ArrivalMetres) return here;
             if (shortBy > 0f) { if (along - shortBy <= ArrivalMetres) along = along > 0 ? along : 0f; else along -= shortBy; }
             return new Vector3(here.X + fwd.X * along, here.Y + fwd.Y * along, 0f);
+        }
+
+        /// <summary>⭐ <c>CE-13385</c> — <paramref name="point"/> moved <paramref name="kerb"/> m to the RIGHT of the vehicle's heading (right-hand traffic: the kerb).
+        /// ⚠ Both legs are moved, so the creep leg runs parallel to its lane at the kerb and the 8 m arrival leaves it there (📐 a single offset point reached
+        /// from the lane would stop it part-way across).</summary>
+        public static Vector3 ToKerb(Vector3 point, float kerb, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return point;
+            var f3 = Vector3.Transform(Vector3.UnitX, world.GetComponentRO<SimTransform>(self).Rotation);
+            var fwd = new Vector2(f3.X, f3.Y);
+            if (fwd.LengthSquared() < 1e-4f) return point;
+            fwd = Vector2.Normalize(fwd);
+            return new Vector3(point.X + fwd.Y * kerb, point.Y - fwd.X * kerb, point.Z);
         }
 
         /// <summary>The live people aboard (its own passenger list).</summary>
