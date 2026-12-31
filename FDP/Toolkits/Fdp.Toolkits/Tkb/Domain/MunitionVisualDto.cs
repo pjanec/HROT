@@ -36,6 +36,9 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-4649</c> (bows BW-3 — APPENDED) — an ARROW or a crossbow BOLT: a shaft, a point and three fletching vanes (a bolt the same,
         /// shorter and thicker), nose along the velocity, so it pitches over its arc.</summary>
         Arrow = 9,
+
+        /// <summary>⭐ <c>CE-13395</c> (APPENDED) — a BAG lying on the ground: a body and a handle.</summary>
+        Bag = 10,
     }
 
     /// <summary>

@@ -830,3 +830,59 @@ sequenceDiagram
 | rails | `SpawnSystemTests.CE6629_OnTheGround_OverWater_IsBornOnTheWatersSurface_AndOverADeck_OnTheDeck` (both halves red-proved) |
 | live `2026-12-24` (`coast`, T19) | the carrier born at z **0** (was −25); a UH-60 clicked onto her centreline born at **19.54**, her deck; a click 40 m to starboard (off her deck) stays on the water |
 
+
+### ⭐⭐ `CE-13394` — **men jam on a bow ramp: the CAUSE, measured** *(ship, `2026-12-31`)*
+
+🔴 **The defect is not a ramp mechanism at all — it is that a blocked man NEVER REPLANS.**
+
+| 📐 measured by live probe (`nv-landing-craft-jeep`, port 8147, t ≈ 49 s) | |
+|---|---|
+| **Trooper 1** | `Result: Arrived` ✅ |
+| **Trooper 3** | `Result: InProgress`, `ProgressS 53.1` — still walking, nearly there |
+| 🔴 **Trooper 5** | `Result: FailedBlocked`, `ProgressS 9.7`, ⭐⭐ **`ReplanCount: 0`**, stopped at `(300.7, 697.5, 0.27)` — **42 m short, still at the craft** |
+
+⇒ 🔒 **He gave up ONCE, after 9.7 s, and never tried again.** ⚠ Terrain's note placed the stall *"on the ramp's top"*; the probe puts trooper 5 **at the craft**, so the
+description is approximate — the `ReplanCount: 0` is the hard fact.
+
+| ⛔ ruled out, each by reading the thing itself | |
+|---|---|
+| **`DeckApproach`** | its header says *"A HULL'S PATH"*; its `FailedBlocked` is `CE-4697`, a **tank** held by `HullClearance` |
+| **`RampLeg`** | `CarKinematicsSystem` only ⇒ vehicles. For MEN a ramp is ordinary walkable surface |
+| **`DeckNodes`' 180 s hold** (`:254`) | the men fail at 9–27 s, far short of `HoldS = 180`, and the troopers carry **no authored `Behavior`** ⇒ that hold is not on their path |
+
+### ⭐⭐⭐ The fix shape — **adopt the seam that already exists**
+📌 **`DoorPassageSystem` already solves this exact problem for a door**, and documents it: a **Closed** door *"HOLDS the agent (`NavState.IsBlocked`: the mover stops,
+path and progress kept)"*; a **Locked** one replans *"through the shared `NavigationExecutionSystem.RequestReplan`"*, and `FailedBlocked` is only *"when the intent
+allows none"*.
+⇒ ⭐ **A man blocked on a ramp should HOLD while the way is momentarily blocked, and REPLAN through the same shared seam if it stays blocked** — ⛔ not terminate at
+the first block, which is what `ReplanCount: 0` shows today. ⛔ **No new ramp queue is needed**; that would be a second implementation of what the door path does
+(ruling 9).
+
+⏳ **Not built** — the next step is to find which system reports the man's `FailedBlocked` and give it the door path's hold/replan, then the rail and both scenarios' F2 rows.
+
+#### ⭐⭐⭐ `CE-13394` — **ROOT CAUSE: no man's move ever ALLOWS a replan** *(ship, `2026-12-31`)*
+
+🔒 **It is not the ramp, and it is not naval at all.** The chain, every link measured:
+
+| # | measured | where |
+|---|---|---|
+| ① | the replan gate is `allowReplan && ReplanCount < max && !timeBudgetExceeded`, where `allowReplan = (intent.Flags & (1 << FlagBitAllowReplan)) != 0` | `NavigationExecutionSystem.cs:556` |
+| ② | `intent.Flags` comes straight from the caller's `MoveToParams.Flags` | `MoveToExecutor.cs:79` |
+| ③ | 🔴 **a man's move sets `Flags = WithRoadUse(onSurface ? FlagDestinationOnSurface : 0, roadUse)` — bit 0 is NEVER set** | `LocomotionMoveTo.cs:142` |
+| ④ | `WithRoadUse` cannot touch bit 0 — road use is bits **5–7** (`FlagMaskRoadUse 0b1110_0000`) | `NavigationConstants.cs:131-134` |
+| ⑤ | ⛔ **`FlagBitAllowReplan` is READ at the gate and SET NOWHERE in production** (`grep`, whole repo, tests excluded); there is no `bool AllowReplan` wrapper either | — |
+
+⇒ 🔒 **Every man's move forbids replanning, so `RequestReplan` — *"one implementation for the frustration watchdog and the door passage system"* — can NEVER fire for
+infantry.** ⇒ a man blocked once is `FailedBlocked` **for good**, with `ReplanCount: 0`. ⭐ That is exactly the probe: trooper 5 stopped 42 m short after 9.7 s.
+⇒ ⚠ **Two features are inert for men today**: the frustration watchdog, and the door passage's locked-door replan.
+
+| ⭐ design basis | |
+|---|---|
+| ✅ **the flag is an OPT-IN the design intended callers to use** — `Navigation_Design_v2_0.md:901` and `:930` define bit 0 `AllowReplan` (and bit 1 `FailOnBlocked`) | ⛔ **searched the corpus: NO design says men must not replan** |
+| ⇒ this is the **silent-default pattern** CLAUDE.md records: *a production caller that HAS a dependency must pass it* | the caller holds the capability and never passes it |
+
+### ⭐⭐ Ship's lean, and why it is not a silent patch
+⭐ **Set `AllowReplan` on a man's move**, bounded by the existing `DefaultMaxReplans` and `ReplanTimeBudget`. ⚠ **Blast radius: EVERY man's move in the game starts
+replanning** — behaviourally significant, and it revives two dormant features at once. ⇒ ⛔ not ship's to flip silently; it goes to the coordinator with this measurement.
+⭐ **The narrow alternative, if the wide one is refused:** set the flag only on the deck / ramp move path, which fixes this row alone. ⚠ Ship has **not** yet
+measured WHICH path issues the troopers' move — they carry no authored `Behavior` — and that is the one missing fact for the narrow fix.

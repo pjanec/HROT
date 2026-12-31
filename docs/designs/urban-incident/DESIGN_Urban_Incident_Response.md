@@ -3039,6 +3039,9 @@ Every HQ-side caller uses them (`IncidentScene` orders, `IncidentMachine`, `Clos
 `SquadManeuverTests.CE13387_*` (cordon and arrest), scenario `ir-adopted-patrol-cordon` (a beat car with no police station). ⚠ `lc-showcase-square`
 cannot show it: its police is a station post at the market, not a beat car.
 
+**The call comes before the cordon** *(as built, `2026-12-31`)*: `OrderCordon` waits while a `Police` request is unanswered and the lead's car is free. 📐 Without
+it the HQ cordoned the patrol car first, found it busy when it served the call, and launched a second car from the station (`ir-patrol-finds`).
+
 
 ## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*
 

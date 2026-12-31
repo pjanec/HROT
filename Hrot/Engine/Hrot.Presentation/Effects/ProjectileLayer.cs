@@ -181,6 +181,11 @@ public sealed class ProjectileLayer : ISceneLayer   // ⭐ CE-3289 — the world
                 solids.Add(new Solid(centre, default, radius * 0.45f, radius * 0.45f, true, dark));
                 break;
             }
+            case MunitionShape.Bag:   // ⭐ CE-13395 — a bag on its side: the body and its handle over the top
+                solids.Add(new Solid(At(-0.5f), At(0.5f), radius, radius, false, colour));
+                solids.Add(new Solid(At(-0.25f) + Vector3.UnitZ * radius, centre + Vector3.UnitZ * (radius * 2f), radius * 0.12f, radius * 0.12f, false, dark));
+                solids.Add(new Solid(centre + Vector3.UnitZ * (radius * 2f), At(0.25f) + Vector3.UnitZ * radius, radius * 0.12f, radius * 0.12f, false, dark));
+                break;
             case MunitionShape.Bomb:
                 solids.Add(new Solid(At(0.25f), At(0.5f), radius, radius * 0.25f, false, colour));         // nose
                 solids.Add(new Solid(At(-0.15f), At(0.25f), radius, radius, false, colour));               // body

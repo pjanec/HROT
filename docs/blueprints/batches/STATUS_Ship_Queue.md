@@ -63,8 +63,19 @@ passed, which is what ship's `CivilianBehavior` change put at risk.
 | ⭐⭐ `find.sh FailedBlocked --glob '*.cs'` | the symptom's producers. ⛔ Most are `CarKinem` (vehicles). ⭐ **The non-vehicle ones are the lead: `Navigation/DeckApproach.cs`** (the deck/ramp walk), `Motion/NavalMotion.cs`, the executors |
 | ⭐ also worth reading | **`CarKinem/Systems/DoorPassageSystem.cs`** — men queueing through a passage too narrow for two abreast is the SAME shape the handoff describes; ⚠ whether the deck walk uses it is NOT yet measured |
 
-⭐ **Next:** read `DeckApproach` end to end (the whole-field read), then reproduce `nv-landing-craft-jeep` and probe the two stuck troopers.
-⛔ **Not yet done:** the reproduction, the cause, the rail, the parallel checks, the two scenarios' F2 rows.
+### 📐 MEASURED `2026-12-31` 10:4x — the reproduction and three structural facts
+| | |
+|---|---|
+| ✅ **REPRODUCED** | `scripts/scenario-regression.sh nv-landing-craft-jeep` ⇒ **`(F2) all five troopers reach (300, 740) within 6 m` FAILS**, while `(F1)` the HMMWV reaches its point at **t 26.75 s** and `(R1)/(R2)` pass. ⇒ the jeep gets off, the men do not |
+| ⛔⛔ **`DeckApproach` is NOT the lead — ruled OUT** | its own header says *"A HULL'S PATH"*; its `FailedBlocked` is `CE-4697`, a **tank** held by `HullClearance`. ⚠ My earlier status named it; that was wrong and is corrected here |
+| ⛔ **`RampLeg` is vehicles-only** (`CarKinematicsSystem`) | ⇒ for MEN a ramp is ordinary walkable surface; the jam is in the infantry path / avoidance, not a ramp mechanism |
+| ⭐⭐ **`DeckNodes` holds for `HoldS` = 180 s when `Blocked`** (`DeckNodes.cs:254`, with `MayHold` / `MenInTheLane`) | ⚠ **but terrain measured the troopers failing at 25–27 s — far short of 180 s** ⇒ either that hold is NOT on the men's path, or something else ends the move first. **This is the discriminator to measure next** |
+| ⭐ **the troopers carry NO authored `Behavior`** — only `Health` | ⇒ they are not driven by a brain of their own; find what moves them (a mission plan, or passenger disembark) before assuming `DeckNodes` runs for them |
+
+⭐⭐ **CAUSE FOUND `2026-12-31` 11:5x — and it is ENGINE-WIDE:** the replan gate needs `intent.Flags` bit 0 `AllowReplan`; `LocomotionMoveTo.cs:142` never sets it and **nothing in production does** ⇒ `RequestReplan` can never fire for a man ⇒ blocked once = `FailedBlocked` for good (`ReplanCount: 0`). ⚠ The frustration watchdog and the door-passage replan are INERT for men. ⇒ **A/B decision with ship's lean is with the coordinator** ([note](NOTE_Ship_To_Coordinator_CE13394_No_Man_Ever_Replans.md)); ship holds rather than flip a flag that changes every man's move.
+
+⛔ SUPERSEDED next step: run `nv-landing-craft-jeep` under the debug API (`HROT_DEBUG_API_PORT`) and read trooper 3's and 5's `/entities/{id}/brain` and `/journal` at ~25 s — which system reports `FailedBlocked`, and whether `MayHold` is ever consulted.
+⛔ **Not done:** the cause, the fix, a rail, the parallel checks, the two scenarios' F2 rows.
 
 ## ⏸ Ship's EARLIER queue (all closed)
 ⭐ **Every row of the steer is CLOSED:** `WreckAhead` (A, nothing to do) · **CE-16029** BUILT and measured INERT · **CE-13373** DONE (`ir-patrol-finds` 4/4) ·

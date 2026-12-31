@@ -57,6 +57,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Since <= 0) ws.Since = (SimInstant)(world.SimulationTime > 0 ? world.SimulationTime : 1e-6);
             LocomotionMoveTo.Stop(world, self);
             if (!WeaponLaying.AllLaidDown(world, self)) WeaponLaying.LayDownAll(world, self);
+            if (p.Seconds <= 0f) HeldThings.GiveUp(world, self);   // ⭐ CE-13395 (DP-4) — for good: what he holds falls. ⛔ Not in the feint: he takes his weapons up again
             if (Gestures.Of(world, self) != GestureKind.HandsUp) Gestures.Set(world, self, GestureKind.HandsUp);
             return NodeStatus.Running;
         }

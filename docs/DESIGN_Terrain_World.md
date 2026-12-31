@@ -74,6 +74,18 @@ related-designs:
   "world": "test-town.world.geojson" }
 ```
 
+⭐ **A road graph is the STREET LAYOUT's; terrains on one street layout carry ONE graph, kept identical by construction** *(CE-13397, terrain `2026-12-31`)*:
+⛔ **not by a cross-folder link** — 📐 measured: `"roadNetworks": ["../demo-city-roads/roads.json"]` resolves in the source tree but VOIDs every run, because a
+node stages a terrain as ONE folder (`TerrainResidency`: *"declares road network … which does not exist at …/node-1/Terrain/demo-city-green/../demo-city-roads/roads.json"*),
+and the folder is also the unit of the content hash and of the "unchanged since last load" check. ⭐ So the generator writes the owner's file into the
+folder byte for byte, and a rail (`TerrainDefinitionTests.CE13397_*`) fails the day the two differ.
+
+| the demo-city family | its streets | its road graph (`roadNetworks`) | for |
+|---|---|---|---|
+| `demo-city` | the SUMO net | ⛔ none (deliberately: 31 scenarios route on it as it is) | the urban fight, the tutorials |
+| `demo-city-roads` | the same net (identical file) | ⭐ **`roads.json`** — the owner of the graph | Living City scenarios (the HQ's routes, stands, cordon posts) |
+| `demo-city-green` | its own net: the same streets + pedestrian-only footpaths (📐 `scripts/roads-from-sumo.py` gives an identical graph from both nets, 132 nodes / 201 segments) | ⭐ **`roads.json`** — demo-city-roads' file, byte for byte, written by `scripts/demo-city-green.py` | the nice city: parks, footpaths, 1 369 trees (none within a road's half-width, measured); `ir-dispatch-green` |
+
 ```json
 { "type": "FeatureCollection",
   "hrot": { "schemaVersion": 1, "bounds": [0, 0, 400, 400], "groundZ": 0 },

@@ -1,0 +1,102 @@
+{
+  "$doc": "docs/DESIGN_Civilians_And_Crowd_Control.md section 7.14c (CE-13395). R-3130: realism rows strict.",
+  "runFor": 150,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "(F1) he has her bag",
+      "on": "field",
+      "who": "Thief",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "Bag",
+      "before": 45
+    },
+    {
+      "name": "(R1) she does not hold it any more",
+      "on": "field",
+      "who": "Owner",
+      "path": "WeaponPosture.HeldItem",
+      "op": "!=",
+      "value": "Bag",
+      "before": 45
+    },
+    {
+      "name": "(F2) he gives up",
+      "on": "gesture",
+      "who": "Thief",
+      "is": "HandsUp",
+      "after": "(F1) he has her bag"
+    },
+    {
+      "name": "(F3) the bag falls from his hand",
+      "on": "field",
+      "who": "Thief",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "None",
+      "after": "(F2) he gives up",
+      "before": "(F2) he gives up+1"
+    },
+    {
+      "name": "(R2) it does not fly back to her: she has to come for it",
+      "never": {
+        "on": "field",
+        "who": "Owner",
+        "path": "WeaponPosture.HeldItem",
+        "op": "==",
+        "value": "Bag"
+      },
+      "after": "(F3) the bag falls from his hand",
+      "before": "(F3) the bag falls from his hand+2"
+    },
+    {
+      "name": "(F4) she has her bag back",
+      "on": "field",
+      "who": "Owner",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "Bag",
+      "after": "(F3) the bag falls from his hand+2"
+    },
+    {
+      "name": "(R3) the passer-by leaves it alone",
+      "never": {
+        "on": "field",
+        "who": "Passer-by",
+        "path": "WeaponPosture.HeldItem",
+        "op": "==",
+        "value": "Bag"
+      }
+    },
+    {
+      "name": "(R4) nobody fires a shot",
+      "never": {
+        "on": "shot",
+        "n": 1
+      }
+    },
+    {
+      "name": "(R) Owner is not hurt",
+      "never": {
+        "on": "field",
+        "who": "Owner",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "(R) Passer-by is not hurt",
+      "never": {
+        "on": "field",
+        "who": "Passer-by",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}

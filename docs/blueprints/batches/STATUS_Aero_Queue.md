@@ -15,6 +15,8 @@ related-designs:
 | row | state |
 |---|---|
 | **CE-13391** E16 the gang war | 🟡 BUILDING. ⏳ The two gangs wait for [decision 3](DECISIONS_Aero.md) (a party inside a side). ✅ ① defence of others (S6 §15.1). ✅ ② the armed response team (S6 §15.2, `s6-armed-response` 11 / 11). Left: the two gangs (blocked), then `s6-gang-war` with the arrests, then the smoke |
+| **CE-13396** E18 background crimes ([handoff](HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md), started 10:15 on coordinator@`03727db14f`) | 🟡 BUILT, `s6-background-crime` 13 / 13, `s6-unseen-crime` 5 / 5; the gates run |
+| **CE-13400** the showcases in the nice city ([handoff](HANDOFF_Coordinator_To_Aero_S6_Showcase_Nice_City.md)) | next; waits for terrain's CE-13397 |
 
 ## BEFORE *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
 

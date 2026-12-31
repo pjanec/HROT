@@ -10,6 +10,8 @@ using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Behavior.Diagnostics;
 using Fdp.Toolkit.Civilians;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
 using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains
@@ -26,7 +28,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float SearchRadiusM = 30f, ChallengeM = 15f, ReachM = 1.6f, WaitForHimM = 3f, ResumeHimM = 2.2f, ArriveWithHimM = 3f, ComplySeconds = 30f;
         private const float WalkSpeed = 1.4f, CarPointM = 1f, AskEverySeconds = 0.5f;
 
-        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7, Hunt = 8 }
+        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7, Hunt = 8, /* ⭐ CE-13395 */ Collect = 9 }
 
         /// <summary>⭐ <c>CE-13381</c> — his run (m/s), his jog while he searches, and how long he searches with no sight of the man (s).</summary>
         public const float RunSpeed = 5f, SearchSpeed = 2.5f;
@@ -43,6 +45,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte HasScene;
             /// <summary>⭐ <c>CE-13381</c> — the suspect is at large.</summary>
             public byte Hunt;
+            /// <summary>⭐ <c>CE-13396</c> — the description he looks by (<see cref="SuspectLook"/>), 0 = none.</summary>
+            public uint Look;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -61,6 +65,14 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 LastSeen;
             public SimInstant UnseenSince;
             public byte Leg;
+            /// <summary>⭐ <c>CE-13395</c> — the thing on the ground he is picking up, since when, his pick-up action, and how many he has.</summary>
+            public Entity Thing;
+            public SimInstant ThingSince;
+            public uint Picking;
+            public byte Things;
+            /// <summary>⭐ <c>CE-13396</c> — 1 once he found something on him; the men he has let go.</summary>
+            public byte Evidence;
+            public Entity Cleared, ClearedBefore;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -81,6 +93,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Scene = scene,
                 HasScene = scene == Vector3.Zero ? (byte)0 : (byte)1,
                 Hunt = authored.Hunt ? (byte)1 : (byte)0,
+                Look = authored.Look,
             };
             block.State = default;
         }
@@ -139,6 +152,7 @@ namespace Hrot.AI.Behaviors.Brains
             float far = Vector3.Distance(at, him);
             bool aboard = IsEmbarked(world, man) && world.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity == vehicle;
 
+            if (far <= ReachM && HoldsABag(world, man)) s.Evidence = 1;   // ⭐ CE-13396 — in plain sight, before his hands are tied
             switch (phase)
             {
                 case Phase.Approach when p.Hunt != 0 && !CustodyRules.Complies(world, man) && far > ChallengeM:   // ⭐ CE-13381 — he got away again
@@ -164,6 +178,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (far > ReachM) { Walk(ref s, self, world, him); return NodeStatus.Running; }
                     Halt(ref s, self, world);
                     s.Phase = (byte)Phase.Restrain;
+                    s.LastSeen = him;   // ⭐ CE-13395 — what he let go of lies HERE: 📐 s6-gunman-drops-his-pistol, a searched man is nudged 4 m on before the search is over
                     return NodeStatus.Running;
 
                 case Phase.Restrain:
@@ -176,12 +191,27 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     bool has = world.HasComponent<Custody>(man);
                     var custody = has ? world.GetComponentRO<Custody>(man) : default;
-                    if (custody.Searched != 0) { s.Phase = (byte)Phase.Lead; return NodeStatus.Running; }
+                    // ⭐ CE-13396 — stopped by a description alone: what he has on him decides. (Asked while he searches him: the search itself puts the weapons on the ground.)
+                    if (custody.Searching != 0 && HidesAWeapon(world, man)) s.Evidence = 1;
+                    if (custody.Searched != 0 && s.Evidence == 0 && !Evidence(world, self, s.LastSeen).IsNull) s.Evidence = 1;   // ⭐ CE-13395 — or what he let go of when he gave up
+                    if (custody.Searched != 0 && p.Look != 0 && s.Evidence == 0)
+                    {
+                        CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
+                        s.ClearedBefore = s.Cleared; s.Cleared = man; s.Suspect = Entity.Null;
+                        s.Told = 0; s.Challenged = 0; s.AskedAt = default; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6);   // and goes on where he was looking
+                        s.Phase = (byte)Phase.Hunt;
+                        return NodeStatus.Running;
+                    }
+                    if (custody.Searched != 0) { s.Phase = (byte)Phase.Collect; return NodeStatus.Running; }
                     if (far > ReachM) { Walk(ref s, self, world, him); return NodeStatus.Running; }
                     Halt(ref s, self, world);
                     if (custody.Searching == 0) Ask(ref s, world, man, self, CustodyVerb.Search, now);
                     return NodeStatus.Running;
                 }
+
+                case Phase.Collect:
+                    if (!Collect(ref s, self, world, at, now)) s.Phase = (byte)Phase.Lead;
+                    return NodeStatus.Running;
 
                 case Phase.Lead:
                 {
@@ -238,7 +268,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var man = s.Suspect;
             if (!man.IsNull && (!world.IsAlive(man) || CustodyRules.InCustody(world, man))) return GiveUp(ref s, self, world);   // gone, or somebody else has him
-            if (Sees(world, self, ref man, out var him))
+            if (Sees(world, self, in p, in s, ref man, out var him))
             {
                 s.Suspect = man; s.LastSeen = him; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6); s.Leg = 0;
                 if (Vector3.Distance(at, him) <= ChallengeM) { Halt(ref s, self, world); s.Phase = (byte)Phase.Approach; return NodeStatus.Running; }
@@ -266,8 +296,22 @@ namespace Hrot.AI.Behaviors.Brains
             return lastSeen + new Vector3(MathF.Cos(a), MathF.Sin(a), 0f) * (RingM * ring);
         }
 
-        /// <summary>Does he see <paramref name="man"/> now — or, when nobody could name him, any man whose weapon would frighten people (who is then <paramref name="man"/>)?</summary>
-        private static unsafe bool Sees(EntityRepository world, Entity self, ref Entity man, out Vector3 at)
+        /// <summary>⭐ <c>CE-13396</c> — a man with a bag in his hand: hers.</summary>
+        private static bool HoldsABag(EntityRepository world, Entity man)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>() && world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(man)
+                && world.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(man).HeldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Bag;
+
+        /// <summary>⭐ <c>CE-13396</c> — what the search turns up: a weapon on him.</summary>
+        private static bool HidesAWeapon(EntityRepository world, Entity man)
+        {
+            if (HeldItems.Of(world, man) == HeldItemKind.Bag && Bags.OwnerOf(world, man) != man) return true;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++) if (!StationWeaponBehavior.WeaponIn(world, man, i).IsNull) return true;
+            return false;
+        }
+
+        /// <summary>Does he see <paramref name="man"/> now — or, while he does not know who it is: a man who looks as the caller said (⭐ <c>CE-13396</c>), and with no description any man whose weapon would frighten
+        /// people (who is then <paramref name="man"/>)?</summary>
+        private static unsafe bool Sees(EntityRepository world, Entity self, in ArrestParams p, in ArrestState s, ref Entity man, out Vector3 at)
         {
             at = default;
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>() || !world.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(self)) return false;
@@ -277,12 +321,87 @@ namespace Hrot.AI.Behaviors.Brains
                 if ((tracks.Modalities[i] & (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual) == 0) continue;
                 var seen = new Entity((ulong)tracks.EntityIds[i]);
                 if (!world.IsAlive(seen) || !world.HasComponent<SimTransform>(seen)) continue;
-                if (man.IsNull ? WeaponInView.LevelOf(world, self, seen, 0f, out _) <= 0f : seen != man) continue;
+                if (!man.IsNull ? seen != man : seen == s.Cleared || seen == s.ClearedBefore || WeaponInView.LevelOf(world, self, seen, 0f, out _) <= 0f && (p.Look == 0 || SuspectLook.Of(world, seen) != p.Look)) continue;
                 man = seen;
                 at = world.GetComponentRO<SimTransform>(seen).Position.AsVector3;
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c DP-6) — what lies near the searched man is evidence: a bag, a weapon he dropped or the search found. He picks it up, one after another,
+        /// and puts a weapon out of his hands. False when nothing is left (or a thing will not come): on with the man.
+        /// </summary>
+        private static bool Collect(ref ArrestState s, Entity self, EntityRepository world, Vector3 at, double now)
+        {
+            if (!s.Thing.IsNull && Has(world, self, s.Thing, s.Picking == uint.MaxValue))
+            {
+                if (s.Picking != uint.MaxValue)   // a weapon: into his pocket
+                {
+                    if (EmbarkNodes.OwnsInteraction(world, self, s.Picking, BehaviorConstants.ActionIdPickUp)) EmbarkNodes.Release(world, self);
+                    int pocket = CarryStations.Hidden(world, self);
+                    if (pocket >= 0) CarryStations.Ask(world, self, s.Thing, pocket);
+                }
+                s.Thing = Entity.Null; s.Picking = 0; s.Things++;
+            }
+            if (s.Thing.IsNull)
+            {
+                Halt(ref s, self, world);
+                if (s.Things >= MaxThings) return false;
+                s.Thing = Evidence(world, self, s.LastSeen);
+                if (s.Thing.IsNull) return false;
+                s.ThingSince = (SimInstant)Math.Max(now, 1e-6);
+            }
+            if (now - s.ThingSince > ThingSeconds || (s.Picking == 0 && !world.IsAlive(s.Thing)))   // it will not come, or somebody else has it
+            {
+                if (s.Picking != 0 && s.Picking != uint.MaxValue && EmbarkNodes.OwnsInteraction(world, self, s.Picking, BehaviorConstants.ActionIdPickUp)) EmbarkNodes.Release(world, self);
+                Halt(ref s, self, world);
+                s.Thing = Entity.Null; s.Picking = 0;
+                return false;
+            }
+            if (s.Picking != 0) return true;   // asked: the answer comes
+            var there = world.GetComponentRO<SimTransform>(s.Thing).Position.AsVector3;
+            if (Vector3.Distance(at, there) > TakeM) { Walk(ref s, self, world, there); return true; }
+            Halt(ref s, self, world);
+            if (Items.IsMountable(world, s.Thing))
+            {
+                if (!world.HasComponent<InteractionChannel>(self)) return false;
+                ref var channel = ref world.GetComponentRW<InteractionChannel>(self);
+                CarryNodes.Take(world, self, ref channel, s.Thing);
+                s.Picking = channel.ActionInstanceId;
+            }
+            else if (RoundPickUp.Ask(world, self, s.Thing)) s.Picking = uint.MaxValue;
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13395</c> — how near the place he was cuffed a thing is his (m), how near he stands to pick it up (m), how long he tries for one (s), how many he takes.</summary>
+        public const float EvidenceM = 5f, TakeM = 1.2f;
+        private const double ThingSeconds = 12.0;
+        private const int MaxThings = 3;
+
+        private static bool Has(EntityRepository world, Entity self, Entity thing, bool bag)
+            => bag ? HeldItems.Of(world, self) == HeldItemKind.Bag
+                   : world.IsAlive(thing) && IsEmbarked(world, thing) && world.GetComponentRO<IsEmbarkedTag>(thing).VehicleEntity == self;
+
+        /// <summary>The nearest thing lying within <see cref="EvidenceM"/> of <paramref name="place"/> that he has a hand for: a bag, else a weapon nobody carries.</summary>
+        private static Entity Evidence(EntityRepository world, Entity self, Vector3 place)
+        {
+            var bag = Bags.CanHold(world, self) ? Bags.Nearest(world, place, EvidenceM) : Entity.Null;
+            if (!bag.IsNull) return bag;
+            var found = Entity.Null;
+            if (!world.IsComponentTypeRegistered<Mountable>() || !Embarkation.IsPersonCarrier(world, self)) return found;
+            float best = EvidenceM * EvidenceM;
+            foreach (var thing in world.Query().With<Mountable>().With<SimTransform>().Build())
+            {
+                if (IsEmbarked(world, thing) || !WeaponSystems.IsWeaponSystem(world, thing)
+                    || world.GetComponentRO<Mountable>(thing).Portable == (byte)Fdp.Toolkit.Tkb.Domain.WeaponPortability.Static) continue;
+                float d = Vector3.DistanceSquared(world.GetComponentRO<SimTransform>(thing).Position.AsVector3, place);
+                if (d > best || Embarkation.CanEmbark(world, thing, self, SeatRole.Passenger, CarryMode.Carried) != EmbarkResult.Applied) continue;
+                best = d;
+                found = thing;
+            }
+            return found;
         }
 
         /// <summary>The job cannot be done: back to the car, and it ends in Failure.</summary>

@@ -575,6 +575,8 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
+                // ⭐ CE-13387 — the police CALL comes first: a free car cordoned before it is answered is busy by then, and the HQ launches a second one (ir-patrol-finds)
+                if (CommandPictureOps.FirstRequest(world, self, Fdp.Toolkit.Squad.Command.RequestKind.Police) >= 0 && !CommandOrders.Busy(world, self, v)) return;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, CordonStandM, ref picture, now)) return;
                 if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
                 var scene = picture.Point;
@@ -599,7 +601,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
             ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             if (!IncidentPictureOps.OfficersJob(picture.Kind) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
-            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : BehaviorNames.Arrest;   // ⭐ CE-13378
+            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : picture.Kind == IncidentKind.DangerousAnimal ? BehaviorNames.AnimalControl /* CE-13379 */ : BehaviorNames.Arrest;   // ⭐ CE-13378
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
             {
@@ -611,7 +613,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}{(picture.Kind == IncidentKind.ArmedMan ? $",\"hunt\":true,\"suspect\":{picture.SuspectNetId}" : "")}}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}" : "")}}}");
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
@@ -620,6 +622,11 @@ namespace Hrot.AI.Behaviors.Brains
                 }
             }
         }
+
+        /// <summary>⭐⭐ <c>CE-13396</c> — what the caller told of the man he saw: a DESCRIPTION goes to the officer, ⛔ never the man himself.</summary>
+        private static uint LookOf(EntityRepository world, int netId)
+            => netId != 0 && world.HasSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()
+               && world.GetSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()!.TryGetEntity(netId, out var man) ? SuspectLook.Of(world, man) : 0u;
 
         /// <summary>⭐ <c>CE-13391</c> — a car of the emergency services standing in a unit's roster (its transport): ⛔ not a person, which is asked first (a play asks this of every man, every tick).</summary>
         internal static bool IsServiceVehicle(EntityRepository world, Entity e)

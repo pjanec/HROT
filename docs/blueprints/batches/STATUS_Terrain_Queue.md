@@ -20,7 +20,9 @@ related-designs:
 | ⭐ | `--smoke` on `accfd4aad9` (after CE-13376 + CE-13383) | ✅ **76 / 78 PASS**, ~73 min · `bc-room-clear` red = backend's CE-13388 (red since the coordinator merge, not from here; re-run red again) · `af-ground` VOID ×2 (the airfield load makes no progress in 30 s — aero's CE-14034 shape) |
 | 5 | CE-13386 a walker's way round a burning room | ⛔ not started — duplicates tutorial's CE-18126 (built, `42f4d74dd6`); NOTE_Terrain_To_Coordinator_CE13386_Is_CE18126 |
 | 6 | CE-13392 the four true reds (HANDOFF_Coordinator_To_Terrain_Four_True_Reds, dispatched `0a0c404a4a`) | ✅ one reworded (`97b80d8157`), one = CE-18128, two need a row (bow-ramp jam) — NOTE_Terrain_To_Coordinator_CE13392_Four_Reds |
-| ⭐ | next | **idle — waiting for a handoff** |
+| 7 | CE-13397 the nice city's road graph (HANDOFF_Coordinator_To_Terrain_Nice_City_Road_Graph, dispatched `18e036064b`) | ✅ `9e40e4c590` + ir-patrol-green 4/4 (A/B: without the graph both cars sit) + ir-dispatch-green 10/10 — NOTE_Terrain_To_Coordinator_CE13397_Nice_City_Roads |
+| 8 | CE-13408 personal space by mode, civilians only (HANDOFF_Coordinator_To_Terrain_Personal_Space_By_Mode, `cd8632a5fa`; STEER …_Incident_And_Stability_First: CE-13397 → CE-13408 → CE-13404) | 🟡 started |
+| 9 | CE-13404 `lc-showcase-crowd-panic` on demo-city-green (HANDOFF_Coordinator_To_Terrain_S6_Showcase_Nice_City, `1fd836ea5f`) | ⏳ after CE-13408 |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |

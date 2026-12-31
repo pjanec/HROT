@@ -1,0 +1,49 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17 (CE-13396). R-3130: realism rows strict.",
+ "runFor": 180,
+ "golden": false,
+ "later": [
+  "Dispatch",
+  "Police station strike 1"
+ ],
+ "expect": [
+  {
+   "name": "(F1) the place starts a theft by itself",
+   "on": "task",
+   "who": "Man on his way",
+   "is": "StealCar",
+   "before": 60
+  },
+  {
+   "name": "(F2) he sits in the car",
+   "on": "aboard",
+   "who": "Man on his way",
+   "of": "Parked car",
+   "how": "seated"
+  },
+  {
+   "name": "(F3) the car is gone",
+   "on": "far",
+   "who": "Parked car",
+   "from": "Quiet street",
+   "m": 40
+  },
+  {
+   "name": "(R1) nobody phones",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 1"
+   }
+  },
+  {
+   "name": "(R2) the people far away know nothing of it",
+   "never": {
+    "on": "field",
+    "who": "*Far away",
+    "path": "WitnessCall.Called",
+    "op": "==",
+    "value": 1
+   }
+  }
+ ]
+}
