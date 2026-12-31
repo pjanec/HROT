@@ -23,6 +23,15 @@ current-answer: the queue table
 ship's brake; reported) · `gw-fire-out` 2/4 (backend's window duel; they are measuring it). ⛔ **Nothing new went red** — every living-city scenario
 passed, which is what ship's `CivilianBehavior` change put at risk.
 
+## ⭐ Ship's own parked rows, taken once the S6 queue emptied (`2026-12-31`)
+
+| row | state |
+|---|---|
+| ✅ **CE-16030** — a scenario round-trip restored ZERO entities, silently | **FIXED** `9626ac70c7`. 📐 Root cause was the TEST: the provider reads `<root>/scenarios/<id>`, the fixture wrote `<root>/<id>` ⇒ nothing found, `Commit` returned early, 0 of 3 restored. ⭐ The SILENCE was real and is fixed too — `PrepareAsync` now WARNS (still a no-op: a node may legitimately lack a scenario). **5/5**, project **13/13** |
+| 🔑 **CE-16029** — a `NoPreview` component is dropped from every save | **FILED for a RULING** `98634269fa`, not built — its fix is a choice between two meanings of `NoPreview`. Lean: build the auto-serializer from the SAVEABLE set (`PositionGeodetic` declares *"recorded and saved"* and is dropped). ⛔ Total blast radius NOT measured, and said so |
+| 🔑 **CE-16028** — the component-id policy for test fixtures | **open for the user** — a policy question, not a defect |
+| ⛔ **CE-16038 / CE-16039** | **CLOSED `2026-12-30` by the user's decision.** ⚠ The hourly wake-up's stored prompt still lists them as parked — it is stale, the tracker is right |
+
 ## ⏸ Ship is **IDLE** — its rows are built; one scenario question is with the coordinator
 ⭐ Waiting on: the coordinator's A/B on `WreckAhead` · the coordinator's call on `CE-13373`'s live scenario (which unit answers a call a patrol itself raised — ship can take it back with a probe).
 ⭐ Reported and not ship's: `bc-room-clear` 5/5→4/5 (not the brake — no vehicles in it) · `gw-fire-out` 4/4→2/4 (backend's window duel).
