@@ -1,0 +1,135 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "air-range",
+  "description": "What: three aircraft get a Move order (CE-15016, DESIGN_Air_Operations section 7). One helicopter's point is 400 m up, the other's is on the ground (no height meant), a jet's is 1500 m up. Judge: the first climbs to 400 m and the jet to 1500 m on the way; the second flies at the usual 120 m and never goes down to the ground. Fail: all of them fly at 120 m, whatever the order says. Check: scripts/scenario-regression.sh air-move-height"
+ },
+ "entities": {
+  "ac015016-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     -600,
+     300,
+     102
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "EntityInfo": {
+    "Name": "High",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   },
+   "Behavior": {
+    "Name": "AirPlatformMove",
+    "Params": {
+     "Location": [
+      900,
+      300,
+      400
+     ],
+     "Speed": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "ac015016-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     -600,
+     -300,
+     102
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "EntityInfo": {
+    "Name": "No height",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   },
+   "Behavior": {
+    "Name": "AirPlatformMove",
+    "Params": {
+     "Location": [
+      900,
+      -300,
+      0
+     ],
+     "Speed": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "ac015016-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     -6000,
+     0,
+     1000
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     200,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 401
+   },
+   "EntityInfo": {
+    "Name": "Jet",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 400,
+    "Max": 400
+   },
+   "Behavior": {
+    "Name": "AirPlatformMove",
+    "Params": {
+     "Location": [
+      9000,
+      0,
+      1500
+     ],
+     "Speed": 200
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

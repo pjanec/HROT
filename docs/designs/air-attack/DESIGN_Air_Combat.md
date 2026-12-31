@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-17
+updated: 2026-12-31 (§8g after the fight, CE-18070)
 build-state: BUILDING (S0 + S1 built §8a; S2 §8b + §8c; S3 / S4 built §8c; the closing fights, skill on the defence, the CAP, a transit's defence §8d — scenarios in STATUS) — READY-TO-BUILD — AC-1…AC-15 ✅ APPROVED (R-4283), amended by the review §9 RV-1…RV-21 ✅ APPROVED and FOLDED into §3–§8 (R-4284) `2026-11-16`; handoffs: HANDOFF_Coordinator_To_Air_Combat.md (air lane), HANDOFF_Coordinator_To_Ui_Air_Combat_Visuals.md (ui)
 current-answer: §0 the ask · §1 inventory · §2 the proven pattern · §3 decisions · §4 UML · §5 the numbers · §6 scenarios · §7 ids · §8 slices · §9 the review (its fixes are folded; kept as the record)
 stale-below: none
@@ -544,6 +544,41 @@ collider grid, not the shot cap or the pilots. ⚠ With rounds able to hit beyon
 
 
 
+
+### 8g. As built — after the fight *(aero, `2026-12-31`, CE-18070; found by tutorial walking T52)*
+
+*INVENTORY: graph `search_graph(name_pattern=".*(AirCombat|DogFight|Dogfight|AirSuperiority|CombatSteer).*", label="Class")` + grep over every writer and reader of `AirCombatSteer`; ⚠ coverage cannot be checked through the CLI.*
+
+```mermaid
+sequenceDiagram
+    participant O as AirPlatformAttack / Strike (behaviour)
+    participant N as AirCombatNodes (exists)
+    participant S as AirCombatSteer (exists)
+    participant M as FixedWingModel mode 8 (exists)
+    O->>N: Fight, every tick
+    alt the bandit is down
+        N->>S: Hold over the arena he fought in, else where he is
+    else clear after a disengage
+        N->>S: Hold where he is
+    else the order is stopped or replaced
+        O->>N: Leave (the node's deactivator)
+        N->>S: Hold where he is, the gun stopped
+    end
+    loop until another order sets another mode
+        M->>S: read
+        M->>M: ReturnToArena with no bandit = the level orbit (CE-3563)
+    end
+```
+
+*What the picture shows that prose hid:* mode 8 is not on the locomotion channel, so an ended order does not end it: the motion node flies the last steer until somebody writes another.
+
+| ⭐ | |
+|---|---|
+| the defect | a kill outside an arena left "straight and level" at 0.85 throttle for ever (52 km in 170 s); a disengage left its steer at a point already passed, so every pass pulled through a half loop (2 900 m → 11 600 m); a stopped fight left the pursuit |
+| the rule | one `Hold`, the existing level orbit round a point 1.5 km to his left, so he is on the circle already |
+| `HoldThrottle` 0.3 | at 0.85 he circled at 285 m/s, over 5 g, for ever; now about 2 g. The arena's hold takes the same throttle |
+| with a home runway | `PlaneSop` still takes him home; the hold is what stands when nothing does |
+| rails, scenarios | `AirAttackNodesTests.CE18070_*` (4 mutants red) · `ac-after-disengage`, `ac-after-the-kill` (both red on the code before) |
 
 ## 9. ⛔ The review — `2026-11-16` *(🔒 user: "Approved. Please do an independent review and find gaps and flaws."; three independent reviewers: engine fit (EF), realism and AI (RL), corpus / catalogue / handoff (CP); ✔ = re-measured by the coordinator)* — ✅ APPROVED and FOLDED into §3–§8 `2026-11-16` (R-4284; 🔒 user: *"approved, fold it in and write the handoffs"*)
 

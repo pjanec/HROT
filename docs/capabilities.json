@@ -284,6 +284,8 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ac-winchester",
+      "scenarios/demos/air/ac-after-disengage",
+      "scenarios/demos/air/ac-after-the-kill",
       "scenarios/tutorials/tut-52-air-to-air",
       "scenarios/tutorials/tut-52b-out-of-missiles"
      ]
