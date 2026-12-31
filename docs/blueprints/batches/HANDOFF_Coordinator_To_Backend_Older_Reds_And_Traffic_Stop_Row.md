@@ -5,7 +5,7 @@ current-answer: the rows table
 -->
 # HANDOFF — coordinator → backend: six older red rails and one traffic-stop row (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13414** (the same kind of work — red rails). Stability first (R-4473). Found by drone ([its note](NOTE_Drone_To_Coordinator_Car_Doors_Built.md), findings 2 and 5).
+Dispatched at `25884552a6`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13414** (the same kind of work — red rails). Stability first (R-4473). Found by drone ([its note](NOTE_Drone_To_Coordinator_Car_Doors_Built.md), findings 2 and 5).
 
 | row | what | done when |
 |---|---|---|
