@@ -1054,3 +1054,79 @@ graph TD
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
 
+
+## 13. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
+
+🔒 User, `2026-12-30`: *"A human player can probably switch the weapon and threaten someone, or trying to using his use key something that induces the crime scene situation."*
+
+### 13.1 INVENTORY *(graph: `search_graph name_pattern=".*(Till|Counter|Store|Cashier|Register).*" label=Class` → 80, none a shop or a till · `".*(Wallet|Bag|Purse|Valuable|Loot|Stolen|Theft|Steal|Robber|Mugging|Burglar|Crime).*"` → 5, none a crime · `".*Owner.*"` → 43, all NETWORK ownership; grep over the brains, the civilians and the use key; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| the player's verbs | ✅ the use key: `OperatorUseActions.For` (the ONE rule, station and brain) · the brain's `OperatorControlBehavior.OperateUse` (per entity, brain phase) |
+| take a parked car | ✅ `UseVerbKind.Drive` on an empty vehicle (drone, CE-13377: it works, ⛔ nobody notices) |
+| force a locked door | ✅ `UseVerbKind.BreachDoor` |
+| take a bag | ✅ `Bags.CanTake` / `Bags.Take` (aero, CE-13381 — *"shared with the player's act"*); her hands up when a weapon is held on her (CE-13380) |
+| a till, a shop counter | ⛔ nothing |
+| a car's owner | ⛔ nothing (no lock, no keys, no owner) |
+| a witness noticing an ACT | ✅ `CivilianBehavior.RememberBlast` — one stamper, arms heard / seen / weapon (ship CE-13372, aero CE-13380); the `CloseAct` cue is free (drone's CE-13378 fight uses it, unmerged); ✅ the `Routine` door |
+| cross reads in the brain phase | ✅ `BrainPhase.Contribute(…, declareReads)` — the last-tick view |
+
+### 13.2 The picture
+
+```mermaid
+classDiagram
+  class OperatorUseActions { <<existing>> For(): + TakeBag on a person with a bag }
+  class OperatorControlBehavior { <<existing>> OperateUse: + marks the act on HIMSELF }
+  class CrimeActs { <<NEW>> Of(verb, target): the kind or none · Mark() · NearestSeen() }
+  class CrimeAct { <<NEW, unmanaged, recorded>> Kind, At, Until }
+  class Bags { <<existing, aero>> Take(): after the phase }
+  class CivilianBehavior { <<existing>> RememberBlast: + the crime arm, cue CloseAct }
+  class WitnessCall { <<existing>> Cue CloseAct, From }
+  OperatorControlBehavior --> OperatorUseActions
+  OperatorControlBehavior --> CrimeActs : the press is a crime
+  CrimeActs --> CrimeAct : on the actor
+  OperatorControlBehavior --> Bags : TakeBag, after the phase
+  CivilianBehavior --> CrimeActs : what he sees, last tick
+  CivilianBehavior --> WitnessCall
+```
+*What it shows: one new class and one new component; the act is marked by the actor on himself, and the witness reads it — nobody writes another man.*
+
+```mermaid
+sequenceDiagram
+  participant P as player (possessed body)
+  participant B as his brain, OperateUse
+  participant C as the parked car
+  participant W as a passer-by, RememberBlast
+  participant HQ as dispatch HQ
+  P->>B: use key on the car
+  B->>B: CrimeActs.Of(Drive, car) = CarTheft
+  B->>B: CrimeAct on himself, for its seconds
+  B->>C: the embark, as before
+  W->>W: next tick, he sees an act within reach
+  W->>W: WitnessCall, cue CloseAct, from the act
+  W->>HQ: after his delay, a call
+```
+*What it shows: the witness is never told; he notices the act from the marker, a tick later.*
+
+```mermaid
+graph TD
+  BR[CGF brain phase, parallel] --> OC[OperatorControl: the player]
+  BR --> CV[CivilianHsm: passers-by]
+  OC -->|own entity| CA[CrimeAct]
+  CV -->|declared read, last tick| CA
+  OC -->|follow-up after the phase| BG[Bags.Take: writes both men]
+```
+*What it shows: no new system is registered; the one write to two men is the existing follow-up.*
+
+### 13.3 Decisions
+
+| | |
+|---|---|
+| ⭐ the act is a marker on the ACTOR (`CrimeAct`), not an event | a witness on any later tick asks what he can see — the noticing fence (CE-13372: no new perception system). It is unmanaged and recorded (a replay shows it). ⚠ Component id **509**: backend's block 434–449 is full on every lane; 509 is free on every pushed lane (the coordinator's 500–511, as drone and aero did) |
+| ⭐ ONE table decides which press is a crime: `CrimeActs.Of(verb, target)` | ⛔ not a check per verb in the brain; an AI robber can mark the same act through `CrimeActs.Mark` |
+| a car **not his**: a NEUTRAL man taking a NEUTRAL car | ⭐ no owner exists, so the rule is by side: a civilian taking a civilian car he is not already in is a theft; a policeman boarding a police car is not. ⛔ Rejected: a new owner field (no source of truth in any scenario) |
+| a door forced | `BreachDoor` on a LOCKED door |
+| a mugging | ⭐ a new verb `TakeBag` (appended to `UseVerbKind`, the wire), offered when `Bags.CanTake`; done at once by `Bags.Take` after the phase. ⛔ No executor: nothing takes time |
+| the witness | ⭐ a fourth arm in `RememberBlast`: an act within `WitnessSeenWithinM` ⇒ `WitnessCue.CloseAct`, from where the act is, the seen delay. Gated at the situation: no act, no call |
+| ⛔ the till | not built: no shop, counter or till exists. Lean (to the coordinator): a shop robbery is the mugging of the man behind the counter (his till as a held item), once a shopkeeper exists |

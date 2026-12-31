@@ -1,0 +1,83 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 13 (CE-13384) - the player takes a car; a passer-by sees it and calls.",
+  "$doOrdersAreOperatorInputs": "the player's possession, walk and use-key press ARE the test: a human player's input (CE-2618)",
+  "runFor": 90,
+  "golden": {
+    "every": 5
+  },
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Car thief",
+        "station": 1
+      }
+    },
+    {
+      "name": "walked",
+      "at": "possessed+0.25",
+      "body": {
+        "station": 1,
+        "walk": "Parked car"
+      }
+    },
+    {
+      "name": "taken",
+      "at": "possessed+5",
+      "body": {
+        "station": 1,
+        "use": "Parked car"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the thief is in the car's seat",
+      "on": "aboard",
+      "who": "Car thief",
+      "of": "Parked car",
+      "how": "seated",
+      "after": "taken"
+    },
+    {
+      "name": "REALISM: the near passer-by notices the theft as a close act (not a bang, not a man down)",
+      "on": "field",
+      "who": "Passer-by near",
+      "path": "WitnessCall.Cue",
+      "op": "==",
+      "value": 3,
+      "after": "taken"
+    },
+    {
+      "name": "REALISM: and phones it in",
+      "on": "field",
+      "who": "Passer-by near",
+      "path": "WitnessCall.Called",
+      "op": "==",
+      "value": 1,
+      "after": "taken"
+    },
+    {
+      "name": "REALISM: nobody calls before the car is taken",
+      "never": {
+        "on": "field",
+        "who": "Passer-by near",
+        "path": "WitnessCall.Cue",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "taken"
+    },
+    {
+      "name": "REALISM: the far passer-by sees nothing and never calls",
+      "never": {
+        "on": "field",
+        "who": "Passer-by far",
+        "path": "WitnessCall.Called",
+        "op": "==",
+        "value": 1
+      }
+    }
+  ]
+}

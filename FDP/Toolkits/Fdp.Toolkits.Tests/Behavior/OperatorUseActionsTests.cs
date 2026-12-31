@@ -237,6 +237,35 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal((UseVerbKind.PutDown, BehaviorConstants.ActionIdPutDown, down), (carrying[0].Verb, carrying[0].ActionId, carrying[0].Target));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13384</c> (S6 §13, the player's crime acts) — a man holding a BAG offers "Take the bag" FIRST: done when his hands are up (he gave it up),
+        /// refused as <see cref="UseReason.HoldsOn"/> while they are not, <see cref="UseReason.OutOfReach"/> past <c>Bags.ReachM</c>; a man with no bag offers no
+        /// such verb. ⭐ ActionId 0: the brain does it, no executor. 🔴 Red-proof (compiling): the bag branch dropped from <c>Body</c> ⇒ no TakeBag ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_AManWithABag_OffersTakeTheBagFirst_DoneOnlyWhenHeGaveItUp()
+        {
+            if (!_world.IsComponentTypeRegistered<WeaponPosture>()) _world.RegisterComponent<WeaponPosture>();
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>()) _world.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+            Entity Person(Vector3 at) { var e = Soldier(at); _world.AddComponent(e, new WeaponPosture()); return e; }
+            var me = Person(new Vector3(0, 0, 0));
+            var her = Person(new Vector3(1.5f, 0, 0));
+            Assert.DoesNotContain(For(me, her), a => a.Verb == UseVerbKind.TakeBag);   // no bag, no verb
+
+            HeldItems.Set(_world, her, HeldItemKind.Bag);
+            var holds = For(me, her);
+            Assert.Equal((UseVerbKind.TakeBag, false, UseReason.HoldsOn, (ushort)0), (holds[0].Verb, holds[0].Available, holds[0].Reason, holds[0].ActionId));
+
+            Gestures.Set(_world, her, GestureKind.HandsUp);
+            var gives = For(me, her);
+            Assert.Equal((UseVerbKind.TakeBag, true, UseReason.Ok), (gives[0].Verb, gives[0].Available, gives[0].Reason));
+
+            var far = Person(new Vector3(6, 0, 0));
+            HeldItems.Set(_world, far, HeldItemKind.Bag);
+            Gestures.Set(_world, far, GestureKind.HandsUp);
+            Assert.Equal((UseVerbKind.TakeBag, UseReason.OutOfReach), (For(me, far)[0].Verb, For(me, far)[0].Reason));
+        }
+
         [Fact]
         public void CE1152_AVehicle_DriveFirst_ASecondHumanBoards_AndAFullOneSaysSeatTaken_AboardItIsGetOut()
         {

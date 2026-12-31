@@ -1123,6 +1123,107 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(HeldItemKind.None, HeldItems.Of(_w, eyes));                          // put away with the body
         }
 
+        // ── ⭐⭐ CE-13384 — the player's crime acts (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) ──
+
+        private Fdp.Toolkit.Behavior.Possession.UseAction UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind verb, Entity target)
+            => new(verb, verb.ToString(), 0, true, Fdp.Toolkit.Behavior.Possession.UseReason.Ok, target, 3f);
+
+        private void SideOf(Entity e, ForceId side)
+        {
+            if (!_w.IsComponentTypeRegistered<EntityInfo>()) _w.RegisterComponent<EntityInfo>();
+            if (_w.HasComponent<EntityInfo>(e)) _w.GetComponentRW<EntityInfo>(e).ForceId = side; else _w.AddComponent(e, new EntityInfo { ForceId = side });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13384</c> — THE ONE TABLE of which use press is a crime: a CIVILIAN car taken by a civilian, by a man turned hostile, but ⛔ not by a policeman;
+        /// a LOCKED door forced, ⛔ not a closed one; a bag taken; ⛔ boarding as a passenger is nothing. 🔴 Red-proof (compiling): the Friend test dropped ⇒ the
+        /// policeman "steals" ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_TheCrimeTable_ACivilianCarTaken_ALockedDoorForced_ABagTaken_ButNotAPolicemanOrAClosedDoor()
+        {
+            var V = Fdp.Toolkit.Behavior.Possession.UseVerbKind.Drive;
+            var car = Vehicle(new Vector3(3f, 0f, 0f));
+            var civilian = Operator(Vector3.Zero);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, CrimeActs.Of(_w, civilian, UseOn(V, car)));
+            var hostile = Operator(new Vector3(0f, 2f, 0f));
+            SideOf(hostile, ForceId.Hostile);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, CrimeActs.Of(_w, hostile, UseOn(V, car)));
+            var police = Operator(new Vector3(0f, 4f, 0f));
+            SideOf(police, ForceId.Friend);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, police, UseOn(V, car)));
+            var policeCar = Vehicle(new Vector3(3f, 4f, 0f));
+            SideOf(policeCar, ForceId.Friend);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, police, UseOn(V, policeCar)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, car)));
+
+            var locked = DoorAt(new Vector3(1f, 0f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Locked);
+            var closed = DoorAt(new Vector3(1f, 1f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Closed);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.BreakIn, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.BreachDoor, locked)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.NoCrime, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.BreachDoor, closed)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.Mugging, CrimeActs.Of(_w, civilian, UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind.TakeBag, police)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13384</c> — through the USE KEY: forcing a locked door is MARKED ON HIM (the door's place, for <c>BreakInSeconds</c>), the breach still starts;
+        /// opening a closed door marks nothing. 🔴 Red-proof (compiling): the mark dropped from <c>OperateUse</c> ⇒ no <c>CrimeAct</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_ForcingALockedDoor_ThroughTheUseKey_IsMarkedOnHim_OpeningAClosedOneIsNot()
+        {
+            var op = Operator(Vector3.Zero);
+            var locked = DoorAt(new Vector3(1f, 0f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Locked);
+            var ws = default(OperatorControlBehavior.ManualControlState);
+            var offers = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, locked);
+            int breach = System.Array.FindIndex(offers, a => a.Verb == Fdp.Toolkit.Behavior.Possession.UseVerbKind.BreachDoor);
+            Assert.True(breach >= 0, "a locked door offers Breach");
+            Press(op, locked, (byte)breach);
+            Tick(op, ref ws);
+            Assert.Equal(BehaviorConstants.ActionIdBreachDoor, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);   // the breach itself, as before
+            Assert.True(_w.HasComponent<Hrot.Map.Common.Components.CrimeAct>(op), "forcing a locked door is a break-in, marked on him");
+            var act = _w.GetComponentRO<Hrot.Map.Common.Components.CrimeAct>(op);
+            Assert.Equal((Hrot.Map.Common.Components.CrimeActKind.BreakIn, new Vector3(1f, 0f, 0f)), (act.Kind, act.At));
+            Assert.Equal(_w.SimulationTime + CrimeActs.BreakInSeconds, (double)act.Until, 3);
+
+            var other = Operator(new Vector3(0f, 5f, 0f));
+            var closed = DoorAt(new Vector3(1f, 5f, 0f), Fdp.Toolkit.Terrain.TerrainDoorState.Closed);
+            var ws2 = default(OperatorControlBehavior.ManualControlState);
+            Press(other, closed);
+            Tick(other, ref ws2);
+            Assert.False(_w.HasComponent<Hrot.Map.Common.Components.CrimeAct>(other), "opening a closed door is no crime");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13384</c> — "Take the bag" through the USE KEY: her bag goes to HIM (aero's <c>Bags.Take</c>, the one way a bag changes hands), the press is Done
+        /// at once (no executor), and the mugging is marked on him. ⛔ While her hands are down it is refused (she holds on) and nothing changes hands.
+        /// 🔴 Red-proof (compiling): the TakeBag branch dropped from <c>OperateUse</c> ⇒ the press starts action 0 and the bag stays with her ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_TakingTheBag_ThroughTheUseKey_HerBagIsHis_AndTheMuggingIsMarked()
+        {
+            var op = Operator(Vector3.Zero);
+            _w.AddComponent(op, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            var her = Man(new Vector3(1.5f, 0f, 0f), 100f);
+            _w.AddComponent(her, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            Fdp.Toolkit.Combat.HeldItems.Set(_w, her, Fdp.Toolkit.Combat.Components.HeldItemKind.Bag);
+            var ws = default(OperatorControlBehavior.ManualControlState);
+
+            Press(op, her);
+            Tick(op, ref ws);
+            Assert.Equal((Fdp.Toolkit.Behavior.Possession.UseOutcome.Refused, Fdp.Toolkit.Behavior.Possession.UseReason.HoldsOn), (StatusOf(op).Outcome, StatusOf(op).Reason));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.HeldItemKind.Bag, Fdp.Toolkit.Combat.HeldItems.Of(_w, her));
+            Assert.False(_w.HasComponent<Hrot.Map.Common.Components.CrimeAct>(op));
+
+            Fdp.Toolkit.Combat.Gestures.Set(_w, her, Fdp.Toolkit.Combat.GestureKind.HandsUp);   // the gun on her (CE-13380): she gives it up
+            Press(op, her);
+            Tick(op, ref ws);
+            Assert.Equal(Fdp.Toolkit.Behavior.Possession.UseOutcome.Done, StatusOf(op).Outcome);
+            Assert.Equal((Fdp.Toolkit.Combat.Components.HeldItemKind.Bag, Fdp.Toolkit.Combat.Components.HeldItemKind.None),
+                (Fdp.Toolkit.Combat.HeldItems.Of(_w, op), Fdp.Toolkit.Combat.HeldItems.Of(_w, her)));
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.Mugging, _w.GetComponentRO<Hrot.Map.Common.Components.CrimeAct>(op).Kind);
+            Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);   // no executor was started
+        }
+
         /// <summary>⭐ <c>CE-1154</c> (U-7) — one E on a closed door within reach opens it, a second closes it; the brain's verdict is
         /// Running when the action starts and Done when it ends, each for the press it answers, and the channel is handed back between.
         /// ✅ Red-proof: OperateUse not called from ManualControl ⇒ no action on the channel ⇒ red.</summary>

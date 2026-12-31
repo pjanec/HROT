@@ -499,7 +499,9 @@ namespace Hrot.AI.Behaviors.Brains
             //   📐 Measured while building this row: `RememberBlast` had FOUR call sites and every one was an ALARMED path (a crash heard, the blast
             //   that put him there, a man the blast hit) ⇒ a calm civilian never reached the noticing pipeline, so a cue table alone could not have
             //   worked. ⭐ `CE-13364` had already opened this door for a crash — the seen cue goes through the same one.
-            if (HeardACrash(world, self) || SeesAWeaponWorthCalling(world, self) || SeesSomethingWorthCalling(world, self)) RememberBlast(in p, self, world);
+            // ⭐ CE-13384 (S6 §13) — or a crime done near him (a car taken, a door forced, a bag snatched): the same door, the same one stamper
+            if (HeardACrash(world, self) || SeesAWeaponWorthCalling(world, self) || SeesSomethingWorthCalling(world, self) || SeesACrimeWorthCalling(world, self))
+                RememberBlast(in p, self, world);
             double now = world.SimulationTime;
             if (ws.Walking != 0)
             {
@@ -1447,6 +1449,12 @@ namespace Hrot.AI.Behaviors.Brains
             => world.HasComponent<SimTransform>(self)
                && EmergencyDispatch.WoundedHeNoticed(world, self, (Vector3)world.GetComponentRO<SimTransform>(self).Position, WitnessSeenWithinM) > 0;
 
+        /// <summary>⭐ <c>CE-13384</c> (S6 §13) — is a crime being done within <see cref="WitnessSeenWithinM"/> of him (<see cref="CrimeActs.SeenBy"/>, the radius scan, no
+        /// allocation)? ⛔ Not a perception system (the CE-13372 fence).</summary>
+        public static bool SeesACrimeWorthCalling(EntityRepository world, Entity self)
+            => world.HasComponent<SimTransform>(self)
+               && CrimeActs.SeenBy(world, self, (Vector3)world.GetComponentRO<SimTransform>(self).Position, WitnessSeenWithinM, out _, out _);
+
         public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
         {
             if (p.WitnessHeardWithinM <= 0f) return;
@@ -1481,12 +1489,19 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-13380 — or a man with a weapon: he reports where THAT man was
             bool weapon = !heard && !seen && SeesAWeaponWorthCalling(world, self);
             if (weapon) { from = (Vector3)world.GetComponentRO<Fear>(self).FrightFrom; seen = true; }
+            // ⭐⭐ CE-13384 (S6 §13) — or a CRIME done near him (a car taken, a door forced, a bag snatched): he reports where it was done, and the man.
+            //   📐 Before: drone measured (CE-13377) a possessed civilian take a parked car beside six civilians — nobody reacted, nobody called
+            var thief = Entity.Null;
+            var actAt = at;
+            bool act = !heard && !seen && CrimeActs.SeenBy(world, self, at, WitnessSeenWithinM, out actAt, out thief);
+            if (act) { from = actAt; seen = true; }
             if (!heard && !seen) return;
             // ⭐ added WITH its final value (the parallel rule, D-31): an add inside the brain phase lands next tick
             world.AddComponent(self, new Hrot.Map.Common.Components.WitnessCall
             {
-                From = from, HasFrom = 1, Called = 0, Who = weapon ? WeaponInView.SeenAt(world, self, from) : Entity.Null,
-                Cue = (byte)(weapon ? Hrot.Map.Common.Components.WitnessCue.Weapon : seen ? Hrot.Map.Common.Components.WitnessCue.Seen
+                From = from, HasFrom = 1, Called = 0, Who = weapon ? WeaponInView.SeenAt(world, self, from) : act ? thief : Entity.Null,
+                Cue = (byte)(act ? Hrot.Map.Common.Components.WitnessCue.CloseAct   // ⭐ CE-13384 — an act under his nose
+                                 : weapon ? Hrot.Map.Common.Components.WitnessCue.Weapon : seen ? Hrot.Map.Common.Components.WitnessCue.Seen
                                   : crash ? Hrot.Map.Common.Components.WitnessCue.Crash
                                           : Hrot.Map.Common.Components.WitnessCue.Explosion),   // ⭐ CE-13372
                 // ⭐ the delay stays per-cue, as CE-13364's crash share already did: a thing seen under his nose is phoned sooner than a far bang

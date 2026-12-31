@@ -38,6 +38,9 @@ namespace Fdp.Toolkit.Behavior.Possession
         PickUpRound,
         /// <summary>⭐ <c>CE-1207</c> (§8m PK-6) — put down a weapon he carries in a station (hold list only).</summary>
         Drop,
+        /// <summary>⭐ <c>CE-13384</c> (S6 §13, the player's crime acts) — take the bag of a man who gave it up (hands up, or down): a mugging, through
+        /// <see cref="Fdp.Toolkit.Civilians.Bags.Take"/> (the one way a bag changes hands). Appended: the numbers above are on the wire.</summary>
+        TakeBag,
     }
 
     /// <summary>
@@ -69,6 +72,8 @@ namespace Fdp.Toolkit.Behavior.Possession
         /// <summary>⭐ <c>R-4096</c> (C-3′) — a player of ANOTHER side drives or sits in that vehicle: it is not for this one. (Appended: the
         /// numbers above are on the wire.)</summary>
         OtherSide,
+        /// <summary>⭐ <c>CE-13384</c> — the man holds on to his bag: his hands are not up and he is not down. (Appended.)</summary>
+        HoldsOn,
     }
 
     /// <summary>⭐ <c>CE-1153</c> — the brain's answer to a use press.</summary>
@@ -250,6 +255,15 @@ namespace Fdp.Toolkit.Behavior.Possession
         private static int Body(EntityRepository world, Entity actor, Entity man, Span<UseAction> into, int n)
         {
             if (!Embarkation.IsPersonCarrier(world, actor)) return n;
+            // ⭐ CE-13384 (S6 §13) — a man with a BAG: "Take the bag" first. ⭐ Done in the brain, no executor (ActionId 0): nothing takes time
+            if (HeldItems.Of(world, man) == HeldItemKind.Bag && n < into.Length)
+            {
+                var why = !Injury.IsInTheFight(world, actor) ? UseReason.Unfit
+                    : Distance(world, actor, man) > Fdp.Toolkit.Civilians.Bags.ReachM ? UseReason.OutOfReach
+                    : !Fdp.Toolkit.Civilians.Bags.CanTake(world, actor, man) ? UseReason.HoldsOn
+                    : UseReason.Ok;
+                into[n++] = new UseAction(UseVerbKind.TakeBag, "Take the bag", 0, why == UseReason.Ok, why, man, Fdp.Toolkit.Civilians.Bags.ReachM);
+            }
             bool reach = Distance(world, actor, man) <= PickUpExecutor.DefaultReach;
             foreach (var (kind, label, mode) in new[] { (UseVerbKind.Drag, "Drag", CarryMode.Dragged), (UseVerbKind.Carry, "Carry", CarryMode.Carried) })
             {

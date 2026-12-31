@@ -1661,6 +1661,49 @@ namespace Hrot.SimHost.Tests
                          "nothing happened, yet he phoned it in");
         }
 
+        /// <summary>A man doing a crime of <paramref name="kind"/> at <paramref name="at"/>, seen until <paramref name="until"/> (sim seconds) — what <c>CrimeActs.Mark</c> leaves.</summary>
+        private static Entity Thief(World w, Vector3 at, Hrot.Map.Common.Components.CrimeActKind kind, double until)
+        {
+            if (!w.Repo.IsComponentTypeRegistered<Hrot.Map.Common.Components.CrimeAct>()) w.Repo.RegisterComponent<Hrot.Map.Common.Components.CrimeAct>();
+            var thief = w.Repo.CreateEntity();
+            w.Repo.AddComponent(thief, new SimTransform { Position = at });
+            w.Repo.AddComponent(thief, new Hrot.Map.Common.Components.CrimeAct { Kind = kind, At = at, Until = (SimInstant)until });
+            return thief;
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13384</c> (S6 §13) — HE SEES A CRIME: a calm civilian 4 m from a car being taken (no bang, nobody hurt) calls it in as
+        /// <see cref="Hrot.Map.Common.Components.WitnessCue.CloseAct"/>, from where it is done, and names the man. 📐 Before: drone measured (CE-13377) a car taken beside six
+        /// civilians — nobody reacted. 🔴 Red-proof (compiling): the crime arm dropped from <c>RememberBlast</c> ⇒ no <c>WitnessCall</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13384_AManWhoSeesACarTaken_CallsItIn_AsACloseAct_NamingTheThief()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            var car = at + new Vector3(4f, 0f, 0f);
+            var thief = Thief(w, car, Hrot.Map.Common.Components.CrimeActKind.CarTheft, w.Repo.SimulationTime + 100.0);
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"a car was taken 4 m from him and he noticed nothing; he is in {w.State()}");
+            var call = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
+            Assert.Equal((byte)Hrot.Map.Common.Components.WitnessCue.CloseAct, call.Cue);
+            Assert.Equal(car, (Vector3)call.From);
+            Assert.Equal(thief, call.Who);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13384</c> — GATED AT THE SITUATION: an act already OVER, or one done FAR from him, is not a call. 🔴 Red-proof (compiling): the act's
+        /// time test dropped from <c>CrimeActs.SeenBy</c> ⇒ he calls about a theft long over ⇒ red.</summary>
+        [Fact]
+        public void CE13384_AnActLongOver_OrFarFromHim_IsNoCall()
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            Thief(w, at + new Vector3(4f, 0f, 0f), Hrot.Map.Common.Components.CrimeActKind.CarTheft, w.Repo.SimulationTime - 1.0);   // over
+            Thief(w, at + new Vector3(CivilianBehavior.WitnessSeenWithinM + 20f, 0f, 0f), Hrot.Map.Common.Components.CrimeActKind.BreakIn, w.Repo.SimulationTime + 100.0);   // far
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.False(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), "nothing he could see happened, yet he phoned it in");
+        }
+
         // ── ⭐ CE-13380 — a weapon in view (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11): what CivilianFearSystem writes, and what he does ──
 
         /// <summary>He sees a weapon at <paramref name="from"/> for <paramref name="seconds"/> (the fear system's own write, 4 times a second).</summary>

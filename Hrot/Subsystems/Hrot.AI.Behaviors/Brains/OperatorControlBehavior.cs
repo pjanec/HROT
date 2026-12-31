@@ -184,6 +184,17 @@ namespace Hrot.AI.Behaviors.Brains
                 WriteUseStatus(world, self, ws.UseSeq, action.ActionId, UseOutcome.Refused, action.Reason);
                 return;
             }
+            // ⭐⭐ CE-13384 (S6 §13) — a press that is a CRIME is marked on HIMSELF (CrimeActs, the one table), so a passer-by who sees it can call it in
+            var crime = CrimeActs.Of(world, self, in action);
+            if (crime != Hrot.Map.Common.Components.CrimeActKind.NoCrime) CrimeActs.Mark(world, self, crime, CrimeActs.PlaceOf(world, self, action.Target));
+            if (action.Verb == UseVerbKind.TakeBag)
+            {
+                // ⭐ the bag changes hands through the one way it does (aero's Bags, CE-13381): it writes BOTH men, so after the phase
+                var from = action.Target;
+                Objectives.RuleAfterPhase.Run(world, self, w => Fdp.Toolkit.Civilians.Bags.Take(w, self, from));
+                WriteUseStatus(world, self, ws.UseSeq, 0, UseOutcome.Done, UseReason.Ok);
+                return;
+            }
             ref var channel = ref world.GetComponentRW<InteractionChannel>(self);
             EmbarkNodes.Start(world, self, ref channel, action.ActionId);
             OperatorUseActions.WriteParams(action, MemoryMarshal.CreateSpan(ref channel.Params[0], BehaviorConstants.ActionParamsByteSize));
