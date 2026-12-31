@@ -2624,6 +2624,24 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-13376</c> — the distance (m) at which two people's bodies touch (two shoulder half-widths).</summary>
         public const float ContactDistanceM = 0.5f;
 
+        /// <summary>⭐ <c>CE-13408</c> — a crowd's personal-space radius (m; two people keep twice it): 📐 protest crowds stand at 2–4 people/m² (spacing ~0.5–0.75 m).</summary>
+        public const float CrowdPersonalSpaceM = 0.35f;
+        /// <summary>⭐ <c>CE-13408</c> — a panicking man's: none beyond his body (twice it is <see cref="ContactDistanceM"/>) — a crush presses at 5–7 people/m².</summary>
+        public const float PanicPersonalSpaceM = ContactDistanceM * 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13408</c> (S6 design §5.4) — the avoidance radius a mover keeps (its personal space): the type's <see cref="VehicleParams.AvoidanceRadius"/>, except a
+        /// CIVILIAN in a crowd (<see cref="Fdp.Toolkit.Civilians.CivilianMode.Protest"/> · <c>Riot</c> · <c>Dispersing</c>: <see cref="CrowdPersonalSpaceM"/>) or in flight
+        /// (<c>Panic</c> · <c>Shelter</c>: <see cref="PanicPersonalSpaceM"/>), never more than the type's. Everyone else — every soldier — keeps the type's.
+        /// </summary>
+        public static float PersonalSpaceM(in VehicleParams @params, Fdp.Toolkit.Civilians.CivilianMode mode) => mode switch
+        {
+            Fdp.Toolkit.Civilians.CivilianMode.Panic or Fdp.Toolkit.Civilians.CivilianMode.Shelter => MathF.Min(@params.AvoidanceRadius, PanicPersonalSpaceM),
+            Fdp.Toolkit.Civilians.CivilianMode.Protest or Fdp.Toolkit.Civilians.CivilianMode.Riot or Fdp.Toolkit.Civilians.CivilianMode.Dispersing
+                => MathF.Min(@params.AvoidanceRadius, CrowdPersonalSpaceM),
+            _ => @params.AvoidanceRadius,
+        };
+
         /// <summary>
         /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3) — <paramref name="at"/> pushed back by HALF its overlap with each live person within <see cref="ContactDistanceM"/> of where that person
         /// stood at the tick's start (the spatial grid). Half, because the other one does the same from his side (a symmetric, per-entity correction: he moves only himself).
@@ -2981,9 +2999,14 @@ namespace CarKinem.Systems
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
         {
+            // ⭐⭐ CE-13408 (S6 design §5.4) — a CIVILIAN's personal space follows what he is doing: a calm walker keeps today's shell (1.6 m between two), a
+            //   protest / riot crowd stands closer, a panicking man keeps none (only the body-contact rule, CE-13376, keeps bodies apart). A soldier has no civilian
+            //   mode ⇒ unchanged by construction (🔒 user: trenches, rooms and stairs).
+            var mood = @params.Class == VehicleClass.Pedestrian ? MoodOf(repo, self) : default;
+            float space = PersonalSpaceM(in @params, mood);
             // Query neighbors within avoidance radius
             Span<(Entity, Vector2)> neighbors = stackalloc (Entity, Vector2)[32];
-            int count = spatialGrid.QueryNeighbors(selfPos, @params.AvoidanceRadius * 2.5f, neighbors);
+            int count = spatialGrid.QueryNeighbors(selfPos, space * 2.5f, neighbors);
             
             if (count == 0)
                 return preferredVel;
@@ -2994,7 +3017,6 @@ namespace CarKinem.Systems
             RamOrder ramOrder = default;
             bool ram = @params.Class != VehicleClass.Pedestrian && RamOrder.On(repo, self, out ramOrder);
             Entity ramTarget = ram && !ramOrder.Target.IsNone ? ramOrder.Target.Resolve(repo) : Entity.Null;
-            var mood = @params.Class == VehicleClass.Pedestrian ? MoodOf(repo, self) : default;
             bool brawls = mood == Fdp.Toolkit.Civilians.CivilianMode.Brawl;   // ⭐ CE-13378
             // ⭐ CE-15052 — a rioter walks AT a man to hit him
             bool goesForAMan = mood == Fdp.Toolkit.Civilians.CivilianMode.Riot && repo.HasComponent<NavState>(self);
@@ -3066,7 +3088,7 @@ namespace CarKinem.Systems
             if (k == 0) return preferredVel;
             return RVOAvoidance.ApplyAvoidance(
                 preferredVel, selfPos, selfVel, neighborData.Slice(0, k),
-                @params.AvoidanceRadius, @params.MaxSpeedFwd,
+                space, @params.MaxSpeedFwd,
                 byIntent: @params.Class == VehicleClass.Pedestrian);   // ⭐ CE-18078 — a walker held up still steps round (vehicles as before)
         }
     }

@@ -203,6 +203,37 @@ graph TD
 | dead bodies walked over, other storeys and riders ignored | the avoidance's own exclusions (CE-3573, CE-2304, I-2c) |
 | a push across a closed barrier is dropped | never through a wall (CE-2450's rule) |
 
+### 5.4 Personal space BY MODE — body contact always (CE-13408 — coordinator, user `2026-12-31`: civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
+
+🔒 User: *"when crowd is panicking, it is not really avoiding each other … In panic situations, there is no need. Actually, it's the opposite need. So only for riots or
+other non-panicking situations it makes sense"* · *"I am afraid that a lot of stuff can break when we change the spacing for the soldiers"*.
+
+⭐ Two things were one: **body contact** (§5.3 — physical, always: no one walks through a body) and **personal space** (social — the walk's avoidance shell,
+`VehicleParams.AvoidanceRadius` 0.8 m ⇒ 1.6 m between two). ⭐ Personal space now follows the civilian's own mode (`Demeanour.Mode`, which every node sees):
+
+```mermaid
+graph TD
+  W[CarKinematicsSystem.ApplyCollisionAvoidance — every mover, every frame] --> M{his own Demeanour.Mode}
+  M -->|calm — Routine, Alarmed, Gather, Watch … and every soldier: no civilian mode| C[AvoidanceRadius 0.8 m — 1.6 m between two]
+  M -->|Protest · Riot · Dispersing| P[CrowdPersonalSpaceM 0.35 m — 0.7 m]
+  M -->|Panic · Shelter| F[PanicPersonalSpaceM 0.25 m — 0.5 m = body contact]
+  C --> R[RVOAvoidance.ApplyAvoidance — its shell and its danger radius scale with it]
+  P --> R
+  F --> R
+  R --> K[then the walk, then the contact rule §5.3]
+```
+*What the picture shows that prose hid: one radius, chosen per man from HIS mode, feeds the one avoidance; a soldier has no civilian mode, so he cannot take another branch.*
+
+| 📐 measured (crowd density) | before | after | real |
+|---|---|---|---|
+| `s6-crowd-panic`, the jam at the gate: most people within 1 m / 2 m | 4 / 9 ⇒ **1.3 / 0.7 p/m²** | (below) | a crush 5–7 p/m² |
+
+| decision | why · rejected (one line) |
+|---|---|
+| a radius per MODE, on the walker's own mode | the user's split (calm keeps it, a riot less, a panic none) · ⛔ one smaller radius for everyone — a calm street would bunch |
+| panic shell = body contact (0.5 m) | "in a panic … the opposite need"; §5.3 still keeps bodies apart · ⛔ zero — the RVO shell then pulls nothing apart and the contact push alone jitters |
+| civilians only, by construction | soldiers carry no civilian mode ⇒ the type's radius · ⛔ a soldier flag — a second gate where one already exists |
+
 ### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
 
 📐 Measured headless on `living-town` with 40 SUMO cars, stepped, read over the debug API (`/entities/<id>`: position, speed, Health; the `[Traffic]` log lines).
