@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30 (E15 / E16 armed crime; E17 / E18 + three shared pieces from the open-world games survey; NOTICING and the HUMAN PLAYER, user)
-build-state: §9 (E1) BUILT; noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
-current-answer: §9 E1 the traffic accident (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -387,7 +387,9 @@ The placed ladder already goes through the runtime obstacle bake: it is acknowle
 ⚠ **What was not foreseen:** a ladder leads to the HIGHEST floor within its reach. The catalogue's 7 m ladder against a two-storey house is a way onto the ROOF, past the window. So the rescue's ladder is put up only as long as the
 window needs: the floor's height + 0.5 m (`ObstacleShape`, which already travels to every node with the entity).
 
-### 10.2 INVENTORY *(grep; the graph's index was not asked again)*
+### 10.2 INVENTORY *(graph `search_graph(name_pattern=".*Ladder.*", label="Class")` → 14, and grep; ⚠ coverage cannot be checked through the CLI)*
+
+⭐ Near, and NOT the same: `LadderBirth` (the editor) snaps a ladder to the wall nearest a CLICK. It knows neither a man upstairs nor whether the ladder can be climbed there.
 
 | need | what existed |
 |---|---|
