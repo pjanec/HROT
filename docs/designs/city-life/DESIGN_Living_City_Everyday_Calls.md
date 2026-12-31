@@ -237,6 +237,7 @@ graph TD
 | a radius per MODE, on the walker's own mode | the user's split (calm keeps it, a riot less, a panic none) · ⛔ one smaller radius for everyone — a calm street would bunch |
 | panic shell = body contact (0.4 m, trimmed from 0.5 — measured) | "in a panic … the opposite need"; §5.3 still keeps bodies apart · ⛔ zero — the RVO shell then pulls nothing apart and the contact push alone jitters |
 | civilians only, by construction | soldiers carry no civilian mode ⇒ the type's radius · ⛔ a soldier flag — a second gate where one already exists |
+| two people TALKING keep no personal space from EACH OTHER (his own `Partner.Other` is skipped as a neighbour — CE-13405's conversation places them at 1.0–1.3 m; body contact still holds) | 📐 standing 1.15 m apart: partners stay; strangers are pushed to 2.1 m · ⛔ a third, "conversation" radius — the conversation already owns its distance (`Conversation.SpacingM`) |
 
 ⚠ **What the scenario shows that the rail does not** (📐 measured, CE-13408): `s6-crowd-panic` never makes a CRUSH, whatever the spacing — only ~60 of 120
 are in `Panic` (the rest `Alarmed` / `Cower` / frozen; onlookers `Gather` back after ~22 s) and they reach the gate spread over ~10 s, about the gate's own

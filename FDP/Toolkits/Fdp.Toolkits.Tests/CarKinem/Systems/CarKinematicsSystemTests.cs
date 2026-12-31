@@ -1726,6 +1726,51 @@ namespace CarKinem.Tests.Systems
     }
 
     /// <summary>
+    /// ⭐ <c>CE-13408</c> (NOTE_Coordinator_To_Terrain_Conversation_Spacing) — two people TALKING stand at the conversation's distance (1.0–1.3 m), not at the
+    /// calm stranger's 1.6 m: a man keeps no personal space from his own <see cref="Fdp.Toolkit.Civilians.Partner"/>. Two strangers standing at the same
+    /// 1.15 m are pushed further apart — which proves the shell is what the partner skips. 🔴 Red-proof: the partner not skipped ⇒ the partners are pushed apart like strangers.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CE13408_TwoPeopleTalking_StandAtTheConversationsDistance_StrangersKeepTheirSpace(bool partners)
+    {
+        var repo = new EntityRepository();
+        repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+        repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+        repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+        repo.RegisterComponent<Fdp.Toolkit.Civilians.Partner>();
+        repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+        repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+        var pool = new TrajectoryPoolManager();
+        Entity Man(Vector3 at)
+        {
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new VehicleState());
+            repo.AddComponent(e, new SimTransform { Position = at, Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(e, true);
+            repo.AddComponent(e, new SimVelocity());
+            repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(e, new NavState { Mode = KinematicsMode.None });   // standing, talking
+            repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+            repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+            return e;
+        }
+        var a = Man(new Vector3(0f, 0f, 0f));
+        var b = Man(new Vector3(1.15f, 0f, 0f));   // the conversation's distance
+        if (partners) { Fdp.Toolkit.Civilians.Partners.Set(repo, a, b); Fdp.Toolkit.Civilians.Partners.Set(repo, b, a); }
+        var spatial = new SpatialHashSystem();
+        var kin = new CarKinematicsSystem(pool);
+        for (int i = 0; i < 5 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+        var pa = repo.GetComponent<SimTransform>(a).Position; var pb = repo.GetComponent<SimTransform>(b).Position;
+        float apart = Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y));
+        if (partners) Assert.InRange(apart, 1.0f, 1.3f);
+        else Assert.True(apart > 1.4f, $"strangers stood {apart:F2} m apart — the rail proves nothing");
+        pool.Dispose();
+        repo.Dispose();
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-13408</c> (S6 design §5.4) — a PANICKING crowd presses at the gate (personal space gone: only the body-contact rule keeps them apart), a CALM one keeps its
     /// space; bodies never pass through each other in either. 📐 The most people ever within 1 m of the gap's inside (3.14 m², part of it wall): panic 14 (4.5 p/m²), protest 8, calm 3. 🔒 A real crush is 5–7
     /// people/m². 🔴 Red-proof: personal space not by mode ⇒ the panic peak falls to the calm one.
