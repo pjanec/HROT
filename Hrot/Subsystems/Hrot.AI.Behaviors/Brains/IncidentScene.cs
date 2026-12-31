@@ -522,6 +522,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>An ambulance within this (m) of its stand is on it: its crew get out and work the scene.</summary>
         public const float MedicStandM = 10f;
 
+        /// <summary>⭐ <c>CE-13364</c> — a standing ambulance this near a traffic accident lets its crew out, on its stand or not (m).</summary>
+        public const float AccidentCrewOutM = 18f;
+
         /// <summary>
         /// ⭐⭐ <c>CE-13355</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §3: <i>HQ -&gt;&gt; Amb: MedicalResponse</i>; §21.8) — once an
         /// ambulance the HQ called in stands at its ambulance stand, its CREW (every live rider) are ordered out (<see cref="BehaviorNames.Disembark"/>), then,
@@ -542,7 +545,10 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
-                if (!OnItsStand(world, v, at, StandOf(world, v, EmergencyService.Ambulance, in picture), MedicStandM)) continue;
+                // ⭐ CE-13364 — at an accident they get out where it first stands beside the wrecks: 📐 it stood 11 m from the hurt man and drove on to its stand past the wrecks for 10 s,
+                //   its crew aboard, and he bled out 2 s short
+                bool beside = picture.Kind == IncidentKind.TrafficAccident && Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) <= AccidentCrewOutM;
+                if (!beside && !OnItsStand(world, v, at, StandOf(world, v, EmergencyService.Ambulance, in picture), MedicStandM)) continue;
                 if (!Standing(world, v)) continue;   // ⭐ CE-13364 — driving past its stand is not being on it
                 var scene = picture.Point;
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : scene;   // ⭐ CE-13362 — the men waiting at the CCS are loaded first

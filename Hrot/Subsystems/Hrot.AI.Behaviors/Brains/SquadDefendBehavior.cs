@@ -267,6 +267,37 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> (TrenchDefend, Trench Fighting §5a) — a trench is ONE MAN WIDE: a man cannot walk past a squad-mate in his bay. The greedy
+        /// <see cref="Pick"/> gives each post the nearest free man, which CROSSES men (📐 front-trench-defend: the three men sent to the bays at the first
+        /// bend stood behind four squad-mates, answered "blocked" and never moved in 180 s). So, among the men posted to fighting positions
+        /// (<paramref name="hole"/>), any two whose posts swapped lower their SQUARED walks together are swapped, until none does — on a line that is the
+        /// order-keeping assignment (nobody passes anybody), and the total walk never grows. Only hole-to-hole pairs: a building's or an open
+        /// field's posts are untouched. No allocation; bounded (n² per pass, at most n passes).
+        /// </summary>
+        public static void Untangle(ReadOnlySpan<Vector3> candidates, ReadOnlySpan<Vector3> men, ReadOnlySpan<bool> live, Span<int> postOf, ReadOnlySpan<bool> hole)
+        {
+            for (int pass = 0; pass < men.Length; pass++)
+            {
+                bool swapped = false;
+                for (int i = 0; i < men.Length; i++)
+                {
+                    if (!live[i] || postOf[i] < 0 || !hole[postOf[i]]) continue;
+                    for (int j = i + 1; j < men.Length; j++)
+                    {
+                        if (!live[j] || postOf[j] < 0 || !hole[postOf[j]]) continue;
+                        Vector3 pi = candidates[postOf[i]], pj = candidates[postOf[j]];
+                        // ⭐ SQUARED walks: on a line two men walking the same way tie on the plain sum (crossed or not, the same metres); the squared
+                        //   cost is strictly convex, so the order-keeping assignment is its unique minimum (📐 the rail: the plain sum left them crossed)
+                        float now = Vector3.DistanceSquared(men[i], pi) + Vector3.DistanceSquared(men[j], pj);
+                        float swappedWalk = Vector3.DistanceSquared(men[i], pj) + Vector3.DistanceSquared(men[j], pi);
+                        if (swappedWalk < now - 0.01f) { (postOf[i], postOf[j]) = (postOf[j], postOf[i]); swapped = true; }
+                    }
+                }
+                if (!swapped) return;
+            }
+        }
+
         /// <summary>The candidate nearest <paramref name="man"/>'s post that no one holds and that keeps the spacing from every OTHER post;
         /// -1 when there is none.</summary>
         public static int Alternate(ReadOnlySpan<Vector3> candidates, ReadOnlySpan<int> postOf, int man,

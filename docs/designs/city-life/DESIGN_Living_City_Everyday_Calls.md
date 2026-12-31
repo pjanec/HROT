@@ -311,6 +311,7 @@ graph TD
 | the witness calls after his shock (20–90 s) | a quarter of it: nobody has to get over a crash |
 | a crash is heard | ⛔ it was not: an answer's flag bits held the sound's class in THREE bits, so class 11 arrived as 3 (tracked engine) — and a flamethrower's roar (9) as footsteps, a dragon's (10) as wheels. A fourth bit; every class now survives |
 | everybody is called in at once, by the rendezvous | no rendezvous at all: the ambulance drove PAST the wrecks to one and its crew jumped out on the way. The run goes straight to the stand; a crew gets out only of a vehicle that STANDS |
+| the crew work from the ambulance's stand, 14 m past the wrecks | ⛔ it stood 11 m from the hurt man at 68 s, drove on to its stand with the crew aboard, and he bled out about 2 s before he was treated ⇒ at an accident the crew get out where it first STANDS within 18 m of the crash (`AccidentCrewOutM`), and the ambulance goes on to its stand alone. ⚠ The two seconds had been there from the start: which run showed them was a race in the engine (CE-15050, fixed) |
 | the police car stands before the wrecks | ⛔ it reached its stand and drove home (`EmergencyRun` leaves a stand nobody loads at) ⇒ `HoldsStand`; ⛔ coming from ahead it drove INTO the burning car ⇒ `WayRound`: its own driving passes the wrecks in the oncoming lane, at 6 m/s |
 | — | ⛔ every emergency vehicle drove its WHOLE way out by itself, across yards, siren dark: `EmergencyRun`'s first leg ("out of the bay") had the rendezvous for its goal ⇒ where SUMO runs, the run starts in the traffic with right of way (Urban Incident §16a as it was meant) |
 | it stands on its stand | ⛔ 3 m from it the move still ran, failed on the queue beside it, and the retry drove it round the block ⇒ within 4 m it stops; ⛔ and where SUMO let go of the ambulance in the queue, the same move drove straight on for the point, missed it and ended in a yard with the hurt man aboard ⇒ within 60 m the careful approach takes over |
@@ -332,3 +333,46 @@ graph TD
 | `pl-witness`: a police car drove at 10 m/s into a car the bomb had wrecked beside its stand, and a bystander phoned THAT in as an accident | within 30 m of its stand a run stops short of a WRECK ahead, inside its braking distance (`IncidentScene.WreckAhead`); a queue does not stop it |
 | `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
 | `ir-incident-medics`: the police car drove home the tick it reached its stand, its officers still aboard; the casualty 20 m off bled out | the police car HOLDS its stand at every incident, not only at an accident (`HoldsStand`, `IncidentScene.Run`). ⚠ It then stands in the way of whoever is sent to the same place: each vehicle's own place is CE-13370 (aero), braking CE-18117 (ship), going round CE-13369 (tutorial) |
+
+## ⭐⭐ `CE-13372` — **NOTICING, the civilians' side: the blast becomes ONE CUE AMONG MANY** *(ship, `2026-12-31`, S6 §4 row 1; build-state **READY-TO-BUILD**)*
+
+### `INVENTORY` — **the machinery EXISTS and is narrow, not missing**
+
+| query | answer |
+|---|---|
+| grep `WitnessCall` across the repo | ⭐ **ONE stamper**: `CivilianBehavior.RememberBlast` (`CE-13333` + `CE-13364`) |
+| `scripts/cbm.sh search_graph '{"name_pattern":".*Witness.*\|.*Notice.*\|.*Dispatch.*\|.*Call.*","label":"Class"}'` | ⛔ nothing else that notices-and-reports: the hits are `ActionDispatchModule`, `AnimalCalls`, `AnimationDispatcherSystem` and test classes ⇒ **no second implementation to unify with** |
+| ⛔ coverage | `check_index_coverage` is not available through the CLI |
+
+⭐ **What is already built and must be KEPT:** the delay a civilian waits before phoning (`CallAfterMin/MaxSeconds`, drawn from WHO HE IS so it is the same every
+run), *"he remembers the FIRST one"*, ⛔ *"a man who is down never calls"* (`WC-1`), and the HSM path `Calling → Alarmed`.
+
+### 🔴 What is narrow today
+
+```mermaid
+graph LR
+  subgraph now["RememberBlast — HEARD only"]
+    E["Fear.LastClass == Explosion"] --> W["WitnessCall{From, Crash, Due}"]
+    C["or == Crash (CE-13364)"] --> W
+  end
+  W --> D["WitnessDue → Calling → the HQ"]
+  S1["SEEN: a fight, a weapon, a man down"] -.->|⛔ no path| W
+  S2["a CLOSE ACT: shoplifting, a snatch"] -.->|⛔ no path| W
+```
+⭐ **Caption — what the picture shows that the prose hid:** there is exactly **one arrow into `WitnessCall`, and it starts at `Fear.LastClass`** — a HEARD
+sound. ⇒ a civilian who *sees* a fight or has a theft happen under his nose has **no path to a call at all**, however close he stands.
+
+### ⭐ The change
+
+| | |
+|---|---|
+| ⭐⭐ **`WitnessCall` gains the CUE he perceived** | it already carries `Crash` as a one-bit kind ⇒ ⭐ replace that with a `Cue` byte (`Explosion` · `Crash` · `Seen` · `CloseAct`), keeping `Crash`'s meaning as one value. ⛔ Not a new component — it is unmanaged and recorded, and a byte is free |
+| ⭐⭐ **`RememberBlast` becomes `RememberCue`** — one function, the cue table inside it | ⛔ **not a stamper per cue**: one place decides, so no caller can forget one (ruling 9). The HEARD arm is unchanged; the SEEN arm reads what he can see, the ACT arm is stamped by the act itself |
+| ⭐⭐ **the caller reports only what he PERCEIVED** | the HQ's side (`CE-13373`) reads `Cue` + `From`; ⛔ never the truth of the incident. ⚠ A man who only HEARD a bang reports a bang, not a bombing |
+| ⭐ **the delay stays per-cue** | `CrashCallDelayShare` exists already ⇒ ⭐ a share per cue, same shape; a close act is faster than a far bang |
+
+⚠ **Fences:** ⛔ the SEEN arm must not become a perception system of its own — it asks what the man's own senses already hold. ⛔ `WC-1` (a man who is down never
+calls) and *"the first one only"* both stay. ⭐ **`CE-13373` (the HQ joining several calls into one incident) is the next row and is NOT in this one.**
+
+⭐ **Done when:** a rail per cue, red-proved by a compiling mutation; a scenario on `living-town` where a civilian who SEES something calls it in and one who heard
+nothing does not; `ir-dispatch` and the everyday-call scenarios still green.
