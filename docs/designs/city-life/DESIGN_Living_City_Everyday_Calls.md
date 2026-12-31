@@ -198,10 +198,45 @@ graph TD
 | decision | why · rejected (one line) |
 |---|---|
 | a position push of HALF the overlap, against tick-start neighbours | symmetric, deterministic at any thread count, writes only self · ⛔ a stiffer spring — still yields to the drive |
-| contact at 0.5 m (two shoulder half-widths) | a body, not the 1.6 m avoidance shell · ⛔ the avoidance radius — a personal-space bubble, not a body |
+| contact at 0.5 m (two shoulder half-widths) — ⚠ SUPERSEDED by §5.4: **0.4 m** (body size; at 0.5 m a crush stayed at 3.8 p/m²) | a body, not the 1.6 m avoidance shell · ⛔ the avoidance radius — a personal-space bubble, not a body |
 | CIVILIANS only (`CivilianState`) | the handoff's "civilian avoidance"; soldiers' doorway stacks untouched · ⏳ every person — the user's, once proven (gate flow in the note) |
 | dead bodies walked over, other storeys and riders ignored | the avoidance's own exclusions (CE-3573, CE-2304, I-2c) |
 | a push across a closed barrier is dropped | never through a wall (CE-2450's rule) |
+
+### 5.4 Personal space BY MODE — body contact always (CE-13408 — coordinator, user `2026-12-31`: civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
+
+🔒 User: *"when crowd is panicking, it is not really avoiding each other … In panic situations, there is no need. Actually, it's the opposite need. So only for riots or
+other non-panicking situations it makes sense"* · *"I am afraid that a lot of stuff can break when we change the spacing for the soldiers"*.
+
+⭐ Two things were one: **body contact** (§5.3 — physical, always: no one walks through a body) and **personal space** (social — the walk's avoidance shell,
+`VehicleParams.AvoidanceRadius` 0.8 m ⇒ 1.6 m between two). ⭐ Personal space now follows the civilian's own mode (`Demeanour.Mode`, which every node sees):
+
+```mermaid
+graph TD
+  W[CarKinematicsSystem.ApplyCollisionAvoidance — every mover, every frame] --> M{his own Demeanour.Mode}
+  M -->|calm — Routine, Alarmed, Gather, Watch … and every soldier: no civilian mode| C[AvoidanceRadius 0.8 m — 1.6 m between two]
+  M -->|Protest · Riot · Dispersing| P[CrowdPersonalSpaceM 0.35 m — 0.7 m]
+  M -->|Panic · Shelter| F[PanicPersonalSpaceM 0.2 m — 0.4 m = body contact]
+  C --> R[RVOAvoidance.ApplyAvoidance — its shell and its danger radius scale with it]
+  P --> R
+  F --> R
+  R --> K[then the walk, then the contact rule §5.3]
+```
+*What the picture shows that prose hid: one radius, chosen per man from HIS mode, feeds the one avoidance; a soldier has no civilian mode, so he cannot take another branch.*
+
+| 📐 measured (crowd density) | before | after | real |
+|---|---|---|---|
+| `s6-crowd-panic`, the jam at the gate: most people within 1 m / 2 m | 4 / 9 ⇒ **1.3 / 0.7 p/m²** | (the scenario run, below) | a crush 5–7 p/m² |
+| the rail's press (`CarKinematicsSystemTests.CE13408_*`: 100 through a 3 m gap), most within 1 m of the gap: **panic** | — | 12 (3.8 p/m²) at a 0.5 m contact ⇒ **14 (4.5 p/m²)** at 0.4 m | a crush 5–7 |
+| … **protest** | — | 8–9 (2.5–2.9 p/m²) | a protest 2–4 |
+| … **calm** | — | 2–3 (0.6–1 p/m²) | a calm street ~0.5 |
+| the closest two bodies ever came | 0.46 m | 0.34 m — body contact trimmed **0.5 → 0.4 m** (body size): at 0.5 the crush stayed at 3.8 p/m² | never through each other |
+
+| decision | why · rejected (one line) |
+|---|---|
+| a radius per MODE, on the walker's own mode | the user's split (calm keeps it, a riot less, a panic none) · ⛔ one smaller radius for everyone — a calm street would bunch |
+| panic shell = body contact (0.4 m, trimmed from 0.5 — measured) | "in a panic … the opposite need"; §5.3 still keeps bodies apart · ⛔ zero — the RVO shell then pulls nothing apart and the contact push alone jitters |
+| civilians only, by construction | soldiers carry no civilian mode ⇒ the type's radius · ⛔ a soldier flag — a second gate where one already exists |
 
 ### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
 
@@ -1274,7 +1309,8 @@ graph TD
 | ✅ the witness | `CivilianBehavior.SeesACrimeWorthCalling` on the `Routine` door (beside drone's fight arm, merged the same night) and the crime arm in `RememberBlast` ⇒ `WitnessCue.CloseAct`, `From` the act, `Who` the man · the read declared in `AiBrainReads` |
 | ✅ rails (red-proved, 7 compiling mutations) | `EmbarkNodesTests.CE13384_TheCrimeTable_*` · `_ForcingALockedDoor_*` · `_TakingTheBag_*` · `CivilianHsmTests.CE13384_AManWhoSeesACarTaken_*` · `_AnActLongOver_OrFarFromHim_*` · `OperatorUseActionsTests.CE13384_*` |
 | ✅ scenario | `s6-player-car-theft` 5 / 5 with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: the thief in the seat 5.75 s, the near passer-by notices it as a close act 5.75 s and phones 38.25 s; nobody before; the far one never |
-| ⏳ not here | the till (no shop exists) and the size of the HQ's answer to a theft call — both to the coordinator ([note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13384_Two_Decisions.md)) |
+| ✅ the HQ's answer to a theft call | ⭐ decided ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_Theft_Call_And_Till.md) #1): a SMALL police call naming the man — `RequestKind.Theft` (14) → `IncidentKind.Theft`, police only, the officers' job `Arrest` + `hunt`. ⭐ Built by aero's CE-13396 (`d649a7ffe5`): the witness's `CloseAct` call with a named man (this section's crime arm sets `Who`) is a `Theft`; a fight names nobody and stays a `Disturbance` — ⛔ no second switch |
+| ⏳ the till — THE PLAN *(steer #2, not built: it waits for a shopkeeper, E4 the shop robbery)* | ⭐ a shop robbery is the MUGGING of the man behind the counter: his till is a held item (`HeldItemKind` + one value), `Bags.Take` the one way it changes hands, `TakeBag` the verb (offered when he holds it and his hands are up), `CrimeActs` marks it a `Mugging` — ⛔ no till entity, no shop mechanism, no second "take" verb |
 
 ## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
 
@@ -1741,7 +1777,7 @@ graph TD
 | ⭐ the wrong man is let go | he has neither a weapon nor somebody's bag on him |
 | ⛔ not here | the drunk driver (waits for CE-13385) · the search for a stolen CAR (E10) · ATMs (no such spot on a map yet) |
 
-### 17.4 As built
+### 18.4 As built
 
 | | |
 |---|---|

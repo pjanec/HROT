@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: Living City S6 E18 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17; CE-13396) - THE SAME PLACE WITH NOBODY TO SEE IT. In a quiet street a man walks up to a parked car that is not his, gets in and drives off. The nearest people stand 50 m and more away. Nobody phones and no police come: the town only answers what somebody saw. Judge: the car is gone, the man in it; the dispatch never hears of it; no police car leaves the station. The seen crime: s6-background-crime. Check: scripts/scenario-regression.sh s6-unseen-crime"
+  "description": "What: Living City S6 E18 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 18; CE-13396) - THE SAME PLACE WITH NOBODY TO SEE IT. In a quiet street a man walks up to a parked car that is not his, gets in and drives off. The nearest people stand 50 m and more away. Nobody phones and no police come: the town only answers what somebody saw. Judge: the car is gone, the man in it; the dispatch never hears of it; no police car leaves the station. The seen crime: s6-background-crime. Check: scripts/scenario-regression.sh s6-unseen-crime"
  },
  "entities": {
   "13396001-0000-4000-8000-000000000001": {

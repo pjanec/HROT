@@ -1665,6 +1665,78 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+    /// <summary>CE-13376 / CE-13408's press: 100 people sent through ONE 3 m gap in a wall at x = 5; the closest two ever came, and the most ever within 1 m of (4.2, 0).</summary>
+    private static (float closest, int peak) GatePress(bool civilians, Fdp.Toolkit.Civilians.CivilianMode mode, float seconds = 30f)
+    {
+        var repo = new EntityRepository();
+        repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+        repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+        repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+        repo.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+        repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+        repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+        repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+        repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-80,-80,80,80],"groundZ":0},"features":[""" +
+            """{"type":"Feature","properties":{"kind":"wall","height":3,"thickness":0.4,"material":"brick"},"geometry":{"type":"LineString","coordinates":[[5,-40],[5,-1.5]]}},""" +
+            """{"type":"Feature","properties":{"kind":"wall","height":3,"thickness":0.4,"material":"brick"},"geometry":{"type":"LineString","coordinates":[[5,1.5],[5,40]]}}]}""", "gate"));
+        var pool = new TrajectoryPoolManager();
+        var crowd = new Entity[100];
+        for (int k = 0; k < crowd.Length; k++)
+        {
+            float x = -1f - (k / 10) * 1.5f, y = (k % 10 - 4.5f) * 1.5f;
+            var goal = new Vector3(20f, (k % 10 - 4.5f) * 2f, 0f);
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(x, y, 0f), new Vector3(4f, 0f, 0f), new Vector3(6f, 0f, 0f), goal }, 100 + k);   // the planned path goes through the gap
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new VehicleState());
+            repo.AddComponent(e, new SimTransform { Position = new Vector3(x, y, 0f), Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(e, true);
+            repo.AddComponent(e, new SimVelocity());
+            repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(e, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100 + k, TargetSpeed = 3f, ArrivalRadius = 1f, FinalDestination = goal });
+            repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+            if (civilians) { repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState()); repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = mode }); }
+            crowd[k] = e;
+        }
+        var spatial = new SpatialHashSystem();
+        var kin = new CarKinematicsSystem(pool);
+        float closest = float.MaxValue; int peak = 0;
+        for (int i = 0; i < (int)(seconds * 60); i++)
+        {
+            spatial.Execute(repo, 1f / 60f);
+            kin.Execute(repo, 1f / 60f);
+            int near = 0;
+            for (int a = 0; a < crowd.Length; a++)
+            {
+                var pa = repo.GetComponent<SimTransform>(crowd[a]).Position;
+                if (Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(4.2f, 0f)) <= 1f) near++;
+                for (int b = a + 1; b < crowd.Length; b++)
+                {
+                    var pb = repo.GetComponent<SimTransform>(crowd[b]).Position;
+                    closest = MathF.Min(closest, Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y)));
+                }
+            }
+            peak = Math.Max(peak, near);
+        }
+        pool.Dispose();
+        repo.Dispose();
+        return (closest, peak);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13408</c> (S6 design §5.4) — a PANICKING crowd presses at the gate (personal space gone: only the body-contact rule keeps them apart), a CALM one keeps its
+    /// space; bodies never pass through each other in either. 📐 The most people ever within 1 m of the gap's inside (3.14 m², part of it wall): panic 14 (4.5 p/m²), protest 8, calm 3. 🔒 A real crush is 5–7
+    /// people/m². 🔴 Red-proof: personal space not by mode ⇒ the panic peak falls to the calm one.
+    /// </summary>
+    [Fact]
+    public void CE13408_APanickingCrowdPresses_ACalmOneKeepsItsSpace_NeitherPassesThroughABody()
+    {
+        var panic = GatePress(true, Fdp.Toolkit.Civilians.CivilianMode.Panic);
+        var calm = GatePress(true, Fdp.Toolkit.Civilians.CivilianMode.Routine);
+        Assert.True(panic.closest >= CarKinematicsSystem.ContactDistanceM - 0.1f, $"in the panic two came {panic.closest:F2} m apart");
+        Assert.True(calm.closest >= CarKinematicsSystem.ContactDistanceM - 0.1f, $"calm, two came {calm.closest:F2} m apart");
+        Assert.True(panic.peak >= 2 * calm.peak && panic.peak >= 9, $"the panic pressed {panic.peak} within 1 m (calm {calm.peak}) — a crush is 16-22 there");
+    }
+
         /// <summary>
         /// ⭐ <c>CE-2321</c> — an incapacitated man whose move the brain has not ended yet does not walk it. 🔴 Red-proof: drop the down
         /// test from the target speed ⇒ he walks the path.

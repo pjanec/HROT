@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Hrot.SimHost.Tests
 {
-    /// <summary>⭐⭐ <c>CE-13396</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §17) — who starts the small crimes of a place, whom he picks, and what a witness can say of a man.</summary>
+    /// <summary>⭐⭐ <c>CE-13396</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §18) — who starts the small crimes of a place, whom he picks, and what a witness can say of a man.</summary>
     public sealed class BackgroundCrimesTests
     {
         private readonly EntityRepository _w = new();
