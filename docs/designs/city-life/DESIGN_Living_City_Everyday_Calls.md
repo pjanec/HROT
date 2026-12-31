@@ -651,6 +651,10 @@ sites" — the second is `BoardingPointForSeat` (where a swimmer aims), which ha
 `IncidentPictureOps.IsSmall` is read by the helicopters, the machine's "work without securing" and the run order (straight to the stand);
 the lane closure, wreck stands and crew-out stay accident-only. Rail `SquadManeuverTests.CE13375_AHeldSuspect_*`; `ir-traffic-accident` 21 / 21.
 
+**Step 6 as built** *(`2026-12-31`)*: `EmergencyRunOrder.WaitsForCrew` (+ `CrewAboard` / `CrewWentOut` in the run's state, counted on the first
+tick on the stand); the crew is the riders NOT in custody, so a prisoner aboard never stands in for the officer. An `Arrest` police run sets it and
+clears `HoldsStand`. Rail `EmergencyRunTests.CE13375_ThePoliceCar_*`.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |

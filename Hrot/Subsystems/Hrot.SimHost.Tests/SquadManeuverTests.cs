@@ -6349,6 +6349,7 @@ namespace Hrot.SimHost.Tests
             p.Ticks(8);
             var toPolice = RunTo(p, police);
             Near(toPolice.Stand, toPolice.Rvp, "no rendezvous outside");
+            Assert.Equal((1, 0), (toPolice.WaitsForCrew, toPolice.HoldsStand));   // step 6: it leaves with its officer and the prisoner
             Running(p, police, BehaviorNames.EmergencyRun);
             Drive(p, police, toPolice.Stand);
             p.Ticks(8);

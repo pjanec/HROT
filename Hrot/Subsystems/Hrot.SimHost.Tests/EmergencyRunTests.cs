@@ -154,6 +154,49 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, s.CarriesCasualty);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13375</c> (D4) — the police car at an arrest leaves once its officer got out and is back: nobody out ⇒ it holds; the prisoner aboard instead of the officer ⇒
+        /// it still holds. 🔴 Red-proofs (compiling): the WaitsForCrew clause dropped ⇒ it leaves at once · a man in custody counted as crew ⇒ it leaves without its officer.
+        /// </summary>
+        [Fact]
+        public void CE13375_ThePoliceCar_WaitsForItsOfficer_AndAPrisonerAboardIsNoCrew()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            w.AddComponent(v, new PassengerBuffer());
+            var driver = w.CreateEntity();
+            var officer = w.CreateEntity();
+            var prisoner = w.CreateEntity();
+            w.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Restrained = 1 });
+            void Aboard(params Entity[] riders)
+            {
+                var buffer = new PassengerBuffer { Count = (byte)riders.Length };
+                for (int i = 0; i < riders.Length; i++) buffer.Passengers[i] = riders[i];
+                w.SetComponent(v, buffer);
+            }
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCrew = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+            void Holds(string why)
+            {
+                for (int i = 0; i < 5; i++) Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+                Assert.True(s.Leg == (byte)EmergencyRunBehavior.Leg.Working, why);
+            }
+
+            Aboard(officer, driver);
+            Holds("nobody got out");
+            Aboard(driver);
+            Holds("the officer is out");
+            Aboard(driver, prisoner);
+            Holds("the prisoner aboard is not the officer");
+            Aboard(driver, prisoner, officer);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
         /// <summary>⭐⭐ <c>CE-13364</c> — a run STARTS in the traffic with right of way where SUMO drives: the way out of the bay is no trip of its own. 🔴 Red-proof (compiles): the
         /// OutOfBay pass dropped ⇒ the first move goes to the rendezvous with RoadUse Never (📐 live: the whole way across yards, siren dark). With no traffic: as before.</summary>
         [Theory]

@@ -50,6 +50,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte WaitsForCasualty;
             /// <summary>⭐ <c>CE-13364</c> — 1 ⇒ it holds the stand until another order.</summary>
             public byte HoldsStand;
+            /// <summary>⭐ <c>CE-13375</c> — 1 ⇒ it holds the stand until its crew got out and is all back aboard.</summary>
+            public byte WaitsForCrew;
             /// <summary>⭐ <c>CE-13364</c> — the wrecks it goes round (<see cref="WayRound"/>).</summary>
             public Vector3 RoundFrom, RoundTo, RoundStep;
         }
@@ -73,6 +75,8 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13371</c> — the nearest it has come to its stand on this drive (m), and since when; <see cref="NearestAt"/> 0 = not near it yet.</summary>
             public double NearestAt;
             public float NearestM;
+            /// <summary>⭐ <c>CE-13375</c> — the crew aboard when it took its stand (0 = not counted yet), and 1 once one of them got out.</summary>
+            public byte CrewAboard, CrewWentOut;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -93,6 +97,7 @@ namespace Hrot.AI.Behaviors.Brains
                 CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
                 WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
                 HoldsStand = order.HoldsStand != 0 ? (byte)1 : (byte)0,
+                WaitsForCrew = order.WaitsForCrew != 0 ? (byte)1 : (byte)0,
                 RoundFrom = (Vector3)order.RoundFrom, RoundTo = (Vector3)order.RoundTo, RoundStep = order.RoundStep,
             };
         }
@@ -154,6 +159,26 @@ namespace Hrot.AI.Behaviors.Brains
 
 
         /// <summary>
+        /// ⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D4) — true once a man of the crew got out and as many are aboard again as
+        /// were aboard when it took its stand. A man in custody is no crew, so the car never leaves on a prisoner instead of its officer. ⭐ Reads its own passenger list and
+        /// each rider's custody (a declared read); writes only the run's state. Allocation-free.
+        /// </summary>
+        public static bool CrewBack(ref EmergencyRunState s, EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
+            ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            byte crew = 0;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var rider = buffer.Passengers[i];
+                if (!rider.IsNull && world.IsAlive(rider) && !Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, rider)) crew++;
+            }
+            if (s.CrewAboard == 0) { s.CrewAboard = crew; return false; }
+            if (crew < s.CrewAboard) { s.CrewWentOut = 1; return false; }
+            return s.CrewWentOut != 0;
+        }
+
+        /// <summary>
         /// ⭐ ONE TICK of the run — §16a's state diagram, one leg at a time. ⭐ Writes ONLY this vehicle (its locomotion, its own lights); a passenger's
         /// injury is a declared READ (<c>R-4212</c>).
         /// </summary>
@@ -185,7 +210,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
                 //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
                 //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
-                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)))
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
                 {
                     SetBeacon(world, self, BeaconOn(leg, false));
                     return NodeStatus.Running;

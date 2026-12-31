@@ -129,6 +129,11 @@ namespace Hrot.AI.Behaviors.Orders
         [JsonPropertyName("HoldsStand")]
         public byte HoldsStand;
 
+        /// <summary>⭐ <c>CE-13375</c> — 1 = it stays on its stand until a man of its crew got out and every one is back aboard (a police car at an arrest). A man in custody
+        /// aboard is no crew.</summary>
+        [JsonPropertyName("WaitsForCrew")]
+        public byte WaitsForCrew;
+
         /// <summary>⭐ <c>CE-13364</c> — wrecks on the way (their rear and front ends) and the sideways step past them (m, x and y): its own driving goes round them, never
         /// through. A zero step = nothing to go round.</summary>
         [JsonPropertyName("RoundFrom")]

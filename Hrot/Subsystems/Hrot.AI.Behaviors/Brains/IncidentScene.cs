@@ -463,7 +463,9 @@ namespace Hrot.AI.Behaviors.Brains
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
                 // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard
                 //   (ir-incident-medics: the casualty 20 m from it bled out)
-                HoldsStand = service == EmergencyService.Police ? (byte)1 : (byte)0,
+                HoldsStand = service == EmergencyService.Police && picture.Kind != IncidentKind.Arrest ? (byte)1 : (byte)0,
+                // ⭐ CE-13375 (D4) — at an arrest it leaves once its officer got out and is back, the prisoner seated
+                WaitsForCrew = service == EmergencyService.Police && picture.Kind == IncidentKind.Arrest ? (byte)1 : (byte)0,
             };
             if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
             {
