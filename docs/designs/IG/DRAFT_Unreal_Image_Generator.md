@@ -1441,6 +1441,14 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-82 Cuffed, the phone call, the punch *(unreal-ig, `2026-12-31`; build-state: BUILT — the punch waits for the gateway, live ⏳ s6-street-robbery)*
+
+| what | as built | waits for |
+|---|---|---|
+| cuffed (HROT `GestureKind.Cuffed` 14, CE-13375 the arrest; user's Mixamo "Male Standing with hand behind his back") | role `Gesture.Cuffed`: standing still the whole clip; walked to the car its UPPER body over his walk | the gateway naming 14 (SimNetGateway `NOTE-2026-12-31-Unreal-Cuffed-And-Melee-Strike.md`, `e08e26a`) — the number passes already |
+| the phone call (Held Phone / `GesturePhoneCall` 13; user's "Talking On A Cell Phone", "Talking Phone Pacing") | two standing calls by the person's id (`Phone`, `Phone.1`); walking, `Phone.1`'s upper body over the walk. `Phone.Pace` imported, not used (a pacing clip moves; pinned to HROT's position its feet would slide) | — |
+| the punch (user's "Punching", "Getting Hit by punch") | roles `Gesture.Punch`, `Hit.Punch` on every kit | ⭐ HROT's `StrikeNotification` (striker, target, weapon — CE-3266) is not on DPS; asked as an event. ⛔ not guessed from `FistRaised` (a protest raises its fist too; no blow time) |
+
 ## ⭐ U-81 Crime-scene looks — drawing the pistol, the handbag in the hand *(unreal-ig, `2026-12-31`; build-state: BUILT, live ⏳ s6-street-robbery)*
 
 | what | as built | measured |

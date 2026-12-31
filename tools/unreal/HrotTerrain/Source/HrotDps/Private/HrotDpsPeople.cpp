@@ -191,10 +191,18 @@ namespace HrotDpsPeople
 		// a still, standing figure's own business: the phone, a wave, a throw
 		if (L.Stance == Standing && G == EGait::Idle && !bArmed)
 		{
-			if (In.Held == HeldPhone || In.Gesture == GesturePhoneCall) L.Base = TEXT("Phone");   // U-71 (CE-13333): the witness's call is the phone too
+			// U-71 (CE-13333): the witness's call is the phone too; U-82: two phone calls, by his id (the user's "Talking On A Cell Phone")
+			if (In.Held == HeldPhone || In.Gesture == GesturePhoneCall) L.Base = (In.EntityId & 1) ? FName(TEXT("Phone.1")) : FName(TEXT("Phone"));
 			else if (In.Gesture == GestureWaving) L.Base = TEXT("Gesture.Wave");
 		}
 		if (In.Gesture == GestureThrowing && L.Stance == Standing) { L.Base = TEXT("Gesture.Throw"); L.bLoops = false; }
+		// U-82 (user 2026-12-31, the arrest CE-13375): CUFFED - the hands behind his back; standing still the whole clip, walked to the car its upper
+		// body over his walk. And a man on the phone who walks keeps it at his ear (the call's upper body over the walk)
+		if (L.Stance == Standing && !bArmed)
+		{
+			if (In.Gesture == GestureCuffed) { if (G == EGait::Idle) L.Base = TEXT("Gesture.Cuffed"); else L.Upper = TEXT("Gesture.Cuffed"); }
+			else if (G != EGait::Idle && (In.Held == HeldPhone || In.Gesture == GesturePhoneCall)) L.Upper = TEXT("Phone.1");
+		}
 
 		// U-77 (user 2026-12-30: the police officer with a pistol; "Pistol - lowered" - take just its first frame; walking with it down = a normal walk,
 		// the pistol in one hand): HeldLook Pistol - aimed (crouched: the kneeling aim), ready (hip), at ease (lowered, the police low ready, held still);
@@ -243,6 +251,7 @@ namespace HrotDpsPeople
 		if (S == TEXT("Shock.Walk.0")) return TEXT("Unarmed.Stand.Walk");
 		if (S.EndsWith(TEXT(".Run"))) return FName(*(S.LeftChop(4) + TEXT(".Walk")));
 		if (S.StartsWith(TEXT("Rifle."))) return FName(*(TEXT("Unarmed.") + S.RightChop(6)));
+		if (S == TEXT("Phone.1")) return TEXT("Phone");   // U-82
 		if (S == TEXT("Phone") || S.StartsWith(TEXT("Gesture."))) return TEXT("Unarmed.Stand.Idle");
 		if (S.StartsWith(TEXT("Panic.Run."))) return S == TEXT("Panic.Run.0") ? FName(TEXT("Unarmed.Stand.Run")) : FName(TEXT("Panic.Run.0"));   // U-71
 		if (S == TEXT("Transition.CrouchToProne")) return TEXT("Rifle.Prone.Idle");
