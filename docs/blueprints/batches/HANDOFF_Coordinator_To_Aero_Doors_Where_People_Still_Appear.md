@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: use the doors where people still appear beside a vehicle — CE-13419 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13416).
+Dispatched at `0e477256de`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13416).
 🔒 User: *"panicked drivers going out of sumo vehicle that has herd some combat or was attacked can now open vehicle door. medics can go from abulance from the side door, same for police etc."*
 
 | step | what | done when |

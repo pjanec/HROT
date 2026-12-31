@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: the boarding lab's numbers into the TKB, for every vehicle — CE-13418 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13409 and CE-13399).
+Dispatched at `0e477256de`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13409 and CE-13399).
 🔒 User: *"All the door vehicle/entry/exit point and timing data should go to the tkb."* Source: [unreal-ig's all-vehicles note](NOTE_UnrealIg_To_Coordinator_Boarding_Lab_All_Vehicles.md) (every number tuned in the lab with the user scrubbing).
 
 | step | what | done when |
