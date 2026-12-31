@@ -68,7 +68,7 @@
        "behaviorName": "MoveToLocation",
        "behaviorParams": {
         "target": "@Stop",
-        "speed": 8.3,
+        "speed": 10,
         "arrivalRadius": 3,
         "roadUse": "InTraffic"
        },
@@ -159,7 +159,7 @@
        "behaviorName": "MoveToLocation",
        "behaviorParams": {
         "target": "@Beyond",
-        "speed": 8.3,
+        "speed": 12,
         "arrivalRadius": 3,
         "roadUse": "InTraffic"
        },

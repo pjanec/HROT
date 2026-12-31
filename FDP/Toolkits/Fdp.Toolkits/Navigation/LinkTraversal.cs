@@ -113,6 +113,9 @@ namespace Fdp.Toolkit.Navigation
             return new LinkTraversal { Kind = kind, From = from, To = to, Duration = duration, TrajectoryId = trajectoryId, ProgressAtEnd = progressAtEnd };
         }
 
+        /// <summary>0 before <paramref name="from"/>, 1 after <paramref name="to"/>, even in between.</summary>
+        private static float Between(float t, float from, float to) => Math.Clamp((t - from) / (to - from), 0f, 1f);
+
         /// <summary>
         /// Where he is <paramref name="t"/> (0…1) along the crossing:
         /// <list type="bullet">
@@ -139,9 +142,10 @@ namespace Fdp.Toolkit.Navigation
                     float s = (t - m) / MathF.Max(1e-4f, 1f - 2f * m);
                     return new Vector3(rung, c.From.Z + (c.To.Z - c.From.Z) * s);
                 }
-                case TraversalKind.EnterVehicle:   // ⭐ CE-13409 — a straight line for now; the IG's boarding lab gives its timed points per style and direction, in THIS arm (step 2)
-                case TraversalKind.ExitVehicle:
-                    return Vector3.Lerp(c.From, c.To, t);
+                case TraversalKind.EnterVehicle:   // ⭐ CE-13409 (§6h, step 2) — the IG's boarding lab: he stands at the door while it opens, moves into the seat, and sits while he pulls it shut
+                    return Vector3.Lerp(c.From, c.To, Between(t, Fdp.Toolkit.Behavior.BoardingDoors.EnterMovesFrom, Fdp.Toolkit.Behavior.BoardingDoors.EnterMovesTo));
+                case TraversalKind.ExitVehicle:    // — and out: he sits while it opens, gets out, and stands while he shuts it
+                    return Vector3.Lerp(c.From, c.To, Between(t, Fdp.Toolkit.Behavior.BoardingDoors.ExitMovesFrom, Fdp.Toolkit.Behavior.BoardingDoors.ExitMovesTo));
                 case TraversalKind.Vault:
                 case TraversalKind.Jump:
                 {
