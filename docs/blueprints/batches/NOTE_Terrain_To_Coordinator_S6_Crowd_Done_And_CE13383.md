@@ -36,6 +36,10 @@ related-designs:
 - `ab-c130-heavy-drop-raid` — F7 (HMMWVs stop at the dismount point), F8, F9, R (Alpha 9 lost at 360.75 s): the known heavy-drop red (aero / tutorial notes, CE-6583 / CE-14034).
 - `ff-crew-puts-out-house` — "(F) the crew spends water": no tracker row matches (`who-has.sh`).
 
+## The SMOKE row (R-4443)
+
+`scripts/smoke-run.sh` on `accfd4aad9` (both rows merged with `coordinator`): **76 / 78 PASS**, ~73 min (06:21 → 07:34). ⚠ `bc-room-clear` FAIL (*both insurgents are down*; re-run: red again, plus *no Blue round hits a Blue man*) — backend's **CE-13388**, red since the coordinator merge; its row is a `field` cue CE-13383 does not touch, and its men carry no `CivilianState`. ⚠ `af-ground` VOID twice (the load makes no progress in 30 s) — not a scenario failure; aero's CE-14034 shape.
+
 ## Also
 - `osm-two-insets-drive` (terrain's own, CE-5517) carried its drive in a timed `do` order — CE-2618's rail was red on it; converted to a Trigger, 5/5 (`a7bc6b036f`).
 - ids allocated: none.

@@ -77,7 +77,10 @@ namespace HrotDpsPeople
 		// U-75 (user 2026-12-30: a man carrying another, the Mixamo pair Carry Walking / Being Carried): PersonState.CarryRole (CarryRole* below),
 		// since when he has it (sim s) and when he stopped being Carried (sim s, 0 = not just put down)
 		uint8 CarryRole = 0;
-		uint8 DeadLying = 0;   // U-76: died while lying down (LyingFaceUp / LyingFaceDown) - he stays as he lay; 0 = died otherwise
+		uint8 DeadLying = 0;
+		uint8 HeldLook = 0;
+		double KnockedDownUntil = 0, KnockAt = 0;
+		double DeadAt = 0;   // U-79: when he died (sim s; 0 = alive)   // U-78: PersonState.KnockedDownUntil (sim s; he is on his feet then) and when this knockdown began    // U-77: PersonState.HeldLook (0 Rifle, 1 Pistol, ...): what the weapon in his hands looks like   // U-76: died while lying down (LyingFaceUp / LyingFaceDown) - he stays as he lay; 0 = died otherwise
 		double CarrySince = 0, PutDownAt = 0; uint8 PutDownRole = 0;   // PutDownRole: the role he had (Carried / Carrying) when it ended
 	};
 	inline constexpr uint8 CivCasualty = 7;
@@ -87,6 +90,15 @@ namespace HrotDpsPeople
 	// measured on the clip (S/carry): carried in the arms over [0, CarriedLoopEnd) s, laid down over [CarriedLoopEnd, CarriedLayDownEnd) s
 	inline constexpr uint8 CarryRoleCarried = 1, CarryRoleCarrying = 4;
 	inline constexpr uint8 LyingFaceUp = 1, LyingFaceDown = 2;
+	inline constexpr uint8 HeldLookPistol = 1;
+	// U-78 (HROT CE-3930 / CE-3931, gateway T-118): KNOCKED DOWN - the user's "Getting Up - shocked" (7.6 s: face down dazed, pushed up 1.5-4.5 s, on his
+	// feet at 5.0 s, unsteady to 7.6 s) timed so its 5.0 s mark is KnockedDownUntil; HROT holds a shocked man down >= 5.0 s, then 2.6 s stunned.
+	// Under KnockMinSeconds a knockdown is drawn as the hit's stagger (no fall)
+	// U-79 (user 2026-12-30: "Sleeping Idle is also quite good for dead soldiers after a death fall face down - now we use just one laying face down
+	// posture and it is repetitive"): past the fall, a dead man (not one who died lying) settles - by his id - into the death clip's own end, or one of
+	// two held frames of Sleeping Idle (Wounded.Unconscious)
+	inline constexpr double DeadSettleSeconds = 3.0; inline constexpr float DeadSettleFrames[2] = { 0.f, 1.5f };
+	inline constexpr double GetUpOnFeet = 5.0, GetUpEnd = 7.6, KnockMinSeconds = 2.5, KnockFallSeconds = 1.2;   // U-77: SimNetGateway HeldLook (Rifle = 0, Pistol = 1, ...)
 	// U-76 (user 2026-12-30: the Mixamo "turn - weapon aimed" set, standing / crouching / prone x left / right): in-place step loops of ~1 s (measured:
 	// the pelvis keeps its heading - HROT does the turning); shown while he stands still and turns faster than TurnOnDegPerSec (off under
 	// TurnOffDegPerSec), one cycle per TurnClipDegPerSec
@@ -125,6 +137,7 @@ namespace HrotDpsPeople
 		// U-75: a WINDOW of the base clip [WinFrom, WinTo) (s; WinTo 0 = its end) played from sim time WinT0 - looped (bWinLoop) or once and held;
 		// WinFrom < 0 = none. The carried casualty loops the first part of Being Carried, then plays its laying-down part once
 		float WinFrom = -1.f, WinTo = 0.f; double WinT0 = 0; bool bWinLoop = false;
+		bool bPistol = false;    // U-77: the weapon drawn is the kit's PISTOL (HeldLook Pistol), not the rifle
 		float TurnRate = 0.f;    // U-76: turning on the spot (deg/s, + = right) - the base is a Rifle.<stance>.TurnL/R loop played by this rate; 0 = not turning
 	};
 

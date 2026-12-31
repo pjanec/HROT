@@ -100,7 +100,7 @@ def level():
             if "kit" not in S:
                 import sys; sys.path.insert(0, HERE)
                 import hrot_person; S["kit"] = hrot_person.PersonKit(log)
-            made = S["kit"].make(v["person"].get("body") or None, at, float(v.get("heading", 0)), v["label"], v["person"].get("state"), always_tick=True)
+            made = S["kit"].make(v["person"].get("body") or None, at, float(v.get("heading", 0)), v["label"], v["person"].get("state"), always_tick=bool(JOB.get("alwaysTick", True)))
             if made is None: raise RuntimeError("person clips missing: " + v["label"])
             continue
         if v.get("missile"):   # ⭐ an AHrotMissile: its kind; "rot" [pitch, yaw, roll]; "motor": false = shown still (in play "fly" moves it)

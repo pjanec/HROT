@@ -1441,6 +1441,39 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-80 Panic and weather sounds *(unreal-ig, `2026-12-30`; build-state: BUILT, live ⏳)*
+
+| what | as built | measured |
+|---|---|---|
+| the crowd's panic (user: "panic sounds for crowd after incident") | `UHrotDpsWorld::VoicePanic`: HROT's civilian in PANIC → a single scream now and then per man (heard to 120 m); the IG counts panicking civilians near the view → `UHrotSoundscape::PanicAmount` (count / 6) fades in the crowd-panic bed | ⏳ not yet counted in a live probe |
+| the weather | `HrotSoundscape`: past 0.7 heavy rain becomes a STORM (rain with rolling thunder + a crack every 15–60 s, near or far); a town's rain; strong wind's cold roar + gusts. `-HrotSndRain=` / `-HrotSndWind=` force it (probe) | — |
+| sources | freesound, `sound_cut.py --set panic / weather`; CC0, CC-BY 4.0, one CC-BY-NC 4.0 (Robinhood76, internal demonstrator) — credits in the script | — |
+
+## ⭐ U-79 The civilians' walk, the zombie posture fixed, the dead settle with their weapon *(unreal-ig, `2026-12-30`…`31`; build-state: BUILT — live ✅ ir-blast-civilians)*
+
+| what | as built | measured |
+|---|---|---|
+| ⛔ the "zombie" posture (user: bent knees, tilted back, distorted feet) | ⭐ ROOT CAUSE: the Mixamo→Manny retargeter's **Run IK Rig** op pulled the feet toward the pelvis. `hrot_mixamo.py` / `hrot_retarget.py` now clear the op stack (`remove_all_ops`) and disable that op (`disableOps`, default `["Run IK Rig"]`); every batch and every body rebuilt | walk knee bend at mid-stride: Mixamo raw 30.7°, IK on **52.6°**, IK off **29.4°**; feet on the ground ±1–3 cm. CrowdBody walk 45° → 26°, idle 33° → 15° |
+| the unarmed walk | the user's Y Bot "Walking" → `Unarmed.Stand.Walk` / `Pistol.Stand.Walk`, its own pace `UNARMED_WALK = 1.55 m/s` (`UHrotPersonKit` unarmed walk speed) | — |
+| the dead settle (user: "Sleeping Idle is also quite good for dead soldiers") | past 3 s, by id: the death clip's end or one of two held frames of Sleeping Idle | ⏳ no live probe |
+| the dropped weapon (user: "just the dropped rifle would be good to show nearby") | 0.6 s after death the rifle (or the kit's pistol) lies flat by his hand — a picture only, HROT keeps no dropped weapon | ⏳ no live probe |
+
+## ⭐ U-78 Knocked down — the fall, the dazed get-up on HROT's time *(unreal-ig, `2026-12-30`; HROT CE-3930 / CE-3931, gateway T-118; build-state: BUILT, live ⏳)*
+
+| what | as built |
+|---|---|
+| `PersonState.KnockedDownUntil` | the user's "Getting Up — shocked" (7.6 s) timed so its 5.0 s on-his-feet mark is `KnockedDownUntil`; the fall 1.2 s; under 2.5 s the hit's stagger instead (`HrotDpsPeople.h` `GetUpOnFeet / KnockMinSeconds`) |
+| ⏳ | `StunnedUntil` / `IrritatedUntil` (gateway DD-051 §11, CE-11142) not drawn yet |
+
+## ⭐ U-77 The police officer with a pistol, the police bodies, two helicopters *(unreal-ig, `2026-12-30`…`31`; build-state: BUILT — live ✅ ir-traffic-accident)*
+
+| what | as built | measured |
+|---|---|---|
+| the pistol (`PersonState.HeldLook` Pistol) | `UHrotPersonKit::Pistol` (Pistol9mm) in the same hand; roles `Pistol.Stand.Lowered` (Y Bot "Pistol lowered"), `Pistol.Crouch.Aimed` ("Pistol Kneeling aim"), `Pistol.Stand.Walk`, plus Lyra `MM_Pistol_*`; a kit without them falls back to the rifle's clip of that stance | lab ✅ |
+| the police bodies (user's re-rigs, cm) | PoliceOfficer / PoliceMale1 / PoliceFemale1 (65 bones, Hips root, ~180 cm), 81-role kits; HROT's patrol officer **TKB 1204** gets one by `id % 3` (`KitOfPerson`) | ir-traffic-accident: officer 1203 at low ready |
+| ⛔ T-pose live, posed in the lab | ⭐ ROOT CAUSE: the police kits were loaded on demand and held only by the weak `E.Kit` → garbage-collected → `ApplyPerson` fell back to the US soldier kit, whose clips cannot drive the police skeleton. Fixed: `HrotLoadRooted`. A one-time warning now names a SHOWN body that cannot animate | after the fix: 0 "cannot animate", 0 "foreign skeleton" |
+| the helicopters | 428 police — "Helicopter-police" (surveytown, CC-BY); 429 news — "Animated civilian Helicopter" (assetfactory, **Sketchfab Standard**: kept out of git under `Vehicles/Standard/`, a machine without it draws the EC 135) | lab ✅ |
+
 ## ⭐ U-76 Turning on the spot, dying where he lies, the wounded voice *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ tut-25 (turns), u75-carry-probe (voice))*
 
 | what | as built | measured |

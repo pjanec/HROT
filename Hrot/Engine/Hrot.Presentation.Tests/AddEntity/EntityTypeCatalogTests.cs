@@ -949,6 +949,7 @@ public sealed class EntityTypeCatalogTests
         1202 SecurityBaton | dis 3.1.0.50.1.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
         1203 SecurityLauncher | dis 3.1.0.50.30.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
         1204 SecurityPatrol | dis 3.1.0.50.13.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
+        1205 SecurityArmedResponse | dis 3.1.0.50.5.0.0 | family Person | folder Life Form/Land/Law Enforcement | icon _person
         2001 MilitaryAPC | dis 1.1.0.2.0.0.0 | family Afv | folder Platform/Land/Armored Fighting Vehicle | icon _afv
         2002 InfantrySoldier | dis 3.1.0.10.5.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
         2003 Insurgent | dis 3.1.0.102.45.110.0 | family Person | folder Life Form/Land/Insurgent | icon _person
@@ -976,6 +977,8 @@ public sealed class EntityTypeCatalogTests
         2027 NoShootSilhouette | dis 5.1.0.5.25.205.0 | family Target | folder Cultural Feature/Land/Obstacle | icon -
         2028 InfantryMachineGunner | dis 3.1.0.10.35.0.0 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
         2029 InfantrySoldierHumanEyes | dis 3.1.0.10.5.0.201 | family Person | folder Life Form/Land/Conventional Armed Forces | icon _person
+        2030 GangMember | dis 3.1.0.100.5.112.0 | family Person | folder Life Form/Land/Irregular Forces | icon _person
+        2031 GangMemberPistol | dis 3.1.0.100.13.0.0 | family Person | folder Life Form/Land/Irregular Forces | icon _person
         8801 TacGraphic_FireLine | dis - | family Unknown | folder Other | icon -
         8802 TacGraphic_Route | dis - | family Unknown | folder Other | icon -
         8803 TacGraphic_Area | dis - | family Unknown | folder Other | icon -
