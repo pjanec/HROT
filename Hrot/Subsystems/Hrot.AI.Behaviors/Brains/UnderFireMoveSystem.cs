@@ -651,9 +651,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2270</c> — the same, counting points from <paramref name="minMetres"/> out (0: the cover he is already at, the
         /// stress's "in cover"; 1: somewhere to go).</summary>
         public static bool CoverNear(EntityRepository world, Entity self, Vector3 at, float radius, float minMetres, out Vector3 cover, out Vector2 facing)
+            => CoverNear(world, self, at, radius, minMetres, out cover, out facing, out _);
+
+        /// <summary>⭐ <c>CE-3934</c> — the same, with the found point's <see cref="CoverPoint.StanceHeight"/> (the tallest stance it covers: 0 prone, 1 crouched,
+        /// 2 standing) — what a man keeping the spot he stands on is covered AT (<c>PeekAndFireNodes.KeepsHisCover</c>).</summary>
+        public static bool CoverNear(EntityRepository world, Entity self, Vector3 at, float radius, float minMetres, out Vector3 cover, out Vector2 facing,
+                                     out byte stanceHeight)
         {
             cover = default;
             facing = default;
+            stanceHeight = 0;
             if (!world.HasSingletonManaged<ICoverProvider>()) return false;
             var provider = world.GetSingletonManaged<ICoverProvider>();
             if (provider == null) return false;
@@ -683,6 +690,7 @@ namespace Hrot.AI.Behaviors.Brains
                 lastResort = resort;
                 cover = p;
                 facing = new Vector2(point.DirectionX, point.DirectionY);
+                stanceHeight = point.StanceHeight;
             }
             return best < float.MaxValue;
         }
