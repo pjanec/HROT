@@ -590,20 +590,23 @@ namespace Hrot.AI.Behaviors.Brains
         {
             // ⭐ every corner is grenaded before it is rounded (the drill: "bomb every bay and corner"; the realism steer row 1) — a corner seen to be empty
             //   is still blind round its bend, so the known contacts do not decide it; only no grenade, or a throw that would hurt a friend, skips it
-            // ⭐ the thrower is the grenade carrier NEAREST his throwing point (behind #1 on the leg), never #2 by rank: 📐 logged on front-trench-clear, #2 by
-            //   rank stood round the far side of the corner and never walked to it. #1 leads and never throws.
-            var from = StackPoint(ref p, 1);
-            int slot = -1, mount = -1;
-            float nearest = float.MaxValue;
+            // ⭐⭐ CE-13049 — a trench is ONE MAN WIDE (as the defence's CE-13358 untangle): the thrower is the grenade carrier FOREMOST in the file and he
+            //   throws FROM HIS OWN STACK POINT — nobody walks past anybody. 📐 front-trench-clear (traced, after CE-2636 let men walk the boards): the
+            //   first Grenadier ran dry after the entry and two corners; the second, at the file's tail, was sent to #2's stack point past four men, never got
+            //   there, and the step gave up after 30 s ⇒ #1 rounded the third corner ungrenaded. ⭐ The farthest stack point is 16 m back from the corner, the
+            //   aim 3 m round it: inside an M67's 25 m. #1 leads and never throws. (⛔ was: the carrier NEAREST #2's stack point, sent there.)
+            int slot = -1, mount = -1, foremost = int.MaxValue;
             Fdp.Toolkit.Tkb.Domain.WarheadDto warhead = null!;
             for (int i = 0; i < ctx.Roster.Count; i++)
             {
-                if (!ctx.Live(i, out var m) || RankOf(in ctx, i) == 0) continue;
+                if (!ctx.Live(i, out var m)) continue;
+                int rank = RankOf(in ctx, i);
+                if (rank == 0 || rank >= foremost) continue;
                 if (!GrenadeCheck.Carried(ctx.World, m, RoomGrenadeKind.Fragmentation, out int mi, out _, out var wh)) continue;
-                float d = Flat(ctx.At(m) - from);
-                if (d < nearest) { nearest = d; slot = i; mount = mi; warhead = wh; }
+                foremost = rank; slot = i; mount = mi; warhead = wh;
             }
             if (slot < 0) return false;
+            var from = StackPoint(ref p, foremost);
             // an END (no leg on): the end bay itself; a JUNCTION: down the branch first (the leg taken is covered by #1, the branch is blind to the file)
             var aim = p.Corner + (p.Branch != default ? p.Branch : p.Leg) * RoundMetres + new Vector3(0f, 0f, 0.3f);
             // ⭐ where every man WILL stand at the bang — his stack point on the leg (as the room drill judges by its stack points), never where he happens
