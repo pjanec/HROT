@@ -24,7 +24,7 @@ The user gave aero both rows directly (`2026-12-31` 15:45, "take both").
 | unit rails `CE18070_*`, `CE15016_*` | ✅ 9; 6 compiling mutations, all red |
 | the aircraft tests (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | ✅ pass |
 | 16 related scenarios (dogfights, carrier helicopters, a drone strike, two tutorials) | 13 pass; 3 red, the same rows red on the code before this work (`5ff4f6b8d0`) |
-| the same world at 1, 4, 8 threads | ⏳ running |
+| the same world at 1, 4, 8 threads, all three (1,1 first) | ✅ state equal |
 | the smoke set once | ⏳ next |
 
 ⚠ One scenario was re-authored: `lc-station-heli-launch` ordered its helicopter to 30 m but always flew it towards 120 m; it now says 120.
