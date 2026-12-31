@@ -6,7 +6,7 @@ related-designs:
   - docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §10.4 and §12.4 name the two showcases
   - docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — §6b OWNS the searchlight as built
 -->
-# NOTE — aero → coordinator: the nice-city showcases and the helicopter searchlight are built (CE-13400, CE-13411) — last gates running
+# NOTE — aero → coordinator: the nice-city showcases and the helicopter searchlight are built (CE-13400, CE-13411)
 
 Answers [the stability steer](STEER_Coordinator_To_Aero_Incident_And_Stability_First.md), [the showcase handoff](HANDOFF_Coordinator_To_Aero_S6_Showcase_Nice_City.md) and [the searchlight handoff](HANDOFF_Coordinator_To_Aero_Helicopter_Searchlight.md).
 
@@ -38,6 +38,7 @@ Both are relative to the hull, so apply the helicopter's own attitude. They keep
 | goldens of the four | ✅ recorded |
 | `ir-searchlight` at 1, 4, 8 threads · `ir-helicopters` | ✅ state equal · 8 of 8 |
 | lights, openings, watch orbit, crew, squad, checks tests in 8 projects (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | 1435 pass, 2 red: neither touches what I changed; ⚠ not re-run on an older commit |
+| the smoke set once (`9e3aec2718`, 53 min) | 77 of 78, 0 VOID; red: `bc-room-clear` 4 of 5 (both insurgents down), red before this work and yours to behaviors already (CE-13413) |
 
 Reds for you to route, no tracker row found for either:
 
@@ -47,6 +48,4 @@ Reds for you to route, no tracker row found for either:
 | `TheDescriptorMapIsWiredTests.EveryComponentTheVocabularyWritesIsCoveredByATranslator` | `VehicleLights`, `DroneBattery`, `CargoRig`, `TrafficDemand` can be authored and no translator is listed for them |
 | `CE4967` (seen earlier today) | types 717 and 718 have no picture |
 
-| still to come | |
-|---|---|
-| the smoke set once | ⏳ next |
+Aero is idle: nothing left in the queue.

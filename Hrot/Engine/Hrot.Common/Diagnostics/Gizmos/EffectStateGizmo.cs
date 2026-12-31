@@ -83,6 +83,9 @@ namespace Hrot.Common.Diagnostics.Gizmos
             GestureKind.PanicRun => "PANIC",
             GestureKind.Treating => "TREATING",
             GestureKind.PhoneCall => "PHONING",
+            GestureKind.Talking => "TALKING",   // ⭐ CE-13405
+            GestureKind.Pointing => "POINTING",
+            GestureKind.Yelling => "YELLING",
             _ when Gestures.IsIdle(kind) => null,   // ⭐ CE-2368 (behaviors) — an idle mood (AQ103 I) is no act to label
             _ => "PROTEST",
         };

@@ -47,7 +47,11 @@ namespace HrotDpsPeople
 		float StanceSeconds = 0;
 		uint8 Posture = AtEase, Held = HeldNone, Injury = InjuryOk, Gesture = 0;
 		uint8 Fear = 0, Anger = 0;
-		bool bCprNear = false;   // U-84: a treating medic's casualty (within 1.6 m) is down INCAPACITATED - CPR, not a dressing (the IG's own read of HROT's two people)   // U-83: PersonState.Fear / Anger in quarters (0 calm .. 4)
+		bool bCprNear = false;
+		double StoneAt = 0, ThrownAt = 0;
+		// U-86: PersonState.Action (ActionKind: 1 Embark, 2 Disembark) while ActionState Running (1), since when (sim s), and whether its target is a vehicle
+		uint8 Action = 0, ActionState = 0; double ActionSince = 0; bool bActionOnVehicle = false; int32 ActionTargetId = 0;
+		uint8 ActionSide = 0;   // U-86: the vehicle's side he boards / leaves by - FROM THE GATEWAY (asked: NOTE-2026-12-31-Unreal-Embark-Side); 0 = not sent ⇒ no car clip   // U-85: a stone came into his hand (Held None -> Throwable) / he threw it (an unarmed man's grenade-category Fire), sim s   // U-84: a treating medic's casualty (within 1.6 m) is down INCAPACITATED - CPR, not a dressing (the IG's own read of HROT's two people)   // U-83: PersonState.Fear / Anger in quarters (0 calm .. 4)
 		bool bInSeat = false, bSeatExposed = false;
 		double Now = 0;               // sim s
 		float Speed = 0;              // m/s over the ground
@@ -89,6 +93,20 @@ namespace HrotDpsPeople
 	inline constexpr uint8 CivCasualty = 7;
 	inline constexpr uint8 CivRoutine = 1, CivAlarmed = 2, CivPanic = 3, CivProtest = 8, CivRiot = 9, CivGather = 12, CivWatch = 14;   // U-83 (CivilianMode)
 	inline constexpr int32 TalkClips = 5;   // U-84: Talking 1-4 and Agreeing
+	// U-85: the user's "pick from ground and Throw" - its pick-up up to PickThrowSplit (the stone in hand), the throw after it, PickThrowLen long (measured)
+	// measured (S/crowdfix/frames.py on the mannequin's copy): 4.87 s; the right hand lowest (the stone picked up) at 0.97 s, back up by 1.70 s; the
+	// release (its fastest move) at 2.35 s ⇒ the pick-up plays 0 .. PickThrowSplit and holds; the throw from PickThrowFrom (the release ~0.35 s after HROT's Fire)
+	inline constexpr double PickThrowSplit = 1.70, PickThrowFrom = 2.0, PickThrowLen = 4.87;
+	// U-86: surrender - the frame of "Waving both hands up" where both hands are up and still (measured), held
+	inline constexpr float HandsUpFrame = 1.636f;   // measured: both hands 34 cm over the head, the least hand motion of the clip
+	inline constexpr uint8 GestureHandsUp = 1, CivSurrender = 13;
+	inline constexpr uint8 ActionEmbark = 1, ActionDisembark = 2, ActionRunning = 1;   // U-86
+	// U-86 (user: "support entering and exiting from both sides by mirroring the animation"): which way each car clip moves him AS AUTHORED
+	// (+1 = to his right, measured: the pelvis's travel in the clip) - he is mirrored when the car's door is on his other side
+	// measured (S/crowdfix/carside.py, the seated man's facing = the car's forward): BOTH clips use a door on the car's RIGHT (Entering: the start
+	// 177 cm to the seat's right; Exiting: the end 143 cm to the right) - a property of the assets; the gateway's ActionSide Left ⇒ mirrored
+	inline constexpr uint8 CarClipDoorSide = 1;   // SideLeft - measured in the boarding lab (U-87): the Mixamo car clips are a LEFT-door entry (the earlier "right" read a left-handed frame as right-handed)
+	inline constexpr uint8 SideLeft = 1, SideRight = 2;
 	inline constexpr int32 ShockWalkClips = 3, MedicClips = 2;
 	inline constexpr uint8 CarryStretcher = 3;
 	// U-75: PersonState.CarryRole (DpsTypes: None, Carried, Dragged, OnStretcher, Carrying, Dragging, ...) and the Being Carried clip's parts,

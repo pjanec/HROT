@@ -90,6 +90,15 @@ namespace Fdp.Core.Orchestration
         /// </summary>
         double? CurrentReplaySimSeconds => null;
 
+        /// <summary>⭐ <c>CE-3935</c> (G2) — the recorded WALL time of the frame ON SCREEN (its frame metadata), or <see langword="null"/>. What a relative
+        /// frame seek counts from: 📐 the replay clock can sit ~2 s of wall away from the restored frame after a sim-time seek or a step (measured: after
+        /// <c>atSimSeconds:20</c>, <c>frames:+1</c> landed at sim 22.04).</summary>
+        long? CurrentReplayFrameWallTicks => null;
+
+        /// <summary>⭐ <c>CE-3935</c> — advance the open replay by <paramref name="count"/> RECORDED FRAMES, each through the debugger's frame check
+        /// (a hit stops on that frame); the number applied, -1 = no replay. Main thread. ⭐ On every host the controller serves (editor, CGF, …).</summary>
+        int AdvanceReplayFrames(int count, out bool hit) { hit = false; return -1; }
+
         /// <summary>⭐ CE-3329 P1 (R3, row 8) — the open replay's wall ↔ sim map (from its v7 frame index); <see langword="null"/> outside a
         /// replay. Read once per replay — the node's prepare result carries it to the master.</summary>
         FlightRecorder.ReplayTimeMap? ActiveReplayTimeMap => null;

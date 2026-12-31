@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 32 | 23 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 34 | 25 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -135,7 +135,7 @@ Fighters search by radar, dogfight with missiles and guns, and defeat inbound mi
 - ⚠ `AIR-CAP-TARGET-SEARCH` — Fighters on air patrol find bandits by radar and split targets between wingmen. · `ac-cap`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
 - `AIR-MISSILE-RANGE` — Fighters fire air-to-air missiles only inside the allowed maximum shot range. · `ac-dogfight-2v2`, `ac-head-on-shot`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
 - `AIR-AIR-GUN` — A fighter hits an air target with its gun, leading a drone or a hard-turning jet. · `ac-attack-evades`, `ac-guns-drone`, `ac-guns-turning`, `tut-52-air-to-air` …
-- ⚠ `AIR-WINCHESTER` — A fighter with no weapons left disengages and leaves the fight. · `ac-winchester`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
+- ⚠ `AIR-WINCHESTER` — A fighter with no weapons left disengages and leaves the fight. · `ac-winchester`, `ac-after-disengage`, `ac-after-the-kill`, `tut-52-air-to-air` …
 - `AIR-PILOT-LAPSE` — Pilot lapses such as a late warning or fixation change who gets hit and break stalemates. · `ac-ir-hits-late`, `ac-stalemate-lapse`
 - `AIR-PILOT-SKILL` — Pilot skill level decides air combat, with aces beating rookies. · `ac-skill-decides`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted`, `tut-63c-past-the-sams`
 - `AIR-IR-MISSILE-DEFENCE` — A fighter defeats an infrared missile by dragging, beaming and dropping flares. · `ac-attack-evades`, `ac-ir-defeated`, `ac-two-missiles`, `tut-63-the-dogfight` …
@@ -1152,7 +1152,9 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-HOSPITAL-ADMISSION` — A casualty brought to a hospital is unloaded and admitted: a bed of his priority is taken and the admission counted · `ir-hospital-admission`
 - `CITY-FIRE-RESCUE` — The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it · `ir-fire-rescue`
 - `CITY-WINDOW-RESCUE` — A firefighter raises a ladder to the window of a man trapped upstairs, climbs in and brings him down · `s6-window-rescue`, `lc-showcase-window-rescue`
+- `CITY-CARJACKING` — A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones. · `s6-carjacking`
 - ⚠ `CITY-STREET-ROBBERY` — A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him · `s6-street-robbery`, `lc-showcase-street-robbery`
+- `CITY-CAR-DOORS` — People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them · `lc-car-doors`
 - `CITY-DROPPED-THINGS` — A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back · `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`
 - ⚠ `CITY-ARMED-RESPONSE` — Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in · `s6-armed-response`
 - `CITY-BACKGROUND-CRIME` — Now and then a place starts a small crime among the people already there (a mugging, a parked car taken); the police come only when somebody saw it, and search by the description he gives · `s6-background-crime`, `s6-unseen-crime`

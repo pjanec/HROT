@@ -41,6 +41,12 @@ namespace Fdp.Toolkit.Combat
         PhoneCall = 13,
         /// <summary>⭐ <c>CE-13375</c> — hands tied behind his back (a restrained man). ⚠ APPENDED — the value is on the wire (<c>EntityDemeanour.Kind</c>); never reorder.</summary>
         Cuffed = 14,
+        /// <summary>⭐ <c>CE-13405</c> (📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §10) — his turn in a calm talk. ⚠ APPENDED, as above.</summary>
+        Talking = 15,
+        /// <summary>⭐ <c>CE-13405</c> — pointing angrily at the man he is arguing with. ⚠ APPENDED.</summary>
+        Pointing = 16,
+        /// <summary>⭐ <c>CE-13405</c> — yelling at him. ⚠ APPENDED.</summary>
+        Yelling = 17,
     }
 
     /// <summary>⭐ <c>CE-3224</c> — the one writer and the one reader of the GESTURE half of <see cref="Demeanour"/> (<see cref="Demeanour.Kind"/>; ⭐ CE-4628 §10c: the

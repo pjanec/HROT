@@ -92,6 +92,11 @@ public sealed class OrchestratorCore : IDisposable
     public ReviewProcessManager    Review           => _review;
     public ReplaySessionProcessManager ReplaySession => _session;
     public ClusterUiCache          UiCache          { get; }
+
+    /// <summary>⭐ CE-3935 (G5) — the loaded replay's length in seconds: the MASTER's (the one session length, however the replay was entered),
+    /// else the UI cache's. 📐 The UI cache learns it only from a transaction IT started, so a POST /replay through the master read its 3600 s
+    /// default (measured on the editor AND on a --mode all cluster). ONE reading for every host (the editor, the orchestrator subsystem).</summary>
+    public float ReplayDuration => _master.ReplayDurationSeconds > 0 ? (float)_master.ReplayDurationSeconds : UiCache.ReplayDuration;
     public ClusterScenarioPanel    ScenarioPanel    { get; }
     public ClusterDiagnosticsPanel DiagnosticsPanel { get; }
 

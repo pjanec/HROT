@@ -148,6 +148,12 @@ namespace Hrot.Editor.DebugApi
                 return new JsonObject { ["networkId"] = networkId, ["hasBrain"] = false, ["note"] = "No BehaviorState on this entity." };
             var json = brain.ToJson();
             json["networkId"] = networkId;
+            // ⭐ CE-3935 — a contact that is a unit is named by its NETWORK id (the id the other routes take), from its typed Entity, never a local
+            //   handle (📐 it was the packed handle, 4294967326); a heard-only contact (no unit) keeps its anonymous id
+            if (json["contactList"] is JsonArray contacts)
+                for (int i = 0; i < contacts.Count && i < brain.ContactRows.Count; i++)
+                    if (brain.ContactRows[i].Unit is { } unit && map.TryGetNetworkId(unit, out int contactId) && contacts[i] is JsonObject row)
+                        row["id"] = contactId;
             json["hasBrain"] = true;
             if (!brain.OnBrainNode)
                 json["note"] = "This node does not run the unit's brain (BV-6): only task / SOP / ROE are known. Switch to the brain's perspective.";
@@ -282,12 +288,13 @@ namespace Hrot.Editor.DebugApi
                         lifecycleNode.ToJsonString(), SearchPredicateJsonOptions) ?? throw new ArgumentException("lifecycle deserialized to null.");
                 else if (body?["condition"] is JsonNode conditionNode)
                     condition = System.Text.Json.JsonSerializer.Deserialize<Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto>(
-                        conditionNode.ToJsonString(), SearchPredicateJsonOptions) ?? throw new ArgumentException("condition deserialized to null.");
+                        NamedBehaviorParams(conditionNode).ToJsonString(), SearchPredicateJsonOptions) ?? throw new ArgumentException("condition deserialized to null.");
                 else return (null, "condition (or lifecycle) is required.");
             }
             catch (Exception ex) { return (null, $"Invalid condition: {ex.Message}"); }
             // ⛔ An unknown component name deserializes to null and used to match nothing, silently — a zero that reads like an answer.
             if (UnknownComponentIn(condition)) return (null, "Invalid condition: a ComponentType names no registered component (use its name, e.g. \"BehaviorState\", or its full name).");
+            if (BehaviorParamProblem(condition) is { } problem) return (null, "Invalid condition: " + problem);
 
             var filter = body!["networkId"] is JsonNode n
                 ? new Fdp.Toolkit.ReplayBrowser.Search.TargetEntityFilter { UseNetworkId = true, NetworkId = n.GetValue<int>() }
@@ -330,6 +337,64 @@ namespace Hrot.Editor.DebugApi
                 });
             }
             return (new JsonObject { ["count"] = hits.Count, ["truncated"] = hits.Count > limit, ["hits"] = list }, null);
+        }
+
+        /// <summary>⭐ <c>CE-3935</c> (G3) — a <c>BehaviorParam</c> condition may name its behaviour (<c>"Behavior": "TrafficStopTalk"</c>) and its working
+        /// slot (<c>"Slot": "&lt;label&gt;"</c>) instead of their hashes: resolved here through the registry, so an agent reads a behaviour's
+        /// own fields (the ones <c>GET /entities/{id}</c> shows under <c>BrainDiagnostics.BehaviorParameters</c>) without knowing a hash.
+        /// Returns a copy; the input is not changed.</summary>
+        internal JsonNode NamedBehaviorParams(JsonNode condition)
+        {
+            var copy = condition.DeepClone();
+            Resolve(copy);
+            return copy;
+
+            void Resolve(JsonNode? n)
+            {
+                if (n is JsonArray a) { foreach (var x in a) Resolve(x); return; }
+                if (n is not JsonObject o) return;
+                if (o["$type"]?.ToString() == "BehaviorParam" && _behaviorRegistry is { } reg)
+                {
+                    if (o["Behavior"]?.ToString() is { Length: > 0 } name)
+                    {
+                        o["BehaviorId"] = reg.TryGetId(name, out int id) ? id : 0;
+                        o.Remove("Behavior");
+                        if (o["Slot"]?.ToString() is { Length: > 0 } slot && reg.TryGetDefinition(id, out var def))
+                        {
+                            foreach (var c in Fdp.Toolkit.ReplayBrowser.Search.BehaviorParamSlotResolver.GetChoices(def))
+                                if (string.Equals(c.Label, slot, StringComparison.OrdinalIgnoreCase)) o["WorkingSlotKey"] = c.SlotKey;
+                        }
+                    }
+                    o.Remove("Slot");
+                }
+                foreach (var kv in o.ToArray()) if (kv.Key != "$type") Resolve(kv.Value);
+            }
+        }
+
+        /// <summary>⭐ <c>CE-3935</c> (G3) — why a <c>BehaviorParam</c> condition cannot bind, or <see langword="null"/>. ⛔ The compiler answers an
+        /// unbindable one with "never matches" — a zero that reads like an answer.</summary>
+        internal string? BehaviorParamProblem(Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto p)
+        {
+            switch (p)
+            {
+                case Fdp.Toolkit.ReplayBrowser.Search.CompoundPredicateDto c:
+                    foreach (var x in c.Conditions) if (BehaviorParamProblem(x) is { } e) return e;
+                    return null;
+                case Fdp.Toolkit.ReplayBrowser.Search.BehaviorParamPredicateDto b:
+                    if (_behaviorRegistry is not { } reg) return null;
+                    if (b.BehaviorId == 0 || !reg.TryGetDefinition(b.BehaviorId, out var def))
+                        return "BehaviorParam names no registered behaviour (give \"Behavior\": \"<name>\", as GET /entities/{id}/brain's doing shows).";
+                    var type = Fdp.Toolkit.ReplayBrowser.Search.BehaviorParamSlotResolver.ResolveDtoType(def, b.WorkingSlotKey);
+                    if (type is null) return $"BehaviorParam: {BehaviorNameOf(b.BehaviorId)} has no such slot (give \"Slot\" as one of its working-state labels, or leave it out for its root params).";
+                    foreach (var seg in (b.PropertyPath ?? "").Split('.'))
+                    {
+                        var m = (System.Reflection.MemberInfo?)type!.GetField(seg) ?? type.GetProperty(seg);
+                        if (m is null) return $"BehaviorParam: {type.Name} has no member '{seg}' (path '{b.PropertyPath}').";
+                        type = m is System.Reflection.FieldInfo f ? f.FieldType : ((System.Reflection.PropertyInfo)m).PropertyType;
+                    }
+                    return null;
+                default: return null;
+            }
         }
 
         private static bool UnknownComponentIn(Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto p) => p switch

@@ -55,9 +55,30 @@ namespace Fdp.Toolkit.Navigation.Tests
             finally { one.Dispose(); }
         }
 
+        /// <summary>⭐⭐ <c>CE-18136</c> — 📌 lc-showcase-square: a vehicle beside the middle of a four-lane street, its lane 4.8 m the other side of it. Its route joins the road in its lane and leaves it from
+        /// there: nowhere does it turn back on itself. 🔴 Red-proof: joined at the centre line ⇒ red.</summary>
+        [Fact]
+        public void CE18136_ARouteJoinsTheRoadInItsLane_AndLeavesItFromThere()
+        {
+            var road = Road(4);
+            try
+            {
+                var planner = new RoutePlanner();
+                Assert.NotNull(planner.Plan(new RouteQuery(new Vector3(20f, -3.7f, 0f), new Vector3(180f, -3.7f, 0f), RoadUse.StronglyPrefer), road, null, null, out _));
+                var pts = planner.Points;
+                for (int i = 1; i < pts.Count - 1; i++)
+                {
+                    Vector3 a = pts[i] - pts[i - 1], b = pts[i + 1] - pts[i];
+                    Assert.True(Vector3.Dot(Vector3.Normalize(a), Vector3.Normalize(b)) > -0.5f, $"it turns back on itself at {pts[i]}");   // more than 120°
+                }
+                Assert.DoesNotContain(pts, p => p.Y > -3f);   // never at the middle of the street
+            }
+            finally { road.Dispose(); }
+        }
+
         /// <summary>
         /// ⭐ <c>CE-15053</c> — a car in the outer lane of a four-lane road, its goal on the same road ahead, is never sent to the centre line and back: the route joins and leaves the road in the
-        /// lane it drives, each way, and when it turns into another road. 📐 Live on demo-city-green a police car swung across the street. 🔴 Red-proof (compiling): <c>LaneEnds</c> answering false ⇒ the first
+        /// lane it drives, each way, and when it turns into another road. 📐 Live on demo-city-green a police car swung across the street. 🔴 Red-proof (compiling): the route joined at the entry's centre point (CE-18136's own line) ⇒ the first
         /// road point is on the centre line.
         /// </summary>
         [Theory]

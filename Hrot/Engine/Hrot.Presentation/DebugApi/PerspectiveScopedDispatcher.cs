@@ -301,6 +301,9 @@ public sealed class PerspectiveScopedDispatcher
     /// <summary>⭐ RB-2 — the ACTIVE node's replay position (its own recording). ⛔ No fallback, as <see cref="ReplayRecordingPath"/>.</summary>
     public ReplayPosition? ReplayPosition => Active()?.ReplayPosition;
 
+    /// <summary>⭐ CE-3935 — advance the active node's replay by recorded frames.</summary>
+    public (int Applied, bool Hit)? AdvanceReplayFrames(int count) => Active()?.AdvanceReplayFrames(count);
+
     /// <summary>⭐ RB-5 — the ACTIVE provider's event history. ⛔ No fallback: another node's events would answer about the wrong world.</summary>
     public Fdp.Core.Diagnostics.IDiagnosticEventHistoryService? EventHistory => Active()?.EventHistory;
 

@@ -473,6 +473,16 @@ namespace Hrot.AI.Behaviors.Brains
 
         public static bool IsBreath(AirAttackProfile profile) => profile is AirAttackProfile.BreathPass or AirAttackProfile.BreathHover;
 
+        /// <summary>⭐ <c>CE-18070</c> — an attack that ends or is taken away in a dogfight leaves no combat steer standing (<see cref="AirCombatNodes.Leave"/>); the other profiles fly on the locomotion channel, which ends with them.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.AirAttackNodes.Attack")]
+        public static void Deactivate_Attack(ref AirAttackParams p, ref AirAttackState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Profile == AirAttackProfile.AirCombat) AirCombatNodes.Leave(world, self, ref ws);
+        }
+
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.AirAttackNodes.Run")]
+        public static void Deactivate_Run(ref AirAttackParams p, ref AirAttackState ws, Entity self, EntityRepository world) => Deactivate_Attack(ref p, ref ws, self, world);
+
         /// <summary>⭐ Slice 6c (B12–B14) — the air attack on an ENTITY: fails (logged) when the order named none; else <see cref="Run"/>.</summary>
         public static NodeStatus Attack(ref AirAttackParams p, ref AirAttackState ws, Entity self, EntityRepository world)
         {

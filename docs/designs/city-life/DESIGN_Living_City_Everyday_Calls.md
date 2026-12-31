@@ -1606,14 +1606,15 @@ graph TD
 
 | | |
 |---|---|
-| ✅ noticing | `TrafficStops.Notice` (speeding: `VehicleState.Speed` > 16.7 m/s) · `Swerves` (steering past 4° flipping side 3× in 8 s) — ⛔ a car on a beacon run, a car of his side, an empty car, the car he stopped last |
+| ✅ noticing | `TrafficStops.Notice` (speeding: `VehicleState.Speed` over its OWN ROAD's limit + 10 km/h — `LimitAt`, the road graph's `SpeedLimit`; ⭐ CE-13402: demo-city-green has 60 / 50 / 40 / 20 and one town limit stopped lawful avenue traffic; 13.9 m/s only where no road says) · `Swerves` (steering past 4° flipping side 3× in 8 s) — ⛔ a car on a beacon run, a car of his side, an empty car, the car he stopped last |
 | ✅ where it pulls over | `TrafficStops.PullOverPoint` on the road graph (`RoadNetworkHolder`, leased): its road's line, the right kerb (half the carriageway − half a car), far enough to brake (`AheadFor`: v²/2·2.5 + creep), ⛔ within 15 m of a junction. 📐 Found on the way: living-town's roads say `LinesAreCentres` false for centre lines of two-lane roads ⇒ a line with ≥ 2 lanes is taken as the centre; the navigator's projection is sample-based, so the road's direction is taken from the segment's own curve |
 | ✅ the patrol | inside `CityPatrol` (`CityPatrolState.Stop`, one hook after ship's `NoticeOnHisBeat`): beacon on (his own switch) → waits until the car passed → one fixed stand behind its stop → the car stands 2 s → pulls in (4 m arrival: 2 m looped) → sends his officer → back aboard (he must have got OUT first) ⇒ beacon off, the beat goes on |
 | ✅ the officer | `TrafficStopTalk`: out → the rear corner on the road side → the window, both along the ROAD (📐 by the car's skewed heading he walked round its front) → 25 s ticket and back to the door, aboard · or 12 s, `ComplyAtCheckpoint` to the driver, then ui's `Arrest` |
 | ✅ rails | `CityPatrolTests.CE13385_*` ×4 (the noticing, swerving, the walk-up points, the pull-over point on living-town's real roads) · `CheckpointBehaviorTests.CE13385_*` (the kerb point given, an empty car stays) |
 | ✅ scenario | `s6-traffic-stop` 17 / 17 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: lights 8.75 s · the speeder at the kerb past the junction 31.75 s · Officer A at the door 41 s, back 75 s, the speeder drives on 154 s, never held · Patrol B 4.25 s · the weaving car at the kerb 21 s · cuffed 52.5 s, seated 63.75 s · its car never moves again · neither officer ever in front of a car |
 | 📐 scenario lessons | the police cruiser's TKB SPAWNS its own crew — authored riders need `SeatPresetsFilled` · a driver with `InertSop` never follows the arresting officer · without SUMO a `CityPatrol` stands still, so the patrols are parked at the roadside (a speed trap) · position rows are `SimTransform.Position.0/.1` (the dump is an array) |
-| ⏳ not here | the arrested driver is not taken to the station (no HQ incident in a traffic stop) · a drunk who does not weave is not caught · the town's limit, not a per-road one |
+| ⏳ not here | the arrested driver is not taken to the station (no HQ incident in a traffic stop) · a drunk who does not weave is not caught |
+| ✅ showcase (CE-13402) | `lc-showcase-traffic-stop` on demo-city-green (four-lane 50 km/h streets; patrols parked at the roadside): the feature's rows, 17 / 17 under the parallel checks |
 
 ### ⭐ `CE-13373` — **the live proof** *(ship, `2026-12-31`; `ir-patrol-finds` 4 / 4)*
 
@@ -1807,4 +1808,88 @@ graph TD
 | every second dealt woman carries a bag | `AnimalAreaSystem`: else nobody in a dealt street can be robbed |
 | rails | `BackgroundCrimesTests` · `ArrestBehaviorTests.CE13396_*` · `SquadManeuverTests.CE13375_*` (now for a theft too) |
 | ⚠ limits | nobody looks for the stolen car · two people may share a description: the officer stops and searches the wrong one first · Unreal draws no robber type yet (he is a civilian man) |
+
+## 19. The carjacking (CE-13410) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Carjacking.md); build-state: BUILDING)*
+
+🔒 User, `2026-12-31`: Unreal has *"one violent removing the driver first and then sitting inside the car."*
+
+### 19.1 INVENTORY *(graph: `search_graph name_pattern=".*(Carjack|StealCar|DoorCrossing|EnterVehicle|ExitVehicle|Embarkation|Disembark|Knockdown|Stumble|CrimeAct|Theft).*" label=Class` → 13, none a forced exit; grep over the embarkation, the doors, the melee, the brains; ⚠ coverage cannot be checked through the CLI)*
+
+| needed | exists? | used |
+|---|---|---|
+| a man made to leave his seat | ✅ `DisembarkEntityCommand` names the PASSENGER, whoever raises it; the vehicle's owner applies it | ⭐ raised by the attacker for the driver |
+| ... through his door, over time | ✅ drone's `ExitVehicle` crossing (CE-13409), one man at a time through a door | as it is |
+| he falls and lies a moment | ✅ `Melee.Strike` with a knock-down (`EffectState.KnockedDownUntil`, replicated as `dtEffectState` 142) | ⭐ one blow at the pull, down for the crossing and a few seconds after |
+| the thief getting in and driving off | ✅ `StealCar` (CE-13396) for an EMPTY car | ⭐ extended by one phase, asked for by a flag |
+| witnesses, the call, the police | ✅ `CrimeActs.Mark(CarTheft)` → `Theft` (§14, §18) | as it is |
+| the player | ✅ the use key's one rule `OperatorUseActions`, `CrimeActs.Of` | ⭐ one verb appended |
+| a civilian car with a driver's door | ⛔ type 1002 has no doors with a point and no places for its seats; its driver sits in seat 0 in all 11 scenarios that fill it | ⭐ four doors, seat 0 the front left |
+| a red light a scenario's car obeys on `living-town` | ⛔ the terrain has none | the car waits at the junction's mouth |
+
+### 19.2 The picture
+
+```mermaid
+classDiagram
+  class StealCarBehavior { <<existing>> Walk · + PullOut · GetIn · Drive }
+  class StealCarParamsJsonDto { <<existing>> Car · Away · + Carjack }
+  class Carjacking { <<NEW static, toolkit>> DriverOf(car) · CanPullOut() · PullOut() }
+  class OperatorUseActions { <<existing>> Vehicle(): + PullOut }
+  class OperatorControlBehavior { <<existing>> OperateUse: + PullOut }
+  class CrimeActs { <<existing>> Of(): PullOut is a CarTheft }
+  class BoardingDoors { <<existing, drone>> doors, crossings }
+  class Melee { <<existing>> Strike with a knock-down }
+  class CivilianCar1002 { <<existing type>> + four doors, + places of its four seats }
+  StealCarBehavior --> Carjacking
+  OperatorUseActions --> Carjacking : may he
+  OperatorControlBehavior --> Carjacking : does it
+  OperatorControlBehavior --> CrimeActs
+  StealCarBehavior --> CrimeActs
+  Carjacking --> BoardingDoors : the driver is who sits at the front left door
+  Carjacking --> Melee
+  StealCarBehavior ..> StealCarParamsJsonDto
+  BoardingDoors ..> CivilianCar1002
+```
+*What it shows: the robber and the player pull a man out by the same call; nothing new is on the wire.*
+
+```mermaid
+sequenceDiagram
+  participant T as the thief (StealCar)
+  participant C as the car (its brain)
+  participant E as EmbarkationSystem (the car's owner)
+  participant D as the driver
+  participant W as a passer-by
+  T->>T: walks to the driver's door, waits while the car rolls
+  T->>C: stand (PlatformHold)
+  T->>D: Melee.Strike, down for 8 s
+  T->>E: DisembarkEntityCommand for everybody aboard
+  T->>T: CrimeAct CarTheft on himself
+  E->>D: ExitVehicle, seat to door point, 4.5 s
+  W->>W: sees the act, will phone
+  D->>D: lies beside the car, then gets up and runs
+  T->>E: Embark, waits until the door is free
+  E->>T: EnterVehicle, 5 s
+  T->>C: drive away
+```
+
+```mermaid
+graph TD
+  BR[CGF brain phase, parallel] --> SC[StealCar: the thief]
+  BR --> OC[OperatorControl: the player]
+  SC -. events .-> ES[EmbarkationSystem, the car's owner]
+  OC -. events .-> ES
+  SC -. DamageAssessedEvent .-> HA[HealthApplicationSystem, the driver's health owner]
+  ES --> CR[the crossing: CarrySystem / the walker's step]
+```
+*What it shows: no new system; the thief writes only himself, everything else is an existing event to its owner.*
+
+### 19.3 Decisions
+
+| # | decision | rejected: the one fact against it |
+|---|---|---|
+| CJ-1 | ⭐ `StealCar` with `Carjack: true`; without it an occupied car is left alone, as before | a second behaviour: the walk, the getting in and the drive would be copied |
+| CJ-2 | ⭐ the blow comes AT the pull, long enough to last the crossing out | a blow after it: for 4.5 s his own brain would answer, and the IG could not tell a pull from a man getting out |
+| CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
+| CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
+| CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
+| CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 

@@ -87,6 +87,11 @@ def main():
                     ("auto_map_chains", lambda: xc.auto_map_chains(unreal.AutoMapChainType.FUZZY, True))):
         try: f()
         except Exception as e: log(f"{what}: {e}")
+    # U-84 (user 2026-12-31: the City Sample people "feet bent, monster claw like hands, posture tilted backwards" - measured in the lab, the mannequin
+    # upright with the same clip): the job may switch ops OFF by name ("disableOps", e.g. ["Run IK Rig"]), as hrot_mixamo.py does for the zombie posture
+    for i in range(xc.get_num_retarget_ops()):
+        if str(xc.get_op_name(i)) in JOB.get("disableOps", []):
+            xc.set_retarget_op_enabled(i, False); log(f"op off: {xc.get_op_name(i)}")
     log(f"{rtg.get_name()}: {xc.get_num_retarget_ops()} ops")
     # ⭐ NO auto-alignment: the mannequin, the crowd body and the soldier share one reference pose (identical foot axes, measured),
     # and auto_align_all_bones re-aimed the feet — Lyra's clips came out toes-up ~80° on every other body. Both poses reset.

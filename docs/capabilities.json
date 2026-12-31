@@ -284,6 +284,8 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ac-winchester",
+      "scenarios/demos/air/ac-after-disengage",
+      "scenarios/demos/air/ac-after-the-kill",
       "scenarios/tutorials/tut-52-air-to-air",
       "scenarios/tutorials/tut-52b-out-of-missiles"
      ]
@@ -7030,6 +7032,14 @@
      "scenarios": [
       "scenarios/demos/urban-incident/s6-window-rescue",
       "scenarios/demos/living-city/lc-showcase-window-rescue"
+     ]
+    },
+    {
+     "id": "CITY-CARJACKING",
+     "capability": "A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones.",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-carjacking"
      ]
     },
     {

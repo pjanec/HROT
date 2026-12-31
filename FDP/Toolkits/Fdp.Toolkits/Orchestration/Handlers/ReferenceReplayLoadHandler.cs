@@ -82,7 +82,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         public (long ZeroWallTicks, long NowWallTicks)? ReplayPosition
             => _controller.IsReplayActive
                 ? (_controller.ReplayAnchorWallTicks > 0 ? _controller.ReplayAnchorWallTicks : _controller.ActiveRecordingStartWallTicks,
-                   _controller.GetCurrentReplayTime().TotalWallTicks)
+                   _controller.CurrentReplayFrameWallTicks ?? _controller.GetCurrentReplayTime().TotalWallTicks)   // ⭐ CE-3935 (G2) — the frame ON SCREEN
                 : null;
 
         /// <summary>
@@ -95,6 +95,9 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         // ⭐ CE-11025 — the replay open whose world was prepared (its PrepareReplay transaction); Empty = none pending
         private Guid _worldLoadId;
         private bool _worldCommitted;
+
+        /// <summary>⭐ CE-3935 — advance this node's replay by <paramref name="count"/> recorded frames through the debugger's frame check (main thread).</summary>
+        public int AdvanceReplayFrames(int count, out bool hit) => _controller.AdvanceReplayFrames(count, out hit);
 
         /// <summary>⭐ CE-3329 P0 (row 6) — the recorded sim time of the frame on screen; <see langword="null"/> outside a replay.</summary>
         public double? ReplaySimSeconds => _controller.IsReplayActive ? _controller.CurrentReplaySimSeconds : null;

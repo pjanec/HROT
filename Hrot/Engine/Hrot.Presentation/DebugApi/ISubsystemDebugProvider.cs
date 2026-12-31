@@ -289,6 +289,10 @@ public interface ISubsystemDebugProvider
     /// <summary>⭐ RB-2 — the replay's zero and now on this node's recording clock; <see langword="null"/> outside a replay.</summary>
     ReplayPosition? ReplayPosition { get; }
 
+    /// <summary>⭐ CE-3935 — advance this node's replay by <paramref name="count"/> RECORDED FRAMES through its breakpoints: (applied, hit), or
+    /// <see langword="null"/> when this host has no replay to advance. Main thread.</summary>
+    (int Applied, bool Hit)? AdvanceReplayFrames(int count) => null;
+
     /// <summary>⭐ RB-5 — this host's event history (<c>GET /events</c>): the live world's, or a replay's at the shown frame;
     /// <see langword="null"/> where none is kept.</summary>
     Fdp.Core.Diagnostics.IDiagnosticEventHistoryService? EventHistory { get; }
@@ -429,6 +433,7 @@ public sealed class SubsystemDebugProvider : ISubsystemDebugProvider
     private readonly Func<string?>? _replayRecording;
     private readonly Func<IReplayBrowserControl?>? _replayBrowser;   // RB-3
     private readonly Func<ReplayPosition?>? _replayPosition;          // RB-2
+    private readonly Func<int, (int Applied, bool Hit)?>? _advanceReplayFrames;   // CE-3935
     private readonly Func<Fdp.Core.Diagnostics.IDiagnosticEventHistoryService?>? _eventHistory;   // RB-5
     private readonly Func<TimelineAccess?>? _timeline;   // RB-6
     private readonly Func<ClusterState?>? _clusterState;
@@ -498,6 +503,8 @@ public sealed class SubsystemDebugProvider : ISubsystemDebugProvider
         // ⭐ RB-2 — the replay's zero and now (frame-based seeks); RB-5 — the host's event history.
         Func<ReplayPosition?>? replayPosition = null,
         Func<Fdp.Core.Diagnostics.IDiagnosticEventHistoryService?>? eventHistory = null,
+        // ⭐ CE-3935 — advance the replay by recorded frames (the node's replay handler)
+        Func<int, (int Applied, bool Hit)?>? advanceReplayFrames = null,
         // ⭐ RB-6 — the host's timeline index (the Replay Browser's recording; CE-3330 — every ECS node's live one, EcsNodeDebugProvider).
         Func<TimelineAccess?>? timeline = null,
         // ⭐⭐ CE-4087 — the master's load-gate text (a Func, like the roster: the core is built in Initialize).
@@ -552,6 +559,7 @@ public sealed class SubsystemDebugProvider : ISubsystemDebugProvider
         _replayRecording = replayRecording;
         _replayBrowser = replayBrowser;
         _replayPosition = replayPosition;
+        _advanceReplayFrames = advanceReplayFrames;
         _eventHistory = eventHistory;
         _timeline = timeline;
         _clusterState = clusterState;
@@ -711,6 +719,7 @@ public sealed class SubsystemDebugProvider : ISubsystemDebugProvider
     public string? ReplayRecordingPath => _replayRecording?.Invoke();
     public IReplayBrowserControl? ReplayBrowser => _replayBrowser?.Invoke();
     public ReplayPosition? ReplayPosition => _replayPosition?.Invoke();
+    public (int Applied, bool Hit)? AdvanceReplayFrames(int count) => _advanceReplayFrames?.Invoke(count);
     public Fdp.Core.Diagnostics.IDiagnosticEventHistoryService? EventHistory => _eventHistory?.Invoke();
     public TimelineAccess? Timeline => _timeline?.Invoke();
     public ClusterState? ClusterState => _clusterState?.Invoke();

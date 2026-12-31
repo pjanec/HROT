@@ -2758,6 +2758,7 @@ namespace CarKinem.Systems
             // ⭐ CE-18128 — a driver waits for those who pass, but not for ever: 📐 a police car stood 25 s at a street corner for a stream of people and cars, and the two men it came for bled out
             bool patienceOver = civil && repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.HasComponent<FrustrationTicks>(self) && (float)repo.GetComponentRO<FrustrationTicks>(self).YieldingSeconds >= PatienceSeconds;
             if (civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < PullOutBelowMps) reach = MathF.Max(reach, PullOutLookM);   // ⭐ CE-18128 — who comes past?
+            bool stands = civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < VehicleStandingMps;
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
             int n = grid.QueryNeighbors(pos, reach, near);
             float best = cap;
@@ -2765,6 +2766,8 @@ namespace CarKinem.Systems
             {
                 var (other, at) = near[i];
                 if (other.IsNull || other == self) continue;
+                // ⭐⭐ CE-18137 — it stands and somebody stands at it, within its outline: it does not set off before he has stepped clear (no patience: nobody stays there)
+                if (stands && SomeoneAtIt(repo, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; continue; }
                 if (civil && PersonCrossing(repo, other, at, pos, travel, in p, out float toHim))
                 {
                     float mayPass = toHim < 0.5f ? 0f : MathF.Sqrt(2f * decel * toHim);
@@ -2788,7 +2791,7 @@ namespace CarKinem.Systems
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
                 if (along <= 0f) continue;                                                       // behind the nose's line
-                float side = animal ? AnimalYieldSideM : VehicleYieldSideM;
+                float side = animal ? AnimalYieldSideM : ReachesAside(repo, other, at, travel);
                 // ⭐ CE-18117 — the room counts the OTHER hull's half-length too. 🔒 Tutorial measured a TOUCH as it stopped (`ir-dispatch`: the ambulance
                 //   320 → 317.7 hp, the police car 300 → 295.8) because the gap was measured to the other's CENTRE ⇒ a long vehicle ahead left none.
                 float room = animal ? AnimalYieldGapM
@@ -2882,6 +2885,22 @@ namespace CarKinem.Systems
             return true;
         }
 
+        /// <summary>⭐ <c>CE-18137</c> — how far (m) outside a standing vehicle's outline somebody still stands AT it.</summary>
+        private const float AtItM = 0.2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18137</c> — <paramref name="other"/> is a person on his feet, not aboard, within this vehicle's outline (at its doors). 📐 lc-showcase-square, 317 s: a paramedic laid a hurt man in
+        /// through the rear doors, the ambulance had its casualty and drove off that instant, over him. ⛔ A man DOWN there does not hold it: nobody would ever step clear. 0 B.
+        /// </summary>
+        private static bool SomeoneAtIt(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p)
+        {
+            var to = at - pos;
+            if (MathF.Abs(Vector2.Dot(to, travel)) > 0.5f * p.Length + AtItM || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + AtItM) return false;
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) return false;
+            return !repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() || !Fdp.Toolkit.Combat.Injury.IsIncapacitated(repo, other);
+        }
+
         /// <summary>⭐⭐ <c>CE-18117</c> — <paramref name="e"/> is a VEHICLE and it is STANDING (under <see cref="VehicleStandingMps"/>). ⛔ Not a person,
         /// not an animal: it carries <c>VehicleParams</c>. ⚠ A vehicle with no <c>SimVelocity</c> is standing by definition. 0 B, no LINQ: the hot path.</summary>
         internal static bool IsStandingVehicle(EntityRepository repo, Entity e)
@@ -2917,6 +2936,17 @@ namespace CarKinem.Systems
 
         /// <summary>A vehicle's body: ⚠ a person and an animal carry <see cref="VehicleParams"/> too.</summary>
         private static bool HasHull(EntityRepository repo, Entity e) => HullClearance.HasHull(in repo.GetComponentRO<VehicleParams>(e));
+
+        /// <summary>⭐⭐ <c>CE-18128</c> — how far from its centre a STANDING vehicle reaches to the side of the line <paramref name="travel"/> (m): as it is turned, and <see cref="FollowSideM"/> more; never
+        /// under <see cref="VehicleYieldSideM"/>. 📐 lc-showcase-square, 365 s: one stood at 45°, its centre 3.1 m off the line and its tail a metre in the lane; judged by its centre it was "beside the lane"
+        /// and an ambulance drove into it at 10 m/s. 0 B.</summary>
+        private static float ReachesAside(EntityRepository repo, Entity other, Vector2 at, Vector2 travel)
+        {
+            if (!repo.HasComponent<SimTransform>(other)) return VehicleYieldSideM;
+            var hull = HullOf(repo, other, at);
+            float along = MathF.Abs(Vector2.Dot(hull.Fwd, travel)), across = MathF.Abs(hull.Fwd.X * travel.Y - hull.Fwd.Y * travel.X);
+            return MathF.Max(VehicleYieldSideM, hull.HalfLength * across + hull.HalfWidth * along + FollowSideM);
+        }
 
         private static ParkedHull HullOf(EntityRepository repo, Entity e, Vector2 at)
         {
@@ -2996,7 +3026,7 @@ namespace CarKinem.Systems
                 if (other.IsNull || other == self || !IsStandingVehicle(repo, other) || !HasHull(repo, other)) continue;
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
-                if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + VehicleYieldSideM) continue;
+                if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + ReachesAside(repo, other, at, travel)) continue;
                 first = along; ahead = other;
             }
             if (ahead.IsNull || !IsParked(repo, ahead)) return false;

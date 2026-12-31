@@ -118,6 +118,36 @@ namespace Hrot.Editor.DebugApi
                 epsilon: 0.0);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3935</c> — <c>POST /replay/advance-frames {count}</c>, main thread: advance the replay by <c>count</c> RECORDED FRAMES (by index), each
+        /// through the armed breakpoints; a hit stops on that frame. The clock then moves to the frame by the ordinary seek. ⛔ Not <c>/sim/step</c>,
+        /// which advances sim TIME (a tick may span several recorded frames).
+        /// </summary>
+        public (JsonNode? Result, string? Error, string? HintCategory) AdvanceReplayFrames(JsonNode? body)
+        {
+            if (CurrentClusterStateOrNull() is { } s && !ClusterStates.IsReplaying(s))
+                return (null, $"The cluster is in {s}, not a replay: POST /replay (or POST /review) first.", DebugApiHints.Scenario);
+            int count = body?["count"] is JsonNode c ? Int(c) : 1;
+            if (count < 1) return (null, "count must be at least 1 (to go back, POST /replay/seek {frames: -n}).", DebugApiHints.Scenario);
+            // ⭐ the editor's own replay, else the active node's (CGF, SimHost …: its replay handler) — ONE route for every host
+            int applied; bool hit;
+            if (_rrController is not null) applied = _rrController.AdvanceReplayFrames(count, out hit);
+            else if (_dispatcher?.AdvanceReplayFrames(count) is { } r) (applied, hit) = r;
+            else return (null, NoReplayRecording, DebugApiHints.Scenario);
+            if (applied < 0) return (null, NoReplayRecording, DebugApiHints.Scenario);
+            int frame = ReplayPositionOrNull is { } position && ScanContext(out _)?.Playback is { } playback
+                ? FrameAt(playback, position.NowWallTicks) : -1;
+            if (frame < 0) return (null, "This host does not know where its replay stands (no replay position).", DebugApiHints.Scenario);
+            var seek = SeekReplayToFrame(frame, "advance-frames");
+            if (seek.Result is JsonObject o)
+            {
+                o["advanced"] = applied;
+                o["stoppedByBreakpoint"] = hit;
+                if (hit && _lastHitBreakpointId.IsValid) { o["breakpointId"] = _lastHitBreakpointId.ToString(); o["networkId"] = _lastHitNetworkId; }
+            }
+            return seek;
+        }
+
         /// <summary>Main thread: seeks the replay to frame <paramref name="frame"/> of THIS node's recording (clamped), as the ordinary seek.</summary>
         public (JsonNode? Result, string? Error, string? HintCategory) SeekReplayToFrame(int frame, string resolvedFrom)
             => OwnPart.SeekToFrame(frame, resolvedFrom);

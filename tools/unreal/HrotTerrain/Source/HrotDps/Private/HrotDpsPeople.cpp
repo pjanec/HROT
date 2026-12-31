@@ -217,7 +217,23 @@ namespace HrotDpsPeople
 		// U-83: walking with a bag in his right hand (HeldItem Bag) - the shopping-bag walk; walking with his fist raised shakes it over the walk
 		if (L.Stance == Standing && !bArmed && G == EGait::Walk && In.Held == HeldBag) L.Base = TEXT("Bag.Walk");
 		if (L.Stance == Standing && !bArmed && G != EGait::Idle && In.Gesture == GestureFistRaised) L.Upper = TEXT("Gesture.ShakeFist");
-		if (In.Gesture == GestureThrowing && L.Stance == Standing) { L.Base = TEXT("Gesture.Throw"); L.bLoops = false; }
+		// U-86 (user 2026-12-31: entering / exiting a car): HROT's Embark / Disembark use action at a vehicle, while it RUNS (the gateway's guide: "HROT states
+		// no duration on purpose, so Unreal animates climbing in or out for as long as it is Running") - the clip once from its start, held at its end
+		// ⛔ (user: "The code cannot assume anything, it needs to come from the gateway, which side"): no side on the wire ⇒ no clip
+		if (In.bActionOnVehicle && In.ActionSide != 0 && In.ActionState == ActionRunning && (In.Action == ActionEmbark || In.Action == ActionDisembark) && !In.bInSeat)
+		{ L.Base = In.Action == ActionEmbark ? FName(TEXT("Car.Enter")) : FName(TEXT("Car.Exit")); L.WinFrom = 0.f; L.WinTo = 0.f; L.WinT0 = In.ActionSince; L.bWinLoop = false; L.BlendTime = 0.25f; L.bWeapon = false; return L; }
+		// U-86 (user 2026-12-31: "for surrender ... the waving hands, 2 hands up ... cut just that part with hands up, not waving"): HROT's HandsUp gesture or
+		// the Surrender mode, standing - the one frame of Waving both hands up with both hands raised, held (walking: his walk, as before)
+		if (!bArmed && L.Stance == Standing && G == EGait::Idle && (In.Gesture == GestureHandsUp || (In.Gesture == 0 && In.CivilianMode == CivSurrender)))
+		{ L.Base = TEXT("Gesture.HandsUp"); L.WinFrom = HandsUpFrame; L.WinTo = HandsUpFrame + 0.01f; L.WinT0 = 0; L.bWinLoop = false; L.BlendTime = 0.4f; return L; }
+		// U-85 (coordinator 2026-12-31: the stone's pick-up is HeldItem None -> Throwable on the wire; the throw is the Fire): an unarmed man standing
+		// plays the clip's pick-up from the moment the stone is in his hand (held at its end), its throw from his Fire
+		if (!bArmed && L.Stance == Standing && In.ThrownAt > 0 && In.Now >= In.ThrownAt && In.Now < In.ThrownAt + (PickThrowLen - PickThrowFrom))
+		{ L.Base = TEXT("Gesture.PickThrow"); L.WinFrom = float(PickThrowFrom); L.WinTo = float(PickThrowLen); L.WinT0 = In.ThrownAt; L.bWinLoop = false; L.BlendTime = 0.1f; return L; }
+		if (!bArmed && L.Stance == Standing && G == EGait::Idle && In.Held == HeldThrowable && In.StoneAt > 0 && In.Now >= In.StoneAt)
+		{ L.Base = TEXT("Gesture.PickThrow"); L.WinFrom = 0.f; L.WinTo = float(PickThrowSplit); L.WinT0 = In.StoneAt; L.bWinLoop = false; L.BlendTime = 0.2f; return L; }
+		// U-85 (user 2026-12-31: "pick from ground and Throw" - riots): an unarmed man's throw picks the stone off the ground first; a soldier's is his grenade's
+		if (In.Gesture == GestureThrowing && L.Stance == Standing) { L.Base = bArmed ? FName(TEXT("Gesture.Throw")) : FName(TEXT("Gesture.PickThrow")); L.bLoops = false; }
 		// U-82 (user 2026-12-31, the arrest CE-13375): CUFFED - the hands behind his back; standing still the whole clip, walked to the car its upper
 		// body over his walk. And a man on the phone who walks keeps it at his ear (the call's upper body over the walk)
 		if (L.Stance == Standing && !bArmed)
@@ -277,6 +293,8 @@ namespace HrotDpsPeople
 		if (S == TEXT("Gesture.Wave.1") || S == TEXT("Gesture.WaveBoth")) return TEXT("Gesture.Wave");   // U-83
 		if (S.StartsWith(TEXT("Talk."))) return TEXT("Unarmed.Stand.Idle");
 		if (S == TEXT("Medic.Cpr")) return TEXT("Medic.Treat");   // U-84
+		if (S == TEXT("Gesture.PickThrow")) return TEXT("Gesture.Throw");   // U-85
+		if (S == TEXT("Car.Enter") || S == TEXT("Car.Exit")) return TEXT("Unarmed.Stand.Idle");   // U-86
 		if (S == TEXT("Bag.Walk")) return TEXT("Unarmed.Stand.Walk");
 		if (S == TEXT("Phone") || S.StartsWith(TEXT("Gesture."))) return TEXT("Unarmed.Stand.Idle");
 		if (S.StartsWith(TEXT("Panic.Run."))) return S == TEXT("Panic.Run.0") ? FName(TEXT("Unarmed.Stand.Run")) : FName(TEXT("Panic.Run.0"));   // U-71

@@ -3385,6 +3385,39 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("an exists cue needs who", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐⭐ <c>CE-18128</c> — <c>touch</c>: two vehicles, 5 × 2 m, one across the other's nose. Overlapping by half a metre ⇒ they touch; side by side with a hand's breadth between ⇒ not, a third one far off
+    /// counts for nothing. 🔴 Red-proof: <c>TouchHolds</c> with the hulls unturned (heading ignored) ⇒ the row 4 m ahead.</summary>
+    [Theory]
+    [InlineData(4.0, 90, true)]     // its centre 3 m ahead, turned across: half a metre into the nose
+    [InlineData(5.0, 90, false)]    // 4 m ahead, turned across: half a metre clear (unturned they would overlap)
+    [InlineData(2.1, 0, false)]     // side by side, 10 cm apart
+    [InlineData(1.6, 0, true)]      // side by side, 40 cm into each other
+    public void CE18128_Touch_TwoHullsInsideEachOther(double off, double yawDeg, bool touches)
+    {
+        var checks = Parse("""{ "runFor": 10, "expect": [ {"name": "they touch", "on": "touch", "who": "* strike ", "m": 0.2} ] }""", out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        world.RegisterComponent<SimTransform>(); world.RegisterComponent<CarKinem.Core.VehicleParams>(); world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        var w = new FakeWorld { World = world };
+        void Car(string name, int id, System.Numerics.Vector3 at, double yaw)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = id });
+            world.AddComponent(e, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, (float)(yaw * Math.PI / 180)) });
+            world.AddComponent(e, new CarKinem.Core.VehicleParams { Class = CarKinem.Core.VehicleClass.PersonalCar, Length = 5f, Width = 2f });
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 }, ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(at.X, at.Y, 0) } };
+        }
+        Car("Hospital strike 1 #1", 11, default, 0);
+        Car("Hospital strike 2 #1", 12, yawDeg == 0 ? new System.Numerics.Vector3(0f, (float)off, 0f) : new System.Numerics.Vector3((float)off - 1f, 0f, 0f), yawDeg);
+        Car("Fire strike 1 #1", 13, new System.Numerics.Vector3(50f, 0f, 0f), 0);
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(1); book.Finish(10);
+        Assert.Equal(touches, book.Verdicts().Single().Ok);
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "touch", "who": "* strike "}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a touch cue needs m", StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-4672</c> (the street fight, R-4277) — <c>cover</c> reads the terrain's cover database (the world's <c>ICoverProvider</c>): a live man within <c>m</c> of a cover point
     /// is <c>in</c>, one with none is <c>open</c>, counted by the quantifier; a dead one counts for neither. <c>bunched</c> holds when every live man of the group stands within

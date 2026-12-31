@@ -22,6 +22,12 @@ public interface IDataBreakpointManager
     /// <summary>⭐ <c>CE-1258</c> (BV-28) — the world a <c>Changed</c> condition compares against (the start-of-tick copy); null = none.</summary>
     EntityRepository? ChangeBaseline => null;
 
+    /// <summary>⭐ CE-3935 — the world the breakpoints watch (what the replay's per-frame check is installed on); none by default.</summary>
+    EntityRepository? World => null;
+
+    /// <summary>⭐ CE-3935 — the component types the armed "changed" conditions compare (what the change baseline must hold); none by default.</summary>
+    BitMask512 ChangedComponentMask() => default;
+
     /// <summary>⭐ <c>CE-1258</c> (BV-29) — the world as it was at the END of the tick that hit (a hit rewinds the live world to its start).</summary>
     ISimulationView? PostTickView => null;
 

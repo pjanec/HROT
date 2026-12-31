@@ -279,6 +279,9 @@ public sealed class DataBreakpointManager
     /// rewind snapshot (which misses every change made in Input).</remarks>
     public EntityRepository? ChangeBaseline => _changeBaseline ?? _preTickSnapshot;
 
+    /// <inheritdoc/>
+    public EntityRepository? World => _liveRepo;   // ⭐ CE-3935
+
     private EntityRepository? _changeBaseline;
 
     /// <summary>⭐ <c>CE-1284</c> — use <paramref name="baseline"/> (filled in PreFrame) for "changed" conditions.</summary>
@@ -293,8 +296,19 @@ public sealed class DataBreakpointManager
             if (!bp.Enabled || bp.Condition is not { } c || !Fdp.Toolkit.ReplayBrowser.Search.RecordingSearchService.UsesChanged(c)) continue;
             foreach (var t in compiled.MandatoryComponents)
                 if (ComponentTypeRegistry.GetId(t) is var id and >= 0) mask.SetBit(id);
+            // ⭐ CE-3935 (G3) — a behaviour field lives in the blueprint store's blocks, not in a component the condition names: the copy must hold them
+            if (ReadsBehaviorFields(c))
+                foreach (var tier in Fdp.Toolkit.Blueprints.Partitioning.BlueprintTierTable.Ascending)
+                    if (ComponentTypeRegistry.GetId(tier.ComponentType) is var tid and >= 0) mask.SetBit(tid);
         }
         return mask;
+
+        static bool ReadsBehaviorFields(Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto p) => p switch
+        {
+            Fdp.Toolkit.ReplayBrowser.Search.BehaviorParamPredicateDto => true,
+            Fdp.Toolkit.ReplayBrowser.Search.CompoundPredicateDto k => k.Conditions.Exists(ReadsBehaviorFields),
+            _ => false,
+        };
     }
 
     /// <inheritdoc/>

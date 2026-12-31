@@ -62,6 +62,7 @@ namespace Fdp.Toolkit.Navigation
 
         private readonly RoadGraphRouter _router = new();
         private readonly List<Vector3> _points = new();
+        private readonly List<Vector3> _road = new();   // ⭐ CE-18136 — the road leg, found before the legs that join it
         private readonly List<byte> _traversals = new();
         private bool _anyTraversal;
 
@@ -200,24 +201,20 @@ namespace Fdp.Toolkit.Navigation
             // ⭐ CE-1034 H5c (TH-L) — the road's access points stand at the ROAD's height there (its nodes' above-ground heights,
             //   snapped to the surface), not at the level of the unit that joins it: a unit under a bridge sent along the road over
             //   it walks up to the deck. ⛔ SUPERSEDED (H3): the surface at the level of the end they serve.
-            var entry3 = new Vector3(entry.Point, RoadHeights.At(roads, entry.Segment, entry.Along, entry.Point, World));
-            var exit3 = new Vector3(exit.Point, RoadHeights.At(roads, exit.Segment, exit.Along, exit.Point, World));
-            // ⭐ CE-15053 — a road driven in its LANE is joined and left in that lane, not on its centre line. 📐 demo-city-green, four lanes: a police car at 14 m/s in the outer lane was sent
-            //   4.8 m sideways to the centre and straight back into its lane, swung across the street and shuttled there, 26 m short of its goal straight ahead
+            // ⭐ CE-1034 H5c (TH-J, TH-L) — every road point at the road's own height, by the rule the car drives by; no navmesh
+            var world = World;
+            var roadsCopy = roads;
             _router.KeepLane = q.RoadUse is RoadUse.StronglyPrefer or RoadUse.InTrafficPriority;   // ⭐ CE-9003 (C-7) — a convoy drives its lane
-            if (_router.LaneEnds(roads, out var joins, out var leaves))
-            {
-                entry3 = new Vector3(joins, RoadHeights.At(roads, entry.Segment, entry.Along, joins, World));
-                exit3 = new Vector3(leaves, RoadHeights.At(roads, exit.Segment, exit.Along, leaves, World));
-            }
+            _road.Clear();
+            _router.EmitLeg(roads, _road, (seg, along, p) => RoadHeights.At(roadsCopy, seg, along, p, world));
+            // ⭐⭐ CE-18136 / CE-15053 (found twice the same day) — it joins and leaves the road IN ITS LANE. 📐 lc-showcase-square: joined at the centre line, the route ran 4 m to the middle of the street and back to the lane: a hairpin
+            var entry3 = _road[0];
+            var exit3 = _road[^1];
             // access leg
             if (navmesh != null) { if (!AppendNavmesh(navmesh, q.Start, entry3, q.LayerMask, doors)) Straight(q.Start, entry3); }
             else Straight(q.Start, entry3);
             // road leg
-            // ⭐ CE-1034 H5c (TH-J, TH-L) — every road point at the road's own height, by the rule the car drives by; no navmesh
-            var world = World;
-            var roadsCopy = roads;
-            _router.EmitLeg(roads, _points, (seg, along, p) => RoadHeights.At(roadsCopy, seg, along, p, world));
+            for (int i = 0; i < _road.Count; i++) RoadGraphRouter.Append(_points, _road[i]);
             PadTraversals();
             // egress leg
             if (navmesh != null) { if (!AppendNavmesh(navmesh, exit3, q.End, q.LayerMask, doors)) Straight(exit3, q.End); }
