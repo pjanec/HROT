@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-31` 01:40** — user: S6 overnight once the incident is done ⇒ [PLAN — S6 overnight](PLAN_Coordinator_S6_Overnight.md): ship CE-13372/13373 noticing · aero CE-13374 window rescue · ui CE-13375 the arrest + shoplifter · terrain CE-13376 crowd panic · drone CE-13377 risk probes + CE-13378 street fight · tutorial CE-13379 dog + buffalo (after the showcase). The incident finish comes first for every lane still on it.
+
 ⭐ **`2026-12-31` 01:10 — R-4470** (user): no duplicated work — the tracker row's status line is the one registration of who is on what (no board: the user); a lane starting a row marks it `🟡 BUILDING (<lane>)` and pushes; `scripts/who-has.sh` + the found-it rule in CLAUDE.md; CE-13371 → tutorial. Merged tutorial 13, backend 4, aero 2, drone 6, ship 2: **the showcase 20/21**; tutorial built CE-18120 (the monitor's water reaches every burning room of the storey — `ir-incident-fire` green again); decided: tutorial builds *a vehicle held for good near its stand is ON its stand*.
 
 ⭐ **`2026-12-31` — R-4469** (user): the lane protocol REPLACED in CLAUDE.md — no lane owns an area; a lane on a task does it fully (any file, unless a collision risk); the coordinator assigns every task, tracks it and decides what next and who; every report / need / finding goes to the coordinator; no direct lane-to-lane notes.
