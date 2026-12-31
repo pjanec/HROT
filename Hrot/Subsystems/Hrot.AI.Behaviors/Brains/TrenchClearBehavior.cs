@@ -269,9 +269,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (phase == TrenchClearManeuver.PhaseInTrench && member == p.RearGuard)   // ⭐ the junction's rear guard: on the junction, facing the branch, until the clear ends
                 return new MemberOrder
                 {
-                    Kind = MemberOrderKind.Watch, Point = p.JunctionAt, Speed = speed, RoleId = TrenchClearManeuver.RoleFile, Cover = 1,
+                    // ⭐ a FIGHTING-POSITION post (as the defence posts a bay), never a cover search: 📐 front-trench-junction (J2, R2), a cover search from the
+                    //   junction answered a point on the surface and he climbed out to it. On the boards he holds the junction, his arc down the branch
+                    Kind = MemberOrderKind.Watch, Point = p.JunctionAt, Speed = speed, RoleId = TrenchClearManeuver.RoleFile, Cover = 0, KeepToWorks = 1,
                     Sector = MemberArc.Around(LookAt.BearingTo(p.JunctionAt, p.JunctionAt + p.Branch * 10f), RearGuardArcHalfWidth),
-                    Post = new MemberPost { Set = 1, Radius = 1.5f },   // he HOLDS the junction (his posture keeps him on it)
+                    Post = new MemberPost { Set = 1, Radius = 1.5f, Hole = 1 },
                 };
             if (phase == TrenchClearManeuver.PhaseInTrench && p.Step != StepAsk && p.Step != StepAskBack && p.Step != StepCleared)
             {
