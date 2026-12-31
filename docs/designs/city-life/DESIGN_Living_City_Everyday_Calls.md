@@ -1012,7 +1012,7 @@ sequenceDiagram
   R->>V: takes the bag (after the phase)
   R->>R: hides the pistol, runs, hides
   V->>HQ: ArmedMan, there, that man
-  HQ->>O: one car; on its stand: Arrest, hunt
+  HQ->>O: one car, then from its stand Arrest with a hunt
   O->>O: where he was last seen, then round it
   O->>R: sees him, runs at him, challenges
   R->>O: hands up (told to surrender)
