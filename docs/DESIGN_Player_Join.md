@@ -7,6 +7,7 @@ stale-below: §8 HISTORY (rev 1: the join on the master's ClusterOpRequest, a Re
 known-rot: docs/blueprints/Architect_Question_91_Player_Nodes.md §0 "a Player is an ordinary IG node (NodeRole.Map2D), no Player role" — the NAME is superseded by R-4101 (IG is the obsolete name of the Player); being a player stays a composition choice
 known-conflict: none
 related-designs:
+  - docs/blueprints/Blueprint_Issues_Tracker.md CE-4208 — OWNS the rule this section applies (every DDS type on the network side, built from no engine type)
   - designs/training/DESIGN_Training_Stations_And_Equipment.md — §6 / §19: the training check-in goes through THIS deploy server (DeployRequest APPENDS Trainee, CheckIn, Devices[] and the cabin fields — the [DdsManaged] house pattern); SpawnArea gains Mode (Area · Point), Role and Site; the server outfits the man (EquipAtSpawn, pre-allocated ids) and stamps TraineeOf; a training Leave despawns
   - designs/training/DESIGN_Training_Data_And_Rules.md — §10: a training TRAINEE ROLE spawned at a trainee start (a point spawn area) through S2, and a binder that starts the attempt when his station possesses him
   - designs/training/DESIGN_Trainee_Training_And_Assessment.md — §20 adds a SECOND station flow beside the deploy flow: the self-training TrainingFlowSystem (one flow per station, a shared IStationFlow seam)
@@ -453,6 +454,112 @@ a flamethrower, a breaching charge, civilians, animals, traffic, an objective, t
 📐 Measured in the hidden-window editor: both units on offer, `POST /entities/1001/possess` → order `OperatorControl` (Possession), control
 frames move it, `DELETE` → its `CombatPosture` post again. ⚠ In a one-process `--mode all` run the same possess and `POST /deploy` stayed at
 "taking control timed out", and a scenario flamer's `FireAtPoint` never fired — both work in the editor; not root-caused — [CE-1992](blueprints/Blueprint_Issues_Tracker.md).
+
+### 9.6 The wire out of the engine — CE-3943 *(backend, `2026-12-31`; `build-state: BUILDING`)*
+
+⭐ R-134 (user, `2026-11-02`: *"the engine should be agnostic to the network, so even if we need to duplicate the structures, we are taking this cost"*)
+applied the way CE-4208 did it. §9's ownership stays: the PACK still decides where the gameplay wire exists; only the DDS half moves to a network assembly.
+
+**INVENTORY** (`2026-12-31`): `search_graph` Interface `.*(Deploy|PlayerSlot|Gameplay).*` → 4 (`IDeployFlow`, `IGameplayIn`, `IGameplayOut`, `IGameplayWire`) ·
+Class `.*Gameplay.*` → 23 · Class `.*NetworkFactory.*` → 5 (`NedNetworkFactory`, `OfflineNetworkFactory`, three test fakes) · grep: the five DDS types are
+used in 15 files (8 in `Hrot.Gameplay`, `Training.Station/TrainingFlow.cs`, tests); `Fdp.Toolkits/Gameplay/Playable.cs` only names one in a comment.
+
+```mermaid
+classDiagram
+    direction LR
+    namespace HrotCommon_ns_HrotGameplay {
+        class IGameplayWire { <<interface>> Requests / Status / Offers / SlotWriter · RequestWriter / StatusReader / OfferReader / SlotReader }
+        class IGameplayIn~T~ { <<interface>> TakeInto(list) }
+        class IGameplayOut~T~ { <<interface>> Write(in T) · DisposeInstance(in T) }
+        class DeployRequestMessage { engine struct, NEW }
+        class DeployDeviceMessage { engine struct, NEW }
+        class DeployStatusMessage { engine struct, NEW }
+        class DeployOfferMessage { engine struct, NEW }
+        class PlayerSlotMessage { engine struct, NEW }
+    }
+    namespace HrotCore {
+        class INetworkFactory { <<interface>> +CreateGameplayWire(participant) IGameplayWire? NEW (default null) }
+        class HrotNodeContext { +NetworkFactory NEW }
+    }
+    namespace HrotNetworkGameplay_NEW {
+        class GameplayWire { MOVED · DDS readers / writers · converts }
+        class GameplayWireConvert { NEW · message ⇄ topic }
+        class DeployRequestTopic { MOVED · DDS, namespace Hrot.Gameplay kept }
+        class DeployStatusTopic { MOVED }
+        class DeployOfferTopic { MOVED }
+        class PlayerSlotTopic { MOVED }
+        class DeployDeviceWire { MOVED }
+    }
+    namespace HrotGameplay {
+        class GameplayServerPack
+        class GameplayClientPack
+        class LocalGameplayHub { local wire, messages only }
+        class JoinedGameplayWire { DDS + local }
+        class DeployProcessorSystem
+        class DeployFlowSystem
+    }
+    GameplayWire ..|> IGameplayWire
+    LocalGameplayHub ..|> IGameplayWire
+    JoinedGameplayWire ..|> IGameplayWire
+    GameplayWire --> GameplayWireConvert
+    GameplayWireConvert --> DeployRequestTopic
+    GameplayWireConvert --> DeployRequestMessage
+    NedNetworkFactory ..|> INetworkFactory
+    OfflineNetworkFactory ..|> INetworkFactory
+    NedNetworkFactory --> GameplayWire : creates
+    OfflineNetworkFactory --> GameplayWire : creates (no participant)
+    GameplayServerPack --> HrotNodeContext : NetworkFactory.CreateGameplayWire
+    GameplayClientPack --> HrotNodeContext : NetworkFactory.CreateGameplayWire
+    DeployProcessorSystem --> IGameplayWire : messages only
+    DeployFlowSystem --> IGameplayWire : messages only
+```
+*What the picture shows that prose hid: the engine side never names a DDS type any more — every engine box talks to `IGameplayWire` in MESSAGES; the
+topics exist only inside `Hrot.Network.Gameplay`, reached through the node's ONE network factory (the seam `INetworkFactory` already is for every other
+network piece), so a host gets the wire by construction, never by remembering to wire it.*
+
+```mermaid
+sequenceDiagram
+    participant Pack as GameplayServerPack (engine)
+    participant Ctx as HrotNodeContext
+    participant NF as NedNetworkFactory (network)
+    participant W as GameplayWire (network)
+    participant P as DeployProcessorSystem (engine)
+    Pack->>Ctx: NetworkFactory.CreateGameplayWire(Participant)
+    Ctx->>NF: CreateGameplayWire(participant)
+    NF-->>Pack: new GameplayWire(participant) as IGameplayWire
+    Note over Pack: joined (editor): JoinedGameplayWire(that, LocalGameplayHub.ServerEnd())
+    P->>W: Requests.TakeInto(List of GameplaySample of DeployRequestMessage)
+    W->>W: DdsReader of DeployRequestTopic Take, then GameplayWireConvert.ToMessage
+    P->>W: Status.Write(in DeployStatusMessage)
+    W->>W: GameplayWireConvert.ToTopic, then DdsWriter Write
+```
+*What the sequence shows: the conversion happens in the two adapters that already sat between the systems and DDS (`DdsIn` / `DdsOut`) — no new layer,
+and the systems' calls are unchanged except for the struct names.*
+
+```mermaid
+graph TD
+    Common["Hrot.Common — IGameplayWire, IGameplayIn/Out, the five messages (namespace Hrot.Gameplay)"]
+    Core["Hrot.Core — INetworkFactory.CreateGameplayWire · HrotNodeContext.NetworkFactory"]
+    Gameplay["Hrot.Gameplay — packs, systems, LocalGameplayHub, JoinedGameplayWire"]
+    NetGameplay["Hrot.Network.Gameplay (NEW) — the five DDS types, GameplayWire, GameplayWireConvert"]
+    NED["Hrot.Network.NED — NedNetworkFactory.CreateGameplayWire"]
+    Editor["Hrot.Editor — OfflineNetworkFactory.CreateGameplayWire"]
+    Core --> Common
+    Gameplay --> Core
+    NetGameplay --> Common
+    NED --> NetGameplay
+    Editor --> NetGameplay
+    CGF["CGF / Player / Editor node bootstrappers — compose the packs; the builder hands its factory to the context"] --> Gameplay
+```
+*Who calls it each frame: the packs' systems (`DeployProcessorSystem`, `DeployFlowSystem`, the slot readers), every frame, through `IGameplayWire` — the
+DDS ends are created lazily on first use, as before. ⛔ `Hrot.Gameplay` does NOT reference `Hrot.Network.Gameplay`.*
+
+| decision | why |
+|---|---|
+| the messages and contracts go to `Hrot.Common` (namespace `Hrot.Gameplay` kept) | `INetworkFactory` (in `Hrot.Core`) must name `IGameplayWire`; `Hrot.Core` cannot see `Hrot.Gameplay` — the same home as the other factory products (`ISimHostMissionSender` …) |
+| a NEW assembly `Hrot.Network.Gameplay`, ⛔ not `Hrot.Network.NED` | §9 / R-4102: the gameplay wire is never part of the military-sim wire |
+| topics keep their names and namespace | DDS topic names unchanged (CE-4208's rule) — older nodes and captures still match |
+| messages are named `…Message` | `DeployOffer` is already a record in `DeployFlowSystem.cs` |
 
 ## 10. S2 — roles, spawn areas, death and respawn *(backend, `2026-11-05`; `build-state: BUILT` — the as-built is §10.4)*
 
