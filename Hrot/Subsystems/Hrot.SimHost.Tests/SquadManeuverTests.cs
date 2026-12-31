@@ -6283,8 +6283,10 @@ namespace Hrot.SimHost.Tests
         /// point with HIS OWN ambulance as the vehicle, ONCE; nobody before it is on its stand. 🔴 Red-proofs (compiling): <c>OrderMedics</c> not called ⇒
         /// no order · the rider loop to <c>Count</c> ⇒ the seat-4 man gets none · the once-check dropped ⇒ an order every tick.
         /// </summary>
-        [Fact]
-        public void CE13355_AtItsStand_TheAmbulancesCrew_AreOrderedToWorkTheScene_WithTheirOwnAmbulance_Once()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]   // ⭐ CE-13371 — its run ended 20 m short, held for good. 🔴 Red-proofs: the stopped half dropped ⇒ no order; StoppedSeconds 0 ⇒ ordered while its move is only between two tries
+        public void CE13355_AtItsStand_TheAmbulancesCrew_AreOrderedToWorkTheScene_WithTheirOwnAmbulance_Once(bool heldShort)
         {
             var p = Headquarters();
             EmergencyTypes(p);
@@ -6323,7 +6325,18 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, (int)runs.Last(r => r.Entity.Equals(police)).Run.HoldsStand);
             Assert.Equal(0, (int)runs.Last(r => r.Entity.Equals(ambulance)).Run.HoldsStand);
 
-            Drive(p, ambulance, ambulanceStand);
+            Drive(p, ambulance, heldShort ? ambulanceStand + new Vector3(-20f, 0f, 0f) : ambulanceStand);
+            if (heldShort)
+            {
+                if (!repo.IsComponentTypeRegistered<NavigationIntent>()) repo.RegisterComponent<NavigationIntent>();
+                repo.AddComponent(ambulance, new NavigationIntent { Mode = NavigationMode.DirectPoint });
+                p.S.Pause(2f * IncidentScene.StoppedSeconds); p.Ticks(4);
+                Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // still driving
+                repo.SetComponent(ambulance, new NavigationIntent { Mode = NavigationMode.None });
+                p.Ticks(4);
+                Assert.Equal(0, p.OrdersTo(medic, BehaviorNames.MedicalResponse));   // only between two tries, for all the HQ knows
+                p.S.Pause(IncidentScene.StoppedSeconds);
+            }
             p.Ticks(4);
             Assert.Equal((1, 1), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));
             var order = System.Text.Json.JsonSerializer.Deserialize<MedicalResponseParamsJsonDto>(
