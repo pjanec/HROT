@@ -133,16 +133,74 @@ with the probe scenario `cp-gate-300`: 300 civilians on a grid inside, each orde
 | measured | value | a real crowd |
 |---|---|---|
 | a queue forms | ✅ 40 within 6 m of the gate's inside by 8 s | ✅ |
-| the flow through the 3 m gate (25 → 200 out, 14.25 → 27 s) | ⛔ **13.7 people/s = 4.6 people per metre per second** | ~1.3–1.9 /(m·s) (bottleneck experiments: Weidmann; Seyfried et al.) ⇒ **2.5–3.5× too fast: bodies overlap in the gate** |
+| the flow through the 3 m gate (25 → 200 out, 14.25 → 27 s) | ⛔ **13.7 people/s = 4.6 people per metre per second** | ~1.3–1.9 /(m·s) (bottleneck experiments: Weidmann; Seyfried et al.) — ⚠ the flow alone did NOT prove overlap (that was an inference): runners at a full 3 m/s with ~0.7 m spacing give that flow without touching |
+| ⭐ bodies overlap in a press — measured DIRECTLY (a walk rail: 100 through a 3 m gap) | ⛔ **closest pair 0.00 m; 2 221 frames with a pair under 0.3 m** | ✅ confirmed. ⚠ In the open, or 12 at a 1.2 m gap, avoidance alone keeps them ≥ 0.7 m apart — only a real press shows it |
 | speed | ⚠ 300 civilians ran at ~0.15× real time in the headless verify (240 s of sim in 1 638 s of wall) | — |
 
 **Why** (`RVOAvoidance.cs:55-64`, called by `CarKinematicsSystem.ApplyCollisionAvoidance` `:2771` for every walker): a body overlap is answered only by a
 SPRING added to the walker's velocity (10 × the overlap) — his drive toward his goal keeps pressing, so in a press the spring yields and bodies interpenetrate.
 There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's dtCrowd is constructed only by tests; ORCA exists only inside SumoSharp).
-⇒ ⭐ the handoff's "first fix": civilian avoidance (§5.3).
+⇒ ⭐ the handoff's "first fix": civilian avoidance — §5.3.
 
 ⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
 5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
+
+### 5.3 The civilian CONTACT rule — a body is not walked into (CE-13376, R-5088 — coordinator under the handoff: GO, civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
+
+INVENTORY (`search_graph ".*(Avoid|Separation|Crowd|Rvo|Orca|Jostle|HumanGait).*"` Class, 60): the walk's avoidance is `RVOAvoidance.ApplyAvoidance`
+(`CarKinem/Avoidance/RVOAvoidance.cs`), called for every mover by `CarKinematicsSystem.ApplyCollisionAvoidance` (`:2771`); `CrowdAgentUpdateSystem` /
+`DotRecastDtCrowdProvider` (dtCrowd) are constructed only by tests; `OrcaCrowd` lives only in SumoSharp. ⇒ no contact rule exists to reuse; the new step sits
+beside the avoidance it complements.
+
+```mermaid
+classDiagram
+  class CarKinematicsSystem { <<existing, the walk>> +ContactPush(at, z, self, grid, repo) +ContactDistanceM = 0.5 }
+  class RVOAvoidance { <<existing>> ApplyAvoidance — the spring and the give-way (unchanged) }
+  class SpatialHashGrid { <<existing>> QueryNeighbors — positions at the tick start }
+  class CivilianState { <<existing component>> the marker: who gets the rule }
+  class PhysicsColliderReaders { <<existing>> IsPerson }
+  CarKinematicsSystem --> RVOAvoidance : bends the wanted velocity
+  CarKinematicsSystem --> SpatialHashGrid : neighbours within 0.5 m
+  CarKinematicsSystem ..> CivilianState : the rule's gate
+  CarKinematicsSystem ..> PhysicsColliderReaders : only people push
+```
+*What the picture shows that prose hid: nothing new holds state — the rule is a pure function of the tick-start grid, inside the one walk every person takes.*
+
+```mermaid
+sequenceDiagram
+  participant G as SpatialHashSystem (each frame, before the walk)
+  participant W as CarKinematicsSystem (per person, parallel)
+  G->>G: the grid of where everyone stands now
+  W->>W: avoidance bends his step (as today)
+  W->>W: integrate the step (HumanGait), the wall guard (CE-2450)
+  alt he is a civilian
+    W->>G: who is within 0.5 m of his new position?
+    W->>W: push back by HALF each overlap (the other does the same)
+    W->>W: drop the push if it crosses a wall
+  end
+  W->>W: the mesh guard, then write HIS OWN position
+```
+*What the picture shows that prose hid: he moves only himself, reading positions from the tick's start — the per-entity parallel rule holds by construction,
+and two people meeting split the overlap without talking to each other. In a press the overlap settles at about one tick's step (~0.05 m at 3 m/s).*
+
+📐 **As built:** 100 civilians through a 3 m gap — closest pair **0.46 m** (was 0.00), no frame with a pair under 0.3 m (was 2 221), flow **1.79** people/(m·s) (a real crowd's band); rail `CarKinematicsSystemTests.CE13376_*`.
+
+```mermaid
+graph TD
+  P[SimHostCoreLogicPack — the muscle] --> M[GroundKinematicsModule]
+  M --> S[SpatialHashSystem]
+  M --> K[CarKinematicsSystem — every person, every frame]
+  K -.->|only with CivilianState| C[ContactPush]
+```
+*What the picture shows that prose hid: the rule runs wherever a person walks (the muscle on every node that moves people); a world with no civilians never pays it.*
+
+| decision | why · rejected (one line) |
+|---|---|
+| a position push of HALF the overlap, against tick-start neighbours | symmetric, deterministic at any thread count, writes only self · ⛔ a stiffer spring — still yields to the drive |
+| contact at 0.5 m (two shoulder half-widths) | a body, not the 1.6 m avoidance shell · ⛔ the avoidance radius — a personal-space bubble, not a body |
+| CIVILIANS only (`CivilianState`) | the handoff's "civilian avoidance"; soldiers' doorway stacks untouched · ⏳ every person — the user's, once proven (gate flow in the note) |
+| dead bodies walked over, other storeys and riders ignored | the avoidance's own exclusions (CE-3573, CE-2304, I-2c) |
+| a push across a closed barrier is dropped | never through a wall (CE-2450's rule) |
 
 ### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
 
