@@ -5,7 +5,7 @@ current-answer: the rows table
 -->
 # HANDOFF — coordinator → behaviors: two realism defects backend traced to your drills (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now, after the trench row you are on** — the user's priority today is stability (R-4473: *"make the city incident handling really working and stabilize the system"*), and realism reds are stability.
+Dispatched at `8ebe09d014`. Your scope is FROZEN at that sha. ⭐ Start: **now, after the trench row you are on** — the user's priority today is stability (R-4473: *"make the city incident handling really working and stabilize the system"*), and realism reds are stability.
 
 | row | what | done when |
 |---|---|---|
