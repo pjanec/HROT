@@ -49,7 +49,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐ <c>CE-13375</c> — THE CALL: <paramref name="self"/> reports a request at <paramref name="at"/> to his dispatch HQ, after the phase he is ticking in. False when
         /// there is no HQ (nobody to reach). The one way a person calls the services (a witness, a guard holding a man).
         /// </summary>
-        public static bool Call(EntityRepository world, Entity self, Fdp.Toolkit.Squad.Command.RequestKind kind, Vector3 at, byte wia = 0)
+        public static bool Call(EntityRepository world, Entity self, Fdp.Toolkit.Squad.Command.RequestKind kind, Vector3 at, byte wia = 0, Entity subject = default)
         {
             var hq = HqFor(world, self);
             if (hq.IsNull) return false;
@@ -57,7 +57,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)kind, At = at, Count = 1, Wia = wia,
             };
-            Objectives.RuleAfterPhase.Run(world, self, w => Fdp.Toolkit.Squad.Command.ReportInjection.InjectTo(w, self, hq, report));
+            Objectives.RuleAfterPhase.Run(world, self, w => Fdp.Toolkit.Squad.Command.ReportInjection.InjectTo(w, self, hq, report, subject: subject));
             return true;
         }
 

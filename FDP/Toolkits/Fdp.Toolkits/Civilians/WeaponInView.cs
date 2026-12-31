@@ -47,14 +47,44 @@ namespace Fdp.Toolkit.Civilians
             if (world.IsComponentTypeRegistered<WeaponPosture>() && world.HasComponent<WeaponPosture>(man))
             {
                 ref readonly var p = ref world.GetComponentRO<WeaponPosture>(man);
+                if (p.Kind != WeaponPostureKind.AtEase && p.Target == civilian) { seen = AimedAtHim; return AimedAtHimLevel; }   // ⭐ CE-13381 — held on him, raised (the weapon brain keeps a weapon it may not fire at Ready)
                 if (p.Kind == WeaponPostureKind.Aimed)
                 {
-                    if (p.Target == civilian) { seen = AimedAtHim; return AimedAtHimLevel; }
                     return distance <= FearfulWithinM && Fearful(civilian) ? FearfulLevel : AimedLevel;
                 }
             }
             if (distance > CarriedWithinM) { seen = 0; return 0f; }
             return distance <= FearfulWithinM && Fearful(civilian) ? FearfulLevel : CarriedLevel;
+        }
+
+        /// <summary>Below this a man who sees a weapon is wary, not frightened (a civilian's default alarm).</summary>
+        public const float WaryBelow = 0.3f;
+
+        /// <summary>Does the fear <paramref name="his"/> spread to a neighbour standing at <paramref name="me"/>? ⛔ Not mere wariness of a weapon in view, and not to the very man he is afraid of. 📐 ua-armed-celebration: the
+        /// guests feared the rifle of the man firing into the air, he caught their fear of him, and crouched in alarm beside them.</summary>
+        public static bool Spreads(in Fdp.Toolkit.Creatures.Fear his, System.Numerics.Vector3 me)
+        {
+            if (his.Seen == 0) return true;
+            if (his.Value < WaryBelow) return false;
+            float dx = his.FrightFrom.X - me.X, dy = his.FrightFrom.Y - me.Y;
+            return his.HasFrightFrom == 0 || dx * dx + dy * dy > 4f;
+        }
+
+        /// <summary>⭐ <c>CE-13381</c> — the man out of uniform <paramref name="civilian"/> sees nearest to <paramref name="at"/> (within 5 m), or Null: whom he can name to the police.</summary>
+        public static unsafe Entity SeenAt(EntityRepository world, Entity civilian, System.Numerics.Vector3 at)
+        {
+            var found = Entity.Null;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>() || !world.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(civilian)) return found;
+            ref readonly var tracks = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(civilian);
+            float best = 25f;
+            for (int i = 0; i < tracks.Count; i++)
+            {
+                var man = new Entity((ulong)tracks.EntityIds[i]);
+                if (!world.IsAlive(man) || !world.HasComponent<SimTransform>(man) || !OutOfUniform(world, man)) continue;
+                float d = System.Numerics.Vector3.DistanceSquared((System.Numerics.Vector3)world.GetComponentRO<SimTransform>(man).Position, at);
+                if (d < best) { best = d; found = man; }
+            }
+            return found;
         }
 
         /// <summary>One of the fearful share, fixed by who he is.</summary>

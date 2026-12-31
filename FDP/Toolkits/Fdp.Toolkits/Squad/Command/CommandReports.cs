@@ -80,6 +80,11 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D6) — "I am holding a man", at the request's point: the HQ keeps a
         /// SMALL incident (<see cref="IncidentKind.Arrest"/>) and asks its police only (APPENDED).</summary>
         SuspectHeld = 11,
+        /// <summary>⭐ <c>CE-13381</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — "there is a man with a gun" (a robber, a gunman in the street), at the request's point, the man himself the notification's
+        /// subject: a SMALL incident (<see cref="IncidentKind.ArmedMan"/>), the police only, and its officers look for him (APPENDED).</summary>
+        ArmedMan = 12,
+        /// <summary>⭐ <c>CE-13378</c> (same design, §13) — "two men are fighting", at the request's point: a SMALL incident (<see cref="IncidentKind.Disturbance"/>), its police only (APPENDED).</summary>
+        Disturbance = 13,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — SALUTE's S: the size of an element.</summary>

@@ -19,13 +19,21 @@ namespace Hrot.AI.Behaviors.Brains
     /// Out of the car → find him → challenge → cuff → search → walk him to the car → seat him in the back → board.
     /// <para>⭐ A man who does not comply is told to (<c>Surrender</c>, as a reaction) and given <see cref="ComplySeconds"/>; then the job fails. Failed or done, he boards his
     /// car again. ⭐ He writes only himself: custody and the seat are events, the challenge is a callout.</para>
+    /// <para>⭐ <c>CE-13381</c> (§12) — a suspect AT LARGE (<c>hunt</c>): he looks for him first, where he was last seen and then round it, runs after him while he sees him, and arrests him as above.</para>
     /// </summary>
     public static class ArrestBehavior
     {
         public const float SearchRadiusM = 30f, ChallengeM = 15f, ReachM = 1.6f, WaitForHimM = 6f, ArriveWithHimM = 3f, ComplySeconds = 30f;
         private const float WalkSpeed = 1.4f, CarPointM = 1f, AskEverySeconds = 0.5f;
 
-        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7 }
+        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7, Hunt = 8 }
+
+        /// <summary>⭐ <c>CE-13381</c> — his run (m/s), his jog while he searches, and how long he searches with no sight of the man (s).</summary>
+        public const float RunSpeed = 5f, SearchSpeed = 2.5f;
+        public const double HuntSeconds = 240.0;
+        /// <summary>⭐ The search: six points on a ring this far (m) from where the man was last seen, then six on one twice as far.</summary>
+        public const float RingM = 25f;
+        public const int RingPoints = 6, Legs = 1 + 2 * RingPoints;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct ArrestParams
@@ -33,6 +41,8 @@ namespace Hrot.AI.Behaviors.Brains
             public Entity Vehicle, Suspect;
             public Vector3 Scene;
             public byte HasScene;
+            /// <summary>⭐ <c>CE-13381</c> — the suspect is at large.</summary>
+            public byte Hunt;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -47,6 +57,10 @@ namespace Hrot.AI.Behaviors.Brains
             public uint Seating;
             public DisembarkNodeParams Out;
             public EmbarkNodeParams Board;
+            /// <summary>⭐ <c>CE-13381</c> — the hunt: where he last saw the man (the scene until he has), since when he has not, and which leg of the search he is on.</summary>
+            public Vector3 LastSeen;
+            public SimInstant UnseenSince;
+            public byte Leg;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -66,6 +80,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Suspect = authored.Suspect.Ref.Resolve(world),
                 Scene = scene,
                 HasScene = scene == Vector3.Zero ? (byte)0 : (byte)1,
+                Hunt = authored.Hunt ? (byte)1 : (byte)0,
             };
             block.State = default;
         }
@@ -95,9 +110,11 @@ namespace Hrot.AI.Behaviors.Brains
                     if (EmbarkNodes.Disembark(ref s.Out, self, world) != NodeStatus.Success) return NodeStatus.Running;   // refused while it moves: asked again
                     s.Out = default;
                 }
-                s.Phase = (byte)Phase.Find;
+                s.Phase = (byte)(p.Hunt != 0 ? Phase.Hunt : Phase.Find);
                 return NodeStatus.Running;
             }
+
+            if (phase == Phase.Hunt) return Hunt(ref p, ref s, self, world, at, now);
 
             if (phase == Phase.Find)
             {
@@ -124,6 +141,10 @@ namespace Hrot.AI.Behaviors.Brains
 
             switch (phase)
             {
+                case Phase.Approach when p.Hunt != 0 && !CustodyRules.Complies(world, man) && far > ChallengeM:   // ⭐ CE-13381 — he got away again
+                    s.Phase = (byte)Phase.Hunt; s.Told = 0; s.Challenged = 0; s.UnseenSince = default;
+                    return NodeStatus.Running;
+
                 case Phase.Approach:
                     if (s.Challenged == 0 && far <= ChallengeM) { Callouts.Say(world, self, UtteranceKind.Challenge, man); s.Challenged = 1; }
                     if (!CustodyRules.Complies(world, man))
@@ -202,6 +223,67 @@ namespace Hrot.AI.Behaviors.Brains
             return NodeStatus.Running;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13381</c> — the suspect is at large: while he SEES him (his own eyes) he runs at him, and near enough the arrest begins; out of sight, he goes to where he last saw him, then round it, ring by ring, until
+        /// <see cref="HuntSeconds"/> are up or every point is looked at. A suspect nobody could name is the first man with a weapon he sees.
+        /// </summary>
+        private static NodeStatus Hunt(ref ArrestParams p, ref ArrestState s, Entity self, EntityRepository world, Vector3 at, double now)
+        {
+            if (s.UnseenSince == default)
+            {
+                if (s.Suspect.IsNull) { s.Suspect = p.Suspect; s.LastSeen = p.HasScene != 0 ? p.Scene : at; }
+                s.UnseenSince = (SimInstant)Math.Max(now, 1e-6);
+                s.Leg = 0;
+            }
+            var man = s.Suspect;
+            if (!man.IsNull && (!world.IsAlive(man) || CustodyRules.InCustody(world, man))) return GiveUp(ref s, self, world);   // gone, or somebody else has him
+            if (Sees(world, self, ref man, out var him))
+            {
+                s.Suspect = man; s.LastSeen = him; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6); s.Leg = 0;
+                if (Vector3.Distance(at, him) <= ChallengeM) { Halt(ref s, self, world); s.Phase = (byte)Phase.Approach; return NodeStatus.Running; }
+                Walk(ref s, self, world, him, RunSpeed);
+                return NodeStatus.Running;
+            }
+            if (now - s.UnseenSince > HuntSeconds) return GiveUp(ref s, self, world);
+            var to = SearchPoint(s.LastSeen, s.Leg);
+            if (s.Walking != 0 && Vector3.Distance(s.WalkTo, to) <= 1f && LocomotionMoveTo.Status(world, self) != NodeStatus.Running)   // there, or no way there: the next
+            {
+                s.Walking = 0;
+                if (++s.Leg >= Legs) return GiveUp(ref s, self, world);
+                to = SearchPoint(s.LastSeen, s.Leg);
+            }
+            Walk(ref s, self, world, to, s.Leg == 0 ? RunSpeed : SearchSpeed);
+            return NodeStatus.Running;
+        }
+
+        /// <summary>The <paramref name="leg"/>-th place he looks: where the man was last seen, then the rings round it.</summary>
+        public static Vector3 SearchPoint(Vector3 lastSeen, int leg)
+        {
+            if (leg <= 0) return lastSeen;
+            int ring = (leg - 1) / RingPoints + 1, k = (leg - 1) % RingPoints;
+            float a = (ring == 1 ? k : k + 0.5f) * 2f * MathF.PI / RingPoints;
+            return lastSeen + new Vector3(MathF.Cos(a), MathF.Sin(a), 0f) * (RingM * ring);
+        }
+
+        /// <summary>Does he see <paramref name="man"/> now — or, when nobody could name him, any man whose weapon would frighten people (who is then <paramref name="man"/>)?</summary>
+        private static unsafe bool Sees(EntityRepository world, Entity self, ref Entity man, out Vector3 at)
+        {
+            at = default;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>() || !world.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(self)) return false;
+            ref readonly var tracks = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(self);
+            for (int i = 0; i < tracks.Count; i++)
+            {
+                if ((tracks.Modalities[i] & (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual) == 0) continue;
+                var seen = new Entity((ulong)tracks.EntityIds[i]);
+                if (!world.IsAlive(seen) || !world.HasComponent<SimTransform>(seen)) continue;
+                if (man.IsNull ? WeaponInView.LevelOf(world, self, seen, 0f, out _) <= 0f : seen != man) continue;
+                man = seen;
+                at = world.GetComponentRO<SimTransform>(seen).Position.AsVector3;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>The job cannot be done: back to the car, and it ends in Failure.</summary>
         private static NodeStatus GiveUp(ref ArrestState s, Entity self, EntityRepository world)
         {
@@ -218,10 +300,11 @@ namespace Hrot.AI.Behaviors.Brains
             s.AskedAt = (SimInstant)Math.Max(now, 1e-6);
         }
 
-        private static void Walk(ref ArrestState s, Entity self, EntityRepository world, Vector3 to)
+        /// <summary>⭐ <c>CE-13381</c> — hunting, he runs UPRIGHT: 📐 s6-street-robbery, a policeman who sees a gunman goes crouched by default, at 1.5 m/s, and nobody was ever caught at that.</summary>
+        private static void Walk(ref ArrestState s, Entity self, EntityRepository world, Vector3 to, float speed = WalkSpeed)
         {
             if (s.Walking != 0 && Vector3.Distance(s.WalkTo, to) <= 1f && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return;
-            if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, 0.5f, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
+            if (LocomotionMoveTo.Issue(world, self, to, speed, 0.5f, speed > WalkSpeed ? MoveGait.Upright : MoveGait.Tactical, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
         }
 
         private static void Halt(ref ArrestState s, Entity self, EntityRepository world)

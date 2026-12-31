@@ -19,8 +19,11 @@ public static partial class BlockFigure
     /// <summary>Binoculars (m): across, deep (toward his eyes), high.</summary>
     public const float BinocularsWidth = 0.17f, BinocularsDepth = 0.14f, BinocularsHeight = 0.07f;
 
+    /// <summary>⭐ <c>CE-13381</c> — a handbag (m): long (along his step), high, thick.</summary>
+    public const float BagLength = 0.34f, BagHeight = 0.24f, BagThickness = 0.12f;
+
     /// <summary>The items <see cref="HeldItemArms"/> draws (a held WEAPON is <see cref="Held"/>'s, None is nothing).</summary>
-    public static bool IsPocketOrThrowable(HeldItemKind item) => item is HeldItemKind.Phone or HeldItemKind.Binoculars or HeldItemKind.Throwable;
+    public static bool IsPocketOrThrowable(HeldItemKind item) => item is HeldItemKind.Phone or HeldItemKind.Binoculars or HeldItemKind.Throwable or HeldItemKind.Bag;
 
     /// <summary>
     /// <paramref name="parts"/> with the arms holding <paramref name="item"/>: the phone (a dark slab) to the ear, or in front while
@@ -60,6 +63,10 @@ public static partial class BlockFigure
                 arms = [.. Arm(l, l + new Vector3(0.12f, 0.06f, -0.14f), handL, PartRole.Hull),
                         .. Arm(r, r + new Vector3(0.12f, -0.06f, -0.14f), handR, PartRole.Hull)];
                 break;
+            case HeldItemKind.Bag:                                                            // ⭐ CE-13381 — hanging from his right hand
+                handR = r + new Vector3(0.02f, -0.04f, -0.58f);
+                arms = [.. hangL, .. Arm(r, r + new Vector3(0f, -0.03f, -0.30f), handR, PartRole.Hull)];
+                break;
             default:                                                                          // a stone / grenade, low and ready
                 handR = new Vector3(0.22f, -0.26f, 1.02f) + drop;
                 arms = [.. hangL, .. Arm(r, r + new Vector3(0.04f, -0.02f, -0.28f), handR, PartRole.Hull)];
@@ -76,6 +83,7 @@ public static partial class BlockFigure
             HeldItemKind.Binoculars when device is { } raised => [.. shaped, .. DeviceKits.Held(raised, (handL + handR) / 2f, S)],   // ⭐ SD-S5d — the device itself
             HeldItemKind.Binoculars => [.. shaped, Limb((handL + handR) / 2f + new Vector3(-0.07f, 0f, 0.01f), (handL + handR) / 2f + new Vector3(0.07f, 0f, 0.01f),
                                                         BinocularsWidth, BinocularsHeight, ColourRole.Dark)],
+            HeldItemKind.Bag => [.. shaped, Limb(handR + new Vector3(0f, 0f, -0.06f), handR + new Vector3(0f, 0f, -0.06f - BagHeight), BagLength, BagThickness, ColourRole.Dark)],
             _ => shaped,
         };
     }
