@@ -16,5 +16,13 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>He keeps on when the police tell them to stop.</summary>
         [JsonPropertyName("stubborn")]
         public bool Stubborn;
+
+        /// <summary>⭐ <c>CE-13405</c> — seconds of argument (talk, then yelling and pointing) before the fists; 0 (the default) = none.</summary>
+        [JsonPropertyName("quarrel")]
+        public float Quarrel;
+
+        /// <summary>⭐ <c>CE-13405</c> — false: the argument never comes to blows, they part when it is over (absent = true).</summary>
+        [JsonPropertyName("blows")]
+        public bool? Blows;
     }
 }

@@ -752,7 +752,12 @@ void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
 	if (bPerson && (D.WeaponCategory == SimNetGateway_Protocol_DdsPlayer_WeaponCategoryRocket || D.WeaponCategory == SimNetGateway_Protocol_DdsPlayer_WeaponCategoryAtgm))
 		Shooter->RocketFiredAt = Real;
 	// CE-12016 (HROT's ThrowArms, CE-1195: the throw is drawn from its shot): a person's grenade / stone Fire throws - soldier or civilian, standing or riding
-	if (bPerson && D.WeaponCategory == SimNetGateway_Protocol_DdsPlayer_WeaponCategoryGrenade) Shooter->ThrowAt = Real;
+	if (bPerson && D.WeaponCategory == SimNetGateway_Protocol_DdsPlayer_WeaponCategoryGrenade)
+	{
+		// U-85: an UNARMED man's throw (a stone) is the pick-and-throw clip's second half, timed in sim time (People); a soldier's grenade keeps its clip
+		if (Shooter->Person.Held != HrotDpsPeople::HeldWeapon && Shooter->Kit.IsValid() && Shooter->Kit->Clip(TEXT("Gesture.PickThrow"))) Shooter->Person.ThrownAt = D.SimTime;
+		else Shooter->ThrowAt = Real;
+	}
 	switch (D.WeaponCategory)
 	{
 	case SimNetGateway_Protocol_DdsPlayer_WeaponCategoryTankGun:
@@ -1689,8 +1694,18 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	}
 	P.CivilianMode = uint8(D.CivilianMode);   // U-70
 	P.Fear = D.Fear; P.Anger = D.Anger;   // U-83
+	if (uint8(D.Held) == HrotDpsPeople::HeldThrowable && P.Held != HrotDpsPeople::HeldThrowable && P.EntityId != 0) P.StoneAt = D.SimTime;   // U-85: picked a stone up
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
 	P.HeldLook = uint8(D.HeldLook);   // U-77
+	{   // U-86: the use action and since when it runs; its target a vehicle (an entity with no person)
+		const uint8 Act = uint8(D.Action), AS = uint8(D.ActionState);
+		if (AS == HrotDpsPeople::ActionRunning && (Act != P.Action || P.ActionState != HrotDpsPeople::ActionRunning)) P.ActionSince = D.SimTime;
+		P.Action = Act; P.ActionState = AS;
+		const FEnt* T = D.ActionTargetId ? Ents.Find(D.ActionTargetId) : nullptr;
+		P.bActionOnVehicle = T && !T->bHasPerson; P.ActionTargetId = D.ActionTargetId;
+		if (AS == HrotDpsPeople::ActionRunning && P.bActionOnVehicle && (Act == HrotDpsPeople::ActionEmbark || Act == HrotDpsPeople::ActionDisembark))
+			Count(Act == HrotDpsPeople::ActionEmbark ? TEXT("car: getting in") : TEXT("car: getting out"));
+	}
 	{   // U-78: knocked down - when it began (the first sample that says so); a new knockdown (a later time while down) keeps its start
 		const double Until = D.KnockedDownUntil;
 		if (Until > D.SimTime && !(P.KnockedDownUntil > D.SimTime)) { P.KnockAt = D.SimTime; Count(TEXT("knocked down")); UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d knocked down for %.1f s"), D.EntityId, Until - D.SimTime); }
@@ -2094,7 +2109,12 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	{
 		double& At = Side == 0 ? E.PunchAt : E.PunchedAt;
 		if (At < 0) continue;
-		UAnimSequence* Clip = K->Clip(Side == 0 ? TEXT("Gesture.Punch") : TEXT("Hit.Punch"));
+		UAnimSequence* Clip = Side == 0 ? K->Clip(TEXT("Gesture.Punch")) : nullptr;
+		if (Side == 1)   // U-86: two hit reactions, by his id (the user's second "Reaction")
+		{
+			Clip = (E.Person.EntityId & 1) ? K->Clip(TEXT("Hit.Punch.1")) : nullptr;
+			if (!Clip) Clip = K->Clip(TEXT("Hit.Punch"));
+		}
 		const bool bDown = E.Person.KnockedDownUntil > SimNow || E.Person.Injury >= HrotDpsPeople::InjuryIncapacitated;
 		if (!Clip || bDown || Real - At >= Clip->GetPlayLength()) { At = -1; continue; }
 		if (E.bRiding || L.Stance != HrotDpsPeople::Standing) St->UpperAnim = Clip;
@@ -4296,8 +4316,24 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			static const float Fwd = [] { float F = HrotDpsPeople::CarriedForwardCm; FParse::Value(FCommandLine::Get(), TEXT("HrotIgCarryFwd="), F); return F; }();
 			Pose = PoseAt(*C, Real);
 			Pose.P += Pose.Q.GetForwardVector() * (Fwd * 0.01);   // the pose is the CONTRACT one: metres
+			// U-84 (user 2026-12-31: "person carries is rotated wrongly when carrier is walking (needs 90 deg yaw turn), when laying down it is ok"):
+			// the carrier's WALK clip (Carry Walking) holds him across its front, the standing one (Carrying) as Being Carried was taken - turned while
+			// the carrier moves (lab S/crowdfix/carry: +90 lies across his arms, -90 does not; -HrotIgCarryWalkYaw=<deg> to tune it live)
+			static const float WalkYaw = [] { float Y = 90.f; FParse::Value(FCommandLine::Get(), TEXT("HrotIgCarryWalkYaw="), Y); return Y; }();
+			if (C->Person.Speed > 0.3f) Pose.Q = Pose.Q * FQuat4d(FVector3d::UpVector, FMath::DegreesToRadians(double(WalkYaw)));
 		}
 	if (E.BlendStart >= 0 && Real - E.BlendStart >= HrotDpsMotion::BlendSeconds) E.BlendStart = -1;
+	// U-86: getting in / out of a car - he faces the car's way for the clip, and is MIRRORED when the gateway's side is not the one the clip goes to
+	// (the clip moves him to one side as authored - measured from the asset)
+	E.bCarMirror = false;
+	if (E.Person.ActionState == HrotDpsPeople::ActionRunning && E.Person.bActionOnVehicle && !E.Person.bInSeat && E.Person.ActionSide != 0
+		&& (E.Person.Action == HrotDpsPeople::ActionEmbark || E.Person.Action == HrotDpsPeople::ActionDisembark))
+		if (const FEnt* V = Ents.Find(E.Person.ActionTargetId); V && V->bHasState)
+		{
+			const FHrotDpsPose VP = PoseAt(*V, Real);
+			// the gateway's side (never judged from where he is drawn) against the clips' own door side (measured from the assets)
+			Pose.Q = VP.Q; E.bCarMirror = E.Person.ActionSide != HrotDpsPeople::CarClipDoorSide;
+		}
 	E.Shown = Pose;
 	if (E.bRiding) return;   // U-18i: attached to its mount's seat — the mount carries it
 	if (AActor* A = E.Actor.Get())
@@ -4326,6 +4362,13 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		if (!E.CrossShift.IsZero()) T.AddToTranslation(E.CrossShift);             // U-46: a trench climb-out drawn at the wall (ApplyPerson)
 		if (const float* Drop = RestDropCm.Find(E.TypeId)) T.AddToTranslation(T.GetRotation().RotateVector(FVector(0, 0, *Drop)));   // a CG body: its feet
 		T.SetScale3D(A->GetActorScale3D());   // ⚠ measured (U-18e): the full transform reset a sized body (a grenade, the unknown-type box) to scale 1
+		if (E.bHasPerson)   // U-86: a mirrored car clip - a negative scale across his OWN left-right axis (the actor's Y, or X when the model is turned 90 deg)
+		{
+			FVector Sc = T.GetScale3D().GetAbs();
+			const bool bLatX = FMath::Abs(FMath::Abs(FRotator::NormalizeAxis(E.MeshYaw)) - 90.f) < 45.f;
+			if (E.bCarMirror) (bLatX ? Sc.X : Sc.Y) *= -1.0;
+			T.SetScale3D(Sc);
+		}
 		if (E.bGun) GunOnCarrier(E, T);   // U-19h (live: the technical's gun was hidden inside the pickup): on its carrier's roof line
 		if (HrotDpsMotion::NeedsPlace(A->GetActorTransform(), T)) { A->SetActorTransform(T); ++PlacedActors; }   // U-19h ⑱ B: a body standing still is not re-placed
 		// a rocket's motor burns BurnSeconds from its launch (Hrot.Look RoundLook.BurnOf; 0 = no motor data: burning while it flies)

@@ -128,6 +128,9 @@ class PersonKit:
 
     def resolve(self, rx, body=None):
         """The clip named by `rx` (regex, full match) — on the mannequin, or (body = a body name) on that body's skeleton."""
+        if rx.startswith("/"):   # a full asset path (a lab comparing a body's OWN clip, e.g. the City Sample crowd's)
+            a = unreal.load_asset(rx)
+            return (rx.rsplit("/", 1)[-1], a) if isinstance(a, unreal.AnimSequenceBase) else (None, None)
         rxc = re.compile(rx, re.I)
         names = self.clip_names(body_of(body)[1]) if body else self.names
         for n in sorted(names):

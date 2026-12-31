@@ -113,6 +113,58 @@ namespace Hrot.SimHost.Tests
             public void Run(double seconds, bool officer = false) { for (int i = 0; i < (int)(seconds * 10); i++) Tick(officer); }
         }
 
+        /// <summary>⭐ <c>CE-13405</c> — with <c>quarrel</c> they argue first: they stop 1.7 m apart, attend to each other, talk, then yell and point as their anger rises, each
+        /// yell an insult; no brawl mode and no fists until the quarrel is over, then as before. 🔴 Red-proofs: no anger rise · brawl mode from the meeting · the quarrel skipped.</summary>
+        [Fact]
+        public void CE13405_AQuarrel_HeatsUp_AndOnlyThenTheFistsGoUp()
+        {
+            var s = new Street();
+            s.Sa.QuarrelSeconds = s.Sb.QuarrelSeconds = 20f;
+            var acts = new List<GestureKind>();
+            int insults = 0;
+            bool attended = false;
+            for (int i = 0; i < 600 && !s.Fists(s.A); i++)
+            {
+                s.Tick();
+                var g = Gestures.Of(s.W, s.A);
+                if (g != GestureKind.None && (acts.Count == 0 || acts[^1] != g)) acts.Add(g);
+                if (s.Sa.Phase != (byte)StreetFightBehavior.Phase.Quarrel) continue;
+                Assert.NotEqual(CivilianMode.Brawl, CivilianMind.ModeOf(s.W, s.A));
+                attended |= Partners.Of(s.W, s.A) == s.B && Partners.Of(s.W, s.B) == s.A;
+                if (Utterances.Of(s.W, s.A, s.T, out var at) == UtteranceKind.Insult && at == s.B) insults++;
+                if (s.Sa.Phase == (byte)StreetFightBehavior.Phase.Quarrel) Assert.InRange(s.X(s.B) - s.X(s.A), 1.3f, 2.0f);
+            }
+            Assert.True(attended && insults > 0);
+            Assert.Equal(GestureKind.Talking, acts[0]);
+            Assert.Contains(GestureKind.Yelling, acts);
+            Assert.Contains(GestureKind.Pointing, acts);
+            Assert.True(s.W.GetComponentRO<CivilianState>(s.A).Anger > 0.9f);
+            Assert.True(s.Fists(s.A));
+            for (int i = 0; i < 1500 && s.Blows.Count == 0; i++) s.Tick();
+            Assert.NotEmpty(s.Blows);
+            Assert.Equal(CivilianMode.Brawl, CivilianMind.ModeOf(s.W, s.A));
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — with <c>blows</c> off the argument stays words: they part when it is over, nobody is struck, and nobody is left attending to the other.
+        /// 🔴 Red-proofs: <c>NoBlows</c> ignored · the partner left set.</summary>
+        [Fact]
+        public void CE13405_AQuarrelWithoutBlows_EndsInParting()
+        {
+            var s = new Street();
+            s.Sa.QuarrelSeconds = s.Sb.QuarrelSeconds = 12f;
+            s.Sa.NoBlows = s.Sb.NoBlows = 1;
+            for (int i = 0; i < 900 && (s.LastA == NodeStatus.Running || s.LastB == NodeStatus.Running); i++)
+            {
+                s.Tick();
+                Assert.False(s.Fists(s.A) || s.Fists(s.B));
+            }
+            Assert.Equal((NodeStatus.Success, NodeStatus.Success), (s.LastA, s.LastB));
+            Assert.Empty(s.Blows);
+            Assert.Equal((Entity.Null, Entity.Null), (Partners.Of(s.W, s.A), Partners.Of(s.W, s.B)));
+            Assert.Equal(GestureKind.None, Gestures.Of(s.W, s.A));
+            Assert.True(s.X(s.B) - s.X(s.A) > 12f);
+        }
+
         /// <summary>
         /// ⭐ They walk up to each other, argue at least 10 s with their fists raised before anybody hits, then hit each other, not every blow a knock-down; neither becomes Hostile and both are
         /// seen as brawlers. 🔴 Red-proofs: the Argue phase skipped ⇒ blows at once; every blow heavy ⇒ always down.
