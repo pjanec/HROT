@@ -2873,6 +2873,9 @@ namespace Hrot.SimHost.Tests
         [InlineData(Fdp.Toolkit.Combat.GestureKind.PhoneCall, false)]
         [InlineData(Fdp.Toolkit.Combat.GestureKind.HandsUp, false)]
         [InlineData(Fdp.Toolkit.Combat.GestureKind.HoldSign, true)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Talking, false)]   // ⭐ CE-13405
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Pointing, false)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Yelling, false)]
         public void CE18132_AManBusyWithHisHands_TakesNoIdleStep(Fdp.Toolkit.Combat.GestureKind act, bool steps)
         {
             var w = new World();
