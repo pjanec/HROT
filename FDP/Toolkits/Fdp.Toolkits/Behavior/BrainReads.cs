@@ -118,6 +118,8 @@ namespace Fdp.Toolkit.Behavior
             //   IN THIS PHASE (HoldTheLineBehavior.WarnAnyoneTooClose), so this is a LAST-TICK read, not a stable one — ⭐ which is also right
             //   in the world: a man hears a shout a moment after it is made, never the instant it leaves the mouth.
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Civilians.Utterance>();
+            // ⭐ CE-13405 — who is talking to whom: a talker reads the others' Partner (pairing, the floor); each writes only his own, so it is a last-tick read
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Civilians.Partner>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.EngagementArea>();     // EngagementAreas.HasSuperiorSet — the superior's sector
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.RecentSenses>();       // SquadDefendPlay.RoundAtAMan — a round at a member
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.Locomotion>();                      // Locomotions.Of — a member's locomotion
@@ -166,6 +168,7 @@ namespace Fdp.Toolkit.Behavior
             //     GONE - the fix removed the disagreement outright: EffectState, Demeanour
             //   KnownCombatantList ALSO shows a cross-write in BOTH surveys - a separate N-11 defect (another entity's value may change only
             //   by a command); declaring the READ does not address it. Reported to backend, not fixed here.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.LinkTraversal>();   // ⭐ CE-13409 — is another man still getting into the car (PhysicalPresence, BoardingDoors)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.AreaEffectCloud>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.LaidDownWeapons>();        // WeaponLaying.IsLaidDown: Has then GetComponentRO
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.KnownCombatantList>();

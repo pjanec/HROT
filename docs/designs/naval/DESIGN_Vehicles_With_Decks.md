@@ -965,3 +965,28 @@ and ⛔ it cannot bring back the every-tick loop CE-3458 killed, because the bou
 📐 In both probes the stuck men read **`Result: FailedBlocked`** while **`LastFailureReason: 'InProgress'`**. ⇒ ⚠ **the failure REASON was never set** — the result
 says blocked but nothing recorded what blocked it. ⭐ That inconsistency is where ship would look next: find who writes `Result = FailedBlocked` without a reason,
 and the real blocker falls out of it. ⛔ Ship has NOT done this.
+
+#### ⭐⭐⭐ `CE-13394` — **THE CAUSE: the men are stopped by a DOOR they cannot pass** *(ship, `2026-12-31`)*
+
+🔒 **`FailBlocked` has exactly TWO callers**, and one is `DoorPassageSystem.CannotPass` (`:301`):
+```csharp
+if (NavigationExecutionSystem.CanReplan(...)) { RequestReplan(...); DoorReplans++; }
+else NavigationExecutionSystem.FailBlocked(repo, e, in intent, ref status);   // ← our men
+```
+⇒ ⭐ and this design's own `known-conflict` line already said it: **`DESIGN_Buried_Buildings_And_Moving_Rooms.md` §7.5 makes a frame's ramp a DOOR (C5).**
+
+### ⭐⭐ It explains EVERY observation, including the three refutations
+| observation | explained by |
+|---|---|
+| `Result: FailedBlocked` but **`LastFailureReason` never set** | ⭐ `FailBlocked` writes the result and **no reason** — the anomaly ship spotted is the signature of this exact function |
+| **`ReplanCount: 0`** | `CanReplan` is false (`AllowReplan` unset) ⇒ the `else` arm fires immediately |
+| ⛔ **arm A did not fix it** | with replanning ON the door path would replan — ⚠ but **the ramp is the ONLY way off the craft**, so no new path avoids the door |
+| ⛔ **arm B did not fix it** | the block is in `DoorPassageSystem`, nowhere near `DeckNodes` |
+| ⛔ **the start height did not fix it** | the door stops them wherever they begin |
+| ⭐ the **jeep** gets off fine | a vehicle's path over a laid span is `DeckApproach`/`RampLeg` — ⛔ not the man's door path |
+
+### ⭐⭐⭐ Where the fix belongs — and what is still unknown
+⭐ `DoorPassageSystem` holds an agent at a **Closed** door and raises ONE open request; a **Locked** door (or one that will not open) goes to replan/fail.
+⇒ 🔒 **The question the row now reduces to: why is the bow-ramp door NOT passable for the men when it is down?** ⛔ Ship has not measured that — the candidates are
+the door's replicated state never reading `Open` for them, `AnswerTimeoutSeconds` elapsing, or the ramp-as-door never being given an owner that answers.
+⚠ **`DoorPassageSystem.DoorReplans` and the hold state are the instrumentation already in the code** — the next probe should read them rather than add new logging.

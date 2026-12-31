@@ -82,7 +82,7 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         public (long ZeroWallTicks, long NowWallTicks)? ReplayPosition
             => _controller.IsReplayActive
                 ? (_controller.ReplayAnchorWallTicks > 0 ? _controller.ReplayAnchorWallTicks : _controller.ActiveRecordingStartWallTicks,
-                   _controller.GetCurrentReplayTime().TotalWallTicks)
+                   _controller.CurrentReplayFrameWallTicks ?? _controller.GetCurrentReplayTime().TotalWallTicks)   // ⭐ CE-3935 (G2) — the frame ON SCREEN
                 : null;
 
         /// <summary>

@@ -7042,6 +7042,14 @@
      ]
     },
     {
+     "id": "CITY-CAR-DOORS",
+     "capability": "People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/lc-car-doors"
+     ]
+    },
+    {
      "id": "CITY-DROPPED-THINGS",
      "capability": "A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back",
      "mechanism": "living-city",

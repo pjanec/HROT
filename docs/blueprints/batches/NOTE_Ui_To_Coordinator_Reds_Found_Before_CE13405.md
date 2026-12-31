@@ -13,4 +13,4 @@ current-answer: the table
 | `ua-civ-routine-alarm` | golden drift (no row red) | ⭐ **older than any ui change today** | already differs before CE-13375 step 2 (Held) |
 | `s6-street-fight` (drone) | golden drift at t=30 and t=80, all rows pass | t=30: tutorial CE-18132 (same commit) · t=80: ⭐ **ui** — the CE-13375 escort fix `a056cbb13b` (realistic: the officer walks at the prisoner's pace) | ⭐ ui re-captures drone's golden (absorbs both drifts), named in the commit |
 
-⭐ `pl-witness` and `ua-civ-routine-alarm` are not ui's to fix — for you to route.
+⭐ `pl-witness` and `ua-civ-routine-alarm` are not ui's to fix — for you to route. ✅ Update: on the newest `coordinator` merge `pl-witness` passes again (fixed upstream); the `s6-street-fight` golden is re-captured with both causes named.

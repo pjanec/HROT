@@ -124,7 +124,7 @@ public sealed class OwnPartReplay : IDisposable
         => rr is { IsReplayActive: true }
             ? new ReplayPosition(
                   rr.ReplayAnchorWallTicks > 0 ? rr.ReplayAnchorWallTicks : rr.ActiveRecordingStartWallTicks,
-                  rr.GetCurrentReplayTime().TotalWallTicks,
+                  rr.CurrentReplayFrameWallTicks ?? rr.GetCurrentReplayTime().TotalWallTicks,   // ⭐ CE-3935 (G2) — the frame ON SCREEN
                   rr.CurrentReplaySimSeconds)
             : null;
 
