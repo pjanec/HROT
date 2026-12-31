@@ -68,6 +68,10 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool IsHiddenOnPurpose(EntityRepository world, Entity self)
             => world.HasComponent<BehaviorState>(self) && Array.IndexOf(StillOnPurpose, world.GetComponentRO<BehaviorState>(self).ActiveBehaviorHash) >= 0;
 
+        /// <summary>⭐⭐ <c>CE-18131</c> — a WOUNDED man does not pass the time shifting about, however nervous (only the scoot under fire stays his). 📐 <c>ir-incident-medics</c>: at the collection point he
+        /// stepped half a metre aside every few seconds, three paramedics after him for 150 s, and nobody treated him.</summary>
+        public static bool Hurt(EntityRepository world, Entity self) => Injury.StateOf(world, self) == InjuryState.Wounded;
+
         private static readonly int FightFromCoverHash = BehaviorHash.FromName(BehaviorNames.FightFromCover);
         private static readonly int CombatPostureHash = BehaviorHash.FromName(BehaviorNames.CombatPosture);
 
@@ -208,7 +212,7 @@ namespace Hrot.AI.Behaviors.Brains
             bool prone = Stance(world, self) == StanceId.Prone;
             bool underFire = prone && now - UnderFire.LastFire(world, self) <= UnderFireSeconds;
             float nervous = StressModel.Nervousness(world, self);   // ⭐ CE-2365 — a nervous man fidgets, his weapon up or not
-            if (RestlessHolds.Holds(world, self, calm: !underFire && nervous <= 0f) != RestlessHold.None)
+            if (RestlessHolds.Holds(world, self, calm: !underFire && nervous <= 0f) != RestlessHold.None || !underFire && RestlessHolds.Hurt(world, self))
             {
                 r.NextAt = (SimInstant)(now + HeldRecheckSeconds);
                 r.LastPos = at;

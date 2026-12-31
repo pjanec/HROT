@@ -634,6 +634,28 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.Equal(Fdp.Toolkit.Civilians.HostileActKind.None, Act(enemy));
         }
 
+        /// <summary>⭐⭐ <c>CE-13391</c> — a gangster (a fighter by class) who AIMS at a policeman does a lethal act, so the police may fire on him after he looks away; at a soldier he does none (his status is enough).
+        /// 🔴 Red-proof (compiles): the police not excepted ⇒ no act, and they wait until he aims again.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13391_AGangsterWhoAimsAtThePolice_DoesALethalAct(bool police)
+        {
+            var w = _world.Repo;
+            if (!w.IsComponentTypeRegistered<Roe>()) w.RegisterComponent<Roe>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.HostileAct>()) w.RegisterComponent<Fdp.Toolkit.Civilians.HostileAct>();
+            var officer = Man(RiflemanType, Vector3.Zero, ForceId.Friend);
+            if (police) w.SetDisType(officer, new DISEntityType { Kind = 3, Domain = 1, Category = Armament.SecurityForceCategory });
+            w.AddComponent(officer, new Roe { ForceLevel = RoeForceLevel.NonLethal });
+            var gangster = Man(RiflemanType, new Vector3(20f, 0f, 0f), ForceId.Hostile);
+            Pose(gangster, WeaponPostureKind.AtEase);
+            WeaponPostureOf.Report(w, gangster, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Aiming, officer);
+            Assert.Equal(WeaponPostureKind.Aimed, w.GetComponentRO<WeaponPosture>(gangster).Kind);
+            Pose(gangster, WeaponPostureKind.Ready);
+            Assert.Equal(police, Fdp.Toolkit.Civilians.HostileActs.Of(w, gangster) == Fdp.Toolkit.Civilians.HostileActKind.Lethal);
+            Assert.Equal(police, ForceLevels.LevelFor(w, officer, gangster) == RoeForceLevel.Lethal);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — DEFENCE OF OTHERS: a policeman under a NonLethal ROE may use lethal force on a man who aims at a colleague, or holds his weapon raised on a
         /// civilian; only on THAT man, and only while he does it. ⛔ Not when he aims at another gangster (hostile, in civilian clothes), not when he only carries it, and never on a colleague who covers somebody.
