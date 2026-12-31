@@ -14,7 +14,7 @@ related-designs:
 
 | row | state |
 |---|---|
-| **CE-13391** E16 the gang war | 🟡 BUILDING. ⏳ The two gangs wait for [decision 3](DECISIONS_Aero.md) (a party inside a side). Next, not blocked: ① defence of others in `ForceLevels` ② the armed response unit ③ the design section (S6) for both |
+| **CE-13391** E16 the gang war | 🟡 BUILDING. ⏳ The two gangs wait for [decision 3](DECISIONS_Aero.md) (a party inside a side). ✅ ① defence of others (S6 §15.1). Next, not blocked: ② the armed response unit, then the scenario's parts that need one gang only |
 
 ## BEFORE *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
 
