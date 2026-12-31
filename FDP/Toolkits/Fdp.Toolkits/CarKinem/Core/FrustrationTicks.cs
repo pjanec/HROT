@@ -126,5 +126,11 @@ namespace CarKinem.Core
 
         /// <summary>The trajectory the shift was chosen on — a replanned path starts unshifted.</summary>
         public int WideTrajectoryId;
+
+        /// <summary>⭐ <c>CE-13369</c> (Motion Domains §5f.3) — seconds this vehicle has stood behind one PARKED on its line. Appended.</summary>
+        public float BehindParkedSeconds;
+
+        /// <summary>⭐ <c>CE-13369</c> — how far ahead (m, at the hold) the hull is past the parked one; 0 = a wall held it (the wall rule's own distances).</summary>
+        public float PastParkedM;
     }
 }

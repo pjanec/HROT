@@ -57,6 +57,9 @@ namespace Hrot.AI.Behaviors.Brains
                     picture.Rvp = picture.Point;
                     if (!child.IsNull) Best(world, child, ref picture.Rvp);
                     picture.HasRvp = 1;
+                    picture.Waiting = default;
+                    picture.Waiting.Add(picture.Rvp, IncidentPlaces.Any, 0f);
+                    if (!child.IsNull) MorePlaces(world, child, picture.Rvp, WaitingSpreadM, ref picture.Waiting);   // ⭐ CE-13370
                     EqsChildSensor.Destroy(world, child);
                 }
             }
@@ -81,6 +84,11 @@ namespace Hrot.AI.Behaviors.Brains
                     picture.AmbulanceStand = picture.Point;
                     if (!child.IsNull) Nearest(world, child, picture.Point, picture.PoliceStand, ref picture.AmbulanceStand);
                     picture.HasAmbulanceStand = 1;
+                    // ⭐ CE-13370 — the two first stands are the ones they were; every other answer, nearest the point first, is one more vehicle's
+                    picture.Stands = default;
+                    picture.Stands.Add(picture.PoliceStand, IncidentPlaces.Of(EmergencyService.Police), 0f);
+                    picture.Stands.Add(picture.AmbulanceStand, IncidentPlaces.Of(EmergencyService.Ambulance), 0f);
+                    if (!child.IsNull) MorePlaces(world, child, picture.Point, float.MaxValue, ref picture.Stands);
                     EqsChildSensor.Destroy(world, child);
                 }
             }
@@ -99,6 +107,42 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (late && Ready(in picture))
                 Fdp.Core.Logging.FdpLog<IncidentPicture>.Warn($"Incident scene: not every place was answered in {p.SceneWaitSeconds.Seconds:0} s - the incident point stands in. (entity {self.Index})");
+        }
+
+        /// <summary>⭐ <c>CE-13370</c> — how far from the rendezvous its other waiting places may be, and how far apart any two places of the table are: a fire engine's length and room to
+        /// open its doors (m).</summary>
+        public const float WaitingSpreadM = 80f, PlaceApartM = 12f;
+
+        /// <summary>⭐ <c>CE-13370</c> — the query's answers as places, the nearest <paramref name="to"/> first, within <paramref name="within"/> of it, each <see cref="PlaceApartM"/> from every
+        /// place already in the table.</summary>
+        private static void MorePlaces(EntityRepository world, Entity child, Vector3 to, float within, ref IncidentPlaces places)
+        {
+            if (!world.HasComponent<EqsCognitiveBuffer>(child)) return;
+            var buffer = world.GetComponentRO<EqsCognitiveBuffer>(child);
+            if (!buffer.IsReady) return;
+            var answers = buffer.GetSpanRO();
+            uint used = 0;   // at most 16 answers
+            for (int n = 0; n < buffer.Count && n < answers.Length && places.Count < IncidentPlaces.Max; n++)
+            {
+                int next = -1;
+                float best = within;
+                for (int i = 0; i < buffer.Count && i < answers.Length; i++)
+                {
+                    if ((used & (1u << i)) != 0) continue;
+                    float d = Vector2.Distance(new Vector2(answers[i].PositionX, answers[i].PositionY), new Vector2(to.X, to.Y));
+                    if (d < best) { best = d; next = i; }
+                }
+                if (next < 0) return;
+                used |= 1u << next;
+                places.Add(new Vector3(answers[next].PositionX, answers[next].PositionY, answers[next].PositionZ), IncidentPlaces.Any, PlaceApartM);
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13370</c> — where <paramref name="vehicle"/> stands at the scene: the place it holds, else its service's first stand.</summary>
+        public static Vector3 StandOf(EntityRepository world, Entity vehicle, EmergencyService service, in IncidentPicture picture)
+        {
+            int i = picture.Stands.HeldBy(CommandPictureOps.NetIdOf(world, vehicle));
+            return i >= 0 ? picture.Stands.At[i] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
         }
 
         /// <summary>⭐ The rendezvous's re-asks: each try shrinks the ring by <see cref="RingShrink"/>, never below <see cref="MinRingM"/> (the hazard).</summary>
@@ -183,6 +227,13 @@ namespace Hrot.AI.Behaviors.Brains
             // nobody waits outside an accident: there is no rendezvous to ask for (📐 the ambulance drove PAST the wrecks to one, its crew jumping out on the way)
             picture.Rvp = picture.PoliceStand;
             picture.HasPoliceStand = picture.HasAmbulanceStand = picture.HasRvp = 1;
+            // ⭐ CE-13370 — a second car of a service stands behind the first one of it, away from the wrecks, in the same lane
+            picture.Stands = default;
+            for (int k = 0; k < IncidentPlaces.Max / 2; k++)
+            {
+                picture.Stands.Add(picture.PoliceStand - w3 * (PlaceApartM * k), IncidentPlaces.Of(EmergencyService.Police), 0f);
+                picture.Stands.Add(picture.AmbulanceStand + w3 * (PlaceApartM * k), IncidentPlaces.Of(EmergencyService.Ambulance), 0f);
+            }
         }
 
         private struct WrecksTag { }
@@ -252,6 +303,34 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>⭐ <c>CE-18118</c> — the room two waiting vehicles leave between them (m, bumper to bumper).</summary>
+        public const float QueueGapM = 2.5f;
+
+        /// <summary>
+        /// ⭐ <c>CE-18118</c> — one of OUR vehicles stands right in front of <paramref name="vehicle"/>, on its line: the one it queues behind at the rendezvous. ⛔ Never a car of the traffic: that
+        /// queue is SUMO's. 📐 Every vehicle of an incident is sent to the same point, and two ambulances waited 0.9 m apart, one inside the other.
+        /// </summary>
+        public static bool QueueAhead(EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()
+                || !world.HasComponent<CarKinem.Core.VehicleParams>(vehicle)) return false;
+            var t = world.GetComponentRO<SimTransform>(vehicle);
+            var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+            var way = Vector2.Normalize(new Vector2(f.X, f.Y));
+            var here = new Vector2(t.Position.X, t.Position.Y);
+            float half = 0.5f * world.GetComponentRO<CarKinem.Core.VehicleParams>(vehicle).Length;
+            foreach (var e in Wrecks(world))
+            {
+                if (e == vehicle || world.HasComponentByTypeId(e, GlobalComponentIds.TrafficCar) || !Standing(world, e)) continue;
+                if (world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class is CarKinem.Core.VehicleClass.Pedestrian or CarKinem.Core.VehicleClass.Quadruped) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                var d = new Vector2(at.X, at.Y) - here;
+                float along = Vector2.Dot(d, way);
+                if (along > 0f && along <= half + 0.5f * world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Length + QueueGapM && MathF.Abs(d.X * way.Y - d.Y * way.X) <= WreckBesideM) return true;
+            }
+            return false;
+        }
+
         private static bool Standing(EntityRepository world, Entity e)
             => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear is var v && v.X * v.X + v.Y * v.Y < 0.25f;   // ⭐ over the ground: 📐 a blown-up car kept a vertical 0.51 m/s and was "driving"
 
@@ -275,7 +354,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
-                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.PoliceStand.X, picture.PoliceStand.Y)) > LaneClosureNearM) return;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), StandOf(world, v, EmergencyService.Police, in picture) is var stand ? new Vector2(stand.X, stand.Y) : default) > LaneClosureNearM) return;
                 if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.CloseLane) return;   // once
                 var way = new Vector3(picture.LaneWay.X, picture.LaneWay.Y, 0f);
                 CommandOrders.Assign(world, self, g, BehaviorNames.CloseLane, JsonSerializer.Serialize(new CloseLaneParamsJsonDto
@@ -344,8 +423,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Orders <paramref name="vehicle"/> its run to the incident: police called in at once, anyone else once the incident is Working.</summary>
         public static void Run(EntityRepository world, Entity self, Entity vehicle, EmergencyService service, in IncidentPicture picture)
         {
-            var stand = service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
-            var rvp = picture.Kind == IncidentKind.TrafficAccident ? stand : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
+            // ⭐⭐ CE-13370 — each vehicle its OWN place, kept for the whole incident (a call-in orders the same one again); none free ⇒ the shared point, where it queues behind the others
+            ref var places = ref world.GetComponentRW<IncidentPicture>(self);
+            int id = CommandPictureOps.NetIdOf(world, vehicle);
+            int own = places.Stands.Take(id, service), waits = places.Waiting.Take(id, service);
+            var stand = own >= 0 ? places.Stands.At[own] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
+            var rvp = picture.Kind == IncidentKind.TrafficAccident ? stand : waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
             var order = new EmergencyRunOrder
             {
                 Rvp = rvp,
@@ -424,7 +507,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
-                if (!OnItsStand(world, v, at, picture.PoliceStand, CordonStandM)) return;
+                if (!OnItsStand(world, v, at, StandOf(world, v, EmergencyService.Police, in picture), CordonStandM)) return;
                 if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
                 var scene = picture.Point;
                 // ⭐ CE-13360 (R-4466) — the INCIDENT cordon carries the first-aid step and the CCS (the rendezvous until the plan answers one)
@@ -459,7 +542,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
-                if (!OnItsStand(world, v, at, picture.AmbulanceStand, MedicStandM)) continue;
+                if (!OnItsStand(world, v, at, StandOf(world, v, EmergencyService.Ambulance, in picture), MedicStandM)) continue;
                 if (!Standing(world, v)) continue;   // ⭐ CE-13364 — driving past its stand is not being on it
                 var scene = picture.Point;
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : scene;   // ⭐ CE-13362 — the men waiting at the CCS are loaded first
