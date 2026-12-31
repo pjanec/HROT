@@ -431,3 +431,18 @@ policy so the declaration stops lying.
 Its last bullet said this *"does NOT explain `CE-16024` §4b (`ScenarioSaveLoadTests`) — `SimTransform`/`SimVelocity` are both `Default`, so that one is
 still unexplained."* ⭐ **It is explained: `CE-16030`, fixed `2026-12-31` — the fixture wrote to `<root>/<id>` while the provider reads
 `<root>/scenarios/<id>`.** ⇒ ⛔ the two were never the same defect.
+
+## 🔑 `CE-13394` — **turn the BOUNDED retry back on for a man's move?** *(ship, `2026-12-31`; needs a ruling)*
+
+⭐ **The whole chain is measured** (📄 [design](../../designs/naval/DESIGN_Vehicles_With_Decks.md)): a trooper gets `MoveToLocation (Superior)`, it ends **Failure**
+at the first block (`CgfNodes` — *"CE-3458 — fails up, never re-issues itself"*), he falls to **`Idle` for good**, and the navigation layer cannot save him because
+its **bounded** retry (`DefaultMaxReplans`, `ReplanTimeBudget`) is gated on `AllowReplan` — **a flag nothing in production sets**.
+
+| | |
+|---|---|
+| ⭐⭐ **A — set `AllowReplan` on a man's move** (`LocomotionMoveTo`) | **ship's lean, and now an argument, not a preference:** `CE-3458` deliberately removed the UNBOUNDED brain-level retry; the bounded one beneath it was meant to cover the gap and was never switched on. ⛔ It cannot restore CE-3458's every-tick loop — the bound lives in the navigation layer |
+| **B — the deck/ramp sites only** | ⛔ **MEASURED AND INSUFFICIENT**: built (`a48ef4fb43`), both `F2` rows still red, `ReplanCount` still **0** ⇒ these men never go through those sites |
+| 🔴 **blast radius of A** | **every man's move in the game**, and it revives the frustration watchdog + the door-passage replan for infantry |
+
+⭐ **Ship is measuring A behind a probe** (set it, run the two scenarios, revert) so the ruling has evidence rather than a lean. ⛔ Ship will not commit A as the
+default without the coordinator's or the user's word.
