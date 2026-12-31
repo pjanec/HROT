@@ -79,6 +79,10 @@ namespace Hrot.Common.Diagnostics.Gizmos
             GestureKind.None => null,
             GestureKind.HandsUp => "HANDS UP",
             GestureKind.Warning => "WARNING",   // the police warning (behaviors' escalation ladder) — not a protest
+            GestureKind.Cuffed => "CUFFED",   // ⭐ CE-13375 — ⛔ these four read "PROTEST"
+            GestureKind.PanicRun => "PANIC",
+            GestureKind.Treating => "TREATING",
+            GestureKind.PhoneCall => "PHONING",
             _ when Gestures.IsIdle(kind) => null,   // ⭐ CE-2368 (behaviors) — an idle mood (AQ103 I) is no act to label
             _ => "PROTEST",
         };

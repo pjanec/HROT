@@ -35,6 +35,46 @@
     "Name": "Blue Tank",
     "ForceId": "Friend"
    }
+  },
+  "03cbb07c-8d12-5e79-82fe-77c2765c6cd6": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule 1 (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "to Hradistko",
+      "subject": "5bb30000-0000-4000-8000-000000000101"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "5bb30000-0000-4000-8000-000000000101",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 12,
+         "target": [
+          639,
+          2491,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

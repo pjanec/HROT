@@ -362,6 +362,13 @@ namespace Hrot.AI.Behaviors.Brains
             //    way out (a wound still wins, priority 2)
             foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Covered).Polled().Priority(1);
+            // ⭐⭐ CE-13380 (Everyday Calls §11) — a weapon in view: calm, he keeps away from it; aimed at HIM he stands with his hands up. ⛔ Not a man already running, protesting or rioting
+            foreach (var s in new[] { routine, watch, gather, alarmed })   // alarmed: he has phoned, or it is no longer aimed: he does not crouch there for as long as he sees it
+                s.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, KeepsAway).Polled();
+            foreach (var s in new[] { routine, alarmed, shelter, cower, gather, watch, dispersing })
+                s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Threatened).Polled().Priority(1);
+            dispersing.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
+            dispersing.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             // ⭐ CE-13312 (SD-2) — a fresh blast drops him flat from wherever fear would have alarmed him; after it: freeze, flee or alarm
             foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot })   // ⭐ a blast ends a protest too
                 s.On(0).GoTo("Drop").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, BlastFright).Polled().Priority(1);
@@ -492,7 +499,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   📐 Measured while building this row: `RememberBlast` had FOUR call sites and every one was an ALARMED path (a crash heard, the blast
             //   that put him there, a man the blast hit) ⇒ a calm civilian never reached the noticing pipeline, so a cue table alone could not have
             //   worked. ⭐ `CE-13364` had already opened this door for a crash — the seen cue goes through the same one.
-            if (HeardACrash(world, self) || SeesSomethingWorthCalling(world, self)) RememberBlast(in p, self, world);
+            if (HeardACrash(world, self) || SeesAWeaponWorthCalling(world, self) || SeesAFightWorthCalling(world, self) || SeesSomethingWorthCalling(world, self)) RememberBlast(in p, self, world);
             double now = world.SimulationTime;
             if (ws.Walking != 0)
             {
@@ -528,7 +535,7 @@ namespace Hrot.AI.Behaviors.Brains
         private static void Hold(EntityRepository world, Entity self, HeldItemKind kind)
         {
             var held = HeldItems.Of(world, self);
-            if (held == kind || held == HeldItemKind.Weapon || held == HeldItemKind.Binoculars) return;
+            if (held == kind || held == HeldItemKind.Weapon || held == HeldItemKind.Binoculars || held == HeldItemKind.Bag) return;
             HeldItems.Set(world, self, kind);
         }
 
@@ -856,7 +863,25 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Dispersing(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Dispersing);
-            if (!world.HasComponent<SimTransform>(self) || ws.Has == 0) return NodeStatus.Running;
+            if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
+            if (WeaponInView.Now(world, self))   // ⭐ CE-13380 — away from the man with the weapon, wherever he walks
+            {
+                if (SeesAWeaponWorthCalling(world, self)) RememberBlast(in p, self, world);
+                var from = (Vector3)world.GetComponentRO<Fear>(self).FrightFrom;
+                bool again = ws.Has == 0 || Vector3.DistanceSquared(from, ws.From) > WeaponMovedMetres * WeaponMovedMetres;
+                if (again)
+                {
+                    var walks = ws.Has != 0 ? from - ws.From : Vector3.Zero;   // how far he has walked since the last turn: his heading
+                    ws.From = from;
+                    ws.Has = 1;
+                    ws.Since = (SimInstant)world.SimulationTime;
+                    var here = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+                    LocomotionMoveTo.Issue(world, self, here + OutOfHisWay(here, from, walks, self) * DisperseMetres, p.WalkSpeed > 0f ? p.WalkSpeed : 1.4f, 1.5f);
+                    return NodeStatus.Running;
+                }
+                ws.Since = (SimInstant)world.SimulationTime;
+            }
+            if (ws.Has == 0) return NodeStatus.Running;
             var me = world.GetComponentRO<SimTransform>(self).Position;
             var away = new Vector3(me.X - ws.From.X, me.Y - ws.From.Y, 0f);
             float len = away.Length();
@@ -873,6 +898,40 @@ namespace Hrot.AI.Behaviors.Brains
             LocomotionMoveTo.Stop(world, self);
             ws = default;
         }
+
+        /// <summary>⭐ <c>CE-13380</c> — he turns away anew once the man with the weapon has moved this far (m).</summary>
+        public const float WeaponMovedMetres = 4f;
+
+        /// <summary>⭐ <c>CE-13380</c> — which way out of the way of a man at <paramref name="man"/> who has just walked <paramref name="walks"/>: straight away from him, or, when he is coming this way, to the SIDE and a
+        /// little on, so he can pass. 📐 s6-weapon-in-view: straight away, six people walked up the street in front of him the whole way.</summary>
+        public static Vector3 OutOfHisWay(Vector3 me, Vector3 man, Vector3 walks, Entity self)
+        {
+            var away = new Vector2(me.X - man.X, me.Y - man.Y);
+            away = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
+            var heading = new Vector2(walks.X, walks.Y);
+            if (heading.LengthSquared() < 1f) return new Vector3(away, 0f);
+            heading = Vector2.Normalize(heading);
+            if (Vector2.Dot(away, heading) < 0.5f) return new Vector3(away, 0f);   // he is not coming this way
+            var side = new Vector2(-heading.Y, heading.X);
+            float at = Vector2.Dot(away, side);
+            if (at < -0.02f || MathF.Abs(at) <= 0.02f && (self.Index & 1) == 0) side = -side;   // the side he is on already; straight ahead of him, his own
+            return new Vector3(Vector2.Normalize(side + heading * 0.3f), 0f);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13380</c> — he sees a man with a weapon (<see cref="WeaponInView"/>) and is not frightened enough to stop: he keeps away.</summary>
+        [SharedAiCondition]
+        public static bool KeepsAway(ref CivilianParams p, Entity self, EntityRepository world)
+            => WeaponInView.Now(world, self) && !Frightened(ref p, self, world);
+
+        /// <summary>⭐⭐ <c>CE-13380</c> — a weapon is aimed at HIM: he freezes with his hands up.</summary>
+        [SharedAiCondition]
+        public static bool Threatened(ref CivilianParams p, Entity self, EntityRepository world) => WeaponInView.Now(world, self, WeaponInView.AimedAtHim);
+
+        /// <summary>⭐ <c>CE-13380</c> — the share of those who see a weapon who phone the police: one or two, never the whole street.</summary>
+        public const float WeaponCallShare = 0.3f;
+
+        private static bool SeesAWeaponWorthCalling(EntityRepository world, Entity self)
+            => WeaponInView.Now(world, self) && Share(self, 0x13380Cu) < WeaponCallShare || WeaponInView.Now(world, self, WeaponInView.AimedAtHim);   // ⭐ CE-13381 — the man it is aimed at always calls, once he can
 
         /// <summary>
         /// ⭐⭐ <c>CE-13320</c> — WAS HE JUST WARNED OFF? A policeman within earshot is saying <c>UtteranceKind.Warning</c>.
@@ -910,7 +969,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Gather(ref CivilianParams p, ref GatherState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Gather);
-            if (HeardACrash(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13364
+            if (HeardACrash(world, self) || SeesAFightWorthCalling(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13364, CE-13378
             if (!world.HasComponent<CivilianState>(self) || !world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
             ref readonly var mind = ref world.GetComponentRO<CivilianState>(self);
             if (mind.HasFocus == 0) return NodeStatus.Running;
@@ -1126,9 +1185,10 @@ namespace Hrot.AI.Behaviors.Brains
         {
             CivilianMind.SetMode(world, self, CivilianMode.Surrender);
             double now = world.SimulationTime;
-            if (ws.CoveredAt <= 0 || !Covering.By(world, self).IsNull) ws.CoveredAt = (SimInstant)now;
+            if (ws.CoveredAt <= 0 || Threatened(ref p, self, world) || !Covering.By(world, self).IsNull) ws.CoveredAt = (SimInstant)now;
             LocomotionMoveTo.Stop(world, self);
             if (Gestures.Of(world, self) != GestureKind.HandsUp) Gestures.Set(world, self, GestureKind.HandsUp);
+            if (Threatened(ref p, self, world)) RememberBlast(in p, self, world);   // ⭐ CE-13381 — the victim will phone
             return NodeStatus.Running;
         }
 
@@ -1289,6 +1349,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()
                 || !world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return false;   // he remembers no blast
             if (Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, self)) return false;                  // ⛔ WC-1 — a man who is down never calls
+            if (Threatened(ref p, self, world)) return false;                                          // ⛔ CE-13381 — nor one with a weapon held on him
             ref readonly var call = ref world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self);
             return call.Called == 0 && world.SimulationTime >= (double)call.Due;
         }
@@ -1339,23 +1400,25 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-13364 (Everyday Calls §9) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Crash)   // ⭐ CE-13372 — one cue among many now
             {
-                var accident = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.TrafficAccident, At = from, Count = 1,
-                                                   Wia = EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM) };
-                Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w => ReportInjection.InjectTo(w, self, hq, accident));
+                EmergencyDispatch.Call(world, self, RequestKind.TrafficAccident, from, EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM));
+                return NodeStatus.Success;
+            }
+            // ⭐⭐ CE-13381 (Everyday Calls §12) — a man with a gun is a call of its own kind: the police alone, and they look for HIM. ⛔ As a plain Police call it brought the whole response to a bomb
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self) is { Cue: (byte)Hrot.Map.Common.Components.WitnessCue.Weapon } saw)
+            {
+                EmergencyDispatch.Call(world, self, RequestKind.ArmedMan, from, subject: saw.Who);
+                return NodeStatus.Success;
+            }
+            // ⭐ CE-13378 — "two men are fighting": the police only, unless he sees somebody down
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.CloseAct)
+            {
+                EmergencyDispatch.Call(world, self, RequestKind.Disturbance, from);
                 return NodeStatus.Success;
             }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
             //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
-            var police = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Police, At = from, Count = 1 };
-            var casevac = wia > 0
-                ? new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Casevac, At = from, Count = 1, Wia = wia }
-                : default;
-            bool hurt = wia > 0;
-            Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w =>
-            {
-                ReportInjection.InjectTo(w, self, hq, police);
-                if (hurt) ReportInjection.InjectTo(w, self, hq, casevac);
-            });
+            EmergencyDispatch.Call(world, self, RequestKind.Police, from);
+            if (wia > 0) EmergencyDispatch.Call(world, self, RequestKind.Casevac, from, wia);
             return NodeStatus.Success;
         }
 
@@ -1390,6 +1453,13 @@ namespace Hrot.AI.Behaviors.Brains
             => world.HasComponent<SimTransform>(self)
                && EmergencyDispatch.WoundedHeNoticed(world, self, (Vector3)world.GetComponentRO<SimTransform>(self).Position, WitnessSeenWithinM) > 0;
 
+        /// <summary>⭐ <c>CE-13378</c> — the share of a fight's onlookers who phone it in (the others look on, or film).</summary>
+        public const float FightCallShare = 0.35f;
+
+        /// <summary>⭐ <c>CE-13378</c> — he looks on at a fight (<see cref="CivilianState.FocusFight"/>) and is one who calls: drawn from who he is.</summary>
+        public static bool SeesAFightWorthCalling(EntityRepository world, Entity self)
+            => world.HasComponent<CivilianState>(self) && world.GetComponentRO<CivilianState>(self) is { HasFocus: not 0, FocusFight: not 0 } && Share(self, 0x13378u) < FightCallShare;
+
         public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
         {
             if (p.WitnessHeardWithinM <= 0f) return;
@@ -1407,7 +1477,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (hasFear)
             {
                 ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-                heard = (fear.LastClass == (byte)SoundSourceClass.Explosion || crash) && fear.HeardAt > 0 && fear.HasFrightFrom != 0;
+                heard = (fear.LastClass == (byte)SoundSourceClass.Explosion || crash) && fear.HeardAt > 0 && fear.HasFrightFrom != 0 && fear.Seen == 0;   // ⭐ CE-13380 — a place he HEARD
                 if (heard)
                 {
                     from = (Vector3)fear.FrightFrom;
@@ -1421,12 +1491,18 @@ namespace Hrot.AI.Behaviors.Brains
             //   query — ⛔ deliberately NOT a new perception system, which this row's design fences out.
             // ⚠ He reports where HE stands: that is what he can honestly say — he saw it here.
             bool seen = !heard && EmergencyDispatch.WoundedHeNoticed(world, self, at, WitnessSeenWithinM) > 0;
+            // ⭐ CE-13380 — or a man with a weapon: he reports where THAT man was
+            bool weapon = !heard && !seen && SeesAWeaponWorthCalling(world, self);
+            if (weapon) { from = (Vector3)world.GetComponentRO<Fear>(self).FrightFrom; seen = true; }
+            // ⭐ CE-13378 — or two men fighting (the crowd step showed him where)
+            bool fight = !heard && !seen && SeesAFightWorthCalling(world, self);
+            if (fight) { from = world.GetComponentRO<CivilianState>(self).Focus; seen = true; }
             if (!heard && !seen) return;
             // ⭐ added WITH its final value (the parallel rule, D-31): an add inside the brain phase lands next tick
             world.AddComponent(self, new Hrot.Map.Common.Components.WitnessCall
             {
-                From = from, HasFrom = 1, Called = 0,
-                Cue = (byte)(seen ? Hrot.Map.Common.Components.WitnessCue.Seen
+                From = from, HasFrom = 1, Called = 0, Who = weapon ? WeaponInView.SeenAt(world, self, from) : Entity.Null,
+                Cue = (byte)(fight ? Hrot.Map.Common.Components.WitnessCue.CloseAct : weapon ? Hrot.Map.Common.Components.WitnessCue.Weapon : seen ? Hrot.Map.Common.Components.WitnessCue.Seen
                                   : crash ? Hrot.Map.Common.Components.WitnessCue.Crash
                                           : Hrot.Map.Common.Components.WitnessCue.Explosion),   // ⭐ CE-13372
                 // ⭐ the delay stays per-cue, as CE-13364's crash share already did: a thing seen under his nose is phoned sooner than a far bang

@@ -15,6 +15,8 @@ namespace Hrot.Map.Common.Components
         Seen = 2,
         /// <summary>⭐ <c>CE-13372</c> — an act happened under his nose (a theft, a snatch). ⛔ Stamped by the ACT, which is CE-13375 / CE-13378's; this row only names the value.</summary>
         CloseAct = 3,
+        /// <summary>⭐ <c>CE-13380</c> — he saw a man with a weapon (no shot): he calls the police to that place.</summary>
+        Weapon = 4,
     }
 
     /// <summary>
@@ -47,5 +49,7 @@ namespace Hrot.Map.Common.Components
         /// <summary>⭐ WC-4 — when he puts the phone down. ⚠ Without it the machine left <c>Calling</c> on the SAME tick the call was sent (the
         /// <c>Called</c> guard was already true), so the phone gesture lasted one frame and no map or IG could show a man on the phone.</summary>
         public SimInstant Until;
+        /// <summary>⭐ <c>CE-13381</c> — the man with the weapon (<see cref="WitnessCue.Weapon"/>), as he saw him; Null when he cannot say.</summary>
+        public Entity Who;
     }
 }

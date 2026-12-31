@@ -1228,6 +1228,14 @@
      "scenarios": [
       "scenarios/demos/infantry-and-squads/il-idle-life"
      ]
+    },
+    {
+     "id": "CIVILIAN-WEAPON-IN-VIEW",
+     "capability": "People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody",
+     "mechanism": "infantry-tactics",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-weapon-in-view"
+     ]
     }
    ]
   },
@@ -6928,6 +6936,15 @@
      ]
     },
     {
+     "id": "CITY-ARREST",
+     "capability": "A police arrest: a guard holds a man who has given up and phones it in; one police car comes; its officer cuffs and searches him, walks him to the car, seats him in the back and drives him to the police station, where he is handed over; a man who has not given up is held by nobody and nothing is sent",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/s6-shoplifter",
+      "scenarios/tests/s6-shoplifter-unheld"
+     ]
+    },
+    {
      "id": "CITY-GARAGE-DRIVE",
      "capability": "A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door",
      "mechanism": "living-city",
@@ -7000,6 +7017,14 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/demos/urban-incident/s6-window-rescue"
+     ]
+    },
+    {
+     "id": "CITY-STREET-ROBBERY",
+     "capability": "A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-street-robbery"
      ]
     },
     {

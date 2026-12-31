@@ -50,6 +50,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte WaitsForCasualty;
             /// <summary>⭐ <c>CE-13364</c> — 1 ⇒ it holds the stand until another order.</summary>
             public byte HoldsStand;
+            /// <summary>⭐ <c>CE-13375</c> — 1 ⇒ it holds the stand until its crew got out and is all back aboard.</summary>
+            public byte WaitsForCrew;
             /// <summary>⭐ <c>CE-13364</c> — the wrecks it goes round (<see cref="WayRound"/>).</summary>
             public Vector3 RoundFrom, RoundTo, RoundStep;
         }
@@ -73,6 +75,8 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13371</c> — the nearest it has come to its stand on this drive (m), and since when; <see cref="NearestAt"/> 0 = not near it yet.</summary>
             public double NearestAt;
             public float NearestM;
+            /// <summary>⭐ <c>CE-13375</c> — the crew aboard when it took its stand (0 = not counted yet), and 1 once one of them got out.</summary>
+            public byte CrewAboard, CrewWentOut;
             /// <summary>Since when it stands still near its stand; 0 = it moves.</summary>
             public double StillAt;
         }
@@ -95,6 +99,7 @@ namespace Hrot.AI.Behaviors.Brains
                 CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
                 WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
                 HoldsStand = order.HoldsStand != 0 ? (byte)1 : (byte)0,
+                WaitsForCrew = order.WaitsForCrew != 0 ? (byte)1 : (byte)0,
                 RoundFrom = (Vector3)order.RoundFrom, RoundTo = (Vector3)order.RoundTo, RoundStep = order.RoundStep,
             };
         }
@@ -156,6 +161,26 @@ namespace Hrot.AI.Behaviors.Brains
 
 
         /// <summary>
+        /// ⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D4) — true once a man of the crew got out and as many are aboard again as
+        /// were aboard when it took its stand. A man in custody is no crew, so the car never leaves on a prisoner instead of its officer. ⭐ Reads its own passenger list and
+        /// each rider's custody (a declared read); writes only the run's state. Allocation-free.
+        /// </summary>
+        public static bool CrewBack(ref EmergencyRunState s, EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
+            ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            byte crew = 0;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var rider = buffer.Passengers[i];
+                if (!rider.IsNull && world.IsAlive(rider) && !Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, rider)) crew++;
+            }
+            if (s.CrewAboard == 0) { s.CrewAboard = crew; return false; }
+            if (crew < s.CrewAboard) { s.CrewWentOut = 1; return false; }
+            return s.CrewWentOut != 0;
+        }
+
+        /// <summary>
         /// ⭐ ONE TICK of the run — §16a's state diagram, one leg at a time. ⭐ Writes ONLY this vehicle (its locomotion, its own lights); a passenger's
         /// injury is a declared READ (<c>R-4212</c>).
         /// </summary>
@@ -187,7 +212,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
                 //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
                 //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
-                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)))
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
                 {
                     SetBeacon(world, self, BeaconOn(leg, false));
                     return NodeStatus.Running;
@@ -240,6 +265,7 @@ namespace Hrot.AI.Behaviors.Brains
                 && Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y),
                                     new Vector2(goal.X, goal.Y)) <= (leg is Leg.OutOfBay or Leg.ToRvp && p.CalledIn != 0 && p.RoundStep == Vector3.Zero ? StopShortM : ArriveM))   // ⭐ CE-18118 — called in from its place in the queue: it is at the rendezvous
             {
+                if (leg == Leg.Home) HandOverPrisoners(world, self);
                 Advance(ref s, Next(leg));
                 if ((Leg)s.Leg == Leg.Done) { SetBeacon(world, self, false); return NodeStatus.Success; }
                 return NodeStatus.Running;
@@ -331,6 +357,7 @@ namespace Hrot.AI.Behaviors.Brains
                     s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
             }
 
+            if (leg == Leg.Home) HandOverPrisoners(world, self);
             Advance(ref s, Next(leg));
             if ((Leg)s.Leg == Leg.Done)
             {
@@ -338,6 +365,23 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;
             }
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13375</c> (D5) — home at a police station with a man in custody: he is handed over (<see cref="Fdp.Toolkit.Civilians.CustodyHandover"/>). It destroys him,
+        /// so inside the brains' parallel phase it runs as a follow-up.</summary>
+        private static void HandOverPrisoners(EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<SimTransform>(self) || !Fdp.Toolkit.Civilians.CustodyHandover.CarriesPrisoner(world, self)) return;
+            var station = Fdp.Toolkit.Civilians.CustodyHandover.StationAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
+            if (station.IsNull) return;
+            if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(HandOverAfterPhase.Instance, self, 0, (long)station.PackedValue); return; }
+            Fdp.Toolkit.Civilians.CustodyHandover.HandOverFrom(world, self, station);
+        }
+
+        private sealed class HandOverAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly HandOverAfterPhase Instance = new();
+            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Fdp.Toolkit.Civilians.CustodyHandover.HandOverFrom(repo, e, new Entity((ulong)arg));
         }
 
         /// <summary>⭐ <c>CE-13364</c> — this near an accident a vehicle the traffic let go of drives the careful approach (m).</summary>

@@ -1544,6 +1544,70 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3; STEER_Coordinator_To_Terrain_Contact_Rule_Go) — a crowd of 100 sent through ONE 3 m gap in a wall presses at it; the CIVILIAN
+        /// contact rule keeps every two bodies at least <see cref="CarKinematicsSystem.ContactDistanceM"/> − 0.1 m apart (📐 0.46 m, and the flow a real crowd's: 1.79 people per metre
+        /// per second). The same crowd WITHOUT the civilian marker overlaps (📐 two at 0.00 m, 2 221 frames with a pair under 0.3 m) — which proves it presses. 🔴 Red-proof: drop
+        /// the push ⇒ the civilians overlap too. ⚠ In the open, or twelve at a 1.2 m gap, avoidance alone keeps them ≥ 0.7 m apart: only a real press shows it.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13376_ACrowdPressingThroughAGate_NeverOverlapsPastATenthOfAMetre_WhenCivilian(bool civilians)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();   // the spatial grid holds only bodies with a collider (as every real person has)
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-80,-80,80,80],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"wall","height":3,"thickness":0.4,"material":"brick"},"geometry":{"type":"LineString","coordinates":[[5,-40],[5,-1.5]]}},""" +
+                """{"type":"Feature","properties":{"kind":"wall","height":3,"thickness":0.4,"material":"brick"},"geometry":{"type":"LineString","coordinates":[[5,1.5],[5,40]]}}]}""", "gate"));
+            var pool = new TrajectoryPoolManager();
+            var crowd = new Entity[100];
+            for (int k = 0; k < crowd.Length; k++)
+            {
+                float x = -1f - (k / 10) * 1.5f, y = (k % 10 - 4.5f) * 1.5f;
+                var goal = new Vector3(20f, (k % 10 - 4.5f) * 2f, 0f);
+                pool.RegisterTrajectoryWithKey(new[] { new Vector3(x, y, 0f), new Vector3(4f, 0f, 0f), new Vector3(6f, 0f, 0f), goal }, 100 + k);   // the planned path goes through the gap
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleState());
+                repo.AddComponent(e, new SimTransform { Position = new Vector3(x, y, 0f), Rotation = SimMath.FacingEast });
+                repo.SetAuthority<SimTransform>(e, true);
+                repo.AddComponent(e, new SimVelocity());
+                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(e, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100 + k, TargetSpeed = 3f, ArrivalRadius = 1f, FinalDestination = goal });
+                repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+                if (civilians) repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+                crowd[k] = e;
+            }
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float closest = float.MaxValue;
+            for (int i = 0; i < 30 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                for (int a = 0; a < crowd.Length; a++)
+                {
+                    var pa = repo.GetComponent<SimTransform>(crowd[a]).Position;
+                    for (int b = a + 1; b < crowd.Length; b++)
+                    {
+                        var pb = repo.GetComponent<SimTransform>(crowd[b]).Position;
+                        closest = MathF.Min(closest, Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y)));
+                    }
+                }
+            }
+            if (civilians)
+                Assert.True(closest >= CarKinematicsSystem.ContactDistanceM - 0.1f, $"two of the civilians came {closest:F2} m apart (bodies touch at {CarKinematicsSystem.ContactDistanceM} m)");
+            else
+                Assert.True(closest < CarKinematicsSystem.ContactDistanceM - 0.1f, $"without the rule they stayed {closest:F2} m apart — the rail proves nothing");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2321</c> — an incapacitated man whose move the brain has not ended yet does not walk it. 🔴 Red-proof: drop the down
         /// test from the target speed ⇒ he walks the path.
         /// </summary>

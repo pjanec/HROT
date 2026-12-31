@@ -482,19 +482,21 @@ namespace Hrot.AI.Behaviors.Brains
             int id = CommandPictureOps.NetIdOf(world, vehicle);
             int own = places.Stands.Take(id, service), waits = places.Waiting.Take(id, service);
             var stand = own >= 0 ? places.Stands.At[own] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
-            var rvp = picture.Kind == IncidentKind.TrafficAccident ? stand : waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
+            var rvp = IncidentPictureOps.IsSmall(picture.Kind) ? stand : waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
             var order = new EmergencyRunOrder
             {
                 Rvp = rvp,
                 Stand = stand,
                 ExitRoad = rvp,
                 Home = HomeOf(world, self, vehicle),
-                CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working || picture.Kind == IncidentKind.TrafficAccident ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
+                CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working || IncidentPictureOps.IsSmall(picture.Kind) ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
                 // ⭐ CE-13355 (§21.8) — an ambulance holds its stand until a casualty is aboard (CE-13330): 📐 the HQ's run left it unset, so it drove off empty
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
                 // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard
                 //   (ir-incident-medics: the casualty 20 m from it bled out)
-                HoldsStand = service == EmergencyService.Police ? (byte)1 : (byte)0,
+                HoldsStand = service == EmergencyService.Police && !IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
+                // ⭐ CE-13375 (D4) — at an arrest it leaves once its officer got out and is back, the prisoner seated
+                WaitsForCrew = service == EmergencyService.Police && IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
             };
             if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
             {
@@ -575,6 +577,48 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>An ambulance within this (m) of its stand is on it: its crew get out and work the scene.</summary>
         public const float MedicStandM = 10f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D7) — at an ARREST incident, once a police car stands on its stand, every
+        /// rider but the driver (and but a man in custody) is ordered <see cref="BehaviorNames.Arrest"/> at the incident, with that car, ONCE.
+        /// </summary>
+        public static void OrderArrest(Entity self, EntityRepository world, SimInstant now)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
+            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (!IncidentPictureOps.OfficersJob(picture.Kind) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
+            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : BehaviorNames.Arrest;   // ⭐ CE-13378
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
+                var v = SupportCommandBehavior.VehicleOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
+                var at = world.GetComponentRO<SimTransform>(v).Position;
+                if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
+                var scene = picture.Point;
+                string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}{(picture.Kind == IncidentKind.ArmedMan ? $",\"hunt\":true,\"suspect\":{picture.SuspectNetId}" : "")}}}");
+                for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
+                {
+                    if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
+                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == job) continue;   // once
+                    CommandOrders.Assign(world, self, man, job, json, newOrder: true);
+                }
+            }
+        }
+
+        private static bool IsDriver(EntityRepository world, Entity vehicle, Entity man)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() || !world.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(vehicle)
+                || !world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() || !world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man)) return false;
+            int seat = world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man).Seat;
+            return world.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierSeats>(vehicle).Roles[seat] == Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
+        }
+
+        /// <summary>⭐ <c>CE-13375</c> — a police car this near its stand (m) lets its officer out.</summary>
+        public const float PoliceStandM = 10f;
 
         /// <summary>⭐ <c>CE-13364</c> — a standing ambulance this near a traffic accident lets its crew out, on its stand or not (m).</summary>
         public const float AccidentCrewOutM = 18f;

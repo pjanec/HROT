@@ -248,6 +248,9 @@ namespace Fdp.Toolkit.Perception.Systems
                     // Target must have an EntityInfo to participate in vision checks.
                     if (!view.HasComponent<EntityInfo>(entity)) continue;
                     var force = view.GetComponentRO<EntityInfo>(entity).ForceId;
+                    // ⭐ CE-13380 — a NEUTRAL in civilian clothes who shows a weapon is looked at by everyone, his own side too: people see the gunman among them (a covert man, a player)
+                    if (force == ForceId.Neutral && view is EntityRepository world && Fdp.Toolkit.Combat.Armament.IsCivilianClass(world.GetDisType(entity))
+                        && Fdp.Toolkit.Combat.Armament.LethalInHand(world, entity)) force = SeenByAll;
 
                     var pos = grid.Positions[head];
                     long key = Key(Cell(pos.X), Cell(pos.Y));
@@ -263,6 +266,9 @@ namespace Fdp.Toolkit.Perception.Systems
             }
             Array.Sort(_rows, 0, _rowCount);   // ⭐ CE-5101 — row-major (no allocation: introsort on a long[])
         }
+
+        /// <summary>⭐ CE-13380 — the bucket's side of a man no observer shares.</summary>
+        private const ForceId SeenByAll = (ForceId)byte.MaxValue;
 
         private static int Cell(float v) => (int)MathF.Floor(v / CoarseCellSize);
 

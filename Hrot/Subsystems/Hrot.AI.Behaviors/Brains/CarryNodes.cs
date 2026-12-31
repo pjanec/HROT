@@ -260,12 +260,19 @@ namespace Hrot.AI.Behaviors.Brains
             }
             else
             {
-                EmbarkNodes.Start(world, self, ref channel, BehaviorConstants.ActionIdEmbark);    // then: seat him
-                Unsafe.As<byte, EmbarkParams>(ref channel.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = range, Passenger = p.Casualty };
+                SeatIn(world, self, ref channel, vehicle, p.Casualty, range);                      // then: seat him
                 p.StartedAction = BehaviorConstants.ActionIdEmbark;
             }
             p.Started = channel.ActionInstanceId;
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13375</c> — <paramref name="self"/> boards ANOTHER man (<paramref name="man"/>) into <paramref name="vehicle"/>: the Embark action with
+        /// <see cref="EmbarkParams.Passenger"/>. The one way to seat somebody else (<see cref="LoadCasualty"/>, the arrest).</summary>
+        internal static unsafe void SeatIn(EntityRepository world, Entity self, ref InteractionChannel channel, Entity vehicle, Entity man, float range)
+        {
+            EmbarkNodes.Start(world, self, ref channel, BehaviorConstants.ActionIdEmbark);
+            Unsafe.As<byte, EmbarkParams>(ref channel.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = range, Passenger = man };
         }
 
         /// <summary>
@@ -273,7 +280,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// doors a passenger goes in by (an ambulance's two rear leaves). A request on the bus, never a write; nothing is asked for a door already held, or of an
         /// aircraft. The arbiter shuts them when the vehicle drives off. Allocation-free.
         /// </summary>
-        private static void HoldLoadingDoors(EntityRepository world, Entity vehicle, Entity asker)
+        internal static void HoldLoadingDoors(EntityRepository world, Entity vehicle, Entity asker)
         {
             if (!world.Bus.IsRegistered<OpeningRequestEvent>() || Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, vehicle)
                 || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var type)) return;

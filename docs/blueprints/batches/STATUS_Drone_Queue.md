@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-31
 current-answer: §0
 stale-below: nothing
 related-designs:
@@ -9,16 +9,16 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-30` 23:15)* — the [finish plan](PLAN_Coordinator_Incident_Finish.md)
+## 0. Now *(`2026-12-31` 04:35)* — CE-13378, the street fight
 
 | row | state |
 |---|---|
-| **close CE-13364** (the traffic accident): golden, 1 / 4 / 8 threads, my scenarios, smoke once | **BLOCKED by ship CE-18117 and aero CE-18118 + CE-13370** (both in progress). Built and pushed since `093600edfa`; starts when they have merged |
-| design, tracker (CE-15046, CE-15049 closed) | DONE |
-| CE-13367 / CE-13368 | not mine any more: backend built them |
+| **CE-13364** the traffic accident | DONE ([NOTE](NOTE_Drone_To_Coordinator_Traffic_Accident_Closed.md)) |
+| **CE-13377** risks 4, 6, 7 | DONE ([NOTE](NOTE_Drone_To_Coordinator_S6_Risks.md)) |
+| **CE-13378** the street fight ([handoff](HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md)) | BUILDING since 04:35; ui's arrest merged from `origin/ui` (all 12 steps, its smoke still running). Step 1: the design |
 
-**Next step on resume:** `git fetch`; ship's CE-18117 and aero's CE-18118 + CE-13370 pushed as finished ⇒ merge, build `Hrot.SimHost.Tests` + `Hrot.ClusterRunner`, run the ten incident scenarios, then golden, threads, smoke.
-Self-wake-up: back on at the user's word (`2026-12-31`), hourly at :31; a fetch loop in the running session also watches the two lanes.
+**Next step on resume:** the S6 design's CE-13378 section: written ⇒ build it step by step; not ⇒ write it (§5.4 says what is missing). Extra gate: the riot feature's `--group` + the riot canaries.
+Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 ⭐ `2026-12-31` (R-4469): drone reports only to the coordinator (`NOTE_Drone_To_Coordinator_*`), takes work only from the coordinator or the user, and does its task fully itself, in any file, unless another lane is in it.
 
 ## 0a. Before *(`2026-12-27`)*

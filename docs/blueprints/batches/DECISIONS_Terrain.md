@@ -5,6 +5,13 @@ current-answer: the whole file
 -->
 # DECISIONS — terrain
 
+## CE-13376 — a crowd's bodies overlap at a gate: the contact rule, and who gets it
+**DECIDED `2026-12-31` (coordinator, under the handoff — STEER_Coordinator_To_Terrain_Contact_Rule_Go): build the lean, CIVILIANS ONLY. Every person is NOT decided — the user's, once civilians are proven.** The lean was: a CONTACT rule in the walker's own step — he drops the part of his wanted velocity that points into a body within ~0.5 m and
+steps back by half any overlap, reading neighbours at the tick start (per-entity, deterministic) — for CIVILIANS ONLY first (the handoff's "civilian
+avoidance"); every person as a follow-up row once proven. 📐 Measured (S6 design §5.2): 4.6 people/(m·s) through a 3 m gate vs ~1.3–1.9 for a real crowd —
+bodies interpenetrate because overlap is only a spring added to the velocity (`RVOAvoidance.cs:55-64`). Rejected: a stiffer spring (still yields) ·
+dtCrowd / ORCA in SimHost (a second movement system). Blast radius if all persons: soldiers' doorway stacks and room clearing.
+
 ## R-5087 · CE-5074 — how a man leaves a moving building for a goal outside it
 **DECIDED `2026-12-29` (user: *"Yes, I'm approving lean B."*) — built, §7.6c.** Lean B: the path solver plans the exit only while the building is STOPPED — through its cheapest OPEN doorway: the frame-mesh leg to
 the doorway, posed to the world once (the frame is still), then the ground path from just outside; moving or every door shut ⇒ unreachable, he stays. Beside

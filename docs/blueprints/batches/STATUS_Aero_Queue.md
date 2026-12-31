@@ -1,8 +1,16 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30
-current-answer: ## NOW
-stale-below: nothing
+current-answer: ## NOW *(`2026-12-31`; [HANDOFF weapon in view, street robbery](HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md), started at 03:35 on coordinator@`f60e188d96`)*
+
+| row | state |
+|---|---|
+| **CE-13382** a civilian rail fails by test order | ✅ FIXED, red-proved |
+| **CE-13380** a weapon in view frightens | 🟡 BUILDING |
+| **CE-13381** the street robbery | 🟡 BUILDING |
+| the smoke set once | at the end |
+
+## BEFORE stale-below: nothing
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md — the loop this file serves (§1, §1a the hourly self-wake-up)
   - ../../designs/air-attack/DESIGN_Airfields_And_Runways.md — going home, the HQ, helicopters at a field
@@ -16,8 +24,8 @@ related-designs:
 |---|---|
 | **CE-18118** the 425 m jump | ✅ DONE, rails red-proved |
 | **CE-13370** each vehicle its own place | ✅ DONE, rails red-proved |
-| **CE-13374** the window rescue by ladder ([handoff](HANDOFF_Coordinator_To_Aero_S6_The_Window_Rescue.md)) | ✅ DONE, `s6-window-rescue` 10 / 10, rails red-proved ([report](NOTE_Aero_To_Coordinator_Window_Rescue_Built.md)); smoke running since 01:51 |
-| the smoke set once | ✅ 76 of 78; the reds are in the note |
+| **CE-13374** the window rescue by ladder ([handoff](HANDOFF_Coordinator_To_Aero_S6_The_Window_Rescue.md)) | ✅ DONE, `s6-window-rescue` 10 / 10, rails red-proved ([report](NOTE_Aero_To_Coordinator_Window_Rescue_Built.md)); smoke 76 of 78, 0 VOID, 44 min |
+| the smoke set once (CE-18118, CE-13370) | ✅ 76 of 78; the reds are in the note |
 
 Result, scenarios and what is left to others: [NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built](NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built.md).
 

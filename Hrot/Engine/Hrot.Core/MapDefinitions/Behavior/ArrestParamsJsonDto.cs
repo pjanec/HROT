@@ -1,0 +1,30 @@
+using System.Text.Json.Serialization;
+using Fdp.Core;
+
+namespace Hrot.Map.Definitions.Behavior
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, the API for E3) — the authored contract of <c>Arrest</c>.
+    /// </summary>
+    [ParamsDto]
+    public struct ArrestParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.Arrest;
+
+        /// <summary>The police car he came in and takes the prisoner away in (an entity).</summary>
+        [JsonPropertyName("vehicle")]
+        public Fdp.Toolkit.Replication.EntityLink Vehicle;
+
+        /// <summary>Where the call is: local metres (<c>[x, y, z]</c>) or an entity. Unset ⇒ where he stands.</summary>
+        [JsonPropertyName("scene")]
+        public Fdp.Toolkit.Replication.PointLink Scene;
+
+        /// <summary>Whom to arrest; unset ⇒ the man in custody nearest the scene (30 m).</summary>
+        [JsonPropertyName("suspect")]
+        public Fdp.Toolkit.Replication.EntityLink Suspect;
+
+        /// <summary>⭐ <c>CE-13381</c> — the suspect is at large: look for him round the scene, run after him, then arrest him.</summary>
+        [JsonPropertyName("hunt")]
+        public bool Hunt;
+    }
+}

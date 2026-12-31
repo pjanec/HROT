@@ -16,6 +16,12 @@ namespace Fdp.Toolkit.Squad.Command
         Major = 0,
         /// <summary>A traffic accident: no attacker, so no cordon, nobody waits at the rendezvous, no helicopters; the police close one lane.</summary>
         TrafficAccident = 1,
+        /// <summary>⭐ <c>CE-13375</c> — somebody holds a suspect: the police only, no cordon, no helicopter.</summary>
+        Arrest = 2,
+        /// <summary>⭐ <c>CE-13381</c> — a man with a gun, gone or still there: the police only, and they search for him.</summary>
+        ArmedMan = 3,
+        /// <summary>⭐ <c>CE-13378</c> — a street fight: small; its officer breaks it up. Appended.</summary>
+        Disturbance = 4,
     }
 
     /// <summary>
@@ -69,6 +75,8 @@ namespace Fdp.Toolkit.Squad.Command
         public IncidentPlaces Waiting, Stands;
         /// <summary>⭐ <c>CE-13371</c> — since when the holder of each of <see cref="Stands"/> stands near it with no move of its own; zero = it does not.</summary>
         public IncidentPlaceTimes StoppedSince;
+        /// <summary>⭐ <c>CE-13381</c> — whom an <see cref="IncidentKind.ArmedMan"/> call is about: his network id, 0 = nobody could say.</summary>
+        public int SuspectNetId;
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -137,19 +145,21 @@ namespace Fdp.Toolkit.Squad.Command
         public const float DefaultMergeMetres = 300f;
 
         /// <summary>
-        /// A Casevac / Police / FireService request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
+        /// A Casevac / Police / FireService / accident / held-suspect request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
         /// one within the merge distance moves the point to it; Casevac counts keep the highest of each. Any other request is ignored.
         /// Serial code only (the staff's inbox): it adds the component with its values.
         /// </summary>
-        public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now)
+        public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default)
         {
             var kind = (RequestKind)r.Subtype;
-            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident)) return;
+            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
+                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance)) return;
+            int suspect = kind == RequestKind.ArmedMan && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
             {
                 var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
-                    Kind = kind == RequestKind.TrafficAccident ? IncidentKind.TrafficAccident : IncidentKind.Major };
+                    Kind = KindOf(kind), SuspectNetId = suspect };
                 Count(ref fresh, kind, in r);
                 repo.AddComponent(toUnit, fresh);
                 return;
@@ -157,6 +167,7 @@ namespace Fdp.Toolkit.Squad.Command
             ref var p = ref repo.GetComponentRW<IncidentPicture>(toUnit);
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
+            if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
             Count(ref p, kind, in r);
         }
 
@@ -175,6 +186,23 @@ namespace Fdp.Toolkit.Squad.Command
             police = false;
             casevac &= p.Wia == 0 && p.Casualties == 0;
         }
+
+        private static IncidentKind KindOf(RequestKind call) => call switch
+        {
+            RequestKind.TrafficAccident => IncidentKind.TrafficAccident,
+            RequestKind.SuspectHeld => IncidentKind.Arrest,
+            RequestKind.ArmedMan => IncidentKind.ArmedMan,
+            RequestKind.Disturbance => IncidentKind.Disturbance,
+            _ => IncidentKind.Major,
+        };
+
+        /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance;
+
+        /// <summary>⭐ <c>CE-13375</c> / <c>CE-13378</c> / <c>CE-13381</c> — the police car comes for its OFFICER's job (an arrest, a man with a gun to find, a fight):
+        /// it waits for him and drives home once he is back. ⭐ One predicate for all three (merged at the coordinator, `2026-12-31` — aero's <c>TakesAMan</c> and drone's
+        /// <c>OfficersJob</c> were the same rule).</summary>
+        public static bool OfficersJob(IncidentKind kind) => kind is IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance;
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {

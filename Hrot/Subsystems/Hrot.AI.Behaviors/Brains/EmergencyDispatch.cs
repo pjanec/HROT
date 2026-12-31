@@ -46,6 +46,22 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13375</c> — THE CALL: <paramref name="self"/> reports a request at <paramref name="at"/> to his dispatch HQ, after the phase he is ticking in. False when
+        /// there is no HQ (nobody to reach). The one way a person calls the services (a witness, a guard holding a man).
+        /// </summary>
+        public static bool Call(EntityRepository world, Entity self, Fdp.Toolkit.Squad.Command.RequestKind kind, Vector3 at, byte wia = 0, Entity subject = default)
+        {
+            var hq = HqFor(world, self);
+            if (hq.IsNull) return false;
+            var report = new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)kind, At = at, Count = 1, Wia = wia,
+            };
+            Objectives.RuleAfterPhase.Run(world, self, w => Fdp.Toolkit.Squad.Command.ReportInjection.InjectTo(w, self, hq, report, subject: subject));
+            return true;
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13333</c> (WC-2) — what he can TELL them: how many people he can see lying hurt near the place he is reporting. Counted within
         /// <paramref name="radiusM"/> of <paramref name="from"/>, capped at 255. ⚠ It is what HE knows, not the truth: a man inside a building is not counted,
         /// and the count decides whether the call is a <c>Casevac</c> or just <c>Police</c>.
