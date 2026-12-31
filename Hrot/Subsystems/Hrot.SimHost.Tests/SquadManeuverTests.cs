@@ -6329,6 +6329,7 @@ namespace Hrot.SimHost.Tests
         /// </summary>
         [Theory]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight)]   // ⭐ CE-13378 — two men fighting
         public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job)
         {
@@ -6377,6 +6378,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
             p.Ticks(4);
             Assert.Equal((1, 0), (p.OrdersTo(officer, job), p.OrdersTo(driver, job)));   // step 8: once, not the driver
+            foreach (var o in p.S.Orders) if (o.Entity.Equals(officer) && o.IntentId == BehaviorNames.Arrest) Assert.Equal(kind == Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, o.JsonParams.Contains("\"hunt\":true"));
             Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
             Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
 

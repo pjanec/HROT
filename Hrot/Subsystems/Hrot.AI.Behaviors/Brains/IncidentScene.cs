@@ -599,7 +599,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}{(picture.Kind == IncidentKind.ArmedMan ? $",\"hunt\":true,\"suspect\":{picture.SuspectNetId}" : "")}}}");
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;

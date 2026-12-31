@@ -176,6 +176,8 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13374</c> — a firefighter raises a ladder to a window of the storey a hurt man lies on, climbs in and carries him down it
         /// (DESIGN_Living_City_Everyday_Calls §10).</summary>
         public const string LadderRescue = "LadderRescue";
+        /// <summary>⭐ <c>CE-13381</c> (Everyday Calls §12) — robs a passer-by of the bag at gunpoint, then runs and hides.</summary>
+        public const string StreetRobbery = "StreetRobbery";
 
         /// <summary>⭐ <c>CE-2152</c> C-c (R-b) — hold and put rounds on a named contact, seen or not (DESIGN_Squad_Tactics §7.5).</summary>
         public const string Suppress = "Suppress";

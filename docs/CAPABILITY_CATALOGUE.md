@@ -25,7 +25,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | animals | `ANIMALS` | Animals and hunting | 8 | 8 |
 | buildings-doors | `DOORS-UNDERGROUND` | Doors, bunkers and dugouts | 7 | 7 |
 | civilians-crowds | `CHECKPOINT-ESCALATION` | Checkpoints and escalation of force | 5 | 5 |
-| civilians-crowds | `CIVILIAN-LIFE-FEAR` | Civilians going about life and fleeing danger | 8 | 8 |
+| civilians-crowds | `CIVILIAN-LIFE-FEAR` | Civilians going about life and fleeing danger | 9 | 9 |
 | civilians-crowds | `RIOT-CONTROL` | Protests, riots and police lines | 8 | 8 |
 | command-orders | `DEFEND-AREA` | Defending an area | 4 | 2 |
 | command-orders | `ORDERS-AND-COMMANDERS` | Orders, missions and commander seats | 8 | 6 |
@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 27 | 20 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 28 | 20 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -271,6 +271,7 @@ Civilians idle, grow alarmed, spread panic, shelter, cower and gather round the 
 - `PEOPLE-CIV-GATHER` — Onlookers walk to a hurt person and stand as a crowd in a ring round them · `ua-civ-gathering`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `PEOPLE-CIV-SHELTER` — A panicking civilian runs into an unlocked house through its door, never a locked one, and later despawns · `ua-civ-shelter`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `GROUND-INF-IDLE-LIFE` — Idle soldiers and civilians shift and make idle gestures within a small radius, while held or downed ones do not · `il-idle-life`
+- `CIVILIAN-WEAPON-IN-VIEW` — People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody · `s6-weapon-in-view`
 
 ## `RIOT-CONTROL` — Protests, riots and police lines
 
@@ -1150,6 +1151,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-HOSPITAL-ADMISSION` — A casualty brought to a hospital is unloaded and admitted: a bed of his priority is taken and the admission counted · `ir-hospital-admission`
 - `CITY-FIRE-RESCUE` — The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it · `ir-fire-rescue`
 - `CITY-WINDOW-RESCUE` — A firefighter raises a ladder to the window of a man trapped upstairs, climbs in and brings him down · `s6-window-rescue`
+- ⚠ `CITY-STREET-ROBBERY` — A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him · `s6-street-robbery`
 - `CITY-HELICOPTER-WATCH` — Police and news helicopters fly to an incident and circle it · `ir-helicopters`
 - ⚠ `CITY-AIR-AMBULANCE` — The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof · `ir-air-ambulance`
 - ⚠ `CITY-WITNESS-CALL` — A civilian who sees an incident calls it in with a phone-call gesture, and the dispatch HQ answers his call · `pl-witness`

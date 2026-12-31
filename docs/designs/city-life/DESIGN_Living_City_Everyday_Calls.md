@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31
-build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
-current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+updated: 2026-12-31 (CE-13375 the arrest + E9 designed, READY-TO-BUILD — ui)
+build-state: §9 (E1), §10 (E2, the window rescue), §11 (a weapon in view) §12 (E15, the street robbery) BUILT; §13 (E3, the street fight) BUILDING (drone); CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · §11 a weapon in view (built) · §12 E15 the street robbery (built) · §13 E3 the street fight (drone, building) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -120,10 +120,10 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 1 | ⚠ a ladder raised AT RUNTIME — `LadderLinks` builds the climb links at bake time only | E2 needs the crew to put a ladder up during the run | can a placed ladder entity added at runtime get its link (a re-bake of one tile, or a link-free scripted climb)? |
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? ✅ **ANSWERED `2026-12-30` (CE-13363): YES, for two STAGED cars — §5.1** |
-| 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.4**: the blow yes, the anger no |
+| 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.2**: the blow yes, the anger no |
 | 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
-| 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.4: no reaction** |
-| 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.4** |
+| 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.2: no reaction** |
+| 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.2** |
 
 ### 5.2 Risk 2 answered — a crowd queues at a gate but SQUEEZES through it: bodies overlap (CE-13376) *(terrain, `2026-12-31`)*
 
@@ -221,7 +221,7 @@ graph TD
 | ⚠ the occupants' harm is a bullet's, not a crash's | `EmbarkedStateSystem.HitOccupants` hurts ONE man with a 30 % chance and gives him the vehicle's ABSOLUTE points (124 of a man's 100) ⇒ at 36 km/h a driver is dead or untouched, seldom hurt |
 | ⚠ `RamTarget` is an attack | its driver commits a lethal hostile act: right for a car bomb, wrong for an accident |
 
-### 5.4 Risks 4, 6 and 7 answered (CE-13377) *(drone, `2026-12-31`)*
+### 5.2 Risks 4, 6 and 7 answered (CE-13377) *(drone, `2026-12-31`)*
 
 📐 Measured headless on `ua-armed-shield` (test-town: six `CivilianHsm` civilians in a row 4 m apart, a Hostile gunman with a launcher; its rifleman removed), stepped, read over the debug API
 (`Fear`, `CivilianState`, `Health`, `EffectState`, the position). Searched: graph / grep for every reader of `PossessedBy`, `Melee.Strike` and the fear sources; coverage of the graph not checkable from the CLI.
@@ -878,7 +878,7 @@ sufficient**, and the missing half was only visible once the rail ran.
 
 ⚠ **`CloseAct` is named and NOT stamped here** — the acts are `CE-13375`'s and `CE-13378`'s. ⭐ **`CE-13373`** (the HQ joining several calls into one incident) is next.
 
-## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILDING)*
+## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-weapon-in-view` 15 / 15)*
 
 ### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
 
@@ -946,17 +946,120 @@ graph TD
 | how much | carried, within 20 m: 0.25, under the alarm, so he only keeps away · a fearful quarter of people closer than 10 m: panic · aimed at someone in his view: 0.4, he crouches · aimed at him: 0.9 while it lasts, hands up |
 | ⭐ which way | out of his path: when the man is coming this way she steps to the SIDE she is on and a little on; else straight away. 📐 First run of `s6-weapon-in-view`: straight away, six people walked up the street in front of him the whole way |
 | a LEVEL, not an impulse | seeing the same rifle for a minute does not add up to terror; it fades once out of sight |
+| ⭐ his neighbours | fear of the weapon spreads through a crowd as any fear does, with two exceptions: ⛔ never to the man they are afraid of, and mere wariness (he only sees it carried) spreads to nobody. 📐 Found by `ua-armed-celebration`: the guests feared the rifle of the man firing into the air, he caught their fear of him and stopped, crouched in alarm |
 | a sound wins | someone who has just heard a shot or a blast keeps that fright and where it came from |
+| the call's size | ⛔ SUPERSEDED within the day: it was a plain `Police` call, the full response to a bomb. Now `ArmedMan` (§12): the police alone |
 | who calls | a share (30 %) of those who saw it, after the "seen" delay: one or two, not a whole street |
 | ⛔ rejected | a radius scan of armed men (it sees through walls) · a new fear component · a new "keep away" state beside `Dispersing` |
 
+### 11.4 As built
 
-## 12. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: READY-TO-BUILD)*
+| | |
+|---|---|
+| 📐 the street | six people step aside as the man with the rifle comes, 1 to 28 s in; one phones (46 s); all go back to their day. Beside the policeman, four people's fear stays 0 |
+| rails | `WeaponInViewTests` · `CrowdSystemTests.CE13380_*` · `VisionBroadphaseTests.CE13380_*` · `CivilianHsmTests.CE13380_*` |
+| also changed | a man walking away from a policeman's warning (`Dispersing`) can now be frightened, threatened or hurt on the way; before, nothing but the distance or 20 s ended it |
+| ⚠ limits | a civilian on another TASK (`CivilianReact`) has no hands-up state: aimed at, he panics · nobody confronts the gunman · he calls once in his life (`WitnessCall`), so one who has phoned about the rifle does not phone about the shot |
+
+## 12. E15 — the street robbery (CE-13381) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-street-robbery`)*
+
+### 12.1 INVENTORY *(grep over the brains, the squad command and the combat toolkit; the graph query of §11.1 for the civilians; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| the criminal | ✅ a civilian (1101) with a pick-up pistol (617) in his HIDDEN carry station: the covert man of `ua-armed-draw-aim`. ⛔ No new type: his side changes with his act (`HostileActs`) |
+| draw, hide the weapon | ✅ `CarryStations.Ask`, as `StationWeapon` does |
+| hold it on her without firing | ✅ `AimAndFire` at a NEUTRAL: the weapon brain holds its fire (CIV-0), and at raised hands too |
+| she complies, others keep away, somebody phones | ✅ §11 |
+| the bag | ⛔ nothing: no type, no held item |
+| the size of the response | ⚠ a plain `Police` call is a MAJOR incident: cordon, staging, helicopters. §11's caller would have brought all of it for a man with a rifle |
+| arrest him | ✅ `Arrest` (CE-13375), ⛔ but only a man already held, or one it is told of who stands there |
+| look for a man | ⛔ nothing for a policeman. `EmergencyRun` / the car's stand / `WaitsForCrew` ✅ |
+
+### 12.2 The picture
+
+```mermaid
+classDiagram
+  class StreetRobberyBehavior { <<NEW>> Approach, Threaten, Take, Flee, Hide }
+  class Bags { <<NEW, shared>> CanTake() Take(): the one way a bag changes hands }
+  class HeldItemKind { <<existing>> + Bag }
+  class WeaponInView { <<existing>> + SeenAt(): whom he can name }
+  class CivilianBehavior { <<existing>> the caller names the man }
+  class WitnessCall { <<existing>> + Who }
+  class RequestKind { <<existing>> + ArmedMan }
+  class IncidentPicture { <<existing>> Kind ArmedMan, + SuspectNetId }
+  class IncidentScene { <<existing>> OrderArrest: + hunt, suspect }
+  class ArrestBehavior { <<existing>> + Hunt: look, run after, then the arrest as it was }
+  StreetRobberyBehavior --> Bags
+  Bags --> HeldItemKind
+  CivilianBehavior --> WeaponInView
+  CivilianBehavior --> WitnessCall
+  CivilianBehavior --> RequestKind : calls
+  RequestKind --> IncidentPicture
+  IncidentScene --> IncidentPicture
+  IncidentScene --> ArrestBehavior : orders
+```
+*What it shows: two new classes; the police side is the existing arrest with one phase in front of it.*
+
+```mermaid
+sequenceDiagram
+  participant R as robber
+  participant V as victim
+  participant HQ as dispatch HQ
+  participant O as officer
+  R->>V: walks up, draws, holds the pistol on her
+  V->>V: hands up (Surrender)
+  R->>V: takes the bag (after the phase)
+  R->>R: hides the pistol, runs, hides
+  V->>HQ: ArmedMan, there, that man
+  HQ->>O: one car, then from its stand Arrest with a hunt
+  O->>O: where he was last seen, then round it
+  O->>R: sees him, runs at him, challenges
+  R->>O: hands up (told to surrender)
+  O->>R: cuffs, search, the car, the station
+```
+*What it shows: the victim herself is the witness, so the call never depends on a passer-by.*
+
+```mermaid
+graph TD
+  B[CGF brain phase, parallel] --> SR[StreetRobbery: the robber]
+  B --> CV[CivilianHsm: victim, passers-by]
+  B --> SC[SupportCommand: HQ]
+  B --> AR[Arrest: officer]
+  SR -->|follow-up after the phase| BG[Bags.Take: writes both men]
+  CV -->|follow-up| INB[report inbox: FoldRequest]
+```
+*What it shows: nothing new is registered; the one write to two men is the follow-up.*
+
+### 12.3 Decisions
+
+| | |
+|---|---|
+| ⭐ a call of its own: `ArmedMan` | the police alone, and the caller names the man he saw (the report's subject). ⛔ Rejected: a plain `Police` call with a size guessed from the words; a second HQ path |
+| ⭐ the hunt is a phase of `Arrest` | the officer's job is one behaviour whether the man is held or gone. ⛔ Rejected: a second police behaviour that hands over to `Arrest` |
+| the search | where he was last seen, six points 25 m round it, six at 50 m; seeing him starts it again from there; 4 minutes without a sight of him and he gives up and boards |
+| he can see nobody he does not see | the officer hunts by his own eyes (`ActiveSensorTracks`), ⛔ never by the suspect's position |
+| ⭐ the bag is a held item | `HeldItemKind.Bag`, replicated with the posture, drawn by the map. `Bags.Take` is shared with the player's act (backend's CE-13384) |
+| he never fires | by the rules that exist, not by a flag. ⚠ The weapon brain keeps a weapon it may not fire at READY, so the pistol is raised at her, not sighted; §11 counts either as aimed at her |
+| ⛔ not here | the getaway car and its chase (E10) · a robber who fights the police · a citizen who stops him |
+
+### 12.4 As built
+
+| | |
+|---|---|
+| 📐 the times | the pistol on her 15 s · the bag 21 s · hidden 32 s · she phones 41 s · the officer on foot 59 s · then the search: the spot, the street, inside the news station, round it, until he sees him 35 to 60 m off |
+| rails | `StreetRobberyTests` · `ArrestBehaviorTests.CE13381_*` · `SquadManeuverTests.CE13375_AHeldSuspect_*` (now for both calls) · `CivilianHsmTests.CE13381_*` |
+| ⛔ found live: 1.6 m to take the bag | two people on their feet keep about 2 m apart by themselves; he pressed after her down the street. Now 2.2 m |
+| ⛔ found live: she phoned under the gun | a call is not made while a weapon is held on the caller |
+| ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
+| ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
+
+## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: READY-TO-BUILD)*
 
 **Done when:** `s6-street-fight` on `living-town`: two men argue and come to blows, people stand round at a distance, one of them phones, a police car comes, an officer
 separates and warns them, one walks away, the one who keeps on is arrested and driven off. No fight ⇒ nothing (rails).
 
-### 12.1 INVENTORY *(grep + reading; `search_graph` was still indexing, its absences are unconfirmed)*
+### 13.1 INVENTORY *(grep + reading; `search_graph` was still indexing, its absences are unconfirmed)*
 
 | need | what exists |
 |---|---|
@@ -971,7 +1074,7 @@ separates and warns them, one walks away, the one who keeps on is arrested and d
 | the arrest | ✅ `ArrestBehavior` with `suspect` |
 | a passing patrol sees it | ⏳ ship's CE-13373 (a policeman notices by the same piece) |
 
-### 12.2 The picture
+### 13.2 The picture
 
 ```mermaid
 classDiagram
@@ -1036,7 +1139,7 @@ graph TD
 ```
 *What it shows: every caller exists and runs on every host with a brain. Red: a patrol that sees it, until ship's row lands.*
 
-### 12.3 Decisions
+### 13.3 Decisions
 
 | | |
 |---|---|
@@ -1049,7 +1152,7 @@ graph TD
 | whom the officer takes | a man with his fists still up 5 s after the SECOND warning; none ⇒ he goes back to the car |
 | what he recognises | the raised fists (`GestureKind.FistRaised`, replicated), so an officer on another node sees the fight too. ⛔ `CivilianState` is brain-local |
 
-### 12.4 Build order *(each step its rail, red-proved, and its no-situation case)*
+### 13.4 Build order *(each step its rail, red-proved, and its no-situation case)*
 
 ① `HostileActs.ByBlow` + the two callers · ② `StreetFight` + the fear rule · ③ the crowd's focus + `CloseAct` + the call · ④ `Disturbance` at the HQ · ⑤ `BreakUpFight` ·
 ⑥ the macro + `s6-street-fight` (+ its golden, 1 / 4 / 8 threads) · ⑦ the riot group, SMOKE, the docs. A second scenario, the passing patrol, follows ship's CE-13373.
