@@ -72,7 +72,9 @@ passed, which is what ship's `CivilianBehavior` change put at risk.
 | ⭐⭐ **`DeckNodes` holds for `HoldS` = 180 s when `Blocked`** (`DeckNodes.cs:254`, with `MayHold` / `MenInTheLane`) | ⚠ **but terrain measured the troopers failing at 25–27 s — far short of 180 s** ⇒ either that hold is NOT on the men's path, or something else ends the move first. **This is the discriminator to measure next** |
 | ⭐ **the troopers carry NO authored `Behavior`** — only `Health` | ⇒ they are not driven by a brain of their own; find what moves them (a mission plan, or passenger disembark) before assuming `DeckNodes` runs for them |
 
-⭐ **Next (bounded):** run `nv-landing-craft-jeep` under the debug API (`HROT_DEBUG_API_PORT`) and read trooper 3's and 5's `/entities/{id}/brain` and `/journal` at ~25 s — which system reports `FailedBlocked`, and whether `MayHold` is ever consulted.
+⭐⭐ **CAUSE FOUND `2026-12-31` 11:5x — and it is ENGINE-WIDE:** the replan gate needs `intent.Flags` bit 0 `AllowReplan`; `LocomotionMoveTo.cs:142` never sets it and **nothing in production does** ⇒ `RequestReplan` can never fire for a man ⇒ blocked once = `FailedBlocked` for good (`ReplanCount: 0`). ⚠ The frustration watchdog and the door-passage replan are INERT for men. ⇒ **A/B decision with ship's lean is with the coordinator** ([note](NOTE_Ship_To_Coordinator_CE13394_No_Man_Ever_Replans.md)); ship holds rather than flip a flag that changes every man's move.
+
+⛔ SUPERSEDED next step: run `nv-landing-craft-jeep` under the debug API (`HROT_DEBUG_API_PORT`) and read trooper 3's and 5's `/entities/{id}/brain` and `/journal` at ~25 s — which system reports `FailedBlocked`, and whether `MayHold` is ever consulted.
 ⛔ **Not done:** the cause, the fix, a rail, the parallel checks, the two scenarios' F2 rows.
 
 ## ⏸ Ship's EARLIER queue (all closed)
