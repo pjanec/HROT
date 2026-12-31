@@ -24,8 +24,8 @@ Answers [your handoff](HANDOFF_Coordinator_To_Aero_Traffic_Stop_Officer_From_Beh
 | `s6-shoplifter` (the same arrest) | ✅ every row; its golden differs, ⚠ not renewed: the cause was not looked into |
 | rails `CE13416_*` | ✅ 3; 6 compiling mutations, all red |
 | patrol, arrest, stress, idle, tactics rails (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | ✅ 198 |
-| goldens of the two traffic stops | ⏳ being renewed: the officer keeps his place, steps back, arrests later |
-| the same world at 1, 4, 8 threads | ⏳ running |
+| goldens of the two traffic stops | ✅ renewed: the officer keeps his place, steps back, arrests later |
+| `s6-traffic-stop` at 1, 4, 8 threads (1,1 first; `HROT_READ_CHECK=1`) | ✅ state equal |
 | the smoke set once | ⏳ next |
 
 ⚠ CE-3937 (the same officer sends `Arrest` three times in three ticks) is untouched, as you asked.
