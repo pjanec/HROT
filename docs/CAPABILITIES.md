@@ -772,7 +772,7 @@ of it.
 - *(added `2026-11-17`)* **Dogfights:** an F-16 and a MiG-29 merge, then fight with missiles (only inside the weapon's zone, one at a time) and the
   gun (it leads a turning target); out of weapons or hurt they leave. Skill decides: an Ace beats a Rookie. A combat air patrol finds bandits by radar
   and splits them between the wingmen. Lapses break a stalemate. ▶ `ac-dogfight-1v1` ✅ · `ac-skill-decides` ✅ · `ac-guns-drone` ✅ ·
-  `ac-guns-turning` ✅ · `ac-head-on-shot` ✅ · `ac-winchester` ✅ · `ac-cap` ✅ · `ac-stalemate-lapse` ✅ · `ac-dogfight-2v2` ✅ (a gun hit, two
+  `ac-guns-turning` ✅ · `ac-head-on-shot` ✅ · `ac-winchester` ✅ · `ac-after-disengage` ✅ · `ac-after-the-kill` ✅ (the fight over, he circles where he is) · `ac-cap` ✅ · `ac-stalemate-lapse` ✅ · `ac-dogfight-2v2` ✅ (a gun hit, two
   kills; rounds now meet aircraft beyond a small terrain) · on a `--mode all` cluster the jets fight (merge, all missiles, a turning fight) —
   21 / 21 `ac-*` pass (`2026-11-17`)
 

@@ -1,0 +1,90 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "air-range",
+  "description": "What: an F-16 (Veteran) attacks a damaged MiG-29 that flies on, and shoots it down. There is no arena, no further order and no runway (CE-18070, DESIGN_Air_Combat AC-13). Judge: with the fight won he levels off and circles near where he won it. Fail: he flies straight on (52 km in 170 s before), or follows the wreck down. Check: scripts/scenario-regression.sh ac-after-the-kill"
+ },
+ "entities": {
+  "ac018071-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     -7000,
+     0,
+     2100.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     220.0,
+     0.0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 401
+   },
+   "EntityInfo": {
+    "Name": "Viper",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 400,
+    "Max": 400
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "ac018071-0000-4000-8000-000000000002"
+    },
+    "Origin": "Superior"
+   },
+   "AirCombatState": {
+    "Skill": "Veteran"
+   }
+  },
+  "ac018071-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     2100.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     200,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 409
+   },
+   "EntityInfo": {
+    "Name": "Fulcrum",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 450
+   }
+  }
+ }
+}
