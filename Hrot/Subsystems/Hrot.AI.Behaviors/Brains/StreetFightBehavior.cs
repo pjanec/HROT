@@ -41,7 +41,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float StandsHisGroundM = 3f;
         private const float WalkSpeed = 1.4f, RewalkM = 0.5f;
 
-        public enum Phase : byte { Meet = 0, Argue = 1, Fight = 2, Breather = 3, ShoutOn = 4, Part = 5 }
+        public enum Phase : byte { Meet = 0, Argue = 1, Fight = 2, Breather = 3, ShoutOn = 4, Part = 5, Quarrel = 6 }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct StreetFightParams { public Entity Opponent; public byte Stubborn; }
@@ -53,6 +53,10 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant Began, Until, NextBlowAt, ShoutAt;
             public float HealthAtStart;
             public Vector3 WalkTo;
+            // ⭐ CE-13405 (ui; City Pattern Of Life §10, TA-10) — the argument before the fists: how long (s; 0 = straight to fists), whether it stays words, the next outburst
+            public float QuarrelSeconds;
+            public byte NoBlows;
+            public SimInstant NextBeatAt;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -62,7 +66,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in StreetFightParamsJsonDto authored, ref StreetFightBlackboard block, EntityRepository world, Entity self)
         {
             block.Params = new StreetFightParams { Opponent = authored.Opponent.Ref.Resolve(world), Stubborn = authored.Stubborn ? (byte)1 : (byte)0 };
-            block.State = default;
+            block.State = new StreetFightState { QuarrelSeconds = Math.Max(0f, authored.Quarrel), NoBlows = authored.Blows == false ? (byte)1 : (byte)0 };
         }
 
         [Behavior(BehaviorNames.StreetFight, Classes = new[] { "Civilian" } /* CE-6558 */, Params = typeof(StreetFightParamsJsonDto),
@@ -88,7 +92,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var phase = (Phase)s.Phase;
             if (phase == Phase.Part) return Leave(ref p, ref s, self, world, now);
-            if (!there && phase == Phase.Meet) return Part(ref s, self, world, now);   // he is gone before they met
+            if (!there && phase is Phase.Meet or Phase.Quarrel) return Part(ref s, self, other, world, now);   // he is gone before they met, or in mid-word
 
             if (now - (double)s.ShoutAt > OneShoutSeconds && Utterances.HeardWithin(world, self, UtteranceKind.Warning, EarshotM, now, out _))
             {
@@ -97,31 +101,34 @@ namespace Hrot.AI.Behaviors.Brains
             }
             bool stubborn = p.Stubborn != 0;
             bool out_ = !there || !InTheFight(world, other);
-            if ((s.Shouts > 0 && !stubborn) || s.HealthAtStart - HealthOf(world, self) >= EnoughHealth || now - (double)s.Began >= LongestSeconds || (out_ && !stubborn && phase != Phase.Meet))
-                return Part(ref s, self, world, now);
+            if ((s.Shouts > 0 && !stubborn) || s.HealthAtStart - HealthOf(world, self) >= EnoughHealth || now - (double)s.Began >= LongestSeconds || (out_ && !stubborn && phase is not (Phase.Meet or Phase.Quarrel)))
+                return Part(ref s, self, other, world, now);
 
             // ⭐ a fight to see from when they square up, not while they are still walking up to each other (📐 people stopped to look at two men 6 m apart)
-            if (phase != Phase.Meet || Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3, world.GetComponentRO<SimTransform>(other).Position.AsVector3) <= StandsHisGroundM)
+            // ⭐ CE-13405 — an argument draws no crowd and no police: only from the fists on is it a brawl
+            if (s.QuarrelSeconds > 0f ? phase is not (Phase.Meet or Phase.Quarrel)
+                : phase != Phase.Meet || Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3, world.GetComponentRO<SimTransform>(other).Position.AsVector3) <= StandsHisGroundM)
                 CivilianMind.SetMode(world, self, CivilianMode.Brawl);
             if (Effects.IsKnockedDown(world, self)) { Halt(ref s, self, world); return NodeStatus.Running; }
 
-            if (phase == Phase.ShoutOn || (out_ && phase != Phase.Meet))
+            if (phase == Phase.ShoutOn || (out_ && phase is not (Phase.Meet or Phase.Quarrel)))
             {
                 if (phase != Phase.ShoutOn) { s.Phase = (byte)Phase.ShoutOn; s.Until = (SimInstant)(now + ShoutsOnSeconds); Halt(ref s, self, world); }
                 Fists(world, self);
-                return now >= (double)s.Until ? Part(ref s, self, world, now) : NodeStatus.Running;
+                return now >= (double)s.Until ? Part(ref s, self, other, world, now) : NodeStatus.Running;
             }
 
             var him = world.GetComponentRO<SimTransform>(other).Position.AsVector3;
             float far = Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3, him);
             if (phase == Phase.Meet)
             {
-                if (far > FaceToFaceM + 0.2f) { Close(ref s, self, other, world, him, far); return NodeStatus.Running; }
+                float face = s.QuarrelSeconds > 0f ? Conversation.SpacingM : FaceToFaceM;
+                if (far > face + 0.2f) { Close(ref s, self, other, world, him, far, s.QuarrelSeconds > 0f ? Conversation.SpacingM : FaceToFaceM * 0.8f); return NodeStatus.Running; }
                 Halt(ref s, self, world);
-                s.Phase = (byte)Phase.Argue;
-                s.Until = (SimInstant)(now + 10.0 + 4.0 * Draw(self, s.Blows, 1));
-                Utterances.Say(world, self, UtteranceKind.Insult, other, now, 3f);
+                if (s.QuarrelSeconds > 0f) { s.Phase = (byte)Phase.Quarrel; s.Until = (SimInstant)(now + s.QuarrelSeconds); }
+                else Square(ref s, self, other, world, now);
             }
+            if ((Phase)s.Phase == Phase.Quarrel) return Quarrel(ref s, self, other, world, now);
             Fists(world, self);
             if (phase is Phase.Argue or Phase.Breather)
             {
@@ -132,7 +139,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
             if ((Phase)s.Phase != Phase.Fight) return NodeStatus.Running;
-            if (far > FaceToFaceM + 0.2f) { Close(ref s, self, other, world, him, far); return NodeStatus.Running; }
+            if (far > FaceToFaceM + 0.2f) { Close(ref s, self, other, world, him, far, FaceToFaceM * 0.8f); return NodeStatus.Running; }
             Halt(ref s, self, world);
             if (now < (double)s.NextBlowAt || Effects.IsKnockedDown(world, other)) return NodeStatus.Running;
             bool heavy = s.Blows % KnockdownEvery == KnockdownEvery - 1;
@@ -147,18 +154,54 @@ namespace Hrot.AI.Behaviors.Brains
             return NodeStatus.Running;
         }
 
+        /// <summary>Fists up: the argument's last words before the first blow.</summary>
+        private static void Square(ref StreetFightState s, Entity self, Entity other, EntityRepository world, double now)
+        {
+            s.Phase = (byte)Phase.Argue;
+            s.Until = (SimInstant)(now + 10.0 + 4.0 * Draw(self, s.Blows, 1));
+            Utterances.Say(world, self, UtteranceKind.Insult, other, now, 3f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13405</c> (📄 City Pattern Of Life §10, TA-10) — the argument: he faces the other man, his anger rises from 0.3 to 1 over the quarrel, and every few
+        /// seconds he talks, then yells, then points at him. Over (or the other has his fists up) ⇒ fists, or with <c>blows</c> off they part.
+        /// </summary>
+        private static NodeStatus Quarrel(ref StreetFightState s, Entity self, Entity other, EntityRepository world, double now)
+        {
+            if (Injury.IsIncapacitated(world, other) || CustodyRules.InCustody(world, other)) return Part(ref s, self, other, world, now);
+            bool hisFists = Gestures.Of(world, other) == GestureKind.FistRaised;
+            if (now >= (double)s.Until || hisFists)
+            {
+                if (s.NoBlows != 0 && !hisFists) return Part(ref s, self, other, world, now);
+                Square(ref s, self, other, world, now);
+                Fists(world, self);
+                return NodeStatus.Running;
+            }
+            Partners.Set(world, self, other);
+            float anger = 0.3f + 0.7f * (float)Math.Clamp(1.0 - ((double)s.Until - now) / s.QuarrelSeconds, 0.0, 1.0);
+            if (world.HasComponent<CivilianState>(self) && world.GetComponentRO<CivilianState>(self).Anger < anger) world.GetComponentRW<CivilianState>(self).Anger = anger;
+            if (now < (double)s.NextBeatAt) return NodeStatus.Running;
+            var rng = SimRng.FromSim((int)self.Index, 0x13405A, (float)now);
+            var act = anger < 0.45f ? GestureKind.Talking : anger < 0.7f || rng.NextSingle() < 0.5f ? GestureKind.Yelling : GestureKind.Pointing;
+            Gestures.Set(world, self, act);
+            float seconds = 2f + 2f * rng.NextSingle();
+            Utterances.Say(world, self, act == GestureKind.Talking ? UtteranceKind.Talk : UtteranceKind.Insult, other, now, seconds);
+            s.NextBeatAt = (SimInstant)(now + seconds);
+            return NodeStatus.Running;
+        }
+
         /// <summary>Leaving the fight (done, or replaced): his fists come down, he stands, he is no brawler any more.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.StreetFightBehavior.Tick")]
         public static void Deactivate_Tick(ref StreetFightParams p, ref StreetFightState s, Entity self, EntityRepository world)
         {
             Halt(ref s, self, world);
-            End(world, self);
+            End(world, self, p.Opponent);
         }
 
-        private static NodeStatus Part(ref StreetFightState s, Entity self, EntityRepository world, double now)
+        private static NodeStatus Part(ref StreetFightState s, Entity self, Entity other, EntityRepository world, double now)
         {
             Halt(ref s, self, world);
-            End(world, self);
+            End(world, self, other);
             s.Phase = (byte)Phase.Part;
             s.Until = (SimInstant)(now + WalkOffSeconds);
             return NodeStatus.Running;
@@ -181,16 +224,17 @@ namespace Hrot.AI.Behaviors.Brains
             return now >= (double)s.Until || LocomotionMoveTo.Status(world, self) != NodeStatus.Running ? NodeStatus.Success : NodeStatus.Running;
         }
 
-        private static void End(EntityRepository world, Entity self)
+        private static void End(EntityRepository world, Entity self, Entity other)
         {
-            if (Gestures.Of(world, self) == GestureKind.FistRaised) Gestures.Set(world, self, GestureKind.None);
+            if (Gestures.Of(world, self) is GestureKind.FistRaised or GestureKind.Talking or GestureKind.Yelling or GestureKind.Pointing) Gestures.Set(world, self, GestureKind.None);
+            if (!other.IsNull && Partners.Of(world, self) == other) Partners.Clear(world, self);
             if (world.HasComponent<CivilianState>(self) && world.GetComponentRO<CivilianState>(self).Mode == CivilianMode.Brawl) CivilianMind.SetMode(world, self, CivilianMode.Routine);
         }
 
         /// <summary>The other man is still at it: up to it, free, and with his fists raised (what everybody sees of a fight).</summary>
         private static bool InTheFight(EntityRepository world, Entity other)
             => !Injury.IsIncapacitated(world, other) && !CustodyRules.InCustody(world, other)
-               && (Gestures.Of(world, other) == GestureKind.FistRaised || Effects.IsKnockedDown(world, other));
+               && (Gestures.Of(world, other) is GestureKind.FistRaised or GestureKind.Talking or GestureKind.Yelling or GestureKind.Pointing || Effects.IsKnockedDown(world, other));
 
         private static void Fists(EntityRepository world, Entity self)
         {
@@ -207,16 +251,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// ⭐ Near the other man only ONE of them walks up; the other stands his ground. 📐 Both walking: each steered round the other and they circled 1.8 m apart for good (<c>s6-street-fight</c>).
         /// </summary>
-        private static void Close(ref StreetFightState s, Entity self, Entity other, EntityRepository world, Vector3 him, float far)
+        private static void Close(ref StreetFightState s, Entity self, Entity other, EntityRepository world, Vector3 him, float far, float arrive)
         {
             if (far <= StandsHisGroundM && self.Index > other.Index) Halt(ref s, self, world);
-            else Walk(ref s, self, world, him);
+            else Walk(ref s, self, world, him, arrive);
         }
 
-        private static void Walk(ref StreetFightState s, Entity self, EntityRepository world, Vector3 to)
+        private static void Walk(ref StreetFightState s, Entity self, EntityRepository world, Vector3 to, float arrive)
         {
             if (s.Walking != 0 && Flat(s.WalkTo, to) <= RewalkM && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return;
-            if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, FaceToFaceM * 0.8f, MoveGait.Upright, onSurface: true, source: MoveSource.Attack)) { s.Walking = 1; s.WalkTo = to; }
+            if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, arrive, MoveGait.Upright, onSurface: true, source: MoveSource.Attack)) { s.Walking = 1; s.WalkTo = to; }
         }
 
         private static void Halt(ref StreetFightState s, Entity self, EntityRepository world)

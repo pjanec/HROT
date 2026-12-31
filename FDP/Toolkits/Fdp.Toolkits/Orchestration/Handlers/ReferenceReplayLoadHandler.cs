@@ -96,6 +96,9 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         private Guid _worldLoadId;
         private bool _worldCommitted;
 
+        /// <summary>⭐ CE-3935 — advance this node's replay by <paramref name="count"/> recorded frames through the debugger's frame check (main thread).</summary>
+        public int AdvanceReplayFrames(int count, out bool hit) => _controller.AdvanceReplayFrames(count, out hit);
+
         /// <summary>⭐ CE-3329 P0 (row 6) — the recorded sim time of the frame on screen; <see langword="null"/> outside a replay.</summary>
         public double? ReplaySimSeconds => _controller.IsReplayActive ? _controller.CurrentReplaySimSeconds : null;
         private readonly TogglableInputGroup?         _inputGroup;

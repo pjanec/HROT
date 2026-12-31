@@ -2012,9 +2012,7 @@ namespace Hrot.Editor
                         clusterLoadNotice: () => _orchestratorCore?.Master.LoadNotice,   // ⭐⭐ CE-4087 — the in-process master's load gate text
                         // ⭐ R-3055 — the core's cluster read model: what can be replayed, and the loaded replay's length.
                         exercises:         () => _orchestratorCore?.UiCache.AvailableExercises,
-                        // ⭐ CE-3935 (G5) — the MASTER's length (the one session length, however the replay was entered); the UI cache learns it only from a
-                        //   transaction IT started, so a POST /replay through the master left it at its 3600 s default (measured: a 60.15 s exercise)
-                        replayDuration:    () => _orchestratorCore is { } core && core.Master.ReplayDurationSeconds > 0 ? (float)core.Master.ReplayDurationSeconds : _orchestratorCore?.UiCache.ReplayDuration,
+                        replayDuration:    () => _orchestratorCore?.ReplayDuration,   // ⭐ CE-3935 (G5) — the core's one reading
                         replayAxis:        () => _orchestratorCore?.UiCache.ReplayAxis,   // ⭐ CE-3329 R-3058
                         runNotRecorded:    () => _orchestratorCore?.UiCache.RunNotRecorded,   // ⭐ CE-4090 D14
                         recordLiveRunsOff: () => _orchestratorCore?.UiCache.RecordLiveRunsOff,

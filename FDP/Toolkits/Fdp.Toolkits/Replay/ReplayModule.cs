@@ -125,6 +125,13 @@ namespace Fdp.Toolkit.Replay
         /// Must not be called before <see cref="RegisterSystems"/>.
         /// </summary>
         /// <param name="targetFrameIndex">Zero-based frame index within the recording.</param>
+        /// <summary>⭐ CE-3935 — advance <paramref name="count"/> recorded frames through the frame check (<see cref="PlaybackTickSystem.AdvanceFrames"/>). Main thread.</summary>
+        public int AdvanceFrames(int count, out bool hit)
+        {
+            hit = false;
+            return _tickSystem?.AdvanceFrames(_repo, count, out hit) ?? 0;
+        }
+
         public Task SeekToFrameAsync(int targetFrameIndex)
         {
             if (_tickSystem == null)

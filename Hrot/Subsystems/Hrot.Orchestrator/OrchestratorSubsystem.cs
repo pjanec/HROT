@@ -59,7 +59,7 @@ public sealed class OrchestratorSubsystem : ISubsystem, IWindowRegistrar, Hrot.P
             clusterRoster:     () => _core?.Master.DescribeRoster(),
             clusterLoadNotice: () => _core?.Master.LoadNotice,   // ⭐⭐ CE-4087 — the load gate's text (GET /cluster/roster → load.notice)
             exercises:         () => _core?.UiCache.AvailableExercises,
-            replayDuration:    () => _core?.UiCache.ReplayDuration,
+            replayDuration:    () => _core?.ReplayDuration,   // ⭐ CE-3935 (G5) — the core's one reading (the master's length)
             replayAxis:        () => _core?.UiCache.ReplayAxis,   // ⭐ CE-3329 R-3058
             runNotRecorded:    () => _core?.UiCache.RunNotRecorded,   // ⭐ CE-4090 D14
             recordLiveRunsOff: () => _core?.UiCache.RecordLiveRunsOff,

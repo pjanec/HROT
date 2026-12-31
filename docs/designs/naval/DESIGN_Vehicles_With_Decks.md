@@ -990,3 +990,21 @@ else NavigationExecutionSystem.FailBlocked(repo, e, in intent, ref status);   //
 ⇒ 🔒 **The question the row now reduces to: why is the bow-ramp door NOT passable for the men when it is down?** ⛔ Ship has not measured that — the candidates are
 the door's replicated state never reading `Open` for them, `AnswerTimeoutSeconds` elapsing, or the ramp-as-door never being given an owner that answers.
 ⚠ **`DoorPassageSystem.DoorReplans` and the hold state are the instrumentation already in the code** — the next probe should read them rather than add new logging.
+
+#### 🔒 `CE-13394` — **COMPLETE: two state systems that never meet** *(ship, `2026-12-31`)*
+
+| 📐 the two halves, each measured | |
+|---|---|
+| ⭐ **a vehicle's ramp keeps its open/shut state in `VehicleOpenings`** | this design's own §5m S10: *"`VehicleOpenings` state only (`VehicleOpeningsSystem.cs`)"* |
+| ⭐ **the men's door path reads `DoorState` / `FrameDoors`** — and when there is no door entity it falls back to **`def.Initial`**: `var state = door.IsNull ? def.Initial : …` | `DoorPassageSystem.cs:126-127` |
+| 🔴 **`DoorPassageSystem` never reads `VehicleOpenings`** (grep: nothing), and **NO production file knows both types** — ⭐ the only files that do are **three TEST files** | measured `2026-12-31` |
+
+⇒ 🔒 **The bow ramp is a DOOR to a man's navigation, but its state lives in a system the door path never consults.** ⇒ the men see its **initial** state for ever,
+`CannotPass` fires, `CanReplan` is false (`AllowReplan` unset), and `FailBlocked` ends the move **with no reason recorded** — every observation accounted for.
+⭐ The jeep is unaffected because a vehicle crosses by `DeckApproach` / `RampLeg`, never by the door path.
+
+### ⭐⭐ The fix is a SEAM, not a patch — and it is the shape CLAUDE.md names
+⛔ Do **not** mirror the ramp's state into `DoorState` as a second copy (ruling 9). ⭐ **One of:** `DoorPassageSystem` asks the opening's owner for a vehicle door, or
+`VehicleOpeningsSystem` publishes the ramp as a `DoorState` the one door path already reads. ⚠ **Which belongs where is a design call ship has NOT made** — it
+touches the door path every man uses.
+⏳ **Still to do:** the choice, the build, a rail that red-proves a man passing a down ramp, and both scenarios' `F2` rows.

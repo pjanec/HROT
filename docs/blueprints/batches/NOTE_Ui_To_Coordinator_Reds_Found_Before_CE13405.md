@@ -14,3 +14,5 @@ current-answer: the table
 | `s6-street-fight` (drone) | golden drift at t=30 and t=80, all rows pass | t=30: tutorial CE-18132 (same commit) · t=80: ⭐ **ui** — the CE-13375 escort fix `a056cbb13b` (realistic: the officer walks at the prisoner's pace) | ⭐ ui re-captures drone's golden (absorbs both drifts), named in the commit |
 
 ⭐ `pl-witness` and `ua-civ-routine-alarm` are not ui's to fix — for you to route. ✅ Update: on the newest `coordinator` merge `pl-witness` passes again (fixed upstream); the `s6-street-fight` golden is re-captured with both causes named.
+
+⚠ **Later (`17:30`, at CE-13405 step 5):** `s6-street-fight` and `s6-street-fight-patrol` (drone) drift from their goldens again WITH OR WITHOUT ui's step 5 — all rows pass; the officers leave their cars later. Suspected: ship's CE-13409 (car doors) — ⛔ unverified. ui does NOT re-capture this time (not ours); for you to route.

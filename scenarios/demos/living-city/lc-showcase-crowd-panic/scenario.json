@@ -1,0 +1,5861 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "CE-13404 (S6 showcase, the NICE CITY): an open-air concert in the park green-open-1 of demo-city-green (clear of every building by 94 m). 196 people stand packed in a FENCED venue (a 2 m crowd barrier, 40 x 40 m round (317, 482), six park trees inside) with only TWO 3 m gates - east (337, 482) and north (300, 502). At 5 s a charge goes off by the west fence. What you see (Unreal IG): the crowd flinches, a fifth freeze and some cower, the rest panic and run - away from the blast, so for the EAST gate (the north one is to the side and stays nearly empty); a queue packs in front of it (personal space shrinks in a panic, CE-13408, but nobody walks through another, CE-13376) and the crowd streams out into the park at a real crowd's pace. Judge: (R1) at least 100 panic; (R2) 40 jam within 5 m of the east gate; (R3) never 80 out before 20 s; (R4) 100 out by 60 s. \u26a0 A few of the nearest die of their blast wounds (the crowd itself hurts nobody: no row on deaths). Measured: the jam is a queue of ~0.7 people per square metre, not a crush - the panic reaches the gate over seconds. Built with CE-13404's panic fix (a man panicked by the blast's effect before his hearing placed it now flees as soon as it does: before it, 80 of 196 cowered where they stood)."
+ },
+ "entities": {
+  "c1340400-0000-4000-8000-000000000000": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "Venue fence west-south",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 3,
+    "Template": "",
+    "HeadingDeg": 0,
+    "Pad": 2,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     297.0,
+     502.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0.0,
+      "Y": 0.0
+     },
+     {
+      "X": 0.0,
+      "Y": -40.0
+     },
+     {
+      "X": 40.0,
+      "Y": -40.0
+     },
+     {
+      "X": 40.0,
+      "Y": -21.5
+     }
+    ],
+    "Version": 0
+   }
+  },
+  "c1340400-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "Venue fence east-north",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 3,
+    "Template": "",
+    "HeadingDeg": 0,
+    "Pad": 2,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     337.0,
+     483.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0.0,
+      "Y": 0.0
+     },
+     {
+      "X": 0.0,
+      "Y": 18.5
+     },
+     {
+      "X": -35.5,
+      "Y": 18.5
+     }
+    ],
+    "Version": 0
+   }
+  },
+  "c1340400-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "Venue fence north-west",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 3,
+    "Template": "",
+    "HeadingDeg": 0,
+    "Pad": 2,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     298.5,
+     502.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0.0,
+      "Y": 0.0
+     },
+     {
+      "X": -1.5,
+      "Y": 0.0
+     }
+    ],
+    "Version": 0
+   }
+  },
+  "c1340400-0000-4000-8000-000000001000": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 1",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001001": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 2",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001002": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 3",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001003": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 4",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001004": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 5",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001005": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 6",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001006": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 7",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001007": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 8",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001008": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 9",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001009": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 10",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001010": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 11",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001011": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 12",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001012": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 13",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001013": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     474.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 14",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001014": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 15",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001015": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 16",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001016": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 17",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001017": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 18",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001018": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 19",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001019": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 20",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001020": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 21",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001021": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 22",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001022": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 23",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001023": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 24",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001024": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 25",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001025": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 26",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001026": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 27",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001027": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     476.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 28",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001028": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 29",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001029": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 30",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001030": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 31",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001031": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 32",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001032": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 33",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001033": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 34",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001034": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 35",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001035": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 36",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001036": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 37",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001037": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 38",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001038": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 39",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001039": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 40",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001040": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 41",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001041": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     477.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 42",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001042": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 43",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001043": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 44",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001044": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 45",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001045": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 46",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001046": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 47",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001047": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 48",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001048": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 49",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001049": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 50",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001050": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 51",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001051": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 52",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001052": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 53",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001053": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 54",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001054": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 55",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001055": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     479.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 56",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001056": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 57",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001057": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 58",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001058": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 59",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001059": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 60",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001060": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 61",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001061": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 62",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001062": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 63",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001063": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 64",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001064": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 65",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001065": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 66",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001066": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 67",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001067": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 68",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001068": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 69",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001069": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     480.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 70",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001070": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 71",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001071": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 72",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001072": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 73",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001073": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 74",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001074": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 75",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001075": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 76",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001076": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 77",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001077": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 78",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001078": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 79",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001079": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 80",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001080": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 81",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001081": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 82",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001082": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 83",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001083": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     481.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 84",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001084": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 85",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001085": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 86",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001086": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 87",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001087": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 88",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001088": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 89",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001089": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 90",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001090": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 91",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001091": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 92",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001092": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 93",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001093": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 94",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001094": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 95",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001095": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 96",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001096": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 97",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001097": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     483.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 98",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001098": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 99",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001099": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 100",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001100": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 101",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001101": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 102",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001102": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 103",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001103": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 104",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001104": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 105",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001105": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 106",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001106": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 107",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001107": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 108",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001108": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 109",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001109": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 110",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001110": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 111",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001111": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     484.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 112",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001112": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 113",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001113": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 114",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001114": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 115",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001115": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 116",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001116": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 117",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001117": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 118",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001118": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 119",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001119": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 120",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001120": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 121",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001121": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 122",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001122": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 123",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001123": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 124",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001124": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 125",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001125": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     486.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 126",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001126": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 127",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001127": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 128",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001128": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 129",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001129": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 130",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001130": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 131",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001131": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 132",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001132": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 133",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001133": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 134",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001134": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 135",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001135": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 136",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001136": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 137",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001137": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 138",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001138": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 139",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001139": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     487.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 140",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001140": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 141",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001141": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 142",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001142": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 143",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001143": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 144",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001144": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 145",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001145": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 146",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001146": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 147",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001147": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 148",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001148": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 149",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001149": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 150",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001150": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 151",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001151": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 152",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001152": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 153",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001153": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     488.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 154",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001154": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 155",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001155": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 156",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001156": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 157",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001157": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 158",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001158": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 159",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001159": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 160",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001160": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 161",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001161": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 162",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001162": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 163",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001163": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 164",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001164": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 165",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001165": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 166",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001166": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 167",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001167": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     490.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 168",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001168": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 169",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001169": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 170",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001170": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 171",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001171": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 172",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001172": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 173",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001173": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 174",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001174": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 175",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001175": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 176",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001176": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 177",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001177": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 178",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001178": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 179",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001179": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 180",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001180": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 181",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001181": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     491.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 182",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001182": {
+   "SimTransform": {
+    "Position": [
+     312.9,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 183",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001183": {
+   "SimTransform": {
+    "Position": [
+     314.3,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 184",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001184": {
+   "SimTransform": {
+    "Position": [
+     315.7,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 185",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001185": {
+   "SimTransform": {
+    "Position": [
+     317.1,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 186",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001186": {
+   "SimTransform": {
+    "Position": [
+     318.5,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 187",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001187": {
+   "SimTransform": {
+    "Position": [
+     319.9,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 188",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001188": {
+   "SimTransform": {
+    "Position": [
+     321.3,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 189",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001189": {
+   "SimTransform": {
+    "Position": [
+     322.7,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 190",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001190": {
+   "SimTransform": {
+    "Position": [
+     324.1,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 191",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001191": {
+   "SimTransform": {
+    "Position": [
+     325.5,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 192",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001192": {
+   "SimTransform": {
+    "Position": [
+     326.9,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 193",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001193": {
+   "SimTransform": {
+    "Position": [
+     328.3,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 194",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001194": {
+   "SimTransform": {
+    "Position": [
+     329.7,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 195",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-000000001195": {
+   "SimTransform": {
+    "Position": [
+     331.1,
+     493.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Concertgoer 196",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c1340400-0000-4000-8000-100000000001": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     482.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Charge",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 5
+   }
+  }
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-13404 (S6 showcase in the nice city): a panicking concert crowd and its gates. No golden: no Living City scenario keeps one (their traffic and crowds are judged by rows).",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(R1) the blast panics the crowd - at least 100 of 196 run (a fifth freeze, some cower)",
+   "on": "field",
+   "who": "*Concertgoer",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Panic",
+   "quantifier": "atLeast:100",
+   "after": 5,
+   "before": 30
+  },
+  {
+   "name": "(R2) REALISM: the crowd jams at the gate away from the blast - 40 within 5 m of the east gate's inside (334, 482) by 30 s",
+   "on": "close",
+   "who": "*Concertgoer",
+   "point": [
+    334,
+    482
+   ],
+   "m": 5,
+   "quantifier": "atLeast:40",
+   "before": 30
+  },
+  {
+   "name": "(R3) REALISM: the gate passes a real crowd's flow - never 80 out of the venue before 20 s (two 3 m gates: ~1.3-1.9 people per metre per second)",
+   "never": {
+    "on": "far",
+    "who": "*Concertgoer",
+    "point": [
+     317,
+     482
+    ],
+    "m": 24,
+    "quantifier": "atLeast:80"
+   },
+   "before": 20
+  },
+  {
+   "name": "(R4) they get out through the gates - at least 100 out of the venue (24 m from its centre) by 60 s",
+   "on": "far",
+   "who": "*Concertgoer",
+   "point": [
+    317,
+    482
+   ],
+   "m": 24,
+   "quantifier": "atLeast:100",
+   "before": 60
+  }
+ ]
+}
