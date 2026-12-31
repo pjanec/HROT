@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-31` 17:10** — unreal-ig's boarding contract (after the user clarified 'flying' = HROT's crossing, the over-side climb's smooth move): getting in / out = a CROSSING door point ↔ seat (`LinkTraversal`, already on the wire), `TraversalKind` EnterVehicle 9 / ExitVehicle 10, a per-type style Sit / StepUp / Climb, the door leaf timed inside, in ≈ 5 s / out ≈ 4.5 s, the IG warps its root-motion-less clips ⇒ CONFIRMED; folded into CE-13409; notes to ship, backend (the carjacking = two crossings), unreal-ig.
+
 ⭐ **`2026-12-31` 15:30** — user: who moves the man into the seat while the IG plays the enter clip? Measured: the sim puts him in the seat AT ONCE (`Embarkation.PlaceInSeat`); the 'flying' is the viewer's smoothing. Asked unreal-ig: A (HROT sends a door→seat path, the clip in place) or B — lean (HROT holds him at the door during 'Entering', then the seat; the IG warps root motion to the seat height). FYI to ship (CE-13409 built to fit either).
 
 ⭐ **`2026-12-31` 15:10** — unreal-ig: the gateway CARRIES `dtVehicleOpenings` 243 (with the type's opening names) and `dtVehicleLights` 244 (mask, beacon, siren) — ⛔ not the searchlight aim; it asks for the boarding man's opening + side. Relayed: ship (CE-13409: the man's record names the opening), aero (CE-13411: the aim in the 244 sample); answered unreal-ig (brake lights are derived, never a bit — `VehicleLook`).
