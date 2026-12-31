@@ -32,6 +32,7 @@ evidence to the coordinator. ⭐ Also run `scripts/who-has.sh <keywords>` — it
 | **ui** | CE-13406 | 📋 assigned | OPEN `2026-12-31` (coordinator → UI lane; after CE-13405 and terrain's CE-13397; user: Unreal's sitting animation)** — PEOPLE WALK IN THE PARK AND SIT ON BENCHE |
 | **behaviors** | CE-13049 | 🟡 building | `front-trench-clear` ALL rows PASS; `front-trench-junction` J1, J2, R3 PASS — ⏳ R2 still red (the A Automatic Rifleman goes up the bank at 250 s walking the boards to his |
 | **behaviors** | CE-13358 | 🟡 building | the trench layer `b89fa1ad3` + one-man-wide untangle `50414dba7` + CE-2636 (men can walk the boards): `front-trench-defend` 4/4 PASS; left: the report and §5 as built — 📋 |
+| **behaviors** | CE-13417 | 📋 assigned | OPEN `2026-12-31` (coordinator → BEHAVIORS lane; behaviors' CE-2373 finding — stability first R-4473)** — THE ROUTE PLANNER AND THE WALKER DISAGREE ON A NARROW |
 | **backend** | CE-3943 | 🟡 building | 📐 15 files (8 in `Hrot.Gameplay`, `Fdp.Toolkits/Gameplay/Playable.cs`, `Training.Station/TrainingFlow.cs`, 5 tests). ⚠ The conflict is in the DESIGNS: `DESIGN_Player_Join |
 | **terrain** | CE-13408 | 📋 assigned | lean: the crush row goes with CE-13404's showcase 📄 [note](batches/NOTE_Terrain_To_Coordinator_CE13408_Personal_Space.md) — was 📋 |
 | **aero** | CE-13391 | 🟡 building | was OPEN `2026-12-31` (coordinator → AERO lane; after CE-13381) |
