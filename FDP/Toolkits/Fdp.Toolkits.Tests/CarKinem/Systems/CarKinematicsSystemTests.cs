@@ -4922,6 +4922,56 @@ namespace CarKinem.Tests.Systems
             if (waits) Assert.True(at1s < 0.3f, $"it waits (x {at1s:F2} after 1 s)"); else Assert.True(at1s > 0.3f, $"nothing holds it (x {at1s:F2} after 1 s)");
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-18128</c> — giving way is never undone by the avoidance: close behind a car at a walk, the avoidance's push (a speed of its own, 10 m/s and more) must not drive it on.
+        /// 📐 <c>ir-dispatch</c>, 102 s: ordered to brake, the ambulance sped up from 3 to 5 m/s into the one ahead. 🔴 Red-proof: <c>yieldCap</c> not set ⇒ it speeds up.</summary>
+        [Fact]
+        public void CE18128_TheAvoidance_NeverUndoesTheGiveWay()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.AvoidanceRadius = 4f;
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 12f, startSpeed: 1f, vehicle: car);
+            var lead = StandingCar(repo, Vector3.Zero);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float fastest = 0f;
+            for (int i = 0; i < 40; i++)   // later it has swung out beside it and may pass
+            {
+                repo.SetComponent(lead, new SimTransform { Position = new Vector3(car.Length + 2f + i / 60f, 0.6f, 0f), Rotation = SimMath.FacingEast });
+                repo.SetComponent(lead, new SimVelocity { Linear = new Vector3(1f, 0f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                fastest = MathF.Max(fastest, repo.GetComponent<VehicleState>(e).Speed);
+            }
+            repo.Dispose();
+            Assert.True(fastest < 2f, $"it sped up to {fastest:F1} m/s behind one at 1 m/s");
+        }
+
+        /// <summary>⭐ <c>CE-18128</c> — a stream of cars across its way that never ends: it waits a few seconds, then edges out. 🔴 Red-proof: PatienceSeconds 1e9 ⇒ it stands there for good.</summary>
+        [Fact]
+        public void CE18128_AStreamThatNeverEnds_HoldsItAFewSecondsOnly()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 6f, startSpeed: 0f, vehicle: car);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(BlockWorld));
+            repo.RegisterComponent<FrustrationTicks>(); repo.AddComponent(e, new FrustrationTicks());
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var other = StandingCar(repo, new Vector3(5f, 0f, 0f));
+            var south = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float at3 = 0f, at12 = 0f;
+            for (int i = 0; i < 12 * 60; i++)
+            {
+                float y = 16f - 8f * (i / 60f % 1.5f);   // the next one follows 12 m behind
+                repo.SetComponent(other, new SimTransform { Position = new Vector3(5f, y, 0f), Rotation = south });
+                repo.SetComponent(other, new SimVelocity { Linear = new Vector3(0f, -8f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                at12 = repo.GetComponent<SimTransform>(e).Position.X;
+                if (i == 3 * 60) at3 = at12;
+            }
+            repo.Dispose();
+            Assert.True(at3 < 0.5f, $"it waits (x {at3:F2} after 3 s)");
+            Assert.True(at12 > 3f, $"and edges out (x {at12:F2} after 12 s)");
+        }
+
         /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.
         /// 🔴 Red-proofs: <c>PersonCrossing</c> not asked ⇒ row 1 · its side test dropped ⇒ row 2 · the civilian test dropped ⇒ row 3.</summary>
         [Theory]
