@@ -24,12 +24,16 @@ namespace Hrot.Core.Tests
         [InlineData(TkbEntityTypes.Truck_Ambulance, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Car_NewsVan, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Truck_FireEngine, BoardingStyle.Climb)]
+        [InlineData(TkbEntityTypes.Heli_AirAmbulance, BoardingStyle.StepUp)]
+        [InlineData(TkbEntityTypes.Heli_Police, BoardingStyle.StepUp)]
+        [InlineData(TkbEntityTypes.Heli_News, BoardingStyle.StepUp)]
         public void CE13409_EverySeat_HasAPlace_AndADoorOnItsSide(long type, BoardingStyle style)
         {
             Assert.True(HrotEnvironment.CreateTkb().TryGetByType(type, out var t));
             var seats = t!.GetDescriptor<CarrierDefDto>()!.Seats;
             var doors = VehicleOpeningsCatalog.Of(t);
-            float width = t.GetDescriptor<VehicleParametersDto>()!.Width, length = t.GetDescriptor<VehicleParametersDto>()!.Length;
+            // an aircraft's doors are beside its CABIN (1.9 m), not outside the rotor disc its width is
+            float width = t.GetDescriptor<VehicleParametersDto>()?.Width ?? 1.9f, length = t.GetDescriptor<VehicleParametersDto>()?.Length ?? 12f;
             _out.WriteLine($"## {type} {t.Name} {length} x {width}");
             foreach (var d in doors)
                 _out.WriteLine(FormattableString.Invariant($"| {d.Id} | {d.Name} | `{d.Socket}` | {d.Style} | ({d.HingeX:0.00}, {d.HingeY:0.00}) | ({d.PointX:0.00}, {d.PointY:0.00}) | {string.Join(", ", d.Seats)} |"));

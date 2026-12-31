@@ -78,8 +78,10 @@ namespace Fdp.Toolkit.Behavior
         private static bool Walks(EntityRepository repo, Entity man)
             => !Fdp.Toolkit.Combat.Items.IsMountable(repo, man) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, man);
 
+        /// <summary>It moves, or it is in the air (a hovering helicopter): nobody steps in or out through its door.</summary>
         private static bool Drives(EntityRepository repo, Entity vehicle)
-            => repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle)
+            => (repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightState>() && repo.HasComponent<Fdp.Toolkit.Motion.FlightState>(vehicle) && repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(vehicle).Airborne != 0)
+               || repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle)
                && repo.GetComponentRO<SimVelocity>(vehicle).Linear.LengthSquared() >= DrivingMps * DrivingMps;
 
         /// <summary>
@@ -91,7 +93,7 @@ namespace Fdp.Toolkit.Behavior
             if (!Walks(repo, man) || Drives(repo, vehicle) || !Of(repo, vehicle, seat, out var door, out var place)) return false;
             var at = repo.GetComponentRO<SimTransform>(man).Position.AsVector3;
             if (Vector3.Distance(at, PointOf(repo, vehicle, door)) > NearDoorM) return false;
-            return Begin(TraversalKind.EnterVehicle, at, ToWorld(repo, vehicle, place), door, out crossing);
+            return Begin(TraversalKind.EnterVehicle, at, ToWorld(repo, vehicle, place), vehicle, door, out crossing);
         }
 
         /// <summary><paramref name="man"/> leaves <paramref name="seat"/>: the crossing out, from the seat's place to its door's point.</summary>
@@ -99,15 +101,16 @@ namespace Fdp.Toolkit.Behavior
         {
             crossing = default;
             return repo.IsComponentTypeRegistered<LinkTraversal>() && Walks(repo, man) && !Drives(repo, vehicle) && Of(repo, vehicle, seat, out var door, out var place)
-                   && Begin(TraversalKind.ExitVehicle, ToWorld(repo, vehicle, place), PointOf(repo, vehicle, door), door, out crossing);
+                   && Begin(TraversalKind.ExitVehicle, ToWorld(repo, vehicle, place), PointOf(repo, vehicle, door), vehicle, door, out crossing);
         }
 
-        private static bool Begin(TraversalKind kind, Vector3 from, Vector3 to, OpeningDto door, out LinkTraversal crossing)
+        private static bool Begin(TraversalKind kind, Vector3 from, Vector3 to, Entity vehicle, OpeningDto door, out LinkTraversal crossing)
         {
             crossing = default;
             if (LinkTraversals.Begin(kind, from, to, 0, 0f) is not { } c) return false;
             c.OpeningIdPlus1 = (byte)(door.Id + 1);
             c.Side = (sbyte)MathF.Sign(door.PointY);
+            c.Vehicle = vehicle;
             crossing = c;
             return true;
         }
@@ -115,6 +118,14 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>Is <paramref name="man"/> on a crossing of <paramref name="kind"/>?</summary>
         public static bool On(ISimulationView view, Entity man, TraversalKind kind)
             => !(view is EntityRepository r && !r.IsComponentTypeRegistered<LinkTraversal>()) && view.HasComponent<LinkTraversal>(man) && view.GetComponentRO<LinkTraversal>(man).Kind == kind;
+
+        /// <summary>
+        /// Is <paramref name="man"/> in <paramref name="vehicle"/>'s own doorway, getting in or out? Its hull never strikes or crushes him there. 📐 Two medics stepped out while their 5 t
+        /// ambulance still rolled at 0.4 m/s, and the run-over rule (from 0.3 m/s) killed both under it.
+        /// </summary>
+        public static bool InDoorwayOf(EntityRepository repo, Entity man, Entity vehicle)
+            => repo.IsComponentTypeRegistered<LinkTraversal>() && repo.HasComponent<LinkTraversal>(man)
+               && repo.GetComponentRO<LinkTraversal>(man) is { Kind: TraversalKind.EnterVehicle or TraversalKind.ExitVehicle } c && c.Vehicle == vehicle;
 
         /// <summary>
         /// <paramref name="man"/> has a seat in <paramref name="vehicle"/> and is not in it yet: on the crossing, or — on a node the crossing has not reached — standing at its door still.

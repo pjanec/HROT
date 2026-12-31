@@ -86,10 +86,10 @@ namespace CarKinem.Systems
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
             _boarding.Clear();
-            if (_climbs && repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>())   // ⭐ CE-13409 — the vehicles a man is getting into: built here (serial), only read in the parallel move
-                foreach (var man in repo.Query().With<Fdp.Toolkit.Navigation.LinkTraversal>().With<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>().Build())
-                    if (repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(man).Kind == Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle)
-                        _boarding.Add(repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man).VehicleEntity);
+            if (_climbs)   // ⭐ CE-13409 — the vehicles a man is getting into or out of: built here (serial), only read in the parallel update
+                foreach (var man in repo.Query().With<Fdp.Toolkit.Navigation.LinkTraversal>().Build())
+                    if (repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(man) is { Kind: Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle or Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle } door)
+                        _boarding.Add(door.Vehicle);
             if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
             if (_climbs && _terrainWorld != null) Fdp.Toolkit.Navigation.ClimbReach.LinksOf(_terrainWorld);   // ⭐ CE-13062 (VT-12) — the player's climb links, built here (serial), never lazily in the parallel move
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();

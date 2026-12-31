@@ -36,6 +36,8 @@ namespace Fdp.Toolkit.Navigation
         public byte OpeningIdPlus1;
         /// <inheritdoc cref="OpeningIdPlus1"/>
         public sbyte Side;
+        /// <summary>⭐ <c>CE-13409</c> (APPENDED, ⛔ not on the wire) — the vehicle whose door it is, where the crossing began: it stands meanwhile and never runs him over (§6h DB-4).</summary>
+        public Fdp.Core.Entity Vehicle;
 
         /// <summary>0…1 along it.</summary>
         public readonly float Progress => Duration > 0f ? Math.Clamp(Elapsed / Duration, 0f, 1f) : 1f;
