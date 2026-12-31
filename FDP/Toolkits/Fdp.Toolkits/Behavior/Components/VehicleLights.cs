@@ -36,7 +36,7 @@ namespace Fdp.Toolkit.Behavior.Components
         /// <summary>Sim time (s) the mask last changed.</summary>
         public double Since;
 
-        /// <summary>A searchlight's azimuth / elevation relative to the hull (rad). ⏳ not driven yet.</summary>
+        /// <summary>A searchlight's azimuth / elevation relative to the hull (rad; azimuth to the LEFT, elevation up). ⭐ <c>CE-13411</c> — written by the crew's brain (<see cref="Searchlights"/>).</summary>
         public float SearchAz, SearchEl;
 
         /// <summary>⭐ <c>CE-13297</c> (§6g) — an emergency vehicle's beacon and siren: <see cref="BeaconBit"/> lit, <see cref="SirenBit"/> sounding (both decided by
