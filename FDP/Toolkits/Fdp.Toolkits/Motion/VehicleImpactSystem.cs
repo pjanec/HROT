@@ -162,6 +162,7 @@ namespace Fdp.Toolkit.Motion
                     ref var b = ref _bodies[i];
                     if (MathF.Abs(b.P.X - c.X) > reach || MathF.Abs(b.P.Y - c.Y) > reach || MathF.Abs(b.Z - t.Position.Z) > LevelBandM) continue;
                     if (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, b.E, v)) continue;   // ⭐ CE-3748 (C-1) — a man standing on its bed rides with it
+                    if (Fdp.Toolkit.Behavior.BoardingDoors.InDoorwayOf(repo, b.E, v)) continue;   // ⭐ CE-13409 — he is stepping out of it (or in)
                     if (nudging && b.Animal)
                     {
                         var rel = b.P - c;

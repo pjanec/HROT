@@ -41,7 +41,8 @@ namespace Fdp.Toolkit.Perception
         /// off — the TKB's <c>PassengerExposure = Open</c>) is not. ⭐ The maps (2-D symbol and card, 3-D body, pick and selection box)
         /// draw nothing for it, by this one rule, while a body-less unit keeps its 2-D unit symbol.</summary>
         public static bool IsEnclosedPassenger(ISimulationView view, Entity entity)
-            => view.HasComponent<IsEmbarkedTag>(entity) && view.GetComponentRO<IsEmbarkedTag>(entity).Exposed == 0;
+            => view.HasComponent<IsEmbarkedTag>(entity) && view.GetComponentRO<IsEmbarkedTag>(entity).Exposed == 0
+               && !Fdp.Toolkit.Behavior.BoardingDoors.On(view, entity, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle);   // ⭐ CE-13409 (DB-5) — still getting in: seen and hit until he sits
 
         /// <summary>⭐ CE-18039 (found walking tutorial T34) — a DEVICE a person carries (binoculars, a drone station in his kit): it stands exactly where he stands, so on the 2-D map its
         /// symbol and pick box took his clicks. It has none while he carries it — as the 3-D map already has it (<c>EntityBodyLayer3D</c>, SD-S5d / D-64) — and is reached from his Kit list

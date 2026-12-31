@@ -1514,13 +1514,16 @@ namespace CarKinem.Tests.Systems
         /// 📌 Live: a lying body was shoved and turned to face away from whoever came close. 🔴 Red-proof: drop the down test ⇒ he moves.
         /// </summary>
         [Theory]
-        [InlineData(0f, false)]    // dead
-        [InlineData(20f, false)]   // incapacitated
-        [InlineData(45f, false)]   // ⭐ CE-18124 — wounded, on his feet, waiting for the medic. 🔴 Red-proof: waitsHurt false ⇒ he steps aside
-        [InlineData(100f, true)]   // fit — the control
-        public void CE2321_AManDown_IsNotPushedNorTurned_ByAManBesideHim(float health, bool moves)
+        [InlineData(0f, false, false)]    // dead
+        [InlineData(20f, false, false)]   // incapacitated
+        [InlineData(45f, true, false)]    // ⭐ CE-18124 — a wounded CIVILIAN, on his feet, waiting for the medic. 🔴 Red-proof: waitsHurt false ⇒ he steps aside
+        [InlineData(45f, false, true)]    // ⭐ CE-13388 — a wounded SOLDIER still gives way (📐 bc-room-clear's blue-on-blue). 🔴 Red-proof: the civilian gate dropped ⇒ he holds ⇒ red
+        [InlineData(100f, false, true)]   // fit — the control
+        public void CE2321_AManDown_IsNotPushedNorTurned_ByAManBesideHim(float health, bool civilian, bool moves)
         {
             var (repo, e, pool) = TrajectoryWorld(targetSpeed: 0f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            if (civilian) repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
             var nav = repo.GetComponent<NavState>(e);
             nav.Mode = KinematicsMode.None;
             nav.TargetSpeed = 0f;
@@ -1664,6 +1667,78 @@ namespace CarKinem.Tests.Systems
             pool.Dispose();
             repo.Dispose();
         }
+
+    /// <summary>CE-13376 / CE-13408's press: 100 people sent through ONE 3 m gap in a wall at x = 5; the closest two ever came, and the most ever within 1 m of (4.2, 0).</summary>
+    private static (float closest, int peak) GatePress(bool civilians, Fdp.Toolkit.Civilians.CivilianMode mode, float seconds = 30f)
+    {
+        var repo = new EntityRepository();
+        repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+        repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+        repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+        repo.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+        repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+        repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+        repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+        repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-80,-80,80,80],"groundZ":0},"features":[""" +
+            """{"type":"Feature","properties":{"kind":"wall","height":3,"thickness":0.4,"material":"brick"},"geometry":{"type":"LineString","coordinates":[[5,-40],[5,-1.5]]}},""" +
+            """{"type":"Feature","properties":{"kind":"wall","height":3,"thickness":0.4,"material":"brick"},"geometry":{"type":"LineString","coordinates":[[5,1.5],[5,40]]}}]}""", "gate"));
+        var pool = new TrajectoryPoolManager();
+        var crowd = new Entity[100];
+        for (int k = 0; k < crowd.Length; k++)
+        {
+            float x = -1f - (k / 10) * 1.5f, y = (k % 10 - 4.5f) * 1.5f;
+            var goal = new Vector3(20f, (k % 10 - 4.5f) * 2f, 0f);
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(x, y, 0f), new Vector3(4f, 0f, 0f), new Vector3(6f, 0f, 0f), goal }, 100 + k);   // the planned path goes through the gap
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new VehicleState());
+            repo.AddComponent(e, new SimTransform { Position = new Vector3(x, y, 0f), Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(e, true);
+            repo.AddComponent(e, new SimVelocity());
+            repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(e, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100 + k, TargetSpeed = 3f, ArrivalRadius = 1f, FinalDestination = goal });
+            repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+            if (civilians) { repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState()); repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = mode }); }
+            crowd[k] = e;
+        }
+        var spatial = new SpatialHashSystem();
+        var kin = new CarKinematicsSystem(pool);
+        float closest = float.MaxValue; int peak = 0;
+        for (int i = 0; i < (int)(seconds * 60); i++)
+        {
+            spatial.Execute(repo, 1f / 60f);
+            kin.Execute(repo, 1f / 60f);
+            int near = 0;
+            for (int a = 0; a < crowd.Length; a++)
+            {
+                var pa = repo.GetComponent<SimTransform>(crowd[a]).Position;
+                if (Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(4.2f, 0f)) <= 1f) near++;
+                for (int b = a + 1; b < crowd.Length; b++)
+                {
+                    var pb = repo.GetComponent<SimTransform>(crowd[b]).Position;
+                    closest = MathF.Min(closest, Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y)));
+                }
+            }
+            peak = Math.Max(peak, near);
+        }
+        pool.Dispose();
+        repo.Dispose();
+        return (closest, peak);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13408</c> (S6 design §5.4) — a PANICKING crowd presses at the gate (personal space gone: only the body-contact rule keeps them apart), a CALM one keeps its
+    /// space; bodies never pass through each other in either. 📐 The most people ever within 1 m of the gap's inside (3.14 m², part of it wall): panic 14 (4.5 p/m²), protest 8, calm 3. 🔒 A real crush is 5–7
+    /// people/m². 🔴 Red-proof: personal space not by mode ⇒ the panic peak falls to the calm one.
+    /// </summary>
+    [Fact]
+    public void CE13408_APanickingCrowdPresses_ACalmOneKeepsItsSpace_NeitherPassesThroughABody()
+    {
+        var panic = GatePress(true, Fdp.Toolkit.Civilians.CivilianMode.Panic);
+        var calm = GatePress(true, Fdp.Toolkit.Civilians.CivilianMode.Routine);
+        Assert.True(panic.closest >= CarKinematicsSystem.ContactDistanceM - 0.1f, $"in the panic two came {panic.closest:F2} m apart");
+        Assert.True(calm.closest >= CarKinematicsSystem.ContactDistanceM - 0.1f, $"calm, two came {calm.closest:F2} m apart");
+        Assert.True(panic.peak >= 2 * calm.peak && panic.peak >= 9, $"the panic pressed {panic.peak} within 1 m (calm {calm.peak}) — a crush is 16-22 there");
+    }
 
         /// <summary>
         /// ⭐ <c>CE-2321</c> — an incapacitated man whose move the brain has not ended yet does not walk it. 🔴 Red-proof: drop the down
@@ -4895,6 +4970,46 @@ namespace CarKinem.Tests.Systems
             Assert.True(closest > car.Length * 0.5f + 1.5f, $"⛔ it drove into the standing car: closest {closest:F2} m {info}");
             Assert.True(MathF.Abs(repo.GetComponent<VehicleState>(e).Speed) < 0.5f, $"it stands behind it: {repo.GetComponent<VehicleState>(e).Speed:F2} m/s {info}");
             repo.Dispose();
+        }
+
+        /// <summary>⭐⭐ <c>CE-18128</c> — an ambulance at 10 m/s on a line another stands beside, turned: its centre 3.1 m off the line, its tail in the lane. It brakes, goes round it and never touches it.
+        /// Turned along the line at the same place it is clear of the lane: the one driving goes by without braking (the avoidance alone takes it to 7 m/s). 📐 lc-showcase-square, 365 s: into it at 10 m/s, 320 hp to 42, both.
+        /// 🔴 Red-proof: the other judged by its centre alone ⇒ row 1 (touched).</summary>
+        [Theory]
+        [InlineData(45f, true)]
+        [InlineData(135f, true)]
+        [InlineData(0f, false)]
+        public void CE18128_AStandingVehicleTurnedIntoTheLane_IsBrakedFor(float yawDeg, bool brakes)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-20f, 0f), Quaternion.Identity, new[] { new Vector3(-20f, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: 10f, world: Street(9f));
+            var van = VehiclePresets.GetPreset(VehicleClass.PersonalCar); van.Length = 5.9f; van.Width = 2.2f;
+            repo.SetComponent(e, van);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 10f; repo.SetComponent(e, nav);
+            float yaw = yawDeg * MathF.PI / 180f;
+            var at = new Vector2(20f, 3.1f);
+            var other = StandingCar(repo, new Vector3(at, 0f));
+            repo.SetComponent(other, van);
+            repo.SetComponent(other, new SimTransform { Position = new Vector3(at, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            var hull = new CarKinem.Controllers.ParkedHull(at, new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), 2.95f, 1.1f);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            bool touched = false; float slowest = float.MaxValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var tf = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                var p = new Vector2(tf.Position.X, tf.Position.Y); float v = repo.GetComponent<VehicleState>(e).Speed;
+                bool now = hull.Overlaps(p, Vector2.Normalize(new Vector2(f3.X, f3.Y)), van.Length, van.Width);
+                if (now && !touched) log.Append(System.FormattableString.Invariant($" TOUCHED at {i / 60f:F1}s ({p.X:F1},{p.Y:F1}) v {v:F1}"));
+                touched |= now;
+                if (p.X < 20f) slowest = MathF.Min(slowest, v);
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" ({p.X:F1},{p.Y:F1})"));
+            }
+            bool arrived = repo.GetComponent<NavState>(e).HasArrived == 1;
+            pool.Dispose(); repo.Dispose();
+            Assert.False(touched, "it touched the standing one:" + log);
+            Assert.True(arrived, "it never got past it:" + log);
+            if (brakes) Assert.True(slowest < 2f, $"it never braked, slowest {slowest:F1} m/s:" + log);
+            else Assert.True(slowest > 5f, $"it slowed to {slowest:F1} m/s for one clear of the lane:" + log);
         }
 
         /// <summary>⭐⭐ <c>CE-18128</c> — a car at 10 m/s behind one driving 3 m/s the same way slows and follows it, never touching it; one coming the other way beside it does not slow it.

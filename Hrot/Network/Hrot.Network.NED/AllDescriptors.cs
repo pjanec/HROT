@@ -326,6 +326,7 @@ namespace Hrot.NED.Descriptors
         dtHullState                   = 283,
         dtLiquidStream                = 284,   // ⭐ CE-3909 (docs/designs/weapons/DESIGN_Flame_Weapons.md §9.8; R-3136) — a unit's flame / water stream: its arc and where it ends, the muscle → every node (an image generator included). 284 measured free on every origin branch 2026-12-27   // ⭐ CE-19010 — a hull's water and a submarine's depth (HullFlooding), the node that moves it → every node (its brain reads the depth, R-2037)
         dtGameplaySettings            = 285,   // ⭐ CE-6677 — the scenario's gameplay settings (GameplaySettings: the respawn delay) on the World Environment, the Brain group → every node. 285 measured free on every origin branch 2026-12-28
+        dtPartner                     = 286,   // ⭐ CE-13405 — whom a person talks or argues with (Partner), the Brain group → every node; 286 free on every origin branch 2026-12-31
         // etc., all known descriptor types here
     }
 

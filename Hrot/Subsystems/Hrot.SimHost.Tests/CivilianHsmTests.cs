@@ -374,6 +374,31 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(GestureKind.None, Gesture(w));
         }
 
+        /// <summary>⭐⭐ <c>CE-13404</c> — the blast's EFFECT terrifies him before his HEARING has placed it (📐 lc-showcase-crowd-panic: Panic at 5.07 s, the bang's
+        /// direction at 5.133 s): he panics with nothing to flee from yet, and RUNS as soon as he knows where from — never cowers for want of a first-tick flight.
+        /// 🔴 Red-proof (compiles): the flight tried on the first tick only ⇒ he cowers ⇒ red.</summary>
+        [Fact]
+        public void CE13404_PanickedBeforeHeKnowsWhereFrom_HeRunsOnceHeDoes()
+        {
+            var w = Walking(e => !Freezes(e));
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.Value = 1f; fear.HasFrightFrom = 0; fear.LastClass = 0;          // terrified, no direction yet
+            fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            double from = w.Repo.SimulationTime;
+            while (w.State() != "Panic" && w.Repo.SimulationTime - from < 2) w.Tick();
+            Assert.Equal("Panic", w.State());
+            w.Tick(); w.Tick();
+            ref var heard = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            heard.FrightFrom = new Vector3(100f, 180f, 0f); heard.HasFrightFrom = 1; heard.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            var run = Walk(w);
+            Assert.Equal(100f, run.Destination.X, 2);
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, run.Destination.Y, 2);
+            w.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            Assert.NotEqual("Cower", w.State());
+        }
+
         /// <summary>⭐ SD-1 / SD-3 — he gets up with the fear the blast GAVE him, not what is left after lying flat: a blast 35 m off (fear 0.66, past
         /// panic 0.6) that fades to 0.45 during his 2–4 s drop still sends him running. 🔴 Red-proof (compiles): the getting-up guards read only
         /// today's fear ⇒ he gets up Alarmed and stays crouched beside the bomb (📌 ir-blast-civilians: five of eight far men).</summary>
@@ -699,6 +724,59 @@ namespace Hrot.SimHost.Tests
             var react = Edges(Hrot.AI.Behaviors.Brains.CivilianBehavior.BuildCivilianReact(), "Done");
             Assert.NotEmpty(hsm);
             foreach (var e in hsm) Assert.True(react.Contains(e), $"missing {e}; the reaction has: {string.Join(" | ", react)}");
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — the gate: a man with no <c>talkShare</c> never talks; a talker who stands stops and looks for a partner, and with nobody about goes back
+        /// to his day and rests from it. 🔴 Red-proofs: <c>TalkDue</c> ignoring the share · the seek never ending.</summary>
+        [Fact]
+        public void CE13405_OnlyATalker_LooksForSomebodyToTalkTo_AndGivesUpAlone()
+        {
+            var silent = new World();
+            silent.Start("{\"WanderRadius\":8}");
+            for (int i = 0; i < 4000; i++) { Arrive(silent); silent.Tick(); Assert.NotEqual("Talk", silent.State()); }
+
+            var w = new World();
+            w.Start("{\"WanderRadius\":8,\"TalkShare\":1}");
+            bool talked = false, sought = false;
+            for (int i = 0; i < 4000 && !(talked && w.State() == "Routine"); i++)
+            {
+                Arrive(w);   // no executor here: a walk ends when we say so, and he stands
+                w.Tick();
+                if (w.State() != "Talk") continue;
+                talked = true;
+                sought |= w.Repo.HasComponent<Partner>(w.Unit) && w.Repo.GetComponentRO<Partner>(w.Unit).Seeking == 1;
+            }
+            Assert.True(talked && sought);
+            Assert.Equal("Routine", w.State());
+            Assert.Equal((byte)0, w.Repo.GetComponentRO<Partner>(w.Unit).Seeking);
+            for (int i = 0; i < 1000; i++) { Arrive(w); w.Tick(); Assert.NotEqual("Talk", w.State()); }   // 16 s: he rests from it
+        }
+
+        private static void Arrive(World w)
+        {
+            if (w.Loco.ActiveAction == NavigationConstants.ActionIdMoveTo && w.Loco.Status == Fbt.NodeStatus.Running)
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — every way out of his routine is a way out of his talk (a fright, a wound, a warning, a crowd …), read from the built machine.
+        /// 🔴 Red-proof: one edge left off <c>Talk</c>.</summary>
+        [Fact]
+        public void CE13405_ATalk_HasEveryWayOut_HisRoutineHas()
+        {
+            var machine = CivilianBehavior.BuildCivilianMachine();
+            System.Collections.Generic.HashSet<string> Out(string from)
+            {
+                var set = new System.Collections.Generic.HashSet<string>();
+                foreach (var st in machine.States.Values)
+                    foreach (var t in st.Transitions)
+                        if (st.Name == from) set.Add($"{t.Target.Name}:{(t.GuardFunction ?? "").Split('@')[0]}");
+                return set;
+            }
+            var routine = Out("Routine");
+            var talk = Out("Talk");
+            Assert.True(routine.RemoveWhere(e => e.StartsWith("Talk:")) == 1 && routine.Count > 8);
+            Assert.True(talk.RemoveWhere(e => e.StartsWith("Routine:")) == 1);
+            Assert.Empty(System.Linq.Enumerable.Except(routine, talk));
         }
 
         [Fact]

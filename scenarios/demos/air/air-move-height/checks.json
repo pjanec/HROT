@@ -1,0 +1,90 @@
+{
+ "$doc": "docs/designs/air-attack/DESIGN_Air_Operations.md section 7 (CE-15016). R-3130: realism rows strict.",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the helicopter ordered to 400 m flies there",
+   "on": "field",
+   "who": "High",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 390
+  },
+  {
+   "name": "(F2) and is there at the end",
+   "on": "field",
+   "who": "High",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 390,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) the jet ordered to 1500 m flies there",
+   "on": "field",
+   "who": "Jet",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1480
+  },
+  {
+   "name": "(F4) the helicopter with no height flies at the usual height",
+   "on": "field",
+   "who": "No height",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 110,
+   "after": 5
+  },
+  {
+   "name": "(R1) nor does it climb to the other one's height: 120 m over the hill (its top about 230 m) is its most",
+   "never": {
+    "on": "field",
+    "who": "No height",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 380
+   }
+  },
+  {
+   "name": "(R2) it never goes down to the ground",
+   "never": {
+    "on": "field",
+    "who": "No height",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 90
+   }
+  },
+  {
+   "name": "(R3) nobody overshoots his height: the first",
+   "never": {
+    "on": "field",
+    "who": "High",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 415
+   }
+  },
+  {
+   "name": "(R4) the jet",
+   "never": {
+    "on": "field",
+    "who": "Jet",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 1520
+   }
+  },
+  {
+   "name": "(F5) at the end it is 120 m over the ground there (about 120 m), not at 400",
+   "on": "field",
+   "who": "No height",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 260,
+   "atEnd": true
+  }
+ ]
+}

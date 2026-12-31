@@ -536,3 +536,8 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 - 2026-12-31 05:15 — NEW handoff `HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md` (dispatched `c460dd5ac8`): **CE-13384** 🟡 BUILDING (the player's crime acts through the use key); **CE-13385** (the traffic stop) waits for ui's CE-13375 to merge.
 - ✅ 2026-12-31 — **CE-13384** DONE (`NOTE_Backend_To_Coordinator_CE13384_Done.md`). Next **CE-13385** the traffic stop.
 - ✅ 2026-12-31 — **CE-13385** DONE (`NOTE_Backend_To_Coordinator_CE13385_Done.md`). SMOKE running; then idle.
+- ✅ 2026-12-31 12:40 — SMOKE 75/76 (`NOTE_Backend_To_Coordinator_Smoke_After_S6_Crime_And_Traffic_Stop.md`; red `bc-room-clear` not backend's). **idle — waiting for a handoff.**
+- 🟡 2026-12-31 — NOT idle after all: new work found. **CE-13388** BUILDING (bc-room-clear blue-on-blue); then CE-13384's theft call (missed steer — `NOTE_Backend_To_Coordinator_Missed_Theft_Steer.md`); then CE-13402, CE-13410.
+- 🟡 2026-12-31 — CE-13388: blue-on-blue FIXED (`96e7381739`); the outcome row next (`NOTE_Backend_To_Coordinator_CE13388_Progress.md`).
+- ✅ 2026-12-31 15:15 — CE-13402 DONE (`NOTE_Backend_To_Coordinator_CE13402_Done.md`). CE-13410 waits for drone's CE-13409. **idle — waiting for a handoff.**
+- ✅ 2026-12-31 — CE-13412 DONE (`NOTE_Backend_To_Coordinator_CE13412_Done.md`). CE-13410 waits for drone's CE-13409. **idle — waiting for a handoff.**

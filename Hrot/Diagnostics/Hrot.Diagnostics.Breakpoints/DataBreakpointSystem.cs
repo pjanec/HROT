@@ -21,6 +21,9 @@ namespace Hrot.Diagnostics.Breakpoints;
 /// </summary>
 [UpdateInPhase(SystemPhase.PostSimulation)]
 [UpdateAfter(typeof(RecorderTickSystem))]
+// ⭐ CE-3935 (G1) — and after the replay's restore: a "changed" condition compares the PreFrame copy with THIS frame, so evaluated before the
+//   playback applied the next frame it compared a frame with itself and never fired in a replay (measured: the journal break). An absent system is ignored.
+[UpdateAfter(typeof(Fdp.Toolkit.Replay.PlaybackTickSystem))]
 [TickMode(TickPolicy.WhenTimeAdvances)]
 public sealed class DataBreakpointSystem : IEcsModuleSystem
 {
@@ -87,6 +90,12 @@ public sealed class DataBreakpointSystem : IEcsModuleSystem
             // Collect matches first; OnHit modifies liveRepo (SyncFrom rewind) so it
             // must NOT be called inside the QueryDelta iteration.
             _pendingHitsBuffer.Clear();
+
+            // ⭐ CE-3935 (G1) — a replay SETS the world version to each recorded frame's tick (PlaybackSystem.ApplyFrame), so a seek BACK makes it go
+            //   backwards: every restored chunk then looked older than the last scan and was skipped until the replay passed the frame the breakpoint
+            //   was armed at (measured: armed at frame 4700, a change at 4685 never fired after a seek to 30 s). ⇒ a version below the last scan is a
+            //   seek: scan from scratch.
+            if (repo.GlobalVersion < compiled.LastScanVersion) compiled.LastScanVersion = 0;
 
             // Uses per-predicate LastScanVersion so unchanged chunks are skipped (P11T2).
             foreach (var entity in repo.QueryDelta(query, compiled.LastScanVersion))

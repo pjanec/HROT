@@ -66,10 +66,12 @@ namespace Hrot.AI.Behaviors.Brains
         public enum Step : byte { Idle = 0, Busy = 1, Ended = 2 }
         public enum Phase : byte { Watching = 0, Follow = 1, PullIn = 2, Talk = 3 }
 
-        /// <summary>The town's speed limit (m/s): 50 km/h, every road of <c>living-town</c> (<c>roads.json</c> <c>speedLimit</c> 13.9). ⚠ One limit for the town, not per road.</summary>
+        /// <summary>The fallback speed limit (m/s, 50 km/h) where the road graph says none — ⭐ the road's own <c>speedLimit</c> rules (<see cref="LimitAt"/>).</summary>
         public const float TownLimitMps = 13.9f;
-        /// <summary>A car this fast is speeding (m/s): the limit + 10 km/h — a patrol does not stop a car for 52 km/h.</summary>
-        public const float SpeedingMps = TownLimitMps + 2.8f;
+        /// <summary>A car this much over its ROAD's limit is speeding (m/s): + 10 km/h — a patrol does not stop a car for 52 km/h in a 50.</summary>
+        public const float OverLimitMps = 2.8f;
+        /// <summary>Speeding where no road limit is known (m/s): the town's limit + <see cref="OverLimitMps"/>.</summary>
+        public const float SpeedingMps = TownLimitMps + OverLimitMps;
         /// <summary>How near (m) a car must be for him to notice what it does.</summary>
         public const float NoticeM = 50f;
         /// <summary>Swerving: the steering past this (rad, ~4°) on alternate sides, this many flips, within this long (s).</summary>
@@ -227,7 +229,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (nearest.IsNull) { s.Watch = Entity.Null; s.Flips = 0; return TrafficOffence.NoOffence; }
             ref readonly var state = ref world.GetComponentRO<global::CarKinem.Core.VehicleState>(nearest);
-            if (state.Speed > SpeedingMps) offence = TrafficOffence.Speeding;
+            if (state.Speed > LimitAt(world, (Vector3)world.GetComponentRO<SimTransform>(nearest).Position) + OverLimitMps) offence = TrafficOffence.Speeding;
             else if (Swerves(ref s, nearest, state.SteerAngle.Radians, now)) offence = TrafficOffence.Swerving;
             if (offence != TrafficOffence.NoOffence) { found = nearest; s.Watch = Entity.Null; s.Flips = 0; }
             return offence;
@@ -259,6 +261,23 @@ namespace Hrot.AI.Behaviors.Brains
             });
             stopAt = stop;
             return onRoad ? course : fwd;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13402</c> — the speed limit (m/s) of the road at <paramref name="at"/>: the road graph's segment <c>SpeedLimit</c> (📐 demo-city-green: 60 km/h on its
+        /// avenues, 50 / 40 / 20 elsewhere — one town limit stopped lawful avenue traffic), else <see cref="TownLimitMps"/>.
+        /// </summary>
+        public static float LimitAt(EntityRepository world, Vector3 at)
+        {
+            var holder = Fdp.Toolkit.Spatial.Eqs.RoadWalk.HolderOf(world);
+            if (holder == null) return TownLimitMps;
+            using var lease = holder.Borrow();
+            var blob = lease.Value;
+            if (!blob.Segments.IsCreated || blob.Segments.Length == 0 || !blob.GridHead.IsCreated) return TownLimitMps;
+            var (seg, _, dist) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(new Vector2(at.X, at.Y), blob);
+            if (seg < 0 || dist > RoadM) return TownLimitMps;
+            float limit = blob.Segments[seg].SpeedLimit;
+            return limit > 0.5f ? limit : TownLimitMps;
         }
 
         /// <summary>⭐ How far ahead (m) the car is asked to stop: room to brake from <paramref name="speed"/> at <see cref="BrakeMps2"/>, then the creep and its arrival.
@@ -472,7 +491,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ aboard his own car: done (📐 measured: aboard, his car driving off, he kept "walking" to its moving door for ever)
                 if (IsEmbarked(world, self) && world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity == p.Patrol) { Halt(ref s, self, world); return NodeStatus.Success; }
                 // ⭐ to his car's door first, then in (ui's Arrest does the same; 📐 embarking from 8 m away failed and left him standing)
-                var door = Embarkation.BoardingPoint(world, p.Patrol);
+                var door = BoardingDoors.PointFor(world, self, p.Patrol);
                 if (Walk(ref s, self, world, at, door, BoardM)) return NodeStatus.Running;
                 Halt(ref s, self, world);
                 s.Board.Vehicle = p.Patrol;

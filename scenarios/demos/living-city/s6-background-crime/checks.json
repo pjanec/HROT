@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17 (CE-13396). R-3130: realism rows strict. The robber and the victim are whom the seed picks (Street 11, Street 10).",
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 18 (CE-13396). R-3130: realism rows strict. The robber and the victim are whom the seed picks (Street 11, Street 10).",
  "runFor": 300,
  "golden": false,
  "later": [

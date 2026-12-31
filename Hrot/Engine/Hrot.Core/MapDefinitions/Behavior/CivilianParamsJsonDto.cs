@@ -92,6 +92,10 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("BoldShare")]
         public float BoldShare;
 
+        /// <summary>⭐ <c>CE-13405</c> — the chance (0 … 1), drawn every 20 s while he stands, that he wants to talk to somebody near him. 0 (the default) = he never talks.</summary>
+        [JsonPropertyName("TalkShare")]
+        public float TalkShare;
+
         /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the WITNESS CALL: how near the blast he must have been to phone it in (m); 0 ⇒ 150, and a NEGATIVE
         /// value switches it off (a crowd that never calls).</summary>
         [JsonPropertyName("WitnessHeardWithinM")]

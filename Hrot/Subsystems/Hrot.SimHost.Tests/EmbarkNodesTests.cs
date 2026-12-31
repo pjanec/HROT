@@ -906,7 +906,8 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐ <c>CE-13308</c> (Urban Incident §20.1, SD-7) — loading a casualty into the catalogue's AMBULANCE opens its two rear leaves (0, 1) before he goes in,
         /// they stay open while it stands, and driving away shuts them. 🔴 Red-proofs: no ask from <c>LoadCasualty</c> ⇒ shut when he arrives ⇒ red; no
-        /// close on driving off ⇒ still open under way ⇒ red.
+        /// close on driving off ⇒ still open under way ⇒ red. ⭐ CE-13409 — the bearer walks to the REAR doors and the casualty lies in the back: 🔴 <c>LaidInTheBack</c>
+        /// answering false ⇒ he is walked to the cab and seated beside the driver.
         /// </summary>
         [Fact]
         public void CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_AndDrivingOffShutsThem()
@@ -947,8 +948,9 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // still walking to it
             Run(2);
             Assert.Equal((0f, 0f), (Open(0), Open(1)));
+            Assert.True(p.WalkTo.X < 30f - 2.95f && System.MathF.Abs(p.WalkTo.Y) < 1.2f, $"⭐ CE-13409 — behind the ambulance, at its rear doors: {p.WalkTo}");
 
-            _w.GetComponentRW<SimTransform>(carrier).Position = Embarkation.BoardingPoint(_w, ambulance);
+            _w.GetComponentRW<SimTransform>(carrier).Position = p.WalkTo;
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // there: asks, and puts him down
             Run(2);
             Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // open before he is in
@@ -958,6 +960,7 @@ namespace Hrot.SimHost.Tests
             Dispatch(carrier, new EmbarkExecutor());
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Assert.Equal(ambulance, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+            Assert.InRange((int)_w.GetComponentRO<IsEmbarkedTag>(down).Seat, 2, 3);            // ⭐ CE-13409 — in the back, never beside the driver
             Run(10);
             Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // held while it stands
 

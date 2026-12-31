@@ -133,7 +133,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13396</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §17) — he looks by a DESCRIPTION: he stops the first man who looks like that, searches him, finds nothing and lets him go; then the next
+        /// ⭐⭐ <c>CE-13396</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §18) — he looks by a DESCRIPTION: he stops the first man who looks like that, searches him, finds nothing and lets him go; then the next
         /// one, who has the bag, goes to the car. A man who looks different is left alone. 🔴 Red-proofs (compiling): the look not compared ⇒ the first man in sight is stopped · nothing asked of the search ⇒ the wrong
         /// man goes to the car · the cleared man not remembered ⇒ he is stopped again and again.
         /// </summary>

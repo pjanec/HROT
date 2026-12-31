@@ -886,3 +886,107 @@ infantry.** ⇒ a man blocked once is `FailedBlocked` **for good**, with `Replan
 replanning** — behaviourally significant, and it revives two dormant features at once. ⇒ ⛔ not ship's to flip silently; it goes to the coordinator with this measurement.
 ⭐ **The narrow alternative, if the wide one is refused:** set the flag only on the deck / ramp move path, which fixes this row alone. ⚠ Ship has **not** yet
 measured WHICH path issues the troopers' move — they carry no authored `Behavior` — and that is the one missing fact for the narrow fix.
+
+#### ⛔ `CE-13394` — **arm B as BUILT does NOT fix it** *(ship, `2026-12-31`, `a48ef4fb43`)*
+
+📐 **Measured after the change:** both scenarios' `(F2)` still FAIL, and the probe shows the two stuck troopers at **`ReplanCount: 0`** — unchanged.
+⇒ 🔒 **Their move does NOT come through the two `DeckNodes` sites that opted in.** ⛔ Ship targeted the wrong call path; the opt-in itself is sound and stays
+(default `false`, so nothing else changed), but **it fixes nothing here**.
+
+| 📐 what the second probe adds | |
+|---|---|
+| both stuck men sit at **`(300.6, 697.54, 0.27)` and `(301.3, 697.54, 0.27)`** — same y, side by side | ⇒ they are stuck **together, at the craft**, not strung out along a ramp |
+| `Result: FailedBlocked` with `ReplanCount: 0` | ⇒ a navigation intent DID fail for them, so a move exists — ⛔ just not one of the two ship changed |
+| `EmbarkNodes.Disembark` runs **`DisembarkExecutor` (action 2)**, an interaction — ⛔ not a `LocomotionMoveTo` move | ⇒ the walk to `(300, 740)` is issued by something else again |
+
+⭐ **The one fact still missing — and it is now the whole row:** **WHICH call path issues the troopers' move.** ⭐ The cheap way to get it: the live probe's
+`/entities/{id}/journal`, which records the move's `MoveSource` (`LocomotionMoveTo.Issue` stamps it; a move that bypasses `Issue` leaves it unstamped — itself the answer).
+
+#### ⭐⭐⭐ `CE-13394` — **the REAL call path, from the journal** *(ship, `2026-12-31`)*
+
+📐 **`/entities/1006/journal`, the whole story in five lines:**
+
+| t | entry |
+|---|---|
+| 18.03 | `TaskStarted: started **MoveToLocation (Superior)**, replacing Idle` · `MoveStarted: move action 1 to (300, 740)` |
+| 25.52 | `TaskEnded: **MoveToLocation ended: Failure**` |
+| 25.55 | `TaskStarted: started **Idle** (Sop)` ⇒ 🔴 **and he never tries again** |
+
+⇒ 🔒 **The troopers are moved by a SUPERIOR'S `MoveToLocation` ORDER — not by `DeckNodes`, not by `EmbarkNodes`, not by anything naval.**
+⇒ ⛔ That is why arm B changed nothing, and it is the fact ship was missing all along.
+
+### ⭐⭐ The defect has TWO levels, and both are now measured
+| level | what happens | evidence |
+|---|---|---|
+| ⭐ **navigation** | the move can never replan — `AllowReplan` (bit 0) is set by nothing in production | `ReplanCount: 0` after 2 runs, the gate at `NavigationExecutionSystem.cs:556` |
+| ⭐⭐ **the brain / task** | `MoveToLocation` ends **Failure on the first block** and the man falls back to **`Idle` for good** — ⛔ nobody re-issues the order | the journal above, t 25.52 → 25.55 |
+
+⇒ ⭐ **The handoff's words name the second level exactly: *"never give up while it is free"*.** ⭐ The fix belongs where the order is kept — `MoveToLocation` should
+hold or retry while the destination is still reachable, instead of ending `Failure` at the first `FailedBlocked`; ⭐ the navigation flag (arm A) makes the retry
+cheap but does not by itself stop the task giving up.
+
+⏳ **Next:** find `MoveToLocation`'s task and give it the retry; the two scenarios' `F2` rows are the proof.
+
+#### ⭐⭐⭐ `CE-13394` — **the whole chain, and why ARM A is the principled fix** *(ship, `2026-12-31`)*
+
+📐 **The exact line, which documents itself:**
+```csharp
+if (OwnMoveFailed(world, self, x, y)) return NodeStatus.Failure;   // ⭐ CE-3458 — fails up, never re-issues itself
+```
+⭐ **`CE-3458` was RIGHT**: before it, *"the move nodes re-activated on ANY channel failure, their own included … so a failed move re-issued itself every tick for
+good."* ⇒ ⛔ **an UNBOUNDED brain-level retry.** Removing it was correct.
+
+| ⭐⭐ the gap CE-3458 left, and nobody noticed | |
+|---|---|
+| the brain-level retry was removed **because it was unbounded** | ✅ right call |
+| ⭐ a **BOUNDED** retry already exists one layer down — `DefaultMaxReplans` + `ReplanTimeBudget`, enforced at `NavigationExecutionSystem.cs:556` | ⇒ it should have covered the gap |
+| 🔴 **but it is switched off for everyone**: the gate needs `AllowReplan` (bit 0) and **nothing in production sets it** | ⇒ **neither layer retries** — the man fails up to a superior who never re-issues, and goes `Idle` for good |
+
+⇒ 🔒 **So the defect is not that `MoveToLocation` fails up — it is that the bounded retry beneath it was never turned on.** ⭐ **That makes ARM A (set `AllowReplan`
+on a man's move) the PRINCIPLED fix, not a convenience**: it restores a retry that is bounded by construction, exactly where CE-3458 intended the boundary to be,
+and ⛔ it cannot bring back the every-tick loop CE-3458 killed, because the bound lives in the navigation layer.
+⚠ **Still the coordinator's / user's call** — it changes every man's move — but the lean is now an argument, not a preference.
+
+#### ⛔⛔ `CE-13394` — **THREE hypotheses REFUTED by measurement** *(ship, `2026-12-31`)*
+
+⭐ Each was built or probed and each **failed to clear `F2`**. Recorded so nobody spends the time again:
+
+| # | hypothesis | how it died |
+|---|---|---|
+| ① | **the ramp / deck walk blocks them** (`DeckNodes` opting into replan — arm B) | built `a48ef4fb43`: both `F2` red, **`ReplanCount` still 0** ⇒ their move never goes through those sites |
+| ② | **the bounded retry is off** (`AllowReplan` default true — arm A) | probed atomically: **`0 of 2` pass** ⇒ replanning does not get them off |
+| ③ | **they start BELOW the deck** (4 troopers at `z 0.32`, floor `z +0.85`, while trooper 1 at `z 1.2` arrives) | probed (all raised to `z 1.2`): **`0 of 1` pass** ⇒ the start height is not it either |
+
+### ⭐⭐ What IS established (all measured, all still true)
+⭐ the jeep gets off and the men do not · ⭐ they are moved by **`MoveToLocation (Superior)`**, which ends **Failure** ~7.5 s in, and they go **`Idle` for good**
+(journal) · ⭐ `AllowReplan` is set by nothing in production, so the frustration watchdog and the door-passage replan ARE inert for infantry — **true, and not this row's cause**.
+
+### ⭐⭐⭐ The ONE anomaly ship has not chased — the best next lead
+📐 In both probes the stuck men read **`Result: FailedBlocked`** while **`LastFailureReason: 'InProgress'`**. ⇒ ⚠ **the failure REASON was never set** — the result
+says blocked but nothing recorded what blocked it. ⭐ That inconsistency is where ship would look next: find who writes `Result = FailedBlocked` without a reason,
+and the real blocker falls out of it. ⛔ Ship has NOT done this.
+
+#### ⭐⭐⭐ `CE-13394` — **THE CAUSE: the men are stopped by a DOOR they cannot pass** *(ship, `2026-12-31`)*
+
+🔒 **`FailBlocked` has exactly TWO callers**, and one is `DoorPassageSystem.CannotPass` (`:301`):
+```csharp
+if (NavigationExecutionSystem.CanReplan(...)) { RequestReplan(...); DoorReplans++; }
+else NavigationExecutionSystem.FailBlocked(repo, e, in intent, ref status);   // ← our men
+```
+⇒ ⭐ and this design's own `known-conflict` line already said it: **`DESIGN_Buried_Buildings_And_Moving_Rooms.md` §7.5 makes a frame's ramp a DOOR (C5).**
+
+### ⭐⭐ It explains EVERY observation, including the three refutations
+| observation | explained by |
+|---|---|
+| `Result: FailedBlocked` but **`LastFailureReason` never set** | ⭐ `FailBlocked` writes the result and **no reason** — the anomaly ship spotted is the signature of this exact function |
+| **`ReplanCount: 0`** | `CanReplan` is false (`AllowReplan` unset) ⇒ the `else` arm fires immediately |
+| ⛔ **arm A did not fix it** | with replanning ON the door path would replan — ⚠ but **the ramp is the ONLY way off the craft**, so no new path avoids the door |
+| ⛔ **arm B did not fix it** | the block is in `DoorPassageSystem`, nowhere near `DeckNodes` |
+| ⛔ **the start height did not fix it** | the door stops them wherever they begin |
+| ⭐ the **jeep** gets off fine | a vehicle's path over a laid span is `DeckApproach`/`RampLeg` — ⛔ not the man's door path |
+
+### ⭐⭐⭐ Where the fix belongs — and what is still unknown
+⭐ `DoorPassageSystem` holds an agent at a **Closed** door and raises ONE open request; a **Locked** door (or one that will not open) goes to replan/fail.
+⇒ 🔒 **The question the row now reduces to: why is the bow-ramp door NOT passable for the men when it is down?** ⛔ Ship has not measured that — the candidates are
+the door's replicated state never reading `Open` for them, `AnswerTimeoutSeconds` elapsing, or the ramp-as-door never being given an owner that answers.
+⚠ **`DoorPassageSystem.DoorReplans` and the hold state are the instrumentation already in the code** — the next probe should read them rather than add new logging.

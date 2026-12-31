@@ -9,15 +9,15 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 10:50)* — CE-13395, bags and pistols can be dropped and picked up
+## 0. Now *(`2026-12-31` 17:00)* — CE-13399, the two nice-city showcases
 
 | row | state |
 |---|---|
-| **CE-13364**, **CE-13377**, **CE-13378**, **CE-15052** | DONE |
-| **CE-13393** a drawn weapon is in his hand | DONE ([NOTE](NOTE_Drone_To_Coordinator_A_Drawn_Weapon_Is_In_His_Hand_Built.md)) |
-| **CE-13395** ([handoff](HANDOFF_Coordinator_To_Drone_Droppable_Bags_And_Pistols.md)) | BUILDING: designing (Civilians §7.10b) |
+| **CE-13393** a drawn weapon is in his hand · **CE-13395** bags and pistols fall and are picked up | DONE ([NOTE](NOTE_Drone_To_Coordinator_Bags_And_Pistols_Built.md)); smoke 75 / 78 |
+| **CE-13409** ([handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)) | BUILT ([NOTE](NOTE_Drone_To_Coordinator_Car_Doors_Built.md)); smoke running; step 2 waits for the lab's data |
+| **CE-13399** the two nice-city showcases | BUILDING |
 
-**Next step on resume:** `s6-street-fight-patrol` on the merged tree (ui's change); the design of CE-13395, then its code.
+**Next step on resume:** the smoke result into the CE-13409 note, then CE-13399 ([handoff](HANDOFF_Coordinator_To_Drone_S6_Showcase_Nice_City.md)).
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 
 ## 0a. Before *(`2026-12-27`)*

@@ -1,0 +1,93 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "air-range",
+  "description": "What: an F-16 (Veteran) with one missile and an empty gun attacks a MiG-29 that flies on. The missile gone, he breaks off, flies 20 km clear at full throttle, and his attack is over; nobody gives him another order and the terrain has no runway (CE-18070, DESIGN_Air_Combat AC-13). Judge: once clear he levels off and circles there. Fail: he climbs in loops over a point he has passed, or flies away for ever. Check: scripts/scenario-regression.sh ac-after-disengage"
+ },
+ "entities": {
+  "ac018070-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     -7000,
+     0,
+     2100.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     220.0,
+     0.0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 401
+   },
+   "EntityInfo": {
+    "Name": "Viper",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 400,
+    "Max": 400
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "ac018070-0000-4000-8000-000000000002"
+    },
+    "Origin": "Superior"
+   },
+   "AirCombatState": {
+    "Skill": "Veteran"
+   },
+   "WeaponState": {
+    "Ammo": 0
+   }
+  },
+  "ac018070-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     2100.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     200,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 409
+   },
+   "EntityInfo": {
+    "Name": "Fulcrum",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   }
+  }
+ }
+}

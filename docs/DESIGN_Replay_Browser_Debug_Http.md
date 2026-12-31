@@ -2,11 +2,12 @@
 state: LIVE
 build-state: BUILT — steps 1–4 (RB-1…RB-8) BUILT 2026-10-26, as-built in §7 (step 4 §7.4; the windowed map's boot-world binding left as CE-3328); R-4080, R-4081, R-4083 (RB-7, POST /selection reopened) ruled; RB-1…RB-6, RB-8 leans
 updated: 2026-10-26 (§7.4 step 4 as-built — timeline reads, POST /selection, the map headless; the shown world's bus and the selection's world fixed) · 2026-10-26 (§7.3 step 3 as-built — view, histories, export jobs) · 2026-10-26 (§7.2 step 2 as-built — the seek forms on every host, lifecycle search, /events; the lifecycle search's network-id defect fixed) · 2026-10-26 (§7 step 1 as-built — backend) · 2026-10-26 (R-4083: POST /selection reopened, RB-7) · 2026-10-26 (R-4082: built by ONE lane, backend — the ui handoff withdrawn unstarted) · 2026-10-26 (first version — coordinator, from the user's request after backend's R-3053…R-3055 left the Replay Browser with no HTTP control)
-current-answer: §0 rulings and leans · §1 before / now / needed · §2 the feature map · §3 UML · §4 claim table · §5 INVENTORY · §6 build · §7 as-built (where it deviates from §3)
+current-answer: ⭐ §8 MEASURED 2026-12-31 (an AAR session over HTTP: what works, gaps G1–G7 and how CE-3935 closed them; the runbook RUNBOOK_Replay_Analysis_Over_Http.md) · §0 rulings and leans · §1 before / now / needed · §2 the feature map · §3 UML · §4 claim table · §5 INVENTORY · §6 build · §7 as-built (where it deviates from §3)
 stale-below: none
 known-rot: none
 known-conflict: none
 related-designs:
+  - docs/RUNBOOK_Replay_Analysis_Over_Http.md — OWNS the procedure: analysing a past run from its recording over HTTP, step by step
   - DESIGN_Replay_Time_Axis_And_Review.md — the Replay Browser's timeline and seek on the SIM axis (one ReplayTimeMap for the browser and the cluster)
   - DESIGN_Http_Control_Through_The_Cluster_Master.md — OWNS the route table every host answers (R-3053…R-3055); this design makes the Replay Browser answer the SAME routes and adds only what no other host has. Built by the same lane, backend (R-4082)
   - designs/replay-browser-2/DESIGN.md — OWNS the Replay Browser itself (its sandbox, federation, search, diff, export, histories) — the features this design exposes
@@ -293,3 +294,30 @@ over plain HTTP through every §2 row — once `--headless`, once windowed under
 
 ⚠ `GET /capabilities` on a headless host before the first open reports `world.read: false` — the cells are measured from what is wired NOW, and no
 world exists until a recording opens. ⛔ Not a defect; an agent opens first.
+
+## 8. ⭐ MEASURED — an AAR session over HTTP, end to end *(backend, `2026-12-31`; user: "verify whether this method allows deep enough analysis without instrumenting the code")*
+
+📐 `s6-traffic-stop` run LIVE for ~64 s on the headless editor (`HROT_PARALLEL_SIM=1`), the recording kept (`POST /exercises/keep`), reopened (`POST /replay {exerciseId, waitForReady}`) and analysed with `curl` only.
+
+| ⭐ works — and how deep | measured |
+|---|---|
+| search the WHOLE recording for a condition (`POST /replay/search`) | ~2–3 s over 9 880 frames; first frame of `Custody.Restrained == 1` = frame 7105 (sim 51.989) |
+| seek by frame / sim time / next change of a unit (`POST /replay/seek`) and read the world PAUSED (`GET /entities/{id}`) | every component, e.g. `Custody`, `Demeanour`, `BehaviorState` (origin, since) |
+| ⭐⭐ a behaviour's ENTIRE blackboard at any frame (`BrainDiagnostics.BehaviorParameters` in the entity dump) | the patrol's private traffic-stop state (phase, car, officer, stand, timers) and the officer's (phase, walk target, exit / boarding sub-state) — no log line needed |
+| the brain readout (`GET /entities/{id}/brain`) and the journal history (`/journal/history`, with frames) | 📌 it showed a real defect: `Arrest` started 3× in 3 ticks (CE-13385's talk re-sends the order until replaced) |
+| step (`POST /sim/step`) | exact: 1 step = 1/60 s |
+| ⭐ a component BREAKPOINT fires DURING REPLAY PLAYBACK (`POST /breakpoints` + `/sim/play`) | paused itself at sim 51.989 — the search's frame |
+| diff two recorded moments (`/diff/capture` → seek → `/diff/compare`) | down to `BrainDiagnostics…Patrol.Stop.Ordered 0 → 2` |
+| 📌 a defect visible ONLY in the recording | the traffic-stop patrol's beacon FLICKERS (`VehicleLights.Emergency` 3 → 0 → 3, 222 changes / min): `EmergencyRunBehavior.SetBeacon` writes the beacon bit, ⛔ not the crew's switch (`BeaconSwitchBit`) that `LightRuleSystem` keeps |
+
+| gap (each measured) | ✅ CE-3935 — how it was closed |
+|---|---|
+| G1 `POST /entities/{id}/journal/break` (and every breakpoint) missed a change after a SEEK BACK | the playback sets the world version to the recorded tick, so a seek back left it below the breakpoint's last scan and every restored chunk was skipped ⇒ `DataBreakpointSystem` rescans when the version goes backwards (rail `CE3935_AWorldVersionBelowTheLastScan_RescansTheRestoredChunks`), and it runs after the playback restore |
+| G2 `POST /replay/seek {frames:±n}` counted from the replay CLOCK, which sits up to ~2 s of wall from the frame on screen | counts from the frame ON SCREEN (`IRecordReplayController.CurrentReplayFrameWallTicks`) |
+| G3 a behaviour's own fields were not searchable | they were — `$type: BehaviorParam` — but only by hash, an unbindable path silently matched nothing, and `Changed` matched every frame ⇒ `"Behavior": "<name>"` (and `"Slot"`), an unbindable one is an error, `Changed` is exact (5 phase changes, was 2861 hits) |
+| G4 entity references were local handles | `GET /entities/{id}` → `references`: every handle in the dump → its network id |
+| G5 `durationSeconds: 3600` | the master's length (the UI cache learned it only from transactions it started) |
+| G6 the running behaviour a bare hash | `GET /entities/{id}` → `doing` |
+| G7 a body-less POST answers HTTP 411 | ⛔ kept (the `HttpListener`'s rule; replacing the server is not worth it — user `2026-12-31`): the guide's gotcha says send any body, `-d ''` |
+
+⭐ The procedure for an agent: [RUNBOOK_Replay_Analysis_Over_Http.md](RUNBOOK_Replay_Analysis_Over_Http.md).

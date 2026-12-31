@@ -1,0 +1,129 @@
+{
+  "$doc": "docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md section 6h (CE-13409). R-3130: realism rows strict.",
+  "runFor": 80,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "(F1) the driver gets in at the front left door",
+      "on": "crossing",
+      "who": "Driver",
+      "is": "EnterVehicle",
+      "point": [
+        60.5,
+        151.8
+      ],
+      "m": 0.9,
+      "before": 30
+    },
+    {
+      "name": "(F3) which opens for him",
+      "on": "field",
+      "who": "Car",
+      "path": "VehicleOpenings.Slots.0.State",
+      "op": "==",
+      "value": "Opening",
+      "after": "(F1) the driver gets in at the front left door",
+      "before": "(F1) the driver gets in at the front left door+1"
+    },
+    {
+      "name": "(F4) and shuts behind him",
+      "on": "field",
+      "who": "Car",
+      "path": "VehicleOpenings.Slots.0.State",
+      "op": "==",
+      "value": "Closing",
+      "after": "(F3) which opens for him+1.5",
+      "before": "(F1) the driver gets in at the front left door+4.5"
+    },
+    {
+      "name": "(F6) the passenger gets in by the front right door",
+      "on": "crossing",
+      "who": "Passenger",
+      "is": "EnterVehicle",
+      "point": [
+        60.5,
+        148.2
+      ],
+      "m": 0.9,
+      "before": 30
+    },
+    {
+      "name": "(F7) which opens",
+      "on": "field",
+      "who": "Car",
+      "path": "VehicleOpenings.Slots.1.State",
+      "op": "==",
+      "value": "Opening",
+      "after": "(F6) the passenger gets in by the front right door"
+    },
+    {
+      "name": "(F8) the first man gets into the back",
+      "on": "crossing",
+      "who": "Back right",
+      "is": "EnterVehicle",
+      "point": [
+        59.5,
+        148.2
+      ],
+      "m": 0.9,
+      "before": 40
+    },
+    {
+      "name": "(F9) and the second after him",
+      "on": "crossing",
+      "who": "Back middle",
+      "is": "EnterVehicle",
+      "point": [
+        59.5,
+        148.2
+      ],
+      "m": 0.9,
+      "before": 45
+    },
+    {
+      "name": "(R1) the back left door is nobody's: it stays shut",
+      "never": {
+        "on": "field",
+        "who": "Car",
+        "path": "VehicleOpenings.Slots.2.State",
+        "op": "==",
+        "value": "Opening"
+      }
+    },
+    {
+      "name": "(F10) the driver gets out",
+      "on": "crossing",
+      "who": "Driver",
+      "is": "ExitVehicle",
+      "point": [
+        60.5,
+        151.8
+      ],
+      "m": 0.9,
+      "after": 50
+    },
+    {
+      "name": "(F11) the second man out of the back",
+      "on": "crossing",
+      "who": "Back middle",
+      "is": "ExitVehicle",
+      "point": [
+        59.5,
+        148.2
+      ],
+      "m": 0.9,
+      "after": 50
+    },
+    {
+      "name": "(F12) everybody stands beside the car",
+      "on": "close",
+      "who": "*",
+      "from": "Car",
+      "m": 4,
+      "quantifier": "atLeast:4",
+      "atEnd": true
+    }
+  ]
+}

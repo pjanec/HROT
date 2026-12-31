@@ -68,6 +68,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
         public static bool UsesChanged(SearchPredicateDto p) => p switch
         {
             PropertyMatchDto m => m.Operator == SearchOperator.Changed,
+            BehaviorParamPredicateDto b => b.Operator == SearchOperator.Changed,   // ⭐ CE-3935 (G3) — a behaviour field's change needs the lag frame too
             CompoundPredicateDto c => c.Conditions.Exists(UsesChanged),
             _ => false,
         };

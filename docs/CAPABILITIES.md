@@ -772,7 +772,7 @@ of it.
 - *(added `2026-11-17`)* **Dogfights:** an F-16 and a MiG-29 merge, then fight with missiles (only inside the weapon's zone, one at a time) and the
   gun (it leads a turning target); out of weapons or hurt they leave. Skill decides: an Ace beats a Rookie. A combat air patrol finds bandits by radar
   and splits them between the wingmen. Lapses break a stalemate. ▶ `ac-dogfight-1v1` ✅ · `ac-skill-decides` ✅ · `ac-guns-drone` ✅ ·
-  `ac-guns-turning` ✅ · `ac-head-on-shot` ✅ · `ac-winchester` ✅ · `ac-cap` ✅ · `ac-stalemate-lapse` ✅ · `ac-dogfight-2v2` ✅ (a gun hit, two
+  `ac-guns-turning` ✅ · `ac-head-on-shot` ✅ · `ac-winchester` ✅ · `ac-after-disengage` ✅ · `ac-after-the-kill` ✅ (the fight over, he circles where he is) · `ac-cap` ✅ · `ac-stalemate-lapse` ✅ · `ac-dogfight-2v2` ✅ (a gun hit, two
   kills; rounds now meet aircraft beyond a small terrain) · on a `--mode all` cluster the jets fight (merge, all missiles, a turning fight) —
   21 / 21 `ac-*` pass (`2026-11-17`)
 
@@ -1052,12 +1052,13 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | ✅ | **fire service**: a bomb lights the rooms near it, the fire spreads; the fire commander sends the engine to its stand 15 m off, its monitor and the crews put the house out | `ir-blast-fire` (6 / 6), `ir-fire-response` (7 / 7) |
 | ✅ | **fire service**: rescue first — no water while a man is trapped in the fire, and he lives beside the small incendiary where the 8 kg charge kills him; a firefighter goes in and carries him out | `ir-fire-rescue` (5 / 5, ship `e4ca9dd4`) |
 | ✅ | **street robbery**: a man draws a hidden pistol on a passer-by, takes her bag, runs and hides; she phones, one police car comes, its officer searches round the place, runs him down and arrests him; no shot is fired | `s6-street-robbery` |
-| ⏳ | **dropped things**: a man who gives up, or is shot, lets go of the bag and the pistol in his hands; they lie on the ground; the officer who arrests him collects them, or the owner takes the bag back; a player drops and picks them up with the use key | `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`, `s6-street-robbery` |
+| ✅ | **dropped things**: a man who gives up, or is shot, lets go of the bag and the pistol in his hands; they lie on the ground; the officer who arrests him collects them, or the owner takes the bag back; a player drops and picks them up with the use key | `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`, `s6-street-robbery` |
+| ✅ | **getting in and out through the doors**: a person walks to his seat's door, it opens, he gets in over 5 s (out over 4.5 s) and it shuts behind him; one at a time through a door; the vehicle waits — police cars, ambulance, news van, fire engine, civil helicopters | `lc-car-doors` |
 | ✅ | **armed response**: shots are phoned in, the patrol cars stay out of the fight, the police station's armed team goes in by halves and fires only at a man who endangers somebody; the ambulances wait until it reports the scene safe | `s6-armed-response` |
 | ✅ | **background crimes**: now and then a place starts a mugging or a car theft among the people already there; the police come only when somebody saw it, and search by the description he gives (and let the wrong man go) | `s6-background-crime` · `s6-unseen-crime` |
 | ✅ | **a weapon in view**: people keep away from a man with a rifle, freeze with their hands up when it is aimed at them, and one phones the police; a policeman frightens nobody | `s6-weapon-in-view` (15 / 15) |
 | ✅ | **window rescue**: a man trapped upstairs over a fire is fetched by ladder: the firefighter raises it to his window, climbs in, and carries him down and away | `s6-window-rescue` (10 / 10) |
-| ✅ | **helicopters**: police and news helicopters circle the incident; the air ambulance lands at the scene, takes a stretchered casualty aboard and lands on the hospital roof | `ir-helicopters`, `ir-air-ambulance` |
+| ✅ | **helicopters**: police and news helicopters circle the incident; by night the police keep their searchlight on it (`ir-searchlight`); the air ambulance lands at the scene, takes a stretchered casualty aboard and lands on the hospital roof | `ir-helicopters`, `ir-air-ambulance` |
 | ✅ | water on a burning house knocks it down wherever it lands (outside at half strength), the engine 15 m off aiming at the outside (R-4459, R-4460) | ship, CE-13350 — `ir-fire-response` |
 | ⏳ | the vehicles, doors, beacons, gestures and night lights drawn in Unreal | unreal-ig, CE-13306 / 13335 / 13336 |
 

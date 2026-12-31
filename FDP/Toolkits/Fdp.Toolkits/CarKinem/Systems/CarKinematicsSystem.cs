@@ -85,6 +85,11 @@ namespace CarKinem.Systems
             if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(repo, ref _epoch)) _tooDeepLogged.Clear();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
+            _boarding.Clear();
+            if (_climbs)   // ⭐ CE-13409 — the vehicles a man is getting into or out of: built here (serial), only read in the parallel update
+                foreach (var man in repo.Query().With<Fdp.Toolkit.Navigation.LinkTraversal>().Build())
+                    if (repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(man) is { Kind: Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle or Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle } door)
+                        _boarding.Add(door.Vehicle);
             if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
             if (_climbs && _terrainWorld != null) Fdp.Toolkit.Navigation.ClimbReach.LinksOf(_terrainWorld);   // ⭐ CE-13062 (VT-12) — the player's climb links, built here (serial), never lazily in the parallel move
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
@@ -401,6 +406,14 @@ namespace CarKinem.Systems
                 state.Speed = 0f;
                 if (vel.Linear != Vector3.Zero) { vel.Linear = Vector3.Zero; repo.SetComponent(entity, vel); }
                 if (_frames != null) MarkAboard(repo, entity, tf.Position, MathF.Atan2(fwd2D.Y, fwd2D.X));   // it still rides the hold it stands in (CarrySystem moves what is Aboard)
+                return;
+            }
+
+            // ⭐ CE-13409 (Vehicle Appearance §6h DB-4) — nobody drives off with a man half in the door
+            if (@params.Class != VehicleClass.Pedestrian && _boarding.Count != 0 && _boarding.Contains(entity))
+            {
+                state.Speed = 0f;
+                if (vel.Linear != Vector3.Zero) { vel.Linear = Vector3.Zero; repo.SetComponent(entity, vel); }
                 return;
             }
 
@@ -864,7 +877,11 @@ namespace CarKinem.Systems
             //   others stand waiting round the door, and giving way to them pushed him off the doorway's axis for good (a deadlock)
             // ⭐ CE-13369 — nor does a hull going round a parked one on the way it rehearsed: bent off it, it met the parked one or the wall it had cleared
             // ⭐ CE-18124 — nor does a WOUNDED man who stands and waits: 📐 at the collection point he stepped aside for every medic who came to treat him, three of them after him for 150 s
-            bool waitsHurt = _health && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
+            //   ⭐ CE-13388 — a wounded CIVILIAN only (CE-18124's case: ir-incident-medics' walking casualties): a wounded SOLDIER on his feet in a fight
+            //   still steps out of his mates' way. 📐 bc-room-clear: holding his place in the doorway, a team-mate's burst went through him — "no Blue
+            //   round hits a Blue man" red from CE-18124's merge on (bisected); with this gate green again
+            bool waitsHurt = _health && _civilians && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(entity)
+                             && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
             Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
@@ -1683,6 +1700,7 @@ namespace CarKinem.Systems
             if (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))
             {
                 EndClimb(repo, entity, c.Kind, success: false);   // A5 / LT-5 — down on it: he stays where he is
+                if (c.Kind == Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) { tf.Position = c.To; repo.SetComponent(entity, tf); }   // ⭐ CE-13409 — half out of a car: he falls out of the door, never hangs at the seat's height
                 vel.Linear = Vector3.Zero;
                 repo.SetComponent(entity, vel);
                 return;
@@ -1727,6 +1745,9 @@ namespace CarKinem.Systems
 
         /// <summary>⭐ CE-3616 — a lift link's mark is in reach only within this height of him (m): a storey is ~3 m.</summary>
         public const float LiftLevelM = 1.2f;
+
+        [Fdp.Core.FrameScratch("cleared and filled in the serial pre-pass")]
+        private readonly System.Collections.Generic.HashSet<Entity> _boarding = new();   // ⭐ CE-13409
 
         [Fdp.Core.WorldDerived("the lift cars as the riders see them: rebuilt in the serial pre-pass when the world or the cars change")]
         private readonly Fdp.Toolkit.Navigation.LiftRide.Table _lifts = new();
@@ -2621,8 +2642,26 @@ namespace CarKinem.Systems
         /// </summary>
         public const float AvoidanceStoreyGapM = 1.5f;
 
-        /// <summary>⭐ <c>CE-13376</c> — the distance (m) at which two people's bodies touch (two shoulder half-widths).</summary>
-        public const float ContactDistanceM = 0.5f;
+        /// <summary>⭐ <c>CE-13376</c> — the distance (m) at which two people's bodies touch — body size (CE-13408: a crush presses to it).</summary>
+        public const float ContactDistanceM = 0.4f;   // ⭐ CE-13408 — body size (was 0.5: a crush measured 3.8 p/m², real 5–7)
+
+        /// <summary>⭐ <c>CE-13408</c> — a crowd's personal-space radius (m; two people keep twice it): 📐 protest crowds stand at 2–4 people/m² (spacing ~0.5–0.75 m).</summary>
+        public const float CrowdPersonalSpaceM = 0.35f;
+        /// <summary>⭐ <c>CE-13408</c> — a panicking man's: none beyond his body (twice it is <see cref="ContactDistanceM"/>) — a crush presses at 5–7 people/m².</summary>
+        public const float PanicPersonalSpaceM = ContactDistanceM * 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13408</c> (S6 design §5.4) — the avoidance radius a mover keeps (its personal space): the type's <see cref="VehicleParams.AvoidanceRadius"/>, except a
+        /// CIVILIAN in a crowd (<see cref="Fdp.Toolkit.Civilians.CivilianMode.Protest"/> · <c>Riot</c> · <c>Dispersing</c>: <see cref="CrowdPersonalSpaceM"/>) or in flight
+        /// (<c>Panic</c> · <c>Shelter</c>: <see cref="PanicPersonalSpaceM"/>), never more than the type's. Everyone else — every soldier — keeps the type's.
+        /// </summary>
+        public static float PersonalSpaceM(in VehicleParams @params, Fdp.Toolkit.Civilians.CivilianMode mode) => mode switch
+        {
+            Fdp.Toolkit.Civilians.CivilianMode.Panic or Fdp.Toolkit.Civilians.CivilianMode.Shelter => MathF.Min(@params.AvoidanceRadius, PanicPersonalSpaceM),
+            Fdp.Toolkit.Civilians.CivilianMode.Protest or Fdp.Toolkit.Civilians.CivilianMode.Riot or Fdp.Toolkit.Civilians.CivilianMode.Dispersing
+                => MathF.Min(@params.AvoidanceRadius, CrowdPersonalSpaceM),
+            _ => @params.AvoidanceRadius,
+        };
 
         /// <summary>
         /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3) — <paramref name="at"/> pushed back by HALF its overlap with each live person within <see cref="ContactDistanceM"/> of where that person
@@ -2749,7 +2788,7 @@ namespace CarKinem.Systems
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
                 if (along <= 0f) continue;                                                       // behind the nose's line
-                float side = animal ? AnimalYieldSideM : VehicleYieldSideM;
+                float side = animal ? AnimalYieldSideM : ReachesAside(repo, other, at, travel);
                 // ⭐ CE-18117 — the room counts the OTHER hull's half-length too. 🔒 Tutorial measured a TOUCH as it stopped (`ir-dispatch`: the ambulance
                 //   320 → 317.7 hp, the police car 300 → 295.8) because the gap was measured to the other's CENTRE ⇒ a long vehicle ahead left none.
                 float room = animal ? AnimalYieldGapM
@@ -2879,6 +2918,17 @@ namespace CarKinem.Systems
         /// <summary>A vehicle's body: ⚠ a person and an animal carry <see cref="VehicleParams"/> too.</summary>
         private static bool HasHull(EntityRepository repo, Entity e) => HullClearance.HasHull(in repo.GetComponentRO<VehicleParams>(e));
 
+        /// <summary>⭐⭐ <c>CE-18128</c> — how far from its centre a STANDING vehicle reaches to the side of the line <paramref name="travel"/> (m): as it is turned, and <see cref="FollowSideM"/> more; never
+        /// under <see cref="VehicleYieldSideM"/>. 📐 lc-showcase-square, 365 s: one stood at 45°, its centre 3.1 m off the line and its tail a metre in the lane; judged by its centre it was "beside the lane"
+        /// and an ambulance drove into it at 10 m/s. 0 B.</summary>
+        private static float ReachesAside(EntityRepository repo, Entity other, Vector2 at, Vector2 travel)
+        {
+            if (!repo.HasComponent<SimTransform>(other)) return VehicleYieldSideM;
+            var hull = HullOf(repo, other, at);
+            float along = MathF.Abs(Vector2.Dot(hull.Fwd, travel)), across = MathF.Abs(hull.Fwd.X * travel.Y - hull.Fwd.Y * travel.X);
+            return MathF.Max(VehicleYieldSideM, hull.HalfLength * across + hull.HalfWidth * along + FollowSideM);
+        }
+
         private static ParkedHull HullOf(EntityRepository repo, Entity e, Vector2 at)
         {
             ref readonly var v = ref repo.GetComponentRO<VehicleParams>(e);
@@ -2957,7 +3007,7 @@ namespace CarKinem.Systems
                 if (other.IsNull || other == self || !IsStandingVehicle(repo, other) || !HasHull(repo, other)) continue;
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
-                if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + VehicleYieldSideM) continue;
+                if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + ReachesAside(repo, other, at, travel)) continue;
                 first = along; ahead = other;
             }
             if (ahead.IsNull || !IsParked(repo, ahead)) return false;
@@ -2981,9 +3031,14 @@ namespace CarKinem.Systems
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
         {
+            // ⭐⭐ CE-13408 (S6 design §5.4) — a CIVILIAN's personal space follows what he is doing: a calm walker keeps today's shell (1.6 m between two), a
+            //   protest / riot crowd stands closer, a panicking man keeps none (only the body-contact rule, CE-13376, keeps bodies apart). A soldier has no civilian
+            //   mode ⇒ unchanged by construction (🔒 user: trenches, rooms and stairs).
+            var mood = @params.Class == VehicleClass.Pedestrian ? MoodOf(repo, self) : default;
+            float space = PersonalSpaceM(in @params, mood);
             // Query neighbors within avoidance radius
             Span<(Entity, Vector2)> neighbors = stackalloc (Entity, Vector2)[32];
-            int count = spatialGrid.QueryNeighbors(selfPos, @params.AvoidanceRadius * 2.5f, neighbors);
+            int count = spatialGrid.QueryNeighbors(selfPos, space * 2.5f, neighbors);
             
             if (count == 0)
                 return preferredVel;
@@ -2994,7 +3049,6 @@ namespace CarKinem.Systems
             RamOrder ramOrder = default;
             bool ram = @params.Class != VehicleClass.Pedestrian && RamOrder.On(repo, self, out ramOrder);
             Entity ramTarget = ram && !ramOrder.Target.IsNone ? ramOrder.Target.Resolve(repo) : Entity.Null;
-            var mood = @params.Class == VehicleClass.Pedestrian ? MoodOf(repo, self) : default;
             bool brawls = mood == Fdp.Toolkit.Civilians.CivilianMode.Brawl;   // ⭐ CE-13378
             // ⭐ CE-15052 — a rioter walks AT a man to hit him
             bool goesForAMan = mood == Fdp.Toolkit.Civilians.CivilianMode.Riot && repo.HasComponent<NavState>(self);
@@ -3066,7 +3120,7 @@ namespace CarKinem.Systems
             if (k == 0) return preferredVel;
             return RVOAvoidance.ApplyAvoidance(
                 preferredVel, selfPos, selfVel, neighborData.Slice(0, k),
-                @params.AvoidanceRadius, @params.MaxSpeedFwd,
+                space, @params.MaxSpeedFwd,
                 byIntent: @params.Class == VehicleClass.Pedestrian);   // ⭐ CE-18078 — a walker held up still steps round (vehicles as before)
         }
     }
