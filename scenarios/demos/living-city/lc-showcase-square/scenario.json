@@ -683,6 +683,35 @@
     "Seed": 0,
     "Target": "fire-station-1"
    }
+  },
+  "13352000-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     651.5,
+     565,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol car",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 200.0
+    },
+    "Origin": "Superior"
+   }
   }
  },
  "Header": {

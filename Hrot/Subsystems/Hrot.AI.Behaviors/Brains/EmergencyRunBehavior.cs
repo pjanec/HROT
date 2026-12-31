@@ -73,6 +73,8 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13371</c> — the nearest it has come to its stand on this drive (m), and since when; <see cref="NearestAt"/> 0 = not near it yet.</summary>
             public double NearestAt;
             public float NearestM;
+            /// <summary>Since when it stands still near its stand; 0 = it moves.</summary>
+            public double StillAt;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -203,6 +205,16 @@ namespace Hrot.AI.Behaviors.Brains
             var goal = GoalOf(leg, in p);
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
 
+            // ⭐ CE-18123 — called in, and nearer to its stand than the rendezvous is: straight in. 📐 ir-incident-medics: the police drove from 45 m off their stand to the rendezvous 110 m off and
+            //   back, 25 s, and the man bled out. (An accident has no rendezvous: its first leg is the stand itself.)
+            if (leg == Leg.ToRvp && p.CalledIn != 0 && p.RoundStep == Vector3.Zero && world.HasComponent<SimTransform>(self)
+                && Flat((Vector3)world.GetComponentRO<SimTransform>(self).Position, p.Stand) <= Flat(p.Rvp, p.Stand))
+            {
+                LocomotionMoveTo.Stop(world, self);
+                Advance(ref s, Leg.ToStand);
+                return NodeStatus.Running;
+            }
+
             // ⭐ CE-13315 slice C (behaviors, cross-lane; ship's NOTE "call-in resets the run") — a leg whose goal he already stands at needs no move: it is
             //   passed. 📐 The dispatch HQ calls a staged vehicle in by re-ordering the run (Resolve starts at OutOfBay): the vehicle stands ON its RVP, and a
             //   traffic move to where it already is FAILS — it retried every RetrySeconds for good (ir-command-handover: the ambulance never went in).
@@ -265,7 +277,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13371 — HELD FOR GOOD near its stand is ON its stand, whatever holds it (abandoned cars, a queue of its own): it stops there and its crew walks the rest. 📐 ir-dispatch: a car
             //   left standing ON the ambulance's stand; the medics sat aboard to the end. ⛔ Not "standing": a hull looking for a way round backs up, and never stands long
             if (leg == Leg.ToStand && s.Issued != 0 && world.HasComponent<SimTransform>(self)
-                && HeldForGood(ref s, Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y), new Vector2(goal.X, goal.Y)), now))
+                && HeldForGood(ref s, Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y), new Vector2(goal.X, goal.Y)), now, IncidentScene.Standing(world, self)))
             {
                 LocomotionMoveTo.Stop(world, self);
                 Advance(ref s, Next(leg));
@@ -328,9 +340,17 @@ namespace Hrot.AI.Behaviors.Brains
         /// 3 s behind it, 12 m back at 2 m/s, and the same 12 m forward again.</summary>
         public const float HeldSeconds = 20f, NearerM = 1f;
 
+        /// <summary>⭐ <c>CE-18123</c> — standing STILL this long (s) near its stand is held as well: one with a way round starts on it after 3 s (CE-13369), so it has none.</summary>
+        public const float StillSeconds = 6f;
+
+        private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
+
         /// <summary>⭐ <c>CE-13371</c> — keeps the nearest it has been; true once it is within <see cref="StopShortM"/> and has come no nearer for <see cref="HeldSeconds"/>.</summary>
-        private static bool HeldForGood(ref EmergencyRunState s, float left, double now)
+        private static bool HeldForGood(ref EmergencyRunState s, float left, double now, bool still)
         {
+            if (!still || left > StopShortM) s.StillAt = 0d;
+            else if (s.StillAt <= 0d) s.StillAt = Math.Max(now, 1e-6);
+            else if (now - s.StillAt >= StillSeconds) return true;
             if (s.NearestAt <= 0d ? left <= StopShortM : left < s.NearestM - NearerM)
             {
                 s.NearestM = left; s.NearestAt = Math.Max(now, 1e-6);
@@ -391,7 +411,7 @@ namespace Hrot.AI.Behaviors.Brains
             _ => Leg.Done,
         };
 
-        private static void Advance(ref EmergencyRunState s, Leg to) { s.Leg = (byte)to; s.Issued = 0; s.BlockedSince = 0; s.NearestAt = 0; s.NearestM = 0f; }
+        private static void Advance(ref EmergencyRunState s, Leg to) { s.Leg = (byte)to; s.Issued = 0; s.BlockedSince = 0; s.NearestAt = 0; s.NearestM = 0f; s.StillAt = 0; }
 
         /// <summary>⭐ <c>CE-13297</c> — this vehicle's OWN beacon (and the siren with it; <c>LightRuleSystem</c> sounds it only above a speed).
         /// ⭐ Written as a whole value, never mutated in place (CLAUDE.md "NEW COMPONENTS"), and only on this entity (<c>R-4212</c>).</summary>
