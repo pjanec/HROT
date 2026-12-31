@@ -38,13 +38,13 @@
    "after": 5
   },
   {
-   "name": "(R1) nor does it climb far above it (120 m over the ground there, which is not at 0)",
+   "name": "(R1) nor does it climb to the other one's height: 120 m over the hill (its top about 230 m) is its most",
    "never": {
     "on": "field",
     "who": "No height",
     "path": "SimTransform.Position.2",
     "op": ">",
-    "value": 200
+    "value": 380
    }
   },
   {
@@ -76,6 +76,15 @@
     "op": ">",
     "value": 1520
    }
+  },
+  {
+   "name": "(F5) at the end it is 120 m over the ground there (about 120 m), not at 400",
+   "on": "field",
+   "who": "No height",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 260,
+   "atEnd": true
   }
  ]
 }
