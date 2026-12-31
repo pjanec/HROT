@@ -1515,6 +1515,7 @@ namespace CarKinem.Tests.Systems
         [Theory]
         [InlineData(0f, false)]    // dead
         [InlineData(20f, false)]   // incapacitated
+        [InlineData(45f, false)]   // ⭐ CE-18124 — wounded, on his feet, waiting for the medic. 🔴 Red-proof: waitsHurt false ⇒ he steps aside
         [InlineData(100f, true)]   // fit — the control
         public void CE2321_AManDown_IsNotPushedNorTurned_ByAManBesideHim(float health, bool moves)
         {

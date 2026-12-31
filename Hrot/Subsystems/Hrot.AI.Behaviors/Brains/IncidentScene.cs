@@ -385,7 +385,7 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
-        private static bool Standing(EntityRepository world, Entity e)
+        internal static bool Standing(EntityRepository world, Entity e)
             => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear is var v && v.X * v.X + v.Y * v.Y < 0.25f;   // ⭐ over the ground: 📐 a blown-up car kept a vertical 0.51 m/s and was "driving"
 
         /// <summary>The police car this near its stand (m), queue or no queue in front of it, closes the lane: the queue passes and frees the stand.</summary>
