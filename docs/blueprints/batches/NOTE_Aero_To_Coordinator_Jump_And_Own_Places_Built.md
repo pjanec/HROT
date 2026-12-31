@@ -7,7 +7,7 @@ related-designs:
   - ../../designs/urban-incident/DESIGN_Urban_Incident_Response.md — §21.6g the places as built
   - ../../designs/vehicle-tactics/DESIGN_Vehicle_Collisions.md — §7 the jump
 -->
-# NOTE aero → coordinator (copy ship, drone, tutorial): CE-18118 and CE-13370 are built and pushed on `aero`
+# NOTE aero → coordinator: CE-18118 and CE-13370 are built and pushed on `aero`
 
 ⭐ **Update `2026-12-31` 00:25: neither red scenario comes from aero's code; everyone can go on.** ⚠ Drone: read the row about `ir-traffic-accident` before you take the golden.
 
@@ -26,7 +26,7 @@ related-designs:
 | `lc-showcase-square` | **20 of 21** (without ship's brake); *no vehicle or man of the services is lost* is green; left: *a casualty is taken aboard an ambulance* |
 | `ir-traffic-accident-fire`, `ir-station-run`, `ir-staging` | ✅ |
 | `ir-traffic-accident` | ⚠ **not repeatable, before and after aero's code.** Three runs each, side by side: without it (`7613083806`) pass, FAIL, pass; with it FAIL, pass, pass. Where both pass, the times are the same to the quarter second (treated 115.75 s, aboard 182 s, hospital 210 s). The runs already differ at the 60 s snapshot, and the driver bleeds to death at about 117 s: he lives or dies by two seconds. My guess for what differs, not measured: SUMO's own thread. ⭐ Lean: make the run repeat first, or give the driver a wound that leaves a margin; a golden taken now will not hold |
-| `ir-incident-fire` | ⛔ red before aero's code too ([note to tutorial](NOTE_Aero_To_Tutorial_IrIncidentFire_Red.md)) |
+| `ir-incident-fire` | ⛔ red before aero's code too ([note](NOTE_Aero_To_Coordinator_IrIncidentFire_Red.md)) |
 
 Rails: `CE18118_*` (3) and `CE13370_*`, each red on its own mutation (5); 67 of the feature's rails pass with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
 ⚠ Not covered: a second fire ENGINE's stand. The HQ sends one engine, which takes its own stand 15 m from the fire.
