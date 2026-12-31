@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: CE-13428 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-3943, before CE-13423**. 🔒 User: *"is something is independent on stabilization (like the ui), feel free to delegate"* · on the idea: *"best if some incidents could be human player induced.. including planting bomb or driving suicide bomber car or something - also those stuff should be triggerable at runtime from UI (by instructor). first stabilize"*.
+Dispatched at `2126710aec`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-3943, before CE-13423**. 🔒 User: *"is something is independent on stabilization (like the ui), feel free to delegate"* · on the idea: *"best if some incidents could be human player induced.. including planting bomb or driving suicide bomber car or something - also those stuff should be triggerable at runtime from UI (by instructor). first stabilize"*.
 
 | row | what |
 |---|---|
