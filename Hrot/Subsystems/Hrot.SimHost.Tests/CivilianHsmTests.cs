@@ -1711,7 +1711,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("Dispersing", w.State());
         }
 
-        /// <summary>Aimed at HIM: he stands with his hands up while it lasts, and runs once it is lowered. 🔴 Red-proofs: the guard gone ⇒ he panics under the gun · not asked on the way out ⇒ his hands drop after 5 s.</summary>
+        /// <summary>Aimed at HIM: he stands with his hands up while it lasts, and runs once it is lowered. 🔴 Red-proofs: the guard gone ⇒ he panics under the gun · the hold not counted from the last sight of it ⇒ his hands drop at once.</summary>
         [Fact]
         public void CE13380_AWeaponAimedAtHim_HandsUp_ThenHeRuns()
         {
@@ -1720,7 +1720,9 @@ namespace Hrot.SimHost.Tests
             SeesAWeapon(w, at + new Vector3(3f, 0f, 0f), WeaponInView.AimedAtHimLevel, WeaponInView.AimedAtHim, 8.0);
             Assert.Equal("Surrender", w.State());
             Assert.Equal(Fdp.Toolkit.Combat.GestureKind.HandsUp, Fdp.Toolkit.Combat.Gestures.Of(w.Repo, w.Unit));
-            w.Run(CivilianBehavior.SurrenderHoldSeconds + 1.5);
+            w.Run(2.5);
+            Assert.Equal("Surrender", w.State());   // lowered: his hands stay up a few seconds more
+            w.Run(CivilianBehavior.SurrenderHoldSeconds - 1.0);
             Assert.NotEqual("Surrender", w.State());
             Assert.NotEqual(Fdp.Toolkit.Combat.GestureKind.HandsUp, Fdp.Toolkit.Combat.Gestures.Of(w.Repo, w.Unit));
             Assert.True(w.Mode is CivilianMode.Panic or CivilianMode.Shelter or CivilianMode.Cower, $"{w.Mode}");

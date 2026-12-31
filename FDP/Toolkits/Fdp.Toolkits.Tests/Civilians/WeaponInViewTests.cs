@@ -98,6 +98,7 @@ namespace Fdp.Toolkit.Civilians.Tests
         [InlineData(PistolMan, DisCodes.LifeFormCategory.Civilian, ForceId.Neutral, true)]
         [InlineData(PistolMan, DisCodes.LifeFormCategory.LawEnforcement, ForceId.Friend, false)]
         [InlineData(PistolMan, DisCodes.LifeFormCategory.LawEnforcement, ForceId.Neutral, false)]
+        [InlineData(PistolMan, DisCodes.LifeFormCategory.LawEnforcement, ForceId.Hostile, false)]
         [InlineData(Rifleman, DisCodes.LifeFormCategory.Army, ForceId.Friend, false)]
         [InlineData(Unarmed, DisCodes.LifeFormCategory.Civilian, ForceId.Hostile, false)]
         public void CE13380_AWeaponInView_Frightens_ButNeverAUniform(long type, byte dis, ForceId side, bool frightens)
