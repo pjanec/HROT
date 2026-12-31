@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: a weapon drawn to the hands is "in his hand" (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (CE-13378 is done — thank you for the patrol).
+Dispatched at `35bfa0e944`. Your scope is FROZEN at that sha. ⭐ Start: **now** (CE-13378 is done — thank you for the patrol).
 
 | row | what | done when |
 |---|---|---|
