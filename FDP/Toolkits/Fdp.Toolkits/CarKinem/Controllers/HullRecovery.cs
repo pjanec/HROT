@@ -61,6 +61,10 @@ namespace CarKinem.Controllers
         /// <summary>⭐ <c>CE-18116</c> — how far a hull may swing wide of its path past the spot that held it (m), nearest first; each is tried to both sides.</summary>
         public const float WideStepM = 0.5f, WideMaxM = 4f;
 
+        /// <summary>⭐ <c>CE-13369</c> — the same round a PARKED vehicle (m): it need not stand on the path, so the free side can lie farther off it (📌 ir-dispatch: the path in the middle of the street,
+        /// the police car 2.8 m beside it, 5.5 m to the free side).</summary>
+        public const float WideMaxParkedM = 7f;
+
         /// <summary>⭐ <c>CE-18116</c> — how far past the held spot the way on must be clear, in hull lengths: the tail has to be round the corner too. The shift holds for two of them.</summary>
         public const float PastHullLengths = 3f, WideHullLengths = 2f;
 
@@ -112,7 +116,7 @@ namespace CarKinem.Controllers
             }
             if (nav.Mode != KinematicsMode.CustomTrajectory) return false;
             float until = nav.ProgressS + ft.RecoverMetres + (ft.PastParkedM > 0f ? ft.PastParkedM + 0.5f * p.Length : WideHullLengths * p.Length);   // half a hull more: turning back in at once its tail would sweep the parked one
-            for (float w = WideStepM; w <= WideMaxM + 1e-3f; w += WideStepM)
+            for (float w = WideStepM; w <= (ft.PastParkedM > 0f ? WideMaxParkedM : WideMaxM) + 1e-3f; w += WideStepM)
                 for (int side = 0; side < 2; side++)
                 {
                     float shift = side == 0 ? w : -w;
