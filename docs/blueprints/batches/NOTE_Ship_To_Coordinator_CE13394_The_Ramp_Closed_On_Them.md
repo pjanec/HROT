@@ -10,4 +10,4 @@ still 3 to 7 m from it. It counted as used only when a seat changed hands or a b
 | the ramp stays down while anyone aboard is on his way to a place off the vehicle | inside the craft's own ramp code, as you asked; ⛔ personal space, the watchdog and `AllowReplan` untouched |
 | ⭐ I took **CE-15028** with it (yours to know): one ordered off a deck whose ramp is UP asks it down and waits | the same rule from the other end; filed to ship |
 
-Next on my list after this: CE-3794, the other direction (men ordered ABOARD do not lower the ramp), unless you say otherwise.
+⭐ I also took **CE-3794**, the other direction (men ordered ABOARD ask the ramp down): the same rule. Its row says so.
