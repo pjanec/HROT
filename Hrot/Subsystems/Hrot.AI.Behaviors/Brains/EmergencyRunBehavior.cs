@@ -131,8 +131,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// vehicle asked <c>InTraffic</c> on a scenario with no traffic settings is handed to NOBODY and stands still for ever; so it falls back to our own
         /// route. ⭐ Home is priority ONLY with a casualty aboard (§18.2 <c>IR-28</c>).
         /// </summary>
-        public static RoadUse RoadUseOf(Leg leg, bool carriesCasualty, bool trafficRuns)
+        public static RoadUse RoadUseOf(Leg leg, bool carriesCasualty, bool trafficRuns, bool atAccident = false)
         {
+            // ⭐ CE-13364 — an accident's stand is in the CLOSED lane, 14 m from the wrecks, whichever way the lane runs: the last metres are the careful approach (WayRound), straight.
+            //   📐 Along the street it could only come from the lane's own direction: 30 m from its stand it turned round, passed the wrecks and stuck in the next side street
+            if (leg == Leg.ToStand && atAccident) return RoadUse.Never;
             if (!trafficRuns) return RoadUse.StronglyPrefer;            // ⭐ CE-9010 — never strand on a map SUMO does not drive
             return leg switch
             {
@@ -214,7 +217,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             if (s.Issued == 0)
             {
-                var use = RoadUseOf(leg, carries, TrafficRuns(world));
+                var use = RoadUseOf(leg, carries, TrafficRuns(world), atAccident: p.RoundStep != Vector3.Zero);
                 // ⭐ CE-13364 — its OWN driving goes round the wrecks (📐 a police car that came from ahead drove straight into the burning one)
                 var here = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : goal;
                 bool own = use is not (RoadUse.InTraffic or RoadUse.InTrafficPriority);
