@@ -721,6 +721,19 @@ skipped (as §9.4 names it for the call).*
 | a man keeps his arrival heading while standing | ⛔ **assumed — step ⓪ measures it**; if false, TA-7 falls back to the IG turning him (no HROT heading claim, the `bearing` rows dropped) | ⛔ searched Civilians §5f, Person locomotion docs: none found |
 | appending a state last keeps every state id | ⛔ **assumed — step ③'s zero-churn gate proves it** | ⛔ searched, none found |
 
+**Step ⓪ measured** *(`2026-12-31`, at `91d81b1600`)*:
+
+| assumption | result |
+|---|---|
+| appending fields at the end of `CivilianBlackboard` (480 B) and `StreetFightState` (blackboard 88 B) moves no golden | ✅ with 16 B appended to each, `s6-street-fight`, `ua-civ-routine-alarm` and `pl-witness` give the same results and the same golden diff as without |
+| a standing man keeps his arrival heading | ✅ in `CarKinematicsSystem` (a walk to a point, rotation unchanged 6 → 20 s); the live check is scenario row 6 |
+| a state declared last keeps every state id | ✅ by construction: `HsmNormalizer` numbers breadth-first in declaration order and every `CivilianHsm` state is top-level (`Fetch`, CE-13395, was appended the same way) |
+| ids | component ids 161 and 165 free on every pushed lane; descriptor ordinal **286** free (highest anywhere is 285) |
+
+⚠ **The baseline is not clean**: on this head, before any CE-13405 change, `s6-street-fight` and `ua-civ-routine-alarm` already differ from their committed
+goldens, and `pl-witness` fails *"a second witness calls too, in his own time"*. So step ③'s zero-churn gate is judged as **the same golden diff as this
+baseline**, not as *matches the committed golden*.
+
 ### 10.6 The parallel rule, per new step *(CLAUDE.md "BEHAVIOUR CODE RUNS IN PARALLEL")*
 
 | step | reads (other entities — from the tick-start view) | writes (own entity only) | rule it meets |
