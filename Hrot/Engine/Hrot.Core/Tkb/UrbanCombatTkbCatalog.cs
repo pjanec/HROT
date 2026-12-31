@@ -171,6 +171,18 @@ namespace Hrot.Core.Tkb
                 // ⭐ CE-3233 (civilians B-11b, AW-12, §7.13 ST-9) — and its BOOT: one cargo station, stowed and concealed (a car bomb's load
                 //   is seen by nobody and fired by nobody), appended after the seats
                 car.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false });
+                // ⭐⭐ CE-13410 (S6 §19, CJ-4) — its four DOORS and where its people sit: seat 0 is at the FRONT LEFT (every saved scenario has its driver there), 1 beside him, 2 back left, 3 back right.
+                //   The numbers are the police cruiser's (CE-13409), on this car's width
+                foreach (var (seat, x, y) in new[] { (0, 0.25f, 0.42f), (1, 0.25f, -0.42f), (2, -0.75f, 0.45f), (3, -0.75f, -0.45f) })
+                    car.Seats[seat] = car.Seats[seat] with { X = x, Y = y, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+                t.AddDescriptor(new VehicleOpeningsDto
+                {
+                    Openings =
+                    {
+                        CarDoor(1, DoorName.FrontLeft, 0, Fdp.Toolkit.Behavior.Components.SeatRole.Driver), CarDoor(2, DoorName.FrontRight, 1, null),
+                        CarDoor(3, DoorName.RearLeft, 2, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger), CarDoor(4, DoorName.RearRight, 3, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger),
+                    },
+                });
                 t.AddDescriptor(car);
                 // ⭐ CE-3473 — its MASS (a sedan, 1.4 t): it was 0 ("unknown"), so the contact rule's ramming row (≥ 800 kg) never took a car on RamTarget. Below the
                 //   AT mine's 1500 kg and the crush 3500 kg, so neither changes; a strike's harm is × √(1400/1500) ≈ 0.97 of the unknown-mass default.
@@ -615,6 +627,19 @@ namespace Hrot.Core.Tkb
         /// picker skips an unknown level); 81 = car, 2 = armoured fighting vehicle (SISO-REF-010 land categories).
         /// </summary>
         /// <summary>⭐ AQ93 T1 — a civilian road vehicle SUMO may drive: a car's descriptors at its own size, plus its SUMO class and weight.</summary>
+        private static OpeningDto CarDoor(byte id, DoorName name, int seat, Fdp.Toolkit.Behavior.Components.SeatRole? role)
+        {
+            bool left = name is DoorName.FrontLeft or DoorName.RearLeft, front = name is DoorName.FrontLeft or DoorName.FrontRight;
+            float side = left ? 1f : -1f;
+            var door = new OpeningDto
+            {
+                Id = id, Kind = OpeningKind.Door, Name = name, Style = BoardingStyle.Sit, OpenSeconds = 1f, Seats = new() { seat },
+                Socket = $"door_{(front ? "front" : "rear")}_{(left ? "left" : "right")}", HingeX = front ? 0.95f : -0.20f, HingeY = side * 1.0f, PointX = front ? 0.50f : -0.50f, PointY = side * 1.7f,
+            };
+            if (role is { } r) door.Roles.Add(r);
+            return door;
+        }
+
         private static void TrafficCar(ITkbDatabase tkb, string name, long type, float length, float width, float height, float maxSpeed,
                                        string vClass, float weight, string bodyStyle)
         {

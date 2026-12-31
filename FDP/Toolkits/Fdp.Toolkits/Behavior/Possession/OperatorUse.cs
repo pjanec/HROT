@@ -41,6 +41,8 @@ namespace Fdp.Toolkit.Behavior.Possession
         /// <summary>⭐ <c>CE-13384</c> (S6 §14, the player's crime acts) — take the bag of a man who gave it up (hands up, or down): a mugging, through
         /// <see cref="Fdp.Toolkit.Civilians.Bags.Take"/> (the one way a bag changes hands). Appended: the numbers above are on the wire.</summary>
         TakeBag,
+        /// <summary>⭐ <c>CE-13410</c> (S6 §19) — pull the driver out of a standing car (<see cref="Carjacking"/>). Appended.</summary>
+        PullOut,
     }
 
     /// <summary>
@@ -299,9 +301,14 @@ namespace Fdp.Toolkit.Behavior.Possession
             bool otherSide = OtherSideAboard(world, actor, vehicle, me);   // ⭐ R-4096 — an enemy player drives or sits in it
             var driveAction = Seat(air ? UseVerbKind.Pilot : UseVerbKind.Drive, air ? "Pilot" : "Drive", vehicle, SeatRole.Driver, drive, reach, otherSide);
             var boardAction = Seat(UseVerbKind.Board, "Board", vehicle, SeatRole.Passenger, board, reach, otherSide);
+            // ⭐ CE-13410 (S6 §19, CJ-5) — at the driver's door of a standing car with somebody driving it: with a weapon in his hands he pulls him out; else it stands behind Board and Drive
+            bool pull = !air && Carjacking.CanPullOut(world, actor, vehicle);
+            var pullAction = new UseAction(UseVerbKind.PullOut, "Pull the driver out", 0, true, UseReason.Ok, vehicle, Carjacking.AtDoorM);
+            if (pull && !CarryStations.WeaponInHands(world, actor).IsNull) { into[n++] = pullAction; pull = false; }
             // O-4 — a second human boards as a passenger: the free seat goes first
-            if (driveAction.Available || !boardAction.Available) { into[n++] = driveAction; if (n < into.Length) into[n++] = boardAction; }
-            else { into[n++] = boardAction; if (n < into.Length) into[n++] = driveAction; }
+            if (driveAction.Available || !boardAction.Available) { if (n < into.Length) into[n++] = driveAction; if (n < into.Length) into[n++] = boardAction; }
+            else { if (n < into.Length) into[n++] = boardAction; if (n < into.Length) into[n++] = driveAction; }
+            if (pull && n < into.Length) into[n++] = pullAction;
             return ManStations(world, actor, vehicle, reach, otherSide, into, n);   // ⭐ CE-11103 — then the empty crew weapons
         }
 
