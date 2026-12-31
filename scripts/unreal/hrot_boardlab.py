@@ -188,7 +188,9 @@ def run():
         if not clip: log(f"MISSING {folder}/{sq['clip']}"); continue
         sclip = clip_of(sq.get("solveClip", sq["clip"]))   # the hips are the source clip's in a baked copy: either solves the same
         L = clip.get_play_length()
-        seated_t, standing_t = (L, 0.0) if sq.get("seatedAt", "end") == "end" else (0.0, float(sq.get("standingAt", 0.83 * L)))
+        # ⚠ live 2026-12-31 (the Ural's composed climb, 4.37 s, solved at its own end): the seated / standing times are the SOLVING clip's
+        Ls = sclip.get_play_length()
+        seated_t, standing_t = (Ls, 0.0) if sq.get("seatedAt", "end") == "end" else (0.0, float(sq.get("standingAt", 0.83 * Ls)))
         ow0 = solve(sclip, seated_t, standing_t, seat_pelvis, False)[4]
         clip_side = "left" if ow0[1] < seat_pelvis[1] else "right"
         mirror = clip_side != door_side
@@ -199,7 +201,7 @@ def run():
                 "standingFromSeat": {"fwd": round(ow[0] - seat_pelvis[0]), "out": round(abs(ow[1] - seat_pelvis[1])), "up": round(ow[2] - seat_pelvis[2])}}
         R["sequences"][sq["name"]] = info
         log(f"{sq['name']}: {info}")
-        seq = sequence(sq, clip, L, man, mc, (yaw, stand), (rot, at), mirror, doors, cam, seat_at.y, si)
+        seq = sequence(sq, clip, L, man, mc, (yaw, stand), (rot, at), mirror, doors, cam, seat_at.y, si, seat_at.x)
         first = first or seq
         if first is seq:   # the editor shows the first sequence's start
             st = stand if sq.get("seatedAt", "end") == "end" else at
@@ -209,7 +211,7 @@ def run():
     return first
 
 
-def sequence(sq, clip, L, man, mc, standing, seated, mirror, doors, cam, seat_y, si):
+def sequence(sq, clip, L, man, mc, standing, seated, mirror, doors, cam, seat_y, si, seat_x=0.0):
     path = JOB.get("folder", "/Game/Hrot/Labs") + "/" + sq["name"]
     # ⚠ live 2026-12-31: deleting a sequence the editor has loaded fails and create_asset then ASKS to overwrite - an existing one is EMPTIED
     if EAL.does_asset_exist(path):
@@ -240,8 +242,12 @@ def sequence(sq, clip, L, man, mc, standing, seated, mirror, doors, cam, seat_y,
     # the door on the seat's side: its pivot's yaw = progress x open angle
     # ⚠ provisional: the door is the one on the seat's side, front for the front row (seats 0, 1), else the rear - HROT's door points name it later
     side = [kv for kv in doors.items() if (kv[1][2].y < 0) == (seat_y < 0)]
-    if side:
-        oid, (pivot, ang, pin) = (max if si in (0, 1) else min)(side, key=lambda kv: kv[1][2].x)
+    # the seat's door: the job's "opening", else the first door hinged AHEAD of the seat (front-hinged doors: the cruiser, the Defender, the HMMWV,
+    # the ambulance's cab, the Ural - ⚠ live 2026-12-31: "front row = seats 0, 1" picked the Ural's crew door for its driver, seat 4)
+    ahead = [kv for kv in side if kv[1][2].x >= seat_x]
+    pick = [kv for kv in side if kv[0] == sq["opening"]] if "opening" in sq else ([min(ahead, key=lambda kv: kv[1][2].x)] if ahead else [])
+    if pick:
+        oid, (pivot, ang, pin) = pick[0]
         pb = seq.add_possessable(pivot)
         dt = pb.add_track(unreal.MovieScene3DTransformTrack)
         ds = dt.add_section(); ds.set_start_frame_seconds(0.0); ds.set_end_frame_seconds(L)
