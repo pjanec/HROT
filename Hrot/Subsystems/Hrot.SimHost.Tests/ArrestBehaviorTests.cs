@@ -190,14 +190,9 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.W.GetComponentRO<IsEmbarkedTag>(w.Suspect).Seat > w.W.GetComponentRO<IsEmbarkedTag>(w.Officer).Seat, "he sits behind");
         }
 
-        /// <summary>
-        /// ⭐⭐ <c>CE-13395</c> (📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c DP-6) — a bag and a pistol lie by the man he arrests: he picks both up after the search, puts the pistol out of his hands, and the
-        /// arrest goes on to its end. A rifle lying across the street is not his business. 🔴 Red-proofs (compiling): the Collect phase skipped ⇒ both lie there · its reach not asked ⇒ he walks off for the rifle.
-        /// </summary>
-        [Fact]
-        public void CE13395_WhatLiesByTheArrestedMan_TheOfficerPicksUp()
+        /// <summary>⭐ <c>CE-13395</c> — the officer is a man with hands and pockets, the world knows a lying bag; answers a maker of pistols lying on the ground.</summary>
+        private static System.Func<Vector3, Entity> Evidence(Scene w)
         {
-            var w = new Scene(held: true);
             foreach (var reg in new System.Action[]
             {
                 () => { if (!w.W.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) w.W.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(); },
@@ -217,14 +212,44 @@ namespace Hrot.SimHost.Tests
             var gun = new Fdp.Interfaces.TkbTemplate("Gun", 9603);
             gun.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSystemDto { MountKinds = Fdp.Toolkit.Tkb.Domain.MountKinds.Ground | Fdp.Toolkit.Tkb.Domain.MountKinds.Carried,
                                                                            Portable = Fdp.Toolkit.Tkb.Domain.WeaponPortability.OneMan, FireWhileCarried = true });
-            Entity Weapon(Vector3 at)
+            return at =>
             {
                 var e = w.W.CreateEntity();
                 w.W.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
                 w.W.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponState { Ammo = 15 });
                 new Fdp.Toolkit.Combat.WeaponSystemTkbTranslator().Inject(w.W, e, gun);
                 return e;
-            }
+            };
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13395</c> with <c>CE-13396</c> — a man stopped for his looks, whose hands and pockets are empty: the pistol he let go of when he gave up lies beside him and he is arrested; with nothing there he is let go.
+        /// 🔴 Red-proof (compiling): what lies there not asked ⇒ the gunman walks free.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13395_WhatHeLetGoOf_CountsAsFoundOnHim(bool pistolLies)
+        {
+            var w = new Scene(held: true);
+            var weapon = Evidence(w);
+            if (pistolLies) weapon(new Vector3(21f, 1f, 0f));
+            w.P.Look = 1;
+            for (int i = 0; i < 2000 && w.Last == NodeStatus.Running && !(w.S.Phase == (byte)ArrestBehavior.Phase.Hunt); i++) w.Tick();
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal(pistolLies, w.Seated(w.Suspect));
+            Assert.Equal(pistolLies, CustodyRules.IsRestrained(w.W, w.Suspect));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c DP-6) — a bag and a pistol lie by the man he arrests: he picks both up after the search, puts the pistol out of his hands, and the
+        /// arrest goes on to its end. A rifle lying across the street is not his business. 🔴 Red-proofs (compiling): the Collect phase skipped ⇒ both lie there · its reach not asked ⇒ he walks off for the rifle.
+        /// </summary>
+        [Fact]
+        public void CE13395_WhatLiesByTheArrestedMan_TheOfficerPicksUp()
+        {
+            var w = new Scene(held: true);
+            var Weapon = Evidence(w);
             var pistol = Weapon(new Vector3(22f, 1f, 0f));
             var across = Weapon(new Vector3(20f, 9f, 0f));
             var bag = w.W.CreateEntity();

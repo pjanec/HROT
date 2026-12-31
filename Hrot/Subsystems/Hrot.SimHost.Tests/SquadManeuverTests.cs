@@ -6379,6 +6379,7 @@ namespace Hrot.SimHost.Tests
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest, false)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, false)]   // ⭐ CE-13378 — two men fighting
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, true)]   // ⭐ CE-13378 — the PATROL car alone, no group round it: it works the job by itself. 🔴 Red-proof: IncidentMachine asking VehicleOf
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.DangerousAnimal, Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, BehaviorNames.AnimalControl, false)]   // ⭐ CE-13379 — an animal attacks people
         public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job, bool alone)
         {
             var p = Headquarters();

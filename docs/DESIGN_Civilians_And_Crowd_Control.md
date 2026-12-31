@@ -3860,12 +3860,12 @@ classDiagram
   class Munition_Handbag { <<NEW munition 6085>> a look · HandItem Laid, lies 1 h }
   class Bags { <<existing, CE-13381>> CanTake · Take · + Drop · + Receive · + OwnerOf }
   class HeldBag { <<NEW component 511, brain only>> Owner : whose bag he holds · Lost : his own was taken }
-  class HeldThings { <<NEW static>> DropAll(world, man) : the bag and the weapon in his hands }
+  class HeldThings { <<NEW static>> DropAll : the bag and the weapon in his hands (he goes down) · GiveUp : the weapon, and a bag that is not his }
   class FireProcessingSystem { <<existing>> + a Laid munition is laid at the point : no flight, no shot }
   class RoundPickUp { <<existing>> CanAsk / Receive : a Laid item goes to Bags, not to the throwing hands }
   class CarryStationSystem { <<existing, every node>> + ManDownedEvent : what he held falls }
-  class SurrenderBehavior { <<existing>> for good : DropAll }
-  class HeldBehavior { <<existing>> DropAll }
+  class SurrenderBehavior { <<existing>> for good : GiveUp }
+  class HeldBehavior { <<existing>> GiveUp }
   class ArrestBehavior { <<existing>> + phase Collect after the search }
   class CivilianBehavior { <<existing>> + state Fetch : she takes her own bag back }
   Munition_Handbag --> HandItemDto
@@ -3873,8 +3873,8 @@ classDiagram
   Bags ..> FireProcessingSystem : WeaponFireIntent, the handbag, at his feet
   RoundPickUp ..> Bags : Receive
   Bags --> HeldBag
-  SurrenderBehavior ..> HeldThings
-  HeldBehavior ..> HeldThings
+  SurrenderBehavior ..> HeldThings : GiveUp
+  HeldBehavior ..> HeldThings : GiveUp
   CarryStationSystem ..> HeldThings
   ArrestBehavior ..> RoundPickUp : Ask, the bag
   CivilianBehavior ..> RoundPickUp : Ask, her bag
@@ -3888,7 +3888,7 @@ sequenceDiagram
   participant O as the officer (his brain)
   participant P as RoundPickUpSystem
   O->>R: Surrender
-  R->>R: HeldThings.DropAll: HeldItem None
+  R->>R: HeldThings.GiveUp: HeldItem None
   R->>F: WeaponFireIntent (handbag, at his feet, first holder = the woman)
   F->>F: Laid: a round at rest, Landed; replicated by its look; NO fire notification
   O->>O: cuffs, searches (the hidden pistol falls)
@@ -3918,7 +3918,7 @@ graph TD
 | **DP-1** | a lying bag IS a lying hand item: a munition type with a look, laid by the fire path | a new item entity with its own spawn request: a second pick-up path (the handoff forbids it) |
 | **DP-2** | `HandItemDto.Laid`: laid where he stands, no flight, no hit test, no fire notification | thrown at his feet as a cooked grenade is: a man standing close would be hit by it, and it would count as a shot |
 | **DP-3** | the owner travels in the field a thrown-back round already has (`OriginalShooter`) | a new wire field: this one crosses both messages already |
-| **DP-4** | a surrender FOR GOOD drops what he holds; one with a time (the feint) keeps today's laying down | dropping in the feint too: he could not take it up again as `ua-armed-surrender` needs |
+| **DP-4** | a surrender FOR GOOD drops the weapon in his hands and a bag that is not his; one with a time (the feint) keeps today's laying down | dropping in the feint too: he could not take it up again as `ua-armed-surrender` needs |
 | **DP-5** | a man who goes down drops the bag, and the weapon in his HANDS station (not the one on his back or hidden) | dropping everything he carries: a slung or hidden weapon stays on a body |
 | **DP-6** | the officer collects what lies within 5 m of where he cuffed the man, after the search, and pockets the pistol | carrying it in the hand to the car: he needs his hands for the man |
 | **DP-7** | the person whose bag was taken takes it back herself when it lies within 15 m and she is calm | any passer-by returning it: nobody on the brain's node can see whose it is until he has it |
@@ -3927,7 +3927,8 @@ graph TD
 as `LaidDown` draws it.
 
 **Learned in the build.** ① 📐 `s6-gunman-drops-his-pistol`: a man being searched is nudged some 4 m on before the search ends, so the officer looks round the place where he CUFFED him, not round the man.
-② A rioter never takes a bag for a stone: a lying thing with no warhead already fails `Throwables`' harmless-round test.
+② Aero's CE-13396 lets a man go when the search finds nothing on him: what he let go of when he gave up counts as found, and a bag of his OWN never does (it stays in his hand).
+③ A rioter never takes a bag for a stone: a lying thing with no warhead already fails `Throwables`' harmless-round test.
 
 Rails: `RoundPickUpTests.CE13395_…` · `PersonCarrierTests.CE13395_…` · `SurrenderBehaviorTests.CE13395_…` · `ArrestBehaviorTests.CE13395_…` · `CivilianHsmTests.CE13395_…` · `EmbarkNodesTests.CE13395_…` ·
 `EffectTests.CE13395_…` · across nodes `EntityOrdersAcrossNodesTests.CE13395_…`. Scenarios: `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`, `s6-street-robbery` (F7b–F7d, R9).

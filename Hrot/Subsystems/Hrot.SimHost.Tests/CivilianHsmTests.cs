@@ -1745,6 +1745,35 @@ namespace Hrot.SimHost.Tests
             Assert.False(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), "nothing he could see happened, yet he phoned it in");
         }
 
+        // ── ⭐ CE-13379 — an animal that attacks, in view (Everyday Calls §17) ──
+
+        /// <summary>⭐⭐ <c>CE-13379</c> — of the people who SEE an animal attacking, some call it in: an <see cref="Hrot.Map.Common.Components.WitnessCue.Animal"/> cue, where it is, naming it. ⛔ Nobody calls about a
+        /// calm one. 🔴 Red-proofs: the cue dropped from <c>RememberBlast</c> ⇒ no call · the Dangerous flag not asked ⇒ the calm row.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE13379_AnAnimalAttacksInView_IsCalledIn_ACalmOneIsNot(bool attacks)
+        {
+            var w = Walking(CivilianBehavior.CallsAboutAnAnimal);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position + new Vector3(12f, 0f, 0f);
+            var dog = w.Repo.CreateEntity();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.Repo.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()) w.Repo.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+            w.Repo.AddComponent(dog, new SimTransform { Position = at });
+            w.Repo.AddComponent(dog, new Fdp.Toolkit.Animals.AnimalState { Flags = attacks ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : 0 });
+            var tracks = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks { Count = 1 };
+            tracks.EntityIds[0] = (long)dog.PackedValue;
+            tracks.Modalities[0] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual;
+            if (w.Repo.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(w.Unit)) w.Repo.SetComponent(w.Unit, tracks); else w.Repo.AddComponent(w.Unit, tracks);
+            float Level(float d) => Fdp.Toolkit.Civilians.AnimalInView.LevelOf(w.Repo, dog, d);
+            Assert.Equal(attacks ? (0.65f, 0.9f, 0f) : (0f, 0f, 0f), (Level(12f), Level(5f), Level(35f)));
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.Equal(attacks, w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit));
+            if (!attacks) return;
+            var call = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
+            Assert.Equal(((byte)Hrot.Map.Common.Components.WitnessCue.Animal, dog, at), (call.Cue, call.Who, (Vector3)call.From));
+        }
+
         // ── ⭐ CE-13380 — a weapon in view (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11): what CivilianFearSystem writes, and what he does ──
 
         /// <summary>He sees a weapon at <paramref name="from"/> for <paramref name="seconds"/> (the fear system's own write, 4 times a second).</summary>

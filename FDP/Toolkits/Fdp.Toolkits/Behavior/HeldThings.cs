@@ -13,6 +13,10 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>Drops both; true when there was something to drop. Call it on the node that runs his brain: it writes only himself and asks for the rest, so a behaviour may call it in the parallel phase.</summary>
         public static bool DropAll(EntityRepository world, Entity man) => Bags.Drop(world, man) | DropWeapon(world, man);
 
+        /// <summary>He gives up: the weapon in his hands and a bag that is NOT his. His own he keeps: a passer-by the police stop does not throw hers away.</summary>
+        public static bool GiveUp(EntityRepository world, Entity man)
+            => (HeldItems.Of(world, man) == Combat.Components.HeldItemKind.Bag && Bags.OwnerOf(world, man) != man && Bags.Drop(world, man)) | DropWeapon(world, man);
+
         /// <summary>Only the weapon in his hands.</summary>
         public static bool DropWeapon(EntityRepository world, Entity man)
         {

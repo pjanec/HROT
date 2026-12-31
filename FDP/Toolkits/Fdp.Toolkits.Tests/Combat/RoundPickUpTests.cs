@@ -470,8 +470,11 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.Equal(her, Fdp.Toolkit.Civilians.Bags.OwnerOf(_world, thief));
             Assert.True(Fdp.Toolkit.Civilians.Bags.LostHis(_world, her));
 
+            var honest = Holder(new Vector3(40, 0, 0)); HeldItems.Set(_world, honest, HeldItemKind.Bag);
+            Assert.False(Fdp.Toolkit.Behavior.HeldThings.GiveUp(_world, honest));                  // her own bag stays in her hand
+
             _world.GetComponentRW<SimTransform>(thief).Position = new Vector3(20, 0, 0);
-            Assert.True(Fdp.Toolkit.Civilians.Bags.Drop(_world, thief));
+            Assert.True(Fdp.Toolkit.Behavior.HeldThings.GiveUp(_world, thief));
             Assert.Equal(HeldItemKind.None, HeldItems.Of(_world, thief));
             _world.Bus.SwapBuffers();
             new FireProcessingSystem().Execute(_world, Dt);

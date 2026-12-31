@@ -70,6 +70,12 @@ namespace Hrot.Core.Tkb
             // ⭐⭐ CE-13391 (Everyday Calls §15) — the ARMED RESPONSE officer: the same police ROE, a soldier's rifle, senses and SOP (cover, fire and movement under a squad's plays)
             Security(tkb, "SecurityArmedResponse", TkbEntityTypes.Security_ArmedResponse, soldierly: true, UrbanCombatTkbCatalog.Rifle(), UrbanCombatTkbCatalog.Pistol(), StunGrenades());
 
+            // ⭐ CE-13396 (Everyday Calls, E18) — the ROBBER: the adult man, a pick-up pistol in his hidden station (a seat preset, WS-4)
+            Civilian(tkb, "CivilianRobber", TkbEntityTypes.Civilian_Robber, height: 1.78f, radius: 0.30f, runSpeed: 6.0f, AgeBand.Adult, PersonSex.Male);
+            var hides = CarrierDefDto.PersonCarrier();
+            hides.Seats[3] = hides.Seats[3] with { StartWith = TkbEntityTypes.WeaponSystem_PickUpPistol };
+            tkb.GetByType(TkbEntityTypes.Civilian_Robber)!.AddDescriptor(hides);
+
             Firefighter(tkb);   // ⭐ CE-3902 (flame §9 W-7)
             Paramedic(tkb);     // ⭐ CE-3924 (unreal-ig's city models ②D)
         }

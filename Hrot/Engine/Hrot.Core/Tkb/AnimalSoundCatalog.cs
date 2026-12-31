@@ -33,7 +33,7 @@ namespace Hrot.Core.Tkb
         public static int LineOf(long type) => (int)((type - Base) % Lines);
 
         /// <summary>The species of an animal TKB type 700…711 (its sound block's <c>s</c>); −1 for any other type.</summary>
-        public static int SpeciesOfEntityType(long tkbType) => tkbType >= 700 && tkbType <= 711 ? (int)(tkbType - 700) : tkbType >= 713 && tkbType <= 716 ? (int)(tkbType - 701) : -1;   // 712 is the area: no voice
+        public static int SpeciesOfEntityType(long tkbType) => tkbType >= 700 && tkbType <= 711 ? (int)(tkbType - 700) : tkbType >= 713 && tkbType <= 716 ? (int)(tkbType - 701) : tkbType == 717 ? 5 : tkbType == 718 ? 0 : -1;   // 712 is the area: no voice
 
         /// <summary>Every type of the block, with its (species, line).</summary>
         public static IEnumerable<(long Type, int Species, int Line)> All()

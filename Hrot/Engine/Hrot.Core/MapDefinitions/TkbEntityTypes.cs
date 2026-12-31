@@ -186,6 +186,8 @@ namespace Hrot.Map.Common
         public const long Animal_Duck = 713, Animal_DuckFlock = 714;
         /// <summary>⭐ CE-4649 part D (AN-21a / AN-21f) — the RABBIT and the HUNTING DOG; 715/716 measured free on every lane 2026-11-17 by a whole-repo grep (origin/behaviors, ui, coordinator, terrain, backend), 713/714 re-checked.</summary>
         public const long Animal_Rabbit = 715, Animal_HuntingDog = 716;
+        /// <summary>⭐ CE-13379 (Everyday Calls §17) — a STRAY that goes for people and a BUFFALO: types of the species Dog and Cattle; 717/718 measured free on every lane 2026-12-31.</summary>
+        public const long Animal_StrayDog = 717, Animal_Buffalo = 718;
 
         // ⭐⭐ Weapon systems WS-4 (600–699) — separable weapons, entities of their own (Gen.WeaponSystem, DIS 1.1.*.50).
         public const long WeaponSystem_M2Hmg = 600;
@@ -821,6 +823,8 @@ namespace Hrot.Map.Common
         public const long Civilian_Firefighter = 1117;
         /// <summary>⭐ <c>CE-3924</c> (unreal-ig's city models ②D) — a PARAMEDIC: an unarmed civilian man, the ambulance's crew. ⛔ Permanent wire value (1118 measured free on every origin branch, 2026-12-29).</summary>
         public const long Civilian_Paramedic = 1118;
+        /// <summary>⭐ <c>CE-13396</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md, E18) — a ROBBER: a civilian man like any other, with a pistol hidden on him. ⛔ Permanent wire value (1119 measured free on every lane 2026-12-31).</summary>
+        public const long Civilian_Robber = 1119;
         public const long Civilian_MiddleEastMan = 1105;
         public const long Civilian_MiddleEastWoman = 1106;
         public const long Civilian_MiddleEastBoy = 1107;

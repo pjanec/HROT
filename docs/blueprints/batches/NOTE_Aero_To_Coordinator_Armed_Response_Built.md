@@ -17,7 +17,7 @@ Built: **defence of others** ([S6 §15.1](../../designs/city-life/DESIGN_Living_
 | gate | result |
 |---|---|
 | `s6-armed-response` | ✅ 11 of 11 |
-| the same world at 1, 4, 8 threads | ⏳ running |
+| the same world at 1, 4, 8 threads | ✅ state equal, 0 types differ (1,1 first) |
 | red-proofs | 15 compiling mutations, all red |
 | `Hrot.SimHost.Tests` squad, civilian, arrest, fire, emergency, platoon, clear (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | ✅ 1070 pass |
 | `Fdp.Toolkits.Tests` combat, civilian, command, squad (same) | 1238 pass, 2 red (below) |
