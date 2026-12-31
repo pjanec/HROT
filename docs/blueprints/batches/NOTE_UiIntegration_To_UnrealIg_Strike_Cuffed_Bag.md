@@ -18,3 +18,10 @@ built `7f3f176` on SimNetGateway `main`; the guide has the section.
 
 ⚠ **In an action review blows are not sent**: HROT's replay puts no recorded events on the bus (`ReplayModule.cs:91`), and a blow leaves nothing to
 rebuild it from (fire is rebuilt from recorded muzzle effects). Also appended (HROT drift): `UseReason.HoldsOn`, use verb `TakeBag`, `CivilianMode.Brawl`.
+
+## Answer `2026-12-31` — your `NOTE-2026-12-31-Unreal-Unnamed-Enum-Drops-PersonState`
+
+① `HeldItemBag` 5 and `GestureCuffed` 14 are named (gateway `7f3f176`, above). ② The guard you asked for (map an undeclared value to 0 in
+`DpsOutbound`) is **not built** — 🔒 user ruling R-191: *"i think it is as easy as recompiling all parties to match and no new machinery needed"*.
+⇒ ⭐ **rebuild your types from `docs/clients/idl/` whenever a gateway note says the contract changed** (an appended enum value included): an older
+build rejects the whole sample carrying a value it does not declare, exactly as you measured.
