@@ -55,5 +55,7 @@ namespace Fdp.Toolkit.Combat.Components
         Phone = 3,
         /// <summary>Binoculars (a pocket item): he sees further and narrower while they are up.</summary>
         Binoculars = 4,
+        /// <summary>⭐ <c>CE-13381</c> — a bag (a handbag, a holdall): carried, and what a robber takes (<c>Bags</c>) (APPENDED).</summary>
+        Bag = 5,
     }
 }

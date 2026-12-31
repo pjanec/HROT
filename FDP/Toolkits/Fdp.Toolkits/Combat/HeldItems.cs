@@ -41,6 +41,7 @@ namespace Fdp.Toolkit.Combat
             switch (kind)
             {
                 case HeldItemKind.None: return true;
+                case HeldItemKind.Bag: return true;   // ⭐ CE-13381 — anybody can carry one
                 case HeldItemKind.Phone:
                 case HeldItemKind.Binoculars:
                     if (kind == HeldItemKind.Binoculars && Leads(world, man)) return true;   // ⭐ CE-1224

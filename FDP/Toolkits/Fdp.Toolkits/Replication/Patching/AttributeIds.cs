@@ -327,7 +327,7 @@ public static class AttributeIds
     /// <summary>⭐ <c>WeaponPosture.Target</c> — the target unit's NETWORK id (0 clears); aims at it, not at a point. Resolved on the applying node (binary only). <c>Int64</c>.</summary>
     public const ushort WeaponAimTarget = 72;
 
-    /// <summary>⭐ <c>WeaponPosture.HeldItem</c> — a <c>HeldItemKind</c> (0 None · 1 Weapon · 2 Throwable · 3 Phone · 4 Binoculars) as a number or its name; a thing he does not
+    /// <summary>⭐ <c>WeaponPosture.HeldItem</c> — a <c>HeldItemKind</c> (0 None · 1 Weapon · 2 Throwable · 3 Phone · 4 Binoculars · 5 Bag) as a number or its name; a thing he does not
     /// have is refused (<c>HeldItems.Has</c>). <c>Int32</c>.</summary>
     public const ushort WeaponHeldItem = 73;
 

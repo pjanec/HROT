@@ -797,14 +797,14 @@ namespace Fdp.Toolkit.Squad.Command
                     FoldElement(ref picture, from, r, now);
                     break;
                 case ReportKind.Request:
-                    if ((RequestKind)r.Subtype is RequestKind.TrafficAccident or RequestKind.SuspectHeld)   // ⭐ CE-13364 / CE-13375 — one call, the requests that exist (Everyday Calls §9)
+                    if ((RequestKind)r.Subtype is RequestKind.TrafficAccident or RequestKind.SuspectHeld or RequestKind.ArmedMan)   // ⭐ CE-13364 / CE-13375 — one call, the requests that exist (Everyday Calls §9)
                     {
                         IncidentPictureOps.Split(repo, toUnit, in r, out bool police, out bool casevac);
                         if (police) { var ask = r; ask.Subtype = (byte)RequestKind.Police; AddRequest(repo, ref picture, from, in ask, now, subject); }
                         if (casevac) { var ask = r; ask.Subtype = (byte)RequestKind.Casevac; AddRequest(repo, ref picture, from, in ask, now, subject); }
                     }
                     else AddRequest(repo, ref picture, from, in r, now, subject);
-                    IncidentPictureOps.FoldRequest(repo, toUnit, in r, now);   // ⭐ CE-13315 (Urban Incident §21.5)
+                    IncidentPictureOps.FoldRequest(repo, toUnit, in r, now, subject);   // ⭐ CE-13315 (Urban Incident §21.5)
                     break;
             }
             if (repo.Bus.IsRegistered<SensorChangedEvent>())

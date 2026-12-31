@@ -49,5 +49,7 @@ namespace Hrot.Map.Common.Components
         /// <summary>⭐ WC-4 — when he puts the phone down. ⚠ Without it the machine left <c>Calling</c> on the SAME tick the call was sent (the
         /// <c>Called</c> guard was already true), so the phone gesture lasted one frame and no map or IG could show a man on the phone.</summary>
         public SimInstant Until;
+        /// <summary>⭐ <c>CE-13381</c> — the man with the weapon (<see cref="WitnessCue.Weapon"/>), as he saw him; Null when he cannot say.</summary>
+        public Entity Who;
     }
 }

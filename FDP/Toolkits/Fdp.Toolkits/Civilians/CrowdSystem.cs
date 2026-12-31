@@ -465,7 +465,9 @@ namespace Fdp.Toolkit.Civilians
                         if (j == i || !CrowdRules.ShowsFear(_mode[j])) continue;
                         float d2 = Flat2(_at[i], _at[j]);
                         if (d2 > reach) continue;
-                        float pull = CrowdRules.ContagionPull(myFear, repo.GetComponentRO<Fear>(_civs[j]).Value, MathF.Sqrt(d2),
+                        ref readonly var his = ref repo.GetComponentRO<Fear>(_civs[j]);
+                        if (!WeaponInView.Spreads(in his, _at[i])) continue;   // ⭐ CE-13380 — he is only wary of a weapon he sees, or it is ME he is afraid of
+                        float pull = CrowdRules.ContagionPull(myFear, his.Value, MathF.Sqrt(d2),
                                                               CrowdRules.ContagionMetres, out float target);
                         if (pull <= bestPull) continue;
                         bestPull = pull;
