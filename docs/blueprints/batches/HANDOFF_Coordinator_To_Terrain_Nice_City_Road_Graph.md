@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → terrain: the nice city gets its road graph (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle after CE-13392 — thank you).
+Dispatched at `18e036064b`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle after CE-13392 — thank you).
 
 🔒 User (watching `lc-showcase-square` in the Unreal IG): *"i would like to see the demo in the nice city terrain not just a flat nothing (demo city green?)"*.
 
