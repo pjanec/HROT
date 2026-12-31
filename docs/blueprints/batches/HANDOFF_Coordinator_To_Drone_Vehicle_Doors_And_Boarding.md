@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: vehicle doors and getting in / out (CE-13409) — moved to you for speed (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **right after you close CE-13395** (droppable bags and pistols) — BEFORE your showcases (CE-13399 moves after this). Moved from ship (unstarted there; ship is deep in CE-13394) because the user asked for quick delivery: *"Are you sure ship lane is the right one, which is occupied with something else while drone and aero is idle? Is that a good approach to quick delivery?"*
+Dispatched at `77e3d2cf24`. Your scope is FROZEN at that sha. ⭐ Start: **right after you close CE-13395** (droppable bags and pistols) — BEFORE your showcases (CE-13399 moves after this). Moved from ship (unstarted there; ship is deep in CE-13394) because the user asked for quick delivery: *"Are you sure ship lane is the right one, which is occupied with something else while drone and aero is idle? Is that a good approach to quick delivery?"*
 
 🔒 User, `2026-12-31`: *"Unreal now has animation for entering the car … opening and getting inside to the seat. The same for exiting"* · *"cooperation between the character and the vehicle, so that the vehicle can open the doors"* · *"the ambulance, the rear one … an helicopter, the side ones … front left, front right, rear left, rear right"* · *"a component that will be added to the car whenever we need to control the doors"* · *"The timing here is very important … it will require some test bed, some lab … cannot be done in one step"* · *"the trenches were tuned to work pretty well. Be careful about changing it"*.
 
