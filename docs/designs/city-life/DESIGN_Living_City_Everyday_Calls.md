@@ -475,6 +475,8 @@ graph TD
 | `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
 | `ir-incident-medics`: the police car drove home the tick it reached its stand, its officers still aboard; the casualty 20 m off bled out | the police car HOLDS its stand at every incident, not only at an accident (`HoldsStand`, `IncidentScene.Run`). ⚠ It then stands in the way of whoever is sent to the same place: each vehicle's own place is CE-13370 (aero), braking CE-18117 (ship), going round CE-13369 (tutorial) |
 
+⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-traffic-accident` on `demo-city-green` — the same play, in the curb lane of a four-lane street of shops at (502, 395). ⚠ For anyone placing `inject/traffic-accident`: **no person within about 5 m of the lane** on the last 20 m before the stop. A car keeps clear of people on the pavement, the ramming pickup too; with a passer-by 3.5 m from the lane it swerved, only clipped the car, was no wreck, and drove off through the scene 90 s later.
+
 ## ⭐⭐ `CE-13372` — **NOTICING, the civilians' side: the blast becomes ONE CUE AMONG MANY** *(ship, `2026-12-31`, S6 §4 row 1; build-state **READY-TO-BUILD**)*
 
 ### `INVENTORY` — **the machinery EXISTS and is narrow, not missing**
@@ -1235,6 +1237,8 @@ graph TD
 | ⭐ the riot had the same reach fault (CE-15052) | a rioter circled the policeman out of an arm's reach ⇒ he does not avoid the person standing where he is going (`CarKinematicsSystem.GoesForHimM`) |
 
 **Known limits:** a blow has no sound: people notice by sight alone. ⛔ SUPERSEDED by CE-13387: *a lone patrol car sent to a BIG incident stands there with its crew aboard* — its riders now cordon (Urban Incident §24.6).
+
+⭐ **Shown in the nice city** *(CE-13399, `2026-12-31`)*: `demos/living-city/lc-showcase-street-fight` on `demo-city-green` — the same play as `s6-street-fight-patrol`, on the shopping street's west pavement at (644, 500); the patrol comes down that street. 📐 The wide street showed CE-15053 (a car leaving the traffic joined its own route on the road's centre line and swung across the street): fixed in the route planner, not here.
 
 ## 14. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
 
