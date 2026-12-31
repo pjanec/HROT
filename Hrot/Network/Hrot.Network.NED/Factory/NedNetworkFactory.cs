@@ -89,6 +89,10 @@ public sealed class NedNetworkFactory : INetworkFactory
     /// <inheritdoc/>
     public DdsParticipant? Participant => _participant;
 
+    /// <summary>⭐ CE-3943 (DESIGN_Player_Join §9.6) — the gameplay wire's DDS ends, over the participant the gameplay pack's node gives (lazy: a topic
+    /// appears on the bus only when a pack's system first asks for its end). Null participant ⇒ no wire (the pack composes over the empty one).</summary>
+    public Hrot.Gameplay.IGameplayWire? CreateGameplayWire(DdsParticipant? participant) => participant is null ? null : new Hrot.Gameplay.GameplayWire(participant);
+
     /// <inheritdoc/>
     public IGeographicTransform? GeoTransform => _geoTransform;   // CE-3126 — the node adopts it as its one transform
 

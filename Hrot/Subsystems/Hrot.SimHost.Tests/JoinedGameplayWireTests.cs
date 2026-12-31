@@ -16,8 +16,8 @@ namespace Hrot.SimHost.Tests
 
         private sealed class NoEnds : IGameplayWire
         {
-            public IGameplayIn<DeployRequestTopic>? Requests => null; public IGameplayOut<DeployStatusTopic>? Status => null; public IGameplayOut<DeployOfferTopic>? Offers => null; public IGameplayOut<PlayerSlotTopic>? SlotWriter => null;
-            public IGameplayOut<DeployRequestTopic>? RequestWriter => null; public IGameplayIn<DeployStatusTopic>? StatusReader => null; public IGameplayIn<DeployOfferTopic>? OfferReader => null; public IGameplayIn<PlayerSlotTopic>? SlotReader => null;
+            public IGameplayIn<DeployRequestMessage>? Requests => null; public IGameplayOut<DeployStatusMessage>? Status => null; public IGameplayOut<DeployOfferMessage>? Offers => null; public IGameplayOut<PlayerSlotMessage>? SlotWriter => null;
+            public IGameplayOut<DeployRequestMessage>? RequestWriter => null; public IGameplayIn<DeployStatusMessage>? StatusReader => null; public IGameplayIn<DeployOfferMessage>? OfferReader => null; public IGameplayIn<PlayerSlotMessage>? SlotReader => null;
         }
 
         [Fact]
@@ -25,8 +25,8 @@ namespace Hrot.SimHost.Tests
         {
             var ddsHub = new LocalGameplayHub(); var localHub = new LocalGameplayHub();
             var joined = new JoinedGameplayWire(ddsHub.ServerEnd(), localHub.ServerEnd());
-            ddsHub.ClientEnd().RequestWriter!.Write(new DeployRequestTopic { RequestId = "remote", StationNodeId = 5 });   // a remote player
-            localHub.ClientEnd().RequestWriter!.Write(new DeployRequestTopic { RequestId = "own", StationNodeId = 1 });    // the node's own station seat
+            ddsHub.ClientEnd().RequestWriter!.Write(new DeployRequestMessage { RequestId = "remote", StationNodeId = 5 });   // a remote player
+            localHub.ClientEnd().RequestWriter!.Write(new DeployRequestMessage { RequestId = "own", StationNodeId = 1 });    // the node's own station seat
             var got = Take(joined.Requests!);
             Assert.Equal(new[] { "remote", "own" }, new[] { got[0].Data.RequestId, got[1].Data.RequestId });
             Assert.Empty(Take(joined.Requests!));   // taken once
@@ -38,16 +38,16 @@ namespace Hrot.SimHost.Tests
             var ddsHub = new LocalGameplayHub(); var localHub = new LocalGameplayHub();
             var dClient = ddsHub.ClientEnd(); var lClient = localHub.ClientEnd();
             var joined = new JoinedGameplayWire(ddsHub.ServerEnd(), localHub.ServerEnd());
-            joined.Status!.Write(new DeployStatusTopic { StationNodeId = 7, RequestId = "r", Accepted = true });
-            joined.Offers!.Write(new DeployOfferTopic { UnitNetId = 3, SlotName = "u", Side = 1 });
-            joined.SlotWriter!.Write(new PlayerSlotTopic { StationNodeId = 7, Name = "s", State = 1 });
+            joined.Status!.Write(new DeployStatusMessage { StationNodeId = 7, RequestId = "r", Accepted = true });
+            joined.Offers!.Write(new DeployOfferMessage { UnitNetId = 3, SlotName = "u", Side = 1 });
+            joined.SlotWriter!.Write(new PlayerSlotMessage { StationNodeId = 7, Name = "s", State = 1 });
             foreach (var c in new[] { dClient, lClient })
             {
                 Assert.Equal("r", Assert.Single(Take(c.StatusReader!)).Data.RequestId);
                 Assert.Equal(3, Assert.Single(Take(c.OfferReader!)).Data.UnitNetId);
                 Assert.Equal(7, Assert.Single(Take(c.SlotReader!)).Data.StationNodeId);
             }
-            joined.Status.DisposeInstance(new DeployStatusTopic { StationNodeId = 7 });   // the end of an instance reaches both too
+            joined.Status.DisposeInstance(new DeployStatusMessage { StationNodeId = 7 });   // the end of an instance reaches both too
             Assert.False(Assert.Single(Take(dClient.StatusReader!)).Alive); Assert.False(Assert.Single(Take(lClient.StatusReader!)).Alive);
         }
 
@@ -57,8 +57,8 @@ namespace Hrot.SimHost.Tests
             var ddsHub = new LocalGameplayHub(); var localHub = new LocalGameplayHub();
             var dServer = ddsHub.ServerEnd(); var lServer = localHub.ServerEnd();
             var joined = new JoinedGameplayWire(dServer, lServer);
-            dServer.SlotWriter!.Write(new PlayerSlotTopic { StationNodeId = 4, Name = "a", State = 1 });
-            lServer.SlotWriter!.Write(new PlayerSlotTopic { StationNodeId = 9, Name = "b", State = 1 });
+            dServer.SlotWriter!.Write(new PlayerSlotMessage { StationNodeId = 4, Name = "a", State = 1 });
+            lServer.SlotWriter!.Write(new PlayerSlotMessage { StationNodeId = 9, Name = "b", State = 1 });
             var slots = Take(joined.SlotReader!);
             Assert.Equal(new[] { 4, 9 }, new[] { slots[0].Data.StationNodeId, slots[1].Data.StationNodeId });
             Assert.Null(joined.RequestWriter); Assert.Null(joined.StatusReader); Assert.Null(joined.OfferReader);
@@ -69,7 +69,7 @@ namespace Hrot.SimHost.Tests
         {
             var hub = new LocalGameplayHub();
             var joined = new JoinedGameplayWire(new NoEnds(), hub.ServerEnd());   // a node with no DDS participant
-            hub.ClientEnd().RequestWriter!.Write(new DeployRequestTopic { RequestId = "own" });
+            hub.ClientEnd().RequestWriter!.Write(new DeployRequestMessage { RequestId = "own" });
             Assert.Equal("own", Assert.Single(Take(joined.Requests!)).Data.RequestId);
             Assert.Null(new JoinedGameplayWire(new NoEnds(), new NoEnds()).Requests);
         }

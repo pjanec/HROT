@@ -23,7 +23,7 @@ public sealed class TheDeployRoutesTests
 
     private static DeployFlowSystem Flow(EntityRepository world, bool live = true)
     {
-        var flow = new DeployFlowSystem(new GameplayWire(null), world, new NetworkEntityMap(), station: 30,
+        var flow = new DeployFlowSystem(NoGameplayWire.Instance, world, new NetworkEntityMap(), station: 30,
             new DeployFlowEnvironment(() => true, () => live, () => true, unit => (true, "")));
         flow.Execute(world, 0.016f);
         return flow;
