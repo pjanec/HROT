@@ -73,7 +73,7 @@ namespace Fdp.Toolkit.Civilians.Tests
             => w.GetComponentRW<SimTransform>(e).Position = new Vector3(x, y, 0);
 
         /// <summary>
-        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — a street fight draws the calm within 30 m and tells them it IS a fight; not a man farther off, not the
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — a street fight draws the calm within 30 m and tells them it IS a fight; not a man farther off, not the
         /// fighters themselves; a hurt man is no fight; the fight over ⇒ nothing draws them. 🔴 Red-proofs: the brawlers not added ⇒ no focus; the reach of a hurt man used ⇒ the far one looks.
         /// </summary>
         [Fact]

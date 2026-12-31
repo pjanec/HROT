@@ -486,10 +486,11 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>⭐ <c>CE-18125</c> — a P1 beside a burning car is fetched; one lying in the fire is left to the firefighters.
-        /// 🔴 Red-proofs: the old 15 m ⇒ row 1 · the fire test dropped ⇒ row 2.</summary>
+        /// A big fire counts from its EDGE. 🔴 Red-proofs: 15 m of its edge ⇒ row 1 · the fire test dropped ⇒ rows 2 and 3.</summary>
         [Theory]
         [InlineData(8f, true)]
-        [InlineData(3f, false)]
+        [InlineData(4f, false)]
+        [InlineData(1f, false)]
         public unsafe void CE18125_AP1BesideAFire_IsFetched_OneInItIsNot(float metresFromTheFire, bool fetched)
         {
             var (c, p, ws) = OnPosts();

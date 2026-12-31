@@ -293,7 +293,7 @@ namespace Hrot.Map.Definitions.Behavior
         public const string Arrest = "Arrest";
         /// <summary>⭐ <c>CE-13375</c> (same design) — a guard (or anyone) holds a man who has given up and phones it in, once.</summary>
         public const string HoldAndCall = "HoldAndCall";
-        /// <summary>⭐ <c>CE-13378</c> (same design, §12) — a man quarrels with another and comes to blows, until he has had enough or the police stop it.</summary>
+        /// <summary>⭐ <c>CE-13378</c> (same design, §13) — a man quarrels with another and comes to blows, until he has had enough or the police stop it.</summary>
         public const string StreetFight = "StreetFight";
         /// <summary>⭐ <c>CE-13378</c> — a policeman breaks up a fight and arrests the one who keeps on.</summary>
         public const string BreakUpFight = "BreakUpFight";
