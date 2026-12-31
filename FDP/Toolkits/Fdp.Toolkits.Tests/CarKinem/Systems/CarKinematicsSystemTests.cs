@@ -4972,6 +4972,46 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        /// <summary>⭐⭐ <c>CE-18128</c> — an ambulance at 10 m/s on a line another stands beside, turned: its centre 3.1 m off the line, its tail in the lane. It brakes, goes round it and never touches it.
+        /// Turned along the line at the same place it is clear of the lane: the one driving goes by without braking (the avoidance alone takes it to 7 m/s). 📐 lc-showcase-square, 365 s: into it at 10 m/s, 320 hp to 42, both.
+        /// 🔴 Red-proof: the other judged by its centre alone ⇒ row 1 (touched).</summary>
+        [Theory]
+        [InlineData(45f, true)]
+        [InlineData(135f, true)]
+        [InlineData(0f, false)]
+        public void CE18128_AStandingVehicleTurnedIntoTheLane_IsBrakedFor(float yawDeg, bool brakes)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-20f, 0f), Quaternion.Identity, new[] { new Vector3(-20f, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: 10f, world: Street(9f));
+            var van = VehiclePresets.GetPreset(VehicleClass.PersonalCar); van.Length = 5.9f; van.Width = 2.2f;
+            repo.SetComponent(e, van);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 10f; repo.SetComponent(e, nav);
+            float yaw = yawDeg * MathF.PI / 180f;
+            var at = new Vector2(20f, 3.1f);
+            var other = StandingCar(repo, new Vector3(at, 0f));
+            repo.SetComponent(other, van);
+            repo.SetComponent(other, new SimTransform { Position = new Vector3(at, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            var hull = new CarKinem.Controllers.ParkedHull(at, new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), 2.95f, 1.1f);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            bool touched = false; float slowest = float.MaxValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var tf = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                var p = new Vector2(tf.Position.X, tf.Position.Y); float v = repo.GetComponent<VehicleState>(e).Speed;
+                bool now = hull.Overlaps(p, Vector2.Normalize(new Vector2(f3.X, f3.Y)), van.Length, van.Width);
+                if (now && !touched) log.Append(System.FormattableString.Invariant($" TOUCHED at {i / 60f:F1}s ({p.X:F1},{p.Y:F1}) v {v:F1}"));
+                touched |= now;
+                if (p.X < 20f) slowest = MathF.Min(slowest, v);
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" ({p.X:F1},{p.Y:F1})"));
+            }
+            bool arrived = repo.GetComponent<NavState>(e).HasArrived == 1;
+            pool.Dispose(); repo.Dispose();
+            Assert.False(touched, "it touched the standing one:" + log);
+            Assert.True(arrived, "it never got past it:" + log);
+            if (brakes) Assert.True(slowest < 2f, $"it never braked, slowest {slowest:F1} m/s:" + log);
+            else Assert.True(slowest > 5f, $"it slowed to {slowest:F1} m/s for one clear of the lane:" + log);
+        }
+
         /// <summary>⭐⭐ <c>CE-18128</c> — a car at 10 m/s behind one driving 3 m/s the same way slows and follows it, never touching it; one coming the other way beside it does not slow it.
         /// 🔴 Red-proofs: <c>FollowSpeed</c> not asked ⇒ it drives into it · its direction test dropped ⇒ the oncoming one slows it.</summary>
         [Theory]

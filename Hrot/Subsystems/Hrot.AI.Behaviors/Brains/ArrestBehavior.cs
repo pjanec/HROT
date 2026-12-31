@@ -216,7 +216,7 @@ namespace Hrot.AI.Behaviors.Brains
                 case Phase.Lead:
                 {
                     if (aboard) { s.Phase = (byte)Phase.Board; return NodeStatus.Running; }
-                    var point = Embarkation.BoardingPoint(world, vehicle);
+                    var point = BoardingDoors.PointFor(world, man, vehicle);   // ⭐ CE-13409 — the PRISONER's door: the back one
                     // ⭐ CE-13375 — an escort walks at his prisoner's pace and waits when he lags (the second bound: not stop-and-go on the same metre)
                     if (far > (s.Walking != 0 ? WaitForHimM : ResumeHimM)) { Halt(ref s, self, world); return NodeStatus.Running; }
                     if (Vector3.Distance(at, point) > CarPointM) { Walk(ref s, self, world, point, escorting: true); return NodeStatus.Running; }

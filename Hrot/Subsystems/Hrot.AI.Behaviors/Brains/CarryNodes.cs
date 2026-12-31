@@ -235,12 +235,16 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             float range = Embarkation.BoardingRange(world, vehicle);
-            if (OutOfReach(world, self, vehicle))   // ⭐ CE-15051 — carrying him, or he already lies there: the loader walks up to the vehicle
+            // ⭐ CE-13409 (Vehicle Appearance §6h) — to the casualty's own door, an ambulance's REAR; where the way there ends short but the vehicle is in reach, he is loaded from there, as before
+            bool toDoor = p.Walking != AtTheVehicle && BoardingDoors.TryPointFor(world, p.Casualty, vehicle, SeatRole.Passenger, out var rear)
+                          && Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position.AsVector3, rear) > LoadAtDoorM;
+            if (toDoor || OutOfReach(world, self, vehicle))   // ⭐ CE-15051 — carrying him, or he already lies there: the loader walks up to the vehicle
             {
-                var point = Embarkation.BoardingPoint(world, vehicle);
+                var point = BoardingDoors.PointFor(world, p.Casualty, vehicle);   // ⭐ CE-13409 — the CASUALTY's door: an ambulance's rear ones
                 if (p.Walking != 0 && Vector3.Distance(point, p.WalkTo) <= EmbarkNodes.RewalkMetres)
                 {
                     if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
+                    if (!OutOfReach(world, self, vehicle)) { p.Walking = AtTheVehicle; return NodeStatus.Running; }   // ⭐ CE-13409
                     p.Walking = 0;
                     return NodeStatus.Failure;   // the walk ended and the vehicle is still out of reach
                 }
@@ -305,6 +309,10 @@ namespace Hrot.AI.Behaviors.Brains
                 world.Bus.Publish(new OpeningRequestEvent { Vehicle = vehicle, Man = asker, Verb = OpeningVerb.Lower, DoorPlus1 = (byte)(openings[i].Id + 1) });
             }
         }
+
+        /// <summary>⭐ CE-13409 — how near the casualty's door the bearer lays him down (m); <see cref="AtTheVehicle"/>: he could get no nearer to it.</summary>
+        private const float LoadAtDoorM = 1.5f;
+        private const byte AtTheVehicle = 2;
 
         private static bool OutOfReach(EntityRepository world, Entity self, Entity vehicle)
             => Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position) > Embarkation.BoardingRange(world, vehicle);
