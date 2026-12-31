@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-31 (CE-13375 the arrest + E9 designed, READY-TO-BUILD — ui)
-build-state: §9 (E1) BUILT; noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN; ⭐ CE-13375 THE ARREST + E9 READY-TO-BUILD (its own section, ui `2026-12-31`)
-current-answer: §9 E1 the traffic accident (built) · CE-13372 noticing · CE-13375 the arrest + E9 (READY-TO-BUILD) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; CE-13375 THE ARREST + E9 building (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · CE-13375 the arrest + E9 (READY-TO-BUILD, building) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -377,6 +377,74 @@ calls) and *"the first one only"* both stay. ⭐ **`CE-13373` (the HQ joining se
 
 ⭐ **Done when:** a rail per cue, red-proved by a compiling mutation; a scenario on `living-town` where a civilian who SEES something calls it in and one who heard
 nothing does not; `ir-dispatch` and the everyday-call scenarios still green.
+
+## 10. E2 — the window rescue by ladder (CE-13374) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_The_Window_Rescue.md); build-state: BUILT — `s6-window-rescue` 10 / 10)*
+
+### 10.1 Risk 1 answered: a ladder raised at runtime CAN be climbed
+
+The placed ladder already goes through the runtime obstacle bake: it is acknowledged only once the bake that holds its climb link has committed (CE-3723, rail `CE3723_APlacedLadder_IsBakedIncrementally_AndClimbable_UntilItIsGone`).
+⛔ *"Baked at load only"* (§1, §5) was out of date. 📐 In the scenario it stands and is climbed 2 to 4 s after it is asked for.
+
+⚠ **What was not foreseen:** a ladder leads to the HIGHEST floor within its reach. The catalogue's 7 m ladder against a two-storey house is a way onto the ROOF, past the window. So the rescue's ladder is put up only as long as the
+window needs: the floor's height + 0.5 m (`ObstacleShape`, which already travels to every node with the entity).
+
+### 10.2 INVENTORY *(graph `search_graph(name_pattern=".*Ladder.*", label="Class")` → 14, and grep; ⚠ coverage cannot be checked through the CLI)*
+
+⭐ Near, and NOT the same: `LadderBirth` (the editor) snaps a ladder to the wall nearest a CLICK. It knows neither a man upstairs nor whether the ladder can be climbed there.
+
+| need | what existed |
+|---|---|
+| the ladder, its link, the climb | placed ladders, `LadderLinks`, `LinkTraversal` ([DESIGN_Link_Traversal](../motion-models/DESIGN_Link_Traversal.md) §5d); nothing stops a man who carries somebody |
+| lift, bring, lay down | `CarryNodes` (`CarryCasualty`) |
+| who is sent, rescue first | `FireResponse` (FR-2) |
+| ⛔ missing | WHERE a ladder reaches him · putting it up · choosing it |
+
+### 10.3 The picture
+
+```mermaid
+classDiagram
+  class FireResponseBehavior { <<existing>> upstairs => LadderRescue; not over while one of his men carries }
+  class LadderRescueBehavior { <<NEW>> Raise() then CarryNodes' own three }
+  class FindLadderSpot { <<NEW query>> the windows of his storey a ladder reaches }
+  class LadderLinks { <<existing>> TryPlaced: the one test of a ladder }
+  class CarryNodes { <<existing>> PickUp, PutDown }
+  class StaticObstacleBake { <<existing>> the ladder becomes a climb link }
+  FireResponseBehavior --> LadderRescueBehavior : orders
+  LadderRescueBehavior --> FindLadderSpot : asks where
+  FindLadderSpot --> LadderLinks : the same test the link is built by
+  LadderRescueBehavior --> CarryNodes
+  LadderRescueBehavior --> StaticObstacleBake : creates the ladder
+```
+*What it shows: one new query and one new step; an answer of the query is climbable by construction.*
+
+```mermaid
+sequenceDiagram
+  participant FC as fire commander
+  participant F as firefighter
+  participant Q as FindLadderSpot (SimHost)
+  participant B as obstacle bake
+  FC->>F: LadderRescue (a man down, more than 2 m over the crew)
+  F->>Q: his place, the longest ladder 7 m
+  Q-->>F: the wall under the nearest window, and the way into it
+  F->>F: to the wall, 6 s of work
+  F->>B: a ladder, as long as that window needs
+  B-->>F: it stands (its link is baked)
+  F->>F: up and in, lifts him, down, to the safe place
+  Note over FC,F: no window a ladder reaches: he goes in by the stairs
+```
+
+### 10.4 As built
+
+| | |
+|---|---|
+| the gate | only a man down in the danger of a fire at the commander's scene (FR-2, unchanged), and only upstairs. A man on the ground is carried out as before (rail) |
+| ⛔ found: CE-19053 | the stop beside a man to lift him was at the CARRIER's height: nobody could be carried in the arms from another floor, by stairs or ladder |
+| ⛔ found | with no engine named the commander's play ended the moment the man was lifted, and its order with it: the firefighter stood upstairs with him until the fire came |
+| the way down | the navmesh's own: the ladder is the shortest. Nothing forbids the stairs |
+| the ladder afterwards | stays; it is never saved with the scenario |
+| 📐 the times | sent 3 s · ladder up 18 s · up there 25 s · lifted 31 s · down 40 s · safe 67 s |
+| rails | `LadderSpotsTests` · `LadderRescueTests` · `FireResponseTests.CE13374_*` · `PersonCarrierTests` (CE-19053) |
+| ⏳ not here | a man who can walk helped down · two men footing the ladder · Unreal's picture of raising it (the firefighter stands facing the wall) · the ladder carried from the engine |
 
 ## ⭐⭐ `CE-13375` — THE ARREST (+ E9 the shoplifter) *(ui, `2026-12-31`, S6 §4 row ARREST; build-state **READY-TO-BUILD**, R-4467)*
 

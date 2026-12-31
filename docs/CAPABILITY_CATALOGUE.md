@@ -58,7 +58,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | infantry-tactics | `SOLDIER-CONDITION` | Wounds, casualty care and morale | 10 | 10 |
 | infantry-tactics | `SOLDIERS-VS-DRONES` | Soldiers reacting to drones | 8 | 8 |
 | infantry-tactics | `SQUAD-MANOEUVRE` | Squad fire and movement | 10 | 9 |
-| infantry-tactics | `TRENCH-FIGHTING` | Fighting from and for trenches | 5 | 3 |
+| infantry-tactics | `TRENCH-FIGHTING` | Fighting from and for trenches | 6 | 3 |
 | movement | `FOOT-MOVEMENT` | Walking, going prone and climbing ladders | 7 | 5 |
 | movement | `SWIMMING-FORDING` | Swimming and fording water | 8 | 7 |
 | movement | `TRENCH-TUNNEL-MOVEMENT` | Moving in trenches and tunnels | 7 | 6 |
@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 25 | 19 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 26 | 19 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -702,7 +702,8 @@ Squads occupy and fight from trenches, leave them on order and assault enemy tre
 
 - `FRONT-TRENCH-FIRE` — A squad defends and returns fire from a trench · `front-trench-assault-under-drone`, `front-trench-occupy`
 - `FRONT-TRENCH-OCCUPY` — A squad takes up fighting positions standing on a trench's boards · `front-line-terrain`, `front-line-terrain-short`, `front-trench-exit`, `front-trench-occupy`
-- ⚠ `FRONT-TRENCH-ASSAULT` — A squad assaults a trench: fire, grenade into it, get in and clear it · `front-trench-assault`, `front-trench-clear`
+- ⚠ `FRONT-TRENCH-ASSAULT` — A squad assaults a trench: fire, grenade into it, get in and clear it · `front-trench-assault`, `front-trench-clear`, `front-trench-junction`
+- ⚠ `FRONT-TRENCH-DEFEND` — A squad defends a trench from inside it: turns to the corner an attacker will come round, grenades it, reinforces along the boards, falls back corner by corner, never over the top · `front-trench-defend`
 - `PEOPLE-DEFEND-TRENCH` — A squad occupies trench fighting positions and fights from them without standing upright in sight · `tut-m1-ground`
 - ⚠ `FRONT-TRENCH-EXIT` — A squad climbs out of a trench together on an order and not before · `front-trench-exit`
 
@@ -1137,7 +1138,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-ATTACK-MACROS` — An attack macro (car ram then blast, bomb, car bomb) placed anywhere hurts people where it goes off and calls the dispatch HQ (Casevac and Police) · `ir-ram-then-blast`, `ir-bomb-macros`
 - `CITY-BLAST-CIVILIANS` — Civilians after a blast hear it, drop flat, one in five freezes, the rest run 60 m clear and then take shelter away from it; the walking wounded walk to the collection point · `ir-blast-civilians`
 - ⚠ `CITY-BLAST-FIRE` — A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room · `ir-blast-fire`, `ir-fire-response`
-- `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`
+- ⚠ `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`
 - ⚠ `CITY-TRAFFIC-ACCIDENT` — A traffic accident (one macro): two vehicles crash in the town's traffic and stay as wrecks, everyone aboard hurt by the crash; a passer-by who hears it phones it in; the dispatch HQ answers small - one police car, one ambulance, no cordon, no helicopter; the police close the wrecks' lane and wave the two sides past in turn, in the oncoming lane; the medics get the badly hurt driver out of his car and take him to the hospital; an engine comes only when a car burns · `ir-traffic-accident`, `ir-traffic-accident-fire`
 - `CITY-GARAGE-DRIVE` — A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door · `lc-garage-drive`
 - `CITY-EMERGENCY-RUN` — An emergency vehicle runs out with beacon and siren to the rendezvous point, waits there until it is called in, and goes home with priority only while it carries a casualty — in traffic, beacon off, when empty · `ir-priority-run`, `ir-staging`, `ir-station-run`
@@ -1147,6 +1148,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - ⚠ `CITY-STRETCHER-AMBULANCE` — Two medics carry a stabilised casualty on a stretcher to the ambulance, which waits at its stand until he is aboard and then drives to the hospital · `ir-triage-transport`
 - `CITY-HOSPITAL-ADMISSION` — A casualty brought to a hospital is unloaded and admitted: a bed of his priority is taken and the admission counted · `ir-hospital-admission`
 - `CITY-FIRE-RESCUE` — The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it · `ir-fire-rescue`
+- `CITY-WINDOW-RESCUE` — A firefighter raises a ladder to the window of a man trapped upstairs, climbs in and brings him down · `s6-window-rescue`
 - `CITY-HELICOPTER-WATCH` — Police and news helicopters fly to an incident and circle it · `ir-helicopters`
 - ⚠ `CITY-AIR-AMBULANCE` — The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof · `ir-air-ambulance`
 - ⚠ `CITY-WITNESS-CALL` — A civilian who sees an incident calls it in with a phone-call gesture, and the dispatch HQ answers his call · `pl-witness`

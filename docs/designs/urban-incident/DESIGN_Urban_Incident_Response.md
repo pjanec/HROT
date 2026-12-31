@@ -846,6 +846,8 @@ added the LIVE half as a new component, when an existing component already model
 
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`, `CE-13350`)*
 
+⭐ **`CE-13374` (aero, `2026-12-31`)** — a man down on an UPPER storey (more than 2 m over the crewman) is ordered out over a ladder (`LadderRescue`), and with no engine named the play is not over while one of its men still carries somebody. 📄 [S6 §10](../city-life/DESIGN_Living_City_Everyday_Calls.md).
+
 <!-- build-state: BUILT (R-4456; CE-13350 R-4459/R-4460 folded in 2026-12-30) -->
 
 ### ⭐⭐ AS BUILT — what `CE-13350` changed in this play *(`2026-12-30`, ship, `45ed4f53ec`)*
