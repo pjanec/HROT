@@ -90,6 +90,8 @@ namespace Fdp.Toolkit.Squad.Command
         ShotsFired = 15,
         /// <summary>⭐ <c>CE-13391</c> — the armed response team the HQ asks itself for on a <see cref="ShotsFired"/> call (APPENDED).</summary>
         ArmedResponse = 16,
+        /// <summary>⭐ <c>CE-13379</c> (same design, §17) — "an animal is attacking people", at the request's point: a SMALL incident (<see cref="IncidentKind.DangerousAnimal"/>), its police only (APPENDED).</summary>
+        DangerousAnimal = 17,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — SALUTE's S: the size of an element.</summary>

@@ -302,6 +302,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string StreetFight = "StreetFight";
         /// <summary>⭐ <c>CE-13378</c> — a policeman breaks up a fight and arrests the one who keeps on.</summary>
         public const string BreakUpFight = "BreakUpFight";
+        /// <summary>⭐ <c>CE-13379</c> (same design, §17) — a policeman looks for the animal that attacks people and shoots it while it does.</summary>
+        public const string AnimalControl = "AnimalControl";
         /// <summary>⭐ <c>CE-2239</c> part 2 (CV-11, FL-5; docs/DESIGN_Civilians_And_Crowd_Control.md §5j) — a policeman holds his post in
         /// the line, fires at the nearest Hostile within <c>Reach</c> (his ROE's force level picks the weapon) and strikes with the baton
         /// within arm's reach. The security types run it by default.</summary>

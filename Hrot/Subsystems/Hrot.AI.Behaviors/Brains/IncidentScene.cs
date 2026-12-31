@@ -601,7 +601,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
             ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             if (!IncidentPictureOps.OfficersJob(picture.Kind) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
-            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : BehaviorNames.Arrest;   // ⭐ CE-13378
+            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : picture.Kind == IncidentKind.DangerousAnimal ? BehaviorNames.AnimalControl /* CE-13379 */ : BehaviorNames.Arrest;   // ⭐ CE-13378
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
             {
