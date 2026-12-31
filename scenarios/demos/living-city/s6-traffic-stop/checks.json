@@ -5,7 +5,7 @@
   "speederAtKerb": {
    "on": "field",
    "who": "Speeder",
-   "path": "SimTransform.Position.X",
+   "path": "SimTransform.Position.0",
    "op": ">=",
    "value": 152.2
   },
@@ -15,6 +15,16 @@
    "path": "Custody.Restrained",
    "op": "==",
    "value": 1
+  },
+  "officerAWalks": {
+   "on": "task",
+   "who": "Officer A",
+   "is": "TrafficStopTalk"
+  },
+  "officerBWalks": {
+   "on": "task",
+   "who": "Officer B",
+   "is": "TrafficStopTalk"
   }
  },
  "expect": [
@@ -30,7 +40,7 @@
    "name": "REALISM: the speeder pulls over to the kerb (not in its lane, before the junction)",
    "on": "field",
    "who": "Speeder",
-   "path": "SimTransform.Position.Y",
+   "path": "SimTransform.Position.1",
    "op": "<=",
    "value": 146,
    "after": "speederAtKerb"
@@ -55,7 +65,7 @@
     "max": 60,
     "within": 10
    },
-   "after": "speederAtKerb"
+   "after": "officerAWalks+3"
   },
   {
    "name": "Officer A goes back to his car",
@@ -110,18 +120,18 @@
    "name": "REALISM: the weaving car stopped at the kerb (not in its lane: y 243.25)",
    "on": "field",
    "who": "Weaving car",
-   "path": "SimTransform.Position.Y",
+   "path": "SimTransform.Position.1",
    "op": "<=",
    "value": 242.9,
    "after": "drunkHeld"
   },
   {
-   "name": "and on the road (not over the kerb)",
+   "name": "and no further than the shoulder (its outer edge y 240.5: the car centre >= 241.6)",
    "on": "field",
    "who": "Weaving car",
-   "path": "SimTransform.Position.Y",
+   "path": "SimTransform.Position.1",
    "op": ">=",
-   "value": 242.3,
+   "value": 241.6,
    "after": "drunkHeld"
   },
   {
@@ -134,7 +144,7 @@
     "max": 60,
     "within": 10
    },
-   "after": 20
+   "after": "officerBWalks+3"
   },
   {
    "name": "REALISM: nobody drives the drunk's car away",

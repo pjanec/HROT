@@ -128,7 +128,11 @@ namespace Hrot.SimHost.Tests
         public void CE13385_TheOfficer_WalksUpFromBehind_OnTheRoadSide_ToTheDriversWindow()
         {
             var car = CarAt(new Vector3(100, 50, 0), 0f);                                           // faces +X: its left is +Y, the kerb at -Y
-            TrafficStopTalkBehavior.Points(_w, car, out var rear, out var window);
+            TrafficStopTalkBehavior.Points(_w, car, Vector2.Zero, out var rear, out var window);
+            // ⭐ and along its ROAD when given: a car pulled in at an angle (here facing +Y) on a road running +X — he still comes up from behind on the road
+            _w.GetComponentRW<SimTransform>(car).Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.2f);
+            TrafficStopTalkBehavior.Points(_w, car, Vector2.UnitX, out var rear2, out _);
+            Assert.True(rear2.X < 100f - 3f && rear2.Y > 51f, $"behind it along the road, on the road side: {rear2}");
             Assert.True(rear.X < 100f - 3f, $"rear corner behind the car: {rear}");
             Assert.True(rear.Y > 50f + 1f, $"on the road side: {rear}");
             Assert.True(window.X > 99f && window.X < 101.5f && window.Y > 51f, $"the driver's window: {window}");

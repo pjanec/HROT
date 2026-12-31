@@ -35,6 +35,13 @@ namespace Hrot.AI.Behaviors.Brains
         public Entity Officer;
         public byte AboardAtStop;
         public SimInstant PhaseSince, IssuedAt;
+        /// <summary>The direction of the stopped car's ROAD (its way), set at the signal: "behind it" is along this, ⛔ not along the car's own heading (📐 a car
+        /// pulled in at an angle sent the patrol to park IN FRONT of it).</summary>
+        public Vector2 Course;
+        /// <summary>Where he goes: <see cref="TrafficStops.BehindM"/> behind the point the car was asked to stop at.</summary>
+        public Vector3 Behind;
+        /// <summary>Since when the car has stood (it must stand <see cref="TrafficStops.StandSeconds"/> before he pulls in: 📐 a car slowing in a turn read as "stopped").</summary>
+        public SimInstant StandingSince;
         /// <summary>The car he is watching for swerving: its last steer sign, how often it flipped, and since when.</summary>
         public Entity Watch;
         public sbyte LastSign;
@@ -76,7 +83,16 @@ namespace Hrot.AI.Behaviors.Brains
         public const float BehindM = 9f, StandingMps = 0.3f, ChaseSeconds = 120f, StopSeconds = 600f;
         /// <summary>The car he stopped is not stopped again for this long (s).</summary>
         public const double DoneSeconds = 3600.0;
-        private const float ReissueSeconds = 1f, PullInArrivalM = 2f, PullInSpeed = 3f;
+        /// <summary>📐 a 2 m arrival made the pulling-in car loop round its point (the checkpoint measured the same at 3 m, K-6).</summary>
+        private const float PullInArrivalM = 4f, PullInSpeed = 3f;
+        /// <summary>How long (s) he waits for his officer to get out before giving the stop up.</summary>
+        public const float OutWaitSeconds = 60f;
+        /// <summary>How long (s) the car must stand before he pulls in behind it.</summary>
+        public const float StandSeconds = 2f;
+        /// <summary>How fast he drives to his stand behind it (m/s): lights on, faster than the town (≈ 55 km/h).</summary>
+        public const float ChaseSpeed = 15f;
+        /// <summary>Behind a car still moving he holds back once within <see cref="BehindM"/> + this (m), and goes on only once beyond <see cref="BehindM"/> + <see cref="GoGapM"/>.</summary>
+        public const float HoldGapM = 8f, GoGapM = 14f;
 
         [System.ThreadStatic] private static EntityQuery? t_cars;
         [System.ThreadStatic] private static EntityRepository? t_carsFor;
@@ -91,6 +107,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (offence == TrafficOffence.NoOffence) return Step.Idle;
                 s.Car = seen; s.Offence = (byte)offence; s.Signalled = 0; s.Ordered = 0; s.Officer = Entity.Null;
                 s.Phase = (byte)Phase.Follow; s.PhaseSince = (SimInstant)now; s.IssuedAt = default;
+                LocomotionMoveTo.Stop(world, self);   // ⭐ off his leg: 📐 left driving it, a patrol ahead of the car drove into it
             }
 
             var target = s.Car;
@@ -101,24 +118,44 @@ namespace Hrot.AI.Behaviors.Brains
             var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation);
             var fwd = new Vector2(f3.X, f3.Y);
             fwd = fwd.LengthSquared() < 1e-4f ? Vector2.UnitX : Vector2.Normalize(fwd);
-            var behind = new Vector3(car.X - fwd.X * BehindM, car.Y - fwd.Y * BehindM, car.Z);
+            var way = s.Signalled != 0 && s.Course.LengthSquared() > 0.5f ? s.Course : fwd;
+            var behind = new Vector3(car.X - way.X * BehindM, car.Y - way.Y * BehindM, car.Z);
             float far = new Vector2(at.X - car.X, at.Y - car.Y).Length();
 
             switch ((Phase)s.Phase)
             {
                 case Phase.Follow:
                     if (now - (double)s.PhaseSince >= ChaseSeconds) return End(ref s, self, world, now);
-                    if (s.Signalled == 0 && far <= SignalM) { Signal(world, target, car, fwd, SpeedOf(world, target)); s.Signalled = 1; }
-                    if (s.Signalled != 0 && SpeedOf(world, target) <= StandingMps && far <= SignalM)
+                    if (s.Signalled == 0 && far <= SignalM)
+                    {
+                        s.Course = Signal(world, target, car, fwd, SpeedOf(world, target), out var stopAt);
+                        s.Behind = new Vector3(stopAt.X - s.Course.X * BehindM, stopAt.Y - s.Course.Y * BehindM, at.Z);
+                        s.Signalled = 1;
+                    }
+                    if (SpeedOf(world, target) > StandingMps) s.StandingSince = default;
+                    else if (s.StandingSince == default) s.StandingSince = (SimInstant)now;
+                    if (s.Signalled != 0 && s.StandingSince != default && now - (double)s.StandingSince >= StandSeconds && far <= SignalM)
                     {
                         s.Phase = (byte)Phase.PullIn; s.PhaseSince = (SimInstant)now; s.IssuedAt = default;
                         return Step.Busy;
                     }
-                    if ((double)s.IssuedAt <= 0 || now - (double)s.IssuedAt >= ReissueSeconds)   // ⭐ after a moving car: re-aimed each second, never per frame
+                    // ⭐⭐ he goes ONCE to a FIXED point, 9 m behind where the car was asked to stop. 📐 s6-traffic-stop measured both wrong ways: re-aimed
+                    //   at the moving car every second, a turning patrol circled in 5 m loops and never closed; and a patrol AHEAD of the car, facing it,
+                    //   drove head-on into it. ⇒ while it is still ahead of him (it has not passed), he waits at the kerb
+                    if (s.Signalled == 0) return Step.Busy;
+                    // ⭐ and he never crowds or passes a car that is still moving (📐 measured: driving at 15 m/s for his fixed stand, he overtook the slowing
+                    //   car and it swerved off the road round him). The gap is along the road: negative while he is still ahead of it
+                    float gap = Vector2.Dot(new Vector2(car.X - at.X, car.Y - at.Y), way);
+                    bool moving = SpeedOf(world, target) > StandingMps;
+                    if (moving && gap < BehindM + HoldGapM)
                     {
-                        // ⭐ straight after it (the car is ≤ 60 m ahead on his street): ⚠ a SUMO priority route re-planned every second to a moving
-                        //   point is not a chase — measured nowhere, chosen against. His beacon is his own switch (LightRuleSystem keeps it)
-                        LocomotionMoveTo.Issue(world, self, behind, 0f, BehindM * 0.5f, MoveGait.Keep, onSurface: true, source: MoveSource.Order);
+                        if (s.IssuedAt != default) { LocomotionMoveTo.Stop(world, self); s.IssuedAt = default; }
+                        return Step.Busy;
+                    }
+                    if (s.IssuedAt == default && moving && gap < BehindM + GoGapM) return Step.Busy;   // hysteresis: not stop-go at one line
+                    if (s.IssuedAt == default || LocomotionMoveTo.Status(world, self) != NodeStatus.Running && new Vector2(at.X - s.Behind.X, at.Y - s.Behind.Y).Length() > BehindM)
+                    {
+                        LocomotionMoveTo.Issue(world, self, s.Behind, ChaseSpeed, BehindM * 0.4f, MoveGait.Keep, onSurface: true, source: MoveSource.Order);
                         s.IssuedAt = (SimInstant)now;
                     }
                     return Step.Busy;
@@ -137,16 +174,21 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Officer = OfficerOf(world, self);
                     if (s.Officer.IsNull) return End(ref s, self, world, now);
                     s.AboardAtStop = StopAtSignalBehavior.Aboard(world, self);
-                    SendOfficer(world, self, s.Officer, target, (TrafficOffence)s.Offence);
+                    SendOfficer(world, self, s.Officer, target, (TrafficOffence)s.Offence, way);
                     s.Phase = (byte)Phase.Talk; s.PhaseSince = (SimInstant)now;
                     return Step.Busy;
 
                 case Phase.Talk:
-                    // ⭐ done when as many are aboard as when he got out — or one more (the arrested driver in the back)
+                {
+                    // ⭐ done when he has got OUT and is back aboard with as many as when he left — or one more (the arrested driver in the back).
+                    //   📐 Measured: "back aboard" read before he had even got out ended the stop at once, and the patrol drove off from its own arrest
                     int aboard = StopAtSignalBehavior.Aboard(world, self);
                     bool back = world.IsAlive(s.Officer) && world.HasComponent<IsEmbarkedTag>(s.Officer) && world.GetComponentRO<IsEmbarkedTag>(s.Officer).VehicleEntity == self;
-                    if ((back && aboard >= s.AboardAtStop) || now - (double)s.PhaseSince >= StopSeconds) return End(ref s, self, world, now);
+                    if (!back) s.Ordered = 2;                                                                // he is out
+                    if (s.Ordered != 2 && now - (double)s.PhaseSince >= OutWaitSeconds) return End(ref s, self, world, now);   // he never got out
+                    if ((s.Ordered == 2 && back && aboard >= s.AboardAtStop) || now - (double)s.PhaseSince >= StopSeconds) return End(ref s, self, world, now);
                     return Step.Busy;
+                }
             }
             return End(ref s, self, world, now);
         }
@@ -201,11 +243,11 @@ namespace Hrot.AI.Behaviors.Brains
             return s.Flips >= SwerveFlips;
         }
 
-        /// <summary>The car is asked to pull over — a REACTION (an event, never a write): <c>StopAtSignal</c> at the kerb ahead (<see cref="PullOverPoint"/>).</summary>
-        private static void Signal(EntityRepository world, Entity car, Vector3 at, Vector2 fwd, float speed)
+        /// <summary>The car is asked to pull over — a REACTION (an event, never a write): <c>StopAtSignal</c> at the kerb ahead (<c>PullOverPoint</c>).</summary>
+        private static Vector2 Signal(EntityRepository world, Entity car, Vector3 at, Vector2 fwd, float speed, out Vector2 stopAt)
         {
             float ahead = AheadFor(speed);
-            var stop = PullOverPoint(world, at, fwd, ahead, out var onRoad);
+            var stop = PullOverPoint(world, at, fwd, ahead, out var onRoad, out var course);
             if (!onRoad)   // no road graph: on its own course, to its right
                 stop = new Vector2(at.X + fwd.X * ahead + fwd.Y * KerbM, at.Y + fwd.Y * ahead - fwd.X * KerbM);
             world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
@@ -213,6 +255,8 @@ namespace Hrot.AI.Behaviors.Brains
                 Entity = car, IntentId = BehaviorNames.StopAtSignal, Origin = BehaviorOrigin.Reaction,
                 JsonParams = string.Create(CultureInfo.InvariantCulture, $"{{\"X\":{stop.X:R},\"Y\":{stop.Y:R},\"Kerb\":{KerbM:R}}}"),
             });
+            stopAt = stop;
+            return onRoad ? course : fwd;
         }
 
         /// <summary>⭐ How far ahead (m) the car is asked to stop: room to brake from <paramref name="speed"/> at <see cref="BrakeMps2"/>, then the creep and its arrival.
@@ -226,8 +270,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// projected on the car's own heading, a WEAVING car (20° off at that instant) was sent 14 m off the road. False ⇒ no road graph here.
         /// </summary>
         public static Vector2 PullOverPoint(EntityRepository world, Vector3 at, Vector2 heading, float ahead, out bool onRoad)
+            => PullOverPoint(world, at, heading, ahead, out onRoad, out _);
+
+        /// <summary>The pull-over point (above), and the road's direction there (<paramref name="course"/>).</summary>
+        public static Vector2 PullOverPoint(EntityRepository world, Vector3 at, Vector2 heading, float ahead, out bool onRoad, out Vector2 course)
         {
             onRoad = false;
+            course = heading;
             var holder = Fdp.Toolkit.Spatial.Eqs.RoadWalk.HolderOf(world);
             if (holder == null) return default;
             using var lease = holder.Borrow();
@@ -248,6 +297,7 @@ namespace Hrot.AI.Behaviors.Brains
             float half = centreLine ? road.LaneWidth * System.Math.Max(1, road.LaneCount) * 0.5f : road.LaneWidth * 0.5f;
             float side = System.MathF.Max(0f, half - CarHalfWidthM - 0.1f);
             onRoad = true;
+            course = t2;
             return there + new Vector2(t2.Y, -t2.X) * side;
         }
 
@@ -273,13 +323,13 @@ namespace Hrot.AI.Behaviors.Brains
         private const int TangentSamples = 64;
 
         /// <summary>His officer goes to the window — an ORDER (an event): <c>TrafficStopTalk</c> with the stopped car, this car and what he saw.</summary>
-        private static void SendOfficer(EntityRepository world, Entity patrol, Entity officer, Entity car, TrafficOffence offence)
+        private static void SendOfficer(EntityRepository world, Entity patrol, Entity officer, Entity car, TrafficOffence offence, Vector2 way)
         {
             world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
             {
                 Entity = officer, IntentId = BehaviorNames.TrafficStopTalk, Origin = BehaviorOrigin.Superior,
                 JsonParams = string.Create(CultureInfo.InvariantCulture,
-                    $"{{\"car\":{CommandPictureOps.NetIdOf(world, car)},\"patrol\":{CommandPictureOps.NetIdOf(world, patrol)},\"offence\":{(int)offence}}}"),
+                    $"{{\"car\":{CommandPictureOps.NetIdOf(world, car)},\"patrol\":{CommandPictureOps.NetIdOf(world, patrol)},\"offence\":{(int)offence},\"wayX\":{way.X:R},\"wayY\":{way.Y:R}}}"),
             });
         }
 
@@ -342,6 +392,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             public Entity Car, Patrol;
             public byte Offence;
+            /// <summary>The direction of the car's road (its way): "behind" and "beside" are along it. Zero ⇒ the car's own heading.</summary>
+            public Vector2 Way;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -370,6 +422,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Car = authored.Car.Ref.Resolve(world),
                 Patrol = authored.Patrol.Ref.Resolve(world),
                 Offence = (byte)authored.Offence,
+                Way = new Vector2(authored.WayX, authored.WayY),
             };
             block.State = default;
         }
@@ -410,7 +463,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             var car = p.Car;
             if (car.IsNull || !world.IsAlive(car) || !world.HasComponent<SimTransform>(car)) { s.Phase = (byte)Phase.Back; return NodeStatus.Running; }
-            Points(world, car, out var rear, out var window);
+            Points(world, car, p.Way, out var rear, out var window);
 
             switch (phase)
             {
@@ -473,13 +526,14 @@ namespace Hrot.AI.Behaviors.Brains
             s = default;
         }
 
-        /// <summary>⭐ The two points he walks: the car's REAR corner on its road side (the left, away from the kerb), then its driver's window.</summary>
-        public static void Points(EntityRepository world, Entity car, out Vector3 rear, out Vector3 window)
+        /// <summary>⭐ The two points he walks: the car's REAR corner on its road side (the left, away from the kerb), then its driver's window — along the car's ROAD
+        /// (<paramref name="way"/>; 📐 by the stopped car's own heading, skewed as it pulled in, he ended up in FRONT of it). Zero ⇒ its heading.</summary>
+        public static void Points(EntityRepository world, Entity car, Vector2 way, out Vector3 rear, out Vector3 window)
         {
             var t = world.GetComponentRO<SimTransform>(car);
             var c = (Vector3)t.Position;
             var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation);
-            var fwd = new Vector2(f3.X, f3.Y);
+            var fwd = way.LengthSquared() > 0.5f ? Vector2.Normalize(way) : new Vector2(f3.X, f3.Y);
             fwd = fwd.LengthSquared() < 1e-4f ? Vector2.UnitX : Vector2.Normalize(fwd);
             var left = new Vector2(-fwd.Y, fwd.X);
             rear = new Vector3(c.X - fwd.X * RearBackM + left.X * SideM, c.Y - fwd.Y * RearBackM + left.Y * SideM, c.Z);
