@@ -179,6 +179,8 @@ namespace Fdp.ModuleHost.Tests
             public Entity Probe;
             public readonly System.Collections.Generic.List<double> RunAt = new();
             private int _runs;
+            /// <summary>The runs that ENDED — readable outside the world, as a side queue is.</summary>
+            public int Finished => System.Threading.Volatile.Read(ref _runs);
             public Fdp.ModuleHost.Abstractions.ExecutionPolicy Policy
                 => Fdp.ModuleHost.Abstractions.ExecutionPolicy.SlowBackground(10).WithTimeout(2000);
             public void Tick(Fdp.ModuleHost.Abstractions.ISimulationView view, float deltaTime)
@@ -191,7 +193,7 @@ namespace Fdp.ModuleHost.Tests
             }
         }
 
-        private static (ModuleHostKernel kernel, EntityRepository world, ScriptedClock clock, SlotModule module) SteppedKernel(int sleepMs)
+        private static (ModuleHostKernel kernel, EntityRepository world, ScriptedClock clock, SlotModule module) SteppedKernel(int sleepMs, SideResultReader? reader = null)
         {
             var world = new EntityRepository();
             world.RegisterComponent<GlobalTime>();
@@ -204,6 +206,7 @@ namespace Fdp.ModuleHost.Tests
             var module = new SlotModule { SleepMs = sleepMs, Probe = probe };
             kernel.SetTimeController(clock);
             kernel.RegisterModule(module);
+            if (reader is not null) { reader.Job = module; kernel.RegisterGlobalSystem(reader); }
             kernel.InitializeForTest();
             return (kernel, world, clock, module);
         }
@@ -265,6 +268,33 @@ namespace Fdp.ModuleHost.Tests
             Step(kernel, clock, 1f / 60f);                  // step 1: dispatched, still running
             Step(kernel, clock, 1f / 60f);                  // step 2: waits for it
             Assert.Equal(1, world.GetComponentRO<SimTransform>(module.Probe).Position.X);
+            kernel.Dispose(); world.Dispose();
+        }
+
+        /// <summary>What a background job left OUTSIDE the world (a queue, a session), read by an Input system each step.</summary>
+        [Fdp.ModuleHost.Abstractions.UpdateInPhase(Fdp.ModuleHost.Abstractions.SystemPhase.Input)]
+        [Fdp.ModuleHost.Abstractions.TickMode(Fdp.ModuleHost.Abstractions.TickPolicy.WhenTimeAdvances)]
+        private sealed class SideResultReader : Fdp.ModuleHost.Abstractions.IEcsModuleSystem
+        {
+            public SlotModule Job = null!;
+            public readonly System.Collections.Generic.List<int> Seen = new();
+            public void Execute(Fdp.ModuleHost.Abstractions.ISimulationView view, float deltaTime) => Seen.Add(Job.Finished);
+        }
+
+        /// <summary>
+        /// ⭐ CE-15050 — a job's result that does not travel in the command buffer (SUMO's cars: a queue the Input phase pumps) is there
+        /// BEFORE the next step's first phase. 📌 The wait stood at the harvest, after Input: the Input phase read a job still running, and
+        /// the step a car appeared on was the wall clock's (`ir-traffic-accident`: the driver lived or died by it).
+        /// </summary>
+        [Fact]
+        public void CE15050_ASteppedBackgroundJob_IsFinishedBeforeTheNextStepsInputPhase()
+        {
+            var reader = new SideResultReader();
+            var (kernel, world, clock, module) = SteppedKernel(sleepMs: 100, reader);
+            Step(kernel, clock, 1f / 60f);                  // step 1: Input, then the job is dispatched
+            Step(kernel, clock, 0f);                        // a paused frame reads nothing and waits for nothing
+            Step(kernel, clock, 1f / 60f);                  // step 2: Input
+            Assert.Equal(new[] { 0, 1 }, reader.Seen);
             kernel.Dispose(); world.Dispose();
         }
 

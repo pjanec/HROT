@@ -1654,6 +1654,28 @@ in 49 runs (both kernels). ⏳ Windows V-4 measured it with the switch off, alwa
 proven: `POST /sim/step` decides "from edit" with the time facade's mode and "in preview" with the preview adapter, two readers that may
 disagree for a frame (status D-X4a).
 
+### 17.x2 ⭐⭐ The step waits for its background jobs BEFORE ITS FIRST PHASE *(CE-15050, `2026-12-31`, drone; build-state: BUILT)*
+
+📌 Found by aero: `ir-traffic-accident` passed or failed from run to run, the runs already different at 60 s. Not every job hands its result
+back in the command buffer the harvest applies: SUMO leaves its cars in a queue, its session in a field and the pedestrians it gave up in
+another queue, and the **Input** phase reads all three. The wait stood at the harvest, after Input, so Input read a job still running. This
+is the row "not measured: the `TrafficRuntime` queues" of 17.y.
+
+```mermaid
+sequenceDiagram
+  participant K as Kernel, step N+1
+  participant J as Traffic job of step N (worker)
+  participant I as Input phase (TrafficMirror, Panic, Handover, Bodies)
+  Note over K,I: before: Input, then the wait, then the harvest
+  K->>J: wait until done (NEW place)
+  J-->>J: cars, session and conversions are all written
+  K->>I: Input reads the queues (complete, whatever the wall clock)
+  K->>K: harvest applies the command buffer (place unchanged)
+```
+
+*What it shows: only the WAIT moved; what the job wrote to its command buffer still lands at the harvest. The step waits as long as before.*
+Stepped mode only; live play never waits. ⛔ Rejected: a wait inside the traffic code (the next module with a side queue would forget it).
+
 ### 17.y ⛔ CE-4794 — why a verify run is not bit-repeatable (measured) *(coordinator, `2026-12-01`; build-state: READY-TO-BUILD — the lean (b) APPROVED, R-4308, 🔒 user `2026-12-01`: *"Otherwise approved"*; ③ BUILT `cf600bb02c`)*
 
 **Why here:** this section owns R-3035's rule *"a background job is waited for and applied at the next step"*. CE-4794 is three places
@@ -1728,7 +1750,7 @@ many frames ran before step 1. Nothing in the frame waits for them.
 - Pinned already: the kernel async modules (CE-3292). The LLM commander (`CommanderHoldsClock`, CE-4679).
 - Load-gated, before step 1: the terrain load, the load-time obstacle bake (R-243), `ScenarioLoadStep`'s frame wait (§17 rejected list).
 - Not sim state: replay I/O (`AsyncRecorder`, `FramePrefetcher`), presentation (`BackgroundMeshBuild`, `StagedPresentation`), editor UI polls.
-- Not measured: the `TrafficRuntime` queues.
+- The `TrafficRuntime` queues: measured `2026-12-31`, unpinned at the Input phase, fixed (17.x2).
 
 **Live play:** this is not a live-play defect, because continuous play is not required to repeat (R-3035). It affects every **Deterministic** run (R-4218): verify (preview or `"live"`), manual stepping, Run-to and filming. A filmed take with a crater, a late joiner or a runtime macro insert does not repeat today (R-3038).
 
