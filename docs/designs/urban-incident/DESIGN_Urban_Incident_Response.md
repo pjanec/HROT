@@ -3016,7 +3016,19 @@ any running Superior order … a move (a patrol …) stays the HQ's to re-task"*
 | ⭐ the HQ ADOPTS, on its first tick, its force's emergency CARS in its service area that have no commander (a patrol car on its beat), beside its stations | `SupportCommandBehavior.AdoptStations` (`BareCar`) |
 | ⭐ a bare police / ambulance car in the roster IS that service (`KindOf`), and is its own vehicle for a run (`FreeVehicle`) | `BareCar` |
 | ⭐ `CityPatrol` is a MOVE (`MoveHashes`): the nearest free car within SD-13's reach leaves its beat for the call | `OnFireMission` |
-| ⏳ a patrol car's CREW is not yet given a cordon: `SecureScene` runs on a unit's commander and a bare car has no roster — a later row if a patrol car is to secure a scene | — |
+| ⛔ SUPERSEDED `2026-12-31`: *"a patrol car's crew is not yet given a cordon"* — built by CE-13387, below | — |
+
+⭐ **CE-13387 (ui, `2026-12-31`): an adopted car's riders are its officers.** The car stayed full at the scene because the cordon and officer orders asked
+for `VehicleOf(group)`, and a bare car is in no group. **One lookup now serves both kinds of responder** (`SupportCommandBehavior`):
+
+| lookup | a unit (group) | an adopted `BareCar` |
+|---|---|---|
+| `ResponderVehicle(world, responder)` | `VehicleOf(group)` | the car itself |
+| `TryResponderRoster(world, responder, out roster)` | its `UnitRoster` | a roster of one: the car — `SecureSceneBehavior` posts the riders of each roster vehicle |
+
+Every HQ-side caller uses them (`IncidentScene` orders, `IncidentMachine`, `CloseLaneBehavior`, `SecureSceneBehavior`). Proof: `SecureSceneBehaviorTests.CE13387_*`,
+`SquadManeuverTests.CE13387_*` (cordon and arrest), scenario `ir-adopted-patrol-cordon` (a beat car with no police station). ⚠ `lc-showcase-square`
+cannot show it: its police is a station post at the market, not a beat car.
 
 
 ## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*

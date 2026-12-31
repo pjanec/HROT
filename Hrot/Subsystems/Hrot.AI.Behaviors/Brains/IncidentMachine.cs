@@ -69,7 +69,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
-                if (CombatLife.IsAlive(world, SupportCommandBehavior.VehicleOf(world, g))) return true;
+                if (CombatLife.IsAlive(world, SupportCommandBehavior.ResponderVehicle(world, g))) return true;
             }
             return false;
         }
@@ -102,7 +102,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
-                var v = SupportCommandBehavior.VehicleOf(world, g);
+                var v = SupportCommandBehavior.ResponderVehicle(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
                 var service = SupportCommandBehavior.ServiceOf(world, v)!.Service;
                 if (service is not (EmergencyService.Police or EmergencyService.Fire or EmergencyService.Ambulance)) continue;

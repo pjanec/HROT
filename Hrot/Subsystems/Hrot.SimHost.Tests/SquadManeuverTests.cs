@@ -5898,6 +5898,52 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13387</c> — the ADOPTED car is the police on scene like a launched one: it leads, at a blast it is ordered the cordon, at a held suspect its officer (not its
+        /// driver) is ordered to arrest him. 🔴 Red-proofs (compiling): <c>ResponderVehicle</c> answering <c>VehicleOf</c> alone ⇒ no lead, no cordon, no arrest.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Police)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld)]
+        public void CE13387_AnAdoptedPatrolCar_GetsTheCordon_AndItsOfficerTheArrest(Fdp.Toolkit.Squad.Command.RequestKind call)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<BehaviorState>()) repo.RegisterComponent<BehaviorState>();
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<CarrierSeats>()) repo.RegisterComponent<CarrierSeats>();
+            if (!repo.IsComponentTypeRegistered<IsEmbarkedTag>()) repo.RegisterComponent<IsEmbarkedTag>();
+            var car = repo.CreateEntity();
+            repo.AddComponent(car, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)CallPoliceCar });
+            repo.AddComponent(car, new SimTransform { Position = Blast + new Vector3(0f, -150f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            repo.AddComponent(car, new BehaviorState { Origin = BehaviorOrigin.Superior, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.CityPatrol) });
+            Entity officer = repo.CreateEntity(), driver = repo.CreateEntity();
+            var seats = new CarrierSeats { SeatCount = 2 };
+            seats.Roles[0] = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            seats.Roles[1] = Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
+            var crew = new PassengerBuffer { Count = 2 };
+            crew.Passengers[0] = officer;
+            crew.Passengers[1] = driver;
+            repo.AddComponent(officer, new IsEmbarkedTag { VehicleEntity = car, Seat = 0 });
+            repo.AddComponent(driver, new IsEmbarkedTag { VehicleEntity = car, Seat = 1 });
+            repo.AddComponent(car, seats);
+            repo.AddComponent(car, crew);
+            Join(p, car);
+
+            Ask(p, call, Blast);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            var run = RunTo(p, car);
+            Running(p, car, BehaviorNames.EmergencyRun);
+            Drive(p, car, run.Stand);
+            p.Ticks(12);
+            if (call == Fdp.Toolkit.Squad.Command.RequestKind.Police)
+                Assert.Equal((1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest)));
+            else
+                Assert.Equal((0, 1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13315</c> — a Police call takes a police car and a police station, never an ambulance. 🔴 Red-proof (compiles): <c>KindOf</c> answering
         /// Ambulance for every emergency vehicle ⇒ no police car is found (and no order).
         /// </summary>

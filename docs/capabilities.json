@@ -6976,7 +6976,8 @@
      "capability": "Police cars patrol their district in traffic and never leave it; a call is answered by a police car that can reach the scene in time",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/ir-patrol"
+      "scenarios/demos/living-city/ir-patrol",
+      "scenarios/tests/ir-adopted-patrol-cordon"
      ]
     },
     {

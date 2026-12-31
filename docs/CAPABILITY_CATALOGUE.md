@@ -1145,7 +1145,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-GARAGE-DRIVE` — A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door · `lc-garage-drive`
 - `CITY-EMERGENCY-RUN` — An emergency vehicle runs out with beacon and siren to the rendezvous point, waits there until it is called in, and goes home with priority only while it carries a casualty — in traffic, beacon off, when empty · `ir-priority-run`, `ir-staging`, `ir-station-run`
 - `CITY-POLICE-CORDON` — The police secure the scene: a post on every road crossing into it, the inside warned and cleared, no traffic driving through · `ir-police-cordon`, `ir-no-run-over`
-- ⚠ `CITY-POLICE-PATROL` — Police cars patrol their district in traffic and never leave it; a call is answered by a police car that can reach the scene in time · `ir-patrol`
+- ⚠ `CITY-POLICE-PATROL` — Police cars patrol their district in traffic and never leave it; a call is answered by a police car that can reach the scene in time · `ir-patrol`, `ir-adopted-patrol-cordon`
 - `CITY-MEDICS-TRIAGE` — Paramedics search the scene, triage the casualties, stabilise the most urgent first and never take a casualty another medic already has · `ir-medics-treat`
 - ⚠ `CITY-STRETCHER-AMBULANCE` — Two medics carry a stabilised casualty on a stretcher to the ambulance, which waits at its stand until he is aboard and then drives to the hospital · `ir-triage-transport`
 - `CITY-HOSPITAL-ADMISSION` — A casualty brought to a hospital is unloaded and admitted: a bed of his priority is taken and the admission counted · `ir-hospital-admission`
