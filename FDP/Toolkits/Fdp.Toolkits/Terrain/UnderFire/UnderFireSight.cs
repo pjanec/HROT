@@ -71,6 +71,8 @@ namespace Fdp.Toolkit.Terrain
         object MeshToken { get; }
         /// <summary>Polygon → cost factor (&gt; 1) for side <paramref name="sidePlus1"/> − 1 under <paramref name="sight"/>; only polygons that are priced.</summary>
         IReadOnlyDictionary<long, float> Build(UnderFireSight sight, byte sidePlus1);
+        /// <summary>⭐ <c>CE-18126</c> — polygon → cost factor (&gt; 1) of the ground that BURNS (<paramref name="fires"/>: centre x, y and radius), the same for every side.</summary>
+        IReadOnlyDictionary<long, float> BuildBurning(IReadOnlyList<Vector3> fires);
     }
 
     /// <summary>
@@ -92,7 +94,23 @@ namespace Fdp.Toolkit.Terrain
 
         private readonly Guid[] _subjects;
 
-        private UnderFireSight(UnderFireTable table, (byte, UnderFireSightGrid)[] grids, Guid[] subjects) { Table = table; _grids = grids; _subjects = subjects; }
+        private UnderFireSight(UnderFireTable table, (byte, UnderFireSightGrid)[] grids, Guid[] subjects, Vector3[]? fires = null) { Table = table; _grids = grids; _subjects = subjects; Fires = fires ?? Array.Empty<Vector3>(); }
+
+        // ── ⭐⭐ CE-18126 — ground that BURNS: priced like known-mined ground, never closed ────────────────────────────
+
+        /// <summary>What burning ground costs, as a factor on its length: a detour of a few hundred metres beats a walk through a house on fire; a man whose way ENDS in it (a firefighter) still goes in.
+        /// 📐 <c>lc-showcase-square</c>: a policeman on his way back to his post and two walking wounded crossed the burning market hall and burned.</summary>
+        public const float BurningCost = 200f;
+
+        /// <summary>A polygon burns when at least this share of its corners and centre lies in a fire: the street beside a burning house, one corner in the circle, is not priced.</summary>
+        public const float BurningShare = 0.4f;
+
+        /// <summary>The fires this sight was built with (centre x, y, radius).</summary>
+        public IReadOnlyList<Vector3> Fires { get; }
+        private readonly Dictionary<object, IReadOnlyDictionary<long, float>> _burning = new();
+
+        /// <summary>The cost map of the burning ground of <paramref name="mesh"/>, or null (nothing burns). 0 B.</summary>
+        public IReadOnlyDictionary<long, float>? BurningOf(object mesh) => Fires.Count != 0 && _burning.TryGetValue(mesh, out var m) ? m : null;
 
         /// <summary>How many Direct grids the view holds (rails).</summary>
         public int GridCount => _grids.Length;
@@ -164,7 +182,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Forget every cost builder of <paramref name="world"/> (a re-bake of every layer starts over).</summary>
         public static void ClearCostBuilders(TerrainWorld world) { if (Builders.TryGetValue(world, out var list)) lock (list) list.Clear(); }
 
-        internal static UnderFireSight Make(UnderFireTable table, TerrainWorld? terrain, Dictionary<(Guid, byte, float), UnderFireSightGrid> cache)
+        internal static UnderFireSight Make(UnderFireTable table, TerrainWorld? terrain, Dictionary<(Guid, byte, float), UnderFireSightGrid> cache, IReadOnlyList<Vector3>? fires = null)
         {
             var grids = new List<(byte, UnderFireSightGrid)>();
             var subjects = new List<Guid>();
@@ -178,19 +196,23 @@ namespace Fdp.Toolkit.Terrain
                         cache[key] = g = UnderFireSightGrid.Build(terrain, new Vector2(e.Record.Point.X, e.Record.Point.Y), e.Record.RangeM, e.Record.Point.Z);
                     grids.Add((e.SidePlus1, g)); subjects.Add(e.Subject);
                 }
-            if (grids.Count == 0 && table.Count == 0) return Empty;
-            var sight = new UnderFireSight(table, grids.ToArray(), subjects.ToArray());
-            if (terrain != null && sight._grids.Length != 0 && Builders.TryGetValue(terrain, out var builders))
+            int burning = fires?.Count ?? 0;
+            if (grids.Count == 0 && table.Count == 0 && burning == 0) return Empty;
+            var sight = new UnderFireSight(table, grids.ToArray(), subjects.ToArray(), burning == 0 ? null : new List<Vector3>(fires!).ToArray());
+            if (terrain != null && (sight._grids.Length != 0 || burning != 0) && Builders.TryGetValue(terrain, out var builders))
             {
                 (object Slot, IUnderFireCostBuilder Builder)[] list;
                 lock (builders) list = builders.ToArray();
                 foreach (var (_, b) in list)
+                {
+                    if (burning != 0 && !sight._burning.ContainsKey(b.MeshToken)) sight._burning[b.MeshToken] = b.BuildBurning(sight.Fires);
                     for (int s = 0; s < sight._grids.Length; s++)
                     {
                         byte side = sight._grids[s].SidePlus1;
                         if (sight._costs.ContainsKey((b.MeshToken, side))) continue;
                         sight._costs[(b.MeshToken, side)] = b.Build(sight, side);
                     }
+                }
             }
             return sight;
         }
@@ -229,6 +251,24 @@ namespace Fdp.Toolkit.Terrain
         [Fdp.Core.WorldDerived("the cost builders' count the last snapshot saw (a bake adds one)")]
         private int _builders = -1;
         private int _worldEpoch;
+        [Fdp.Core.FrameScratch("the fires of this frame, collected at the top of every run")]
+        private readonly List<Vector3> _fires = new();
+        [Fdp.Core.WorldDerived("the fires the last snapshot was built with")]
+        private readonly List<Vector3> _builtFires = new();
+
+        /// <summary>⭐ CE-18126 — a fire that moved, grew or shrank by less than this (m) builds nothing: a spreading fire would rebuild the maps every frame.</summary>
+        public const float FireChangeM = 1.5f;
+
+        private bool FiresChanged()
+        {
+            if (_fires.Count != _builtFires.Count) return true;
+            for (int i = 0; i < _fires.Count; i++)
+            {
+                var d = _fires[i] - _builtFires[i];
+                if (MathF.Abs(d.X) > FireChangeM || MathF.Abs(d.Y) > FireChangeM || MathF.Abs(d.Z) > FireChangeM) return true;
+            }
+            return false;
+        }
 
         /// <summary>How many snapshots were built (a rail reads it).</summary>
         [field: Fdp.Core.WorldDerived("diagnostic counter (rails)")]
@@ -241,10 +281,13 @@ namespace Fdp.Toolkit.Terrain
             var table = UnderFireTable.Of(view);
             var terrain = repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>() : null;
             int builders = terrain != null ? UnderFireSight.BuilderCount(terrain) : 0;
-            if (ReferenceEquals(table, _built) && ReferenceEquals(terrain, _terrain) && builders == _builders) return;
+            _fires.Clear();
+            Fdp.Toolkit.Combat.FireZones.Collect(view, Fdp.Toolkit.Combat.FireZones.NowOf(view), _fires);
+            if (ReferenceEquals(table, _built) && ReferenceEquals(terrain, _terrain) && builders == _builders && !FiresChanged()) return;
+            _builtFires.Clear(); _builtFires.AddRange(_fires);
             if (!ReferenceEquals(terrain, _terrain)) _cache.Clear();
             _built = table; _terrain = terrain; _builders = builders;
-            UnderFireSight.Publish(repo, UnderFireSight.Make(table, terrain, _cache));
+            UnderFireSight.Publish(repo, UnderFireSight.Make(table, terrain, _cache, _builtFires));
             Builds++;
         }
     }
