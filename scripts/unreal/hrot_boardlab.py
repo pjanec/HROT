@@ -206,8 +206,13 @@ def run():
 
 def sequence(sq, clip, L, man, mc, standing, seated, mirror, doors, cam, seat_y):
     path = JOB.get("folder", "/Game/Hrot/Labs") + "/" + sq["name"]
-    if EAL.does_asset_exist(path): EAL.delete_asset(path)
-    seq = AT.create_asset(sq["name"], path.rsplit("/", 1)[0], unreal.LevelSequence, unreal.LevelSequenceFactoryNew())
+    # ⚠ live 2026-12-31: deleting a sequence the editor has loaded fails and create_asset then ASKS to overwrite - an existing one is EMPTIED
+    if EAL.does_asset_exist(path):
+        seq = unreal.load_asset(path)
+        for b in list(seq.get_bindings()): b.remove()
+        for t in list(seq.get_tracks()): seq.remove_track(t)
+    else:
+        seq = AT.create_asset(sq["name"], path.rsplit("/", 1)[0], unreal.LevelSequence, unreal.LevelSequenceFactoryNew())
     seq.set_display_rate(unreal.FrameRate(FPS, 1))
     fr = lambda t: unreal.FrameNumber(int(round(t * FPS)))
     ab = seq.add_possessable(man)
