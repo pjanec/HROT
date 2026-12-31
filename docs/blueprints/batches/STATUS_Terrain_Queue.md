@@ -17,7 +17,10 @@ related-designs:
 | 2 | the contact rule (civilian avoidance) | ✅ `807f5ee811` — coordinator GO (civilians only); 100 through a 3 m gap: closest 0.46 m (was 0.00), 1.79 p/(m·s); rail red-proved; S6 §5.3 |
 | 3 | `s6-crowd-panic` on `walled-square` | ✅ `ee2e95ea54` 4/4; stepped hash 1/4/8 threads STATE EQUAL through 25 s (the blast + the jam); read-check 4/4, no undeclared read |
 | 4 | CE-13383 the quantifier on a cue that cannot count | ✅ counted near / task / side / health / embark / gesture + refused elsewhere; rails red-proved, ScenarioChecksTests 172/0; 4 scenarios truly red → NOTE_Terrain_To_Coordinator_S6_Crowd_Done_And_CE13383 |
-| ⭐ | `--smoke` | ⏳ |
+| ⭐ | `--smoke` on `accfd4aad9` (after CE-13376 + CE-13383) | ✅ **76 / 78 PASS**, ~73 min · `bc-room-clear` red = backend's CE-13388 (red since the coordinator merge, not from here; re-run red again) · `af-ground` VOID ×2 (the airfield load makes no progress in 30 s — aero's CE-14034 shape) |
+| 5 | CE-13386 a walker's way round a burning room | ⛔ not started — duplicates tutorial's CE-18126 (built, `42f4d74dd6`); NOTE_Terrain_To_Coordinator_CE13386_Is_CE18126 |
+| 6 | CE-13392 the four true reds (HANDOFF_Coordinator_To_Terrain_Four_True_Reds, dispatched `0a0c404a4a`) | ✅ one reworded (`97b80d8157`), one = CE-18128, two need a row (bow-ramp jam) — NOTE_Terrain_To_Coordinator_CE13392_Four_Reds |
+| ⭐ | next | **idle — waiting for a handoff** |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |

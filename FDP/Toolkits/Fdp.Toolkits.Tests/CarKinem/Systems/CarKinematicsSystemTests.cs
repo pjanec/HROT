@@ -1270,7 +1270,8 @@ namespace CarKinem.Tests.Systems
                 if (repo.GetComponent<NavState>(e).HasArrived == 1) arrivedAt = i;
             }
             var end = repo.GetComponent<SimTransform>(e).Position;
-            Assert.True(held, "the corner never held it — the case proves nothing");
+            // ⭐ CE-18130 — at 5 m/s it now rounds this corner without being held at all (its turn is taken gentler while its tail would swing in); the faster ones are still held
+            if (speed > 5f) Assert.True(held, "the corner never held it — the case proves nothing");
             Assert.True(arrivedAt >= 0, $"never arrived in 30 s — at ({end.X:F1}, {end.Y:F1}), recoveries {repo.GetComponent<FrustrationTicks>(e).Recoveries}");
             Assert.True(deepest <= 0.05f, $"a corner stood {deepest:F2} m inside the block");
             pool.Dispose();
@@ -4685,6 +4686,38 @@ namespace CarKinem.Tests.Systems
                 + Side(h, "30") + "," + Side("-30", "-" + h) + "]}");
         }
 
+        /// <summary>⭐⭐ <c>CE-18130</c> — 📌 lc-showcase-square: a police car stands along a house front, its nose 4° off it, its tail 3 cm from it, and its way turns off into the street. It turns out as gently as its tail allows.
+        /// With a man standing in front of its nose it does not drive at him. 🔴 Red-proof: the gentler steps not tried ⇒ row 1 (it stands there for good).</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE18130_ACarBesideAWall_TurnsOutAsItsTailAllows(bool manAhead)
+        {
+            const float yaw = -4f * MathF.PI / 180f;
+            var at = new Vector2(0f, 3.79f);
+            var (repo, e, pool) = HullWorld(at, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw),
+                new[] { new Vector3(at, 0f), new Vector3(3f, 1.8f, 0f), new Vector3(8f, -2f, 0f), new Vector3(60f, -2f, 0f) }, world: Street(5f));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 4.6f; car.Width = 2.04f;
+            repo.SetComponent(e, car);
+            var man = new Vector2(3.4f, 3.6f);
+            if (manAhead) repo.SetComponent(StandingCar(repo, new Vector3(man, 0f)), VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 12 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation);
+                var d = man - new Vector2(t.Position.X, t.Position.Y); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.3f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.02f);
+                nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" ({t.Position.X:F1},{t.Position.Y:F1})"));
+            }
+            float x = repo.GetComponent<SimTransform>(e).Position.X;
+            repo.Dispose();
+            if (manAhead) Assert.True(nearest > 0.3f, $"it came {nearest:F2} m to the man:{log}");
+            else Assert.True(x > 20f, $"it is still at x {x:F1}:{log}");
+        }
+
         /// <summary>A police car (4.6 × 2.04 m) drives x −20 → 60 along a street at 10 m/s; another stands at (20, <paramref name="parkedY"/>). Answers where it ended, the least gap between the two boxes'
         /// centres it allowed as "touched", and the slowest it went backwards.</summary>
         private static (bool Arrived, bool Touched, float EndX, float Slowest, string Log, float Farthest) DrivePastParked(float half, float parkedY, bool queueing = false, float seconds = 40f, float? blockedAtX = null)
@@ -4920,6 +4953,56 @@ namespace CarKinem.Tests.Systems
             Assert.False(met, "they met");
             Assert.True(end > 10f, $"it pulls out in the end (x {end:F1})");
             if (waits) Assert.True(at1s < 0.3f, $"it waits (x {at1s:F2} after 1 s)"); else Assert.True(at1s > 0.3f, $"nothing holds it (x {at1s:F2} after 1 s)");
+        }
+
+        /// <summary>⭐⭐⭐ <c>CE-18128</c> — giving way is never undone by the avoidance: close behind a car at a walk, the avoidance's push (a speed of its own, 10 m/s and more) must not drive it on.
+        /// 📐 <c>ir-dispatch</c>, 102 s: ordered to brake, the ambulance sped up from 3 to 5 m/s into the one ahead. 🔴 Red-proof: <c>yieldCap</c> not set ⇒ it speeds up.</summary>
+        [Fact]
+        public void CE18128_TheAvoidance_NeverUndoesTheGiveWay()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.AvoidanceRadius = 4f;
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 12f, startSpeed: 1f, vehicle: car);
+            var lead = StandingCar(repo, Vector3.Zero);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float fastest = 0f;
+            for (int i = 0; i < 40; i++)   // later it has swung out beside it and may pass
+            {
+                repo.SetComponent(lead, new SimTransform { Position = new Vector3(car.Length + 2f + i / 60f, 0.6f, 0f), Rotation = SimMath.FacingEast });
+                repo.SetComponent(lead, new SimVelocity { Linear = new Vector3(1f, 0f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                fastest = MathF.Max(fastest, repo.GetComponent<VehicleState>(e).Speed);
+            }
+            repo.Dispose();
+            Assert.True(fastest < 2f, $"it sped up to {fastest:F1} m/s behind one at 1 m/s");
+        }
+
+        /// <summary>⭐ <c>CE-18128</c> — a stream of cars across its way that never ends: it waits a few seconds, then edges out. 🔴 Red-proof: PatienceSeconds 1e9 ⇒ it stands there for good.</summary>
+        [Fact]
+        public void CE18128_AStreamThatNeverEnds_HoldsItAFewSecondsOnly()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 6f, startSpeed: 0f, vehicle: car);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(BlockWorld));
+            repo.RegisterComponent<FrustrationTicks>(); repo.AddComponent(e, new FrustrationTicks());
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var other = StandingCar(repo, new Vector3(5f, 0f, 0f));
+            var south = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float at3 = 0f, at12 = 0f;
+            for (int i = 0; i < 12 * 60; i++)
+            {
+                float y = 16f - 8f * (i / 60f % 1.5f);   // the next one follows 12 m behind
+                repo.SetComponent(other, new SimTransform { Position = new Vector3(5f, y, 0f), Rotation = south });
+                repo.SetComponent(other, new SimVelocity { Linear = new Vector3(0f, -8f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                at12 = repo.GetComponent<SimTransform>(e).Position.X;
+                if (i == 3 * 60) at3 = at12;
+            }
+            repo.Dispose();
+            Assert.True(at3 < 0.5f, $"it waits (x {at3:F2} after 3 s)");
+            Assert.True(at12 > 3f, $"and edges out (x {at12:F2} after 12 s)");
         }
 
         /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.

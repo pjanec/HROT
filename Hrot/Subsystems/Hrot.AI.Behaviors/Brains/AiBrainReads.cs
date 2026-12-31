@@ -59,6 +59,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-4622 K-4…K-6 — the checkpoint reads the vehicles on its approach and the people it searches (all written outside the phase: the mover,
             //   replication, custody, the follow-ups): a vehicle's speed and replicated motion, its stations (the concealed boot), its hostile act, custody
             ParallelReadCheck.DeclareUnmanaged<global::CarKinem.Core.VehicleState>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.VehicleLights>();   // ⭐ CE-13385 — a patrol skips a car whose beacon is on (another emergency run); written in the phase by each car's own brain (SetBeacon)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Replication.Components.NetworkVelocity>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Replication.Components.NetworkTransform>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CarrierStations>();

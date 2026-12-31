@@ -375,6 +375,43 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Success, StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo));
         }
 
+        /// <summary>⭐⭐ <c>CE-13385</c> (S6 E17) — PULLED OVER: the car goes to the point it was GIVEN (the kerb — ⛔ not re-projected on its own heading), creeping the last
+        /// <see cref="StopAtSignalBehavior.CreepMetres"/> on the line to it; and a car whose people were taken out and never came back (an arrested driver) STAYS — past
+        /// the 300 s limit. ✅ Red-proofs (compiling): the kerb mode dropped (projected on its course) ⇒ Y 0 ⇒ red; the empty-car hold dropped ⇒ Success at the limit ⇒ red.</summary>
+        [Fact]
+        public unsafe void CE13385_APulledOverCar_StopsAtTheKerb_AndEmptyItStays()
+        {
+            var w = new StationWeaponBehaviorTests.World();
+            var repo = w.Repo;
+            var buffer = new PassengerBuffer(); buffer.Passengers[0] = repo.CreateEntity();
+            repo.AddComponent(w.Man, buffer);
+            var p = new StopAtSignalBehavior.StopAtSignalParams { StopAt = new Vector3(380f, -2.4f, 0f), Kerb = 0.9f };
+            var s = new StopAtSignalBehavior.StopAtSignalState();
+            w.Tick();
+            Assert.Equal(NodeStatus.Running, StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo));
+            {
+                var ch = repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(w.Man);
+                byte* b = ch.Params;
+                var mp = *(Fdp.Toolkit.Navigation.MoveToParams*)b;
+                Assert.Equal(380f - StopAtSignalBehavior.CreepMetres, mp.Destination.X, 0);     // the creep starts short of it, on the line to it
+                Assert.True(mp.Destination.Y < -2.2f, $"at the kerb already: {mp.Destination}");
+            }
+            Arrive(w); w.Tick(); StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo);
+            {
+                var ch = repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(w.Man);
+                byte* b = ch.Params;
+                var mp = *(Fdp.Toolkit.Navigation.MoveToParams*)b;
+                Assert.Equal(380f, mp.Destination.X, 2);
+                Assert.Equal(-2.4f, mp.Destination.Y, 2);                                            // exactly the point given
+            }
+            Arrive(w); w.Tick(); StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo);
+            Assert.Equal(1, s.Phase);
+            repo.GetComponentRW<PassengerBuffer>(w.Man).Passengers[0] = Entity.Null;                 // the driver is taken out — and arrested
+            var last = NodeStatus.Running;
+            for (int i = 0; i < (int)(StopAtSignalBehavior.LimitSeconds * 10) + 50; i++) { w.Tick(); last = StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo); }
+            Assert.Equal(NodeStatus.Running, last);                                                   // ⛔ it never drives on with nobody in it
+        }
+
         /// <summary>⭐ Stopped at the line and nobody asked out: after <see cref="StopAtSignalBehavior.WavedOnSeconds"/> it is waved on (Success).
         /// ✅ Red-proof: the waved-on end dropped ⇒ it waits for ever ⇒ red.</summary>
         [Fact]

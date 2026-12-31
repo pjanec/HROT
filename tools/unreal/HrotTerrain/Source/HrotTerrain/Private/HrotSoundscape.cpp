@@ -37,8 +37,11 @@ namespace
 		TEXT("amb/countryside_day"), TEXT("amb/meadow_wind"), TEXT("amb/forest_day"), TEXT("amb/trees_gusts"), TEXT("amb/trees_calm"),
 		TEXT("amb/night_woods"), TEXT("amb/town_day"), TEXT("amb/traffic_city"), TEXT("amb/town_night"), TEXT("amb/rain_light"),
 		TEXT("amb/rain_heavy"), TEXT("amb/town_rain_night"),
+		// U-80 (user 2026-12-30: rain and thunder, wind, the crowd's panic - freesound, CC0 / CC-BY, sound_cut --set weather / panic)
+		TEXT("amb/rain_storm"), TEXT("amb/rain_city"), TEXT("amb/wind_cold"), TEXT("amb/crowd_panic"),
 	};
-	enum EBed { CountryDay, MeadowWind, ForestDay, TreesGusts, TreesCalm, NightWoods, TownDay, TrafficCity, TownNight, RainLight, RainHeavy, TownRainNight, BedCount };
+	enum EBed { CountryDay, MeadowWind, ForestDay, TreesGusts, TreesCalm, NightWoods, TownDay, TrafficCity, TownNight, RainLight, RainHeavy, TownRainNight,
+		RainStorm, RainCity, WindCold, CrowdPanic, BedCount };
 	// ⭐ U-63 the ISLAND beds (after the library's: they carry their own asset path) - the "Tropical Island Environment" pack's loops
 	struct FIslandBed { const TCHAR* Name; const TCHAR* Path; };
 	const FIslandBed IslandBeds[] = {
@@ -236,6 +239,12 @@ void UHrotSoundscape::Tick(float DeltaTime)
 	if (!W || W->IsNetMode(NM_DedicatedServer)) return;
 	// the soundscape plays in a running world only (the editor's own viewport world stays quiet)
 	if (!(W->WorldType == EWorldType::PIE || W->WorldType == EWorldType::Game)) return;
+	{   // U-80: -HrotSndRain=<0..1> / -HrotSndWind=<0..1> on the command line force the weather's sound (a probe; the console's hrot.snd.* the same)
+		static float CmdRain = -1.f, CmdWind = -1.f; static bool bParsed = false;
+		if (!bParsed) { bParsed = true; FParse::Value(FCommandLine::Get(), TEXT("HrotSndRain="), CmdRain); FParse::Value(FCommandLine::Get(), TEXT("HrotSndWind="), CmdWind); }
+		if (CmdRain >= 0 && CRain < 0) RainAmount = CmdRain;
+		if (CmdWind >= 0 && CWind < 0) WindAmount = CmdWind;
+	}
 	if (CRain >= 0) RainAmount = CRain;
 	if (CWind >= 0) WindAmount = CWind;
 	if (CNight > -2) NightOverride = CNight;
@@ -249,6 +258,7 @@ void UHrotSoundscape::Tick(float DeltaTime)
 	const float Dt = FMath::Min(DeltaTime, 0.25f);
 	if (Now >= NextProbe) { NextProbe = Now + 1.0; ProbeSurroundings(At); }
 	MixBeds(Dt);
+	UpdateWeatherEvents(Now);   // U-80
 	UpdateEngines(At, Dt, Now);
 	if (Now >= NextAnimals) { NextAnimals = Now + 0.5; UpdateAnimals(At, Now); UpdateFires(At); }
 }
@@ -318,8 +328,15 @@ void UHrotSoundscape::ProbeSurroundings(const FVector& At)
 	Beds[TrafficCity].Want = Town * (0.4f + 0.6f * Day) * Sat(Cars / 4.f) * High;
 	Beds[TownNight].Want = Town * Night * Dry * High;
 	Beds[RainLight].Want = Rain * (1.f - Rain) * 2.f;
-	Beds[RainHeavy].Want = Rain * Rain;
+	// U-80: past 0.7 the heavy rain becomes a STORM (its rain with rolling thunder; cracks on top - UpdateWeatherEvents); a town's rain by day; strong
+	// wind its cold roar; a panicking crowd near the view (PanicAmount, the IG's count of HROT's panicking civilians)
+	const float Storm = Sat((Rain - 0.7f) / 0.3f);
+	Beds[RainHeavy].Want = Rain * Rain * (1.f - Storm);
+	Beds[RainStorm].Want = Storm;
 	Beds[TownRainNight].Want = Town * Night * Rain;
+	Beds[RainCity].Want = Town * Day * Rain * High;
+	Beds[WindCold].Want = Sat((Wind - 0.6f) / 0.4f) * (0.6f + 0.4f * (1.f - Forest));
+	Beds[CrowdPanic].Want = Sat(PanicAmount);
 	// U-63 the island: the jungle in its woods (day and night - the insects), birds and insects on its land by day, the surf at its shore - the breakers
 	// where about half the ground within 60 m is sea (a beach), the lapping wider (150 m: in the trees behind it, or out on the water near land)
 	const float T = bTropical ? 1.f : 0.f;
@@ -380,6 +397,44 @@ void UHrotSoundscape::ScanStands()
 	if (bHasSea) { SeaLevels.Sort(); SeaZ = SeaLevels[SeaLevels.Num() / 2]; }
 	StandClasses.Reset();
 	for (const TPair<FString, int32>& KV : Classes) StandClasses += FString::Printf(TEXT("%s%s %d"), StandClasses.IsEmpty() ? TEXT("") : TEXT(", "), *KV.Key, KV.Value);
+}
+
+// U-80: the weather's EVENTS over its beds - a thunder crack every 15-60 s in a storm (near or far: a random level, a darker pitch far off), a gust
+// every few seconds as the wind rises (the strong ones past 0.7) - 2D, as the beds are
+void UHrotSoundscape::UpdateWeatherEvents(double Now)
+{
+	UWorld* W = GetWorld();
+	const float Rain = Sat(RainAmount), Wind = Sat(WindAmount);
+	if (Rain >= 0.7f)
+	{
+		if (NextThunder <= 0) NextThunder = Now + Rng.FRandRange(5.f, 25.f);
+		else if (Now >= NextThunder)
+		{
+			NextThunder = Now + Rng.FRandRange(15.f, 60.f) / FMath::Max(0.5f, (Rain - 0.5f) * 2.f);
+			const float Near = Rng.FRand();
+			if (USoundBase* S = Pick(Rng.FRand() < 0.5f ? TEXT("wx/thunder") : TEXT("wx/thunder_b")))
+			{
+				UGameplayStatics::PlaySound2D(W, S, AmbienceVolume * (0.35f + 0.65f * Near), 0.85f + 0.2f * Near);
+				UE_LOG(LogTemp, Display, TEXT("HROT sound: thunder %s (near %.2f, rain %.2f)"), *S->GetName(), Near, Rain);
+			}
+		}
+	}
+	else NextThunder = 0;
+	if (Wind >= 0.4f)
+	{
+		if (NextGust <= 0) NextGust = Now + Rng.FRandRange(2.f, 8.f);
+		else if (Now >= NextGust)
+		{
+			NextGust = Now + Rng.FRandRange(4.f, 14.f) * (1.4f - Wind);
+			const bool bStrong = Wind >= 0.7f || Rng.FRand() < 0.3f;
+			if (USoundBase* S = Pick(bStrong ? TEXT("wx/gust_l") : TEXT("wx/gust_s")))
+			{
+				UGameplayStatics::PlaySound2D(W, S, AmbienceVolume * (0.4f + 0.6f * Wind) * Rng.FRandRange(0.7f, 1.f), Rng.FRandRange(0.92f, 1.06f));
+				UE_LOG(LogTemp, Display, TEXT("HROT sound: gust %s (wind %.2f)"), *S->GetName(), Wind);
+			}
+		}
+	}
+	else NextGust = 0;
 }
 
 void UHrotSoundscape::MixBeds(float Dt)

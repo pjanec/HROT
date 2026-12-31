@@ -42,6 +42,21 @@ def import_fbx(path, dest, mesh, skeleton=None):
     return list(t.get_editor_property("imported_object_paths") or [])
 
 
+def keep_name(path):
+    """⭐ A REBUILD keeps the clip's name: the batch's folder may already hold RTG_<name> under an older naming (with or without the
+    importer's take suffix "_mixamo_com") - the bodies and the kits look the clips up by those names. The import is renamed to match."""
+    dest = JOB.get("retargetedDest", "/Game/Mixamo/Retargeted")
+    folder, n = path.rsplit("/", 1); n = n.split(".")[0]
+    base = n[:-len("_mixamo_com")] if n.endswith("_mixamo_com") else n
+    for want in (n, base, base + "_mixamo_com"):
+        if EAL.does_asset_exist(f"{dest}/RTG_{want}"):
+            if want != n:
+                if EAL.does_asset_exist(f"{folder}/{want}"): EAL.delete_asset(f"{folder}/{want}")
+                EAL.rename_asset(f"{folder}/{n}", f"{folder}/{want}"); log(f"renamed {n} -> {want} (the name in {dest})")
+            return f"{folder}/{want}"
+    return f"{folder}/{n}"
+
+
 def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX false")   # the legacy importer's options
     files = sorted(glob.glob(os.path.join(JOB["folder"], "*.fbx")))
@@ -59,6 +74,7 @@ def main():
     for f in files:
         paths = import_fbx(f, "/Game/Mixamo/Anims", False, skel)
         got = [p for p in paths if isinstance(unreal.load_asset(p), unreal.AnimSequence)]
+        got = [keep_name(p) for p in got]
         anims += got
         log(f"{os.path.basename(f)} -> {[p.rsplit('/', 1)[-1] for p in got]}")
     R["anims"] = anims
@@ -78,6 +94,10 @@ def main():
     xc = unreal.IKRetargeterController.get_controller(rtg)
     xc.set_ik_rig(unreal.RetargetSourceOrTarget.SOURCE, rig)
     xc.set_ik_rig(unreal.RetargetSourceOrTarget.TARGET, target_rig)
+    # ⭐ ONE op stack: a rerun REUSES the retargeter, and add_default_ops APPENDS a full set (Pelvis, FK, IK, Root) — measured 2026-12-31: 85 ops
+    # after ~20 batches, the leg IK solved ~20 times over ⇒ bent knees, the body tilted back, the feet lifted (the 'zombie' walk). Clear first.
+    try: xc.remove_all_ops()
+    except Exception as e: log(f"remove_all_ops: {e}")
     try: xc.add_default_ops()
     except Exception as e: log(f"add_default_ops: {e}")
     try: xc.assign_ik_rig_to_all_ops(unreal.RetargetSourceOrTarget.TARGET, target_rig)
@@ -94,11 +114,20 @@ def main():
     arms = [f"{b}_{s}" for s in ("l", "r") for b in ("clavicle", "upperarm", "lowerarm", "hand")]
     try: xc.auto_align_bones(arms, unreal.RetargetAutoAlignMethod.CHAIN_TO_CHAIN, unreal.RetargetSourceOrTarget.TARGET)
     except Exception as e: log(f"auto_align_bones arms: {e}")
+    # ⭐ "Run IK Rig" OFF by default (2026-12-31, the "zombie" civilians): its foot goals pulled the mannequin's feet up toward the Mixamo
+    # pelvis — measured on the Mixamo "Walking": the knee bent 53° at mid-stride against 31° in the clip itself (FK only: 29°, the feet on
+    # the ground within 1-3 cm). Mixamo and the mannequin share proportions closely enough for FK alone. JOB "disableOps" overrides the list.
+    for i in range(xc.get_num_retarget_ops()):
+        xc.set_retarget_op_enabled(i, str(xc.get_op_name(i)) not in JOB.get("disableOps", ["Run IK Rig"]))
+    log(f"RTG_Mixamo_To_Manny: {xc.get_num_retarget_ops()} ops {[xc.get_op_name(i) for i in range(xc.get_num_retarget_ops())]}")
     EAL.save_loaded_asset(rig); EAL.save_loaded_asset(rtg)
     # 4. retarget every animation onto SKM_Manny
     dest = JOB.get("retargetedDest", "/Game/Mixamo/Retargeted")   # U-42: a later batch into its own folder - the earlier clips stay
     if not JOB.get("retargetedDest") and EAL.does_directory_exist(dest):   # regenerate (the batch retarget does not overwrite)
         EAL.delete_directory(dest)
+    for p in anims:   # a rebuild REPLACES the batch's copies (the batch retarget never overwrites: it would add suffixed copies)
+        old = f"{dest}/RTG_{p.rsplit('/', 1)[-1]}"
+        if EAL.does_asset_exist(old): EAL.delete_asset(old); log(f"replacing {old}")
     data = [unreal.EditorAssetLibrary.find_asset_data(p) for p in anims]
     try:
         res = unreal.IKRetargetBatchOperation.duplicate_and_retarget(

@@ -293,6 +293,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13375</c> (same design) — a policeman arrests a man already held: out of the car, challenge, cuff, search, walk him to the car, seat him in the back,
         /// board. Ordered by the HQ at an arrest incident, or by a patrol that sees a fight.</summary>
         public const string Arrest = "Arrest";
+        /// <summary>⭐ <c>CE-13385</c> (S6 E17, the traffic stop) — the officer's half of a traffic stop: out, round the back to the driver's window, talk; a ticket
+        /// and back to his car, or (a swerving car — a drunk driver) "out, hands up" and the arrest.</summary>
+        public const string TrafficStopTalk = "TrafficStopTalk";
         /// <summary>⭐ <c>CE-13375</c> (same design) — a guard (or anyone) holds a man who has given up and phones it in, once.</summary>
         public const string HoldAndCall = "HoldAndCall";
         /// <summary>⭐ <c>CE-13378</c> (same design, §13) — a man quarrels with another and comes to blows, until he has had enough or the police stop it.</summary>

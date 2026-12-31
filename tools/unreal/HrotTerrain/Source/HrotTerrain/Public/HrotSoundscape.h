@@ -91,8 +91,10 @@ public:
 	static bool EngineWanted(bool bGround, bool bCrewed, float StillForSeconds) { return !bGround || bCrewed || StillForSeconds < StillSeconds; }
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float AnimalVolume = 1.f;
-	/** 0..1 — no weather on the wire yet: set by hand / the console */
+	/** 0..1 — HROT's weather (UHrotDpsWorld sets it from the weather topic), or by hand / the console */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float RainAmount = 0.f;
+	/** U-80 — 0..1: how much of a panicking crowd is near the view (UHrotDpsWorld: HROT's civilians in Panic within 80 m, 6 = full) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float PanicAmount = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float WindAmount = 0.35f;
 	/** -1 = by the sun, 0 day, 1 night */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float NightOverride = -1.f;
@@ -127,6 +129,8 @@ public:
 private:
 	struct FBed { const TCHAR* Name; float Want = 0, Have = 0; TWeakObjectPtr<UAudioComponent> C; const TCHAR* Path = nullptr; };   // Path: an island bed's own asset (U-63)
 	TArray<FBed> Beds;
+	void UpdateWeatherEvents(double Now);   // U-80: thunder, gusts
+	double NextThunder = 0, NextGust = 0;
 	enum class EEngine : uint8 { Tracked, Heavy, Jeep, Light, Motorcycle, Helicopter, Propeller, Jet, Dragon, None };
 	struct FVoice
 	{

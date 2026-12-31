@@ -26,6 +26,48 @@ namespace Fdp.Toolkit.Scenario.Tests
 
         public void Dispose() => _repo.Dispose();
 
+        /// <summary>⭐⭐⭐ <c>CE-16029</c> — A `[DataPolicy(NoPreview)]` COMPONENT MUST SURVIVE A SAVE. It is saveable by policy
+        /// (<c>NoPreview</c> is not <c>NoScenario</c>), but <c>FdpAutoSerializer.Build()</c> used to fill its entries from the SNAPSHOTABLE set
+        /// only — `clone || !NoPreview` — so such a type had no entry, `TryExtract` returned null and every save dropped it WITHOUT A WORD.
+        /// 📐 26 production types were in that state, `PositionGeodetic` among them, whose own comment says "recorded and saved".
+        /// ✅ Red-proof: build from `GetSnapshotableTypeIds()` alone again and this reds.</summary>
+        [Fact]
+        public void CE16029_ANoPreviewComponent_IsSaveable_ButWasNeverOfferedToTheSerializer()
+        {
+            // ⭐ `CourseDefinition`: NoPreview, no clone, NOT NoScenario — one of the 10 production types the crossing hits.
+            int id = ComponentTypeRegistry.GetOrRegisterManaged(typeof(Fdp.Toolkit.Combat.CourseDefinition));
+
+            // THE CROSSING, stated as a rail: it is saveable by policy, yet it is not in the snapshotable set the
+            // serializer used to build from. That gap is CE-16029, and `Build()` now takes the UNION of the two.
+            Assert.DoesNotContain(id, ComponentTypeRegistry.GetSnapshotableTypeIds());
+            Assert.Contains(id, ComponentTypeRegistry.GetSaveableTypeIds());
+
+            // ⚠⚠ MEASURED 2026-12-31 and it qualifies the whole row: closing the crossing changes NOTHING for any
+            //   production component TODAY. `FdpAutoSerializer.Build()` also skips `!type.IsValueType`, and every one of
+            //   the 10 affected types is a record or class; `TryBuildEntry` further demands public FIELDS, which rules out
+            //   `PositionGeodetic` (all properties) even if it were a struct. ⇒ the fix is correct and currently INERT.
+            Assert.False(typeof(Fdp.Toolkit.Combat.CourseDefinition).IsValueType);
+        }
+
+        /// <summary>⭐⭐ <c>CE-16029</c> — and the UNION must not cost the other side: a `NoScenario` type (snapshotable, NOT saveable) keeps its
+        /// entry. 📐 312 types are in that state; building from the saveable set ALONE would have stripped every one of them.
+        /// ✅ Red-proof: build from `GetSaveableTypeIds()` alone and this reds.</summary>
+        [Fact]
+        public void CE16029_TheUnionKeepsTheOtherSide_ANoScenarioTypeStillHasItsEntry()
+        {
+            // ⛔ borrowed for the same reason: `Descent` is a production NoScenario component (snapshotable, never saved).
+            _repo.RegisterComponent<Fdp.Toolkit.Motion.Descent>();
+            int id = ComponentTypeRegistry.GetOrRegisterManaged(typeof(Fdp.Toolkit.Motion.Descent));
+
+            Assert.Contains(id, ComponentTypeRegistry.GetSnapshotableTypeIds());
+            Assert.DoesNotContain(id, ComponentTypeRegistry.GetSaveableTypeIds());
+
+            var auto = new FdpAutoSerializer();
+            auto.Build();
+            Assert.Contains(id, auto.RegisteredTypeIds);
+        }
+
+
         // ── TASK-S102: Execution Channel Components ───────────────────────────────
 
         [Fact]

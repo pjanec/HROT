@@ -15,5 +15,8 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>The stop line (world m).</summary>
         [JsonPropertyName("X")] public float X;
         [JsonPropertyName("Y")] public float Y;
+        /// <summary>⭐ <c>CE-13385</c> (S6 E17) — PULL OVER: this far (m) to the RIGHT of its own course, at the kerb, and a car left EMPTY (its driver taken)
+        /// stays where it stopped. 0 ⇒ the checkpoint's stop on its own course, as before.</summary>
+        [JsonPropertyName("Kerb")] public float Kerb;
     }
 }

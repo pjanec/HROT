@@ -817,6 +817,7 @@ namespace CarKinem.Systems
             //   first animal body ahead in its hull's lane (a cow on the road, a dog in the street), and stands until it moves off. Never a walker, an
             //   animal, a possessed hull (the player decides) or a rammer (RM-2). 📌 Before, a convoy drove at 6 m/s into a herd and only the herd's own
             //   fear cleared the lane (ua-animal-herd-road).
+            float yieldCap = float.MaxValue;   // ⭐⭐ CE-18128 — the speed the give-way allows: never faster, whatever the avoidance asks (📐 ir-dispatch: ordered to brake, it sped up from 3 to 5 m/s into the one ahead)
             bool nudging = false;   // ⭐ CE-18059 — at a walk past an animal that would not leave: never faster, whatever the avoidance asks
             // ⭐⭐ CE-18117 — the gate is no longer "_animals": the same scan now also brakes for a VEHICLE STANDING ahead, which must not depend on the
             //   world having livestock. ⛔ `_animals` alone made the brake vanish in every world without animals — `lc-showcase-square` included, the very
@@ -837,10 +838,11 @@ namespace CarKinem.Systems
                     nudging = true;
                 }
                 targetSpeed = MathF.Min(targetSpeed, yieldSpeed);
+                if (yielding != 0) yieldCap = yieldSpeed;
                 if (frustration)
                 {
                     ref readonly var yt = ref repo.GetComponentRO<FrustrationTicks>(entity);
-                    float was = (float)yt.YieldingSeconds, now2 = yielding != 0 ? was + dt : 0f;
+                    float was = (float)yt.YieldingSeconds, now2 = yielding != 0 ? was + dt : MathF.Abs(state.Speed) < PullOutBelowMps ? was : 0f;   // ⭐ CE-18128 — a gap too short to pull out into does not start the wait anew
                     if (yt.YieldingToAnimal != yielding || was != now2)
                     {
                         ref var rw = ref repo.GetComponentRW<FrustrationTicks>(entity);   // the watchdog's exemption and the yield's clock (its own entity)
@@ -871,6 +873,7 @@ namespace CarKinem.Systems
             // Speed control
             float targetSpeedAfterAvoidance = avoidanceVelocity.Length();
             if (nudging && targetSpeedAfterAvoidance > NudgeMps) { avoidanceVelocity *= NudgeMps / targetSpeedAfterAvoidance; targetSpeedAfterAvoidance = NudgeMps; }   // ⭐ CE-18059
+            if (targetSpeedAfterAvoidance > yieldCap) { avoidanceVelocity *= yieldCap / targetSpeedAfterAvoidance; targetSpeedAfterAvoidance = yieldCap; }
             float speedSign = 1f;
 
             if (nav.ReverseAllowed == 1 && targetSpeedAfterAvoidance > 0.01f)
@@ -1021,6 +1024,23 @@ namespace CarKinem.Systems
                 }
             }
 
+            // ⭐⭐ CE-18130 — A TURN WHOSE TAIL WOULD SWING INTO THE WALL BESIDE IT IS TAKEN GENTLER: half the steer, a quarter, then straight on; the first that is free. ⛔ Was: the guard held it, and backing
+            //   ran its tail into the same wall. 📐 lc-showcase-square: a police car 20 cm beside a shop front stood 100 s with the street ahead of it free. A nose at a wall has no free step: held as before
+            if (!person && recoverable && _terrain != null && dt > 0f && speedSign > 0f && MathF.Abs(steerAngle) > TailSwingSteerRad && MathF.Abs(state0.Speed) < TailSwingMaxMps
+                && HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, pos2D, fwd2D, _terrain.HullSurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z), @params.Length, @params.Width))
+            {
+                // ⛔ never at a person: the turn it gives up may be the one round a man
+                for (int k = PersonBeforeNose(repo, entity, pos0, fwd0, in @params, spatialGrid) ? 3 : 0; k < 3; k++)
+                {
+                    var gp = pos0; var gf = fwd0; var gs = state0;
+                    float gentle = k == 0 ? steerAngle * 0.5f : k == 1 ? steerAngle * 0.25f : 0f;
+                    float gy = BicycleModel.Integrate(ref gp, ref gf, ref gs, gentle, accel, dt, @params.WheelBase, 0f, @params.MaxSpeedFwd > 0f ? @params.MaxSpeedFwd : float.MaxValue, @params.MaxLatAccel);
+                    if (gs.Speed <= 0f || HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, gp, gf, _terrain.HullSurfaceZ(gp.X, gp.Y, tf.Position.Z), @params.Length, @params.Width)) continue;
+                    pos2D = gp; fwd2D = gf; state = gs; yawRate = gy;
+                    break;
+                }
+            }
+
             // ⭐ CE-2304 — an AI WALKER's step stays on the walkable mesh too (CE-3181's rule for an operator's, ManualMotion.KeepOnNavmesh):
             //   his path is on the mesh, but avoidance pushes him off it, and with nothing to stop it, through a wall. 📌 Live in
             //   sq-defend-house a rifleman ended 1 m outside the house he was posted in. Only a step avoidance bent is checked — the
@@ -1152,6 +1172,26 @@ namespace CarKinem.Systems
                 }
                 repo.SetComponent(entity, ft);
             }
+        }
+
+        /// <summary>⭐ <c>CE-18130</c> — how far before its nose a hull giving up its turn looks for a person (m).</summary>
+        private const float NoseClearM = 2.5f;
+
+        /// <summary>⭐ <c>CE-18130</c> — is there a person on foot within <see cref="NoseClearM"/> before this hull's nose? 0 B.</summary>
+        private static bool PersonBeforeNose(EntityRepository repo, Entity self, Vector2 at, Vector2 facing, in VehicleParams p, SpatialHashGrid grid)
+        {
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
+            int n = grid.QueryNeighbors(at, p.Length * 0.5f + NoseClearM + 1f, near);
+            for (int i = 0; i < n; i++)
+            {
+                var (other, where) = near[i];
+                if (other.IsNull || other == self || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) continue;
+                if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) continue;
+                var to = where - at;
+                float along = Vector2.Dot(to, facing);
+                if (along > 0f && along < p.Length * 0.5f + NoseClearM && MathF.Abs(to.X * facing.Y - to.Y * facing.X) < 0.5f * p.Width + CrossingSideM) return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ CE-3286 — the point the follower steers at from <paramref name="at"/> (the path's lookahead, else the destination).</summary>
@@ -2676,6 +2716,8 @@ namespace CarKinem.Systems
             float decel = 0.5f * (p.MaxDecel > 0.1f ? p.MaxDecel : 4f);
             float reach = MathF.Min(40f, p.Length * 0.5f + AnimalYieldGapM + cap * cap / (2f * decel) + 2f);
             bool civil = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(self) && repo.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
+            // ⭐ CE-18128 — a driver waits for those who pass, but not for ever: 📐 a police car stood 25 s at a street corner for a stream of people and cars, and the two men it came for bled out
+            bool patienceOver = civil && repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.HasComponent<FrustrationTicks>(self) && (float)repo.GetComponentRO<FrustrationTicks>(self).YieldingSeconds >= PatienceSeconds;
             if (civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < PullOutBelowMps) reach = MathF.Max(reach, PullOutLookM);   // ⭐ CE-18128 — who comes past?
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
             int n = grid.QueryNeighbors(pos, reach, near);
@@ -2687,6 +2729,7 @@ namespace CarKinem.Systems
                 if (civil && PersonCrossing(repo, other, at, pos, travel, in p, out float toHim))
                 {
                     float mayPass = toHim < 0.5f ? 0f : MathF.Sqrt(2f * decel * toHim);
+                    if (patienceOver && toHim > 0f) mayPass = MathF.Max(mayPass, EdgeOnMps);   // it edges on: people let it through
                     if (mayPass < best) { best = mayPass; forAnimal = false; }
                     continue;
                 }
@@ -2699,7 +2742,8 @@ namespace CarKinem.Systems
                 {
                     float follow = FollowSpeed(repo, other, at, pos, travel, decel, in p);
                     if (follow < best) { best = follow; forAnimal = false; }
-                    if (best > 0f && civil && PassesFirst(repo, self, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; }
+                    float hold = patienceOver ? EdgeOnMps : 0f;
+                    if (best > hold && civil && PassesFirst(repo, self, other, at, pos, travel, in p)) { best = hold; forAnimal = false; }
                     continue;
                 }
                 var to = at - pos;
@@ -2765,6 +2809,12 @@ namespace CarKinem.Systems
                 if ((hull with { At = at + v * t }).Overlaps(pos + travel * (PullOutMps * t), travel, p.Length + 1f, p.Width + 1f)) return true;
             return false;
         }
+
+        /// <summary>⭐ <c>CE-18128</c> — how long (s) a civilian vehicle gives way to a stream before it edges on.</summary>
+        public const float PatienceSeconds = 4f;
+
+        /// <summary>⭐ <c>CE-18128</c> — how fast it edges on then (m/s): under <see cref="VehicleStandingMps"/>, so the ones that drive read it as standing in their way and brake.</summary>
+        public const float EdgeOnMps = 0.5f;
 
         /// <summary>⭐ <c>CE-18127</c> — how far beside its hull a man on foot is still in a vehicle's way (m), how far ahead it reads his step (s), and the room it stops short of him (m).</summary>
         public const float CrossingSideM = 0.5f, CrossingAheadSeconds = 1.5f, CrossingGapM = 1.5f;
