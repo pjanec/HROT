@@ -209,10 +209,6 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
 
-            // ⭐ CE-13379 — the crew is counted on the way IN: its officer may be sent out the moment it stands, before the run itself has ended. 📐 s6-dog-attack: counted after he was out, one man was
-            //   "the whole crew", nobody ever got out, and the car stood there with everybody aboard
-            if (leg == Leg.ToStand && p.WaitsForCrew != 0 && s.CrewWentOut == 0) CrewBack(ref s, world, self);
-
             // ⭐ Working is another row's; this run holds its stand until it is released (CalledIn cleared by the scene).
             if (leg == Leg.Working)
             {

@@ -11,6 +11,14 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-01` 01:05** — user correction: GTA V / VI inspires the KINDS of incidents / interactions / city life, not its effects (R-4476) ⇒ the genre-feel extras on CE-13420 WITHDRAWN (steer to terrain; the clip ask to unreal-ig withdrawn); CE-13420 = normal enter / exit by the door he stands at.
+
+⭐ **`2027-01-01` 00:55** — user: *"GTA 5/6 is our inspiration"* for the player's vehicle handling ⇒ CE-13420 extended (one key / driver preferred, slide across, carjack built, bail out and roll when fast, door stays open, no entry while fast) — steer to terrain; the two clips (slide, bail-out) asked of unreal-ig.
+
+⭐ **`2027-01-01` 00:45 — overnight doors programme (user: *"you can work on those overnight, using the lanes"*)** — drone CE-13418 (the lab's numbers into the TKB, more types) · aero CE-13419 (SUMO drivers / crews out by their doors) · **terrain CE-13420** (the player's use key boards by the door he stands at) · **ship CE-13421** (a squad mounts / dismounts an APC by its rear ramp / doors, after CE-16043) dispatched; unreal-ig told.
+
+⭐ **`2027-01-01` 00:30** — merged tutorial 1, unreal-ig 2, drone 1, ship 2; checks OK. ✅ drone CE-13409 / CE-13399 done (smoke 75/78) · ✅ ship CE-3794 + CE-16043 (men board a beached craft over her ramp). ⭐ User: the doors everywhere, data in the TKB ⇒ **drone CE-13418** (unreal-ig's all-vehicle numbers into the TKB: points, headings, per-style timings, door ids, HMMWV / VAB / Puma; first the gateway's 9 / 10 check) + **aero CE-13419** (SUMO drivers out by their door, ambulance cab doors, police) dispatched; unreal-ig answered.
+
 ⭐ **`2026-12-31` 23:04 hourly check** — merged ui 2, tutorial 4, behaviors 4, backend 6, terrain 1, aero, ship 3; checks OK. ✅ **ship CE-13394 BUILT: the ramp CLOSED on the men** (it rose at 20.2 s while four were still walking to it) — it now stays down while anyone aboard is on his way off; + CE-15028; next CE-3794 (approved) · ✅ backend CE-3943 the gameplay wire out of the engine (design §9.6 + build) · ✅ tutorial CE-13379 `s6-dog-attack` 10/10, buffalo in work · ✅ ui CE-6709 (a police car at an arrest counts its crew) · ✅ behaviors smoke 76/76 · aero, terrain idle. **Dispatched:** behaviors CE-13417 — the planner and the walker disagree on the upper floor's 1 m strip (CE-2373's real cause; its piece 2 later).
 
 ⭐ **`2026-12-31` 22:30** — user: the two-man stretcher for the AI paramedics is LATER (*"we first make sure stuff works as they are"*) ⇒ recorded on the existing row CE-2178 (no duplicate), with today's measurement of where it would start.

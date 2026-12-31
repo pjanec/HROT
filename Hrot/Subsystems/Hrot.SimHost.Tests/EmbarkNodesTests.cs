@@ -24,6 +24,8 @@ namespace Hrot.SimHost.Tests
     /// the locomotion channel, put ONE action on the interaction channel, and forward its answer; the vehicle's owner
     /// (<see cref="EmbarkationSystem"/>) is still the only applier. One world; the interaction dispatcher's calls are made by hand.
     /// </summary>
+    // ⭐ CE-2241 ② — with every class that strikes: others read the process-wide Melee.Strikes (📐 a cow "tossed" a man: a blow landed here at the same moment)
+    [Collection("MeleeStrikes")]
     public class EmbarkNodesTests
     {
         private readonly EntityRepository _w = new();
