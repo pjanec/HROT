@@ -1,8 +1,11 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
 updated: 2027-01-01
 current-answer: the table
 -->
+
+# ⛔ WITHDRAWN `2027-01-01` 01:05 — the user: *"oh just normal enter/exit, no bail out"*. ⛔ Build NONE of ①–⑥ below; CE-13420 is your handoff's table only (the door he stands at, normal enter / exit). See [the withdrawal steer](STEER_Coordinator_To_Terrain_CE13420_Normal_Enter_Exit_Only.md).
+
 # STEER — coordinator → terrain: CE-13420 — the target feel is the open-world driving genre (GTA V / VI) (`2027-01-01` 00:55)
 
 🔒 User: *"GTA 5/6 is our inspiration here."* ⭐ This ADDS to your CE-13420 handoff (unchanged otherwise) — mechanics only; ⛔ no copied assets, names or look.
