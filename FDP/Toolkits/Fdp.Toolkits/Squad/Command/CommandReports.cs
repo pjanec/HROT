@@ -85,8 +85,10 @@ namespace Fdp.Toolkit.Squad.Command
         ArmedMan = 12,
         /// <summary>⭐ <c>CE-13378</c> (same design, §13) — "two men are fighting", at the request's point: a SMALL incident (<see cref="IncidentKind.Disturbance"/>), its police only (APPENDED).</summary>
         Disturbance = 13,
-        /// <summary>⭐ <c>CE-13391</c> (same design, §15) — "they are shooting", at the request's point: a MAJOR incident; the HQ asks its police and, once, an armed response team (APPENDED; 14 is kept
-        /// for a theft, CE-13384).</summary>
+        /// <summary>⭐ <c>CE-13396</c> (the coordinator's steer of 2026-12-31 to CE-13384) — "somebody is taking a car / a bag", at the request's point, the man as the report's subject: a SMALL incident
+        /// (<see cref="IncidentKind.Theft"/>), the police only, and they look for him (APPENDED).</summary>
+        Theft = 14,
+        /// <summary>⭐ <c>CE-13391</c> (same design, §15) — "they are shooting", at the request's point: a MAJOR incident; the HQ asks its police and, once, an armed response team (APPENDED).</summary>
         ShotsFired = 15,
         /// <summary>⭐ <c>CE-13391</c> — the armed response team the HQ asks itself for on a <see cref="ShotsFired"/> call (APPENDED).</summary>
         ArmedResponse = 16,

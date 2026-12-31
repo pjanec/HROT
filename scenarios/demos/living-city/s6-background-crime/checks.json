@@ -1,0 +1,18 @@
+{
+ "$doc": "probe",
+ "runFor": 420,
+ "golden": false,
+ "expect": [
+  {
+   "name": "called",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "ArmedMan"
+  }
+ ],
+ "later": [
+  "Dispatch"
+ ]
+}

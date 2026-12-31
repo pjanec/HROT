@@ -484,8 +484,17 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool FrightenedOrHurt(Entity self, EntityRepository world)
         {
             var p = Defaults();
+            // ⭐ CE-13396 — a man at a crime keeps his nerve in the panic he makes: only shots or a blast turn him. 📐 s6-background-crime: sixteen people round him, their fear came back to him, and
+            //   he crouched among them with the pistol in his hand
+            if (AtACrime(world, self)) return Wounded(ref p, self, world) || Frightened(ref p, self, world) && (HearsShots(world, self) || BlastFright(ref p, self, world));
             return Wounded(ref p, self, world) || Frightened(ref p, self, world);
         }
+
+        private static readonly int s_robs = BehaviorHash.FromName(BehaviorNames.StreetRobbery), s_steals = BehaviorHash.FromName(BehaviorNames.StealCar);
+
+        private static bool AtACrime(EntityRepository world, Entity self)
+            => world.HasComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(self)
+               && world.GetComponentRO<Fdp.Toolkit.Behavior.Components.BehaviorState>(self).ActiveBehaviorHash is var running && (running == s_robs || running == s_steals);
 
         // ── states ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -1423,7 +1432,9 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-13378 — "two men are fighting": the police only, unless he sees somebody down
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.CloseAct)
             {
-                EmergencyDispatch.Call(world, self, RequestKind.Disturbance, from);
+                // ⭐ CE-13396 — a crime names its man (CE-13384), a fight does not
+                var who = world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Who;
+                EmergencyDispatch.Call(world, self, who.IsNull ? RequestKind.Disturbance : RequestKind.Theft, from, subject: who);
                 return NodeStatus.Success;
             }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them

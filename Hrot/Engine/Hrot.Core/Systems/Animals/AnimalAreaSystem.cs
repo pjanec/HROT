@@ -171,6 +171,9 @@ namespace Hrot.Core.Animals
                     new EntityGuid(EntityGuidDerivation.Derive(parent, parent == Guid.Empty ? $"civilian:{area.Index}:{i}" : $"civilian:{i}")),
                     new EntityInfo { Name = new FixedString64($"{areaName} {i + 1}"), ForceId = ForceId.Neutral },
                 };
+                // ⭐ CE-13396 (Everyday Calls, E18) — every second woman carries a bag: what a mugger goes for
+                if (types[i % types.Count] == (TkbTypeId)TkbEntityTypes.Civilian_AdultFemale && i % 2 == 1)
+                    components.Add(new Fdp.Toolkit.Combat.Components.WeaponPosture { HeldItem = Fdp.Toolkit.Combat.Components.HeldItemKind.Bag });
                 if (behavior.Length > 0)
                     components.Add(new UnitIntent { Behavior = new IntentSlot { Name = behavior, Params = CivilianParamsFor(behavior, outline, at, anchor), Origin = BehaviorOrigin.Superior } });
                 repo.Bus.PublishManaged(new EntityCreationRequest
