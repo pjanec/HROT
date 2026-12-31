@@ -89,6 +89,11 @@ namespace Hrot.Map.Common.Replication.Egress
     public sealed class EntityVehicleLightsEgressTranslator : IDescriptorTranslator
     {
         private const long OrdinalValue = (long)EDescriptorType.dtVehicleLights;
+        // ⭐ CE-13414 — the component this descriptor carries, declared: the attribute vocabulary writes VehicleLights (an authored beacon / blackout), and
+        //   the descriptor map (what an attribute apply marks for republish) saw no translator for it — this one publishes on change by comparing
+        //   the whole sample, so it still went out, but the map could not tell (TheDescriptorMapIsWiredTests)
+        private static readonly int[] s_targetIds = { GlobalComponentIds.VehicleLights };
+        public IReadOnlyList<int> TargetComponentIds => s_targetIds;
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<EntityVehicleLights> _instances;
         private EntityQuery? _query;
         private ISimulationView? _queryView;
