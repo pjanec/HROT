@@ -235,6 +235,7 @@ namespace Hrot.AI.Behaviors.Brains
                 && Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y),
                                     new Vector2(goal.X, goal.Y)) <= (leg is Leg.OutOfBay or Leg.ToRvp && p.CalledIn != 0 && p.RoundStep == Vector3.Zero ? StopShortM : ArriveM))   // ⭐ CE-18118 — called in from its place in the queue: it is at the rendezvous
             {
+                if (leg == Leg.Home) HandOverPrisoners(world, self);
                 Advance(ref s, Next(leg));
                 if ((Leg)s.Leg == Leg.Done) { SetBeacon(world, self, false); return NodeStatus.Success; }
                 return NodeStatus.Running;
@@ -325,6 +326,7 @@ namespace Hrot.AI.Behaviors.Brains
                     s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
             }
 
+            if (leg == Leg.Home) HandOverPrisoners(world, self);
             Advance(ref s, Next(leg));
             if ((Leg)s.Leg == Leg.Done)
             {
@@ -332,6 +334,23 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;
             }
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13375</c> (D5) — home at a police station with a man in custody: he is handed over (<see cref="Fdp.Toolkit.Civilians.CustodyHandover"/>). It destroys him,
+        /// so inside the brains' parallel phase it runs as a follow-up.</summary>
+        private static void HandOverPrisoners(EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<SimTransform>(self) || !Fdp.Toolkit.Civilians.CustodyHandover.CarriesPrisoner(world, self)) return;
+            var station = Fdp.Toolkit.Civilians.CustodyHandover.StationAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
+            if (station.IsNull) return;
+            if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(HandOverAfterPhase.Instance, self, 0, (long)station.PackedValue); return; }
+            Fdp.Toolkit.Civilians.CustodyHandover.HandOverFrom(world, self, station);
+        }
+
+        private sealed class HandOverAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly HandOverAfterPhase Instance = new();
+            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Fdp.Toolkit.Civilians.CustodyHandover.HandOverFrom(repo, e, new Entity((ulong)arg));
         }
 
         /// <summary>⭐ <c>CE-13364</c> — this near an accident a vehicle the traffic let go of drives the careful approach (m).</summary>

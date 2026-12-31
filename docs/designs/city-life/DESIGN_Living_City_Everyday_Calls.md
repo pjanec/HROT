@@ -665,6 +665,10 @@ rider but the driver and a man in custody gets `Arrest` once. Rail in `SquadMane
 runs through the real brain tick under the parallel read check in `ArrestBehaviorTests.Pair.cs` (the prisoner has no task: `Held` starts in an
 empty slot); ⛔ superseded: "the read check is first exercised by step 11".
 
+**Step 9 as built** *(`2026-12-31`)*: `CustodyHandover` (`StationAt`, `CarriesPrisoner`, `HandOverFrom`, `HeldKey = −5`); the run's Home leg
+calls it on both ways of passing Home, as a follow-up inside the parallel phase. Any carrier home at a police station with a man in custody, not
+only an arrest run. Rails `CustodyHandoverTests`.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |
