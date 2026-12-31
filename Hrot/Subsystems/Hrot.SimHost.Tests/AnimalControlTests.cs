@@ -24,7 +24,7 @@ namespace Hrot.SimHost.Tests
             public AnimalControlBehavior.AnimalControlState S;
             public double T;
 
-            public Street()
+            public Street(bool gores = false)
             {
                 SimHostComponentRegistry.RegisterAll(W);
                 CognitiveComponentRegistry.RegisterAll(W);
@@ -47,7 +47,7 @@ namespace Hrot.SimHost.Tests
                 W.AddComponent(Dog, new Health { Current = 80f, Max = 80f });
                 W.AddComponent(Dog, new AnimalState { Flags = AnimalFlags.Dangerous });
                 var stray = new Fdp.Interfaces.TkbTemplate("StrayDog", 717);
-                stray.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AnimalTemperamentDto { Species = (byte)AnimalSpecies.Dog, Territorial = true, Fearless = true, GoesForPeople = true });
+                stray.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AnimalTemperamentDto { Species = (byte)AnimalSpecies.Dog, Territorial = !gores, Fearless = !gores, GoesForPeople = !gores, Gores = gores });
                 var db = new Fdp.Toolkit.Tkb.TkbDatabase(); db.Register(stray);
                 W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
                 if (!W.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) W.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
@@ -110,6 +110,47 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(fresh, s.W.GetComponentRO<WeaponChannel>(s.Officer).ActionInstanceId);
             s.Run(4.0);
             Assert.Equal((byte)Phase.Board, s.S.Phase);
+        }
+
+        /// <summary>⭐⭐ A calm BUFFALO is not left loose: he goes up to it, does not shoot it while it is calm, shoots when it turns on him, and gives the hunt up in the end. 📐 s6-buffalo: watched 20 s and left.
+        /// 🔴 Red-proof: <c>Gores</c> not asked ⇒ he is back in his car.</summary>
+        [Fact]
+        public void CE13379_ACalmBuffalo_IsGoneAfter_ShotOnlyWhenItIsDangerous()
+        {
+            var s = new Street(gores: true);
+            s.Run(0.5);
+            s.Attacks(false); s.Sees(true);
+            s.Run(AnimalControlBehavior.WatchSeconds + 10.0);
+            Assert.Equal((byte)Phase.Deal, s.S.Phase);
+            Assert.Equal(1, s.S.Walking);   // 30 m off: he walks up to it
+            Assert.False(s.Shoots);
+            s.Attacks(true);
+            s.Run(1.0);
+            Assert.True(s.Shoots);
+            s.Attacks(false);
+            s.Run(AnimalControlBehavior.HuntSeconds);
+            Assert.Equal((byte)Phase.Board, s.S.Phase);
+        }
+
+        /// <summary>⭐⭐ A shot animal is not reported as a wounded man; a man is. (The officer's partner would go and fetch it.)
+        /// 🔴 Red-proof: the animal test dropped from <c>EmergencyDispatch.Noticed</c>.</summary>
+        [Theory]
+        [InlineData(true, 0)]
+        [InlineData(false, 1)]
+        public void CE13379_AShotAnimal_IsNotAWoundedMan(bool animal, int reported)
+        {
+            using var w = new EntityRepository();
+            SimHostComponentRegistry.RegisterAll(w);
+            CognitiveComponentRegistry.RegisterAll(w);
+            if (!w.IsComponentTypeRegistered<AnimalState>()) w.RegisterComponent<AnimalState>();
+            if (!w.IsComponentTypeRegistered<InjuryThresholds>()) w.RegisterComponent<InjuryThresholds>();
+            var down = w.CreateEntity();
+            w.AddComponent(down, new SimTransform { Position = new Vector3(5f, 0f, 0f), Rotation = Quaternion.Identity });
+            w.AddComponent(down, new Fdp.Toolkit.Behavior.Components.BehaviorState());
+            w.AddComponent(down, new Health { Current = 5f, Max = 100f });
+            w.AddComponent(down, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            if (animal) w.AddComponent(down, new AnimalState());
+            Assert.Equal(reported, EmergencyDispatch.WoundedHeNoticed(w, Entity.Null, Vector3.Zero, 20f));
         }
 
         /// <summary>⭐ He never sees it: he looks where it was reported and round it, and gives up in the end. 🔴 Red-proof: the time limit dropped ⇒ he looks for ever.</summary>

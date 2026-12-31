@@ -251,6 +251,8 @@ namespace Fdp.Toolkit.Perception.Systems
                     // ⭐ CE-13380 — a NEUTRAL in civilian clothes who shows a weapon is looked at by everyone, his own side too: people see the gunman among them (a covert man, a player)
                     if (force == ForceId.Neutral && view is EntityRepository world && Fdp.Toolkit.Combat.Armament.IsCivilianClass(world.GetDisType(entity))
                         && Fdp.Toolkit.Combat.Armament.LethalInHand(world, entity)) force = SeenByAll;
+                    // ⭐⭐ CE-13379 — and an ANIMAL THAT ATTACKS: a stray is Neutral as the passers-by are. 📐 s6-dog-attack: it stood 3 m from a man for two minutes and nobody saw it
+                    if (Fdp.Toolkit.Animals.Animals.IsDangerous(view, entity)) force = SeenByAll;
 
                     var pos = grid.Positions[head];
                     long key = Key(Cell(pos.X), Cell(pos.Y));

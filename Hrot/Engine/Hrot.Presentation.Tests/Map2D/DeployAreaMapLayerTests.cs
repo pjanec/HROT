@@ -57,7 +57,7 @@ public sealed class DeployAreaMapLayerTests
 
     private static DeployFlowSystem ChoosingFlow(EntityRepository w)
     {
-        var f = new DeployFlowSystem(new GameplayWire(null), w, new NetworkEntityMap(), 30, new DeployFlowEnvironment(() => true, () => true, () => true, _ => (true, "")));
+        var f = new DeployFlowSystem(NoGameplayWire.Instance, w, new NetworkEntityMap(), 30, new DeployFlowEnvironment(() => true, () => true, () => true, _ => (true, "")));
         f.Execute(w, 0.016f);
         Assert.Equal(DeployFlowState.Choosing, f.State);
         return f;

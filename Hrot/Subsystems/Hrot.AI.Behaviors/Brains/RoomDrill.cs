@@ -566,8 +566,7 @@ namespace Hrot.AI.Behaviors.Brains
             int inFight = 0;
             for (int i = 0; i < ctx.Roster.Count; i++) if (InDrill(in ctx, i, out _)) inFight++;
             if (inFight == 0) return;
-            for (int i = 0; i < RoomDrillState.Capacity; i++) d.OrderOf[i] = RoomDrillState.NotInIt;
-            Places(ref d, in ctx, inFight, d.Turn);
+            CloseUp(ref d, in ctx);
             d.Placed = live;
             d.Released = 0;
             d.GateOpen = 0;
@@ -634,6 +633,29 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < ctx.Roster.Count; i++)
                 if (ctx.Live(i, out var m) && !Fdp.Toolkit.Motion.Locomotions.IsAircraft(ctx.World, m)) { sum += ctx.At(m); n++; }   // ⭐ CE-13079 — the men, not the drone
             return n == 0 ? Vector3.Zero : sum / n;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13413</c> — the stack CLOSES UP over a man down: every man still in the drill keeps his place relative to the others (the next behind
+        /// takes the point, the leader stays last) — ⛔ never placed again from the roster. 📐 <c>bc-room-clear</c> (traced): with two of the stack down
+        /// the live men were no more than the entry, so <see cref="Places"/> let the leader in — roster slot 0, the POINT — and he walked from the tail
+        /// of the stack to the door (36 → 43 s) past the man who stood beside it. A man not yet placed goes behind them, by roster. No allocation.
+        /// </summary>
+        private static unsafe void CloseUp(ref RoomDrillState d, in SquadPlayContext ctx)
+        {
+            Span<int> men = stackalloc int[RoomDrillState.Capacity];
+            Span<int> was = stackalloc int[RoomDrillState.Capacity];
+            int n = 0;
+            for (int i = 0; i < ctx.Roster.Count && i < RoomDrillState.Capacity; i++)
+            {
+                if (!InDrill(in ctx, i, out _)) continue;
+                int k = d.OrderOf[i] == RoomDrillState.NotInIt ? RoomDrillState.Capacity + i : d.OrderOf[i];
+                int at = n++;
+                while (at > 0 && was[at - 1] > k) { men[at] = men[at - 1]; was[at] = was[at - 1]; at--; }   // insertion by the old place
+                men[at] = i; was[at] = k;
+            }
+            for (int i = 0; i < RoomDrillState.Capacity; i++) d.OrderOf[i] = RoomDrillState.NotInIt;
+            for (int k = 0; k < n; k++) d.OrderOf[men[k]] = (sbyte)k;
         }
 
         /// <summary>The stack order: the live men in roster order, the leader (slot 0) last when there are more men than go in — he stays

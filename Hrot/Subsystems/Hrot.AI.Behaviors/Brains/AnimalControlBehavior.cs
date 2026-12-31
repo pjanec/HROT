@@ -25,6 +25,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ShootM = 40f, StandOffM = 12f;
         /// <summary>He watches a calm one this long (s), makes sure of a dead one this long (s), and looks for one he does not see this long (s).</summary>
         public const float WatchSeconds = 20f, SettleSeconds = 4f, SearchSeconds = 90f;
+        /// <summary>He goes after one that gores (a buffalo), calm or not, this long in all (s). 📐 s6-buffalo: it had tossed a man; calm by then, it was watched 20 s and left loose in the town.</summary>
+        public const float HuntSeconds = 240f;
         /// <summary>The search: six points this far round the place it was reported (m).</summary>
         public const float RingM = 30f;
         private const float RunSpeed = 3f, ReachM = 2f, CooldownSeconds = 0.6f;
@@ -38,7 +40,7 @@ namespace Hrot.AI.Behaviors.Brains
         public struct AnimalControlState
         {
             public byte Phase, Walking, Leg;
-            public SimInstant Since, CalmSince;
+            public SimInstant Since, CalmSince, FirstSeen;
             public Vector3 WalkTo, LastSeen;
             public Entity Animal;
             public DisembarkNodeParams Out;
@@ -85,6 +87,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (!seen.IsNull)
                     {
                         s.Animal = seen; s.LastSeen = at; s.CalmSince = default;
+                        if ((double)s.FirstSeen <= 0d) s.FirstSeen = (SimInstant)Math.Max(now, 1e-6);
                         Go(ref s, Phase.Deal, now);
                         return NodeStatus.Running;
                     }
@@ -115,8 +118,11 @@ namespace Hrot.AI.Behaviors.Brains
                     if (!Fdp.Toolkit.Animals.Animals.IsDangerous(world, seen))
                     {
                         if ((double)s.CalmSince <= 0d) s.CalmSince = (SimInstant)Math.Max(now, 1e-6);
-                        if (now - (double)s.CalmSince > WatchSeconds) return Done(ref s, self, world, now);
-                        if (d > StandOffM * 2f) Walk(ref s, self, world, at, StandOffM * 2f); else Halt(ref s, self, world);
+                        // ⭐ one that gores is no stray to be left alone: he goes after it, and it turns on him or runs (Dangerous again), or the hunt is given up
+                        bool gores = Fdp.Toolkit.Animals.AnimalFear.TemperamentOf(world, seen) is { Gores: true };
+                        if (gores ? now - (double)s.FirstSeen > HuntSeconds : now - (double)s.CalmSince > WatchSeconds) return Done(ref s, self, world, now);
+                        float near = gores ? StandOffM : StandOffM * 2f;
+                        if (d > near) Walk(ref s, self, world, at, near); else Halt(ref s, self, world);
                         return NodeStatus.Running;
                     }
                     s.CalmSince = default;

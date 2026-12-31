@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-31
 current-answer: the INCIDENT PLAN section; below it is history
 -->
 # STATUS — tutorial lane queue
@@ -15,8 +15,8 @@ current-answer: the INCIDENT PLAN section; below it is history
 | 2b | **CE-18121** two men pick up one casualty | 🟡 written, its rails running |
 | 3 | score again | ⭐ **`lc-showcase-square` 20 / 21** at 01:06 (the tree of 00:38, before 2 / 2a / 2b); red: *a casualty is taken aboard an ambulance* |
 | 3a | **CE-18120** the monitor's water reaches every burning room of the storey | ✅ DONE; the five fire scenarios pass |
-| 4 | finish CE-13352: `preview.jpg`, smoke once, report | TODO, after the last merge |
-| 5 | **CE-13379** a dog attacking people, an escaped buffalo | assigned; after CE-13352 |
+| 4 | finish CE-13352, CE-13398, CE-18128 | ✅ **25 / 25** in the nice city, smoke 77 / 78 ([report](REPORT_Tutorial_Living_City_Showcase.md)) |
+| 5 | **CE-13379** a dog attacking people, an escaped buffalo | 🟡 next: scenarios and the last checks |
 
 **Notes sent:** to ship: [the cow nudge](NOTE_Tutorial_To_Ship_The_Cow_Nudge_Now_Applies_To_Parked_Cars.md) (settled here with CE-13369) · [the brake stops for standing men](NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men.md) (✅ fixed by ship 23:47).
 

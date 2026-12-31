@@ -6450,6 +6450,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(other).Kind);
         }
 
+        /// <summary>⭐⭐ <c>CE-13379</c> — shots heard where the HQ's own officer deals with a dangerous animal are HIS: no armed team, no major incident; heard far away they are somebody else's.
+        /// 🔴 Red-proof: <c>AreItsOwnShots</c> false ⇒ Major, and a second launch (📐 s6-buffalo: his car left without him).</summary>
+        [Theory]
+        [InlineData(0f, false)]
+        [InlineData(900f, true)]
+        public void CE13379_ShotsAtADangerousAnimal_AreThePolicesOwn(float away, bool major)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var station = Station(p, CallPoliceStation, CallArmed, new Vector3(0f, 1300f, 0f));
+            var (_, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.DangerousAnimal, Blast);
+            SceneTimesOut(p);
+            Drive(p, police, RunTo(p, police).Stand);
+            p.Ticks(8);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Fdp.Toolkit.Squad.Command.IncidentState.Working), (Incident(p).Kind, Incident(p).State));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ShotsFired, Blast + new Vector3(away, 0f, 0f));
+            p.Ticks(8);
+            Assert.Equal(major ? Fdp.Toolkit.Squad.Command.IncidentKind.Major : Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Incident(p).Kind);
+            Assert.Equal(major ? 1 : 0, p.OrdersTo(station, BehaviorNames.StationLaunch));
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — "a man with a gun", then "they are shooting": the small call grows into a major one that has to be secured AGAIN; the police
         /// station launches its armed vehicle for it once, never its patrol car's way; the team's group is ordered <c>ArmedResponse</c> once its car stands; the ambulance waits outside until the TEAM (⛔ not the
@@ -8198,6 +8220,33 @@ namespace Hrot.SimHost.Tests
             TickFor(s, 0.2);
             Near(plan.DoorFront, AdvanceOf(s, s.Members[1]), "the next takes his place and goes");
             Near(plan.Stack(1), PostureOf(s, s.Members[2]).Post.Point, "the rest move up one");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13413</c> — the stack CLOSES UP over the men down: six men, the leader last (he stays out: more men than go in); two of the entry
+        /// are shot down before anybody is through ⇒ the next man IN THE STACK takes the point and goes, the leader stays last — ⛔ never the leader sent
+        /// from the tail to the door because the live men are now no more than the entry. 📐 <c>bc-room-clear</c> (traced): he walked from the tail to the
+        /// door (7 s) past the man who stood beside it. 🔴 Red-proof: the stack placed again from the roster ⇒ the leader goes to the door.
+        /// </summary>
+        [Fact]
+        public void CE13413_TwoOfTheStackDown_TheNextInTheStackTakesThePoint_TheLeaderStaysLast()
+        {
+            var s = new Squad(members: 6);
+            s.Surveys[ClearRoomPlay.RoomSite] = DeepRoomAnswer();
+            s.Order("{\"Room\":[3,16,0]}", BehaviorNames.ClearRoom);
+            for (int i = 0; i < 4; i++) s.Tick();
+            var plan = RoomEntryPlan.Plan(new[] { 0f, 10f, 6f, 10f, 6f, 22f, 0f, 22f }, 0f, new Vector2(1.5f, 10f), 1f, inFight: 6);
+            for (int k = 0; k < 5; k++) s.Teleport(s.Members[k + 1], plan.Stack(k));   // men 1..5 the stack, in order
+            s.Teleport(s.Members[0], plan.Stack(5));                                     // the leader last
+            TickFor(s, 0.5);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[1]), "#1 (man 1) goes");
+            Down(s, s.Members[1], 0f);
+            Down(s, s.Members[3], 0f);   // ⭐ two of the stack down: four left — no more than the entry
+            TickFor(s, 0.2);
+            Near(plan.DoorFront, AdvanceOf(s, s.Members[2]), "the next IN THE STACK (man 2) takes the point and goes");
+            Assert.DoesNotContain(s.Orders, o => o.Entity.Equals(s.Members[0]) && o.IntentId == BehaviorNames.AdvanceTo
+                && Vector3.Distance((Vector3)System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed)!.Objective, plan.DoorFront) < 1f);
+            Near(plan.Stack(3), PostureOf(s, s.Members[0]).Post.Point, "the leader stays LAST, one place up");
         }
 
         /// <summary>

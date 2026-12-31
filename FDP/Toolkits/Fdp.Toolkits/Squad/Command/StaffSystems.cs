@@ -801,7 +801,7 @@ namespace Fdp.Toolkit.Squad.Command
                     {
                         IncidentPictureOps.Split(repo, toUnit, in r, out bool police, out bool casevac);
                         if (police) { var ask = r; ask.Subtype = (byte)RequestKind.Police; AddRequest(repo, ref picture, from, in ask, now, subject); }
-                        if ((RequestKind)r.Subtype == RequestKind.ShotsFired && IncidentPictureOps.FirstShots(repo, toUnit))   // ⭐ CE-13391
+                        if ((RequestKind)r.Subtype == RequestKind.ShotsFired && IncidentPictureOps.FirstShots(repo, toUnit, r.At))   // ⭐ CE-13391
                         { var ask = r; ask.Subtype = (byte)RequestKind.ArmedResponse; AddRequest(repo, ref picture, from, in ask, now, subject); }
                         if (casevac) { var ask = r; ask.Subtype = (byte)RequestKind.Casevac; AddRequest(repo, ref picture, from, in ask, now, subject); }
                     }

@@ -993,6 +993,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Shelter(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Shelter);
+            if (SeesAnAnimalWorthCalling(world, self, out _, out _)) RememberBlast(in p, self, world);   // ⭐ CE-13379 — running from it, he takes note of it
             if (ws.Arrived != 0 || ws.Failed != 0) return NodeStatus.Running;
             if (IsIndoors(world, self)) { ws.Arrived = 1; LocomotionMoveTo.Stop(world, self); return NodeStatus.Running; }
             if (ws.Moving == 0)
@@ -1021,6 +1022,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Inside(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Inside);
+            if (SeesAnAnimalWorthCalling(world, self, out _, out _)) RememberBlast(in p, self, world);   // ⭐ CE-13379 — it came in after him
             LocomotionMoveTo.Stop(world, self);
             double now = world.SimulationTime;
             if (ws.HideUntil == 0)
@@ -1700,16 +1702,22 @@ namespace Hrot.AI.Behaviors.Brains
             => world.HasComponent<CivilianState>(self) && world.GetComponentRO<CivilianState>(self) is { HasFocus: not 0, FocusFight: not 0 } && Share(self, 0x13378u) < FightCallShare;
 
         /// <summary>⭐ <c>CE-13379</c> — one of those who phone about an animal, fixed by who he is.</summary>
-        public static bool CallsAboutAnAnimal(Entity self) => Share(self, 0x13379u) < FightCallShare;
+        public static bool CallsAboutAnAnimal(Entity self) => Share(self, 0x13379u) < AnimalCallShare;
 
-        /// <summary>⭐ <c>CE-13379</c> — he sees an animal attacking (<see cref="AnimalInView"/>) and is one who calls (the share of <see cref="FightCallShare"/>): which, and where.</summary>
+        /// <summary>⭐ <c>CE-13379</c> — the share of those who see an animal attack who phone: more than at a fight, it is nobody's private quarrel (📐 s6-buffalo: five saw it, nobody called).</summary>
+        public const float AnimalCallShare = 0.6f;
+
+        /// <summary>⭐ <c>CE-13379</c> — he sees an animal attacking (<see cref="AnimalInView"/>) and is one who calls (<see cref="AnimalCallShare"/>, or it hurt him): which, and where.</summary>
         public static bool SeesAnAnimalWorthCalling(EntityRepository world, Entity self, out Entity animal, out Vector3 at)
         {
             animal = Entity.Null; at = default;
-            if (!CallsAboutAnAnimal(self)) return false;
+            if (!CallsAboutAnAnimal(self) && !IsHurt(world, self)) return false;   // ⭐ whoever it hurt calls, 📐 s6-dog-attack: seven saw it, one was bitten, and none of them was of the share
             animal = AnimalInView.SeenBy(world, self, out at);
             return !animal.IsNull;
         }
+
+        private static bool IsHurt(EntityRepository world, Entity self)
+            => world.HasComponent<Health>(self) && world.GetComponentRO<Health>(self) is var h && h.Current < h.Max;
 
         /// <summary>⭐ <c>CE-13391</c> — the last thing that frightened him was gunfire.</summary>
         private static bool HearsShots(EntityRepository world, Entity self)

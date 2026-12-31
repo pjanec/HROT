@@ -1,7 +1,8 @@
 <!--STATUS
-state: LIVE
+state: HISTORICAL
 updated: 2026-12-31
-current-answer: the table; it is rewritten as results land
+superseded-by: REPORT_Tutorial_Living_City_Showcase.md
+current-answer: the report
 related-designs:
   - PLAN_Coordinator_Incident_Finish.md — the plan this reports on
   - ../../designs/motion-models/DESIGN_Motion_Domains.md — §5f.3, going round

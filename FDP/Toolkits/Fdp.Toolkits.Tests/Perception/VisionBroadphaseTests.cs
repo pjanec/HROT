@@ -73,6 +73,32 @@ namespace Fdp.Toolkit.Perception.Tests
             grid.Dispose();
         }
 
+        /// <summary>⭐⭐ <c>CE-13379</c> — a Neutral animal that ATTACKS is seen by the Neutral people about it; a calm one is not looked at. 📐 s6-dog-attack: a stray 3 m from a man for two minutes, and nobody saw
+        /// it. 🔴 Red-proof: it kept on its side ⇒ nobody sees it.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13379_AnAttackingAnimal_IsSeenByItsOwnSide(bool attacks)
+        {
+            var world = PerceptionTestWorldFactory.Create();
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) world.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            var grid = CreateTestGrid();
+            Entity Neutral(Vector3 at)
+            {
+                var e = world.CreateEntity();
+                world.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                world.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+                grid.Add(e, new Vector2(at.X, at.Y));
+                return e;
+            }
+            var she = Neutral(new Vector3(100f, 100f, 0f));
+            world.AddComponent(she, new PerceptionReceptor { VisionRange = 30f, FieldOfViewCos = -1f });
+            var dog = Neutral(new Vector3(103f, 100f, 0f));
+            world.AddComponent(dog, new Fdp.Toolkit.Animals.AnimalState { Flags = attacks ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : 0 });
+            Assert.Equal(attacks ? new[] { dog } : Array.Empty<Entity>(), Selected(world, grid, she));
+            grid.Dispose();
+        }
+
         [Fact]
         public void VisionBroadphase_EmitsLosCheckRequest_ForEnemyInFOV()
         {

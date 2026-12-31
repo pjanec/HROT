@@ -175,7 +175,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var rider = buffer.Passengers[i];
                 if (!rider.IsNull && world.IsAlive(rider) && !Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, rider)) crew++;
             }
-            if (s.CrewAboard == 0) { s.CrewAboard = crew; return false; }
+            if (crew > s.CrewAboard) s.CrewAboard = crew;   // the most it has carried: what it set out with, and anyone who boarded since
             if (crew < s.CrewAboard) { s.CrewWentOut = 1; return false; }
             return s.CrewWentOut != 0;
         }
@@ -189,6 +189,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
             var leg = (Leg)s.Leg;
             if (leg == Leg.Done) return NodeStatus.Success;
+            // ⭐ CE-13401 — the crew is counted from the start of the run: an officer may be out before the run calls itself Working (📐 lc-showcase-shoplifter: the HQ saw the car at its
+            //   stand first, the officer got out, and the car counted only its driver — it waited for good with everybody aboard)
+            if (p.WaitsForCrew != 0 && leg < Leg.Working) CrewBack(ref s, world, self);
 
             // ⭐⭐ CE-13364 — out of the bay is a SHORT way to the road (§16a), never the trip. Where SUMO drives, the traffic takes it from beside its lane, or refuses it and it
             //   drives on by itself (CE-9020 ③), so the leg has nothing to do. 📐 Its goal was the rendezvous: every emergency vehicle drove its WHOLE way out by itself, across
@@ -205,6 +208,10 @@ namespace Hrot.AI.Behaviors.Brains
                 Advance(ref s, Leg.ToStand);
                 return NodeStatus.Running;
             }
+
+            // ⭐ CE-13379 — the crew is counted on the way IN: its officer may be sent out the moment it stands, before the run itself has ended. 📐 s6-dog-attack: counted after he was out, one man was
+            //   "the whole crew", nobody ever got out, and the car stood there with everybody aboard
+            if (leg == Leg.ToStand && p.WaitsForCrew != 0 && s.CrewWentOut == 0) CrewBack(ref s, world, self);
 
             // ⭐ Working is another row's; this run holds its stand until it is released (CalledIn cleared by the scene).
             if (leg == Leg.Working)

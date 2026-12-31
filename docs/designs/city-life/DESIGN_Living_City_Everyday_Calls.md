@@ -1615,6 +1615,7 @@ graph TD
 | ✅ the officer | `TrafficStopTalk`: out → the rear corner on the road side → the window, both along the ROAD (📐 by the car's skewed heading he walked round its front) → 25 s ticket and back to the door, aboard · or 12 s, `ComplyAtCheckpoint` to the driver, then ui's `Arrest` |
 | ✅ rails | `CityPatrolTests.CE13385_*` ×4 (the noticing, swerving, the walk-up points, the pull-over point on living-town's real roads) · `CheckpointBehaviorTests.CE13385_*` (the kerb point given, an empty car stays) |
 | ✅ scenario | `s6-traffic-stop` 17 / 17 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: lights 8.75 s · the speeder at the kerb past the junction 31.75 s · Officer A at the door 41 s, back 75 s, the speeder drives on 154 s, never held · Patrol B 4.25 s · the weaving car at the kerb 21 s · cuffed 52.5 s, seated 63.75 s · its car never moves again · neither officer ever in front of a car |
+| ⭐ the officer at the window, and the driver told out *(CE-13416, aero, `2026-12-31`; found in the run's recording)* | was: 6 s into the talk he counted as idle and his idle step (`Restlessness`) took him into the middle of the car; he then cuffed the driver in the doorway and stood where the man steps out. ⭐ Now: he is IN a talk (`Partners`), told out he steps back behind the door (`TrafficStopTalkBehavior.StepBack`: 1.3 m behind the window, 2.2 m off the car), and `Arrest` takes hold of a man only once his `ExitVehicle` is over. An idle step leads into no vehicle, for anybody (`Restlessness.InsideAVehicle`) |
 | 📐 scenario lessons | the police cruiser's TKB SPAWNS its own crew — authored riders need `SeatPresetsFilled` · a driver with `InertSop` never follows the arresting officer · without SUMO a `CityPatrol` stands still, so the patrols are parked at the roadside (a speed trap) · position rows are `SimTransform.Position.0/.1` (the dump is an array) |
 | ⏳ not here | the arrested driver is not taken to the station (no HQ incident in a traffic stop) · a drunk who does not weave is not caught |
 | ✅ showcase (CE-13402) | `lc-showcase-traffic-stop` on demo-city-green (four-lane 50 km/h streets; patrols parked at the roadside): the feature's rows, 17 / 17 under the parallel checks |
@@ -1716,9 +1717,24 @@ graph TD
 | the stray | fearless, goes for the nearest person within 25 m, lets go of one who is down or 40 m off. A man down is left alone: the next one |
 | the buffalo | not fearless: people, cars and noise keep it running; it gores (25 health, 3 s down) whoever is within 2.5 m of its way, each once in 4 s. It is Dangerous WHILE IT RUNS. ⛔ `Breaks` off: a breaking animal runs straight and blind (`Stampede`), in a street that is a wall |
 | how afraid | an attacking animal within 8 m: 0.9 · within 30 m and in view: 0.65, past panic, he runs from it. It is a fright like a blast (`Fear.Seen` 0), so it spreads through a crowd and nobody puts his hands up |
-| who calls | a share (35 %) of those who saw it |
-| the officer | he sees it himself (`ActiveSensorTracks`), ⛔ never by its position in the world. In sight and attacking, within 60 m: he shoots. In sight and calm: he keeps watch 20 s, then it is over. Not in sight: where it was reported, then six points 30 m round it; nothing for 90 s: back to the car |
+| who calls | most of those who saw it (60 %), and whoever it hurt; also from indoors |
+| the officer | he sees it himself (`ActiveSensorTracks`), ⛔ never by its position in the world. In sight and attacking, within 60 m: he shoots. In sight and calm: a stray he watches 20 s, then it is over; a buffalo (`Gores`) he goes after, 4 minutes at most: it runs or turns on him, and is dangerous again. Not in sight: where it was reported, then six points 30 m round it; nothing for 90 s: back to the car |
 | ⛔ not here | catching it with a pole or a dart · the owner of the dog · herding the buffalo into a yard · the possessed officer |
+
+### 17.3a What the first runs taught (`2026-12-31`)
+
+| 📐 `s6-dog-attack`, first run | ⇒ |
+|---|---|
+| nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
+| it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
+
+| nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
+| `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
+| a man in a shop phoned the officer's own shots in as a shooting: a MAJOR incident, and the car left without the officer | `AreItsOwnShots`: shots where the HQ's officer deals with an animal are his |
+| the car stood on with its whole crew aboard: the officer was sent out before the run had counted him | the crew is counted on the way in (`EmergencyRun`) |
+| the shot animal counted as a wounded man: the partner carried the buffalo off; the row "back in his car" passed on the partner | an animal is no casualty (`CasualtiesGenerator`, `EmergencyDispatch.Noticed`; the crowd had it already, AR-18); the row asks for ALL of the crew, and nobody carries the animal |
+
+⭐ Every rail had been green: they handed the people a track of the dog, and the dog a man within reach.
 
 ### 17.4 Rails and scenarios
 
