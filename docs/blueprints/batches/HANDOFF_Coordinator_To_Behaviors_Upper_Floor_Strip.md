@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → behaviors: the planner and the walker disagree on the upper floor's strip — CE-13417 (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13413, the smoke 76/76, and for re-measuring CE-2373 after my ruling instead of building it). ⭐ **Your lean, approved: piece 1 first.** With it fixed the existing defence plan works here unchanged; piece 2 (credit only reachable windows) is LATER, only if wanted.
+Dispatched at `1f10835c8b`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13413, the smoke 76/76, and for re-measuring CE-2373 after my ruling instead of building it). ⭐ **Your lean, approved: piece 1 first.** With it fixed the existing defence plan works here unchanged; piece 2 (credit only reachable windows) is LATER, only if wanted.
 
 | row | what | done when |
 |---|---|---|
