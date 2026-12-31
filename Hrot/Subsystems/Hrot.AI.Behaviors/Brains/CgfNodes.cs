@@ -353,13 +353,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// (60000, 0, 2100) sank from 2 092 m to 643 m in 30 s. A helicopter still lands by it (nv-carrier-heli-land).</summary>
         public static Vector3 FixedWingPoint(in MoveToLocationParams p, EntityRepository world)
         {
-            float ground = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(p.X, p.Y) ?? 0f;
-            float z = p.Z >= ground + FixedWingMinAglMetres ? p.Z : ground + AirOrderNodes.DefaultCruiseHeightAgl;
-            return new Vector3(p.X, p.Y, z);
+            var fly = new FlyToParams { X = p.X, Y = p.Y, HeightAgl = AirOrderNodes.OrderedAgl(world, p.X, p.Y, p.Z) };   // ⭐ CE-15016 — the one reading of an order's height
+            return AirOrderNodes.PointOf(in fly, world);
         }
 
         /// <summary>⭐ CE-18071 — an order height closer to the ground than this is read as "not given" (cruise instead): a plane is never sent to the ground.</summary>
-        public const float FixedWingMinAglMetres = 30f;
+        public const float FixedWingMinAglMetres = AirOrderNodes.MinOrderedAgl;
 
         /// <summary>
         /// ⭐ <c>CE-3710</c> — BTree action node for an ORDER's move (<c>PersonMove</c> / <c>PlatformMove</c>): as <see cref="Action_WriteMoveToChannel"/>, but the order's
