@@ -2822,7 +2822,7 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-4622</c> K-3 (KV-2) — a coasting hull's deceleration (m/s²): rolling resistance, no brakes.</summary>
         public const float CoastDecel = 0.7f;
 
-        /// <summary>⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — he is in a street fight, as every node sees him (the replicated <c>Demeanour</c>).</summary>
+        /// <summary>⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — he is in a street fight, as every node sees him (the replicated <c>Demeanour</c>).</summary>
         private static bool Brawls(EntityRepository repo, Entity e)
             => repo.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>() && Fdp.Toolkit.Creatures.Demeanours.Of(repo, e, out var seems) && seems.Mode == Fdp.Toolkit.Civilians.CivilianMode.Brawl;
 

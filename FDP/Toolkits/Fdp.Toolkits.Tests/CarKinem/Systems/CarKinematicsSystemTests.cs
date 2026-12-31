@@ -1544,7 +1544,7 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
-        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — a man walking up to the one he fights gets within an arm's reach (1.5 m) and the other holds his
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — a man walking up to the one he fights gets within an arm's reach (1.5 m) and the other holds his
         /// ground; two men not fighting keep their distance as before. 🔴 Red-proof: the brawlers' exemption dropped ⇒ the standing man is pushed away and never reached.
         /// </summary>
         [Theory]

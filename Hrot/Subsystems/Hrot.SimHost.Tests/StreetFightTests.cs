@@ -18,7 +18,7 @@ using Xunit;
 namespace Hrot.SimHost.Tests
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — the street fight (<c>StreetFight</c>) and the officer who breaks it up (<c>BreakUpFight</c>),
+    /// ⭐⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — the street fight (<c>StreetFight</c>) and the officer who breaks it up (<c>BreakUpFight</c>),
     /// ticked directly. Walks are resolved by moving the man to where he is going.
     /// </summary>
     public sealed class StreetFightTests

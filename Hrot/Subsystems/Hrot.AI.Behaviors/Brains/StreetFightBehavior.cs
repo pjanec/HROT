@@ -17,7 +17,7 @@ using Hrot.Map.Definitions.Behavior;
 namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — <c>StreetFight</c>: a man quarrels with another and comes to blows with him. They walk up to
+    /// ⭐⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — <c>StreetFight</c>: a man quarrels with another and comes to blows with him. They walk up to
     /// each other, argue with their fists raised, hit each other with breathers in between, and it ends when he has had enough, when it has gone on too long, or when the police
     /// tell them to stop (<see cref="UtteranceKind.Warning"/>): then he walks away, unless he is the stubborn one, who stays with his fists up.
     /// <para>⭐ Each of the two men has the order, naming the other. ⭐ He writes only himself; a blow is an event.</para>
