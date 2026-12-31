@@ -8312,6 +8312,7 @@ namespace Hrot.SimHost.Tests
             s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // round the junction, east
             TickFor(s, 0.3);
             Near(junction, PostureOf(s, s.Members[3]).Post.Point, "the file's last man stays ON the junction: its rear guard");
+            Assert.True(PostureOf(s, s.Members[3]).Post.Hole, "a fighting-position post: he holds the boards (📐 a cover search from the junction sent him out of the trench)");
             Assert.True(((Vector3)AdvanceToOf(s, s.Members[0]).Objective).X > 42f, "#1 goes on east, past the junction");
         }
 
