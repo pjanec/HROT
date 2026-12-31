@@ -58,7 +58,7 @@ namespace Hrot.SimHost.Tests
                 return e;
             }
 
-            private Entity Man(Vector3 at)
+            public Entity Man(Vector3 at)
             {
                 var e = At(at);
                 W.AddComponent(e, new ActorCapabilityState { Capabilities = ActorCapabilities.CanMove | ActorCapabilities.CanShoot | ActorCapabilities.CanInteract });
@@ -127,6 +127,63 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(found, s.Seated(s.Suspect));
             Assert.True(s.Seated(s.Officer));
             Assert.True(farthest > ArrestBehavior.RingM * 0.7f, $"he looked round the place, not only at it: {farthest:0} m");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13396</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §17) — he looks by a DESCRIPTION: he stops the first man who looks like that, searches him, finds nothing and lets him go; then the next
+        /// one, who has the bag, goes to the car. A man who looks different is left alone. 🔴 Red-proofs (compiling): the look not compared ⇒ the first man in sight is stopped · nothing asked of the search ⇒ the wrong
+        /// man goes to the car · the cleared man not remembered ⇒ he is stopped again and again.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13396_ByADescription_TheWrongManIsLetGo_TheRightOneIsArrested()
+        {
+            var s = new Scene(held: false, complies: true);
+            var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(tkb);
+            s.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+            if (!s.W.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()) s.W.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+            if (!s.W.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) s.W.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
+            void Type(Entity e, long type)
+            {
+                var id = new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type };
+                if (s.W.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)) s.W.SetComponent(e, id); else s.W.AddComponent(e, id);
+            }
+            Entity Passerby(Vector3 at, long type)
+            {
+                var e = s.Man(at);
+                s.W.AddComponent(e, new Custody());
+                Gestures.Set(s.W, e, GestureKind.HandsUp);
+                Type(e, type);
+                return e;
+            }
+            // two men in the same uniform look the same to anybody; a child does not
+            var child = Passerby(new Vector3(18f, 0f, 0f), Hrot.Map.Common.TkbEntityTypes.Civilian_Child);
+            var twin = Passerby(new Vector3(22f, 0f, 0f), Hrot.Map.Common.TkbEntityTypes.Security_Patrol);
+            Type(s.Suspect, Hrot.Map.Common.TkbEntityTypes.Security_Patrol);
+            s.W.GetComponentRW<SimTransform>(s.Suspect).Position = new Vector3(24f, 0f, 0f);
+            s.W.AddComponent(s.Suspect, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            HeldItems.Set(s.W, s.Suspect, Fdp.Toolkit.Combat.Components.HeldItemKind.Bag);
+            uint look = SuspectLook.Of(s.W, s.Suspect);
+            Assert.NotEqual(0u, look);
+            Assert.Equal(look, SuspectLook.Of(s.W, twin));
+            Assert.NotEqual(look, SuspectLook.Of(s.W, child));
+
+            var tracks = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks { Count = 3 };
+            var all = new[] { child, twin, s.Suspect };
+            for (int i = 0; i < 3; i++) { tracks.EntityIds[i] = (long)all[i].PackedValue; tracks.Modalities[i] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual; }
+            s.W.AddComponent(s.Officer, tracks);
+            s.P.Hunt = 1; s.P.Look = look;
+            bool stopped = false, childTouched = false;
+            for (int i = 0; i < 6000 && s.Last == NodeStatus.Running; i++)
+            {
+                s.Tick();
+                stopped |= s.W.GetComponentRO<Custody>(twin).Searched != 0;
+                childTouched |= CustodyRules.InCustody(s.W, child);
+            }
+            Assert.True(stopped, "the first man who looks like that is stopped and searched");
+            Assert.False(childTouched);
+            Assert.False(CustodyRules.InCustody(s.W, twin), "nothing on him: he is let go");
+            Assert.Equal((NodeStatus.Success, true, false), (s.Last, s.Seated(s.Suspect), s.Seated(twin)));
         }
 
         /// <summary>The search: the place itself, six points round it, six farther out, none twice.</summary>
