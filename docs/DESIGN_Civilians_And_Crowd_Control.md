@@ -687,6 +687,8 @@ the walk he was shot out of, CIV-1's ④); it now refuses one whose intent is th
 first answer — a door locked AFTER the answer makes the run fail and he cowers, he does not re-query. ③ `Inside` deletes him from
 `SimulationTime`; a paused sim holds him inside. ④ Upper storeys are not candidates (ground floor only).
 
+⭐ **`CE-13380` (aero, `2026-12-31`) — a FIFTH source of fear: a weapon he SEES** (his own eyes, `ActiveSensorTracks`; hostile or in civilian clothes, never the police or a friendly soldier). It adds to §5d's sources, uses `Dispersing` and `Surrender`, and limits §5f's contagion. 📄 [S6 §11](designs/city-life/DESIGN_Living_City_Everyday_Calls.md).
+
 ### 5e.9 ⭐ As built `CE-2322` (`2026-10-20`, AQ97 D, R-2062) — a civilian's fear on ANY task
 
 📐 Measured: his `CivilianState` (his fear) was created by the HSM's first tick, so a civilian ORDERED somewhere heard gunfire and felt

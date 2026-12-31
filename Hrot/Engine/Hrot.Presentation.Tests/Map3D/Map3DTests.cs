@@ -2664,6 +2664,8 @@ public sealed class Map3DTests
         var bino = BlockFigure.HeldItemArms(plain, Bino, false, false, false);
         Assert.True(HandR(bino).Z > 1.4f && HandL(bino).Z > 1.4f, $"both hands up at his eyes ({HandL(bino)}, {HandR(bino)})");
         Assert.Equal(plain.Length + 1, bino.Length);                                                             // the binoculars
+        var bag = BlockFigure.HeldItemArms(plain, Fdp.Toolkit.Combat.Components.HeldItemKind.Bag, false, false, walking: true);   // ⭐ CE-13381 — a bag hangs from his hand
+        Assert.Equal(plain.Length + 1, bag.Length);
         var stone = BlockFigure.HeldItemArms(plain, Stone, false, false, false);
         Assert.True(HandR(stone).Z < 1.3f && HandR(stone).X > 0.05f, $"low and ready ({HandR(stone)})");
         Assert.Equal(plain.Length, stone.Length);                                                                // its round is a detail

@@ -5,8 +5,8 @@ current-answer: the whole file
 -->
 # DECISIONS — terrain
 
-## CE-13376 — a crowd's bodies overlap at a gate: the contact rule, and who gets it *(OPEN, asked 2026-12-31)*
-**OPEN — lean (the lane's):** a CONTACT rule in the walker's own step — he drops the part of his wanted velocity that points into a body within ~0.5 m and
+## CE-13376 — a crowd's bodies overlap at a gate: the contact rule, and who gets it
+**DECIDED `2026-12-31` (coordinator, under the handoff — STEER_Coordinator_To_Terrain_Contact_Rule_Go): build the lean, CIVILIANS ONLY. Every person is NOT decided — the user's, once civilians are proven.** The lean was: a CONTACT rule in the walker's own step — he drops the part of his wanted velocity that points into a body within ~0.5 m and
 steps back by half any overlap, reading neighbours at the tick start (per-entity, deterministic) — for CIVILIANS ONLY first (the handoff's "civilian
 avoidance"); every person as a follow-up row once proven. 📐 Measured (S6 design §5.2): 4.6 people/(m·s) through a 3 m gate vs ~1.3–1.9 for a real crowd —
 bodies interpenetrate because overlap is only a spring added to the velocity (`RVOAvoidance.cs:55-64`). Rejected: a stiffer spring (still yields) ·

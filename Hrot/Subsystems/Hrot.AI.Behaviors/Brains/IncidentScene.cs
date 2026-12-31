@@ -385,7 +385,7 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
-        private static bool Standing(EntityRepository world, Entity e)
+        internal static bool Standing(EntityRepository world, Entity e)
             => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear is var v && v.X * v.X + v.Y * v.Y < 0.25f;   // ⭐ over the ground: 📐 a blown-up car kept a vertical 0.51 m/s and was "driving"
 
         /// <summary>The police car this near its stand (m), queue or no queue in front of it, closes the lane: the queue passes and frees the stand.</summary>
@@ -494,9 +494,9 @@ namespace Hrot.AI.Behaviors.Brains
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
                 // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard
                 //   (ir-incident-medics: the casualty 20 m from it bled out)
-                HoldsStand = service == EmergencyService.Police && picture.Kind != IncidentKind.Arrest ? (byte)1 : (byte)0,
+                HoldsStand = service == EmergencyService.Police && !IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
                 // ⭐ CE-13375 (D4) — at an arrest it leaves once its officer got out and is back, the prisoner seated
-                WaitsForCrew = service == EmergencyService.Police && picture.Kind == IncidentKind.Arrest ? (byte)1 : (byte)0,
+                WaitsForCrew = service == EmergencyService.Police && IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
             };
             if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
             {
@@ -586,7 +586,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
             ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
-            if (picture.Kind != IncidentKind.Arrest || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
+            if (!IncidentPictureOps.OfficersJob(picture.Kind) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
+            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : BehaviorNames.Arrest;   // ⭐ CE-13378
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
             {
@@ -598,12 +599,12 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}{(picture.Kind == IncidentKind.ArmedMan ? $",\"hunt\":true,\"suspect\":{picture.SuspectNetId}" : "")}}}");
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
-                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == BehaviorNames.Arrest) continue;   // once
-                    CommandOrders.Assign(world, self, man, BehaviorNames.Arrest, json, newOrder: true);
+                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == job) continue;   // once
+                    CommandOrders.Assign(world, self, man, job, json, newOrder: true);
                 }
             }
         }

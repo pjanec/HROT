@@ -9,15 +9,15 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 02:40)* — [HANDOFF: S6, the risk probes + the street fight](HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md)
+## 0. Now *(`2026-12-31` 04:35)* — CE-13378, the street fight
 
 | row | state |
 |---|---|
-| **CE-13364** the traffic accident | all green ([REPORT](REPORT_Drone_S6_Traffic_Accident.md)); ⏳ only the SMOKE row: running since 02:31, `artifacts/smoke-final/run.log` |
-| **CE-13377** risks 4, 6, 7 | DONE, [NOTE](NOTE_Drone_To_Coordinator_S6_Risks.md); two questions with the coordinator |
-| **CE-13378** the street fight | waits for ui's CE-13375 (the arrest, BUILDING) |
+| **CE-13364** the traffic accident | DONE ([NOTE](NOTE_Drone_To_Coordinator_Traffic_Accident_Closed.md)) |
+| **CE-13377** risks 4, 6, 7 | DONE ([NOTE](NOTE_Drone_To_Coordinator_S6_Risks.md)) |
+| **CE-13378** the street fight ([handoff](HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md)) | BUILDING since 04:35; ui's arrest merged from `origin/ui` (all 12 steps, its smoke still running). Step 1: the design |
 
-**Next step on resume:** the smoke log ends with "done" ⇒ fill the report's SMOKE row, close CE-13364, NOTE to the coordinator. If a restart killed it: build `Hrot.ClusterRunner` (Debug), `OUT=artifacts/smoke-final bash scripts/smoke-run.sh` (it resumes). Then merge coordinator; CE-13375 merged ⇒ start CE-13378, else idle.
+**Next step on resume:** the S6 design's CE-13378 section: written ⇒ build it step by step; not ⇒ write it (§5.4 says what is missing). Extra gate: the riot feature's `--group` + the riot canaries.
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 ⭐ `2026-12-31` (R-4469): drone reports only to the coordinator (`NOTE_Drone_To_Coordinator_*`), takes work only from the coordinator or the user, and does its task fully itself, in any file, unless another lane is in it.
 

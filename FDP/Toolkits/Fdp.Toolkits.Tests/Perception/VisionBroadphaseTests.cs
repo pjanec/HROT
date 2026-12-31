@@ -47,6 +47,32 @@ namespace Fdp.Toolkit.Perception.Tests
 
         // â”€â”€ Test 1 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+        /// <summary>⭐ <c>CE-13380</c> — a neutral in civilian clothes with a weapon is looked at by his own side too; an unarmed neighbour still is not. 🔴 Red-proof: the armed man kept on his side ⇒ nobody.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13380_AGunmanAmongHisOwnSide_IsSeenByIt(bool armed)
+        {
+            var world = PerceptionTestWorldFactory.Create();
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponState>()) world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponState>();
+            var grid = CreateTestGrid();
+            Entity Person(Vector3 at)
+            {
+                var e = world.CreateEntity();
+                world.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                world.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+                world.SetDisType(e, new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.Civilian });
+                grid.Add(e, new Vector2(at.X, at.Y));
+                return e;
+            }
+            var she = Person(new Vector3(100f, 100f, 0f));
+            world.AddComponent(she, new PerceptionReceptor { VisionRange = 30f, FieldOfViewCos = -1f });
+            var man = Person(new Vector3(110f, 100f, 0f));
+            if (armed) world.AddComponent(man, new Fdp.Toolkit.Combat.Components.WeaponState { Ammo = 10, MaxAmmo = 10 });
+            Assert.Equal(armed ? new[] { man } : Array.Empty<Entity>(), Selected(world, grid, she));
+            grid.Dispose();
+        }
+
         [Fact]
         public void VisionBroadphase_EmitsLosCheckRequest_ForEnemyInFOV()
         {

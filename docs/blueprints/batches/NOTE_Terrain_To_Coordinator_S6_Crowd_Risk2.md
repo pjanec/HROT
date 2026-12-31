@@ -14,4 +14,5 @@ related-designs:
 | ⏸ **the fix — asked the user** (`DECISIONS_Terrain.md`) | lean: a CONTACT rule in the walker's own step (no velocity into a body within ~0.5 m, step back half any overlap; per-entity, deterministic), **civilians only first**; every person later |
 | ⚠ **speed** | 300 civilians ran at ~0.15× real time in the headless verify (240 s of sim in 1 638 s) — matters for E7 at this size |
 | ⚠ **a grammar trap (no row of mine — yours to assign)** | the `near` cue silently IGNORES a `quantifier`: "atLeast:250 near the point" read as "anyone" and passed at 5.5 s. Counts must use `close`. ⭐ Lean: the checks parser rejects a key a cue does not take |
+| ⚠ **correction (`2026-12-31`, later)** | the 4.6 flow did not by itself prove overlap — measured DIRECTLY since (100 through a 3 m gap, a walk rail): without the rule two bodies reach 0.00 m (2 221 frames under 0.3 m); with the civilian contact rule the closest is 0.46 m and the flow 1.79 /(m·s). S6 §5.2 / §5.3 |
 | ⭐ **ids** | none allocated |
