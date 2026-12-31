@@ -537,3 +537,4 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 - ✅ 2026-12-31 — **CE-13384** DONE (`NOTE_Backend_To_Coordinator_CE13384_Done.md`). Next **CE-13385** the traffic stop.
 - ✅ 2026-12-31 — **CE-13385** DONE (`NOTE_Backend_To_Coordinator_CE13385_Done.md`). SMOKE running; then idle.
 - ✅ 2026-12-31 12:40 — SMOKE 75/76 (`NOTE_Backend_To_Coordinator_Smoke_After_S6_Crime_And_Traffic_Stop.md`; red `bc-room-clear` not backend's). **idle — waiting for a handoff.**
+- 🟡 2026-12-31 — NOT idle after all: new work found. **CE-13388** BUILDING (bc-room-clear blue-on-blue); then CE-13384's theft call (missed steer — `NOTE_Backend_To_Coordinator_Missed_Theft_Steer.md`); then CE-13402, CE-13410.
