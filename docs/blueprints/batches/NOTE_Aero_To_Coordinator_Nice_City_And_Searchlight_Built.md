@@ -35,7 +35,7 @@ Both are relative to the hull, so apply the helicopter's own attitude. They keep
 | `ir-searchlight` | ✅ 5 of 5 |
 | `uf-squad-under-fire` (210 s) | ✅ 5 of 5 |
 | `VehicleLightsTests` | ✅ 5 pass; 3 compiling mutations, all red |
-| goldens of the four | ⏳ being recorded |
+| goldens of the four | ✅ recorded |
 | `ir-searchlight` at 1, 4, 8 threads · `ir-helicopters` | ✅ state equal · 8 of 8 |
 | lights, openings, watch orbit, crew, squad, checks tests in 8 projects (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | 1435 pass, 2 red: neither touches what I changed; ⚠ not re-run on an older commit |
 
