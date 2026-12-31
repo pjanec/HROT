@@ -155,46 +155,51 @@ def run():
     sk = unreal.load_asset(mesh_path)
     clip_of = lambda n: unreal.load_asset(f"{folder}/{n}")
     seats = list(kit.get_editor_property("seats"))
-    seat = seats[JOB.get("seat", 0)]
-    so = seat.get_editor_property("offset")
-    seat_at = so.translation
-    door_side = "left" if seat_at.y < 0 else "right"
-    # the seated TARGET (user 2026-12-31: the seat pose put him "way too high" - the clip is an SUV's): the job's "seatPelvis" [x, y, z] cm,
-    # measured on the car (the cushion by a downward trace + the hips' height over it); else the seat pose's pelvis at the seat (UHrotRiding::SitOn)
-    if JOB.get("seatPelvis"):
-        seat_pelvis = tuple(float(v) for v in JOB["seatPelvis"])
-    else:
-        sp_pel, sp_yaw = pelvis_and_facing(pose(clip_of(JOB.get("seatPose", "RTG_Driving_mixamo_com")), 0.0))
-        r = rot2((sp_pel.x, sp_pel.y, sp_pel.z), -sp_yaw)
-        seat_pelvis = (seat_at.x + r[0], seat_at.y + r[1], seat_at.z + r[2])
-    log(f"seat {JOB.get('seat', 0)} ({seat.get_editor_property('name')}) at {seat_at.x:.0f},{seat_at.y:.0f},{seat_at.z:.0f}: the {door_side} side; "
-        f"the seated pelvis target {seat_pelvis[0]:.0f},{seat_pelvis[1]:.0f},{seat_pelvis[2]:.0f}")
     man = spawn(unreal.SkeletalMeshActor, (0, 0, 0), label="Lab_Man")
     mc = man.skeletal_mesh_component; mc.set_skinned_asset_and_update(sk)
     mc.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
-    # the camera: off the door's side, ahead of it, looking at the door
-    sgn = -1 if door_side == "left" else 1
-    cam_at = (330.0, sgn * 430.0, 175.0); look = (-10.0, sgn * 70.0, 95.0)
-    d = (look[0] - cam_at[0], look[1] - cam_at[1], look[2] - cam_at[2])
-    cam_rot = (math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0])), 0)
-    cam = spawn(unreal.CineCameraActor, cam_at, cam_rot, "Lab_Camera")
+    cams = {}
     first = None
     for sq in JOB["sequences"]:
+        # U-87c: each sequence its own SEAT (the job's "seat" / "seatPelvis" / "seatedTiltDeg" the defaults): the passenger's (mirrored), a rear one
+        si = int(sq.get("seat", JOB.get("seat", 0)))
+        seat = seats[si]; seat_at = seat.get_editor_property("offset").translation
+        door_side = "left" if seat_at.y < 0 else "right"
+        # the seated TARGET (user 2026-12-31: the seat pose put him "way too high" - the clip is an SUV's): "seatPelvis" [x, y, z] cm, measured
+        # on the car (scripts/unreal/obj_raycast.py: the cushion + the hips' height over it); else the seat pose's pelvis at the seat (SitOn)
+        sp = sq.get("seatPelvis", JOB.get("seatPelvis"))
+        if sp:
+            seat_pelvis = tuple(float(v) for v in sp)
+        else:
+            sp_pel, sp_yaw = pelvis_and_facing(pose(clip_of(JOB.get("seatPose", "RTG_Driving_mixamo_com")), 0.0))
+            r = rot2((sp_pel.x, sp_pel.y, sp_pel.z), -sp_yaw)
+            seat_pelvis = (seat_at.x + r[0], seat_at.y + r[1], seat_at.z + r[2])
+        tilt = float(sq.get("seatedTiltDeg", JOB.get("seatedTiltDeg", 0.0)))
+        # the camera: off the door's side, ahead of the door, looking at it - one per side and row
+        key = (door_side, si in (0, 1))
+        if key not in cams:
+            sgn = -1 if door_side == "left" else 1
+            cam_at = (seat_at.x + 340.0, sgn * 430.0, 175.0); look = (seat_at.x, sgn * 70.0, 95.0)
+            d = (look[0] - cam_at[0], look[1] - cam_at[1], look[2] - cam_at[2])
+            cam_rot = (math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0])), 0)
+            cams[key] = spawn(unreal.CineCameraActor, cam_at, cam_rot, f"Lab_Camera_{door_side}_{'front' if key[1] else 'rear'}")
+        cam = cams[key]
         clip = clip_of(sq["clip"])
         if not clip: log(f"MISSING {folder}/{sq['clip']}"); continue
+        sclip = clip_of(sq.get("solveClip", sq["clip"]))   # the hips are the source clip's in a baked copy: either solves the same
         L = clip.get_play_length()
         seated_t, standing_t = (L, 0.0) if sq.get("seatedAt", "end") == "end" else (0.0, float(sq.get("standingAt", 0.83 * L)))
-        ow0 = solve(clip, seated_t, standing_t, seat_pelvis, False)[4]
+        ow0 = solve(sclip, seated_t, standing_t, seat_pelvis, False)[4]
         clip_side = "left" if ow0[1] < seat_pelvis[1] else "right"
         mirror = clip_side != door_side
-        yaw, rot, at, stand, ow = solve(clip, seated_t, standing_t, seat_pelvis, mirror, float(JOB.get("seatedTiltDeg", 0.0)))
-        info = {"clip": sq["clip"], "len": round(L, 2), "clipDoorSide": clip_side, "doorSide": door_side, "mirrored": mirror,
+        yaw, rot, at, stand, ow = solve(sclip, seated_t, standing_t, seat_pelvis, mirror, tilt)
+        info = {"clip": sq["clip"], "seat": si, "len": round(L, 2), "clipDoorSide": clip_side, "doorSide": door_side, "mirrored": mirror,
                 "actorYaw": round(yaw, 1), "seatedAt": [round(v) for v in at], "seatedRot": [round(rot.roll, 1), round(rot.pitch, 1), round(rot.yaw, 1)],
                 "standAt": [round(v) for v in stand], "seatedDropCm": round(stand[2] - at[2]), "standingPelvis": [round(v) for v in ow],
                 "standingFromSeat": {"fwd": round(ow[0] - seat_pelvis[0]), "out": round(abs(ow[1] - seat_pelvis[1])), "up": round(ow[2] - seat_pelvis[2])}}
         R["sequences"][sq["name"]] = info
         log(f"{sq['name']}: {info}")
-        seq = sequence(sq, clip, L, man, mc, (yaw, stand), (rot, at), mirror, doors, cam, seat_at.y)
+        seq = sequence(sq, clip, L, man, mc, (yaw, stand), (rot, at), mirror, doors, cam, seat_at.y, si)
         first = first or seq
         if first is seq:   # the editor shows the first sequence's start
             st = stand if sq.get("seatedAt", "end") == "end" else at
@@ -204,7 +209,7 @@ def run():
     return first
 
 
-def sequence(sq, clip, L, man, mc, standing, seated, mirror, doors, cam, seat_y):
+def sequence(sq, clip, L, man, mc, standing, seated, mirror, doors, cam, seat_y, si):
     path = JOB.get("folder", "/Game/Hrot/Labs") + "/" + sq["name"]
     # ⚠ live 2026-12-31: deleting a sequence the editor has loaded fails and create_asset then ASKS to overwrite - an existing one is EMPTIED
     if EAL.does_asset_exist(path):
@@ -236,7 +241,7 @@ def sequence(sq, clip, L, man, mc, standing, seated, mirror, doors, cam, seat_y)
     # ⚠ provisional: the door is the one on the seat's side, front for the front row (seats 0, 1), else the rear - HROT's door points name it later
     side = [kv for kv in doors.items() if (kv[1][2].y < 0) == (seat_y < 0)]
     if side:
-        oid, (pivot, ang, pin) = (max if JOB.get("seat", 0) in (0, 1) else min)(side, key=lambda kv: kv[1][2].x)
+        oid, (pivot, ang, pin) = (max if si in (0, 1) else min)(side, key=lambda kv: kv[1][2].x)
         pb = seq.add_possessable(pivot)
         dt = pb.add_track(unreal.MovieScene3DTransformTrack)
         ds = dt.add_section(); ds.set_start_frame_seconds(0.0); ds.set_end_frame_seconds(L)

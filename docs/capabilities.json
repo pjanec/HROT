@@ -7033,6 +7033,14 @@
      ]
     },
     {
+     "id": "CITY-CARJACKING",
+     "capability": "A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones.",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-carjacking"
+     ]
+    },
+    {
      "id": "CITY-STREET-ROBBERY",
      "capability": "A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him",
      "mechanism": "living-city",

@@ -51,5 +51,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Where he drives it.</summary>
         [JsonPropertyName("away")]
         public Fdp.Toolkit.Replication.PointLink Away;
+
+        /// <summary>⭐ <c>CE-13410</c> — somebody sits in it: he pulls the driver out. Off: he leaves an occupied car alone.</summary>
+        [JsonPropertyName("carjack")]
+        public bool Carjack;
     }
 }

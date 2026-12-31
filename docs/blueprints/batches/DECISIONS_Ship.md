@@ -456,3 +456,20 @@ still red. ⇒ 🔒 **turning the bounded retry on does NOT get the troopers off
 
 ⭐ **Ship's honest position: the cause chain is measured and correct — `MoveToLocation` fails up, nobody re-issues, the bounded retry is off — but NONE of that is
 sufficient to explain why they cannot get off.** ⛔ Something else blocks them, and ship has not found it.
+
+## 🔑 `CE-13394` — **the seam: how does a man's door path learn a VEHICLE ramp's state?** *(ship, `2026-12-31`; needs a ruling)*
+
+🔒 **CAUSE FOUND AND COMPLETE** (📄 [design](../../designs/naval/DESIGN_Vehicles_With_Decks.md)): the bow ramp is a **DOOR** to a man's navigation, but its open/shut
+state lives in **`VehicleOpenings`**, and **`DoorPassageSystem` reads `DoorState` / `FrameDoors`** and falls back to **`def.Initial`** when no door entity exists
+(`:126-127`). 📐 **`DoorPassageSystem` never reads `VehicleOpenings`, and NO production file knows both types** — only three test files do.
+⇒ the men see the ramp's initial state for ever ⇒ `CannotPass` → `CanReplan` false → `FailBlocked` with no reason. ⭐ The jeep is fine: vehicles cross by `DeckApproach`.
+
+| option | ⭐ ship's lean | risk |
+|---|---|---|
+| **A — `DoorPassageSystem` asks the opening's owner when the door is a vehicle's** | — | 🔴 touches **the door path EVERY man uses**, including every building door |
+| ⭐⭐ **B — `VehicleOpeningsSystem` publishes the ramp as a `DoorState` the one door path already reads** | ⭐ **LEAN**: additive, ⛔ changes nothing for existing doors, and it makes the vehicle ramp honour the seam that already exists instead of teaching the door path a second source | the ramp gains a `DoorState` entity — ⚠ it must be ONE state, not a mirrored copy, or it is ruling 9 all over again |
+| ⛔ **C — mirror `VehicleOpenings` into `DoorState` each tick** | ⛔ **rejected**: two owners for one fact, exactly what ruling 9 forbids | — |
+
+⚠ **What would change the lean:** if a vehicle ramp must answer to its owner for permission (a locked ramp, a crew that refuses), **A** is the honest shape and **B**
+cannot express it. ⛔ Ship has not measured whether any such case exists.
+⏳ **After the ruling:** the build, a rail red-proving a man crossing a DOWN ramp, the parallel checks, and both scenarios' `F2` rows.
