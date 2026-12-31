@@ -820,6 +820,8 @@ namespace Hrot.Map.Common
         public const long Civilian_Firefighter = 1117;
         /// <summary>⭐ <c>CE-3924</c> (unreal-ig's city models ②D) — a PARAMEDIC: an unarmed civilian man, the ambulance's crew. ⛔ Permanent wire value (1118 measured free on every origin branch, 2026-12-29).</summary>
         public const long Civilian_Paramedic = 1118;
+        /// <summary>⭐ <c>CE-13396</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md, E18) — a ROBBER: a civilian man like any other, with a pistol hidden on him. ⛔ Permanent wire value (1119 measured free on every lane 2026-12-31).</summary>
+        public const long Civilian_Robber = 1119;
         public const long Civilian_MiddleEastMan = 1105;
         public const long Civilian_MiddleEastWoman = 1106;
         public const long Civilian_MiddleEastBoy = 1107;

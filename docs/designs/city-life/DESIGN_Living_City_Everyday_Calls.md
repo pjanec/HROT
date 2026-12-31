@@ -1670,3 +1670,74 @@ graph TD
 | no situation, nothing happens | the ordinary dog keeps its 6 m; a calm animal in view frightens nobody and brings no call |
 | `s6-dog-attack` | bites, people run, one car, the officer shoots it, he drives off; no policeman is hurt, nobody shoots anything else |
 | `s6-buffalo` | it runs through the street, people run from it, somebody is tossed, one car, it is shot |
+
+## 18. E18 — background crimes (CE-13396) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md); build-state: READY-TO-BUILD)*
+
+### 18.1 INVENTORY *(graph: `search_graph name_pattern=".*(Population|PatternOfLife|Crime|Routine|Description).*" label=Class` → 15, one of ours, none a crime starter; grep over the brains, the civilians, the looks; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| the pattern of life | ⛔ a design only ([its §7](DESIGN_City_Pattern_Of_Life.md): the stages are parked). ✅ a POPULATION AREA deals people of up to four types inside an outline (CE-13300) |
+| the mugging | ✅ `StreetRobbery` (§12). ⛔ its robber needs a hidden pistol: a dealt civilian has none |
+| the theft of a car | ✅ the act and its witness (`CrimeActs`, §14), for the player's use key only. ⛔ no man does it by himself |
+| a call only when somebody saw it | ✅ `CrimeActs.SeenBy`, `WeaponInView`: nobody near, nobody calls |
+| what the suspect looks like | ✅ `PersonLook.Of` (`Hrot.Look`): his clothes, a pure function of his id and type, the same on every node; no graphics in that library |
+| the search | ✅ `Arrest` with `hunt` (§12). ⚠ the caller passes the MAN, so the officer knows him on sight: nobody can |
+  class BackgroundCrimesBehavior { <<NEW>> a marker's behaviour: rate, radius, night factor, seed }
+  class StreetRobberyBehavior { <<existing>> }
+  class StealCarBehavior { <<NEW>> walk to it, get in, drive off }
+  class CrimeActs { <<existing>> Mark, SeenBy }
+  class SuspectLook { <<NEW>> sex, age, top, colour, head: what a witness can say }
+  class PersonLook { <<existing, Hrot.Look>> }
+  class WitnessCall { <<existing>> Who becomes his look when he phones }
+  class IncidentPicture { <<existing>> + SuspectLook }
+  class ArrestBehavior { <<existing>> the hunt asks: does this man look like that }
+  class Civilian_Robber { <<NEW type 1119>> a man in everyday clothes, a pistol hidden on him }
+  BackgroundCrimesBehavior --> StreetRobberyBehavior : orders a robber near a victim
+  BackgroundCrimesBehavior --> StealCarBehavior : orders a passer-by near a parked car
+  StealCarBehavior --> CrimeActs
+  SuspectLook --> PersonLook
+  WitnessCall --> SuspectLook
+  SuspectLook --> IncidentPicture
+  IncidentPicture --> ArrestBehavior
+```
+*What it shows: the crimes, the witness and the search exist; new are who starts them, one small play, and a description in place of a name.*
+
+```mermaid
+sequenceDiagram
+  participant B as background crimes
+  participant R as robber
+  participant W as witness
+  participant HQ as dispatch HQ
+  participant O as officer
+  B->>B: draws the next crime (rate, hour, seed)
+  B->>R: StreetRobbery on somebody near him
+  R->>R: robs, runs, hides
+  alt somebody saw it
+    W->>HQ: a man with a gun, there: a man, dark jacket, cap
+    HQ->>O: hunt, by that description
+    O->>O: stops the first man who looks like that
+    O->>O: searches him: nothing on him, he lets him go and looks on
+  else nobody saw it
+    B->>B: nothing happens
+  end
+```
+*What it shows: the officer can stop the wrong man, and what he finds on him decides.*
+
+```mermaid
+graph TD
+  P[CGF brain phase, parallel] --> BC[BackgroundCrimes: one marker]
+  P --> RO[StreetRobbery / StealCar: the criminal]
+  P --> CI[CivilianHsm: witnesses]
+  P --> AR[Arrest: the officer]
+  BC -->|order, follow-up| RO
+  CI -->|report, follow-up| HQ[SupportCommand: HQ]
+  HQ --> AR
+```
+*What it shows: a behaviour like any other: no new system, nothing registered, saved and replayed as behaviours are.*
+| ⭐ who starts a crime: a BEHAVIOUR on a marker, placed as a macro | it has a place (its radius), a rate and hours, and is saved, seeded and parallel like every behaviour. ⛔ Rejected: a new system with a component of its own; each civilian deciding for himself (nobody would keep the rate) |
+| ⭐ the criminals are people already there | the robber is a TYPE the population area deals: nobody appears from thin air (Pattern of Life §2) |
+| ⭐ a description, never a name | sex, age, garment, its colour (ten plain colours), what is on his head. ⛔ Rejected: the exact outfit (no witness could tell); the man himself (as it was) |
+| ⭐ the wrong man is let go | he has neither a weapon nor somebody's bag on him |
+| ⛔ not here | the drunk driver (waits for CE-13385) · the search for a stolen CAR (E10) · ATMs (no such spot on a map yet) |
+

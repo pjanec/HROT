@@ -180,6 +180,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string StreetRobbery = "StreetRobbery";
         /// <summary>⭐ <c>CE-13391</c> — an armed response team's commander at an incident with shooting.</summary>
         public const string ArmedResponse = "ArmedResponse";
+        /// <summary>⭐ <c>CE-13396</c> — a man takes a parked car that is not his and drives off.</summary>
+        public const string StealCar = "StealCar";
+        /// <summary>⭐ <c>CE-13396</c> — the small crimes of a place, at a low rate.</summary>
+        public const string BackgroundCrimes = "BackgroundCrimes";
 
         /// <summary>⭐ <c>CE-2152</c> C-c (R-b) — hold and put rounds on a named contact, seen or not (DESIGN_Squad_Tactics §7.5).</summary>
         public const string Suppress = "Suppress";

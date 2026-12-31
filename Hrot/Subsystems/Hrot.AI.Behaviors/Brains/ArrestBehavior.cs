@@ -43,6 +43,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte HasScene;
             /// <summary>⭐ <c>CE-13381</c> — the suspect is at large.</summary>
             public byte Hunt;
+            /// <summary>⭐ <c>CE-13396</c> — the description he looks by (<see cref="SuspectLook"/>), 0 = none.</summary>
+            public uint Look;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -61,6 +63,9 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 LastSeen;
             public SimInstant UnseenSince;
             public byte Leg;
+            /// <summary>⭐ <c>CE-13396</c> — 1 once he found something on him; the men he has let go.</summary>
+            public byte Evidence;
+            public Entity Cleared, ClearedBefore;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -81,6 +86,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Scene = scene,
                 HasScene = scene == Vector3.Zero ? (byte)0 : (byte)1,
                 Hunt = authored.Hunt ? (byte)1 : (byte)0,
+                Look = authored.Look,
             };
             block.State = default;
         }
@@ -176,6 +182,16 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     bool has = world.HasComponent<Custody>(man);
                     var custody = has ? world.GetComponentRO<Custody>(man) : default;
+                    // ⭐ CE-13396 — stopped by a description alone: what he has on him decides. (Asked while he searches him: the search itself puts the weapons on the ground.)
+                    if (custody.Searching != 0 && Incriminated(world, man)) s.Evidence = 1;
+                    if (custody.Searched != 0 && p.Look != 0 && s.Evidence == 0)
+                    {
+                        CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
+                        s.ClearedBefore = s.Cleared; s.Cleared = man; s.Suspect = Entity.Null;
+                        s.Told = 0; s.Challenged = 0; s.AskedAt = default; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6);   // and goes on where he was looking
+                        s.Phase = (byte)Phase.Hunt;
+                        return NodeStatus.Running;
+                    }
                     if (custody.Searched != 0) { s.Phase = (byte)Phase.Lead; return NodeStatus.Running; }
                     if (far > ReachM) { Walk(ref s, self, world, him); return NodeStatus.Running; }
                     Halt(ref s, self, world);
@@ -238,7 +254,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var man = s.Suspect;
             if (!man.IsNull && (!world.IsAlive(man) || CustodyRules.InCustody(world, man))) return GiveUp(ref s, self, world);   // gone, or somebody else has him
-            if (Sees(world, self, ref man, out var him))
+            if (Sees(world, self, in p, in s, ref man, out var him))
             {
                 s.Suspect = man; s.LastSeen = him; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6); s.Leg = 0;
                 if (Vector3.Distance(at, him) <= ChallengeM) { Halt(ref s, self, world); s.Phase = (byte)Phase.Approach; return NodeStatus.Running; }
@@ -266,8 +282,18 @@ namespace Hrot.AI.Behaviors.Brains
             return lastSeen + new Vector3(MathF.Cos(a), MathF.Sin(a), 0f) * (RingM * ring);
         }
 
-        /// <summary>Does he see <paramref name="man"/> now — or, when nobody could name him, any man whose weapon would frighten people (who is then <paramref name="man"/>)?</summary>
-        private static unsafe bool Sees(EntityRepository world, Entity self, ref Entity man, out Vector3 at)
+        /// <summary>⭐ <c>CE-13396</c> — he has a weapon on him, or a bag that is not his.</summary>
+        private static bool Incriminated(EntityRepository world, Entity man)
+        {
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>() && world.HasComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(man)
+                && world.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(man).HeldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Bag) return true;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++) if (!StationWeaponBehavior.WeaponIn(world, man, i).IsNull) return true;
+            return false;
+        }
+
+        /// <summary>Does he see <paramref name="man"/> now — or, while he does not know who it is: a man who looks as the caller said (⭐ <c>CE-13396</c>), and with no description any man whose weapon would frighten
+        /// people (who is then <paramref name="man"/>)?</summary>
+        private static unsafe bool Sees(EntityRepository world, Entity self, in ArrestParams p, in ArrestState s, ref Entity man, out Vector3 at)
         {
             at = default;
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>() || !world.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(self)) return false;
@@ -277,7 +303,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if ((tracks.Modalities[i] & (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual) == 0) continue;
                 var seen = new Entity((ulong)tracks.EntityIds[i]);
                 if (!world.IsAlive(seen) || !world.HasComponent<SimTransform>(seen)) continue;
-                if (man.IsNull ? WeaponInView.LevelOf(world, self, seen, 0f, out _) <= 0f : seen != man) continue;
+                if (!man.IsNull ? seen != man : seen == s.Cleared || seen == s.ClearedBefore || WeaponInView.LevelOf(world, self, seen, 0f, out _) <= 0f && (p.Look == 0 || SuspectLook.Of(world, seen) != p.Look)) continue;
                 man = seen;
                 at = world.GetComponentRO<SimTransform>(seen).Position.AsVector3;
                 return true;

@@ -201,6 +201,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_TrafficSuv] = D(1, 1, 0, 81, 113, 0, 0),   // Suv — SISO Car · SUV
             [TkbEntityTypes.Civilian_Firefighter] = D(3, 1, 0, 130, 200, 0, 70),   // ⭐ CE-3902 Firefighter — SISO Civilian · HROT 200 = a firefighter (adult male)
             [TkbEntityTypes.Civilian_Paramedic] = D(3, 1, 0, 130, 201, 0, 70),   // ⭐ CE-3924 Paramedic — SISO Civilian · HROT 201 = a paramedic (adult male)
+            [TkbEntityTypes.Civilian_Robber] = D(3, 1, 0, 130, 13, 0, 70),   // CE-13396 CivilianRobber — SISO Civilian · handgun (adult male)
             [TkbEntityTypes.Civilian_AdultMale] = D(3, 1, 0, 130, 0, 0, 70),   // CivilianAdultMale — SISO Civilian · adult male
             [TkbEntityTypes.Civilian_AdultFemale] = D(3, 1, 0, 130, 0, 0, 170),   // CivilianAdultFemale — SISO Civilian · adult female
             [TkbEntityTypes.Civilian_Child] = D(3, 1, 0, 130, 0, 0, 30),   // CivilianMinor — SISO Civilian · child (male) — 'minor'
