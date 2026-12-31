@@ -99,7 +99,7 @@ namespace Hrot.Core.Tkb
         public const float ThrowingHatchetDamage = 35f, ThrowingSpearDamage = 45f, ThrowingStarDamage = 8f, ThrownBladePenetrationMm = 1.5f,
                            ThrownBladeLiesSeconds = 300f;
 
-        public const string BatonRoundName = "40mm baton round", StunGrenadeName = "stun grenade", StoneName = "thrown stone";
+        public const string BatonRoundName = "40mm baton round", StunGrenadeName = "stun grenade", StoneName = "thrown stone", HandbagName = "handbag";
         public const string TearGasGrenadeName = "tear gas grenade", TearGasCanisterName = "40mm tear gas canister", SmokeGrenadeName = "smoke grenade";
 
         public const string Mortar60mmHeName = "60mm mortar HE", Mortar120mmHeName = "120mm mortar HE",
@@ -341,6 +341,7 @@ namespace Hrot.Core.Tkb
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true });   // ⭐ CE-3230 (B-8, AW-7) — thrown on the arc
             Register(tkb, StoneName, TkbEntityTypes.Munition_Stone, BuiltInDisTypes.Of(TkbEntityTypes.Munition_Stone),
                      new WarheadDto { Kind = WarheadKind.Blunt, EffectSeconds = 2f, Indirect = true }, damage: 3f);   // ⭐ CE-3230 — a stone arcs
+            Register(tkb, HandbagName, TkbEntityTypes.Munition_Handbag, BuiltInDisTypes.Of(TkbEntityTypes.Munition_Handbag));   // ⭐ CE-13395 — a bag that lies: no warhead, never fired
             // ⭐⭐ CE-3247 (B-17, TC-1/TC-2) — the thrown blades: KINETIC rounds on the stone's arc (a direct hit, no burst), each a hand item
             Register(tkb, ThrowingHatchetName, TkbEntityTypes.Munition_ThrowingHatchet, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ThrowingHatchet),
                      new WarheadDto { Kind = WarheadKind.Kinetic, Indirect = true }, penetrationMm: ThrownBladePenetrationMm, damage: ThrowingHatchetDamage);
@@ -516,7 +517,7 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_M61Hei] = 8, [TkbEntityTypes.Munition_Gsh30Hei] = 10,                                               // ⭐ CE-10000 — the fighter guns' rounds
                 [TkbEntityTypes.Munition_MineAntiPersonnel] = 10, [TkbEntityTypes.Munition_MineAntiTank] = 60, [TkbEntityTypes.Munition_LineCharge] = 400,           // ⭐ CE-4624 — the mines and the line charge (rule order: a mine a few small-arms rounds' worth, a charge in the hundreds)
                 [TkbEntityTypes.Munition_Flare] = 2, [TkbEntityTypes.Munition_Chaff] = 2,                                                  // ⭐ CE-2188 — expendables (never chosen to hurt)
-                [TkbEntityTypes.Munition_Stone] = 0.1f, [TkbEntityTypes.Munition_BatonRound] = 2, [TkbEntityTypes.Munition_StunGrenade] = 5,                    // ⭐ CE-3223 — non-lethal (CV-9)
+                [TkbEntityTypes.Munition_Stone] = 0.1f, [TkbEntityTypes.Munition_Handbag] = 0.1f, [TkbEntityTypes.Munition_BatonRound] = 2, [TkbEntityTypes.Munition_StunGrenade] = 5,                    // ⭐ CE-3223 — non-lethal (CV-9)
                 [TkbEntityTypes.Munition_TearGasGrenade] = 5, [TkbEntityTypes.Munition_TearGasCanister] = 4, [TkbEntityTypes.Munition_SmokeGrenade] = 4,        // ⭐ CE-3219 part 3 — the cloud rounds
                 [TkbEntityTypes.Munition_VehicleSmokeGrenade] = 6,                                                    // ⭐ CE-4670 — the discharger's
                 [TkbEntityTypes.Munition_FlameFuel] = 1,
@@ -541,6 +542,7 @@ namespace Hrot.Core.Tkb
             new System.Collections.Generic.Dictionary<long, HandItemDto>
             {
                 [TkbEntityTypes.Munition_Stone] = new() { LiesSeconds = 60f },
+                [TkbEntityTypes.Munition_Handbag] = new() { LiesSeconds = 3600f, Laid = true },   // ⭐ CE-13395
                 [TkbEntityTypes.Munition_M67Grenade] = new(), [TkbEntityTypes.Munition_StunGrenade] = new(), [TkbEntityTypes.Munition_TearGasGrenade] = new(), [TkbEntityTypes.Munition_TearGasCanister] = new(), [TkbEntityTypes.Munition_SmokeGrenade] = new(),
                 // ⭐ CE-3247 (TC-2) — a thrown blade lies where it landed and is picked up again
                 [TkbEntityTypes.Munition_ThrowingHatchet] = new() { LiesSeconds = ThrownBladeLiesSeconds }, [TkbEntityTypes.Munition_ThrowingSpear] = new() { LiesSeconds = ThrownBladeLiesSeconds },
@@ -606,6 +608,7 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_23mmApi] = new() { Shape = MunitionShape.Shell, Length = 0.2f, Diameter = 0.023f, ColorHex = "#2F2F2F", Tracer = true, TracerColorHex = "#FF8A30" },
                 // ⭐ CE-3235 (B-13, §7.10 PU-3) — the hand items are SEEN (so a lying one replicates and a brain can pick it up): the grenade
                 //   shape (a short, round-ended body) for each — a stone a grey lump, the canister a can
+                [TkbEntityTypes.Munition_Handbag] = new() { Shape = MunitionShape.Bag, Length = 0.32f, Diameter = 0.16f, ColorHex = "#5A3A28" },   // ⭐ CE-13395
                 [TkbEntityTypes.Munition_Stone] = new() { Shape = MunitionShape.Grenade, Length = 0.08f, Diameter = 0.07f, ColorHex = "#8A8580" },
                 [TkbEntityTypes.Munition_StunGrenade] = new() { Shape = MunitionShape.Grenade, Length = 0.13f, Diameter = 0.05f, ColorHex = "#2F2F2F" },
                 [TkbEntityTypes.Munition_TearGasGrenade] = new() { Shape = MunitionShape.Grenade, Length = 0.15f, Diameter = 0.065f, ColorHex = "#5A6B3A" },

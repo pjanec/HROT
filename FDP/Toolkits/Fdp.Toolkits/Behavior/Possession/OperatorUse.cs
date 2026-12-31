@@ -198,7 +198,7 @@ namespace Fdp.Toolkit.Behavior.Possession
             long ammo = Fdp.Toolkit.Combat.RoundPickUp.AmmoOf(world, round);
             var reason = !Injury.IsInTheFight(world, actor) ? UseReason.Unfit
                 : !Fdp.Toolkit.Combat.RoundPickUp.InReach(world, actor, round) ? UseReason.OutOfReach
-                : !Fdp.Toolkit.Combat.PersonHands.HasRoom(world, actor, ammo) ? UseReason.Carrying
+                : !Fdp.Toolkit.Combat.RoundPickUp.HasRoom(world, actor, ammo) ? UseReason.Carrying
                 : UseReason.Ok;
             into[n++] = new UseAction(UseVerbKind.PickUpRound, "Pick up", BehaviorConstants.ActionIdPickUpRound, reason == UseReason.Ok, reason, round,
                 Fdp.Toolkit.Combat.RoundPickUp.ReachM);
@@ -208,7 +208,11 @@ namespace Fdp.Toolkit.Behavior.Possession
         /// <summary>⭐ <c>CE-1207</c> (§8m PK-6) — "Drop" for every weapon he carries in an open station (Hands, Back), hold list only.</summary>
         private static int Drops(EntityRepository world, Entity actor, Span<UseAction> into, int n)
         {
-            if (!Embarkation.IsPersonCarrier(world, actor) || !Has<PassengerBuffer>(world, actor) || !Has<CarrierStations>(world, actor)) return n;
+            if (!Embarkation.IsPersonCarrier(world, actor)) return n;
+            // ⭐ CE-13395 (R-4471) — the bag he holds: done in the brain, no executor (ActionId 0), its target himself
+            if (HeldItems.Of(world, actor) == HeldItemKind.Bag && n < into.Length)
+                into[n++] = new UseAction(UseVerbKind.Drop, "Drop the bag", 0, true, UseReason.Ok, actor, 0f, HoldOnly: true);
+            if (!Has<PassengerBuffer>(world, actor) || !Has<CarrierStations>(world, actor)) return n;
             ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(actor);
             ref readonly var stations = ref world.GetComponentRO<CarrierStations>(actor);
             for (int i = 0; i < PassengerBuffer.Capacity && n < into.Length; i++)

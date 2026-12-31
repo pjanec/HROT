@@ -111,6 +111,9 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   throws its decoy and publishes the fire. No round, no aim.
                 if (Countermeasures.IsDispenser(repo, shooter, evt.WeaponIndex)) continue;
 
+                // ⭐⭐ CE-13395 (Civilians §7.14c DP-2) — a thing LAID DOWN (a dropped bag) is no shot: it lies at the point at once; nothing flies, nothing is notified
+                if (evt.AtPoint && RoundPickUp.IsLaid(repo, evt.AmmoGuid)) { LayDown(repo, in evt, currentTick); continue; }
+
                 // Skip if the shooter does not yet have a WeaponState (e.g. incomplete spawn).
                 // ⭐ Q94 A (R-3018) — a request the muscle cannot honour is ANSWERED, never silently dropped: the brain's ledger
                 //   (A-3) clears its reservation on the refusal instead of waiting for its timeout.
@@ -617,6 +620,24 @@ namespace Fdp.Toolkit.Combat.Systems
                 Refusal     = why,
                 BurstId     = evt.BurstId, BurstRounds = evt.BurstRounds, BurstIndex = evt.BurstIndex,   // ⭐ CE-11033
             });
+
+        /// <summary>⭐ <c>CE-13395</c> (§7.14c) — the dropped thing as a round at rest: <see cref="WarheadRound.Landed"/> for its lying time, picked up through <see cref="RoundPickUp"/> like a stone that
+        /// has stopped. Its first holder rides as the round's original shooter.</summary>
+        private static void LayDown(EntityRepository repo, in WeaponFireIntent evt, uint tick)
+        {
+            var thing = repo.CreateEntity();
+            var at = (WorldPoint)evt.TargetPoint;
+            repo.AddComponent(thing, new SimTransform { Position = at, Rotation = repo.GetComponentRO<SimTransform>(evt.Shooter).Rotation });
+            repo.AddComponent(thing, new SimVelocity());
+            repo.AddComponent(thing, new BallisticProjectile
+            {
+                Shooter = evt.Shooter, OriginalShooter = evt.OriginalShooter, Ammo = evt.AmmoGuid, PreviousPosition = at, Muzzle = at,
+                SpawnTick = tick, SpawnAt = (SimInstant)Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo), TerrainFlags = 1,
+                Warhead = WarheadRound.Landed | WarheadRound.Lingers, FuzeRemaining = CombatTkb.HandItemOf(repo, evt.AmmoGuid)!.LiesSeconds,
+            });
+            MarkIfVisible(repo, thing, evt.AmmoGuid);
+            Fdp.Toolkit.Terrain.RestAboard.Mark(repo, thing);   // on a moving deck it rides with it
+        }
 
         /// <summary>⭐ LR-2 (§8.5, R-271) — tags a round whose munition type has a <c>Munition.Visual</c>: <see cref="TkbIdentity"/>
         /// (the munition), <see cref="Fdp.Toolkit.Replication.Components.LightweightRound"/>, its DIS type, and never-saved.</summary>

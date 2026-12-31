@@ -112,7 +112,9 @@ namespace Hrot.AI.Behaviors.Brains
                         var going = LocomotionMoveTo.Status(world, self);
                         if (going != NodeStatus.Success) return going;   // on his way — or no way there (Failure)
                     }
-                    return LocomotionMoveTo.Issue(world, self, foot, speed, OnLineM * 0.75f, gait, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;   // ⭐ CE-13359 — the order's gait
+                    return LocomotionMoveTo.Issue(world, self, foot, speed, OnLineM * 0.75f, gait, onSurface: true, source: MoveSource.Embark,
+                                                  // ⭐⭐ CE-13394 — a man blocked on the ramp REPLANS instead of giving up for good
+                                                  allowReplan: true) ? NodeStatus.Running : NodeStatus.Failure;   // ⭐ CE-13359 — the order's gait
                 }
                 if (!RampDown(world, craft, slot, gangway))
                 {
@@ -154,7 +156,7 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     if (p.Walking != 1) p.Walks = 0;
                     if (p.Walks >= EmbarkNodes.MaxWalks) { p.Walking = 0; p.Walks = 0; return NodeStatus.Failure; }
-                    if (!LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, p.Gait, onSurface: true, source: MoveSource.Embark,   // ⭐ CE-13359 — the order's gait
+                    if (!LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, p.Gait, onSurface: true, source: MoveSource.Embark, allowReplan: true,   // ⭐⭐ CE-13394 + ⭐ CE-13359 — the order's gait
                                                 layerMask: Embarkation.BoardingWaterMask(world, vehicle))) return NodeStatus.Failure;   // ⭐ CE-3824 (R3 ②)
                     p.Walking = 1; p.WalkTo = foot; p.Walks++;
                     return NodeStatus.Running;

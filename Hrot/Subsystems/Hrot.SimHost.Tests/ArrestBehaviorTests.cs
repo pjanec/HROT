@@ -31,6 +31,8 @@ namespace Hrot.SimHost.Tests
             private readonly CustodySystem _custody = new();
             private readonly EmbarkationSystem _embark = new();
             private readonly InteractionExecutors _hands = new();
+            private readonly Fdp.Toolkit.Combat.Systems.RoundPickUpSystem _things = new();
+            private readonly CarryStationSystem _stations = new();
             private double _t;
             public bool Follows = true;
 
@@ -58,7 +60,7 @@ namespace Hrot.SimHost.Tests
                 return e;
             }
 
-            private Entity Man(Vector3 at)
+            public Entity Man(Vector3 at)
             {
                 var e = At(at);
                 W.AddComponent(e, new ActorCapabilityState { Capabilities = ActorCapabilities.CanMove | ActorCapabilities.CanShoot | ActorCapabilities.CanInteract });
@@ -83,6 +85,7 @@ namespace Hrot.SimHost.Tests
                     W.GetComponentRW<SimTransform>(Suspect).Position = Pos(Officer) + new Vector3(0.8f, 0f, 0f);
                 W.Bus.SwapBuffers();
                 _custody.Execute(W, 0.1f);
+                _things.Execute(W, 0.1f); _stations.Execute(W, 0.1f);   // ⭐ CE-13395
                 _embark.Execute(W, 0.1f);
                 W.FlushCommandBuffers();
             }
@@ -129,6 +132,63 @@ namespace Hrot.SimHost.Tests
             Assert.True(farthest > ArrestBehavior.RingM * 0.7f, $"he looked round the place, not only at it: {farthest:0} m");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13396</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §18) — he looks by a DESCRIPTION: he stops the first man who looks like that, searches him, finds nothing and lets him go; then the next
+        /// one, who has the bag, goes to the car. A man who looks different is left alone. 🔴 Red-proofs (compiling): the look not compared ⇒ the first man in sight is stopped · nothing asked of the search ⇒ the wrong
+        /// man goes to the car · the cleared man not remembered ⇒ he is stopped again and again.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13396_ByADescription_TheWrongManIsLetGo_TheRightOneIsArrested()
+        {
+            var s = new Scene(held: false, complies: true);
+            var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(tkb);
+            s.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+            if (!s.W.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()) s.W.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+            if (!s.W.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) s.W.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
+            void Type(Entity e, long type)
+            {
+                var id = new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type };
+                if (s.W.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)) s.W.SetComponent(e, id); else s.W.AddComponent(e, id);
+            }
+            Entity Passerby(Vector3 at, long type)
+            {
+                var e = s.Man(at);
+                s.W.AddComponent(e, new Custody());
+                Gestures.Set(s.W, e, GestureKind.HandsUp);
+                Type(e, type);
+                return e;
+            }
+            // two men in the same uniform look the same to anybody; a child does not
+            var child = Passerby(new Vector3(18f, 0f, 0f), Hrot.Map.Common.TkbEntityTypes.Civilian_Child);
+            var twin = Passerby(new Vector3(22f, 0f, 0f), Hrot.Map.Common.TkbEntityTypes.Security_Patrol);
+            Type(s.Suspect, Hrot.Map.Common.TkbEntityTypes.Security_Patrol);
+            s.W.GetComponentRW<SimTransform>(s.Suspect).Position = new Vector3(24f, 0f, 0f);
+            s.W.AddComponent(s.Suspect, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            HeldItems.Set(s.W, s.Suspect, Fdp.Toolkit.Combat.Components.HeldItemKind.Bag);
+            uint look = SuspectLook.Of(s.W, s.Suspect);
+            Assert.NotEqual(0u, look);
+            Assert.Equal(look, SuspectLook.Of(s.W, twin));
+            Assert.NotEqual(look, SuspectLook.Of(s.W, child));
+
+            var tracks = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks { Count = 3 };
+            var all = new[] { child, twin, s.Suspect };
+            for (int i = 0; i < 3; i++) { tracks.EntityIds[i] = (long)all[i].PackedValue; tracks.Modalities[i] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual; }
+            s.W.AddComponent(s.Officer, tracks);
+            s.P.Hunt = 1; s.P.Look = look;
+            bool stopped = false, childTouched = false;
+            for (int i = 0; i < 6000 && s.Last == NodeStatus.Running; i++)
+            {
+                s.Tick();
+                stopped |= s.W.GetComponentRO<Custody>(twin).Searched != 0;
+                childTouched |= CustodyRules.InCustody(s.W, child);
+            }
+            Assert.True(stopped, "the first man who looks like that is stopped and searched");
+            Assert.False(childTouched);
+            Assert.False(CustodyRules.InCustody(s.W, twin), "nothing on him: he is let go");
+            Assert.Equal((NodeStatus.Success, true, false), (s.Last, s.Seated(s.Suspect), s.Seated(twin)));
+        }
+
         /// <summary>The search: the place itself, six points round it, six farther out, none twice.</summary>
         [Fact]
         public void CE13381_TheSearch_GoesOutwards()
@@ -150,13 +210,14 @@ namespace Hrot.SimHost.Tests
         {
             private readonly EmbarkExecutor _in = new();
             private readonly DisembarkExecutor _out = new();
+            private readonly PickUpExecutor _take = new();   // ⭐ CE-13395
             private uint _entered;
 
             public void Run(EntityRepository w, Entity e)
             {
                 ref var c = ref w.GetComponentRW<InteractionChannel>(e);
                 if (c.Status != NodeStatus.Running) return;
-                IActionExecutor<InteractionChannel>? ex = c.ActiveAction == BehaviorConstants.ActionIdEmbark ? _in : c.ActiveAction == BehaviorConstants.ActionIdDisembark ? _out : null;
+                IActionExecutor<InteractionChannel>? ex = c.ActiveAction == BehaviorConstants.ActionIdEmbark ? _in : c.ActiveAction == BehaviorConstants.ActionIdDisembark ? _out : c.ActiveAction == BehaviorConstants.ActionIdPickUp ? _take : null;
                 if (ex == null) return;
                 if (_entered != c.ActionInstanceId) { ex.OnEnter(e, ref c, w); _entered = c.ActionInstanceId; }
                 ex.Execute(e, ref c, w, 0.1f);
@@ -184,6 +245,83 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Seated(w.Suspect) && w.Seated(w.Officer));
             Assert.Equal(w.Car, w.W.GetComponentRO<IsEmbarkedTag>(w.Suspect).VehicleEntity);
             Assert.True(w.W.GetComponentRO<IsEmbarkedTag>(w.Suspect).Seat > w.W.GetComponentRO<IsEmbarkedTag>(w.Officer).Seat, "he sits behind");
+        }
+
+        /// <summary>⭐ <c>CE-13395</c> — the officer is a man with hands and pockets, the world knows a lying bag; answers a maker of pistols lying on the ground.</summary>
+        private static System.Func<Vector3, Entity> Evidence(Scene w)
+        {
+            foreach (var reg in new System.Action[]
+            {
+                () => { if (!w.W.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponPosture>()) w.W.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>(); },
+                () => { if (!w.W.IsComponentTypeRegistered<WeaponSystemParams>()) w.W.RegisterComponent<WeaponSystemParams>(); },
+                () => { if (!w.W.IsComponentTypeRegistered<Mountable>()) w.W.RegisterComponent<Mountable>(); },
+                () => { if (!w.W.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponState>()) w.W.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponState>(); },
+            }) reg();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var lying = new Fdp.Interfaces.TkbTemplate("Handbag", Bags.LyingType);
+            lying.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HandItemDto { LiesSeconds = 3600f, Laid = true });
+            db.Register(lying);
+            w.W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var person = new Fdp.Interfaces.TkbTemplate("Person", 9602); person.AddDescriptor(Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PersonCarrier());
+            new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(w.W, w.Officer, person);
+            w.W.AddComponent(w.Officer, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            w.W.AddComponent(w.Officer, default(BehaviorState)); w.W.SetAuthority<BehaviorState>(w.Officer, true);   // his brain runs here: the bag comes to his hand
+            var gun = new Fdp.Interfaces.TkbTemplate("Gun", 9603);
+            gun.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSystemDto { MountKinds = Fdp.Toolkit.Tkb.Domain.MountKinds.Ground | Fdp.Toolkit.Tkb.Domain.MountKinds.Carried,
+                                                                           Portable = Fdp.Toolkit.Tkb.Domain.WeaponPortability.OneMan, FireWhileCarried = true });
+            return at =>
+            {
+                var e = w.W.CreateEntity();
+                w.W.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                w.W.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponState { Ammo = 15 });
+                new Fdp.Toolkit.Combat.WeaponSystemTkbTranslator().Inject(w.W, e, gun);
+                return e;
+            };
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13395</c> with <c>CE-13396</c> — a man stopped for his looks, whose hands and pockets are empty: the pistol he let go of when he gave up lies beside him and he is arrested; with nothing there he is let go.
+        /// 🔴 Red-proof (compiling): what lies there not asked ⇒ the gunman walks free.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13395_WhatHeLetGoOf_CountsAsFoundOnHim(bool pistolLies)
+        {
+            var w = new Scene(held: true);
+            var weapon = Evidence(w);
+            if (pistolLies) weapon(new Vector3(21f, 1f, 0f));
+            w.P.Look = 1;
+            for (int i = 0; i < 2000 && w.Last == NodeStatus.Running && !(w.S.Phase == (byte)ArrestBehavior.Phase.Hunt); i++) w.Tick();
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal(pistolLies, w.Seated(w.Suspect));
+            Assert.Equal(pistolLies, CustodyRules.IsRestrained(w.W, w.Suspect));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c DP-6) — a bag and a pistol lie by the man he arrests: he picks both up after the search, puts the pistol out of his hands, and the
+        /// arrest goes on to its end. A rifle lying across the street is not his business. 🔴 Red-proofs (compiling): the Collect phase skipped ⇒ both lie there · its reach not asked ⇒ he walks off for the rifle.
+        /// </summary>
+        [Fact]
+        public void CE13395_WhatLiesByTheArrestedMan_TheOfficerPicksUp()
+        {
+            var w = new Scene(held: true);
+            var Weapon = Evidence(w);
+            var pistol = Weapon(new Vector3(22f, 1f, 0f));
+            var across = Weapon(new Vector3(20f, 9f, 0f));
+            var bag = w.W.CreateEntity();
+            w.W.AddComponent(bag, new SimTransform { Position = new Vector3(19f, -2f, 0f), Rotation = Quaternion.Identity });
+            w.W.AddComponent(bag, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Ammo = Bags.LyingType, Warhead = Fdp.Toolkit.Combat.Components.WarheadRound.Landed | Fdp.Toolkit.Combat.Components.WarheadRound.Lingers, FuzeRemaining = 3600f, OriginalShooter = w.Driver });
+
+            for (int i = 0; i < 2000 && w.Last == NodeStatus.Running; i++) w.Tick();
+            Assert.Equal(NodeStatus.Success, w.Last);
+            Assert.True(w.Seated(w.Suspect));
+            Assert.False(w.W.IsAlive(bag));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.HeldItemKind.Bag, HeldItems.Of(w.W, w.Officer));
+            Assert.Equal(w.Driver, Bags.OwnerOf(w.W, w.Officer));                                   // whose it is stays known
+            Assert.True(w.Seated(pistol) && w.W.GetComponentRO<IsEmbarkedTag>(pistol).VehicleEntity == w.Officer);
+            Assert.True(CarryStations.IsConcealed(w.W, pistol), "out of his hands");
+            Assert.False(w.Seated(across));
         }
 
         /// <summary>

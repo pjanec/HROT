@@ -9,15 +9,15 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 10:50)* — CE-13395, bags and pistols can be dropped and picked up
+## 0. Now *(`2026-12-31` 13:55)* — CE-13409, vehicle doors and getting in / out
 
 | row | state |
 |---|---|
-| **CE-13364**, **CE-13377**, **CE-13378**, **CE-15052** | DONE |
-| **CE-13393** a drawn weapon is in his hand | DONE ([NOTE](NOTE_Drone_To_Coordinator_A_Drawn_Weapon_Is_In_His_Hand_Built.md)) |
-| **CE-13395** ([handoff](HANDOFF_Coordinator_To_Drone_Droppable_Bags_And_Pistols.md)) | BUILDING: designing (Civilians §7.10b) |
+| **CE-13393** a drawn weapon is in his hand · **CE-13395** bags and pistols fall and are picked up | DONE ([NOTE](NOTE_Drone_To_Coordinator_Bags_And_Pistols_Built.md)); smoke 75 / 78 |
+| **CE-13409** ([handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)) | BUILDING: step 0 published, step 1 in work |
+| **CE-13399** the two nice-city showcases | after CE-13409 |
 
-**Next step on resume:** `s6-street-fight-patrol` on the merged tree (ui's change); the design of CE-13395, then its code.
+**Next step on resume:** step 1 of CE-13409 (the crossing; design §6h). Step 0 is published: [the lab data](NOTE_Drone_To_Coordinator_Boarding_Lab_Data.md).
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 
 ## 0a. Before *(`2026-12-27`)*

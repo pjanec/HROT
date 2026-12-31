@@ -1,0 +1,107 @@
+{
+  "$doc": "docs/DESIGN_Civilians_And_Crowd_Control.md section 7.14c (CE-13395). R-3130: realism rows strict.",
+  "runFor": 90,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "(F1) he draws the pistol",
+      "on": "field",
+      "who": "Gunman",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "Weapon",
+      "before": 4
+    },
+    {
+      "name": "(F2) he raises his hands",
+      "on": "gesture",
+      "who": "Gunman",
+      "is": "HandsUp",
+      "before": 6
+    },
+    {
+      "name": "(F3) the pistol falls from his hand",
+      "on": "field",
+      "who": "Gunman",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "None",
+      "after": "(F2) he raises his hands",
+      "before": "(F2) he raises his hands+1"
+    },
+    {
+      "name": "(R1) he never holds it again",
+      "never": {
+        "on": "field",
+        "who": "Gunman",
+        "path": "WeaponPosture.HeldItem",
+        "op": "==",
+        "value": "Weapon"
+      },
+      "after": "(F3) the pistol falls from his hand"
+    },
+    {
+      "name": "(R1b) nor does he carry it: it lies on the ground",
+      "never": {
+        "on": "aboard",
+        "who": "Pistol",
+        "of": "Gunman",
+        "how": "seated"
+      },
+      "after": "(F3) the pistol falls from his hand+0.5"
+    },
+    {
+      "name": "(F5) the officer cuffs him",
+      "on": "field",
+      "who": "Gunman",
+      "path": "Custody.Restrained",
+      "op": "==",
+      "value": 1
+    },
+    {
+      "name": "(F6) the officer has the pistol",
+      "on": "aboard",
+      "who": "Pistol",
+      "of": "Officer",
+      "how": "seated",
+      "after": "(F5) the officer cuffs him"
+    },
+    {
+      "name": "(F7) and brings the man to the car",
+      "on": "aboard",
+      "who": "Gunman",
+      "of": "Police car",
+      "how": "seated",
+      "after": "(F6) the officer has the pistol"
+    },
+    {
+      "name": "(R2) nobody fires a shot",
+      "never": {
+        "on": "shot",
+        "n": 1
+      }
+    },
+    {
+      "name": "(R) Gunman is not hurt",
+      "never": {
+        "on": "field",
+        "who": "Gunman",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "(R) Officer is not hurt",
+      "never": {
+        "on": "field",
+        "who": "Officer",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}

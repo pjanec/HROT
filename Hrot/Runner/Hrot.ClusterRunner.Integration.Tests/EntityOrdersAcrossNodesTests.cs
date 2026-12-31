@@ -781,6 +781,46 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
         Assert.Equal(1, Fdp.Toolkit.Combat.PersonHands.Rounds(cgf, onBrain, Hrot.Map.Common.TkbEntityTypes.Munition_Stone));   // ⭐ ONE winner
     }
 
+    /// <summary>⭐⭐ <c>CE-13395</c> (docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c) — the bag across nodes: dropped by a man whose brain is on CGF, it is laid by SimHost (the node that flies rounds), seen lying on every
+    /// node, granted once, and in his hand again on CGF — with the owner's name still on it. 🔴 Red-proof (compiling): the owner left out of the drop ⇒ the bag is his own.</summary>
+    [Fact(Timeout = 600_000)]
+    public async Task CE13395_ABagDroppedByABrainOnCgf_LiesOnEveryNode_AndIsPickedUpWithItsOwner()
+    {
+        Directory.CreateDirectory(NasScenarioStaging.DirectoryOf(_scenarioId));
+        File.Copy(TestRepo.ScenarioFile("ua-grenade-or-rifle"),
+            Path.Combine(NasScenarioStaging.DirectoryOf(_scenarioId), "scenario.json"), overwrite: true);
+
+        using var harness = new HrotRunnerHarness("simhost,player,cgf", NextDomainId());
+        var master = harness.OrchestratorSvc.TestHook_ClusterMaster!;
+        var rosterDeadline = DateTime.UtcNow.AddSeconds(10.0);
+        while (master.NodeRoster.ActiveNodes.Count == 0 && DateTime.UtcNow < rosterDeadline) { harness.PumpFrames(1); Thread.Sleep(10); }
+        await master.HandleClusterOpRequestAsync(new ClusterOpRequest
+        {
+            RequestId     = Guid.NewGuid(),
+            OperationType = ClusterOpType.TransitionState,
+            PayloadJson   = JsonSerializer.Serialize(new { TargetState = nameof(ClusterState.OperatingLive), ScenarioId = _scenarioId }),
+        }).ConfigureAwait(false);
+        Assert.True(harness.PumpUntil(() => (int)master.CurrentClusterState == 31, timeoutFrames: 4000), "cluster must reach OperatingLive");
+
+        var cgf = harness.Cgf!.World!;
+        var sim = harness.SimHost.World!;
+        var player = harness.Player.App.World;
+        Assert.True(harness.PumpUntil(() => !ByName(cgf, "Rifleman").IsNull && !ByName(sim, "Rifleman").IsNull, timeoutFrames: 2000),
+            "the Rifleman must exist on CGF and SimHost");
+        var onBrain = ByName(cgf, "Rifleman");
+        var owner = ByName(cgf, "Grenadier");
+        Assert.False(owner.IsNull);
+        static Entity Bag(EntityRepository world) => Fdp.Toolkit.Civilians.Bags.Nearest(world, System.Numerics.Vector3.Zero, 1e6f);
+        Assert.True(Fdp.Toolkit.Civilians.Bags.Receive(cgf, onBrain, owner));
+        Assert.True(Fdp.Toolkit.Civilians.Bags.Drop(cgf, onBrain));
+        Assert.True(harness.PumpUntil(() => !Bag(cgf).IsNull && !Bag(player).IsNull, timeoutFrames: 600), "the dropped bag must be seen on every node");
+        Assert.True(Fdp.Toolkit.Combat.RoundPickUp.OwnsRound(sim, Bag(sim)), "SimHost laid it");
+        Assert.True(harness.PumpUntil(() => Fdp.Toolkit.Combat.RoundPickUp.Ask(cgf, onBrain, Bag(cgf)), timeoutFrames: 300), "it lies at his feet");
+        Assert.True(harness.PumpUntil(() => Fdp.Toolkit.Combat.HeldItems.Of(cgf, onBrain) == Fdp.Toolkit.Combat.Components.HeldItemKind.Bag, timeoutFrames: 600), "the grant must reach his hand on CGF");
+        Assert.Equal(owner, Fdp.Toolkit.Civilians.Bags.OwnerOf(cgf, onBrain));
+        Assert.True(harness.PumpUntil(() => Bag(sim).IsNull && Bag(cgf).IsNull && Bag(player).IsNull, timeoutFrames: 600), "the bag is gone from the ground on every node");
+    }
+
     /// <summary>⭐⭐ <c>CE-1148</c> S2 (docs/DESIGN_Node_Roles_And_Policies.md §3.5, R-3015) — a burst simulated on SimHost reaches the
     /// brain node through the ONE shared event pair, exactly once, and stays once (no loop-back, no second list).</summary>
     [Fact(Timeout = 600_000)]

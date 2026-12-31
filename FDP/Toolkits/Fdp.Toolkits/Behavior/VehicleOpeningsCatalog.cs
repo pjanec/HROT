@@ -60,7 +60,7 @@ namespace Fdp.Toolkit.Behavior
             if (openings.Length == 0) return false;
             var role = repo.IsComponentTypeRegistered<CarrierSeats>() && repo.HasComponent<CarrierSeats>(vehicle) && (uint)seat < (uint)PassengerBuffer.Capacity
                 ? repo.GetComponentRO<CarrierSeats>(vehicle).Roles[seat] : SeatRole.Passenger;
-            int mask = ServingMask(openings, role);
+            int mask = ServingMask(openings, seat, role);
             for (int i = 0; i < openings.Length; i++)
                 if ((mask & (1 << i)) != 0 && openings[i].Kind == OpeningKind.Ramp && openings[i].LengthM > 0f) { slot = i; ramp = openings[i]; return true; }
             return false;
@@ -96,6 +96,14 @@ namespace Fdp.Toolkit.Behavior
             float facing = ramp.FacingDegrees * (MathF.PI / 180f);   // ⭐ CE-3785 — out the way it opens, lanes across it
             float ox = MathF.Cos(facing), oy = MathF.Sin(facing);
             return new System.Numerics.Vector3(ramp.HingeX + reach * ox - lane * oy, ramp.HingeY + reach * oy + lane * ox, ramp.HingeZ + ramp.LengthM * dirZ);
+        }
+
+        /// <summary>⭐ <c>CE-13409</c> (§6h) — the openings serving <paramref name="seat"/>: those that NAME it; when none does, those serving its <paramref name="role"/> (a class template knows no seat indices).</summary>
+        public static int ServingMask(OpeningDto[] openings, int seat, SeatRole role)
+        {
+            int mask = 0;
+            for (int i = 0; i < openings.Length; i++) if (openings[i].Seats.Contains(seat)) mask |= 1 << i;
+            return mask != 0 ? mask : ServingMask(openings, role);
         }
 
         /// <summary>The bit mask of the openings in <paramref name="openings"/> that serve seat role <paramref name="role"/> (bit i = slot i).</summary>

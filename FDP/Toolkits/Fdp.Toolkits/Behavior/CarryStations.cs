@@ -60,6 +60,15 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>The man's HIDDEN station (stowed, concealed), or −1.</summary>
         public static int Hidden(ISimulationView view, Entity man) => Find(view, man, stowed: true, concealed: true);
 
+        /// <summary>⭐ <c>CE-13395</c> — the carried weapon in <paramref name="man"/>'s HANDS station, or <see cref="Entity.Null"/>.</summary>
+        public static Entity WeaponInHands(EntityRepository world, Entity man)
+        {
+            int hands = Hands(world, man);
+            if (hands < 0 || !world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(man)) return Entity.Null;
+            var thing = world.GetComponentRO<PassengerBuffer>(man).Passengers[hands];
+            return WeaponSystems.IsWeaponSystem(world, thing) ? thing : Entity.Null;
+        }
+
         /// <summary>
         /// Put <paramref name="thing"/>, which <paramref name="man"/> already carries, in his station <paramref name="seat"/> — on the node that
         /// owns his list. False when it is not his, the seat is not a station accepting it, or the seat is taken. The slot moves; every node
@@ -141,7 +150,15 @@ namespace Fdp.Toolkit.Behavior
 
         public void Execute(ISimulationView view, float deltaTime)
         {
-            if (view is not EntityRepository world || !world.Bus.IsRegistered<RestationEvent>()) return;
+            if (view is not EntityRepository world) return;
+            // ⭐ CE-13395 (§7.14c DP-5) — a man taken out of the fight lets go of what he holds, once, on the node that runs his brain
+            if (world.Bus.IsRegistered<Fdp.Toolkit.Combat.Events.ManDownedEvent>())
+            {
+                var downs = world.ReadEvents<Fdp.Toolkit.Combat.Events.ManDownedEvent>();
+                for (int i = 0; i < downs.Length; i++)
+                    if (world.IsAlive(downs[i].Victim) && Possession.PossessionSystem.OwnsBrain(world, downs[i].Victim)) HeldThings.DropAll(world, downs[i].Victim);
+            }
+            if (!world.Bus.IsRegistered<RestationEvent>()) return;
             var asks = world.ReadEvents<RestationEvent>();
             for (int i = 0; i < asks.Length; i++)
                 if (CarryStations.Move(world, asks[i].Man, asks[i].Thing, asks[i].Seat)) Moved++;
