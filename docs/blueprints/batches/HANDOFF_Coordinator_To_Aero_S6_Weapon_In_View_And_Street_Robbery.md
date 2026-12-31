@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: Living City S6 — a weapon in view frightens, then E15 the street robbery (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now** (you are idle after CE-13374).
+Dispatched at `6ad1f36418`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Start: **now** (you are idle after CE-13374).
 
 🔒 User, `2026-12-31`: *"feel free to continue with the other things overnight"*.
 
