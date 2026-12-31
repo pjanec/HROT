@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → tutorial: T119 Starting an incident during the exercise — CE-13430 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13425, and only once backend's CE-13428 (the instructor's live inject from the UI) has landed** — until then it cannot be walked. 🔒 User: *".. could become a tutorial"*.
+Dispatched at `35bd73d257`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13425, and only once backend's CE-13428 (the instructor's live inject from the UI) has landed** — until then it cannot be walked. 🔒 User: *".. could become a tutorial"*.
 
 | row | what | done when |
 |---|---|---|
