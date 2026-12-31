@@ -135,7 +135,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.MedicalResponse, Params = typeof(MedicalResponseParamsJsonDto),
+        [Behavior(BehaviorNames.MedicalResponse, Classes = new[] { "Infantry", "SecurityForce", "Civilian" }, Params = typeof(MedicalResponseParamsJsonDto),
                   Categories = BehaviorCategory.Civilian | BehaviorCategory.AllMilitary, Description = "Searches a scene, triages the casualties and treats them.")]
         [BTreeDefinition(BehaviorNames.MedicalResponse, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(MedicalResponseBlackboard))]
         public static BTreeBuilder<MedicalResponseBlackboard, BTreeContext> BuildTree()

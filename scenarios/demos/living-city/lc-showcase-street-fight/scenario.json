@@ -1,0 +1,301 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: A STREET FIGHT IN THE NICE CITY (CE-13399; the feature test is s6-street-fight-patrol) - on the pavement of the shopping street two men quarrel, fists raised, then come to blows; the shoppers step back and watch. A police car on its beat drives by, its crew see the fight and tell the dispatch HQ, and that same car stops. An officer gets out through the car's door, walks up and tells them to stop. One listens and walks away; the other keeps on, is cuffed, walked to the car, seated in the back through its rear door, and driven to the police station. Judge, watching: they argue before they hit; people keep a few metres off; the patrolling car itself answers and no second car comes; no weapon is drawn. Look from the east pavement at (644, 500). Check: scripts/scenario-regression.sh lc-showcase-street-fight"
+ },
+ "entities": {
+  "13399002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     172.0,
+     450.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13399002-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     673.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13399002-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13399002-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     643.6,
+     500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Street fight",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "inject/street-fight",
+    "Args": {}
+   }
+  },
+  "13399002-0000-4000-8000-000000000040": {
+   "SimTransform": {
+    "Position": [
+     645.2,
+     600,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399002-0000-4000-8000-000000000030": {
+   "SimTransform": {
+    "Position": [
+     643.6,
+     488,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Shopper 1",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399002-0000-4000-8000-000000000031": {
+   "SimTransform": {
+    "Position": [
+     643.6,
+     513,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Shopper 2",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399002-0000-4000-8000-000000000032": {
+   "SimTransform": {
+    "Position": [
+     656.4,
+     504,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Shopper 3",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399002-0000-4000-8000-0000000000ff": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 100,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 20
+   }
+  }
+ }
+}

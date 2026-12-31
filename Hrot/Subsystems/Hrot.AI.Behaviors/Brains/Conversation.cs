@@ -7,6 +7,7 @@ using Fdp.Toolkit.Behavior.Diagnostics;
 using Fdp.Toolkit.Civilians;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Determinism;
+using Hrot.MuscleCharacter.Animation.Look;
 
 namespace Hrot.AI.Behaviors.Brains
 {
@@ -25,7 +26,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const int MostInIt = 3;
         public const float TurnMinSeconds = 3f, TurnMaxSeconds = 8f, GapMinSeconds = 0.3f, GapMaxSeconds = 1.5f;
         public const float LongMinSeconds = 40f, LongMaxSeconds = 120f, GoodbyeSeconds = 1.5f, GatherSeconds = 20f;
-        private const float ApproachSpeed = 1.2f, ArriveM = 0.25f, RunUpM = 1f, TurnStepM = 0.5f;
+        private const float ApproachSpeed = 1.2f, ArriveM = 0.25f;
 
         /// <summary>The man <paramref name="self"/> pairs with now: the nearest seeker to him, when he is that man's nearest too; Null otherwise.</summary>
         public static Entity MutualSeeker(EntityRepository world, Entity self)
@@ -121,32 +122,31 @@ namespace Hrot.AI.Behaviors.Brains
             return new Vector3(at.X, at.Y, a.Z);
         }
 
-        /// <summary>
-        /// One tick of walking to his place <paramref name="ws"/>.Anchor so that he ends facing the talk: first out past it (away from <paramref name="centre"/>), then
-        /// back to it. True once he stands there.
-        /// </summary>
-        public static bool TakePlace(ref CivilianBehavior.TalkState ws, Entity self, EntityRepository world, Vector3 centre)
-        {
-            if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return false;
-            if (ws.Phase == (byte)CivilianBehavior.TalkPhase.Out)
-            {
-                ws.Phase = (byte)CivilianBehavior.TalkPhase.Back;
-                if (Walk(world, self, ws.Anchor)) return false;
-            }
-            return true;
-        }
-
-        /// <summary>He sets off to his place (<see cref="TakePlace"/>): the far point first. A man already there takes only a half step out and back, to turn.</summary>
-        public static void SetOff(ref CivilianBehavior.TalkState ws, Entity self, EntityRepository world, Vector3 place, Vector3 centre)
+        /// <summary>He sets off to his place; a man already there does not move (his look turns him to the talk, <see cref="Face"/>).</summary>
+        public static void SetOff(ref CivilianBehavior.TalkState ws, Entity self, EntityRepository world, Vector3 place)
         {
             ws.Anchor = place;
-            var at = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
-            var away = Flat(place) - Flat(centre);
-            away = away.LengthSquared() < 1e-4f ? Vector2.UnitX : Vector2.Normalize(away);
-            float run = Vector2.Distance(Flat(at), Flat(place)) < TurnStepM ? TurnStepM : RunUpM;
-            var far = Flat(place) + away * run;
             ws.Phase = (byte)CivilianBehavior.TalkPhase.Out;
-            if (!Walk(world, self, new Vector3(far.X, far.Y, place.Z))) ws.Phase = (byte)CivilianBehavior.TalkPhase.Back;
+            if (Vector2.Distance(Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3), Flat(place)) > ArriveM) Walk(world, self, place);
+        }
+
+        /// <summary>Is <paramref name="whom"/> in front of him (within 45 degrees of his body's facing)?</summary>
+        public static bool Faces(EntityRepository world, Entity self, Entity whom)
+        {
+            if (!world.HasComponent<SimTransform>(whom)) return false;
+            var me = world.GetComponentRO<SimTransform>(self);
+            var ahead = Flat(Vector3.Transform(Vector3.UnitX, me.Rotation));
+            var to = Flat(world.GetComponentRO<SimTransform>(whom).Position.AsVector3) - Flat(me.Position.AsVector3);
+            return to.LengthSquared() < 1e-4f || Vector2.Dot(Vector2.Normalize(ahead), Vector2.Normalize(to)) > 0.7f;
+        }
+
+        /// <summary>
+        /// He turns to <paramref name="whom"/> — head, and standing, body (<see cref="LookRequest"/>: the one way to face a man without walking; the same man again changes
+        /// nothing).
+        /// </summary>
+        public static void Face(EntityRepository world, Entity self, Entity whom)
+        {
+            if (!whom.IsNull) LookRequest.AtEntity(world, self, whom);
         }
 
         private static bool Walk(EntityRepository world, Entity self, Vector3 to)
@@ -181,10 +181,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (!together || next != self) return;
             var rng = SimRng.FromSim((int)ring[0].Index, 0x13406, (float)last);
             if (now < last + GapMinSeconds + rng.NextSingle() * (GapMaxSeconds - GapMinSeconds)) return;
-            var mine = SimRng.FromSim((int)self.Index, 0x13407, (float)now);
+            var mine = SimRng.FromSim((int)self.Index, 0x13407, (float)last);
             var whom = ring[0] == self ? ring[1] : ring[0];
             if (ring.Length > 2 && mine.NextSingle() < 0.5f) whom = ring[2] == self ? ring[1] : ring[2];
             Partners.Set(world, self, whom);
+            if (LookRequest.CanCarry(world, self) && !Faces(world, self, whom)) { Face(world, self, whom); return; }   // he turns to him first, then speaks
             Utterances.Say(world, self, UtteranceKind.Talk, whom, now, TurnMinSeconds + mine.NextSingle() * (TurnMaxSeconds - TurnMinSeconds));
             Gestures.Set(world, self, GestureKind.Talking);
         }

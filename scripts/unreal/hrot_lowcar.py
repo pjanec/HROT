@@ -6,7 +6,8 @@
                    "ramp": [[t_s, w], ...],                       # the legs' weight toward the pose (0 = the clip, 1 = the pose), linear between keys
                    "seatedAt": t_s}],                             # where the measurement is taken (the seated frame)
         "seat": {"pelvisZ": 60, "floorZ": 36, "tiltDeg": 15},     # the car the lab measured (a clip may give its own "seat": the rear one)
-        # a clip's "arms": {"pose": "RTG_Cuffed_Standing_mixamo_com", "at": t} = a cuffed man's arms, held all through (U-87c) (hrot_boardlab: the cruiser's cushion, its footwell floor)
+        # a clip's "arms": {"pose": "RTG_Cuffed_Standing_mixamo_com", "at": t} = a cuffed man's arms, held all through (U-87c);
+        #   "ramp": [[t, w]] blends the clip's arms to the pose's (U-87d: a passenger's hands on his thighs, "RTG_Sitting-Idle_mixamo_com") (hrot_boardlab: the cruiser's cushion, its footwell floor)
         "out": <json> }
 
 The user (2026-12-31, the boarding lab): "the legs go through the car floor, the rest looks good" - the Mixamo car clips sit at an SUV's height
@@ -234,9 +235,11 @@ try:
             for b in arms:
                 q = AP.get_bone_pose(ap, b, unreal.AnimPoseSpaces.LOCAL).rotation
                 pos, rot, scl = [], [], []
+                ramp = c["arms"].get("ramp", [[0, 1]])   # U-87d: the passenger's hands - the clip's arms, blended to the pose (hands on the thighs)
                 for t, fp in frames:
                     lp = AP.get_bone_pose(fp, b, unreal.AnimPoseSpaces.LOCAL)
-                    pos.append(lp.translation); rot.append(q); scl.append(lp.scale3d)
+                    w = weight(ramp, t)
+                    pos.append(lp.translation); rot.append(q if w >= 1.0 else slerp(lp.rotation, q, w) if w > 0.0 else lp.rotation); scl.append(lp.scale3d)
                 ctrl.set_bone_track_keys(b, pos, rot, scl, False)
             log(f"{c['dst']}: arms from {c['arms']['pose']} on {len(arms)} bones")
         ctrl.close_bracket(False)
