@@ -79,6 +79,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float SignalM = 60f, PullOverAheadM = 50f, KerbM = 0.9f;
         /// <summary>How hard a car brakes to pull over (m/s²) · half a car's width (m) · a car this far (m) from a road line is not on a road.</summary>
         public const float BrakeMps2 = 2.5f, CarHalfWidthM = 1.0f, RoadM = 10f;
+        /// <summary>A car pulls over at least this far (m) short of the next junction.</summary>
+        public const float JunctionClearM = 15f;
         /// <summary>He stops this far (m) behind it · a car this slow (m/s) is standing · he gives up a chase after this long (s) · a stop after this long (s).</summary>
         public const float BehindM = 9f, StandingMps = 0.3f, ChaseSeconds = 120f, StopSeconds = 600f;
         /// <summary>The car he stopped is not stopped again for this long (s).</summary>
@@ -286,6 +288,17 @@ namespace Hrot.AI.Behaviors.Brains
             var (seg, centre, dist) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(here, blob);
             if (seg < 0 || dist > RoadM) return default;
             var tangent = RoadTangent(blob, seg, centre, heading);
+            // ⭐ never in or just past a junction: a road node within JunctionClearM of the stop (along its road) pulls the stop back short of it. 📐 Measured:
+            //   50 m ahead ran into a junction and the stop landed on the CROSSING street. ⚠ Junctions it drives THROUGH on the way are not stops.
+            float least = StopAtSignalBehavior.CreepMetres + StopAtSignalBehavior.ArrivalMetres;
+            for (int n = 0; n < blob.Nodes.Length; n++)
+            {
+                var node = blob.Nodes[n].Position - centre;
+                float along = Vector2.Dot(node, tangent);
+                float across = System.MathF.Abs(node.X * tangent.Y - node.Y * tangent.X);
+                if (across > JunctionClearM || along < least || System.MathF.Abs(along - ahead) > JunctionClearM) continue;
+                ahead = System.MathF.Max(least, along - JunctionClearM);
+            }
             var (seg2, there, _) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(centre + tangent * ahead, blob);
             if (seg2 < 0) return default;
             var t2 = RoadTangent(blob, seg2, there, tangent);
@@ -381,7 +394,7 @@ namespace Hrot.AI.Behaviors.Brains
     public static class TrafficStopTalkBehavior
     {
         /// <summary>The rear corner (m behind the car's centre, m to its road side) · the window (m ahead, m aside) · walk speed (m/s) · arrival (m).</summary>
-        public const float RearBackM = 3.4f, SideM = 1.5f, WindowAheadM = 0.3f, WalkSpeed = 1.4f, ArriveM = 0.6f;
+        public const float RearBackM = 3.4f, SideM = 1.5f, WindowAheadM = 0.3f, WalkSpeed = 1.4f, ArriveM = 0.6f, BoardM = 1f;
         /// <summary>How long he talks (s): a ticket written · a driver who smells of drink. · how long he waits for a driver told out (s).</summary>
         public const float TicketSeconds = 25f, DrinkSeconds = 12f, OutSeconds = 30f;
 
@@ -456,6 +469,9 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (phase == Phase.Back)
             {
+                // ⭐ to his car's door first, then in (ui's Arrest does the same; 📐 embarking from 8 m away failed and left him standing)
+                var door = Embarkation.BoardingPoint(world, p.Patrol);
+                if (Walk(ref s, self, world, at, door, BoardM)) return NodeStatus.Running;
                 Halt(ref s, self, world);
                 s.Board.Vehicle = p.Patrol;
                 return EmbarkNodes.Embark(ref s.Board, self, world);
@@ -552,9 +568,9 @@ namespace Hrot.AI.Behaviors.Brains
             return first;
         }
 
-        private static bool Walk(ref TalkState s, Entity self, EntityRepository world, Vector3 at, Vector3 to)
+        private static bool Walk(ref TalkState s, Entity self, EntityRepository world, Vector3 at, Vector3 to, float arrive = ArriveM)
         {
-            if (new Vector2(at.X - to.X, at.Y - to.Y).Length() <= ArriveM) return false;
+            if (new Vector2(at.X - to.X, at.Y - to.Y).Length() <= arrive) return false;
             if (s.Walking != 0 && Vector3.Distance(s.WalkTo, to) <= 0.5f && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return true;
             if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, ArriveM * 0.5f, MoveGait.Upright, onSurface: true, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
             return true;

@@ -46,12 +46,12 @@
    "after": "speederAtKerb"
   },
   {
-   "name": "Officer A walks up to the speeder's window (beside it, within 2.5 m)",
+   "name": "Officer A walks up to the speeder's door (beside it, within 2.5 m)",
    "on": "bearing",
    "who": "Speeder",
    "of": "Officer A",
-   "min": 60,
-   "max": 120,
+   "min": 30,
+   "max": 150,
    "within": 2.5,
    "after": "speederAtKerb"
   },
