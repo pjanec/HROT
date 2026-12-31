@@ -713,6 +713,15 @@ its `Custody` data skipped (`SchemaValidator`, CE-4628 — `FlightRecorderSchema
 ⚠ **What an old recording loses:** replayed, a man detained or restrained in it reads free (no custody at all, searched flag included) —
 accepted: it is CE-4628's own rule for a changed layout, and only recordings made before this change are affected.
 
+**The escort's leash, as built** *(`2026-12-31`, after the coordinator merge turned the 6 m row red)*. ⛔ SUPERSEDED: the officer waited only past 6 m
+(the diagram already said 3) and walked at whatever pace his move got. 📐 Measured: alarmed, his `Tactical` move to the car was re-paced to a 4 m/s rush
+(`UnderFire.Pace`); the prisoner stood still 3–4 s because `Held` asked for a new move every ~0.5 s, each dropping the path being planned. Now:
+
+| rule | where |
+|---|---|
+| escorting, the officer walks `Upright` at 1.4 m/s (never re-paced), waits when the man is over 3 m behind, goes on when within 2.2 m | `ArrestBehavior` (`WaitForHimM`, `ResumeHimM`, `Walk(escorting)`) |
+| a held man asks for a new move no sooner than every 2 s | `HeldBehavior.RetargetSeconds` |
+
 **Step 2 as built** *(`2026-12-31`)*: `HeldBehavior` (`Brains/HeldBehavior.cs`, an HSM `Held → Done` when released; classes Infantry,
 SecurityForce, Civilian), row 0 of `CivilianSop`, `GestureKind.Cuffed = 14`. He also keeps his weapons laid down while held. Rails are in
 `CivilianHsmTests` (`CE13375_*`, the suite with the civilian standing-orders fixture), ⛔ no separate `HeldBehaviorTests`. Group
