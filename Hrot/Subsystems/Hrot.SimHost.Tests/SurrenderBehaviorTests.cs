@@ -136,5 +136,38 @@ namespace Hrot.SimHost.Tests
             Assert.True(Armament.ArmedByStatus(w.Repo, w.Unit));
             Assert.False(ThreatDanger.IsOutOfTheFight(w.Repo, w.Unit));
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (📄 §7.14c DP-4) — a surrender for good lets go of the pistol he has drawn; the feint keeps it, for he takes his weapons up again. 🔴 Red-proof: the drop asked whatever his Seconds ⇒
+        /// the feint disarms him; never asked ⇒ he stands there with a pistol and his hands up.
+        /// </summary>
+        [Theory]
+        [InlineData(0, true)]
+        [InlineData(1, false)]
+        public void CE13395_ASurrenderForGood_DropsThePistolInHisHands(int seconds, bool drops)
+        {
+            var w = new World();
+            foreach (var reg in new System.Action[]
+            {
+                () => { if (!w.Repo.IsComponentTypeRegistered<WeaponSystemParams>()) w.Repo.RegisterComponent<WeaponSystemParams>(); },
+                () => { if (!w.Repo.IsComponentTypeRegistered<Mountable>()) w.Repo.RegisterComponent<Mountable>(); },
+            }) reg();
+            var person = new Fdp.Interfaces.TkbTemplate("Person", 9602); person.AddDescriptor(CarrierDefDto.PersonCarrier());
+            new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(w.Repo, w.Unit, person);
+            var gun = new Fdp.Interfaces.TkbTemplate("Gun", 9603);
+            gun.AddDescriptor(new WeaponSystemDto { MountKinds = MountKinds.Ground | MountKinds.Carried, Portable = WeaponPortability.OneMan, FireWhileCarried = true });
+            var pistol = w.Repo.CreateEntity();
+            w.Repo.AddComponent(pistol, new SimTransform { Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(pistol, new WeaponState { Ammo = 15 });
+            new Fdp.Toolkit.Combat.WeaponSystemTkbTranslator().Inject(w.Repo, pistol, gun);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(w.Repo, pistol, w.Unit));
+            Assert.Equal(pistol, CarryStations.WeaponInHands(w.Repo, w.Unit));
+
+            w.Start("{\"Seconds\":" + seconds + "}");
+            var embark = new EmbarkationSystem();
+            for (int i = 0; i < 6; i++) { w.Tick(); w.Repo.Bus.SwapBuffers(); embark.Execute(w.Repo, 0.016f); }
+            Assert.Equal(GestureKind.HandsUp, Gestures.Of(w.Repo, w.Unit));
+            Assert.Equal(drops, CarryStations.WeaponInHands(w.Repo, w.Unit).IsNull);
+        }
     }
 }

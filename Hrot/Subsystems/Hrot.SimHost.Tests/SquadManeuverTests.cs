@@ -6377,6 +6377,7 @@ namespace Hrot.SimHost.Tests
         [Theory]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest, false)]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest, false)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Theft, Fdp.Toolkit.Squad.Command.IncidentKind.Theft, BehaviorNames.Arrest, false)]   // ⭐ CE-13396 — a theft: they look for him
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, false)]   // ⭐ CE-13378 — two men fighting
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, true)]   // ⭐ CE-13378 — the PATROL car alone, no group round it: it works the job by itself. 🔴 Red-proof: IncidentMachine asking VehicleOf
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.DangerousAnimal, Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, BehaviorNames.AnimalControl, false)]   // ⭐ CE-13379 — an animal attacks people
@@ -6437,7 +6438,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
             p.Ticks(4);
             Assert.Equal((1, 0), (p.OrdersTo(officer, job), p.OrdersTo(driver, job)));   // step 8: once, not the driver
-            foreach (var o in p.S.Orders) if (o.Entity.Equals(officer) && o.IntentId == BehaviorNames.Arrest) Assert.Equal(kind == Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, o.JsonParams.Contains("\"hunt\":true"));
+            foreach (var o in p.S.Orders) if (o.Entity.Equals(officer) && o.IntentId == BehaviorNames.Arrest) Assert.Equal(kind is Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan or Fdp.Toolkit.Squad.Command.IncidentKind.Theft, o.JsonParams.Contains("\"hunt\":true"));
             Assert.Equal((0, 0), (p.OrdersTo(policeGroup, BehaviorNames.SecureScene), p.OrdersTo(policeGroup, BehaviorNames.CloseLane)));
             Assert.Equal((0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(ambulanceGroup, BehaviorNames.MedicalResponse), p.OrdersTo(news, BehaviorNames.StationLaunch)));
 

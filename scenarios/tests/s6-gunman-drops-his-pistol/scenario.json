@@ -1,0 +1,226 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: a man in civilian clothes draws a hidden pistol as a police car stands 18 m off, sees there is no way out and surrenders for good (docs/DESIGN_Civilians_And_Crowd_Control.md section 7.14c; CE-13395). The pistol falls from his hand and lies by him; the officer cuffs and searches him, picks the pistol up as evidence, puts it away, and takes the man to the car. Judge: once he surrenders nothing is in his hand, the pistol lies on the ground until the officer takes it, nobody else picks it up, no shot is fired. Fail: he stands with his hands up and a pistol in one of them, or the pistol stays in the street. Check: scripts/scenario-regression.sh s6-gunman-drops-his-pistol"
+  },
+  "entities": {
+    "13395000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          92,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 178
+      },
+      "EntityInfo": {
+        "Name": "Police car",
+        "ForceId": "Neutral"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "13395000-0000-4000-8000-000000000002",
+          "13395000-0000-4000-8000-000000000003"
+        ],
+        "Seats": [
+          4,
+          0
+        ]
+      }
+    },
+    "13395000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          92,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1204
+      },
+      "EntityInfo": {
+        "Name": "Officer",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13395000-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "Behavior": {
+        "Name": "Arrest",
+        "Params": {
+          "vehicle": "13395000-0000-4000-8000-000000000001",
+          "suspect": "13395000-0000-4000-8000-000000000004",
+          "scene": [
+            110,
+            200,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13395000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          92,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1204
+      },
+      "EntityInfo": {
+        "Name": "Driver",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13395000-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "13395000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          110,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Gunman",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "13395000-0000-4000-8000-000000000005"
+        ],
+        "Seats": [
+          3
+        ]
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13395000-0000-4000-8000-000000000010",
+              "executingEngine": "",
+              "behaviorName": "StationWeapon",
+              "behaviorParams": {
+                "Station": "Hands",
+                "Seconds": 2
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "13395000-0000-4000-8000-000000000011",
+              "executingEngine": "",
+              "behaviorName": "Surrender",
+              "behaviorParams": {
+                "Seconds": 0
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "13395000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          110,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 617
+      },
+      "EntityInfo": {
+        "Name": "Pistol",
+        "ForceId": "Neutral"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13395000-0000-4000-8000-000000000004",
+        "Seat": 3
+      }
+    }
+  }
+}

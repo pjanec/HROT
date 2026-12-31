@@ -7038,12 +7038,30 @@
      ]
     },
     {
+     "id": "CITY-DROPPED-THINGS",
+     "capability": "A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/s6-gunman-drops-his-pistol",
+      "scenarios/tests/s6-bag-taken-back"
+     ]
+    },
+    {
       "id": "CITY-ARMED-RESPONSE",
       "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
       "mechanism": "living-city",
       "scenarios": [
         "scenarios/demos/living-city/s6-armed-response"
       ]
+    },
+    {
+     "id": "CITY-BACKGROUND-CRIME",
+     "capability": "Now and then a place starts a small crime among the people already there (a mugging, a parked car taken); the police come only when somebody saw it, and search by the description he gives",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-background-crime",
+      "scenarios/demos/living-city/s6-unseen-crime"
+     ]
     },
     {
      "id": "CITY-HELICOPTER-WATCH",

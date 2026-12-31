@@ -49,7 +49,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             if (world.Bus.IsRegistered<WeaponFireIntent>())
             {
                 var shots = world.ReadEvents<WeaponFireIntent>();
-                for (int i = 0; i < shots.Length; i++) if (Inside(world, in area, shots[i].Shooter)) n++;
+                for (int i = 0; i < shots.Length; i++) if (Inside(world, in area, shots[i].Shooter) && !Fdp.Toolkit.Combat.RoundPickUp.IsLaid(world, shots[i].AmmoGuid)) n++;   // ⭐ CE-13395 — a dropped bag is no shot
             }
             if (world.Bus.IsRegistered<DamageAssessedEvent>())
             {

@@ -1228,6 +1228,33 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);   // no executor was started
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13395</c> (R-4471; 📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c) — a player lets go of the bag he holds: "Drop the bag" on the hold list, never by a tap; it leaves his hand as one lying
+        /// thing asked for at his feet, and the press is Done. 🔴 Red-proof (compiling): the Drop branch out of <c>OperateUse</c> ⇒ the press starts action 0 and he keeps it.
+        /// </summary>
+        [Fact]
+        public void CE13395_DroppingTheBag_ThroughTheUseKey()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var lying = new Fdp.Interfaces.TkbTemplate("Handbag", Fdp.Toolkit.Civilians.Bags.LyingType);
+            lying.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HandItemDto { LiesSeconds = 3600f, Laid = true });
+            db.Register(lying);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var op = Operator(Vector3.Zero);
+            _w.AddComponent(op, new Fdp.Toolkit.Combat.Components.WeaponPosture());
+            Assert.Empty(Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, Entity.Null));
+            Fdp.Toolkit.Combat.HeldItems.Set(_w, op, Fdp.Toolkit.Combat.Components.HeldItemKind.Bag);
+            var offered = Assert.Single(Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, Entity.Null));
+            Assert.Equal((Fdp.Toolkit.Behavior.Possession.UseVerbKind.Drop, "Drop the bag", true, true), (offered.Verb, offered.Label, offered.Available, offered.HoldOnly));
+
+            var ws = default(OperatorControlBehavior.ManualControlState);
+            Press(op, Entity.Null);
+            Tick(op, ref ws);
+            Assert.Equal(Fdp.Toolkit.Behavior.Possession.UseOutcome.Done, StatusOf(op).Outcome);
+            Assert.Equal(Fdp.Toolkit.Combat.Components.HeldItemKind.None, Fdp.Toolkit.Combat.HeldItems.Of(_w, op));
+            Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);
+        }
+
         /// <summary>⭐ <c>CE-1154</c> (U-7) — one E on a closed door within reach opens it, a second closes it; the brain's verdict is
         /// Running when the action starts and Done when it ends, each for the press it answers, and the channel is handed back between.
         /// ✅ Red-proof: OperateUse not called from ManualControl ⇒ no action on the channel ⇒ red.</summary>
