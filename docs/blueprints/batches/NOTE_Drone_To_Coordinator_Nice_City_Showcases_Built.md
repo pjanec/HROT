@@ -16,10 +16,12 @@ related-designs:
 
 Both have realism rows, a golden and a `preview.jpg`. The feature tests stay where they are, unchanged.
 
-## Found and fixed on the way: CE-15053
+## Found and fixed on the way
 
-A car that drives its own lane joined and left the road on the road's CENTRE line. On two lanes that is a 1.6 m wobble; on this four-lane street the police car, at 14 m/s with its goal 26 m
-straight ahead, swung across the street and shuttled there. It now joins and leaves in its lane. ⚠ It touches every route that keeps its lane: convoys and emergency vehicles on their own.
+| row | what |
+|---|---|
+| **CE-15054** | a police car at an accident could drive on past the wrecks: its place was full of the queue, which passes the wrecks through the other lane. It now stops level with its place and its crew walks the rest. ⚠ I reworded that row of `ir-traffic-accident`: *before the wrecks, in their lane or level with its place, never past them* (12 m instead of 8) |
+| **CE-15053** | a car that keeps its lane joined the road on its centre line and swung across a wide street. ⭐ The same defect as tutorial's **CE-18136**, found and fixed by both of us today: tutorial's code is kept, both rails. My fault in part: I filed the row but did not push it before fixing |
 
 @@GATES@@
 
