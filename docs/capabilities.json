@@ -6928,6 +6928,15 @@
      ]
     },
     {
+     "id": "CITY-ARREST",
+     "capability": "A police arrest: a guard holds a man who has given up and phones it in; one police car comes; its officer cuffs and searches him, walks him to the car, seats him in the back and drives him to the police station, where he is handed over; a man who has not given up is held by nobody and nothing is sent",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/s6-shoplifter",
+      "scenarios/tests/s6-shoplifter-unheld"
+     ]
+    },
+    {
      "id": "CITY-GARAGE-DRIVE",
      "capability": "A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door",
      "mechanism": "living-city",

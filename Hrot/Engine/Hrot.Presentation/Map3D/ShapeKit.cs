@@ -1725,7 +1725,7 @@ public static partial class BlockFigure
     /// ⭐ CE-1166 (civilian U-6, docs/DESIGN_Civilians_And_Crowd_Control.md §8.7 U6-c) — what a man's ARMS show (CV-13, R-2024): the
     /// drawing's own names for backend's replicated <c>Gesture</c> (B-6), the same six, byte for byte (U6-b).
     /// </summary>
-    public enum ArmGesture : byte { None, HandsUp, FistRaised, HoldSign, Waving, Throwing, Warning }
+    public enum ArmGesture : byte { None, HandsUp, FistRaised, HoldSign, Waving, Throwing, Warning, PanicRun = 11, Treating = 12, PhoneCall = 13, Cuffed = 14 }
 
     /// <summary>⭐ CE-1166 (U6-d) — the placard's pole and board, appended after every indexed part (no index moves).</summary>
     public const int PlacardParts = 2;
@@ -1742,7 +1742,8 @@ public static partial class BlockFigure
     /// </summary>
     public static KitPart[] GestureArms(KitPart[] parts, ArmGesture gesture, bool crouched, bool soldier, float t = 0f)
     {
-        if (gesture == ArmGesture.None || parts.Length < TorsoIndex + 2 + 4) return parts;
+        // ⭐ CE-13375 — a running or a kneeling man keeps his own arms (the IG animates those); ⛔ without this they fell to the wind-up
+        if (gesture is ArmGesture.None or ArmGesture.PanicRun or ArmGesture.Treating || parts.Length < TorsoIndex + 2 + 4) return parts;
         var drop = crouched ? CrouchDrop : Vector3.Zero;
         var l = StandShoulderL + drop; var r = StandShoulderR + drop;
         float Swing(float degrees, float hz) => degrees * (MathF.PI / 180f) * MathF.Sin(2f * MathF.PI * hz * t);
@@ -1769,6 +1770,11 @@ public static partial class BlockFigure
             // the right arm up and out, the forearm tilted outward
             ArmGesture.Waving => [.. hangL, .. Arm(r, r + new Vector3(0.02f, -0.24f, 0.16f),
                                                    r + new Vector3(0.02f, -0.24f, 0.16f) + Sideways(new Vector3(0.02f, -0.12f, 0.28f), wave), PartRole.Hull)],
+            // ⭐ CE-13375 — cuffed: both hands drawn back to meet behind the hips
+            ArmGesture.Cuffed => [.. Arm(l, l + new Vector3(-0.10f, 0.02f, -0.28f), new Vector3(-0.20f, 0.04f, 0.95f) + drop, PartRole.Hull),
+                                  .. Arm(r, r + new Vector3(-0.10f, -0.02f, -0.28f), new Vector3(-0.20f, -0.04f, 0.95f) + drop, PartRole.Hull)],
+            // ⭐ CE-13375 (PhoneCall, CE-13333) — the right hand at his ear, the left hanging
+            ArmGesture.PhoneCall => [.. hangL, .. Arm(r, r + new Vector3(0.16f, -0.06f, -0.16f), new Vector3(0.04f, -0.12f, 1.62f) + drop, PartRole.Hull)],
             // the wind-up: the throwing hand back above the shoulder, the other arm forward toward the target
             _ => [.. Arm(l, l + new Vector3(0.28f, 0.02f, -0.04f), l + new Vector3(0.56f, -0.02f, 0.02f), PartRole.Hull),
                   .. Arm(r, r + new Vector3(-0.22f, -0.06f, 0.10f), r + new Vector3(-0.30f, -0.04f, 0.38f), PartRole.Hull)],

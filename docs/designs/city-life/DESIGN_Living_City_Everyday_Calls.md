@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-31 (CE-13375 the arrest + E9 designed, READY-TO-BUILD — ui)
-build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; CE-13375 THE ARREST + E9 building (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
-current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · CE-13375 the arrest + E9 (READY-TO-BUILD, building) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -466,7 +466,7 @@ sequenceDiagram
 | rails | `LadderSpotsTests` · `LadderRescueTests` · `FireResponseTests.CE13374_*` · `PersonCarrierTests` (CE-19053) |
 | ⏳ not here | a man who can walk helped down · two men footing the ladder · Unreal's picture of raising it (the firefighter stands facing the wall) · the ladder carried from the engine |
 
-## ⭐⭐ `CE-13375` — THE ARREST (+ E9 the shoplifter) *(ui, `2026-12-31`, S6 §4 row ARREST; build-state **READY-TO-BUILD**, R-4467)*
+## ⭐⭐ `CE-13375` — THE ARREST (+ E9 the shoplifter) *(ui, `2026-12-31`, S6 §4 row ARREST; build-state **BUILT** — `s6-shoplifter` 16 / 16, R-4467)*
 
 📄 Dispatched by [HANDOFF coordinator → ui](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_S6_The_Arrest_Shoplifter.md) (frozen at `49c07b1cd7`). **Done when:** a rail per
 step (red-proved); `s6-shoplifter` on `living-town` — the officer orders, the thief surrenders, is escorted, seated, driven, handed over at the station; no call ⇒
@@ -679,6 +679,11 @@ the thief cuffed at 31 s, seated at 47 s, handed over by 69 s. Rows as built dif
 (it is sampled 0.1 s before the detention row), the "far from the stand" row runs from the cuffing (the car is still driving when the HQ takes
 the call), the stand is (27.9, 150), the officer is `SecurityPatrol`, "no helicopter" is `News station strike 1 #1`. `stepped-hash.py
 --verify s6-shoplifter --threads 1,4,8` with `HROT_PARALLEL_SIM=1`: STATE EQUAL (`EntityGuid` excluded).
+
+**Step 12 as built** *(`2026-12-31`)*: the 3-D pose `ArmGesture.Cuffed` (hands behind) and the map word "CUFFED". 📐 Found: `ArmGesture`
+stopped at `Warning`, so `PanicRun`, `Treating`, `PhoneCall` were drawn mid-throw and labelled "PROTEST" — now own words; running and kneeling men
+keep their arms, a phoning man holds his hand to his ear. The prisoner in the rear seat is data (step 3); riders of the closed cruiser are not
+drawn. NOTE for unreal-ig through the coordinator.
 
 ### The parallel rule, per new step
 

@@ -2592,6 +2592,22 @@ public sealed class Map3DTests
             Assert.Equal(kind.ToString(), ((BlockFigure.ArmGesture)(byte)kind).ToString());
     }
 
+    /// <summary>⭐ <c>CE-13375</c> — a cuffed man's hands are behind him and the map says CUFFED. 🔴 Red-proof: the Cuffed pose removed ⇒ he is drawn mid-throw.</summary>
+    [Fact]
+    public void CE13375_ACuffedMan_HasHisHandsBehindHim_AndIsLabelledSo()
+    {
+        var plain = BlockFigure.Parts(StanceId.Standing, soldier: false);
+        var cuffed = BlockFigure.GestureArms(plain, BlockFigure.ArmGesture.Cuffed, false, false);
+        foreach (var i in new[] { BlockFigure.TorsoIndex + 3, BlockFigure.TorsoIndex + 5 })
+        {
+            var forearm = cuffed[i];
+            Assert.NotEqual(plain[i], forearm);
+            Assert.True(forearm.Centre.X < -0.1f && forearm.Centre.Z < 1.3f, $"the forearm is behind him, low: {forearm.Centre}");
+        }
+        Assert.Same(plain, BlockFigure.GestureArms(plain, BlockFigure.ArmGesture.Treating, false, false));
+        Assert.Equal("CUFFED", Hrot.Common.Diagnostics.Gizmos.EffectStateGizmo.GestureWord(Fdp.Toolkit.Combat.GestureKind.Cuffed));
+    }
+
     /// <summary>⭐ CE-1195 — a man who has just thrown (a shot from his hands mount) is drawn mid-throw for <c>ThrowSeconds</c>: the
     /// throwing hand sweeps from behind his shoulder (the wind-up) to in front of him and lower (the follow-through); a rifle shot, an old
     /// throw or a man carried draws no throw. 🔒 User, live, 2026-10-19: <i>"there is no animation for person throwing stone"</i>.</summary>
