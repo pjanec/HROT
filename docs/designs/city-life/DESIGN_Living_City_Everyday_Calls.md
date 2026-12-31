@@ -1247,6 +1247,18 @@ graph TD
 | the witness | ⭐ a fourth arm in `RememberBlast`: an act within `WitnessSeenWithinM` ⇒ `WitnessCue.CloseAct`, from where the act is, the seen delay. Gated at the situation: no act, no call |
 | ⛔ the till | not built: no shop, counter or till exists. Lean (to the coordinator): a shop robbery is the mugging of the man behind the counter (his till as a held item), once a shopkeeper exists |
 
+### 14.4 As built *(backend, `2026-12-31`; `86be5b577d` + `b9318bb883`)* — matches §14.2, one deviation
+
+| | |
+|---|---|
+| ✅ the verbs | `TakeBag` (appended to `UseVerbKind`; `UseReason.HoldsOn` appended), offered first on a man with a bag (`OperatorUseActions.Body`), done in the brain (ActionId 0) through `Bags.Take` after the phase · `Drive`/`Pilot`/`Board` and `BreachDoor` unchanged, only judged |
+| ✅ the table | `CrimeActs.Of` — ⚠ **DEVIATION from §14.3:** Board counts. 📐 `s6-player-car-theft`'s first run marked nothing; a log showed `verb=Board`: the civilian car (1002) has NO driver seat (four beside an abstract driver), so boarding it EMPTY is how it is taken. ⭐ A car with someone in it (a taxi, a lift) is not a theft |
+| ✅ the mark | `CrimeActs.Mark` from `OperatorControlBehavior.OperateUse`, on HIMSELF, added with its final value; `CrimeAct` id 509, registered with `WitnessCall` |
+| ✅ the witness | `CivilianBehavior.SeesACrimeWorthCalling` on the `Routine` door (beside drone's fight arm, merged the same night) and the crime arm in `RememberBlast` ⇒ `WitnessCue.CloseAct`, `From` the act, `Who` the man · the read declared in `AiBrainReads` |
+| ✅ rails (red-proved, 7 compiling mutations) | `EmbarkNodesTests.CE13384_TheCrimeTable_*` · `_ForcingALockedDoor_*` · `_TakingTheBag_*` · `CivilianHsmTests.CE13384_AManWhoSeesACarTaken_*` · `_AnActLongOver_OrFarFromHim_*` · `OperatorUseActionsTests.CE13384_*` |
+| ✅ scenario | `s6-player-car-theft` 5 / 5 with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: the thief in the seat 5.75 s, the near passer-by notices it as a close act 5.75 s and phones 38.25 s; nobody before; the far one never |
+| ⏳ not here | the till (no shop exists) and the size of the HQ's answer to a theft call — both to the coordinator ([note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13384_Two_Decisions.md)) |
+
 ## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
 
 ### ⭐⭐⭐ `INVENTORY` — **and it changes the row: ONE HALF IS ALREADY BUILT**
