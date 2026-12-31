@@ -4,6 +4,25 @@
  "golden": {
   "every": 20
  },
+ "later": [
+  "Dispatch",
+  "SecurityPatrol",
+  "SecurityPatrol #2",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Hospital strike 2 #1",
+  "Fire station strike 1 #1"
+ ],
+ "anchors": {
+  "seated": {
+   "on": "aboard",
+   "who": "The man down",
+   "of": "Hospital strike 1 #1",
+   "how": "seated"
+  }
+ },
  "expect": [
   {
    "name": "(F1) a shopper who SAW him phones it in himself",
@@ -107,7 +126,7 @@
     0
    ],
    "within": 40,
-   "after": "(F7) he is laid in the ambulance"
+   "after": "seated"
   },
   {
    "name": "(R5) he does not die waiting",
