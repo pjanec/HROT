@@ -1,12 +1,15 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN (unstarted) — moved to drone `2026-12-31` 18:00
+superseded-by: docs/blueprints/batches/HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md
 updated: 2026-12-31
 current-answer: the row
 related-designs:
   - docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — OWNS the vehicle's renderer-facing state: VehicleOpenings (§6a, built), VehicleLights (VA-3), the class templates, the wire 243 / 244
   - docs/DESIGN_Entity_Interactions.md — §7.4 embarkation, the seats, the boarding arbiter
 -->
-# HANDOFF — coordinator → ship: vehicle doors and getting in / out — on the EXISTING vehicle appearance state (`2026-12-31`)
+# ⛔ WITHDRAWN — MOVED TO DRONE ([its handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)). Ship: do NOT start it; finish CE-13394.
+
+# (was) HANDOFF — coordinator → ship: vehicle doors and getting in / out — on the EXISTING vehicle appearance state (`2026-12-31`)
 
 Dispatched at `3272cf5618` *(re-dispatched under rule 1a — unstarted; earlier stamps `35bbae2042`, `6fce24186b`, `212775e820`; REWRITTEN: the door state already exists, ⛔ no new component)*. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13394** — the incident and stability come first (R-4473).
 

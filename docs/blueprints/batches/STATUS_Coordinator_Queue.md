@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-31` 18:00** — user: why ship, which is busy, when drone / aero are freer? ⇒ measured: ship deep in CE-13394 (13:00), drone finishing CE-13395 (goldens 12:22), aero started its showcases (CE-13400) ⇒ **CE-13409 (vehicle doors) MOVED to drone** (unstarted at ship — rule 1a), BEFORE drone's showcases; ship's handoff marked WITHDRAWN + a steer.
+
 ⭐ **`2026-12-31` 17:45** — unreal-ig: the boarding timing needs an IG LAB first (as the trench climb did, CE-12036); asked for the seats and doors of 178 / 166 / 176 / 177 + a truck. Measured: the cruiser's driver seat has no place, doors have no door point ⇒ CE-13409 refined: STEP 0 ship sets that data for the five types (fire engine 170 = the truck) and sends it first; step 1 a straight crossing; step 2 the lab's points in their own arm — ⛔ the trench climb untouched (user). Notes to ship and unreal-ig.
 
 ⭐ **`2026-12-31` 17:10** — unreal-ig's boarding contract (after the user clarified 'flying' = HROT's crossing, the over-side climb's smooth move): getting in / out = a CROSSING door point ↔ seat (`LinkTraversal`, already on the wire), `TraversalKind` EnterVehicle 9 / ExitVehicle 10, a per-type style Sit / StepUp / Climb, the door leaf timed inside, in ≈ 5 s / out ≈ 4.5 s, the IG warps its root-motion-less clips ⇒ CONFIRMED; folded into CE-13409; notes to ship, backend (the carjacking = two crossings), unreal-ig.
