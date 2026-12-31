@@ -1,0 +1,143 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: a room on the ground floor of house C burns, and a badly hurt man lies by a window on the floor above. The fire commander sends a firefighter. He goes to the wall under the window, puts up a ladder, climbs in, lifts the man, carries him down the ladder and lays him down away from the house (CE-13374, Living City E2). Judge: no ladder stands before he has worked at the wall; he goes in and comes out over the ladder, never through the burning ground floor; the man reaches the safe place alive. Fail: no ladder, a firefighter on the stairs or in the burning room, or the man left upstairs."
+ },
+ "entities": {
+  "c1337400-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     237.5,
+     260.5,
+     1.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 632
+   },
+   "EntityInfo": {
+    "Name": "Incendiary",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 3
+   }
+  },
+  "c1337400-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     232.3,
+     259.0,
+     4.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Man at the Window",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 25,
+    "Max": 100
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0
+   }
+  },
+  "c1337400-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     222,
+     236,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Fire Commander",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "FireResponse",
+    "Origin": "Superior",
+    "Params": {
+     "Scene": [
+      237.5,
+      260.5,
+      1.0
+     ],
+     "Ccs": [
+      215,
+      240,
+      0
+     ],
+     "SearchMetres": 40
+    }
+   }
+  },
+  "c1337400-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     224,
+     238,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "c1337400-0000-4000-8000-000000000003",
+    "Designation": "Wingman"
+   }
+  }
+ }
+}

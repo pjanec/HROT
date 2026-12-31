@@ -160,9 +160,12 @@ namespace Hrot.AI.Behaviors.Brains
                 var crew = FreeCrewman(world, self, p.EnginePacked);
                 if (!crew.IsNull)
                 {
-                    string json = CarryJson(world, casualty, p.Ccs);
-                    if (!CommandOrders.Gave(world, self, crew, BehaviorNames.CarryCasualty, json))
-                        CommandOrders.Assign(world, self, crew, BehaviorNames.CarryCasualty, json, newOrder: true);
+                    // ⭐ CE-13374 — a man on an upper storey is fetched through a window, over a ladder; the stairs of a burning house are the last way in
+                    bool upstairs = world.HasComponent<SimTransform>(crew) && world.GetComponentRO<SimTransform>(casualty).Position.Z - world.GetComponentRO<SimTransform>(crew).Position.Z > UpstairsM;
+                    string how = upstairs || CommandOrders.LastOrder(world, self, crew, out var last, out _) && last == BehaviorNames.LadderRescue ? BehaviorNames.LadderRescue : BehaviorNames.CarryCasualty;
+                    string json = how == BehaviorNames.LadderRescue ? LadderJson(world, casualty, p.Ccs) : CarryJson(world, casualty, p.Ccs);
+                    if (!CommandOrders.Gave(world, self, crew, how, json))
+                        CommandOrders.Assign(world, self, crew, how, json, newOrder: true);
                 }
                 s.Phase = (byte)Phase.Rescue;
                 return NodeStatus.Running;                     // ⛔ the engine is not set to work while a man lies in the fire
@@ -189,6 +192,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         public static string CarryJson(EntityRepository world, Entity casualty, Vector3 ccs)
             => System.Text.Json.JsonSerializer.Serialize(new Hrot.Map.Definitions.Behavior.CarryCasualtyParamsJsonDto
+            {
+                Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = ccs.X, Y = ccs.Y,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+
+        /// <summary>⭐ <c>CE-13374</c> — a casualty this much over the firefighter's own ground is upstairs (m).</summary>
+        public const float UpstairsM = 2f;
+
+        /// <summary>⭐ <c>CE-13374</c> — the <c>LadderRescue</c> order json, from the real DTO.</summary>
+        public static string LadderJson(EntityRepository world, Entity casualty, Vector3 ccs)
+            => System.Text.Json.JsonSerializer.Serialize(new Hrot.Map.Definitions.Behavior.LadderRescueParamsJsonDto
             {
                 Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = ccs.X, Y = ccs.Y,
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
