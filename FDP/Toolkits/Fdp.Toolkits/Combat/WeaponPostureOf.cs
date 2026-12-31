@@ -72,7 +72,9 @@ namespace Fdp.Toolkit.Combat
         {
             if (target.IsNull || !world.IsAlive(target) || !world.IsComponentTypeRegistered<EntityInfo>() || !world.HasComponent<EntityInfo>(target)
                 || world.GetComponentRO<EntityInfo>(target).ForceId != ForceId.Friend || !Armament.IsCombatant(world, target)) return;
-            if (Armament.IsCombatant(world, unit)
+            // ⭐⭐ CE-13391 — a fighter is judged by his status, except by the POLICE: a gangster who aimed at an officer did a lethal act, and they need not wait until he aims again.
+            //   📐 s6-armed-response: the team could fire only in the moments he had his sights on somebody; four officers fell for one gangster
+            if (Armament.IsCombatant(world, unit) && !Armament.IsSecurityForce(world, target)
                 || Fdp.Toolkit.Civilians.HostileActs.Of(world, unit) == Fdp.Toolkit.Civilians.HostileActKind.Lethal) return;
             Fdp.Toolkit.Civilians.HostileActs.Commit(world, unit, Fdp.Toolkit.Civilians.HostileActKind.Lethal);
         }

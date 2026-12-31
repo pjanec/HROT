@@ -71,6 +71,24 @@ namespace HrotDpsPeople
 			if (In.bDownMoving) { L.Base = TEXT("Fall.Trip"); L.bLoops = false; L.BlendTime = 0.2f; L.Stance = Prone; return L; }
 			if (In.bDownCasualty && !In.bDownProne) { L.Base = TEXT("Transition.LieDown"); L.bLoops = false; L.bReverse = true; L.BlendTime = 0.4f; L.Stance = Prone; return L; }
 		}
+		// U-78: knocked down (alive, not incapacitated): the fall forward, face down and dazed, then the get-up ending on KnockedDownUntil (he stands then,
+		// as HROT says), then unsteady on his feet for the clip's tail - while he stands still
+		if (In.KnockedDownUntil > 0 && In.Injury != InjuryDead && In.Injury != InjuryIncapacitated && In.KnockAt > 0
+			&& In.KnockedDownUntil - In.KnockAt >= KnockMinSeconds && !In.bInSeat)
+		{
+			const double Rise = FMath::Min(GetUpOnFeet, In.KnockedDownUntil - In.KnockAt - KnockFallSeconds);   // how much of the rise fits
+			const double RiseFrom = In.KnockedDownUntil - Rise;
+			if (In.Now < In.KnockAt + KnockFallSeconds)   // the fall always shows; a short knockdown shortens the rise, never the fall
+			{ L.Base = TEXT("Fall.Trip"); L.bLoops = false; L.BlendTime = 0.15f; L.Stance = Prone; return L; }
+			if (In.Now < RiseFrom)
+			{ L.Base = TEXT("GetUp.Shocked"); L.Stance = Prone; L.BlendTime = 0.5f; L.WinFrom = 0.f; L.WinTo = 0.05f; L.WinT0 = 0; L.bWinLoop = false; return L; }
+			if (In.Now < In.KnockedDownUntil + (GetUpEnd - GetUpOnFeet) && (In.Now < In.KnockedDownUntil || In.Speed < 0.2f))
+			{
+				L.Base = TEXT("GetUp.Shocked"); L.Stance = In.Now < In.KnockedDownUntil ? Prone : Standing; L.BlendTime = 0.3f; L.bLoops = false;
+				L.WinFrom = float(GetUpOnFeet - Rise); L.WinTo = float(GetUpEnd); L.WinT0 = RiseFrom; L.bWinLoop = false;
+				return L;
+			}
+		}
 		// U-76: died where he lay - he stays on that side, STILL: the first frame of the face-down or the lying-still clip, held (no death clip: Death.Prone
 		// is face down and turned him over), crossfaded slowly from his living lying loop
 		if (In.Injury == InjuryDead && In.DeadLying != 0)
@@ -78,6 +96,13 @@ namespace HrotDpsPeople
 			L.Base = In.DeadLying == LyingFaceDown ? FName(TEXT("Wounded.FaceDown")) : FName(TEXT("Wounded.Lying.5"));
 			L.Stance = Prone; L.bLoops = false; L.BlendTime = 1.2f;
 			L.WinFrom = 0.f; L.WinTo = 0.05f; L.WinT0 = 0; L.bWinLoop = false;
+			return L;
+		}
+		if (In.Injury == InjuryDead && In.DeadAt > 0 && In.Now - In.DeadAt >= DeadSettleSeconds && FMath::Abs(In.EntityId) % 3 != 0)
+		{
+			const float F = DeadSettleFrames[FMath::Abs(In.EntityId) % 3 - 1];
+			L.Base = TEXT("Wounded.Unconscious"); L.Stance = Prone; L.bLoops = false; L.BlendTime = 1.5f;
+			L.WinFrom = F; L.WinTo = F + 0.05f; L.WinT0 = 0; L.bWinLoop = false;
 			return L;
 		}
 		// down: dead plays its death ONCE and holds (by the stance he fell from); incapacitated lies dying
@@ -166,11 +191,35 @@ namespace HrotDpsPeople
 		// a still, standing figure's own business: the phone, a wave, a throw
 		if (L.Stance == Standing && G == EGait::Idle && !bArmed)
 		{
-			if (In.Held == HeldPhone || In.Gesture == GesturePhoneCall) L.Base = TEXT("Phone");   // U-71 (CE-13333): the witness's call is the phone too
+			// U-71 (CE-13333): the witness's call is the phone too; U-82: two phone calls, by his id (the user's "Talking On A Cell Phone")
+			if (In.Held == HeldPhone || In.Gesture == GesturePhoneCall) L.Base = (In.EntityId & 1) ? FName(TEXT("Phone.1")) : FName(TEXT("Phone"));
 			else if (In.Gesture == GestureWaving) L.Base = TEXT("Gesture.Wave");
 		}
 		if (In.Gesture == GestureThrowing && L.Stance == Standing) { L.Base = TEXT("Gesture.Throw"); L.bLoops = false; }
+		// U-82 (user 2026-12-31, the arrest CE-13375): CUFFED - the hands behind his back; standing still the whole clip, walked to the car its upper
+		// body over his walk. And a man on the phone who walks keeps it at his ear (the call's upper body over the walk)
+		if (L.Stance == Standing && !bArmed)
+		{
+			if (In.Gesture == GestureCuffed) { if (G == EGait::Idle) L.Base = TEXT("Gesture.Cuffed"); else L.Upper = TEXT("Gesture.Cuffed"); }
+			else if (G != EGait::Idle && (In.Held == HeldPhone || In.Gesture == GesturePhoneCall)) L.Upper = TEXT("Phone.1");
+		}
 
+		// U-77 (user 2026-12-30: the police officer with a pistol; "Pistol - lowered" - take just its first frame; walking with it down = a normal walk,
+		// the pistol in one hand): HeldLook Pistol - aimed (crouched: the kneeling aim), ready (hip), at ease (lowered, the police low ready, held still);
+		// moving: the walk (one-handed), the jog, the crouched walk. Prone: the rifle's prone clips (no prone pistol clip). No upper-body overlay
+		if (bArmed && In.HeldLook == HeldLookPistol && L.Stance != Prone && L.TurnRate == 0.f && L.Base.ToString().StartsWith(TEXT("Rifle.")))
+		{
+			L.bPistol = true;
+			// U-81: the pistol just came into his hand (HROT moves it from a station to his hands at once) - the draw, once, standing still
+			if (G == EGait::Idle && L.Stance == Standing && In.DrawAt > 0 && In.Now >= In.DrawAt && In.Now < In.DrawAt + PistolDrawSeconds)
+			{ L.Base = TEXT("Pistol.Stand.Draw"); L.BlendTime = 0.15f; L.WinFrom = 0.f; L.WinTo = float(PistolDrawSeconds); L.WinT0 = In.DrawAt; L.bWinLoop = false; return L; }
+			if (G != EGait::Idle) L.Base = FName(*FString::Printf(TEXT("Pistol.%s.%s"), StanceName(L.Stance), GaitName(G)));
+			else if (In.Posture == Aimed) { L.Base = FName(*FString::Printf(TEXT("Pistol.%s.Aimed"), StanceName(L.Stance))); L.bCanAim = true; }
+			else if (In.Posture == Ready || L.Stance != Standing) L.Base = FName(*FString::Printf(TEXT("Pistol.%s.Idle"), StanceName(L.Stance)));
+			else { L.Base = TEXT("Pistol.Stand.Lowered"); L.WinFrom = 0.f; L.WinTo = 0.05f; L.bWinLoop = false; }
+			return L;
+		}
+		if (bArmed && In.HeldLook == HeldLookPistol) L.bPistol = true;   // prone or turning: the rifle's clip, the pistol in the hand
 		// the weapon posture on the upper body (not prone: the prone clips hold the rifle themselves)
 		if (bArmed && L.Stance != Prone)
 		{
@@ -202,6 +251,7 @@ namespace HrotDpsPeople
 		if (S == TEXT("Shock.Walk.0")) return TEXT("Unarmed.Stand.Walk");
 		if (S.EndsWith(TEXT(".Run"))) return FName(*(S.LeftChop(4) + TEXT(".Walk")));
 		if (S.StartsWith(TEXT("Rifle."))) return FName(*(TEXT("Unarmed.") + S.RightChop(6)));
+		if (S == TEXT("Phone.1")) return TEXT("Phone");   // U-82
 		if (S == TEXT("Phone") || S.StartsWith(TEXT("Gesture."))) return TEXT("Unarmed.Stand.Idle");
 		if (S.StartsWith(TEXT("Panic.Run."))) return S == TEXT("Panic.Run.0") ? FName(TEXT("Unarmed.Stand.Run")) : FName(TEXT("Panic.Run.0"));   // U-71
 		if (S == TEXT("Transition.CrouchToProne")) return TEXT("Rifle.Prone.Idle");
@@ -215,6 +265,10 @@ namespace HrotDpsPeople
 		if (S == TEXT("Swim.Move")) return TEXT("Swim.Tread");   // U-43
 		if (S == TEXT("Swim.Tread")) return TEXT("Unarmed.Stand.Idle");
 		if (S.StartsWith(TEXT("Rifle.")) && (S.EndsWith(TEXT(".TurnL")) || S.EndsWith(TEXT(".TurnR")))) return FName(*(S.LeftChop(5) + TEXT("Idle")));   // U-76: a kit without the turn
+		// U-77: a kit without a pistol clip: lowered / aimed -> its hip idle -> the rifle's clip of that stance and gait
+		if (S == TEXT("Pistol.Stand.Draw")) return TEXT("Pistol.Stand.Idle");   // U-81
+		if (S.StartsWith(TEXT("Pistol.")) && (S.EndsWith(TEXT(".Lowered")) || S.EndsWith(TEXT(".Aimed")))) return FName(*(S.Left(S.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd)) + TEXT(".Idle")));
+		if (S.StartsWith(TEXT("Pistol."))) return FName(*(TEXT("Rifle.") + S.Mid(7)));
 		if (S.StartsWith(TEXT("Unarmed.")) && !S.EndsWith(TEXT(".Idle"))) return FName(*(S.Left(S.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd)) + TEXT(".Idle")));
 		if (S.StartsWith(TEXT("Unarmed.")) && S != TEXT("Unarmed.Stand.Idle")) return TEXT("Unarmed.Stand.Idle");
 		return NAME_None;

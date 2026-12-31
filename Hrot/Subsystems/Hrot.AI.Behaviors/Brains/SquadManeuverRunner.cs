@@ -371,7 +371,9 @@ namespace Hrot.AI.Behaviors.Brains
         public bool Live(int i, out Entity member)
         {
             member = Roster.SubordinateEntities[i];
-            return !member.IsNull && Fdp.Toolkit.Squad.CombatEffective.IsInTheFight(World, member) && World.HasComponent<SimTransform>(member);
+            return !member.IsNull && Fdp.Toolkit.Squad.CombatEffective.IsInTheFight(World, member) && World.HasComponent<SimTransform>(member)
+                && !IncidentScene.IsServiceVehicle(World, member)   // ⭐ CE-13391 — the car that brought them is no member of a play
+               ;
         }
 
         public Vector3 At(Entity member) => World.GetComponentRO<SimTransform>(member).Position;
@@ -1062,6 +1064,8 @@ namespace Hrot.AI.Behaviors.Brains
                 //   (AirDefenceWeapons.MayNotFireAtAircraft). 📐 front-trench-assault-under-drone: the squad's Suppress aimed at the hovering RECON drone
                 //   (a point 80 m up) — area fire bypasses the per-target gate.
                 if (Fdp.Toolkit.Motion.Locomotions.IsAircraft(ctx.World, new Entity((ulong)c.EntityId))) continue;
+                // ⭐⭐ CE-13391 — nor a NEUTRAL: the pool holds everybody the men see. 📐 s6-armed-response: the team 'suppressed' passers-by (its men held their fire) and followed them round the square
+                if (IsNeutral(ctx.World, new Entity((ulong)c.EntityId))) continue;
                 if (radius > 0f)
                 {
                     float dx = c.PositionX - near.X, dy = c.PositionY - near.Y;
@@ -1072,6 +1076,9 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return found;
         }
+
+        private static bool IsNeutral(EntityRepository world, Entity e)
+            => world.IsAlive(e) && world.IsComponentTypeRegistered<EntityInfo>() && world.HasComponent<EntityInfo>(e) && world.GetComponentRO<EntityInfo>(e).ForceId == ForceId.Neutral;
 
         /// <summary>The first live member of <paramref name="element"/> (or any element when 255).</summary>
         public static Entity FirstLive(in SquadPlayContext ctx, byte element = 255)

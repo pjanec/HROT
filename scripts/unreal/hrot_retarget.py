@@ -80,12 +80,14 @@ def main():
     xc = unreal.IKRetargeterController.get_controller(rtg)
     xc.set_ik_rig(unreal.RetargetSourceOrTarget.SOURCE, src_rig)
     xc.set_ik_rig(unreal.RetargetSourceOrTarget.TARGET, rig)
-    for what, f in (("add_default_ops", lambda: xc.add_default_ops()),
+    # ⭐ ONE op stack (2026-12-31): add_default_ops APPENDS a full set on a reused retargeter — the ops piled up per run and the IK ran N times
+    for what, f in (("remove_all_ops", lambda: xc.remove_all_ops()), ("add_default_ops", lambda: xc.add_default_ops()),
                     ("assign target", lambda: xc.assign_ik_rig_to_all_ops(unreal.RetargetSourceOrTarget.TARGET, rig)),
                     ("assign source", lambda: xc.assign_ik_rig_to_all_ops(unreal.RetargetSourceOrTarget.SOURCE, src_rig)),
                     ("auto_map_chains", lambda: xc.auto_map_chains(unreal.AutoMapChainType.FUZZY, True))):
         try: f()
         except Exception as e: log(f"{what}: {e}")
+    log(f"{rtg.get_name()}: {xc.get_num_retarget_ops()} ops")
     # ⭐ NO auto-alignment: the mannequin, the crowd body and the soldier share one reference pose (identical foot axes, measured),
     # and auto_align_all_bones re-aimed the feet — Lyra's clips came out toes-up ~80° on every other body. Both poses reset.
     for side in (unreal.RetargetSourceOrTarget.SOURCE, unreal.RetargetSourceOrTarget.TARGET):
@@ -127,6 +129,11 @@ def main():
         skip = [w for w in want if w.rsplit("/", 1)[-1] in have]
         want = [w for w in want if w not in skip]
         log(f"keep: {len(skip)} already in {JOB['dest']} skipped")
+    elif JOB.get("replace"):   # ⭐ rebuild THESE clips only (2026-12-31): each one deleted then retargeted again; every other clip of the body stays
+        for w in want:
+            old = f"{JOB['dest']}/{w.rsplit('/', 1)[-1]}"
+            if EAL.does_asset_exist(old): EAL.delete_asset(old)
+        log(f"replace: {len(want)} clips rebuilt in {JOB['dest']}")
     elif EAL.does_directory_exist(JOB["dest"]):   # regenerate: the batch retarget does not overwrite (it would add suffixed copies)
         EAL.delete_directory(JOB["dest"]); log(f"cleared {JOB['dest']}")
     data = [EAL.find_asset_data(p) for p in want]
