@@ -120,10 +120,10 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 1 | ⚠ a ladder raised AT RUNTIME — `LadderLinks` builds the climb links at bake time only | E2 needs the crew to put a ladder up during the run | can a placed ladder entity added at runtime get its link (a re-bake of one tile, or a link-free scripted climb)? |
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? ✅ **ANSWERED `2026-12-30` (CE-13363): YES, for two STAGED cars — §5.1** |
-| 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? |
+| 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.2**: the blow yes, the anger no |
 | 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
-| 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? |
-| 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call |
+| 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.2: no reaction** |
+| 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.2** |
 
 ### 5.2 Risk 2 answered — a crowd queues at a gate but SQUEEZES through it: bodies overlap (CE-13376) *(terrain, `2026-12-31`)*
 
@@ -162,6 +162,23 @@ There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's
 | ⚠ nobody passes the wrecks in the blocked lane | SUMO does not use the oncoming lane by itself ⇒ "wave traffic past" is a real piece of E1 |
 | ⚠ the occupants' harm is a bullet's, not a crash's | `EmbarkedStateSystem.HitOccupants` hurts ONE man with a 30 % chance and gives him the vehicle's ABSOLUTE points (124 of a man's 100) ⇒ at 36 km/h a driver is dead or untouched, seldom hurt |
 | ⚠ `RamTarget` is an attack | its driver commits a lethal hostile act: right for a car bomb, wrong for an accident |
+
+### 5.2 Risks 4, 6 and 7 answered (CE-13377) *(drone, `2026-12-31`)*
+
+📐 Measured headless on `ua-armed-shield` (test-town: six `CivilianHsm` civilians in a row 4 m apart, a Hostile gunman with a launcher; its rifleman removed), stepped, read over the debug API
+(`Fear`, `CivilianState`, `Health`, `EffectState`, the position). Searched: graph / grep for every reader of `PossessedBy`, `Melee.Strike` and the fear sources; coverage of the graph not checkable from the CLI.
+
+| risk | answer | measured |
+|---|---|---|
+| **4** civilians fighting each other | ✅ **the BLOW works** between two civilians; ⛔ **nobody starts or answers one** | a possessed civilian punched his neighbour: 100 → 95 health, down for 3 s, fear 0.98, then he cowers 10 s and goes back to his routine; he never strikes back. A civilian given Anger 1.0 among others just walks on: the riot state is only for a protester, and it looks only for FORCES (`NearestForces`) |
+| ⚠ a side effect of 4 | **one punch makes the striker HOSTILE for good** (`HostileActs.Commit`) | his `ForceId` Neutral → Hostile, still so 27 s later. In a street fight both men would become enemies of the police |
+| **6** a visible weapon, no shot | ⛔ **no reaction at all** | the gunman walked the row within 1 m of each: fear 0, mode Routine, the routine steps aside only as for anybody. Weapon AIMED at one from 2 m for 4 s: the same. The fear has four sources: a sound, a near miss, a hit, gas or a stun (`CivilianFearSystem`) |
+| **7** what a possessed civilian can do | walk, run ✅ · punch ✅ · aim and fire a weapon he holds ✅ · get into a parked car and drive off ✅ (the use key; no lock, no owner) · doors incl. breaking one, drag / carry a man, pick up a weapon or a round ✅ *(the use key's list, read, not run)* | ⛔ no verb: mug, demand a till. ⛔ **no petrol bomb to throw**: the incendiary (`632`) is a placed device lit by a trigger |
+| **7** do civilians treat him as an AI man | ✅ **the same**: nothing in the civilian code reads `PossessedBy`; they hear and feel events | his shot into the air: all six cower (fear 0.77 – 0.91). His punch: the row within 9 m alarmed or cowering, some anger (0.27) too. ⛔ Taking the car: nobody reacts, nobody calls |
+
+**What E3 (CE-13378) needs, then:** ① a man whose anger TARGETS another civilian (a state beside Riot; `CivilianParams` has no room for one more field — ship's finding); ② the other man's answer: hit
+back, back off, or run; ③ a blow between civilians that is a disturbance, not a hostile act; ④ `CloseAct` stamped for the fight, through ship's Routine door, so that a bystander or a patrol notices it.
+**What the visible weapon (§4) needs:** a fifth fear source, a weapon in view (held; aimed counts more), with its distance.
 
 ## 6. Suggested order *(user `2026-12-30`: "Order is fine" — with E15 / E16 added as step 4)*
 
