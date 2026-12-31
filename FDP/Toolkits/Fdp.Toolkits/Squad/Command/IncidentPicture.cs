@@ -67,6 +67,8 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐⭐ <c>CE-13370</c> (§21.6g) — every place the scene plan gave, and which vehicle holds it: the waiting places round <see cref="Rvp"/> and the stands
         /// (<see cref="PoliceStand"/> and <see cref="AmbulanceStand"/> first). One vehicle, one place, for the whole incident.</summary>
         public IncidentPlaces Waiting, Stands;
+        /// <summary>⭐ <c>CE-13371</c> — since when the holder of each of <see cref="Stands"/> stands near it with no move of its own; zero = it does not.</summary>
+        public IncidentPlaceTimes StoppedSince;
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -75,6 +77,9 @@ namespace Fdp.Toolkit.Squad.Command
     public struct IncidentPlaceHolders { private int _0; }
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
     public struct IncidentPlaceServices { private byte _0; }
+
+    [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
+    public struct IncidentPlaceTimes { private SimInstant _0; }
 
     /// <summary>
     /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6g) — a fixed table of places: where each is, which service it is kept for

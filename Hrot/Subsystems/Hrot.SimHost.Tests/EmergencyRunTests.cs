@@ -266,6 +266,31 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(onStand, IncidentScene.OnItsStand(w, v, w.GetComponentRO<SimTransform>(v).Position, new Vector3(200, 0, 0), IncidentScene.CordonStandM));
         }
 
+        /// <summary>⭐ <c>CE-13371</c> — a run that comes no nearer to its stand for <c>HeldSeconds</c> ends its drive there, whatever holds it, though it shuffles back and forth looking for a way; one that
+        /// still gains ground, or is held too far off, drives on. 🔴 Red-proofs (compile): HeldForGood answers false ⇒ row 1 · it counts from the first moment near ⇒ row 2 · neither distance bound (it starts counting, and it ends, only within StopShortM) ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(20f, 0f, true)]    // held 20 m off, backing 3 m and coming on again
+        [InlineData(29f, 0.8f, false)] // slowly nearer
+        [InlineData(40f, 0f, false)]   // far from its stand
+        public void CE13371_HeldForGoodNearItsStand_ItIsOnItsStand(float metresOff, float nearerPerSecond, bool ends)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            double until = EmergencyRunBehavior.HeldSeconds + 8d;   // its first shuffle still gains it 2 m
+            for (double t = 1d; t <= 1d + until && s.Leg == (byte)EmergencyRunBehavior.Leg.ToStand; t += 0.5d)
+            {
+                w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.5f, TimeScale = 1f });
+                float shuffle = nearerPerSecond > 0f ? 0f : 1.5f + 1.5f * MathF.Sin((float)t);
+                w.GetComponentRW<SimTransform>(v).Position = new Vector3(200f - metresOff - shuffle + nearerPerSecond * (float)(t - 1d), 0, 0);
+                w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+                EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+                if (t < EmergencyRunBehavior.HeldSeconds) Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);   // never before its time
+            }
+            Assert.Equal(ends ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — near its stand it stops short of a WRECK in its way; a whole car, one beside its line, or one far from the stand does not stop it.
         /// 🔴 Red-proof (compiles): the WreckAhead stop dropped ⇒ the first row stays on ToStand (📐 <c>pl-witness</c>: into the bombed car at 10 m/s).</summary>
         [Theory]

@@ -557,12 +557,14 @@ stateDiagram-v2
 | the shift is up to **7 m** off the path (a wall's: 4 m) | a parked vehicle need not stand ON the path: 📌 `ir-dispatch`'s path runs in the middle of the street, the police car 2.8 m beside it, the free side 5.5 m off |
 | the comfortable way (half a hull more, the way back into the lane too) first; the **tight** one only when there is no more room to back | with the tight one first it set off in a 10 m street and ended against a house |
 | from the first parked vehicle on, no step of this move puts the hull into a vehicle about it, side and tail too (`Bumps`) | turning back into the lane its tail swept the parked one; the brake looks only ahead |
+| the same guard for ANY vehicle steering more than 0.08 rad below 6 m/s; held so, it pulls **straight on** until its tail is clear, then turns; the next try is straight back | 📐 `ir-incident-medics`: the ambulance set off 20 cm beside an abandoned car, its tail swung into it at 3 m/s and the knock killed the man aboard. Backing does not help one that close beside |
+| one ordered to ram (`RamOrder`) is not held | it is meant to touch |
 | the nudge is for **animals only** | a car is not pushed aside |
 | no way: it stays behind the parked one | ⛔ never a push |
 
 ⚠ Not covered: the traffic simulation's own cars carry no `VehicleParams`, so neither the brake nor this sees them; a parked vehicle standing on the move's end point is never passed (there is nothing past it to reach).
 
-✅ Rails `CarKinematicsSystemTests.CE13369_*` (10): six streets from 24 m down to 8 m, one with no room, one queue, one shut farther on, and `ir-dispatch` as it stood; eight red-proofs.
+✅ Rails `CarKinematicsSystemTests.CE13369_*` (11): setting off beside a parked car, six streets from 24 m down to 8 m, one with no room, one queue, one shut farther on, and `ir-dispatch` as it stood; nine red-proofs.
 
 ## 5g. A wreck never moves, and a vehicle that is not driving is never pushed — `CE-3287` (`2026-10-20`, backend; R-3026)
 

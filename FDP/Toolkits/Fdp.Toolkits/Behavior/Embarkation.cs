@@ -227,6 +227,9 @@ namespace Fdp.Toolkit.Behavior
                 // ⭐ CE-2152 (R-2009 C3) — a person carries only a man DOWN, and only while he is in the fight himself.
                 if (!Fdp.Toolkit.Combat.Injury.IsIncapacitated(repo, passenger) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, vehicle))
                     return EmbarkResult.Invalid;
+                // ⭐⭐ CE-18121 — ⛔ never out of another's hands, nor out of a seat: whoever has him keeps him until he sets him down. 📐 ir-incident-medics: both medics raised him in one tick,
+                //   both were granted, two lists named him; he jumped between them every frame and the second medic stood there for good
+                if (HeldBy(repo, passenger, vehicle)) return EmbarkResult.Invalid;
                 if (mode == CarryMode.Seated) mode = CarryMode.Carried;
             }
             else mode = CarryMode.Seated;
@@ -236,6 +239,11 @@ namespace Fdp.Toolkit.Behavior
                 && VehicleCabins.NearestFreeSeat(repo, vehicle, repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(passenger).Local, out _) is var beside && beside >= 0) seat = beside;
             return seat < 0 ? EmbarkResult.Full : EmbarkResult.Applied;
         }
+
+        /// <summary>⭐ <c>CE-18121</c> — does a living carrier other than <paramref name="but"/> hold <paramref name="man"/> (his tag names it, and its list names him)?</summary>
+        private static bool HeldBy(EntityRepository repo, Entity man, Entity but)
+            => Has<IsEmbarkedTag>(repo, man) && repo.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity is var holder
+               && !holder.IsNull && holder != but && repo.IsAlive(holder) && IsAboard(repo, man, holder);
 
         /// <summary>The reach (m) within which a team load's second man must stand by the carrier (R-2017 T4).</summary>
         public const float AssistantReach = 2f;
