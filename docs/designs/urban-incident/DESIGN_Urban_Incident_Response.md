@@ -2489,6 +2489,7 @@ sequenceDiagram
 | ⭐ `CE-18126`: ground that burns is priced ×200 for every route on foot or wheels (`UnderFireSight.BurningOf`, built in the same serial pass as the places under fire) | 📐 a policeman and two walking wounded crossed the burning hall. Priced, never closed: a firefighter's way ends in it |
 | ⭐ `CE-18129`: a paramedic who could not load the man he HOLDS tries again; the ambulance taken ⇒ he lays him down first | 📐 one failed walk at the crowded CCS and he kept him in his arms to the end |
 | ⭐ `CE-18131`: a wounded man takes no idle step (`RestlessHolds.Hurt`; the scoot under fire stays his) | 📐 `ir-incident-medics`: at the collection point he stepped half a metre aside every few seconds, three paramedics after him for 150 s, and nobody treated him |
+| ⭐⭐ `CE-18132`: a man busy with his hands (treating, on the phone, hands up) takes no idle step (`RestlessHold.Busy`) | 📐 `lc-showcase-square`: the first aider was sent out of reach every 6 s and his 12 s of treatment began anew; the man bled out under his hands |
 | the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
 | the wreck rules stay | they stop it at once, before it drives into one |
 | ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |
