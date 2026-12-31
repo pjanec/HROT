@@ -44,3 +44,15 @@ shell. ⇒ ⭐ the cost was real: **`front-open-fire` carries two `NORESULT`s th
 
 🔒 **Why this correction is here rather than quietly dropped:** another lane reading the original would have had a false picture of the tooling, and might
 have chased a runner bug that may not exist.
+
+## ✅ SECOND CORRECTION *(`2026-12-31`)* — **`tut-63b-low-and-hunted` is NOT stuck either; it PASSES**
+
+⛔ This note first said seven canaries *"can never run"*; the first correction narrowed that to **one genuinely stuck**, `tut-63b-low-and-hunted`, after three
+`NORESULT`s. ⭐ **That is now wrong too.**
+
+📐 A later smoke left **7 `NORESULT`s**; ship re-ran all seven in one go: **7 of 7 PASS**, `tut-63b-low-and-hunted` among them (26 s).
+⇒ 🔒 **`NORESULT` is transient, full stop.** ⛔ No canary in this suite is known to be structurally unable to run, and the *"no checks.json"* path the first
+version made so much of settles on a retry like the rest.
+
+⭐ **The one rule worth keeping from all three versions:** a `NORESULT` is neither a pass nor a fail — **re-run it before you report it**, and check nothing
+killed its process (ship's own `pkill` manufactured one of these seven).
