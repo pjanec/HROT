@@ -1514,13 +1514,16 @@ namespace CarKinem.Tests.Systems
         /// 📌 Live: a lying body was shoved and turned to face away from whoever came close. 🔴 Red-proof: drop the down test ⇒ he moves.
         /// </summary>
         [Theory]
-        [InlineData(0f, false)]    // dead
-        [InlineData(20f, false)]   // incapacitated
-        [InlineData(45f, false)]   // ⭐ CE-18124 — wounded, on his feet, waiting for the medic. 🔴 Red-proof: waitsHurt false ⇒ he steps aside
-        [InlineData(100f, true)]   // fit — the control
-        public void CE2321_AManDown_IsNotPushedNorTurned_ByAManBesideHim(float health, bool moves)
+        [InlineData(0f, false, false)]    // dead
+        [InlineData(20f, false, false)]   // incapacitated
+        [InlineData(45f, true, false)]    // ⭐ CE-18124 — a wounded CIVILIAN, on his feet, waiting for the medic. 🔴 Red-proof: waitsHurt false ⇒ he steps aside
+        [InlineData(45f, false, true)]    // ⭐ CE-13388 — a wounded SOLDIER still gives way (📐 bc-room-clear's blue-on-blue). 🔴 Red-proof: the civilian gate dropped ⇒ he holds ⇒ red
+        [InlineData(100f, false, true)]   // fit — the control
+        public void CE2321_AManDown_IsNotPushedNorTurned_ByAManBesideHim(float health, bool civilian, bool moves)
         {
             var (repo, e, pool) = TrajectoryWorld(targetSpeed: 0f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            if (civilian) repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
             var nav = repo.GetComponent<NavState>(e);
             nav.Mode = KinematicsMode.None;
             nav.TargetSpeed = 0f;
