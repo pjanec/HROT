@@ -132,6 +132,27 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)Phase.Board, s.S.Phase);
         }
 
+        /// <summary>⭐⭐ A shot animal is not reported as a wounded man; a man is. 📐 s6-buffalo: the buffalo down, the call became a MAJOR incident and the car left without the officer.
+        /// 🔴 Red-proof: the animal test dropped from <c>EmergencyDispatch.Noticed</c>.</summary>
+        [Theory]
+        [InlineData(true, 0)]
+        [InlineData(false, 1)]
+        public void CE13379_AShotAnimal_IsNotAWoundedMan(bool animal, int reported)
+        {
+            using var w = new EntityRepository();
+            SimHostComponentRegistry.RegisterAll(w);
+            CognitiveComponentRegistry.RegisterAll(w);
+            if (!w.IsComponentTypeRegistered<AnimalState>()) w.RegisterComponent<AnimalState>();
+            if (!w.IsComponentTypeRegistered<InjuryThresholds>()) w.RegisterComponent<InjuryThresholds>();
+            var down = w.CreateEntity();
+            w.AddComponent(down, new SimTransform { Position = new Vector3(5f, 0f, 0f), Rotation = Quaternion.Identity });
+            w.AddComponent(down, new Fdp.Toolkit.Behavior.Components.BehaviorState());
+            w.AddComponent(down, new Health { Current = 5f, Max = 100f });
+            w.AddComponent(down, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            if (animal) w.AddComponent(down, new AnimalState());
+            Assert.Equal(reported, EmergencyDispatch.WoundedHeNoticed(w, Entity.Null, Vector3.Zero, 20f));
+        }
+
         /// <summary>⭐ He never sees it: he looks where it was reported and round it, and gives up in the end. 🔴 Red-proof: the time limit dropped ⇒ he looks for ever.</summary>
         [Fact]
         public void CE13379_HeNeverSeesIt_HeLooksAndGivesUp()

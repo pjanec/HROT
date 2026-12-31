@@ -1729,6 +1729,7 @@ graph TD
 
 | nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
 | `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
+| the shot animal counted as a wounded man: the call became a MAJOR incident, the partner carried the buffalo off and the car left without the officer; the row "back in his car" passed on the partner | an animal is no casualty (`CasualtiesGenerator`, `EmergencyDispatch.Noticed`; the crowd had it already, AR-18); the row asks for ALL of the crew, and nobody carries the animal |
 
 ⭐ Every rail had been green: they handed the people a track of the dog, and the dog a man within reach.
 
