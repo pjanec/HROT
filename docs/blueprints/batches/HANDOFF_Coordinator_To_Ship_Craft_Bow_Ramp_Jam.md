@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: men jam on a landing craft's bow ramp (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after your current row** (CE-16029's follow-up).
+Dispatched at `a1a130dc20`. Your scope is FROZEN at that sha. ⭐ Start: **after your current row** (CE-16029's follow-up).
 
 | row | what | done when |
 |---|---|---|
