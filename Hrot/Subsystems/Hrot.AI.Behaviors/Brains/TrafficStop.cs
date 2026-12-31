@@ -70,6 +70,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const int SwerveFlips = 3;
         /// <summary>Within this (m) with his lights on, the car is asked to pull over, this far ahead (m), this far right of its course (m, at the kerb).</summary>
         public const float SignalM = 60f, PullOverAheadM = 50f, KerbM = 0.9f;
+        /// <summary>How hard a car brakes to pull over (m/s²) · half a car's width (m) · a car this far (m) from a road line is not on a road.</summary>
+        public const float BrakeMps2 = 2.5f, CarHalfWidthM = 1.0f, RoadM = 10f;
         /// <summary>He stops this far (m) behind it · a car this slow (m/s) is standing · he gives up a chase after this long (s) · a stop after this long (s).</summary>
         public const float BehindM = 9f, StandingMps = 0.3f, ChaseSeconds = 120f, StopSeconds = 600f;
         /// <summary>The car he stopped is not stopped again for this long (s).</summary>
@@ -106,7 +108,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case Phase.Follow:
                     if (now - (double)s.PhaseSince >= ChaseSeconds) return End(ref s, self, world, now);
-                    if (s.Signalled == 0 && far <= SignalM) { Signal(world, target, car, fwd); s.Signalled = 1; }
+                    if (s.Signalled == 0 && far <= SignalM) { Signal(world, target, car, fwd, SpeedOf(world, target)); s.Signalled = 1; }
                     if (s.Signalled != 0 && SpeedOf(world, target) <= StandingMps && far <= SignalM)
                     {
                         s.Phase = (byte)Phase.PullIn; s.PhaseSince = (SimInstant)now; s.IssuedAt = default;
@@ -114,7 +116,9 @@ namespace Hrot.AI.Behaviors.Brains
                     }
                     if ((double)s.IssuedAt <= 0 || now - (double)s.IssuedAt >= ReissueSeconds)   // ⭐ after a moving car: re-aimed each second, never per frame
                     {
-                        LocomotionMoveTo.Issue(world, self, behind, 0f, BehindM * 0.5f, MoveGait.Keep, source: MoveSource.Order, roadUse: RoadUse.InTrafficPriority);
+                        // ⭐ straight after it (the car is ≤ 60 m ahead on his street): ⚠ a SUMO priority route re-planned every second to a moving
+                        //   point is not a chase — measured nowhere, chosen against. His beacon is his own switch (LightRuleSystem keeps it)
+                        LocomotionMoveTo.Issue(world, self, behind, 0f, BehindM * 0.5f, MoveGait.Keep, onSurface: true, source: MoveSource.Order);
                         s.IssuedAt = (SimInstant)now;
                     }
                     return Step.Busy;
@@ -170,6 +174,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (e == s.Done && now < (double)s.DoneUntil) continue;
                 if (mySide != ForceId.Neutral && SideOf(world, e) == mySide) continue;
                 if (StopAtSignalBehavior.Aboard(world, e) == 0) continue;
+                if (BeaconOn(world, e)) continue;                                                       // ⛔ another emergency vehicle on a run
                 var p = (Vector3)world.GetComponentRO<SimTransform>(e).Position;
                 float d = new Vector2(p.X - at.X, p.Y - at.Y).LengthSquared();
                 if (d > best) continue;
@@ -196,15 +201,61 @@ namespace Hrot.AI.Behaviors.Brains
             return s.Flips >= SwerveFlips;
         }
 
-        /// <summary>The car is asked to pull over — a REACTION (an event, never a write): <c>StopAtSignal</c> at a point ahead on its course, at the kerb.</summary>
-        private static void Signal(EntityRepository world, Entity car, Vector3 at, Vector2 fwd)
+        /// <summary>The car is asked to pull over — a REACTION (an event, never a write): <c>StopAtSignal</c> at the kerb ahead (<see cref="PullOverPoint"/>).</summary>
+        private static void Signal(EntityRepository world, Entity car, Vector3 at, Vector2 fwd, float speed)
         {
-            var stop = new Vector2(at.X + fwd.X * PullOverAheadM, at.Y + fwd.Y * PullOverAheadM);
+            float ahead = AheadFor(speed);
+            var stop = PullOverPoint(world, at, fwd, ahead, out var onRoad);
+            if (!onRoad)   // no road graph: on its own course, to its right
+                stop = new Vector2(at.X + fwd.X * ahead + fwd.Y * KerbM, at.Y + fwd.Y * ahead - fwd.X * KerbM);
             world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
             {
                 Entity = car, IntentId = BehaviorNames.StopAtSignal, Origin = BehaviorOrigin.Reaction,
                 JsonParams = string.Create(CultureInfo.InvariantCulture, $"{{\"X\":{stop.X:R},\"Y\":{stop.Y:R},\"Kerb\":{KerbM:R}}}"),
             });
+        }
+
+        /// <summary>⭐ How far ahead (m) the car is asked to stop: room to brake from <paramref name="speed"/> at <see cref="BrakeMps2"/>, then the creep and its arrival.
+        /// 📐 s6-traffic-stop's first run: a speeder at 16 m/s asked to stop 50 m ahead overshot its creep point and LOOPED back off the road.</summary>
+        public static float AheadFor(float speed)
+            => System.MathF.Max(PullOverAheadM, speed * speed / (2f * BrakeMps2) + StopAtSignalBehavior.CreepMetres + StopAtSignalBehavior.ArrivalMetres + 5f);
+
+        /// <summary>
+        /// ⭐⭐ Where a car at <paramref name="at"/> going <paramref name="heading"/> pulls over, <paramref name="ahead"/> m on: ON ITS ROAD (the road graph's line through it,
+        /// oriented by its heading), at the RIGHT-hand kerb — the carriageway's half-width less the car's half-width (<see cref="CarHalfWidthM"/>). 📐 Measured:
+        /// projected on the car's own heading, a WEAVING car (20° off at that instant) was sent 14 m off the road. False ⇒ no road graph here.
+        /// </summary>
+        public static Vector2 PullOverPoint(EntityRepository world, Vector3 at, Vector2 heading, float ahead, out bool onRoad)
+        {
+            onRoad = false;
+            var holder = Fdp.Toolkit.Spatial.Eqs.RoadWalk.HolderOf(world);
+            if (holder == null) return default;
+            using var lease = holder.Borrow();
+            var blob = lease.Value;
+            if (!blob.Segments.IsCreated || blob.Segments.Length == 0 || !blob.GridHead.IsCreated) return default;
+            var here = new Vector2(at.X, at.Y);
+            var (seg, centre, dist) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(here, blob);
+            if (seg < 0 || dist > RoadM) return default;
+            var tangent = RoadTangent(blob, centre, heading);
+            var (seg2, there, _) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(centre + tangent * ahead, blob);
+            if (seg2 < 0) return default;
+            var t2 = RoadTangent(blob, there, tangent);
+            ref readonly var road = ref blob.Segments[seg2];
+            float half = blob.LinesAreCentres ? road.LaneWidth * System.Math.Max(1, road.LaneCount) * 0.5f : road.LaneWidth * 0.5f;
+            float side = System.MathF.Max(0f, half - CarHalfWidthM - 0.1f);
+            onRoad = true;
+            return there + new Vector2(t2.Y, -t2.X) * side;
+        }
+
+        /// <summary>The road's direction at <paramref name="onRoad"/>, the way <paramref name="heading"/> goes: two projections a few metres either side.</summary>
+        private static Vector2 RoadTangent(in global::CarKinem.Road.RoadNetworkBlob blob, Vector2 onRoad, Vector2 heading)
+        {
+            var (_, a, _) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(onRoad - heading * 3f, blob);
+            var (_, b, _) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(onRoad + heading * 3f, blob);
+            var t = b - a;
+            if (t.LengthSquared() < 1e-4f) return heading;
+            t = Vector2.Normalize(t);
+            return Vector2.Dot(t, heading) < 0f ? -t : t;
         }
 
         /// <summary>His officer goes to the window — an ORDER (an event): <c>TrafficStopTalk</c> with the stopped car, this car and what he saw.</summary>
@@ -239,6 +290,10 @@ namespace Hrot.AI.Behaviors.Brains
             s.Phase = (byte)Phase.Watching; s.Car = Entity.Null; s.Officer = Entity.Null; s.Signalled = 0; s.Ordered = 0;
             return Step.Ended;
         }
+
+        private static bool BeaconOn(EntityRepository world, Entity car)
+            => world.IsComponentTypeRegistered<VehicleLights>() && world.HasComponent<VehicleLights>(car)
+               && (world.GetComponentRO<VehicleLights>(car).Emergency & VehicleLights.BeaconBit) != 0;
 
         public static float SpeedOf(EntityRepository world, Entity car)
             => world.IsComponentTypeRegistered<global::CarKinem.Core.VehicleState>() && world.HasComponent<global::CarKinem.Core.VehicleState>(car)

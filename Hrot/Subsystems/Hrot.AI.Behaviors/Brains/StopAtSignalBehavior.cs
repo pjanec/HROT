@@ -83,7 +83,7 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Line = LineOnCourse(in p, self, world, 0f);
                     s.Short = LineOnCourse(in p, self, world, CreepMetres);
                     bool far = s.Short != s.Line;
-                    if (p.Kerb > 0f) { s.Line = ToKerb(s.Line, p.Kerb, self, world); s.Short = ToKerb(s.Short, p.Kerb, self, world); }   // ⭐ CE-13385 — pull over
+                    if (p.Kerb > 0f) { far = KerbLegs(in p, self, world, out s.Line, out s.Short); }   // ⭐ CE-13385 — pull over: to the point given, at the kerb
                     if (!LocomotionMoveTo.Issue(world, self, far ? s.Short : s.Line, far ? ApproachSpeed : CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true))
                         return NodeStatus.Failure;
                     s.Issued = far ? (byte)1 : (byte)2;
@@ -132,17 +132,20 @@ namespace Hrot.AI.Behaviors.Brains
             return new Vector3(here.X + fwd.X * along, here.Y + fwd.Y * along, 0f);
         }
 
-        /// <summary>⭐ <c>CE-13385</c> — <paramref name="point"/> moved <paramref name="kerb"/> m to the RIGHT of the vehicle's heading (right-hand traffic: the kerb).
-        /// ⚠ Both legs are moved, so the creep leg runs parallel to its lane at the kerb and the 8 m arrival leaves it there (📐 a single offset point reached
-        /// from the lane would stop it part-way across).</summary>
-        public static Vector3 ToKerb(Vector3 point, float kerb, Entity self, EntityRepository world)
+        /// <summary>⭐ <c>CE-13385</c> — PULLING OVER: the stop is the point GIVEN (the patrol put it at the kerb, on the road ahead — ⛔ not projected on the car's own
+        /// heading: 📐 a weaving car's heading sent it 14 m off the road), the creep leg <see cref="CreepMetres"/> short of it on the line from the car. True ⇒ two legs.</summary>
+        public static bool KerbLegs(in StopAtSignalParams p, Entity self, EntityRepository world, out Vector3 line, out Vector3 creepFrom)
         {
-            if (!world.HasComponent<SimTransform>(self)) return point;
-            var f3 = Vector3.Transform(Vector3.UnitX, world.GetComponentRO<SimTransform>(self).Rotation);
-            var fwd = new Vector2(f3.X, f3.Y);
-            if (fwd.LengthSquared() < 1e-4f) return point;
-            fwd = Vector2.Normalize(fwd);
-            return new Vector3(point.X + fwd.Y * kerb, point.Y - fwd.X * kerb, point.Z);
+            line = new Vector3(p.StopAt.X, p.StopAt.Y, 0f);
+            creepFrom = line;
+            if (!world.HasComponent<SimTransform>(self)) return false;
+            var here = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            var to = new Vector2(line.X - here.X, line.Y - here.Y);
+            float d = to.Length();
+            if (d <= CreepMetres + ArrivalMetres) return false;
+            to /= d;
+            creepFrom = new Vector3(line.X - to.X * CreepMetres, line.Y - to.Y * CreepMetres, 0f);
+            return true;
         }
 
         /// <summary>The live people aboard (its own passenger list).</summary>

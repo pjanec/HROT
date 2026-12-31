@@ -375,9 +375,9 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Success, StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo));
         }
 
-        /// <summary>⭐⭐ <c>CE-13385</c> (S6 E17) — PULLED OVER: with a kerb offset both legs sit that far to the RIGHT of its course (it faces +X ⇒ the kerb is −Y),
-        /// and a car whose people were taken out and never came back (an arrested driver) STAYS — past the 300 s limit. ✅ Red-proofs (compiling): the offset
-        /// dropped ⇒ Y 0 ⇒ red; the empty-car hold dropped ⇒ Success at the limit ⇒ red.</summary>
+        /// <summary>⭐⭐ <c>CE-13385</c> (S6 E17) — PULLED OVER: the car goes to the point it was GIVEN (the kerb — ⛔ not re-projected on its own heading), creeping the last
+        /// <see cref="StopAtSignalBehavior.CreepMetres"/> on the line to it; and a car whose people were taken out and never came back (an arrested driver) STAYS — past
+        /// the 300 s limit. ✅ Red-proofs (compiling): the kerb mode dropped (projected on its course) ⇒ Y 0 ⇒ red; the empty-car hold dropped ⇒ Success at the limit ⇒ red.</summary>
         [Fact]
         public unsafe void CE13385_APulledOverCar_StopsAtTheKerb_AndEmptyItStays()
         {
@@ -385,7 +385,7 @@ namespace Hrot.SimHost.Tests
             var repo = w.Repo;
             var buffer = new PassengerBuffer(); buffer.Passengers[0] = repo.CreateEntity();
             repo.AddComponent(w.Man, buffer);
-            var p = new StopAtSignalBehavior.StopAtSignalParams { StopAt = new Vector3(380f, 0f, 0f), Kerb = 0.9f };
+            var p = new StopAtSignalBehavior.StopAtSignalParams { StopAt = new Vector3(380f, -2.4f, 0f), Kerb = 0.9f };
             var s = new StopAtSignalBehavior.StopAtSignalState();
             w.Tick();
             Assert.Equal(NodeStatus.Running, StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo));
@@ -393,13 +393,16 @@ namespace Hrot.SimHost.Tests
                 var ch = repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(w.Man);
                 byte* b = ch.Params;
                 var mp = *(Fdp.Toolkit.Navigation.MoveToParams*)b;
-                Assert.Equal(-0.9f, mp.Destination.Y, 2);                                            // at the kerb, to its right
+                Assert.Equal(380f - StopAtSignalBehavior.CreepMetres, mp.Destination.X, 0);     // the creep starts short of it, on the line to it
+                Assert.True(mp.Destination.Y < -2.2f, $"at the kerb already: {mp.Destination}");
             }
             Arrive(w); w.Tick(); StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo);
             {
                 var ch = repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(w.Man);
                 byte* b = ch.Params;
-                Assert.Equal(-0.9f, (*(Fdp.Toolkit.Navigation.MoveToParams*)b).Destination.Y, 2);    // the creep runs parallel, at the kerb
+                var mp = *(Fdp.Toolkit.Navigation.MoveToParams*)b;
+                Assert.Equal(380f, mp.Destination.X, 2);
+                Assert.Equal(-2.4f, mp.Destination.Y, 2);                                            // exactly the point given
             }
             Arrive(w); w.Tick(); StopAtSignalBehavior.Tick(ref p, ref s, w.Man, repo);
             Assert.Equal(1, s.Phase);
