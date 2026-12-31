@@ -142,9 +142,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13370</c> — where <paramref name="vehicle"/> stands at the scene: the place it holds, else its service's first stand.</summary>
         public static Vector3 StandOf(EntityRepository world, Entity vehicle, EmergencyService service, in IncidentPicture picture)
         {
-            int i = picture.Stands.HeldBy(CommandPictureOps.NetIdOf(world, vehicle));
+            int id = CommandPictureOps.NetIdOf(world, vehicle);
+            int i = picture.Stands.HeldBy(id);
+            if (i < 0 && StandsOff(service, in picture)) return picture.Waiting.HeldBy(id) is >= 0 and var w ? picture.Waiting.At[w] : picture.Rvp;
             return i >= 0 ? picture.Stands.At[i] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
         }
+
+        /// <summary>⭐⭐ <c>CE-13391</c> — where shots are fired the patrol cars stay at the waiting places, and the armed team leaves its car at a stand on its own side of it (at least <see cref="StandOffM"/> off; none ⇒ a waiting place) and goes on on foot. 📐 The first car drove to its stand, 10 m from the gang; from
+        /// the waiting place, 110 m off, the team walked for three minutes.</summary>
+        public const float StandOffM = 35f;
+        private static bool StandsOff(EmergencyService service, in IncidentPicture picture) => picture.ShotsFired != 0 && service == EmergencyService.Police;
 
         /// <summary>⭐ The rendezvous's re-asks: each try shrinks the ring by <see cref="RingShrink"/>, never below <see cref="MinRingM"/> (the hazard).</summary>
         public const float RingShrink = 0.6f, MinRingM = 25f;
@@ -480,8 +487,13 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13370 — each vehicle its OWN place, kept for the whole incident (a call-in orders the same one again); none free ⇒ the shared point, where it queues behind the others
             ref var places = ref world.GetComponentRW<IncidentPicture>(self);
             int id = CommandPictureOps.NetIdOf(world, vehicle);
-            int own = places.Stands.Take(id, service), waits = places.Waiting.Take(id, service);
+            bool armed = service == EmergencyService.ArmedResponse;   // ⭐ CE-13391 — it stands where the police do, and leaves once its team is back
+            if (armed) service = EmergencyService.Police;
+            bool off = StandsOff(service, in picture);   // ⭐ CE-13391
+            if (off && !armed) places.Stands.Release(id);   // the patrols wait out of it and ring the place on foot; the stand near it is the armed team's
+            int own = off ? armed ? places.Stands.TakeThisSide(id, picture.Point, StandOffM, HomeOf(world, self, vehicle)) : -1 : places.Stands.Take(id, service), waits = places.Waiting.Take(id, service);
             var stand = own >= 0 ? places.Stands.At[own] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
+            if (off && own < 0) stand = waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13391
             var rvp = IncidentPictureOps.IsSmall(picture.Kind) ? stand : waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
             var order = new EmergencyRunOrder
             {
@@ -494,9 +506,9 @@ namespace Hrot.AI.Behaviors.Brains
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
                 // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard
                 //   (ir-incident-medics: the casualty 20 m from it bled out)
-                HoldsStand = service == EmergencyService.Police && !IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
+                HoldsStand = service == EmergencyService.Police && !armed && !IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
                 // ⭐ CE-13375 (D4) — at an arrest it leaves once its officer got out and is back, the prisoner seated
-                WaitsForCrew = service == EmergencyService.Police && IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
+                WaitsForCrew = service == EmergencyService.Police && (armed || IncidentPictureOps.OfficersJob(picture.Kind)) ? (byte)1 : (byte)0,
             };
             if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
             {
@@ -569,7 +581,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13360 (R-4466) — the INCIDENT cordon carries the first-aid step and the CCS (the rendezvous until the plan answers one)
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : picture.Rvp;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"firstAid\":true,\"ccs\":[{ccs.X:R},{ccs.Y:R},{ccs.Z:R}]}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"firstAid\":true{(picture.ShotsFired != 0 && picture.Secure == 0 ? ",\"inner\":80" : "")},\"ccs\":[{ccs.X:R},{ccs.Y:R},{ccs.Z:R}]}}");
                 CommandOrders.Assign(world, self, g, BehaviorNames.SecureScene, json, newOrder: true);
                 return;
             }
@@ -609,7 +621,51 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
-        private static bool IsDriver(EntityRepository world, Entity vehicle, Entity man)
+        /// <summary>⭐ <c>CE-13391</c> — a car of the emergency services standing in a unit's roster (its transport): ⛔ not a person, which is asked first (a play asks this of every man, every tick).</summary>
+        internal static bool IsServiceVehicle(EntityRepository world, Entity e)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e)
+               && !Fdp.Toolkit.Behavior.Embarkation.IsPersonCarrier(world, e) && SupportCommandBehavior.ServiceOf(world, e) != null;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13391</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — once the armed response vehicle stands at its stand, its GROUP is ordered <see cref="BehaviorNames.ArmedResponse"/>
+        /// at the incident, once.
+        /// </summary>
+        public static void OrderArmedResponse(Entity self, EntityRepository world, SimInstant now)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
+            if (world.GetComponentRO<IncidentPicture>(self).ShotsFired == 0) return;
+            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            if (picture.PulledBack == 0 && Ready(in picture))   // ⭐ the cars that came before the first shot was called in: away from it
+            {
+                picture.PulledBack = 1;
+                var copy = picture;
+                for (int i = 0; i < roster.Count; i++)
+                {
+                    var g = roster.SubordinateEntities[i];
+                    if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
+                    var car = SupportCommandBehavior.BareCar(world, g) ? g : SupportCommandBehavior.VehicleOf(world, g);
+                    if (!car.IsNull && CombatLife.IsAlive(world, car) && CommandOrders.LastOrder(world, self, car, out var run, out _) && run == BehaviorNames.EmergencyRun)
+                        Run(world, self, car, EmergencyService.Police, in copy);
+                }
+            }
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.ArmedResponse) continue;
+                if (CommandOrders.LastOrder(world, self, g, out var last, out _) && last == BehaviorNames.ArmedResponse) continue;   // once
+                var v = SupportCommandBehavior.VehicleOf(world, g);
+                if (v.IsNull || !world.HasComponent<SimTransform>(v)) continue;
+                var at = world.GetComponentRO<SimTransform>(v).Position;
+                if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
+                CommandOrders.Assign(world, self, g, BehaviorNames.ArmedResponse, JsonSerializer.Serialize(new ArmedResponseParamsJsonDto
+                {
+                    Scene = new Fdp.Toolkit.Replication.PointLink(new Fdp.Core.WorldPoint(picture.Point.X, picture.Point.Y, picture.Point.Z)),
+                }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+            }
+        }
+
+        internal static bool IsDriver(EntityRepository world, Entity vehicle, Entity man)
         {
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() || !world.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(vehicle)
                 || !world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() || !world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man)) return false;

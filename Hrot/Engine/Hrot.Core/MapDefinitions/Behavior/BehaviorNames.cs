@@ -178,6 +178,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string LadderRescue = "LadderRescue";
         /// <summary>⭐ <c>CE-13381</c> (Everyday Calls §12) — robs a passer-by of the bag at gunpoint, then runs and hides.</summary>
         public const string StreetRobbery = "StreetRobbery";
+        /// <summary>⭐ <c>CE-13391</c> — an armed response team's commander at an incident with shooting.</summary>
+        public const string ArmedResponse = "ArmedResponse";
 
         /// <summary>⭐ <c>CE-2152</c> C-c (R-b) — hold and put rounds on a named contact, seen or not (DESIGN_Squad_Tactics §7.5).</summary>
         public const string Suppress = "Suppress";

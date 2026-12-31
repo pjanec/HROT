@@ -1,0 +1,129 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 15 (CE-13391). R-3130: realism rows strict; who falls is not judged.",
+ "runFor": 420,
+ "golden": false,
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Police station strike 2",
+  "Police station strike 2 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Hospital strike 2",
+  "Hospital strike 2 #1",
+  "SecurityPatrol",
+  "SecurityArmedResponse"
+ ],
+ "expect": [
+  {
+   "name": "(F1) somebody phones that they are shooting",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.ShotsFired",
+   "op": "==",
+   "value": 1,
+   "before": 60
+  },
+  {
+   "name": "(F2) the armed response team is sent in",
+   "on": "task",
+   "who": "Police station strike 2",
+   "is": "ArmedResponse",
+   "before": 120
+  },
+  {
+   "name": "(F3) an officer of the team is at the place",
+   "on": "near",
+   "who": "SecurityArmedResponse",
+   "point": [
+    70,
+    155
+   ],
+   "within": 30,
+   "after": "(F2) the armed response team is sent in"
+  },
+  {
+   "name": "(F4) the team reports the scene safe",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Secure",
+   "op": "==",
+   "value": 1,
+   "after": "(F3) an officer of the team is at the place"
+  },
+  {
+   "name": "(F5) only then an ambulance comes in",
+   "on": "near",
+   "who": "Hospital strike 1 #1",
+   "point": [
+    70,
+    150
+   ],
+   "within": 50,
+   "after": "(F4) the team reports the scene safe"
+  },
+  {
+   "name": "(F6) people near by throw themselves down",
+   "on": "field",
+   "who": "*Passer-by",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Cower",
+   "quantifier": "atLeast:1"
+  },
+  {
+   "name": "(R1) the armed team's car never drives up to the gang",
+   "never": {
+    "on": "near",
+    "who": "Police station strike 2 #1",
+    "point": [
+     66,
+     155
+    ],
+    "within": 30
+   }
+  },
+  {
+   "name": "(R2) the patrol car never drives up to the gang",
+   "never": {
+    "on": "near",
+    "who": "Police station strike 1 #1",
+    "point": [
+     66,
+     155
+    ],
+    "within": 35
+   }
+  },
+  {
+   "name": "(R3) no officer of the team hits a passer-by",
+   "never": {
+    "on": "shot",
+    "by": "SecurityArmedResponse",
+    "hit": "*Passer-by"
+   }
+  },
+  {
+   "name": "(R4) no officer hits another",
+   "never": {
+    "on": "shot",
+    "by": "SecurityArmedResponse",
+    "hit": "SecurityArmedResponse"
+   }
+  },
+  {
+   "name": "(R5) no ambulance goes in while they shoot",
+   "never": {
+    "on": "near",
+    "who": "Hospital strike 1 #1",
+    "point": [
+     70,
+     150
+    ],
+    "within": 50
+   },
+   "before": "(F4) the team reports the scene safe"
+  }
+ ]
+}

@@ -17,6 +17,8 @@ namespace Hrot.Map.Common.Components
         CloseAct = 3,
         /// <summary>⭐ <c>CE-13380</c> — he saw a man with a weapon (no shot): he calls the police to that place.</summary>
         Weapon = 4,
+        /// <summary>⭐ <c>CE-13391</c> — he heard SHOTS: "they are shooting".</summary>
+        Gunfire = 5,
     }
 
     /// <summary>

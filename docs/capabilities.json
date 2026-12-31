@@ -7036,6 +7036,14 @@
      ]
     },
     {
+      "id": "CITY-ARMED-RESPONSE",
+      "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
+      "mechanism": "living-city",
+      "scenarios": [
+        "scenarios/demos/living-city/s6-armed-response"
+      ]
+    },
+    {
      "id": "CITY-HELICOPTER-WATCH",
      "capability": "Police and news helicopters fly to an incident and circle it",
      "mechanism": "living-city",

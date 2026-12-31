@@ -145,6 +145,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-3924</c> (unreal-ig's NOTE_UnrealIg_To_Backend_City_Models ②B) — a CITY POLICE CAR (a US cruiser); 166 stays the Land Rover police.
         /// ⛔ Permanent wire value (178 measured free on every origin branch, 2026-12-29).</summary>
         public const long Car_PoliceCruiser = 178;
+        /// <summary>⭐ <c>CE-13391</c> (Everyday Calls §15) — the ARMED RESPONSE vehicle: the police Defender's body with five armed officers aboard. 179 measured free on every lane 2026-12-31; ⛔ a permanent wire value.</summary>
+        public const long Car_ArmedResponse = 179;
         /// <summary>⭐ <c>CE-3908</c> (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships, one per IG kit (the IG maps by TKB id):
         /// two crude TANKERS (Suezmax 322 m, VLCC-like 303 m), a small CONTAINER FEEDER (64 m) and two armed PATROL BOATS (18 m, 22 m; a 12.7 mm bow turret, the
         /// M21 a second facing aft). ⛔ Permanent wire values (171–175 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-27).</summary>

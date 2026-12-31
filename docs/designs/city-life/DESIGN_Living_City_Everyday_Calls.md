@@ -1334,7 +1334,7 @@ man with **no `BehaviorState`** is invisible to it however hurt he is; and an **
 ⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end. The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
 
-## 15. E16 — the gang war (CE-13391) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Gang_War.md); build-state: BUILDING — §15.1 built; the two gangs wait for [decision 3](../../blueprints/batches/DECISIONS_Aero.md))*
+## 15. E16 — the gang war (CE-13391) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Gang_War.md); build-state: BUILDING — §15.1 and §15.2 built (`s6-armed-response`); the two gangs wait for [decision 3](../../blueprints/batches/DECISIONS_Aero.md))*
 
 ### 15.1 Defence of others *(built)*
 
@@ -1359,4 +1359,89 @@ classDiagram
 | ⛔ not | a gangster who aims at another gangster (a gangster in civilian clothes is no civilian: he is Hostile) · a weapon only carried · a colleague who covers a suspect |
 | ⚠ what it permits, it does not order | an officer on another job (`Arrest`) still does not fire |
 | rails | `ArmamentTests.CE13391_APolicemanDefendsOthers` |
+
+### 15.2 The armed response team *(built — `s6-armed-response`)*
+
+**INVENTORY** *(grep over the squad command, the incident code and the TKB catalogue; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| a squad that goes forward by halves | ✅ `FireAndMovementPlay` (CE-2158), run by any squad commander; its men's orders (`AdvanceTo`, `Suppress`, `Hold`) are open to the police class |
+| a police team with a commander | ✅ a station's launch makes a group of type 302, an infantry squad's commander. ⛔ Its crew are riders, not its members |
+| armed officers, their car, gang members | ⛔ no police rifleman, no such car, no fighter in street clothes |
+| the call | ⛔ gunfire was phoned in by nobody: a witness knew a blast, a crash, a man down, a weapon, a fight |
+| who goes in first | ⚠ every police car drives to a stand NEAR the point |
+
+```mermaid
+classDiagram
+  class CivilianBehavior { <<existing>> + the cue Gunfire }
+  class RequestKind { <<existing>> + ShotsFired, ArmedResponse }
+  class IncidentPicture { <<existing>> + ShotsFired, PulledBack }
+  class IncidentPlaces { <<existing>> + TakeThisSide() }
+  class SupportCommandBehavior { <<existing>> one more service to send }
+  class IncidentScene { <<existing>> + OrderArmedResponse() }
+  class IncidentMachine { <<existing>> Securing ends with the TEAM's report }
+  class ArmedResponseBehavior { <<NEW>> GetOut, Close, Hold, Board }
+  class FireAndMovementPlay { <<existing>> the infantry's play }
+  class ForceLevels { <<existing>> the police ROE judges every shot }
+  CivilianBehavior --> RequestKind : calls
+  RequestKind --> IncidentPicture
+  SupportCommandBehavior --> IncidentScene
+  IncidentScene --> IncidentPlaces
+  IncidentScene --> ArmedResponseBehavior : orders the group
+  ArmedResponseBehavior --> FireAndMovementPlay : runs it
+  ArmedResponseBehavior --> IncidentMachine : ObjectiveSecure
+  FireAndMovementPlay ..> ForceLevels
+```
+*What it shows: one new class; the fight itself is the infantry's play and the police's existing fire rule.*
+
+```mermaid
+sequenceDiagram
+  participant C as a citizen
+  participant HQ as dispatch HQ
+  participant P as patrol car
+  participant T as armed team
+  participant A as ambulance
+  C->>HQ: ShotsFired, there
+  HQ->>P: stop at a waiting place (a car already there comes back)
+  HQ->>T: the station's armed vehicle, to a stand on its own side, 35 m or more off
+  P->>P: rings the place on foot, 80 m out
+  T->>T: gets out, becomes a squad, forward by halves
+  T->>T: goes on to where somebody was last seen
+  T->>HQ: secure, after 25 s with nobody to fight, and wounded here
+  HQ->>A: come in
+  T->>T: holds 2 minutes, gets back in
+```
+*What it shows: nobody works at the scene before the team has it.*
+
+```mermaid
+graph TD
+  B[CGF brain phase, parallel] --> CV[CivilianHsm: witnesses]
+  B --> HQ[SupportCommand: IncidentMachine, IncidentScene]
+  B --> AR[ArmedResponse: the team's commander]
+  CV -->|follow-up| INB[report inbox: FoldRequest, serial]
+  INB --> HQ
+  AR -->|follow-up| CMD[CmdAssignSubordinate: UnitHierarchySystem]
+```
+*What it shows: nothing new is registered; joining the squad is a follow-up of the phase.*
+
+| decision | |
+|---|---|
+| ⭐ a service of its own (`EmergencyService.ArmedResponse`), kept at the police station | the HQ never takes it for a patrol car, a cordon or a scene commander. ⛔ Rejected: a flag on the police car |
+| ⭐ the car is no member of a play | `SquadPlayContext.Live` skips a service vehicle: else it would be sent from cover to cover |
+| ⭐ a gangster who aimed at an officer did a lethal act | `WeaponPostureOf`: 📐 before, the team could fire only while he had his sights on somebody, and lost four men for one |
+| types | officer 1205 · gang member 2030 (rifle), 2031 (pistol) · car 179. A police station holds one |
+
+**As built**
+
+| | |
+|---|---|
+| 📐 the times | the call 12 s · the team ordered in 53 s · at the place 62 s · scene safe 171 s · the ambulance in 223 s |
+| ⛔ found live: the patrol car parked 10 m from the gang | the patrols now stay at the waiting places |
+| ⛔ found live: the armed car drove through the gang to the far side | a stand on its own side only |
+| ⛔ found live: from the waiting place, 110 m off, the team walked for three minutes | hence the stand near by for the team alone |
+| ⛔ found live, SHARED: a squad's target pick took passers-by | the pool holds everybody its men see. `TopContact` skips a neutral, for every squad play |
+| ⛔ found live: no ambulance came | the callers had fled before anybody could count the wounded; the team reports them |
+| rails | `SquadManeuverTests.CE13391_*` · `CivilianHsmTests.CE13391_*` · `ArmamentTests.CE13391_*` |
+| ⚠ limits | no arrest of a gangster who gives up yet · a team with losses does not drive off (its car waits for as many as came) · the services must be on the FRIEND side: nobody fires at a neutral, so a gang never fights neutral police · Unreal has no look for the four new types |
 
