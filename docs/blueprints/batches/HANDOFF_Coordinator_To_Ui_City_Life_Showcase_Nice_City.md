@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ui: a showcase in the nice city — CE-13424 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13401 and CE-13406**. 🔒 User: *"sure there could be no true showcase without nice city; same with other incidents/city-life"* (R-4477, extends R-4472).
+Dispatched at `3115755f5c`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13401 and CE-13406**. 🔒 User: *"sure there could be no true showcase without nice city; same with other incidents/city-life"* (R-4477, extends R-4472).
 
 | row | what |
 |---|---|
