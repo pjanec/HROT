@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: vehicle doors — getting in and out, the ambulance's rear doors, a helicopter's side doors (`2026-12-31`)
 
-Dispatched at `<DISPATCH>` *(re-dispatched twice under rule 1a — unstarted; earlier stamps `35bbae2042`, `6fce24186b`; widened to every vehicle door, then the door state as an on-demand component)*. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13394** — the incident and stability come first (R-4473).
+Dispatched at `212775e820` *(re-dispatched twice under rule 1a — unstarted; earlier stamps `35bbae2042`, `6fce24186b`; widened to every vehicle door, then the door state as an on-demand component)*. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13394** — the incident and stability come first (R-4473).
 
 🔒 User, `2026-12-31`: *"Unreal now has animation for entering the car … extending the hand towards the door, opening and getting inside to the seat. The same for exiting"* · *"we might need some cooperation between the character and the vehicle, so that the vehicle can open the doors."* · *"The Unreal supports opening the doors of the ambulance, the rear one. It might support opening the door of an helicopter, the side ones, and it will definitely support opening the doors of the vehicle, like on the side, front left, front right, and rear left, rear right. So we definitely need HROT to support such thing on a vehicle."*
 
