@@ -61,6 +61,10 @@ namespace Hrot.SimHost.Tests
             Assert.True(onRoad2, "the weaving car's road was not found");
             Assert.InRange(stop2.Y, 242.4f, 242.8f);
             Assert.InRange(stop2.X, 130f, 150f - TrafficStops.JunctionClearM + 0.5f);              // ⭐ short of the junction at x 150, never in it
+            // ⭐ a weaving car caught ON the centre line at that instant still pulls over to ITS kerb (📐 it was stopped in its lane)
+            var stop3 = TrafficStops.PullOverPoint(_w, new Vector3(80.9f, 245.0f, 0f), new Vector2(0.72f, 0.70f), 50f, out bool onRoad3);
+            Assert.True(onRoad3);
+            Assert.InRange(stop3.Y, 242.4f, 242.8f);
             // ⭐ and a junction it drives THROUGH on the way is no stop: the speeder 6 m before the y 55 junction still stops beyond it, before y 150
             Assert.True(stop.Y > 55f + TrafficStops.JunctionClearM && stop.Y <= 150f - TrafficStops.JunctionClearM + 0.5f, $"between the junctions: {stop}");
         }

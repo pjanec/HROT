@@ -303,10 +303,10 @@ namespace Hrot.AI.Behaviors.Brains
             if (seg2 < 0) return default;
             var t2 = RoadTangent(blob, seg2, there, tangent);
             ref readonly var road = ref blob.Segments[seg2];
-            // ⭐ is the line the road's CENTRE (the car drives right of it) or its lane (the car drives on it)? 📐 living-town's file says "lanes" for lines that
-            //   run down the middle of a two-lane road — the car's own offset from the line decides, the flag only confirms
-            float lateral = Vector2.Dot(here - centre, new Vector2(tangent.Y, -tangent.X));
-            bool centreLine = blob.LinesAreCentres || lateral >= road.LaneWidth * 0.25f;
+            // ⭐ is the line the road's CENTRE or a driving lane? 📐 living-town's file says "lanes" (LinesAreCentres false) for lines that run down the middle of a
+            //   two-lane road. A line with TWO or more lanes is a centre line; one lane — the line is the lane. ⛔ The car's own offset from the line is no guide:
+            //   📐 a weaving car caught ON the line read it as a lane and was stopped in its lane
+            bool centreLine = blob.LinesAreCentres || road.LaneCount >= 2;
             float half = centreLine ? road.LaneWidth * System.Math.Max(1, road.LaneCount) * 0.5f : road.LaneWidth * 0.5f;
             float side = System.MathF.Max(0f, half - CarHalfWidthM - 0.1f);
             onRoad = true;
