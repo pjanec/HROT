@@ -21,3 +21,11 @@ _tutorial lane_
 (`VehicleOf`); an adopted car is its own vehicle (`BareCar`) and has no group. So the first police on the scene do nothing, and the cordon waits for a car from the station. No row covers it (`who-has.sh "patrol"`). I do not need it: the showcase has a police post at the market instead.
 
 _tutorial lane_
+
+---
+
+## And a red rail that is nobody's row
+
+`EqsFlatTerrainGoldenTests.RegisteredTemplates_AllHaveAGoldenScenario` is red on the merged tree: `FindLadderSpot` (aero, CE-13374, in work) and `FindPatrolRoadPoint` (CE-13316) have no flat-terrain golden. My own new query, `FindCasualtiesToFetch` (CE-18125), has one.
+
+_tutorial lane_

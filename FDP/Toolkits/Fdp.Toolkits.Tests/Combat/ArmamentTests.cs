@@ -344,7 +344,7 @@ namespace Fdp.Toolkit.Tests.Combat
         }
 
         /// <summary>
-        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12.3) — a civilian's BLOW is a hostile act only when he hit a soldier or a policeman; hitting another
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13.3) — a civilian's BLOW is a hostile act only when he hit a soldier or a policeman; hitting another
         /// civilian leaves both on their side. 🔴 Red-proof: the victim not asked ⇒ the brawler turns Hostile.
         /// </summary>
         [Fact]

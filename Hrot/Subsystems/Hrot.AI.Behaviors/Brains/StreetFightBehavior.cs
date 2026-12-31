@@ -17,7 +17,7 @@ using Hrot.Map.Definitions.Behavior;
 namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — <c>StreetFight</c>: a man quarrels with another and comes to blows with him. They walk up to
+    /// ⭐⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — <c>StreetFight</c>: a man quarrels with another and comes to blows with him. They walk up to
     /// each other, argue with their fists raised, hit each other with breathers in between, and it ends when he has had enough, when it has gone on too long, or when the police
     /// tell them to stop (<see cref="UtteranceKind.Warning"/>): then he walks away, unless he is the stubborn one, who stays with his fists up.
     /// <para>⭐ Each of the two men has the order, naming the other. ⭐ He writes only himself; a blow is an event.</para>
@@ -88,6 +88,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var phase = (Phase)s.Phase;
             if (phase == Phase.Part) return Leave(ref p, ref s, self, world, now);
+            if (!there && phase == Phase.Meet) return Part(ref s, self, world, now);   // he is gone before they met
 
             if (now - (double)s.ShoutAt > OneShoutSeconds && Utterances.HeardWithin(world, self, UtteranceKind.Warning, EarshotM, now, out _))
             {
@@ -99,7 +100,9 @@ namespace Hrot.AI.Behaviors.Brains
             if ((s.Shouts > 0 && !stubborn) || s.HealthAtStart - HealthOf(world, self) >= EnoughHealth || now - (double)s.Began >= LongestSeconds || (out_ && !stubborn && phase != Phase.Meet))
                 return Part(ref s, self, world, now);
 
-            CivilianMind.SetMode(world, self, CivilianMode.Brawl);
+            // ⭐ a fight to see from when they square up, not while they are still walking up to each other (📐 people stopped to look at two men 6 m apart)
+            if (phase != Phase.Meet || Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3, world.GetComponentRO<SimTransform>(other).Position.AsVector3) <= StandsHisGroundM)
+                CivilianMind.SetMode(world, self, CivilianMode.Brawl);
             if (Effects.IsKnockedDown(world, self)) { Halt(ref s, self, world); return NodeStatus.Running; }
 
             if (phase == Phase.ShoutOn || (out_ && phase != Phase.Meet))

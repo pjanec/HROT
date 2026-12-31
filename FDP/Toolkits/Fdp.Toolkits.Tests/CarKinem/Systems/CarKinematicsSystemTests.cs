@@ -1544,6 +1544,60 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — a man walking up to the one he fights gets within an arm's reach (1.5 m) and the other holds his
+        /// ground; two men not fighting keep their distance as before. 🔴 Red-proof: the brawlers' exemption dropped ⇒ the standing man is pushed away and never reached.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(bool fighting)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            repo.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+            repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var pool = new TrajectoryPoolManager();
+            Entity Man(float x)
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleState());
+                repo.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = SimMath.FacingEast });
+                repo.SetAuthority<SimTransform>(e, true);
+                repo.AddComponent(e, new SimVelocity());
+                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+                repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+                repo.AddComponent(e, new Fdp.Toolkit.Creatures.Demeanour { Mode = fighting ? Fdp.Toolkit.Civilians.CivilianMode.Brawl : Fdp.Toolkit.Civilians.CivilianMode.Routine });
+                return e;
+            }
+            var walker = Man(0f);
+            var stands = Man(4f);
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f) }, 100);
+            repo.AddComponent(walker, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100, TargetSpeed = 1.4f, ArrivalRadius = 1f, FinalDestination = new Vector3(4f, 0f, 0f) });
+            repo.AddComponent(stands, new NavState());
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 8 * 60; i++)
+            {
+                if (Fdp.Core.ParallelReadCheck.HasDeclarations) { repo.Tick(); repo.CaptureLastTick(); }   // as the kernel does before the phase
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                nearest = MathF.Min(nearest, Vector3.Distance(repo.GetComponent<SimTransform>(walker).Position, repo.GetComponent<SimTransform>(stands).Position));
+            }
+            float pushed = MathF.Abs(repo.GetComponent<SimTransform>(stands).Position.X - 4f);
+            if (fighting)
+            {
+                Assert.True(nearest <= 1.4f, $"nearest {nearest:0.00} m");
+                Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
+            }
+            else Assert.True(nearest > 1.4f, $"nearest {nearest:0.00} m");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3; STEER_Coordinator_To_Terrain_Contact_Rule_Go) — a crowd of 100 sent through ONE 3 m gap in a wall presses at it; the CIVILIAN
         /// contact rule keeps every two bodies at least <see cref="CarKinematicsSystem.ContactDistanceM"/> − 0.1 m apart (📐 0.46 m, and the flow a real crowd's: 1.79 people per metre
         /// per second). The same crowd WITHOUT the civilian marker overlaps (📐 two at 0.00 m, 2 221 frames with a pair under 0.3 m) — which proves it presses. 🔴 Red-proof: drop
@@ -5104,6 +5158,35 @@ namespace CarKinem.Tests.Systems
             Assert.True(at.Y > 2f, $"he walks in onto the bunker's floor (the door wall's inner face at 1.4): {at}");
             Assert.InRange(at.Z, 0.45f, 0.6f);
         }
+        /// <summary>
+        /// ⭐⭐ <c>CE-2636</c> (📄 docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md VT-2 / §10 VT-16; Trench Fighting §5a) — a man ON a V trench's BOARDS walks along them, round a
+        /// bend: the boards are a slab floor, and CE-13003's 45° rule read the heightfield UNDER them (the V's cut). 📐 front-trench-defend's geometry, moved to the origin: the zig-zag
+        /// (−15,−10) → (0,0) → (15,−10), man 0's bay 8 m short of the bend (6.66,−4.44) and his post past it (−4.7,−3.1) — he read GroundGrade.Ahead −2.15 and never moved
+        /// (860 refusals in 15 s). 🔴 Red-proof: the boards exemption dropped ⇒ he stays in his bay.
+        /// </summary>
+        [Fact]
+        public void CE2636_AManOnATrenchsBoards_WalksRoundTheBend()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "solid-yard"));
+            int n = 201; var h = new float[n * n]; Array.Fill(h, 2f);
+            var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
+            var trench = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new Vector2(-15, -10), new[] { new Vector2(-15, -10), new Vector2(0, 0), new Vector2(15, -10) }, flat, assets, Array.Empty<string?>());
+            string doc = Fdp.Toolkit.Terrain.OverlayExpansion.WorldDocument(flat, trench.ToList()).ToJsonString();
+            var ov = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc, flat.Name, assets, flat); ov.AttachOverlayJson(doc);
+            var world = Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, ov);
+            var bay = new Vector2(6.66f, -4.44f);
+            var start = new Vector3(bay, Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, bay));
+            // the path a navmesh gives along the trench: his bay → the bend → his post (the boards' centre line); the walker follows each leg straight
+            var bend = new Vector3(0f, 0f, Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, Vector2.Zero));
+            var mid = WalkIn(world, start, bend, ticks: 600).Position;
+            Assert.True(Vector2.Distance(new Vector2(mid.X, mid.Y), Vector2.Zero) < 0.6f, $"he walks the boards from his bay to the bend: {mid} (from {start})");
+            Assert.InRange(mid.Z, bend.Z - 0.15f, bend.Z + 0.15f);   // on the boards, never in the V's slot
+            var post = new Vector3(-4.7f, -3.1f, Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, new Vector2(-4.7f, -3.1f)));
+            var at = WalkIn(world, new Vector3(mid.X, mid.Y, mid.Z), post, ticks: 600).Position;
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(post.X, post.Y)) < 0.6f, $"and on round it to his post: {at}");
+            Assert.InRange(at.Z, post.Z - 0.15f, post.Z + 0.15f);
+        }
+
         // ── ⭐⭐ CE-3595 (underground stage A3; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — a man in the earth rule's world: a buried room, a tunnel under a river ──────────
 
         private static SimTransform WalkIn(Fdp.Toolkit.Terrain.TerrainWorld world, Vector3 from, Vector3 to, int ticks = 360, float speed = 1.5f)
