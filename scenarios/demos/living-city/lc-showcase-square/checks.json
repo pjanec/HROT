@@ -244,6 +244,14 @@
    "on": "exists",
    "who": "News post strike 1 #1",
    "after": "the call reaches the HQ"
+  },
+  {
+   "name": "REALISM: no two service vehicles run into each other",
+   "never": {
+    "on": "touch",
+    "who": "* strike ",
+    "m": 0.2
+   }
   }
  ]
 }

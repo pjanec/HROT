@@ -548,6 +548,8 @@ namespace Hrot.Editor.Director
                     return PerceivesHolds(c) ? _rel : null;  // ⭐ CE-2476 — per unit
                 case "bunched":
                     return Lasted(c, -1, BunchedHolds(c)) ? _rel : null;
+                case "touch":
+                    return Lasted(c, -1, TouchHolds(c)) ? _rel : null;   // ⭐ CE-18128
                 case "hud":
                     return Lasted(c, -1, HudHolds(c)) ? _rel : null;   // ⭐ S1e-2
                 case "gizmo":
@@ -1777,6 +1779,34 @@ namespace Hrot.Editor.Director
             centre /= at.Count;
             foreach (var p in at) if (System.Numerics.Vector2.Distance(p, centre) > c.M) return false;
             return true;
+        }
+
+        private readonly List<(CarKinem.Controllers.ParkedHull Hull, float Z)> _hulls = new();
+
+        /// <summary>⭐ <c>CE-18128</c> — <c>touch</c>: the hulls of two LIVE vehicles <see cref="AnchorSpec.Who"/> names stand at least <c>m</c> metres inside each other (their footprints, turned as they are, on
+        /// one level). 📌 The user saw two ambulances of the showcase drawn through each other; a health row misses a slow one. People and groups the name matches have no hull and do not count.</summary>
+        private bool TouchHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || (_w.SimWorld ?? _w.World) is not { } world || !world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) return false;
+            _hulls.Clear();
+            foreach (var id in UnitsNamed(who))
+            {
+                if (HealthOf(id) is not > 0f) continue;
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e) || !world.HasComponent<SimTransform>(e) || !world.HasComponent<CarKinem.Core.VehicleParams>(e)
+                    || !CarKinem.Controllers.HullClearance.HasHull(in world.GetComponentRO<CarKinem.Core.VehicleParams>(e))) continue;
+                Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(world, e, out float length, out float width);
+                length -= c.M; width -= c.M;
+                if (length <= 0f || width <= 0f) continue;
+                var t = world.GetComponentRO<SimTransform>(e);
+                var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, t.Rotation);
+                var at = new System.Numerics.Vector2(t.Position.X, t.Position.Y);
+                var fwd = System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(f.X, f.Y) + new System.Numerics.Vector2(1e-6f, 0f));
+                foreach (var (hull, z) in _hulls)
+                    if (MathF.Abs(z - t.Position.Z) < 2f && hull.Overlaps(at, fwd, length, width)) return true;
+                _hulls.Add((new CarKinem.Controllers.ParkedHull(at, fwd, length * 0.5f, width * 0.5f), t.Position.Z));
+            }
+            return false;
         }
 
         // ── ⭐⭐ CE-5130 — the route cue (DESIGN_Sparse_Terrain_Build §7a): the path the mover HOLDS, never a second plan ──────
