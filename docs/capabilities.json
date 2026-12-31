@@ -284,6 +284,8 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ac-winchester",
+      "scenarios/demos/air/ac-after-disengage",
+      "scenarios/demos/air/ac-after-the-kill",
       "scenarios/tutorials/tut-52-air-to-air",
       "scenarios/tutorials/tut-52b-out-of-missiles"
      ]
@@ -6931,6 +6933,7 @@
      "capability": "A traffic accident (one macro): two vehicles crash in the town's traffic and stay as wrecks, everyone aboard hurt by the crash; a passer-by who hears it phones it in; the dispatch HQ answers small - one police car, one ambulance, no cordon, no helicopter; the police close the wrecks' lane and wave the two sides past in turn, in the oncoming lane; the medics get the badly hurt driver out of his car and take him to the hospital; an engine comes only when a car burns",
      "mechanism": "living-city",
      "scenarios": [
+      "scenarios/demos/living-city/lc-showcase-traffic-accident",
       "scenarios/tests/ir-traffic-accident",
       "scenarios/tests/ir-traffic-accident-fire"
      ]
@@ -6945,10 +6948,20 @@
      ]
     },
     {
+     "id": "CITY-STREET-TALK",
+     "capability": "People stop to talk in pairs and threes, face each other and take turns; a quarrel heats up to yelling and pointing before any blow",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/lc-street-talk",
+      "scenarios/tests/lc-street-argument"
+     ]
+    },
+    {
      "id": "CITY-STREET-FIGHT",
      "capability": "A street fight (one macro): two men argue, then come to blows; people stop and stand round at a distance and one phones it in; one police car comes, its officer tells them to stop; the one who listens walks away, the one who keeps on is arrested; a blow between two civilians makes neither an enemy of the police; left alone the fight blows over; a police car on its beat that sees it deals with it alone, nothing leaves the station",
      "mechanism": "living-city",
      "scenarios": [
+      "scenarios/demos/living-city/lc-showcase-street-fight",
       "scenarios/tests/s6-street-fight",
       "scenarios/tests/s6-street-fight-patrol"
      ]
@@ -7031,12 +7044,28 @@
      ]
     },
     {
+     "id": "CITY-CARJACKING",
+     "capability": "A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones.",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-carjacking"
+     ]
+    },
+    {
      "id": "CITY-STREET-ROBBERY",
      "capability": "A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him",
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/demos/living-city/s6-street-robbery",
       "scenarios/demos/living-city/lc-showcase-street-robbery"
+     ]
+    },
+    {
+     "id": "CITY-CAR-DOORS",
+     "capability": "People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/lc-car-doors"
      ]
     },
     {

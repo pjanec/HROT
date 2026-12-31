@@ -75,6 +75,15 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("Door: where a man stands outside to use it: y (m, left).")]
         public float PointY { get; init; }
 
+        // ⭐ CE-13409 step 2 — measured in the IG's boarding lab: getting out ends nearer the car than getting in begins
+        [Description("Door: where he stands when he has got out by it, in the vehicle's frame (m). Both 0 = at the point he boards from.")]
+        public float ExitPointX { get; init; }
+        [Description("Door: where he stands when he has got out by it: y (m, left).")]
+        public float ExitPointY { get; init; }
+
+        /// <summary>Does it say where he stands after getting out?</summary>
+        public bool HasExitPoint => ExitPointX != 0f || ExitPointY != 0f;
+
         /// <summary>Does it say where a man stands to use it?</summary>
         public bool HasPoint => PointX != 0f || PointY != 0f;
 

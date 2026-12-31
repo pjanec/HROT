@@ -82,7 +82,7 @@ namespace Hrot.Map.Common.Replication.Egress
             {
                 EntityId = netId, Active = 1, Kind = (byte)c.Kind,
                 FromX = c.From.X, FromY = c.From.Y, FromZ = c.From.Z, ToX = c.To.X, ToY = c.To.Y, ToZ = c.To.Z,
-                Start = now - c.Elapsed, Duration = c.Duration,
+                Start = now - c.Elapsed, Duration = c.Duration, OpeningIdPlus1 = c.OpeningIdPlus1, Side = c.Side > 0 ? (byte)1 : c.Side < 0 ? (byte)2 : (byte)0,   // ⭐ CE-13409
             };
 
         /// <summary>The same crossing — its kind and ends, active — whatever its time on it (the start drifts by float rounding as Elapsed grows).</summary>
@@ -156,6 +156,7 @@ namespace Hrot.Map.Common.Replication.Ingress
             {
                 Kind = (TraversalKind)d.Kind, Phase = 1,
                 From = new System.Numerics.Vector3(d.FromX, d.FromY, d.FromZ), To = new System.Numerics.Vector3(d.ToX, d.ToY, d.ToZ),
+                OpeningIdPlus1 = d.OpeningIdPlus1, Side = d.Side switch { 1 => (sbyte)1, 2 => (sbyte)-1, _ => (sbyte)0 },   // ⭐ CE-13409
                 Duration = d.Duration, Elapsed = (float)Math.Clamp(now - d.Start, 0d, d.Duration),
             };
 

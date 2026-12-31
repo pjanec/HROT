@@ -1168,7 +1168,8 @@ public sealed partial class EffectTests
                                             TkbEntityTypes.Munition_VehicleSmokeGrenade,   // ⭐ CE-11012 — CE-4670 VA-S5/VA-9's screening round (a new munition on a new mount): no combat number moved
                                             TkbEntityTypes.Munition_Mk77Firebomb, TkbEntityTypes.Munition_FlameFuel,   // ⭐ CE-11012 — the incendiaries (CE-3487 FL-3, CE-4635 FL-1,
                                             TkbEntityTypes.Munition_TankFlameFuel, TkbEntityTypes.Munition_DragonFire,   // CE-3486 FL-2, CE-4634 D-1): new munitions on new mounts
-                                            TkbEntityTypes.Munition_HoseWater, TkbEntityTypes.Munition_MonitorWater };   // ⭐ CE-3902 — the water streams' warheads (new types on new mounts; red since backend's merge)
+                                            TkbEntityTypes.Munition_HoseWater, TkbEntityTypes.Munition_MonitorWater,   // ⭐ CE-3902 — the water streams' warheads (new types on new mounts; red since backend's merge)
+                                            TkbEntityTypes.Munition_IncendiaryDevice };   // ⭐ CE-13414 — ship's CE-13349 small incendiary charge (the 8 kg charge's warhead, its own ignition / injury radius; a new type on a new mount, 632): no combat number moved   // ⭐ CE-3902 — the water streams' warheads (new types on new mounts; red since backend's merge)
         int mounts = 0, tracerMixed = 0;
         foreach (var t in tkb.GetAll())
         {

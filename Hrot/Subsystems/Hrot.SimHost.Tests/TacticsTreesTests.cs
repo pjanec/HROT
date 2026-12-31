@@ -2873,6 +2873,9 @@ namespace Hrot.SimHost.Tests
         [InlineData(Fdp.Toolkit.Combat.GestureKind.PhoneCall, false)]
         [InlineData(Fdp.Toolkit.Combat.GestureKind.HandsUp, false)]
         [InlineData(Fdp.Toolkit.Combat.GestureKind.HoldSign, true)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Talking, false)]   // ⭐ CE-13405
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Pointing, false)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Yelling, false)]
         public void CE18132_AManBusyWithHisHands_TakesNoIdleStep(Fdp.Toolkit.Combat.GestureKind act, bool steps)
         {
             var w = new World();
@@ -2883,6 +2886,20 @@ namespace Hrot.SimHost.Tests
             uint before = Intent(w).IntentId;
             for (double t = 1; t < 40; t += 1) IdleAt(w, t);
             Assert.Equal(steps, before != Intent(w).IntentId);
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — a man listening (no gesture, but he attends to somebody) takes no idle step either. 🔴 Red-proof: the partner hold removed.</summary>
+        [Fact]
+        public void CE13405_AListener_TakesNoIdleStep()
+        {
+            var w = new World();
+            Idler(w);
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Partner>()) w.Repo.RegisterComponent<Fdp.Toolkit.Civilians.Partner>();
+            Assert.True(Fdp.Toolkit.Civilians.Partners.Set(w.Repo, w.Unit, w.Repo.CreateEntity()));
+            IdleAt(w, 0.0);
+            uint before = Intent(w).IntentId;
+            for (double t = 1; t < 40; t += 1) IdleAt(w, t);
+            Assert.Equal(before, Intent(w).IntentId);
         }
 
         /// <summary>⭐⭐ <c>CE-18131</c> — a wounded man takes no idle step (📌 ir-incident-medics: he stepped away from every medic who came); healed, he does again.

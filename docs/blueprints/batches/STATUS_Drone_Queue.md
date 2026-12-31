@@ -9,15 +9,15 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 13:55)* — CE-13409, vehicle doors and getting in / out
+## 0. Now *(`2026-12-31` 17:00)* — CE-13399, the two nice-city showcases
 
 | row | state |
 |---|---|
 | **CE-13393** a drawn weapon is in his hand · **CE-13395** bags and pistols fall and are picked up | DONE ([NOTE](NOTE_Drone_To_Coordinator_Bags_And_Pistols_Built.md)); smoke 75 / 78 |
-| **CE-13409** ([handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)) | BUILDING: step 0 published, step 1 in work |
-| **CE-13399** the two nice-city showcases | after CE-13409 |
+| **CE-13409** ([handoff](HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md)) | BUILT ([NOTE](NOTE_Drone_To_Coordinator_Car_Doors_Built.md)); smoke 75 / 78; step 2 waits for the lab's data |
+| **CE-13399** the two nice-city showcases | BUILDING: the street fight passes 16 / 16 (CE-15053 fixed on the way); the traffic accident in work |
 
-**Next step on resume:** step 1 of CE-13409 (the crossing; design §6h). Step 0 is published: [the lab data](NOTE_Drone_To_Coordinator_Boarding_Lab_Data.md).
+**Next step on resume:** CE-13399 ([handoff](HANDOFF_Coordinator_To_Drone_S6_Showcase_Nice_City.md)).
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 
 ## 0a. Before *(`2026-12-27`)*

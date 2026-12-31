@@ -427,7 +427,7 @@ live: `front-seen-then-struck` row (5).
 
 | order (one set for every aircraft) | resolves to (`AirPlatform<Order>`, R-278) | what it does |
 |---|---|---|
-| **Move** (point) | `AirPlatformMove` | fly there at the type's cruise height; arrive = hold there (orbit / hover) |
+| **Move** (point) | `AirPlatformMove` | fly there ⭐ at the height the order gives when it is ≥ 30 m above the surface there (CE-15016, `2026-12-31`: `AirOrderNodes.OrderedAgl`, the one reading, `MoveToLocation` of a plane uses it too), else at the type's cruise height; ⭐ the surface is the ground or the WATER over it, never the sea bed; arrive = hold there (orbit / hover) |
 | **Follow route** (existing `FollowRoute`) | unchanged name, air arm | §5 |
 | **Hold** | `AirPlatformHold` | a plane orbits where it is; a helicopter hovers |
 | **Attack** (entity) | `AirPlatformAttack` → `AirAttack` | the profile from the table, the target tracked |
@@ -1556,7 +1556,7 @@ to an entity whose class chain is `AirPlatform`, **resolve it to `AirPlatformMov
 | ⚠ **what would change the lean** | if resolution-at-attach turns out to belong to the registry rather than this behaviour, it moves there — the RULE is unchanged |
 
 ⭐ **As-built, part of it — CE-18071 (behaviors, `2026-12-27`, tutorial's proposal approved by the user):** `MoveToLocation`'s own channel write (`CgfNodes.Action_WriteMoveToChannel`)
-now flies a FIXED-WING at the order's height when that is ≥ 30 m over the ground there (`FixedWingMinAglMetres`), else at cruise (ground + `AirOrderNodes.DefaultCruiseHeightAgl`),
+now flies a FIXED-WING at the order's height when that is ≥ 30 m over the ground there (`FixedWingMinAglMetres`) ⭐ *(CE-15016: over the surface, by the shared `AirOrderNodes.OrderedAgl`)*, else at cruise (ground + `AirOrderNodes.DefaultCruiseHeightAgl`),
 never to the surface; a helicopter still lands at the point (what `nv-carrier-heli-land` relies on). 📐 T52b's MiGs, ordered to 2 100 m, had come down to 643 m in 30 s. ⚠ This is the
 minimal fix inside the ground tree, NOT lean (c): resolving `MoveToLocation` → `AirPlatformMove` at the attach stays open below.
 

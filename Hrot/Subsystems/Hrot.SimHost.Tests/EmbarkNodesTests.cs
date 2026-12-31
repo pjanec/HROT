@@ -906,7 +906,8 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐ <c>CE-13308</c> (Urban Incident §20.1, SD-7) — loading a casualty into the catalogue's AMBULANCE opens its two rear leaves (0, 1) before he goes in,
         /// they stay open while it stands, and driving away shuts them. 🔴 Red-proofs: no ask from <c>LoadCasualty</c> ⇒ shut when he arrives ⇒ red; no
-        /// close on driving off ⇒ still open under way ⇒ red.
+        /// close on driving off ⇒ still open under way ⇒ red. ⭐ CE-13409 — the bearer walks to the REAR doors and the casualty lies in the back: 🔴 <c>LaidInTheBack</c>
+        /// answering false ⇒ he is walked to the cab and seated beside the driver.
         /// </summary>
         [Fact]
         public void CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_AndDrivingOffShutsThem()
@@ -947,8 +948,9 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // still walking to it
             Run(2);
             Assert.Equal((0f, 0f), (Open(0), Open(1)));
+            Assert.True(p.WalkTo.X < 30f - 2.95f && System.MathF.Abs(p.WalkTo.Y) < 1.2f, $"⭐ CE-13409 — behind the ambulance, at its rear doors: {p.WalkTo}");
 
-            _w.GetComponentRW<SimTransform>(carrier).Position = Embarkation.BoardingPoint(_w, ambulance);
+            _w.GetComponentRW<SimTransform>(carrier).Position = p.WalkTo;
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // there: asks, and puts him down
             Run(2);
             Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // open before he is in
@@ -958,6 +960,7 @@ namespace Hrot.SimHost.Tests
             Dispatch(carrier, new EmbarkExecutor());
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Assert.Equal(ambulance, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+            Assert.InRange((int)_w.GetComponentRO<IsEmbarkedTag>(down).Seat, 2, 3);            // ⭐ CE-13409 — in the back, never beside the driver
             Run(10);
             Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // held while it stands
 
@@ -1226,6 +1229,121 @@ namespace Hrot.SimHost.Tests
                 (Fdp.Toolkit.Combat.HeldItems.Of(_w, op), Fdp.Toolkit.Combat.HeldItems.Of(_w, her)));
             Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.Mugging, _w.GetComponentRO<Hrot.Map.Common.Components.CrimeAct>(op).Kind);
             Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);   // no executor was started
+        }
+
+        // ── ⭐⭐ CE-13410 — the carjacking (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §19) ──
+
+        private Entity OccupiedCar(out Entity driver, out Entity passenger)
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Core.Tkb.UrbanCombatTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<ITkbDatabase>(db);
+            var car = Vehicle(Vector3.Zero);
+            _w.AddComponent(car, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar });
+            _w.AddComponent(car, new SimVelocity());
+            var men = new Entity[2];
+            for (int i = 0; i < 2; i++)   // seat 0 at the wheel, seat 2 behind him
+            {
+                men[i] = Man(Vector3.Zero, 100f);
+                _w.AddComponent(men[i], new IsEmbarkedTag { VehicleEntity = car, Seat = (byte)(2 * i) });
+                ref var list = ref _w.GetComponentRW<PassengerBuffer>(car);
+                list.Passengers[2 * i] = men[i];
+                list.Count++;
+            }
+            driver = men[0]; passenger = men[1];
+            return car;
+        }
+
+        /// <summary>What was raised since the last look: who was told to get out, the blow, and the order the car got.</summary>
+        private (Entity[] Out, float Down, string? Car) Raised()
+        {
+            _w.Bus.SwapBuffers();
+            var gone = new System.Collections.Generic.List<Entity>();
+            foreach (var c in _w.Bus.Read<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>()) gone.Add(c.Passenger);
+            float down = 0f;
+            foreach (var d in _w.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) down = d.EffectSeconds;
+            string? car = null;
+            foreach (var o in _w.Bus.ReadManaged<Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent>()) car = o.IntentId;
+            return (gone.ToArray(), down, car);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13410</c> — the player's use key at the DRIVER'S DOOR of a standing civilian car with somebody at the wheel: with a weapon in his hands "Pull the driver out" is the tap, without one it stands behind Board. The press
+        /// puts everybody out, the driver struck down until he has lain on the ground, tells the car to stand and marks a car theft on him. ⛔ Not from the other side of the car, not while it rolls, not from an empty one.
+        /// 🔴 Red-proofs (compiling): the door not asked ⇒ offered from the pavement side · the speed not asked ⇒ offered on a rolling car · the blow left out ⇒ he just gets out.
+        /// </summary>
+        [Fact]
+        public void CE13410_ThePlayerPullsTheDriverOut_AtHisDoor_OfAStandingCar()
+        {
+            var V = Fdp.Toolkit.Behavior.Possession.UseVerbKind.PullOut;
+            var car = OccupiedCar(out var driver, out var passenger);
+            var op = Operator(new Vector3(0.5f, 1.8f, 0f));   // at the front left door
+            int Offer() => System.Array.FindIndex(Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car), a => a.Verb == V && a.Available);
+            Assert.True(Offer() > 0, "unarmed: behind Board");
+            var gun = Vehicle(Vector3.Zero);
+            _w.AddComponent(gun, new Fdp.Toolkit.Combat.WeaponSystemParams());
+            _w.GetComponentRW<PassengerBuffer>(op).Passengers[CarryStations.Hands(_w, op)] = gun;
+            Assert.Equal(0, Offer());
+            _w.GetComponentRW<SimVelocity>(car).Linear = new Vector3(2f, 0f, 0f);
+            Assert.True(Offer() < 0, "it rolls");
+            _w.GetComponentRW<SimVelocity>(car).Linear = Vector3.Zero;
+            _w.GetComponentRW<SimTransform>(op).Position = new Vector3(0.5f, -1.8f, 0f);
+            Assert.True(Offer() < 0, "the pavement side");
+            _w.GetComponentRW<SimTransform>(op).Position = new Vector3(0.5f, 1.8f, 0f);
+
+            var ws = default(OperatorControlBehavior.ManualControlState);
+            Raised();
+            Press(op, car);
+            Tick(op, ref ws);
+            Assert.Equal(Fdp.Toolkit.Behavior.Possession.UseOutcome.Done, StatusOf(op).Outcome);
+            var (gone, down, order) = Raised();
+            Assert.Equal(new[] { driver, passenger }, gone);
+            Assert.Equal(BoardingDoors.ExitSeconds + Carjacking.LiesSeconds, down, 2);
+            Assert.Equal(Hrot.Map.Definitions.Behavior.BehaviorNames.PlatformHold, order);
+            Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, _w.GetComponentRO<Hrot.Map.Common.Components.CrimeAct>(op).Kind);
+
+            ref var list = ref _w.GetComponentRW<PassengerBuffer>(car);
+            list.Passengers[0] = Entity.Null; list.Passengers[2] = Entity.Null; list.Count = 0;
+            Assert.True(Offer() < 0, "nobody at the wheel");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13410</c> — the robber's <c>StealCar</c>: an occupied car is left alone unless he is told to carjack; then he lets a moving car come to him, pulls the driver out once it stands, and gets in only when everybody is
+        /// out of it. 🔴 Red-proofs (compiling): the flag not asked ⇒ every car thief is a carjacker · the wait for the others left out ⇒ he sits down beside the driver · the chase not limited ⇒ he runs after a car in the street.
+        /// </summary>
+        [Fact]
+        public void CE13410_TheRobber_LetsItCome_PullsHimOut_AndGetsInAfterHim()
+        {
+            var car = OccupiedCar(out var driver, out _);
+            var thief = Man(new Vector3(20f, 1.8f, 0f), 100f);
+            var s = default(StealCarBehavior.StealCarState);
+            var p = new StealCarBehavior.StealCarParams { Car = car, Away = new Vector3(200f, 0f, 0f) };
+            Assert.Equal(NodeStatus.Failure, StealCarBehavior.Tick(ref p, ref s, thief, _w));
+
+            p.Carjack = 1;
+            s = default;
+            _w.GetComponentRW<SimVelocity>(car).Linear = new Vector3(8f, 0f, 0f);
+            Assert.Equal(NodeStatus.Running, StealCarBehavior.Tick(ref p, ref s, thief, _w));
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, _w.GetComponentRO<LocomotionChannel>(thief).ActiveAction);   // he lets it come
+            _w.GetComponentRW<SimVelocity>(car).Linear = Vector3.Zero;
+            Assert.Equal(NodeStatus.Running, StealCarBehavior.Tick(ref p, ref s, thief, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, _w.GetComponentRO<LocomotionChannel>(thief).ActiveAction);
+
+            _w.GetComponentRW<SimTransform>(thief).Position = new Vector3(0.5f, 1.8f, 0f);
+            Raised();
+            Assert.Equal(NodeStatus.Running, StealCarBehavior.Tick(ref p, ref s, thief, _w));
+            Assert.Contains(driver, Raised().Out);
+            Assert.Equal((byte)StealCarBehavior.Phase.PullOut, s.Phase);
+            StealCarBehavior.Tick(ref p, ref s, thief, _w);
+            Assert.Equal((byte)StealCarBehavior.Phase.PullOut, s.Phase);   // they are in it still
+            ref var list = ref _w.GetComponentRW<PassengerBuffer>(car);
+            list.Passengers[0] = Entity.Null; list.Count--;
+            StealCarBehavior.Tick(ref p, ref s, thief, _w);
+            Assert.Equal((byte)StealCarBehavior.Phase.PullOut, s.Phase);   // the man in the back
+            list = ref _w.GetComponentRW<PassengerBuffer>(car);
+            list.Passengers[2] = Entity.Null; list.Count--;
+            StealCarBehavior.Tick(ref p, ref s, thief, _w);
+            Assert.Equal((byte)StealCarBehavior.Phase.GetIn, s.Phase);
         }
 
         /// <summary>

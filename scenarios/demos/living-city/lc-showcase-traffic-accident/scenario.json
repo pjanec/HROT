@@ -1,0 +1,342 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: A TRAFFIC ACCIDENT IN THE NICE CITY (CE-13399; the feature test is ir-traffic-accident) - on a street of shops a car stops and a pickup runs into it. Both stand as wrecks, both drivers are hurt, the lane queues behind them. A passer-by hears the crash and phones. One police car comes with beacon and siren; its officers close the wrecks' lane and wave the two sides past in turn. One ambulance comes; its medics treat the driver who is badly hurt, get him out of his seat, lay him in the ambulance and drive him to the hospital. Judge, watching: the cars hit and stay; the traffic keeps passing, in turns; the police stand before the wrecks; the hurt driver is treated and driven away; no helicopter and no fire engine. Look from the north pavement, at (502, 395), from the north-east. Check: scripts/scenario-regression.sh lc-showcase-traffic-accident"
+ },
+ "entities": {
+  "13399001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     382,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13399001-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     673.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13399001-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13399001-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     470,
+     395.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Accident",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "inject/traffic-accident",
+    "Args": {}
+   }
+  },
+  "13399001-0000-4000-8000-000000000030": {
+   "SimTransform": {
+    "Position": [
+     518,
+     391.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 1",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399001-0000-4000-8000-000000000031": {
+   "SimTransform": {
+    "Position": [
+     530,
+     391.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 2",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399001-0000-4000-8000-000000000032": {
+   "SimTransform": {
+    "Position": [
+     498,
+     409.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 3",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399001-0000-4000-8000-000000000033": {
+   "SimTransform": {
+    "Position": [
+     474,
+     409.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 4",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399001-0000-4000-8000-000000000034": {
+   "SimTransform": {
+    "Position": [
+     540,
+     409.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 5",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13399001-0000-4000-8000-0000000000ff": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 300,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 40
+   }
+  }
+ }
+}

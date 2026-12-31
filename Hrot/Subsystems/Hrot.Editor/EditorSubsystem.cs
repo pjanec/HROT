@@ -2012,7 +2012,7 @@ namespace Hrot.Editor
                         clusterLoadNotice: () => _orchestratorCore?.Master.LoadNotice,   // ⭐⭐ CE-4087 — the in-process master's load gate text
                         // ⭐ R-3055 — the core's cluster read model: what can be replayed, and the loaded replay's length.
                         exercises:         () => _orchestratorCore?.UiCache.AvailableExercises,
-                        replayDuration:    () => _orchestratorCore?.UiCache.ReplayDuration,
+                        replayDuration:    () => _orchestratorCore?.ReplayDuration,   // ⭐ CE-3935 (G5) — the core's one reading
                         replayAxis:        () => _orchestratorCore?.UiCache.ReplayAxis,   // ⭐ CE-3329 R-3058
                         runNotRecorded:    () => _orchestratorCore?.UiCache.RunNotRecorded,   // ⭐ CE-4090 D14
                         recordLiveRunsOff: () => _orchestratorCore?.UiCache.RecordLiveRunsOff,

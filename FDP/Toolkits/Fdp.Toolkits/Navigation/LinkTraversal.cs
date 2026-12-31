@@ -32,6 +32,12 @@ namespace Fdp.Toolkit.Navigation
         public int TrajectoryId;
         /// <inheritdoc cref="TrajectoryId"/>
         public float ProgressAtEnd;
+        /// <summary>⭐ <c>CE-13409</c> (APPENDED) — through a vehicle's door: the opening's id + 1 (0 = no door), and its side: 1 the vehicle's left, −1 its right.</summary>
+        public byte OpeningIdPlus1;
+        /// <inheritdoc cref="OpeningIdPlus1"/>
+        public sbyte Side;
+        /// <summary>⭐ <c>CE-13409</c> (APPENDED, ⛔ not on the wire) — the vehicle whose door it is, where the crossing began: it stands meanwhile and never runs him over (§6h DB-4).</summary>
+        public Fdp.Core.Entity Vehicle;
 
         /// <summary>0…1 along it.</summary>
         public readonly float Progress => Duration > 0f ? Math.Clamp(Elapsed / Duration, 0f, 1f) : 1f;
@@ -66,6 +72,11 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>⭐ CE-3735 (§9d BW-1) — over a boat's side: down to the water ~1.5 s, up onto the deck ~3 s; LOW (a man swings his legs over the gunwale); no fire.</summary>
         public static readonly TraversalProfile OverSide = new(3.0f, 1.5f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
 
+        /// <summary>⭐ CE-13409 (Vehicle Appearance §6h) — in and out through a vehicle's door: upright, no fire, the lengths of the IG's clips.</summary>
+        public static readonly TraversalProfile EnterVehicle = new(Fdp.Toolkit.Behavior.BoardingDoors.EnterSeconds, Fdp.Toolkit.Behavior.BoardingDoors.EnterSeconds, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
+        /// <inheritdoc cref="EnterVehicle"/>
+        public static readonly TraversalProfile ExitVehicle = new(Fdp.Toolkit.Behavior.BoardingDoors.ExitSeconds, Fdp.Toolkit.Behavior.BoardingDoors.ExitSeconds, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
+
         /// <summary>The profile of <paramref name="kind"/>; a kind with none (Walk, Door, Fly, Lift until stage D) is no timed crossing.</summary>
         public static TraversalProfile? Of(TraversalKind kind) => kind switch
         {
@@ -73,6 +84,8 @@ namespace Fdp.Toolkit.Navigation
             TraversalKind.Ladder => Ladder,
             TraversalKind.Vault or TraversalKind.Jump => Vault,
             TraversalKind.OverSide => OverSide,
+            TraversalKind.EnterVehicle => EnterVehicle,
+            TraversalKind.ExitVehicle => ExitVehicle,
             _ => null,
         };
 
@@ -100,6 +113,9 @@ namespace Fdp.Toolkit.Navigation
             return new LinkTraversal { Kind = kind, From = from, To = to, Duration = duration, TrajectoryId = trajectoryId, ProgressAtEnd = progressAtEnd };
         }
 
+        /// <summary>0 before <paramref name="from"/>, 1 after <paramref name="to"/>, even in between.</summary>
+        private static float Between(float t, float from, float to) => Math.Clamp((t - from) / (to - from), 0f, 1f);
+
         /// <summary>
         /// Where he is <paramref name="t"/> (0…1) along the crossing:
         /// <list type="bullet">
@@ -126,6 +142,10 @@ namespace Fdp.Toolkit.Navigation
                     float s = (t - m) / MathF.Max(1e-4f, 1f - 2f * m);
                     return new Vector3(rung, c.From.Z + (c.To.Z - c.From.Z) * s);
                 }
+                case TraversalKind.EnterVehicle:   // ⭐ CE-13409 (§6h, step 2) — the IG's boarding lab: he stands at the door while it opens, moves into the seat, and sits while he pulls it shut
+                    return Vector3.Lerp(c.From, c.To, Between(t, Fdp.Toolkit.Behavior.BoardingDoors.EnterMovesFrom, Fdp.Toolkit.Behavior.BoardingDoors.EnterMovesTo));
+                case TraversalKind.ExitVehicle:    // — and out: he sits while it opens, gets out, and stands while he shuts it
+                    return Vector3.Lerp(c.From, c.To, Between(t, Fdp.Toolkit.Behavior.BoardingDoors.ExitMovesFrom, Fdp.Toolkit.Behavior.BoardingDoors.ExitMovesTo));
                 case TraversalKind.Vault:
                 case TraversalKind.Jump:
                 {

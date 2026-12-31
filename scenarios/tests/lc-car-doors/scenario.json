@@ -1,0 +1,303 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: four people get into a parked car and out again, each through his own door (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md section 6h; CE-13409). The driver walks round to the front left door, the door opens, he gets in over 5.5 s, it shuts behind him. The front passenger uses the front right door. Two men share the back right door and go one after the other. After 50 s all get out by the same doors. Judge: a door is open before a man is in his seat, only the doors in use open, nobody jumps into a seat, two men are never in one doorway, and everybody stands beside the car at the end. Fail: a man vanishes at the kerb, a door opens after he sits, or two men pass through each other. Check: scripts/scenario-regression.sh lc-car-doors"
+  },
+  "entities": {
+    "13409000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          60,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 178
+      },
+      "EntityInfo": {
+        "Name": "Car",
+        "ForceId": "Neutral"
+      },
+      "SeatPresetsFilled": {},
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": []
+      }
+    },
+    "13409000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          52,
+          144,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Driver",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13409000-0000-4000-8000-000000000021",
+              "executingEngine": "",
+              "behaviorName": "Embark",
+              "behaviorParams": {
+                "vehicle": "13409000-0000-4000-8000-000000000001",
+                "speed": 1.4,
+                "role": "Driver"
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "50"
+                }
+              ]
+            },
+            {
+              "taskId": "13409000-0000-4000-8000-000000000022",
+              "executingEngine": "",
+              "behaviorName": "Disembark",
+              "behaviorParams": {},
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "13409000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          64,
+          143,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Passenger",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13409000-0000-4000-8000-000000000031",
+              "executingEngine": "",
+              "behaviorName": "Embark",
+              "behaviorParams": {
+                "vehicle": "13409000-0000-4000-8000-000000000001",
+                "speed": 1.4
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "50"
+                }
+              ]
+            },
+            {
+              "taskId": "13409000-0000-4000-8000-000000000032",
+              "executingEngine": "",
+              "behaviorName": "Disembark",
+              "behaviorParams": {},
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "13409000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          56,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Back right",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13409000-0000-4000-8000-000000000041",
+              "executingEngine": "",
+              "behaviorName": "Embark",
+              "behaviorParams": {
+                "vehicle": "13409000-0000-4000-8000-000000000001",
+                "speed": 1.4
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "50"
+                }
+              ]
+            },
+            {
+              "taskId": "13409000-0000-4000-8000-000000000042",
+              "executingEngine": "",
+              "behaviorName": "Disembark",
+              "behaviorParams": {},
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "13409000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          53,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Back middle",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13409000-0000-4000-8000-000000000051",
+              "executingEngine": "",
+              "behaviorName": "Embark",
+              "behaviorParams": {
+                "vehicle": "13409000-0000-4000-8000-000000000001",
+                "speed": 1.4
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "50"
+                }
+              ]
+            },
+            {
+              "taskId": "13409000-0000-4000-8000-000000000052",
+              "executingEngine": "",
+              "behaviorName": "Disembark",
+              "behaviorParams": {},
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

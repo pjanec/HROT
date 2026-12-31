@@ -41,6 +41,13 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     ref readonly var c = ref boards[i];
                     if (!Embarkation.OwnsVehicle(repo, c.Vehicle)) continue;
+                    // ⭐ CE-13409 (§6h DB-3) — another man is in that doorway: he waits his turn (the command again next frame)
+                    if (!Embarkation.IsAboard(repo, c.Passenger, c.Vehicle) && BoardingDoors.Busy(repo, c.Vehicle, Embarkation.SeatFor(repo, c.Passenger, c.Vehicle, c.Role), c.Passenger))
+                    {
+                        repo.Bus.Publish(c);
+                        Held++;
+                        continue;
+                    }
                     var result = Embarkation.TryEmbark(repo, c.Passenger, c.Vehicle, c.Role, c.Mode, c.Assistant);   // ⭐ T-a
                     if (result == EmbarkResult.TooDeep && _tooDeepLogged.Add((c.Passenger, c.Vehicle))) Console.WriteLine(Riding.TooDeepMessage(c.Passenger, c.Vehicle));   // ⭐ CE-3623 ②, once
                     bool ok = result is EmbarkResult.Applied or EmbarkResult.AlreadyAboard;
@@ -63,6 +70,14 @@ namespace Fdp.Toolkit.Behavior.Systems
                     ref readonly var c = ref leaves[i];
                     var vehicle = VehicleOf(repo, c.Passenger, c.Vehicle);
                     if (!Embarkation.OwnsVehicle(repo, vehicle)) continue;
+                    if (c.Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && BoardingDoors.Busy(repo, vehicle, Embarkation.SlotOf(repo, c.Passenger, vehicle), c.Passenger))   // ⭐ CE-13409 (DB-3)
+                    {
+                        var again = c;
+                        again.Vehicle = vehicle;
+                        repo.Bus.Publish(again);
+                        Held++;
+                        continue;
+                    }
                     if (HoldForRamp(repo, in c, vehicle)) { Held++; continue; }   // ⭐ CE-3746 (H-8) — the ramp first, then the man
                     bool left = Embarkation.Disembark(repo, c.Passenger, vehicle, c.Exit, c.AnchorIndex, c.Target);
                     Count(left);

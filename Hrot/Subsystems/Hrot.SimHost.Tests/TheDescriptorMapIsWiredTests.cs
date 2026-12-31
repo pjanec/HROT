@@ -224,6 +224,11 @@ public class TheDescriptorMapIsWiredTests
         Assert.Contains(GlobalComponentIds.CombatProficiency, new Hrot.Map.Common.Replication.Egress.EntityCombatProficiencyEgressTranslator(null).TargetComponentIds);
         Assert.Contains(GlobalComponentIds.WeaponPosture, new Hrot.Map.Common.Replication.Egress.EntityWeaponPostureEgressTranslator(null, map).TargetComponentIds);
         Assert.Contains(GlobalComponentIds.PartDamage, new Hrot.Map.Common.Replication.Egress.EntityPartDamageEgressTranslator(null).TargetComponentIds);
+        // ⭐ CE-13414 — the four the mirror had lost: production declares each (VehicleLights' translator declared nothing before)
+        Assert.Contains(GlobalComponentIds.VehicleLights, new Hrot.Map.Common.Replication.Egress.EntityVehicleLightsEgressTranslator(null).TargetComponentIds);
+        Assert.Contains(GlobalComponentIds.DroneBattery, new Hrot.Map.Common.Replication.Egress.EntityDroneBatteryEgressTranslator(null).TargetComponentIds);
+        Assert.Contains(GlobalComponentIds.CargoRig, new Hrot.Map.Common.Replication.Egress.EntityCargoRigEgressTranslator(null).TargetComponentIds);
+        Assert.Contains(GlobalComponentIds.TrafficDemand, new Hrot.Map.Common.Replication.Egress.EntityTrafficDemandEgressTranslator(null).TargetComponentIds);
     }
 
     /// <summary>
@@ -344,7 +349,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFibreOpticShare),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtStowedAboard),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtDisplaySlot), D(Hrot.NED.Descriptors.EDescriptorType.dtDiveOrder),
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtGameplaySettings) },   // ⭐ CE-6677 (285) — the scenario's gameplay settings (the respawn delay)   // ⭐ CE-19004 (281) — a place in a display formation   // ⭐ CE-13110 (278) — a stowed squad's ship   // ⭐ CE-6569 (277) — the scenario's fibre-optic share        // ⭐ CE-13030 (276) — a soldier's "watching the sky" mark    // ⭐ CE-6016 (268, devices §3.13h) — the scenario's lethality scales;     // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point;  // ⭐ CE-3538 (265) — where a device points (its operator's look);   // ⭐ CE-2509 (261) — an aircraft's physical condition (its brain decides, the muscle applies). CE-2505 (260) — an entity's malfunction registry; ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtGameplaySettings),
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtPartner) },   // ⭐ CE-13405 (286) — the partner of a talk (sorted by ordinal)   // ⭐ CE-6677 (285) — the scenario's gameplay settings (the respawn delay)   // ⭐ CE-19004 (281) — a place in a display formation   // ⭐ CE-13110 (278) — a stowed squad's ship   // ⭐ CE-6569 (277) — the scenario's fibre-optic share        // ⭐ CE-13030 (276) — a soldier's "watching the sky" mark    // ⭐ CE-6016 (268, devices §3.13h) — the scenario's lethality scales;     // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point;  // ⭐ CE-3538 (265) — where a device points (its operator's look);   // ⭐ CE-2509 (261) — an aircraft's physical condition (its brain decides, the muscle applies). CE-2505 (260) — an entity's malfunction registry; ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
             map.DescriptorsOf(Fdp.Core.NodeRole.Brain).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtWorldPos), D(Hrot.NED.Descriptors.EDescriptorType.dtNavigationStatus),

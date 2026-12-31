@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Modules.Geographic;
@@ -374,6 +375,31 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(GestureKind.None, Gesture(w));
         }
 
+        /// <summary>⭐⭐ <c>CE-13404</c> — the blast's EFFECT terrifies him before his HEARING has placed it (📐 lc-showcase-crowd-panic: Panic at 5.07 s, the bang's
+        /// direction at 5.133 s): he panics with nothing to flee from yet, and RUNS as soon as he knows where from — never cowers for want of a first-tick flight.
+        /// 🔴 Red-proof (compiles): the flight tried on the first tick only ⇒ he cowers ⇒ red.</summary>
+        [Fact]
+        public void CE13404_PanickedBeforeHeKnowsWhereFrom_HeRunsOnceHeDoes()
+        {
+            var w = Walking(e => !Freezes(e));
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.Value = 1f; fear.HasFrightFrom = 0; fear.LastClass = 0;          // terrified, no direction yet
+            fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            double from = w.Repo.SimulationTime;
+            while (w.State() != "Panic" && w.Repo.SimulationTime - from < 2) w.Tick();
+            Assert.Equal("Panic", w.State());
+            w.Tick(); w.Tick();
+            ref var heard = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            heard.FrightFrom = new Vector3(100f, 180f, 0f); heard.HasFrightFrom = 1; heard.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            var run = Walk(w);
+            Assert.Equal(100f, run.Destination.X, 2);
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, run.Destination.Y, 2);
+            w.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            Assert.NotEqual("Cower", w.State());
+        }
+
         /// <summary>⭐ SD-1 / SD-3 — he gets up with the fear the blast GAVE him, not what is left after lying flat: a blast 35 m off (fear 0.66, past
         /// panic 0.6) that fades to 0.45 during his 2–4 s drop still sends him running. 🔴 Red-proof (compiles): the getting-up guards read only
         /// today's fear ⇒ he gets up Alarmed and stays crouched beside the bomb (📌 ir-blast-civilians: five of eight far men).</summary>
@@ -699,6 +725,208 @@ namespace Hrot.SimHost.Tests
             var react = Edges(Hrot.AI.Behaviors.Brains.CivilianBehavior.BuildCivilianReact(), "Done");
             Assert.NotEmpty(hsm);
             foreach (var e in hsm) Assert.True(react.Contains(e), $"missing {e}; the reaction has: {string.Join(" | ", react)}");
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — the gate: a man with no <c>talkShare</c> never talks; a talker who stands stops and looks for a partner, and with nobody about goes back
+        /// to his day and rests from it. 🔴 Red-proofs: <c>TalkDue</c> ignoring the share · the seek never ending.</summary>
+        [Fact]
+        public void CE13405_OnlyATalker_LooksForSomebodyToTalkTo_AndGivesUpAlone()
+        {
+            var silent = new World();
+            silent.Start("{\"WanderRadius\":8}");
+            for (int i = 0; i < 4000; i++) { Arrive(silent); silent.Tick(); Assert.NotEqual("Talk", silent.State()); }
+
+            var w = new World();
+            w.Start("{\"WanderRadius\":8,\"TalkShare\":1}");
+            bool talked = false, sought = false;
+            for (int i = 0; i < 4000 && !(talked && w.State() == "Routine"); i++)
+            {
+                Arrive(w);   // no executor here: a walk ends when we say so, and he stands
+                w.Tick();
+                if (w.State() != "Talk") continue;
+                talked = true;
+                sought |= w.Repo.HasComponent<Partner>(w.Unit) && w.Repo.GetComponentRO<Partner>(w.Unit).Seeking == 1;
+            }
+            Assert.True(talked && sought);
+            Assert.Equal("Routine", w.State());
+            Assert.Equal((byte)0, w.Repo.GetComponentRO<Partner>(w.Unit).Seeking);
+            for (int i = 0; i < 1000; i++) { Arrive(w); w.Tick(); Assert.NotEqual("Talk", w.State()); }   // 16 s: he rests from it
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — two or more civilians of one world, all ticked as brains; a walk ends at its goal at once (there is no executor here).</summary>
+        private sealed class Town
+        {
+            public readonly World W = new();
+            public readonly System.Collections.Generic.List<Entity> Men = new();
+
+            public Town(float[] shares, params Vector3[] at)
+            {
+                for (int i = 0; i < at.Length; i++)
+                {
+                    var man = i == 0 ? W.Unit : W.Repo.CreateEntity();
+                    if (i == 0) W.Repo.GetComponentRW<SimTransform>(man).Position = at[0];
+                    else
+                    {
+                        W.Repo.AddComponent(man, new SimTransform { Position = at[i], Rotation = Quaternion.Identity });
+                        W.Repo.AddComponent(man, new BehaviorState());
+                        W.Repo.AddComponent(man, new LocomotionChannel());
+                        W.Repo.AddComponent(man, new StanceIntent());
+                        W.Repo.AddComponent(man, new Health { Current = 100f, Max = 100f });
+                        W.Repo.AddComponent(man, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+                        CivilianMind.Ensure(W.Repo, man);
+                    }
+                    Men.Add(man);
+                }
+                W.Tick();
+                for (int i = 0; i < Men.Count; i++)
+                    W.Repo.Bus.PublishManaged(new AssignBehaviorEvent { Entity = Men[i], BehaviorName = BehaviorNames.CivilianHsm,
+                        JsonParams = System.FormattableString.Invariant($"{{\"WanderRadius\":0.5,\"TalkShare\":{shares[i]}}}"), Origin = BehaviorOrigin.Superior });
+                Run(0.1);
+            }
+
+            public void Tick()
+            {
+                foreach (var man in Men)
+                {
+                    ref readonly var loco = ref W.Repo.GetComponentRO<LocomotionChannel>(man);
+                    if (loco.ActiveAction != NavigationConstants.ActionIdMoveTo || loco.Status != Fbt.NodeStatus.Running) continue;
+                    unsafe
+                    {
+                        fixed (byte* p = loco.Params)
+                        {
+                            var to = ((Fdp.Toolkit.Navigation.MoveToParams*)p)->Destination;
+                            W.Repo.GetComponentRW<SimTransform>(man).Position = to;
+                        }
+                    }
+                    W.Repo.GetComponentRW<LocomotionChannel>(man).Status = Fbt.NodeStatus.Success;
+                }
+                W.Tick();
+            }
+
+            public void Run(double seconds) { for (double t = 0; t < seconds; t += 0.016) Tick(); }
+            public Entity With(int i) => Partners.Of(W.Repo, Men[i]);
+            public GestureKind Gesture(int i) => Gestures.Of(W.Repo, Men[i]);
+            public int Talking() { int n = 0; for (int i = 0; i < Men.Count; i++) if (Gesture(i) == GestureKind.Talking) n++; return n; }
+            public Vector3 At(int i) => W.Repo.GetComponentRO<SimTransform>(Men[i]).Position.AsVector3;
+        }
+
+        private static readonly float[] Talkers = { 1f, 1f, 1f, 1f };
+
+        /// <summary>⭐ <c>CE-13405</c> — two men who want to talk find each other, stand <see cref="Conversation.SpacingM"/> apart and take turns, one at a time; a man with no
+        /// <c>talkShare</c> beside them is left out. 🔴 Red-proofs: the pairing not mutual · the floor given to the man who just spoke · the second speaking over the first.</summary>
+        [Fact]
+        public void CE13405_TwoTalkers_Pair_TakeTurns_OneAtATime()
+        {
+            var t = new Town(new[] { 1f, 1f, 0f }, new Vector3(100, 200, 0), new Vector3(103, 200, 0), new Vector3(101, 202, 0));
+            var turns = new System.Collections.Generic.List<int>();
+            for (double s = 0; s < 36; s += 0.016)
+            {
+                t.Tick();
+                Assert.True(t.Talking() <= 1, "two talk at once");
+                Assert.Equal(Entity.Null, t.With(2));
+                for (int i = 0; i < 2; i++)
+                    if (t.Gesture(i) == GestureKind.Talking && (turns.Count == 0 || turns[^1] != i)) turns.Add(i);
+            }
+            Assert.True(turns.Count >= 3, $"turns {turns.Count}");
+            Assert.Equal((t.Men[1], t.Men[0]), (t.With(0), t.With(1)));
+            Assert.InRange(Vector3.Distance(t.At(0), t.At(1)), Conversation.SpacingM - 0.1f, Conversation.SpacingM + 0.1f);
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — a third joins a standing pair, everybody speaks and only one at a time; a fourth is not let in; frightened, a man leaves, attends to
+        /// nobody and the others go on. 🔴 Red-proofs: no joining · the ring not capped · the fright leaving <c>Partner</c> set.</summary>
+        [Fact]
+        public void CE13405_AThirdJoins_AFourthDoesNot_AndAFrightTakesAManOut()
+        {
+            var t = new Town(Talkers, new Vector3(100, 200, 0), new Vector3(103, 200, 0), new Vector3(101.5f, 203, 0), new Vector3(101.5f, 197, 0));
+            var spoke = new bool[4];
+            var away = new int[4];   // ticks in a row a man of the talk looks away from the one speaking
+            for (double s = 0; s < 39; s += 0.016)
+            {
+                t.Tick();
+                Assert.True(t.Talking() <= 1, "two talk at once");
+                int speaker = -1;
+                for (int i = 0; i < 4; i++)
+                    if (t.Gesture(i) == GestureKind.Talking) { speaker = i; spoke[i] = true; }
+                for (int i = 0; i < 4; i++)
+                {
+                    away[i] = speaker >= 0 && i != speaker && t.With(i) != Entity.Null && t.With(i) != t.Men[speaker] ? away[i] + 1 : 0;
+                    Assert.True(away[i] < 20, "he does not look at the one speaking");
+                }
+            }
+            Assert.Equal(3, spoke.Count(x => x));
+            int left = System.Array.IndexOf(spoke, false);
+            Assert.Equal(Entity.Null, t.With(left));
+
+            int gone = System.Array.IndexOf(spoke, true);
+            t.W.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(t.Men[gone]).Value = 3f;
+            t.Run(0.5);
+            Assert.Equal(Entity.Null, t.With(gone));
+            Assert.NotEqual(GestureKind.Talking, t.Gesture(gone));
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — should four ever be linked (two joining one pair in the same tick), the one with the highest index leaves and the others stay.
+        /// 🔴 Red-proof: nobody shed.</summary>
+        [Fact]
+        public void CE13405_AFourthWhoGotIn_LeavesAgain()
+        {
+            var t = new Town(new[] { 0f, 0f, 0f, 0f }, new Vector3(100, 200, 0), new Vector3(101, 200, 0), new Vector3(100, 201, 0), new Vector3(101, 201, 0));
+            for (int i = 0; i < 4; i++) Partners.Set(t.W.Repo, t.Men[i], t.Men[i == 0 ? 1 : 0]);
+            var p = CivilianBehavior.Defaults();
+            for (int i = 3; i >= 2; i--)
+            {
+                var ws = new CivilianBehavior.TalkState { Share = 1f, Phase = (byte)CivilianBehavior.TalkPhase.Chat, Until = (SimInstant)1000 };
+                CivilianBehavior.Talk(ref p, ref ws, t.Men[i], t.W.Repo);
+                Assert.Equal(i == 3 ? CivilianBehavior.TalkPhase.Goodbye : CivilianBehavior.TalkPhase.Chat, (CivilianBehavior.TalkPhase)ws.Phase);
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — the last one left says goodbye and goes back to his day; nothing is allocated while a talk runs.
+        /// 🔴 Red-proofs: a partner who left still counted · a list built in the talk's tick.</summary>
+        [Fact]
+        public void CE13405_LeftAlone_HeWavesGoodbye_AndTheTalkAllocatesNothing()
+        {
+            var t = new Town(Talkers, new Vector3(100, 200, 0), new Vector3(103, 200, 0));
+            t.Run(10);
+            Assert.Equal(t.Men[1], t.With(0));
+            var p = CivilianBehavior.Defaults();
+            var ws = new CivilianBehavior.TalkState { Share = 1f, Phase = (byte)CivilianBehavior.TalkPhase.Chat, Until = (SimInstant)1000 };
+            CivilianBehavior.Talk(ref p, ref ws, t.Men[0], t.W.Repo);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) CivilianBehavior.Talk(ref p, ref ws, t.Men[0], t.W.Repo);
+            Assert.Equal(0, System.GC.GetAllocatedBytesForCurrentThread() - before);
+
+            Partners.Clear(t.W.Repo, t.Men[1]);
+            bool waved = false;
+            for (double s = 0; s < 3; s += 0.016) { t.Tick(); waved |= t.Gesture(0) == GestureKind.Waving; }
+            Assert.True(waved);
+            Assert.Equal("Routine", t.W.State());
+        }
+
+        private static void Arrive(World w)
+        {
+            if (w.Loco.ActiveAction == NavigationConstants.ActionIdMoveTo && w.Loco.Status == Fbt.NodeStatus.Running)
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-13405</c> — every way out of his routine is a way out of his talk (a fright, a wound, a warning, a crowd …), read from the built machine.
+        /// 🔴 Red-proof: one edge left off <c>Talk</c>.</summary>
+        [Fact]
+        public void CE13405_ATalk_HasEveryWayOut_HisRoutineHas()
+        {
+            var machine = CivilianBehavior.BuildCivilianMachine();
+            System.Collections.Generic.HashSet<string> Out(string from)
+            {
+                var set = new System.Collections.Generic.HashSet<string>();
+                foreach (var st in machine.States.Values)
+                    foreach (var t in st.Transitions)
+                        if (st.Name == from) set.Add($"{t.Target.Name}:{(t.GuardFunction ?? "").Split('@')[0]}");
+                return set;
+            }
+            var routine = Out("Routine");
+            var talk = Out("Talk");
+            Assert.True(routine.RemoveWhere(e => e.StartsWith("Talk:")) == 1 && routine.Count > 8);
+            Assert.True(talk.RemoveWhere(e => e.StartsWith("Routine:")) == 1);
+            Assert.Empty(System.Linq.Enumerable.Except(routine, talk));
         }
 
         [Fact]

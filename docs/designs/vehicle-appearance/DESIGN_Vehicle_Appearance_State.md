@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../motion-models/DESIGN_Link_Traversal.md — OWNS the timed crossing (`LinkTraversal`, its kinds and paths) that getting in and out of a vehicle is (§6h)
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — a Beacon light kind and a siren bit on VehicleLights for emergency vehicles
   - ../naval/DESIGN_Gangway.md — a ship's gangway as one more opening (a side ramp)
   - ../air-show/DESIGN_Air_Show.md — OWNS the air show: aerobatic figures on a route waypoint, a display team in slots, coloured smoke (proposed, `2026-12-24`)
@@ -476,6 +477,109 @@ lights switch uses, so `LightRuleSystem` stays the only writer.*
 
 ⏳ **Proof:** rails `CE13297_*` (the rule, the translator byte, the request, the siren loop). The `lc-beacon` scenario is not built: its terrain `living-town` is on
 `coordinator` / `terrain`, not yet on `backend`, and it also needs an operator way to switch the beacon and a check that reads the byte.
+
+## 6h. Getting in and out through a DOOR *(CE-13409, drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md); build-state: BUILT `2026-12-31` — steps 0, 1 and 2 for the LOW car (`Sit`); `StepUp` and `Climb` use its set until the lab sends theirs)*
+
+🔒 User, `2026-12-31`: *"Unreal now has animation for entering the car … The same for exiting"* · *"cooperation between the character and the vehicle, so that the vehicle can open the doors"* ·
+*"the trenches were tuned to work pretty well. Be careful about changing it"*. The motion contract with the IG is [agreed](../../blueprints/batches/NOTE_Coordinator_To_Ship_Car_Doors_Contract_Agreed.md).
+
+**INVENTORY** *(codebase-memory `search_graph` `.*(VehicleOpening|OpeningRequest|LinkTraversal|TraversalKind|SeatPose|EmbarkExecutor|BoardingPoint).*` (277 with the scenarios' saved ones), then grep; coverage cannot be checked through the CLI)*:
+
+| question | measured | where |
+|---|---|---|
+| a man carried into a seat over time | ⭐ **exists**: seated at once, then `CarrySystem.SeatOne` carries him along a `LinkTraversal` whose far end follows the seat (over a boat's side, CE-3737) | `Terrain/CarrySystem.cs` |
+| ... and out of one | the same crossing begun at the dismount (`Embarkation.StartOverSide`), played by the walker's step | `Embarkation.Disembark` |
+| a man held until the way is open | `EmbarkationSystem.HoldForRamp`: the command is carried to the next frame | CE-3746 |
+| who opens a door | `VehicleOpeningsSystem`, watching the seats (§6a): opens AFTER the seat changed, for the seat's ROLE, all doors of that role | §6a |
+| where he walks to | `Embarkation.BoardingPoint`: beside the hull's right side, whatever his seat; the range is a circle round the centre | `EmbarkNodes.Embark` |
+| the wire | `dtLinkTraversal` sends a crossing once at its start (kind, ends, start, length) | CE-3725 |
+
+```mermaid
+classDiagram
+  direction LR
+  class OpeningDto { <<existing, + data>> Name · Seats · Style · PointX / PointY · ExitPointX / ExitPointY · Hinge }
+  class VehicleOpeningsCatalog { <<existing>> ServingMask by SEAT · + DoorServing(vehicle, seat) · + DoorPoint(vehicle, door) }
+  class LinkTraversal { <<existing, + 3 fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · + Vehicle, not on the wire }
+  class TraversalKind { <<existing, appended>> EnterVehicle 9 · ExitVehicle 10 }
+  class LinkTraversals { <<existing>> At(): + ONE arm of its own for 9 and 10, the lab clip · the trench arm untouched }
+  class BoardingDoors { <<NEW static>> TryEnter · TryExit · PointFor(man, vehicle) · Busy(vehicle, seat) · StillGettingIn · InDoorwayOf(man, vehicle) }
+  class CarrySystem { <<existing>> SeatOne: a man just seated through a door crosses to the seat }
+  class Embarkation { <<existing>> Disembark: seat to door point, a crossing · BoardingPointFor(man) = his seat's door }
+  class EmbarkationSystem { <<existing>> + a door another man is using: he waits his turn }
+  class VehicleOpeningsSystem { <<existing>> the leaf timed inside the crossing }
+  class EmbarkExecutor { <<existing>> Running until he SITS }
+  class CarKinematicsSystem { <<existing>> a car stands while a man is getting in or out }
+  BoardingDoors ..> VehicleOpeningsCatalog
+  BoardingDoors ..> LinkTraversal : begins
+  LinkTraversal --> TraversalKind
+  LinkTraversals ..> LinkTraversal
+  CarrySystem ..> BoardingDoors
+  Embarkation ..> BoardingDoors
+  EmbarkationSystem ..> BoardingDoors
+  VehicleOpeningsCatalog --> OpeningDto
+  class VehicleImpactSystem { <<existing>> never strikes a man in its own doorway }
+  VehicleImpactSystem ..> BoardingDoors
+  EmbarkExecutor ..> LinkTraversal
+  CarKinematicsSystem ..> BoardingDoors
+```
+*What it shows: no new system and no new component. Getting in is the boat's boarding with a door where the boat has a rail.*
+
+```mermaid
+sequenceDiagram
+  participant M as the man (EmbarkNodes, EmbarkExecutor)
+  participant O as EmbarkationSystem (the vehicle's owner)
+  participant D as VehicleOpeningsSystem (the same owner)
+  participant C as CarrySystem (his position's owner)
+  participant W as the wire (164 crossing, 243 openings)
+  M->>M: walks to HIS seat's door point
+  M->>O: EmbarkEntityCommand
+  O->>O: is somebody using that door? then next frame again
+  O->>O: TryEmbark: the seat is his, he is listed
+  O->>D: the seat changed hands
+  D-->>W: the leaf Opening at 1.13 s, Closing at 3.63 s
+  C->>C: just seated, away from his seat: EnterVehicle, door point to seat, 5.47 s
+  C-->>W: kind 9, ends, start, length, the opening and its side
+  C->>C: at its end he sits, hidden as before
+  M->>M: Embark is Running until then, then Success
+  Note over M,C: getting out: the seat empties at once, ExitVehicle carries him seat to door point in 5.80 s, then he may walk
+```
+
+```mermaid
+graph TD
+  subgraph SimHost
+    CS[CarrySystem: every seated man, end of PostSimulation]
+    CK[CarKinematicsSystem: the walker's step plays the way OUT; a car stands while a man gets in]
+  end
+  subgraph "Interactions capability, every node, on what it owns"
+    ES[EmbarkationSystem] --> VO[VehicleOpeningsSystem]
+  end
+  NB[EmbarkNodes, Arrest, CarryNodes: the brain's node] -. commands .-> ES
+  ES -. the list .-> CS
+```
+*Caption: the leaf is timed on the vehicle's owner and the man moves on his position's owner; both start from the same seat change, a frame apart on a cluster.*
+
+| id | decision | rejected: the one fact against it |
+|---|---|---|
+| **DB-1** | only a door with a POINT and a seat with a PLACE is crossed — the six ground types of the lab and the three civil helicopters (427, 428, 429: cockpit doors and a side door each side, only while on the ground); every other type boards as before | all vehicles at once: a wide blast radius while stability comes first (R-4473) |
+| **DB-2** | ⛔ no new request verb: the arbiter sees the seat change, which now happens at the START of the crossing, so the door does open before he sits | a verb asked before the seat is his: a second path beside the one that needs no wiring (§6a) |
+| **DB-3** | one man at a time through a door | two crossings in one doorway: they pass through each other |
+| **DB-4** | the car does not drive while a man is getting in **or out**; a car already moving (0.5 m/s) puts him in his seat, or on the ground, at once; ⭐ and its own hull never strikes or crushes a man in its doorway (`BoardingDoors.InDoorwayOf`, the vehicle named on his `LinkTraversal`, not on the wire). 📐 Measured on `ir-incident-medics`: two medics stepping out while their 5 t ambulance still rolled at 0.4 m/s were killed under it by the run-over rule | letting it drive: he slides along beside it for 5 s |
+| **DB-5** | he is SEEN and can be hit while he crosses; hidden from the moment he sits | hidden from the start: a man vanishes at the kerb |
+| **DB-6** | the opening and its side ride on `LinkTraversal` and its topic, appended | the embark action's state: it is brain-local, and a prisoner or a casualty has none |
+| **DB-7** | a man who is carried, down, or lifted in (a casualty, a stretcher) does not cross: he is loaded as before, the rear doors held open. ⭐ A man who is DOWN gets a seat in the BACK, never the one beside the driver, and his bearer walks to THAT seat's door (`CarryNodes.LoadCasualty`): an ambulance's rear | a stretcher case stepping in |
+| **DB-8** | *(step 2)* the crossing plays the IG's MEASURED clip: he stands at the door until it is open, moves into the seat, sits while he pulls it shut; and out the same way back. Its own arm of `LinkTraversals.At` (⛔ the trench `Climb` untouched) | a straight line over the whole time: he slid through a closed door |
+
+**The measured set** *(step 2; the user scrubbed it in the IG's boarding lab, the cruiser's front left door; [note](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Boarding_Lab_Cruiser_Timings.md))*
+
+| | in | out |
+|---|---|---|
+| length | 5.47 s | 5.80 s |
+| the door starts to open · to shut | 1.13 · 3.63 s | 0.40 · 3.30 s |
+| he moves between the door's point and the seat | 1.8 → 3.0 s | 2.0 → 3.0 s |
+| where he stands, from the seated man's hips | 1.78 m out, 0.29 m forward (`PointX/Y`) | 1.45 m out, 0.05 m forward (`ExitPointX/Y`) |
+
+⚠ A leaf still takes its type's one `OpenSeconds` (1 s) each way; the lab's take 0.6 s and 1.04 s in, 1.2 s each way out: at most 0.4 s off at the end of a swing. ⏳ The heading at the end of getting out waits for the IG's number.
+The cruiser's seated hips are 0.60 m up (measured on its mesh; were 0.55).
 
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 

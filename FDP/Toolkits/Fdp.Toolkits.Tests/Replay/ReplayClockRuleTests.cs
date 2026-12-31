@@ -93,6 +93,58 @@ namespace Fdp.Toolkit.Replay.Tests
             }
         }
 
+        // ⭐ CE-3935 — a check that "hits" on the frame where the unit's X reaches a value (X = the frame number in this recording)
+        private sealed class HitAtX : IReplayFrameCheck
+        {
+            private readonly float _x; public int Checked;
+            public HitAtX(float x) => _x = x;
+            public bool Armed => true;
+            public void BeforeFrame(EntityRepository world) { }
+            public bool AfterFrame(EntityRepository world)
+            {
+                Checked++;
+                foreach (var e in world.Query().With<SimTransform>().Build())
+                    if (world.GetComponentRO<SimTransform>(e).Position.X >= _x) return true;
+                return false;
+            }
+        }
+
+        [Fact]
+        public void CE3935_ATickThatAppliesSeveralFrames_ChecksEachFrame_AndStopsOnTheHit()
+        {
+            // the clock jumps 10 frames ahead in ONE tick (a dense recording / a fast replay): every frame goes through the check, the tick stops on frame 4
+            string path = Record();
+            using var p = new PlaybackController(path);
+            using var w = World();
+            var check = new HitAtX(4f);
+            ReplayState.SetFrameCheck(w, check);
+            var system = new PlaybackTickSystem(p, new Stub(WallOf(0), T0));
+            system.Execute(w, 0.016f);                                // frame 0
+            new PlaybackTickSystem(p, new Stub(WallOf(10), T0)).Execute(w, 0.016f);   // ten frames due at once
+
+            Assert.Equal(4, p.CurrentFrame);
+            Assert.Equal(4, check.Checked - 1);   // frames 1..4 after the first tick's frame 0 — none skipped, none past the hit
+        }
+
+        [Fact]
+        public void CE3935_AdvanceFrames_CountsRecordedFrames_AndStopsOnTheHit()
+        {
+            string path = Record();
+            using var p = new PlaybackController(path);
+            using var w = World();
+            var system = new PlaybackTickSystem(p, new Stub(WallOf(0), T0));
+            system.Execute(w, 0.016f);   // frame 0
+
+            Assert.Equal(3, system.AdvanceFrames(w, 3, out bool hit));   // no check installed: exactly 3 frames, by index
+            Assert.False(hit);
+            Assert.Equal(3, p.CurrentFrame);
+
+            ReplayState.SetFrameCheck(w, new HitAtX(7f));
+            Assert.Equal(4, system.AdvanceFrames(w, 100, out hit));       // 4, 5, 6, 7 — stops ON the hit
+            Assert.True(hit);
+            Assert.Equal(7, p.CurrentFrame);
+        }
+
         private sealed class Stub : ITimeController
         {
             private GlobalTime _s;

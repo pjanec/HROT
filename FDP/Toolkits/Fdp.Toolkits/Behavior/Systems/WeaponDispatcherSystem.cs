@@ -168,6 +168,9 @@ namespace Fdp.Toolkit.Behavior.Systems
                 .Unmanaged<Fdp.Toolkit.Combat.Lean>()
                 // ⭐ found by bus-under-fire under HROT_READ_CHECK=2 — is a man on the line of fire knocked down (LineOfFire.StrikeRadius → LogicalStance.Of): written by the hit, flame and brain systems, never here
                 .Unmanaged<Fdp.Toolkit.Combat.EffectState>()
+                // ⭐ CE-13412 (found by bc-room-clear under HROT_READ_CHECK=1) — ForceLevels.DefenceOfOthers (CE-13391) asks whether the man a gunman
+                //   threatens is a no-shoot figure (Engagement.IsNoShoot → CivilianState): written by the civilians' brain phase, never here
+                .Unmanaged<Fdp.Toolkit.Civilians.CivilianState>()
                 .Unmanaged<global::CarKinem.Core.VehicleParams>()
                 // ⭐ CE-4617 (found by sam-site under HROT_READ_CHECK=1: an A-10's bomb cue after a burst) — a release / sight cue builds the
                 //   world query (WorldQuery.Of → DoorStates.Of), which reads the terrain's LIVE state: craters, felled trees, building damage, door

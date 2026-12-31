@@ -981,7 +981,61 @@ namespace Hrot.Editor.DebugApi
             var dumps = _extraction.ExtractEntities(new List<long> { networkId });
             if (dumps.Count == 0) return null;
 
-            return DumpToJsonNode(dumps[0]);
+            var node = DumpToJsonNode(dumps[0]);
+            if (node is JsonObject o) AnnotateDump(o);
+            return node;
+        }
+
+        /// <summary>⭐ <c>CE-3935</c> (G4, G6) — what an agent needs to READ a dump without a second lookup: <c>doing</c>, the running behaviour's NAME
+        /// (the dump carries only <c>BehaviorState.ActiveBehaviorHash</c>), and every entity-typed field shown as the NETWORK id the other routes take,
+        /// IN PLACE (<c>"HeldBy": 1008</c>, not the local handle <c>"[20, v1]"</c>). <c>references</c> records each replacement (the handle as written
+        /// → its network id); a reference with no network id (a route, a child, a gone unit) stays as it was and maps to <c>null</c>.</summary>
+        private void AnnotateDump(JsonObject o)
+        {
+            var comps = o["components"] as JsonObject ?? o["Components"] as JsonObject;
+            if (comps?["BehaviorState"]?["ActiveBehaviorHash"] is JsonValue hv && hv.TryGetValue<long>(out long h) && h != 0)
+                o["doing"] = BehaviorNameOf(unchecked((int)h)) ?? $"#{h}";
+            var refs = new JsonObject();
+            if (comps is not null) WalkObject(comps);
+            if (refs.Count > 0) o["references"] = refs;
+
+            // the network id of a reference node, or null when it is not one / does not resolve; records it in refs
+            int? Resolve(JsonNode? n, string? name)
+            {
+                string key; Entity e;
+                if (n is JsonObject j && j.Count == 2 && j["Index"] is JsonValue iv && j["Generation"] is JsonValue gv
+                    && iv.TryGetValue<int>(out int idx) && gv.TryGetValue<int>(out int gen))
+                { key = $"{idx}:{gen}"; e = new Entity(idx, (ushort)gen); }
+                else if (n is JsonValue v && v.TryGetValue<string>(out var str) && str.Length > 5 && str[0] == '[' && str[^1] == ']'
+                         && str.IndexOf(", v", StringComparison.Ordinal) is int c and > 1
+                         && int.TryParse(str.AsSpan(1, c - 1), out int si) && ushort.TryParse(str.AsSpan(c + 3, str.Length - c - 4), out ushort sg))
+                { key = str; e = new Entity(si, sg); }   // the serializer's handle form "[index, vGeneration]"
+                else return null;
+                // ⭐ Both forms are written ONLY for entity-typed fields: "[i, vG]" by the dump's resolver (DiagnosticGuidResolver, every Entity field the
+                //   translators write), {Index, Generation} by the reflection fallback for an Entity value. ⛔ A number is never guessed to be a handle.
+                if (e.Index <= 0) return null;
+                int? id = _entityMap.TryGetNetworkId(e, out int nid) ? nid : null;
+                refs[key] = id;
+                return id;
+            }
+            void WalkObject(JsonObject j)
+            {
+                foreach (var kv in j.ToArray())
+                {
+                    if (Resolve(kv.Value, kv.Key) is int id) { j[kv.Key] = id; continue; }
+                    if (kv.Value is JsonObject child) WalkObject(child);
+                    else if (kv.Value is JsonArray a) WalkArray(a, kv.Key);
+                }
+            }
+            void WalkArray(JsonArray a, string? name)
+            {
+                for (int k = 0; k < a.Count; k++)
+                {
+                    if (Resolve(a[k], name) is int id) { a[k] = id; continue; }
+                    if (a[k] is JsonObject child) WalkObject(child);
+                    else if (a[k] is JsonArray inner) WalkArray(inner, name);
+                }
+            }
         }
 
         // ── Group C — Event history ────────────────────────────────────────────
@@ -2733,7 +2787,7 @@ namespace Hrot.Editor.DebugApi
             SearchPredicateDto condition;
             try
             {
-                var json = conditionNode.ToJsonString();
+                var json = NamedBehaviorParams(conditionNode).ToJsonString();   // ⭐ CE-3935 (G3) — a behaviour by name
                 condition = JsonSerializer.Deserialize<SearchPredicateDto>(json, SearchPredicateJsonOptions)
                     ?? throw new ArgumentException("condition deserialized to null.");
             }
@@ -2742,6 +2796,7 @@ namespace Hrot.Editor.DebugApi
             {
                 throw new ArgumentException($"Invalid condition: {ex.Message}");
             }
+            if (BehaviorParamProblem(condition) is { } bpProblem) throw new ArgumentException("Invalid condition: " + bpProblem);
 
             // Resolve optional filterNetworkId
             Entity? filterEntity = null;

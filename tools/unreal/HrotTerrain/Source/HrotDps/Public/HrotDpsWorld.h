@@ -414,6 +414,7 @@ private:
 		int32 AboardVehicleId = 0;
 		FVector3d AboardLocal = FVector3d::ZeroVector;   // contract m, the vehicle's frame (x forward, y left, z up from its origin)
 		float AboardYaw = 0;                             // rad, CCW from the vehicle's +X
+		bool bCarMirror = false;   // U-86: drawn mirrored for a car clip on the other side
 		double PunchAt = -1, PunchedAt = -1;   // U-82: a blow struck by him / at him (real s; -1 none)
 		double ThrowAt = -1; bool bThrowing = false; bool bFlamerLook = false, bFlamerChecked = false;   // the flamethrower man by his mount category - looked up once   // CE-12016: a grenade / stone thrown (its Fire), drawn for the throw clip's length
 		bool bRiding = false, bNoSeatCounted = false;

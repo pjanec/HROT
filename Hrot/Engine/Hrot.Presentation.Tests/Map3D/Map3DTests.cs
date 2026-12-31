@@ -2605,6 +2605,26 @@ public sealed class Map3DTests
             Assert.Equal(kind.ToString(), ((BlockFigure.ArmGesture)(byte)kind).ToString());
     }
 
+    /// <summary>⭐ <c>CE-13405</c> — a talking, pointing or yelling man is drawn with his own arms (never the throw's wind-up) and is labelled so; the three values are
+    /// pinned, they are on the wire. 🔴 Red-proof: a pose removed ⇒ it is drawn as the wind-up.</summary>
+    [Fact]
+    public void CE13405_TalkPointAndYell_HaveTheirOwnArms_AndWords()
+    {
+        var plain = BlockFigure.Parts(StanceId.Standing, soldier: false);
+        KitPart[] Arms(BlockFigure.ArmGesture g) => BlockFigure.GestureArms(plain, g, false, false);
+        var windUp = Arms(BlockFigure.ArmGesture.Throwing);
+        int right = BlockFigure.TorsoIndex + 5;
+        foreach (var g in new[] { BlockFigure.ArmGesture.Talking, BlockFigure.ArmGesture.Pointing, BlockFigure.ArmGesture.Yelling })
+        {
+            Assert.NotEqual(plain[right], Arms(g)[right]);
+            Assert.NotEqual(windUp[right], Arms(g)[right]);
+        }
+        Assert.True(Arms(BlockFigure.ArmGesture.Pointing)[right].Centre.X > 0.3f, "the forearm reaches out toward the other man");
+        Assert.Equal((15, 16, 17), ((int)Fdp.Toolkit.Combat.GestureKind.Talking, (int)Fdp.Toolkit.Combat.GestureKind.Pointing, (int)Fdp.Toolkit.Combat.GestureKind.Yelling));
+        string? Word(Fdp.Toolkit.Combat.GestureKind k) => Hrot.Common.Diagnostics.Gizmos.EffectStateGizmo.GestureWord(k);
+        Assert.Equal(("TALKING", "POINTING", "YELLING"), (Word(Fdp.Toolkit.Combat.GestureKind.Talking), Word(Fdp.Toolkit.Combat.GestureKind.Pointing), Word(Fdp.Toolkit.Combat.GestureKind.Yelling)));
+    }
+
     /// <summary>⭐ <c>CE-13375</c> — a cuffed man's hands are behind him and the map says CUFFED. 🔴 Red-proof: the Cuffed pose removed ⇒ he is drawn mid-throw.</summary>
     [Fact]
     public void CE13375_ACuffedMan_HasHisHandsBehindHim_AndIsLabelledSo()

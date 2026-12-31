@@ -69,6 +69,20 @@ namespace Hrot.SimHost.Tests
             Assert.True(late.HasComponent<LinkTraversal>(ghost), "the owner's own crossing is never taken away by its own old sample");
         }
 
+        /// <summary>⭐ <c>CE-13409</c> (Vehicle Appearance §6h DB-6) — the door and its side reach the other nodes: 1 the vehicle's left, 2 its right, 0 none. 🔴 Red-proof: the side read as it is sent ⇒ a right-hand door shown on the left.</summary>
+        [Theory]
+        [InlineData((sbyte)1, (byte)1)]
+        [InlineData((sbyte)-1, (byte)2)]
+        [InlineData((sbyte)0, (byte)0)]
+        public void CE13409_TheDoor_AndItsSide_CrossTheWire(sbyte side, byte onTheWire)
+        {
+            var c = new LinkTraversal { Kind = TraversalKind.ExitVehicle, OpeningIdPlus1 = (byte)(side == 0 ? 0 : 3), Side = side, Duration = 4.5f };
+            var sample = EntityLinkTraversalEgressTranslator.ToSample(7301, c, now: 10.0);
+            Assert.Equal(onTheWire, sample.Side);
+            var got = EntityLinkTraversalIngressTranslator.FromSample(in sample, now: 11.0);
+            Assert.Equal((c.Kind, c.OpeningIdPlus1, c.Side), (got.Kind, got.OpeningIdPlus1, got.Side));
+        }
+
         /// <summary>
         /// ⭐ The sender writes a crossing ONCE while it goes on (the time on it is not resent: the same crossing a tick later is the same sample) and ONCE more when it ends (Active 0).
         /// 🔴 Red-proof: the time compared too ⇒ a sample every tick.

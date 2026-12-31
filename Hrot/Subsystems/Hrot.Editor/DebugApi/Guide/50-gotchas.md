@@ -231,3 +231,15 @@ if not r.get("ok"):
 answering a different question. This one is the *client* inventing an answer — and "the feature is
 broken" is a far more expensive wrong conclusion than "my call failed". An empty result that you did not
 prove came from a live route is not a measurement.
+
+### A POST with no body answers HTTP 411 (an HTML page, not the envelope)
+
+`curl -X POST http://localhost:8099/sim/play` sends no `Content-Length`, and the HTTP server refuses it with **411 Length Required**
+before any route runs — so it is not this API's JSON envelope, and nothing happened. No route needs a body: ⭐ send ANY body, even an
+empty one — `-d ''` (curl then sends `Content-Length: 0`) or `-d '{}'`. *(CE-3935 G7, measured: no body → 411, `-d ''` → 200. It is the
+.NET `HttpListener`'s rule — HTTP allows a bodiless POST — and kept on purpose: removing it means replacing the HTTP server, user `2026-12-31`.)*
+
+### Reading a recording — see the replay analysis runbook
+
+Analysing a past run from its recording alone (search, seek, step, breakpoints in a replay, a behaviour's own fields, diffs): every
+step with the commands that work and the traps — `docs/RUNBOOK_Replay_Analysis_Over_Http.md`.
