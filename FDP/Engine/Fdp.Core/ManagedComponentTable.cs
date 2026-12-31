@@ -8,6 +8,9 @@ namespace Fdp.Core
     {
         /// <summary>Entities per chunk — chunk <c>c</c> covers entity indexes <c>[c * ChunkCapacity, (c + 1) * ChunkCapacity)</c>.</summary>
         int ChunkCapacity { get; }
+
+        /// <summary>⭐ CE-3939 — raise the chunk of <paramref name="index"/> to at least the world's <paramref name="version"/> (after a type-erased write).</summary>
+        void StampAtLeast(int index, uint version);
     }
 
     /// <summary>
@@ -90,6 +93,19 @@ namespace Fdp.Core
             // equality check (_chunkVersions[i] == srcVer) silently skips the chunk,
             // leaving managed components absent from SoD snapshots.
             BumpChunkVersion(chunkIndex);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3939</c> — raise the chunk holding <paramref name="index"/> to at least the world's <paramref name="version"/> after a type-erased
+        /// write (<see cref="SetRawObject"/> / <see cref="ClearRaw"/>, the command buffer's path). 📐 Their +1 bump (HN-001) makes the chunk look dirty
+        /// to snapshot sync, but the RECORDER re-records a managed chunk only when its version is newer than the previous capture's world version — a
+        /// chunk bumped to 1 never was, so the value stayed out of every delta while the entity's mask went in: a seek restored the component present
+        /// but null. Never lowers the version (a second write in the same tick stays dirty for snapshot sync).
+        /// </summary>
+        public void StampAtLeast(int index, uint version)
+        {
+            int chunkIndex = index / _chunkSize;
+            if (version > _chunkVersions[chunkIndex]) _chunkVersions[chunkIndex] = version;
         }
 
         // NEW: Type-erased getter
