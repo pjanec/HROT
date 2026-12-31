@@ -5120,6 +5120,33 @@ namespace CarKinem.Tests.Systems
             Assert.True(at12 > 3f, $"and edges out (x {at12:F2} after 12 s)");
         }
 
+        /// <summary>⭐⭐ <c>CE-18137</c> — an ambulance ordered off while a man stands at its rear doors stands until he has stepped clear, then drives; a man beside it does not hold it, nor does a man aboard.
+        /// 📐 lc-showcase-square, 317 s: it drove off over the paramedic who had just loaded it. 🔴 Red-proof: <c>SomeoneAtIt</c> not asked ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(-2.44f, 0.45f, false, true)]
+        [InlineData(-1f, 2.5f, false, false)]
+        [InlineData(-2.44f, 0.45f, true, false)]
+        public void CE18137_AnAmbulance_DoesNotSetOff_WithAManAtItsDoors(float along, float side, bool aboard, bool waits)
+        {
+            var van = VehiclePresets.GetPreset(VehicleClass.PersonalCar); van.Length = 5.9f; van.Width = 2.2f;
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 8f, startSpeed: 0f, vehicle: van);
+            if (!repo.IsComponentTypeRegistered<EntityInfo>()) repo.RegisterComponent<EntityInfo>();
+            repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            float x0 = repo.GetComponent<SimTransform>(e).Position.X, y0 = repo.GetComponent<SimTransform>(e).Position.Y;
+            var man = StandingCar(repo, new Vector3(x0 + along, y0 + side, 0f)); repo.SetComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (aboard) { repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(); repo.AddComponent(man, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = e }); }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            void Drive(float seconds) { for (int i = 0; i < seconds * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); } }
+            Drive(8f);
+            float moved = repo.GetComponent<SimTransform>(e).Position.X - x0;
+            repo.SetComponent(man, new SimTransform { Position = new Vector3(x0 + along - 2f, y0 + side, 0f), Rotation = SimMath.FacingEast });   // he steps clear
+            Drive(4f);
+            float then = repo.GetComponent<SimTransform>(e).Position.X - x0;
+            repo.Dispose();
+            if (waits) Assert.True(moved < 0.05f, $"it moved {moved:F2} m with a man at its doors"); else Assert.True(moved > 5f, $"it moved {moved:F1} m only");
+            Assert.True(then > 5f, $"and it drives on once he is clear ({then:F1} m)");
+        }
+
         /// <summary>⭐⭐ <c>CE-18127</c> — a civilian car stands for a man walking across its lane and drives on once he is over; a man walking along beside it does not stop it; a combat vehicle does not yield.
         /// 🔴 Red-proofs: <c>PersonCrossing</c> not asked ⇒ row 1 · its side test dropped ⇒ row 2 · the civilian test dropped ⇒ row 3.</summary>
         [Theory]
