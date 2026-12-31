@@ -282,8 +282,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Sends a man to each empty post, tells one who has arrived to hold it facing out, and frees the post of a man who is down.</summary>
         public static unsafe void Man(ref SecureSceneParams p, ref SecureSceneState ws, Entity self, EntityRepository world)
         {
-            if (!world.HasComponent<UnitRoster>(self)) return;
-            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            if (!SupportCommandBehavior.TryResponderRoster(world, self, out var roster)) return;   // ⭐ CE-13387 — an adopted patrol car commands its own riders
 
             // ⭐⭐ CE-3928 ② — a SMALL crew rings what it can hold: with fewer men than posts it mans the posts NEAREST THE SCENE (the first patrol's
             //   inner perimeter), the rest wait for later units, and the scene is secure when every post it can man is held. ⛔ A full cordon (men

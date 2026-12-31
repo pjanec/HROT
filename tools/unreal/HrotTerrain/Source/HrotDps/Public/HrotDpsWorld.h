@@ -309,7 +309,10 @@ private:
 		float Bank = 0, MeshYaw = 0, MeshZ = 0;
 		bool bGunSaid = false;   // GunOnCarrier logged its numbers once
 		TArray<TWeakObjectPtr<class UStaticMeshComponent>> RackShells; int32 RackShown = -1; TSet<int32> RackDropped; int32 PutDownOtherId = 0;
-		double NextMoanAt = 0; double ScreamedFor = 0;   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		double NextMoanAt = 0; double ScreamedFor = 0;
+		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
+		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
+		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun;   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
 		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
@@ -325,7 +328,7 @@ private:
 		double TiltLoggedAt = -1e9;   // the "arrives tilted" diagnostic: last log (real s)
 		HrotDpsPeople::FIn Person;
 		HrotDpsPeople::EGait LastGait = HrotDpsPeople::EGait::Idle;
-		double LastYawDeg = 1e9; float YawRate = 0.f; bool bTurning = false;   // U-76: his drawn heading's rate (deg/s, Unreal: + = to his right), smoothed
+		double LastYawDeg = 1e9; float YawRate = 0.f; bool bTurning = false; bool bAnimChecked = false;   // U-77: the body checked once for a pose it cannot animate   // U-76: his drawn heading's rate (deg/s, Unreal: + = to his right), smoothed
 		int32 AimTargetId = 0;
 		FVector3d AimPoint = FVector3d::ZeroVector;
 		double AimTwist = 0, AimPitchNow = 0;   // eased, degrees
@@ -411,6 +414,7 @@ private:
 		int32 AboardVehicleId = 0;
 		FVector3d AboardLocal = FVector3d::ZeroVector;   // contract m, the vehicle's frame (x forward, y left, z up from its origin)
 		float AboardYaw = 0;                             // rad, CCW from the vehicle's +X
+		double PunchAt = -1, PunchedAt = -1;   // U-82: a blow struck by him / at him (real s; -1 none)
 		double ThrowAt = -1; bool bThrowing = false; bool bFlamerLook = false, bFlamerChecked = false;   // the flamethrower man by his mount category - looked up once   // CE-12016: a grenade / stone thrown (its Fire), drawn for the throw clip's length
 		bool bRiding = false, bNoSeatCounted = false;
 		TWeakObjectPtr<AActor> RidingOn;
@@ -636,6 +640,7 @@ private:
 	void OnStatus(const struct FHrotDpsSample& S);   // DD-025 EntityStatus
 	void OnArticulation(const struct FHrotDpsSample& S);
 	void OnFire(const struct FHrotDpsSample& S);
+	void OnStrike(const struct FHrotDpsSample& S);   // U-82
 	void OnDetonation(const struct FHrotDpsSample& S);
 	void OnEffect(const struct FHrotDpsSample& S);
 	void OnPersonState(const struct FHrotDpsSample& S);
@@ -690,7 +695,9 @@ private:
 	TSet<int32> CrewScratch;   // reused: no allocation in the steady state
 	void ApplyDamage(FEnt& E);
 	void ShowRack(FEnt& E);   // U-75: a bomber drone's grenades left on its rack (EntityStatus.AmmoShare)
-	void VoiceWounded(FEnt& E, double SimNow);   // U-76: a wounded man's moans (HROT: incapacitated), the IG's own schedule
+	void VoiceWounded(FEnt& E, double SimNow);
+	void VoicePanic(FEnt& E, double SimNow);   // U-80: a panicking civilian - the crowd bed's count, his screams
+	int32 PanicNear = 0;   // U-76: a wounded man's moans (HROT: incapacitated), the IG's own schedule
 	void ApplyLights(FEnt& E);   // U-68: VehicleLook.LightMask -> the kit's light kinds (the beacon)
 	/** U-68: per type, light group i's kind ("Beacon" ...) - filled from DPS_TkbType once the gateway sends a type's groups (⏳ not on the wire yet) */
 	TMap<int64, TArray<FName>> LightGroupKinds;

@@ -36,6 +36,8 @@ namespace Hrot.AI.Behaviors.Brains
         Possessed,
         /// <summary>a fight from cover: its own peeks and hides move him (AQ103 step 3 brings the in-cover shift).</summary>
         FightingFromCover,
+        /// <summary>⑦ <c>CE-18132</c> — he is busy with his hands where he stands: treating a man, on the phone, his hands up.</summary>
+        Busy,
     }
 
     /// <summary>
@@ -68,6 +70,10 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool IsHiddenOnPurpose(EntityRepository world, Entity self)
             => world.HasComponent<BehaviorState>(self) && Array.IndexOf(StillOnPurpose, world.GetComponentRO<BehaviorState>(self).ActiveBehaviorHash) >= 0;
 
+        /// <summary>⭐⭐ <c>CE-18131</c> — a WOUNDED man does not pass the time shifting about, however nervous (only the scoot under fire stays his). 📐 <c>ir-incident-medics</c>: at the collection point he
+        /// stepped half a metre aside every few seconds, three paramedics after him for 150 s, and nobody treated him.</summary>
+        public static bool Hurt(EntityRepository world, Entity self) => Injury.StateOf(world, self) == InjuryState.Wounded;
+
         private static readonly int FightFromCoverHash = BehaviorHash.FromName(BehaviorNames.FightFromCover);
         private static readonly int CombatPostureHash = BehaviorHash.FromName(BehaviorNames.CombatPosture);
 
@@ -89,6 +95,9 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (world.IsComponentTypeRegistered<UnderFireMove>() && world.HasComponent<UnderFireMove>(self)
                 && world.GetComponentRO<UnderFireMove>(self).ActionInstanceId != 0) return RestlessHold.Moving;
+            // ⑦ ⭐⭐ CE-18132 — busy where he kneels or stands. 📐 lc-showcase-square: the officer giving first aid took an idle step out of reach every 6 s and began his 12 s of treatment anew each time:
+            //   45 s beside a man who bled out under his hands
+            if (Gestures.Of(world, self) is GestureKind.Treating or GestureKind.PhoneCall or GestureKind.HandsUp) return RestlessHold.Busy;
             // ⑤ still on purpose: ⭐ smoke B-1 (`2026-12-26`) — an InertSop man is the explicit "no response" (AQ97 A/C: "Inert never gets a task and never
             //   moves, whatever comes near him"; the tutorials' static targets and observers) — the one check the stress model already uses (CE-4652).
             //   📐 df-lone-soldier-reflex: idle life stepped him 1–2 m west at 8 s
@@ -208,7 +217,7 @@ namespace Hrot.AI.Behaviors.Brains
             bool prone = Stance(world, self) == StanceId.Prone;
             bool underFire = prone && now - UnderFire.LastFire(world, self) <= UnderFireSeconds;
             float nervous = StressModel.Nervousness(world, self);   // ⭐ CE-2365 — a nervous man fidgets, his weapon up or not
-            if (RestlessHolds.Holds(world, self, calm: !underFire && nervous <= 0f) != RestlessHold.None)
+            if (RestlessHolds.Holds(world, self, calm: !underFire && nervous <= 0f) != RestlessHold.None || !underFire && RestlessHolds.Hurt(world, self))
             {
                 r.NextAt = (SimInstant)(now + HeldRecheckSeconds);
                 r.LastPos = at;

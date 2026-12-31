@@ -3,7 +3,7 @@ state: LIVE
 updated: 2026-12-31
 current-answer: the whole note
 related-designs:
-  - ../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §15 (as built §15.4)
+  - ../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §16 (as built §16.4)
 -->
 # NOTE backend → coordinator: CE-13385 (E17, the traffic stop) is DONE
 
@@ -12,7 +12,7 @@ related-designs:
 | built | the patrol NOTICES by what a car does, measured (speeding; swerving — a drunk driver) · it pulls the car over to the KERB of its own road (the checkpoint's `StopAtSignal` + `Kerb`; the point from the road graph; ⛔ never in a junction) · stands behind it · its officer walks up from BEHIND to the window (`TrafficStopTalk`): a ticket and back, or "out, hands up" and ui's `Arrest` |
 | reused, ⛔ not copied | `StopAtSignal` (checkpoint) · `ComplyAtCheckpoint` · ui's `Arrest` · ship's `CityPatrol` (the stop is part of the patrol: one state field + one hook) · the road graph (`RoadNetworkHolder`) · `EmergencyRunBehavior.SetBeacon` |
 | ⚠ touches others' files | ship's `CityPatrolBehavior.cs` (the field + the hook after `NoticeOnHisBeat`) · `IncidentScene.IsDriver` made public · `StopAtSignalBehavior` (`Kerb > 0` only; the checkpoint path unchanged — its 5 scenarios pass) |
-| 📐 found on the way (in §15.4) | living-town's roads say `LinesAreCentres` false for the centre lines of two-lane roads · the road navigator's projection is sample-based (two probes 6 m apart return one point) · a vehicle's unset road use routes a short move down the road graph's centre line · the police cruiser's TKB spawns its own crew (authored riders need `SeatPresetsFilled`) · a driver with `InertSop` never follows an arresting officer · `task` anchors do not fire for an order sent as an event (its start record) — not chased, rows anchor on the patrols' stands |
+| 📐 found on the way (in §16.4) | living-town's roads say `LinesAreCentres` false for the centre lines of two-lane roads · the road navigator's projection is sample-based (two probes 6 m apart return one point) · a vehicle's unset road use routes a short move down the road graph's centre line · the police cruiser's TKB spawns its own crew (authored riders need `SeatPresetsFilled`) · a driver with `InertSop` never follows an arresting officer · `task` anchors do not fire for an order sent as an event (its start record) — not chased, rows anchor on the patrols' stands |
 
 | # | gate | result |
 |---|---|---|

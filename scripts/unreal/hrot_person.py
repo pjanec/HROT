@@ -31,9 +31,14 @@ BODY_MESHES = {"Fighter": (FIGHTER_DIR + "/Afghan_Vest_Low", "/Game/Hrot/People/
 # own skeleton with its own clip copies, like the firefighter
 for _n in ("UkrSoldier", "RusSoldier", "Swat", "Marine", "Sailor", "SoldierB", "Doctor"):
     BODY_MESHES[_n] = (f"/Game/Hrot/People/{_n}/SK_{_n}", f"/Game/Hrot/People/Anims_{_n}", 0.0)
+# U-77 (2026-12-30, user: "in case we are missing a police officer"): Sketchfab CC-BY police officers, rigged on Mixamo by the user (their own
+# Mixamo skeletons, the prefix dropped): "Realistic Male Police Officer" (Realistic 3d), "Male police v1", "Female Police v1" (Michael Constantine).
+# ⚠ rig them from a model in CENTIMETRES (Mixamo reads the units as cm: a model in metres came back with 1/100-long bones and its clips broke it)
+for _n in ("PoliceOfficer", "PoliceMale1", "PoliceFemale1"):
+    BODY_MESHES[_n] = (f"/Game/Hrot/People/{_n}/SK_{_n}", f"/Game/Hrot/People/Anims_{_n}", 0.0)
 # the right-hand bone, where it is not the mannequin family's hand_r (Rigify: DEF-hand_R)
 HAND = {"Fighter": "DEF-hand_R", "Firefighter": "RightHand",
-        **{_n: "RightHand" for _n in ("UkrSoldier", "RusSoldier", "Swat", "Marine", "Sailor", "SoldierB", "Doctor")}}
+        **{_n: "RightHand" for _n in ("UkrSoldier", "RusSoldier", "Swat", "Marine", "Sailor", "SoldierB", "Doctor", "PoliceOfficer", "PoliceMale1", "PoliceFemale1")}}
 # a body's OWN weapon meshes, hidden: the weapon is the person state's (measured: the US_Soldier Blueprint shows its "Gun" in play)
 BODY_HIDE = {"US_Soldier": ["Gun"]}
 # ⭐ the fighting SIDES at first glance: each a tint of the soldier pack's camo material (M_Master: "Color" × the camo tile), put on the

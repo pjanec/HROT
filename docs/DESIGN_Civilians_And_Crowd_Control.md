@@ -1135,7 +1135,7 @@ intents, posture, entity creation); and every node can answer `IsArmed` itself, 
 | **AW-15** *(R-2026)* | **armed is judged PER OBSERVER, by what he can IDENTIFY**: every item carries an `Appearance` (looks like Rifle / Pistol / LongObject / SmallObject / None, a size, its lethality and reach) and an identification range from its size × light × optics (binoculars, night sights lengthen it). Three answers: **identified lethal** · **unidentified** (warn and confirm, never fire on it alone) · **nothing**. A toy or replica gun LOOKS like a rifle and may be engaged — the training outcome | ground truth of what he holds: no misidentification can ever happen, and those are the cases a trainee is assessed on (the 2007 Baghdad cameras, toy-gun shootings, the 2005 London man taken for a bomber) |
 | **AW-16** *(R-2026)* | **drawing is NOT a hostile act**: drawn ⇒ armed, intent unknown (Warn, demand). The **hostile act** — and the side flip (CV-4, amended) — is pointing at the forces, firing at them, attacking, or driving a vehicle at them | the draw as the act: in many theatres households, farmers, guards and plain-clothes police carry openly — it punishes the normal |
 | **AW-17** *(R-2026)* | **direction matters**: fired AT us, or rounds landing near us (`NearMiss`) ⇒ Lethal; fired into the air ⇒ intent unknown (Warn) | "he fired ⇒ Lethal": celebratory fire at weddings and funerals has caused tragic engagements |
-| **AW-18** *(R-2026)* | **self-defence overrides the unit's `ForceLevel`**: a weapon aimed at us, or fire at us, allows Lethal even to a NonLethal police line | the cap always binding: no ROE card denies self-defence |
+| **AW-18** *(R-2026)* | **self-defence overrides the unit's `ForceLevel`**: a weapon aimed at us, or fire at us, allows Lethal even to a NonLethal police line. ⭐ `CE-13391` (`2026-12-31`): so does a weapon raised on a civilian or aimed at a colleague — [S6 §15](designs/city-life/DESIGN_Living_City_Everyday_Calls.md) | the cap always binding: no ROE card denies self-defence |
 | **AW-19** *(R-2026)* | **lethality is an item's REACH, not "firearms and explosives"**: a knife or machete is lethal within its reach (~2 m, and an attacker closes 7 m in under 2 s), a Molotov is lethal, a stone non-lethal; a **vehicle driven at people** is a hostile act | firearms only: knife attacks at checkpoints and Molotovs (deadly force under most ROE) read as unarmed |
 | **AW-20** *(R-2026)* | **a neutral in the line of fire or within the weapon's spread HOLDS the shot** — beside `LineOfFire.BlockedByFriendly`, which today holds only for the shooter's own force (`LineOfFire.cs:71-81`, measured) | collateral left for later: an armed man in a crowd is lethal-permitted the moment he is identified (human shields, fire from inside protests) |
 | **AW-21** *(R-2027)* | **STATUS for combatants, CONDUCT for civilians**: an enemy COMBATANT (Hostile and not of the `Civilian` class — soldiers, the open `Insurgent`, enemy crews) is engaged on STATUS: armed by status, a full threat wherever his weapon is, unless out of the fight (laid down and hands up, AW-5; wounded out, `ThreatDanger.IsOutOfTheFight`). AW-15…AW-20 apply ONLY to the `Civilian` class (of any side, a Hostile-flipped rioter included) and to neutral or unknown targets — so the military fight, its ranking and the Sentry threshold are unchanged. ⚠ Simplification: the law targets a civilian who takes part only "for such time" as he does; the flip is sticky for the exercise (CV-4) | per-observer judgement for combatants too: an unseen enemy rifleman becomes "unidentified, warn first", which no military ROE does · Hostile = status target: a rioter who threw one stone becomes as targetable as an enemy rifleman |
@@ -3809,6 +3809,35 @@ Unidentified at 100 m, Nothing at 10 m) · `ChargesTests.CE3234_ARemoteBomber_Ne
 `EntityTurretPoseTranslatorTests` (the held item crosses with the posture) · `NonLethalMunitionTests.CE3234_…` (who carries what).
 7 red-proofs, each red: `Set` without `Has` · `Optics` without binoculars · optics 1 · `Judge` without the held item · `Ask` without the
 phone gate · egress without the field · the civilians' pockets dropped.
+
+#### 7.14b A DRAWN weapon is what he holds — AS-BUILT `CE-13393` *(drone, `2026-12-31`; [handoff](blueprints/batches/HANDOFF_Coordinator_To_Drone_A_Drawn_Weapon_Is_In_His_Hand.md))*
+
+**INVENTORY** *(grep for every writer of `IsEmbarkedTag` and every `HeldItems.Set`; `search_code` agrees, its coverage cannot be checked)*: nothing set `HeldItemKind.Weapon`; a carried
+thing's place is written by two functions only, `Embarkation.Board` and `Embarkation.Leave`, on every node.
+
+```mermaid
+sequenceDiagram
+  participant B as a behaviour (StationWeapon, StreetRobbery) or the unit form
+  participant S as CarryStationSystem (the list's owner)
+  participant E as Embarkation.Board / Leave (every node)
+  participant H as HeldItems.Set
+  participant W as dtWeaponPosture
+  B->>S: RestationEvent (draw / stow / hide)
+  S->>E: the slot moves, the list replicates, each node re-tags
+  E->>H: CarryStations.Restationed: to the hands = Weapon, out of them = None
+  H->>W: the brain's owner sends it with the posture
+```
+*What it shows: one place sees every draw, stow, drop and search, so no behaviour has to remember it.*
+
+| ⭐ | |
+|---|---|
+| ⛔ a weapon he comes INTO the world with is not "drawn" | a soldier's rifle stays the posture's: his figure and his wire are unchanged |
+| a bag stays | he holds it in the other hand; the bag wins the one byte |
+| the 3-D figure | a civilian with `HeldItem` Weapon takes the armed figure in his own clothes (`EntityBodyLayer3D`, `armed`); until an aim selects it, the look is the weapon in his hands station (`HeldWeapons.Drawn`), ⛔ never his bare-hands mount 0, which read as a rifle |
+| ⚠ known limit | binoculars raised and lowered over a drawn weapon leave the hand empty until the next draw |
+
+Rails: `PersonCarrierTests.CE13393_…` (draw, hide, back, a replica's list, put down) · `Map3DTests.CE1236_…` (the pistol's look) · frame `CE1236_V` (`weapons-4-civilian-pistol.png`) ·
+a row in `ua-armed-draw-aim`. Red-proofs: `Restationed` not called ⇒ None · `Drawn` not asked ⇒ a rifle.
 
 ### 7.15 B-14 — the cloud's SOURCE: a canister that vents, is picked up and thrown back *(AW-9 — R-2025; `CE-3236`; backend, `2026-10-17`; build-state: BUILT — as-built §7.15a)*
 

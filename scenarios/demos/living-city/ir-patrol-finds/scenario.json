@@ -1,0 +1,221 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "WHAT: nobody phones anything in. A man lies badly hurt on a patrolling policeman's beat; the policeman is the only one who can find him (CE-13373). JUDGE: the patrol drives its beat, notices him, and the HQ learns of it with no civilian call at all."
+ },
+ "entities": {
+  "13315000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13315000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13315000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   }
+  },
+  "13315000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13316000-0000-4000-8000-000000000050": {
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Scene",
+    "ForceId": "Neutral"
+   },
+   "SimTransform": {
+    "Position": [
+     120.0,
+     200.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "RefKey": {
+    "Value": "Scene"
+   }
+  },
+  "13316000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     200.0,
+     157.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400.0
+    },
+    "Origin": "Superior"
+   }
+  },
+  "ce133730-0000-4000-8000-00000000000b": {
+   "EntityInfo": {
+    "Name": "The man down",
+    "ForceId": "Neutral"
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "SimTransform": {
+    "Position": [
+     212.0,
+     161.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 6.0,
+    "Max": 100.0
+   }
+  }
+ }
+}

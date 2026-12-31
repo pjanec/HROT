@@ -749,6 +749,7 @@ namespace Fdp.Toolkit.Behavior
             if (IsPersonCarrier(repo, vehicle) && (!Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger) || !AssistantOf(repo, vehicle).IsNull)
                 && Has<ActorCapabilityState>(repo, vehicle))
                 repo.GetComponentRW<ActorCapabilityState>(vehicle).Capabilities &= ~ActorCapabilities.CanShoot;
+            CarryStations.Restationed(repo, vehicle, passenger, seat);   // ⭐ CE-13393 — before the tag: it still says where the thing was
             var mode = Has<PassengerBuffer>(repo, vehicle) ? repo.GetComponentRO<PassengerBuffer>(vehicle).ModeOf(seat) : CarryMode.Seated;
             // ⭐ I-2c (R-271): an OPEN cabin leaves the passenger exposed (seen, targeted, hit); enclosed hides it (PhysicalPresence).
             //   ⭐ CE-2151 B-b (R-2009 B6): with declared seats the SEAT decides (a gunner's open hatch, the cabin closed).
@@ -934,6 +935,7 @@ namespace Fdp.Toolkit.Behavior
                 repo.GetComponentRW<ActorCapabilityState>(passenger).Capabilities |= StrippedAboard;
             // ⭐ CE-11108 — a possessed gunner who gets out stops operating his station weapon: its turret is released while he still controls it
             if (Fdp.Toolkit.Combat.WeaponSystems.OperatesAStation(repo, passenger)) Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.ReleaseTurrets(repo, passenger);
+            CarryStations.Restationed(repo, Entity.Null, passenger, -1);   // ⭐ CE-13393 — out of his hands: nothing in them
             if (Has<IsEmbarkedTag>(repo, passenger)) repo.RemoveComponent<IsEmbarkedTag>(passenger);
         }
 

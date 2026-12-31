@@ -413,6 +413,46 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(2, second.Count(x => x.Behaviour == Hrot.Map.Definitions.Behavior.BehaviorNames.MoveToLocation));   // now sent to their posts
         }
     
+        /// <summary>
+        /// ⭐ <c>CE-13387</c> — an ADOPTED patrol car has no roster: it commands its own riders, who get out and go to their posts. 🔴 Red-proof: <c>TryResponderRoster</c>
+        /// without the bare-car case ⇒ nobody gets out.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13387_AnAdoptedPatrolCar_PostsItsOwnRiders()
+        {
+            using var c = new Cordon(0);
+            c.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            c.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            c.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            c.Repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var police = new Fdp.Interfaces.TkbTemplate("police car", 9301);
+            police.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Police });
+            db.Register(police);
+            c.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var car = c.Commander;
+            c.Repo.RemoveComponent<UnitRoster>(car);
+            c.Repo.AddComponent(car, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)9301 });
+            c.Repo.AddComponent(car, CarKinem.Core.VehiclePresets.GetPreset(CarKinem.Core.VehicleClass.PersonalCar));
+            var buf = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            for (int i = 0; i < 2; i++)
+            {
+                var rider = c.Repo.CreateEntity();
+                c.Repo.AddComponent(rider, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                c.Repo.AddComponent(rider, new Health { Current = 100f, Max = 100f });
+                c.Repo.AddComponent(rider, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag());
+                buf.Passengers[i] = rider;
+            }
+            buf.Count = 2;
+            c.Repo.AddComponent(car, buf);
+            var p = Params();
+            var ws = Planned(Vector3.Zero, new Vector3(50f, 0f, 0f), new Vector3(-50f, 0f, 0f));
+
+            SecureSceneBehavior.Man(ref p, ref ws, car, c.Repo);
+
+            Assert.Equal(2, c.Intents().Count(x => x.Behaviour == Hrot.Map.Definitions.Behavior.BehaviorNames.Disembark));
+        }
+
         // ── ⭐⭐ CE-13360 (R-4466) — the INCIDENT police's first aid: a P1 inside the cordon is treated and carried to the CCS ──────────────
 
         private static Entity Hurt(Cordon c, Vector3 at, float health)

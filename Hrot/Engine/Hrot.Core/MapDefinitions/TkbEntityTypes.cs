@@ -145,6 +145,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-3924</c> (unreal-ig's NOTE_UnrealIg_To_Backend_City_Models ②B) — a CITY POLICE CAR (a US cruiser); 166 stays the Land Rover police.
         /// ⛔ Permanent wire value (178 measured free on every origin branch, 2026-12-29).</summary>
         public const long Car_PoliceCruiser = 178;
+        /// <summary>⭐ <c>CE-13391</c> (Everyday Calls §15) — the ARMED RESPONSE vehicle: the police Defender's body with five armed officers aboard. 179 measured free on every lane 2026-12-31; ⛔ a permanent wire value.</summary>
+        public const long Car_ArmedResponse = 179;
         /// <summary>⭐ <c>CE-3908</c> (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships, one per IG kit (the IG maps by TKB id):
         /// two crude TANKERS (Suezmax 322 m, VLCC-like 303 m), a small CONTAINER FEEDER (64 m) and two armed PATROL BOATS (18 m, 22 m; a 12.7 mm bow turret, the
         /// M21 a second facing aft). ⛔ Permanent wire values (171–175 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-27).</summary>
@@ -787,6 +789,10 @@ namespace Hrot.Map.Common
         /// authored as a <c>PerceptionReceptor</c> block, which CE-168 ignores on load (DESIGN_Entity_State_Sourcing §3.0). ⚠ LD-4 (narrow every human to ~200°) makes it
         /// 2002 again. 2029 measured free on every lane, 2026-12-26; ⛔ a permanent wire value.</summary>
         public const long Urban_InfantrySoldierHumanEyes = 2029;
+        /// <summary>⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — a GANG MEMBER in street clothes: the insurgent template (a soldier brain, no armour, obeys little)
+        /// with a rifle (2030) or a pistol (2031). 2030 and 2031 measured free on every lane 2026-12-31; ⛔ permanent wire values.</summary>
+        public const long Urban_GangMember = 2030;
+        public const long Urban_GangMemberPistol = 2031;
         /// <summary>⭐ <c>CE-4649</c> (BW-11) — the ARCHERY TARGET prop: a straw boss on a stand (a thin box with an <see cref="ArcheryTargetDto"/> scoring face).</summary>
         public const long Urban_ArcheryTarget = 2015;
         /// <summary>⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the SCORING-FACE targets, beside 2015 (2023…2027 measured free on every lane's catalogue, repo-wide, <c>2026-12-02</c>; ⛔ permanent wire values): a round 10-ring face, a full and a half silhouette, a head target, a no-shoot silhouette.</summary>
@@ -825,6 +831,9 @@ namespace Hrot.Map.Common
         /// police station's cars) — the <c>Security</c> template's non-lethal law-enforcement man with a SIDEARM and patrol dress, no shield or riot kit; he obeys the
         /// dispatch HQ's cordon (CE-3928). 1204 measured free on every lane 2026-12-30.</summary>
         public const long Security_Patrol = 1204;
+        /// <summary>⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — an ARMED RESPONSE officer: the police's rifleman. The <c>Security</c> template's man (non-lethal ROE
+        /// that danger to himself or to others lifts) with a soldier's rifle, sidearm and soldier SOP, so a team of them runs the infantry squad's plays. 1205 measured free on every lane 2026-12-31.</summary>
+        public const long Security_ArmedResponse = 1205;
 
         // ⭐ CE-6559 — and the presentation types: effects (71xx), sounds (73xx), the map camera (7201).
 

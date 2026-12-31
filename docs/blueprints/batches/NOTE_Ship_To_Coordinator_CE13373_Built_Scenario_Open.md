@@ -34,3 +34,23 @@ the patrol noticing). ⛔ **Its realism row stays RED and the scenario was NOT c
 with a probe, or hand it to whoever owns the dispatch choice — the coordinator's call.
 
 _ship lane, 2026-12-31_
+
+---
+
+## ⛔⛔ CORRECTION (`2026-12-31` 08:10) — **this note was WRONG, and it was ship's own bug, not a behaviour question**
+
+🔒 The note above asked the coordinator *"which unit answers a call a patrol itself raised"*, on the evidence that the patrol never reached the man at 300 s or 480 s.
+📐 **A live probe settled it in minutes** (port 8131, `ir-patrol-finds`, t 65 s):
+
+| measured | |
+|---|---|
+| `Patrol 1` at `[200,157]`, the man at `[212,161]` | ⇒ **12.6 m apart, and it had been since t 0** |
+| `Hospital strike 1 #1` in the entity list | ⇒ **the HQ had already answered**, with no civilian anywhere in the scenario |
+
+⇒ 🔴 **The behaviour was correct from the build.** The red was ship's `close` row with **`who` AND `from` both set to `Parol 1`** — the car's distance from **itself**.
+⭐ Fixed, and `ir-patrol-finds` now passes **4 / 4** (`0db2570661`); `CE-13373` is closed.
+
+| ⭐ what ship takes from it | |
+|---|---|
+| ⛔ **the probe should have come BEFORE the note** | it cost one coordinator round-trip and a ruling that was never needed. The steer's answer (*"the patrol that noticed IS the first police unit"*) is right and matches what the code already did |
+| ⭐ **two scenarios wrong, one defect imagined** | ⚠ the same shape as the fixture errors earlier this night: when a rail or row is red, measure the FIXTURE before escalating the behaviour |

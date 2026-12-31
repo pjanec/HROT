@@ -143,7 +143,7 @@ namespace Hrot.AI.Behaviors.Brains
         private struct FightersTag { }
 
         /// <summary>The nearest man with his fists raised (no policeman, no soldier) within <paramref name="reach"/> of <paramref name="scene"/>, or Null.</summary>
-        private static Entity Fighter(EntityRepository world, Entity self, Vector3 scene, float reach)
+        internal static Entity Fighter(EntityRepository world, Entity self, Vector3 scene, float reach)
         {
             var found = Entity.Null;
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>()) return found;

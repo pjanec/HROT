@@ -634,6 +634,67 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.Equal(Fdp.Toolkit.Civilians.HostileActKind.None, Act(enemy));
         }
 
+        /// <summary>⭐⭐ <c>CE-13391</c> — a gangster (a fighter by class) who AIMS at a policeman does a lethal act, so the police may fire on him after he looks away; at a soldier he does none (his status is enough).
+        /// 🔴 Red-proof (compiles): the police not excepted ⇒ no act, and they wait until he aims again.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13391_AGangsterWhoAimsAtThePolice_DoesALethalAct(bool police)
+        {
+            var w = _world.Repo;
+            if (!w.IsComponentTypeRegistered<Roe>()) w.RegisterComponent<Roe>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.HostileAct>()) w.RegisterComponent<Fdp.Toolkit.Civilians.HostileAct>();
+            var officer = Man(RiflemanType, Vector3.Zero, ForceId.Friend);
+            if (police) w.SetDisType(officer, new DISEntityType { Kind = 3, Domain = 1, Category = Armament.SecurityForceCategory });
+            w.AddComponent(officer, new Roe { ForceLevel = RoeForceLevel.NonLethal });
+            var gangster = Man(RiflemanType, new Vector3(20f, 0f, 0f), ForceId.Hostile);
+            Pose(gangster, WeaponPostureKind.AtEase);
+            WeaponPostureOf.Report(w, gangster, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Aiming, officer);
+            Assert.Equal(WeaponPostureKind.Aimed, w.GetComponentRO<WeaponPosture>(gangster).Kind);
+            Pose(gangster, WeaponPostureKind.Ready);
+            Assert.Equal(police, Fdp.Toolkit.Civilians.HostileActs.Of(w, gangster) == Fdp.Toolkit.Civilians.HostileActKind.Lethal);
+            Assert.Equal(police, ForceLevels.LevelFor(w, officer, gangster) == RoeForceLevel.Lethal);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — DEFENCE OF OTHERS: a policeman under a NonLethal ROE may use lethal force on a man who aims at a colleague, or holds his weapon raised on a
+        /// civilian; only on THAT man, and only while he does it. ⛔ Not when he aims at another gangster (hostile, in civilian clothes), not when he only carries it, and never on a colleague who covers somebody.
+        /// 🔴 Red-proofs (compiling): the victim's side not asked ⇒ two gangs shooting at each other are both fair game · the colleague not excepted ⇒ police fire on police · raised counted as nothing ⇒ the robber is never a threat.
+        /// </summary>
+        [Theory]
+        [InlineData("civilian", WeaponPostureKind.Aimed, true)]
+        [InlineData("civilian", WeaponPostureKind.Ready, true)]
+        [InlineData("civilian", WeaponPostureKind.AtEase, false)]
+        [InlineData("colleague", WeaponPostureKind.Aimed, true)]
+        [InlineData("colleague", WeaponPostureKind.Ready, false)]
+        [InlineData("gangster", WeaponPostureKind.Aimed, false)]
+        [InlineData("dead civilian", WeaponPostureKind.Aimed, false)]
+        public void CE13391_APolicemanDefendsOthers(string aimedAt, WeaponPostureKind kind, bool lethal)
+        {
+            var w = _world.Repo;
+            if (!w.IsComponentTypeRegistered<Roe>()) w.RegisterComponent<Roe>();
+            Entity Police(Vector3 at)
+            {
+                var e = Man(RiflemanType, at, ForceId.Friend);
+                w.SetDisType(e, new DISEntityType { Kind = 3, Domain = 1, Category = Armament.SecurityForceCategory });
+                w.AddComponent(e, new Roe { ForceLevel = RoeForceLevel.NonLethal });
+                return e;
+            }
+            var me = Police(Vector3.Zero);
+            var gunman = Man(PistolCivType, new Vector3(20f, 0f, 0f), ForceId.Hostile, civilian: true);
+            var bystander = Man(PistolCivType, new Vector3(22f, 5f, 0f), ForceId.Hostile, civilian: true);
+            var other = aimedAt == "colleague" ? Police(new Vector3(10f, 0f, 0f))
+                      : Man(PhoneCivType, new Vector3(21f, 0f, 0f), aimedAt == "gangster" ? ForceId.Hostile : ForceId.Neutral, civilian: true);
+            if (aimedAt == "dead civilian") w.GetComponentRW<Health>(other).Current = 0;
+            Pose(gunman, kind, other);
+            Assert.Equal(lethal, ForceLevels.DefenceOfOthers(w, me, gunman));
+            Assert.Equal(lethal, ForceLevels.LevelFor(w, me, gunman) == RoeForceLevel.Lethal);
+            Assert.NotEqual(RoeForceLevel.Lethal, ForceLevels.LevelFor(w, me, bystander));   // only that man
+            var colleague = Police(new Vector3(0f, 10f, 0f));
+            Pose(colleague, WeaponPostureKind.Aimed, other);
+            Assert.False(ForceLevels.DefenceOfOthers(w, me, colleague));
+        }
+
         private struct MarkJob : Fdp.Core.Jobs.IEntityBatchJob
         {
             public EntityRepository Repo;

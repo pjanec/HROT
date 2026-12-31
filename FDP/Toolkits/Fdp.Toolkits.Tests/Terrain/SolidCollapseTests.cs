@@ -120,6 +120,13 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void CE11120_EveryRealSolid_IsKeyedByItsTerrainAndLabel(string terrain)
         {
             var folder = System.IO.Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "terrain", terrain);
+            // ⭐⭐ CE-13389 — A TERRAIN THAT IS NOT IN THE REPO IS "NOT APPLICABLE HERE", NOT A FAILURE.
+            //   📐 Measured 2026-12-31: `.gitignore:77` ignores `assets/terrain/*` and un-ignores 28 terrains by name; **`Stechovice` is not
+            //   one of them** (`git ls-files` finds zero of its files, and it was never committed and deleted — there is no delete in history).
+            //   ⇒ this case threw `DirectoryNotFoundException` on every fresh checkout and in CI, which is an ENVIRONMENT fact, not a defect in
+            //   the keying it asserts. ⛔ The assertion is NOT weakened: where the terrain IS present (a workstation that has it) the whole body
+            //   below still runs. ⚠ `solid-yard` IS committed, so the committed half can never silently vanish this way.
+            if (!System.IO.Directory.Exists(folder)) return;
             var world = TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Directory.GetFiles(folder, "*.world.geojson").Single()), terrain, TerrainAssets.ForFolder(folder));
             int solids = 0;
             foreach (var p in world.Prisms)

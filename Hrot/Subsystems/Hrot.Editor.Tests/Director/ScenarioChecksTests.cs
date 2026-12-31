@@ -1220,6 +1220,49 @@ public sealed class ScenarioChecksTests
         Assert.True(Of(book, "half far").Ok);
     }
 
+    /// <summary>⭐⭐ <c>CE-13383</c> — a counted <c>near</c> / <c>embark</c> cue counts its units (the same per-unit test as "any"). 📌 S6's gate probe: "atLeast:250 near the point"
+    /// held with ONE man there; 29 rows in 22 scenarios said "all" / "atLeast" and read "any". 🔴 Red-proof: drop the counted branch ⇒ "all near" and "three aboard" are green.</summary>
+    [Fact]
+    public void CE13383_NearAndEmbark_HonourTheQuantifier()
+    {
+        using var d = new Deck();
+        var a = d.Unit(2, "Blue A", new Vector3(1f, 0f, 0f));
+        var b = d.Unit(3, "Blue B", new Vector3(2f, 0f, 0f));
+        d.Unit(4, "Blue C", new Vector3(50f, 0f, 0f));
+        d.Unit(5, "Blue D", new Vector3(60f, 0f, 0f));
+        d.W.AddComponent(a, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag());
+        d.W.AddComponent(b, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag());
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"some near","on":"near","who":"*Blue","point":[0,0],"m":5},
+              {"name":"all near","on":"near","who":"*Blue","point":[0,0],"m":5,"quantifier":"all"},
+              {"name":"two near","on":"near","who":"*Blue","point":[0,0],"m":5,"quantifier":"atLeast:2"},
+              {"name":"three near","on":"near","who":"*Blue","point":[0,0],"m":5,"quantifier":"atLeast:3"},
+              {"name":"half near","on":"near","who":"*Blue","point":[0,0],"m":5,"quantifier":"atLeast:50%"},
+              {"name":"two aboard","on":"embark","who":"*Blue","is":true,"quantifier":"atLeast:2"},
+              {"name":"three aboard","on":"embark","who":"*Blue","is":true,"quantifier":"atLeast:3"}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "some near").Ok);
+        Assert.False(Of(book, "all near").Ok);
+        Assert.True(Of(book, "two near").Ok);
+        Assert.False(Of(book, "three near").Ok);
+        Assert.True(Of(book, "half near").Ok);
+        Assert.True(Of(book, "two aboard").Ok);
+        Assert.False(Of(book, "three aboard").Ok);
+    }
+
+    /// <summary>⭐ <c>CE-13383</c> — a quantifier on a cue that cannot count units is refused at LOAD, never silently read as "any". 🔴 Red-proof: drop the check ⇒ no problem named.</summary>
+    [Theory]
+    [InlineData("""{"name":"x","on":"fire","who":"house","quantifier":"all"}""", true)]
+    [InlineData("""{"name":"x","on":"window","who":"A","of":"house","quantifier":"atLeast:2"}""", true)]
+    [InlineData("""{"name":"x","on":"near","who":"A","point":[0,0],"m":5,"quantifier":"atLeast:2"}""", false)]
+    [InlineData("""{"name":"x","on":"close","who":"A","point":[0,0],"m":5,"quantifier":"all"}""", false)]
+    public void CE13383_AQuantifier_OnACueThatCannotCount_IsRefusedAtLoad(string row, bool refused)
+    {
+        Parse("{\"runFor\":10,\"expect\":[" + row + "]}", out var problems);
+        Assert.Equal(refused, problems.Any(p => p.Contains("quantifier belongs to a cue that counts units", StringComparison.Ordinal)));
+    }
+
     /// <summary>⭐ <c>grows</c>: the distance now minus the distance when <c>since</c> happened. 🔴 Red-proof: <c>by</c> ignored ⇒ "ran 50 m" is green after 20 m.</summary>
     [Fact]
     public void CE13290_Grows_IsTheDistanceGainedSinceATime()

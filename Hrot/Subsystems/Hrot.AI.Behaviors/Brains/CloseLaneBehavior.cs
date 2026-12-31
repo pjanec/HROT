@@ -113,7 +113,7 @@ namespace Hrot.AI.Behaviors.Brains
         private static void Post(ref CloseLaneParams p, ref CloseLaneState ws, Entity self, EntityRepository world)
         {
             if (Held(world, ws.AtFrom) && Held(world, ws.AtTo)) return;
-            var car = SupportCommandBehavior.VehicleOf(world, self);
+            var car = SupportCommandBehavior.CarOf(world, self);   // ⭐ CE-13387
             if (car.IsNull || !Stands(world, car)) return;
             var way = Vector2.Normalize(new Vector2(p.To.X - p.From.X, p.To.Y - p.From.Y));
             var kerb = new Vector3(way.Y, -way.X, 0f) * KerbM;

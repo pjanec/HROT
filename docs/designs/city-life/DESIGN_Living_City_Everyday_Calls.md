@@ -121,7 +121,7 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? ✅ **ANSWERED `2026-12-30` (CE-13363): YES, for two STAGED cars — §5.1** |
 | 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.2**: the blow yes, the anger no |
-| 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
+| 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? ✅ **MEASURED `2026-12-31` (aero, CE-13391): NO.** `ForceId` has three values, and equal means *friend* everywhere: the eyes skip a man of the same side (`VisionBroadphase`), nobody fires at him (`LineOfFire`), he is not a target. Two gangs that are both Hostile ignore each other; one made Friend is the police's friend; one made Neutral is never fired at. 📐 16 comparisons of one side with another in 14 files; about 200 production files name the three values, and so do the wire, the map symbols and Unreal. ⇒ the decision is in [DECISIONS_Aero](../../blueprints/batches/DECISIONS_Aero.md) |
 | 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.2: no reaction** |
 | 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.2** |
 
@@ -143,6 +143,7 @@ There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's
 ⇒ ⭐ the handoff's "first fix": civilian avoidance — §5.3.
 
 ⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
+⭐ **Fixed by CE-13383** (`2026-12-31`): `near` / `task` / `side` / `health` / `embark` / `gesture` now COUNT, and a quantifier on a cue that cannot count is refused at load — [DESIGN_Scenario_Regression](../../DESIGN_Scenario_Regression.md) §3 ("`quantifier` — WHO counts").
 5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
 
 ### 5.3 The civilian CONTACT rule — a body is not walked into (CE-13376, R-5088 — coordinator under the handoff: GO, civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
@@ -713,6 +714,15 @@ its `Custody` data skipped (`SchemaValidator`, CE-4628 — `FlightRecorderSchema
 ⚠ **What an old recording loses:** replayed, a man detained or restrained in it reads free (no custody at all, searched flag included) —
 accepted: it is CE-4628's own rule for a changed layout, and only recordings made before this change are affected.
 
+**The escort's leash, as built** *(`2026-12-31`, after the coordinator merge turned the 6 m row red)*. ⛔ SUPERSEDED: the officer waited only past 6 m
+(the diagram already said 3) and walked at whatever pace his move got. 📐 Measured: alarmed, his `Tactical` move to the car was re-paced to a 4 m/s rush
+(`UnderFire.Pace`); the prisoner stood still 3–4 s because `Held` asked for a new move every ~0.5 s, each dropping the path being planned. Now:
+
+| rule | where |
+|---|---|
+| escorting, the officer walks `Upright` at 1.4 m/s (never re-paced), waits when the man is over 3 m behind, goes on when within 2.2 m | `ArrestBehavior` (`WaitForHimM`, `ResumeHimM`, `Walk(escorting)`) |
+| a held man asks for a new move no sooner than every 2 s | `HeldBehavior.RetargetSeconds` |
+
 **Step 2 as built** *(`2026-12-31`)*: `HeldBehavior` (`Brains/HeldBehavior.cs`, an HSM `Held → Done` when released; classes Infantry,
 SecurityForce, Civilian), row 0 of `CivilianSop`, `GestureKind.Cuffed = 14`. He also keeps his weapons laid down while held. Rails are in
 `CivilianHsmTests` (`CE13375_*`, the suite with the civilian standing-orders fixture), ⛔ no separate `HeldBehaviorTests`. Group
@@ -1054,7 +1064,7 @@ graph TD
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
 
-## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: BUILT — `s6-street-fight` 21 / 21)*
+## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: BUILT — `s6-street-fight` 21 / 21, `s6-street-fight-patrol` 16 / 16)*
 
 **Done when:** `s6-street-fight` on `living-town`: two men argue and come to blows, people stand round at a distance, one of them phones, a police car comes, an officer
 separates and warns them, one walks away, the one who keeps on is arrested and driven off. No fight ⇒ nothing (rails).
@@ -1134,10 +1144,9 @@ graph TD
   BP -->|DamageAssessed event| DMG[HealthApplicationSystem, the victim's owner]
   BP -->|report, after the phase| STAFF[staff inbox, HQ's node]
   STAFF --> BP
-  P[CityPatrol sees a fight]:::dead -.->|CE-13373, ship| STAFF
-  classDef dead fill:#fdd,stroke:#c00
+  P[CityPatrol sees a fight] -->|its crew report it| STAFF
 ```
-*What it shows: every caller exists and runs on every host with a brain. Red: a patrol that sees it, until ship's row lands.*
+*What it shows: every caller exists and runs on every host with a brain; a patrol car's crew report through the same inbox as a passer-by.*
 
 ### 13.3 Decisions
 
@@ -1169,7 +1178,15 @@ graph TD
 | `Disturbance` = 12, incident kind 3 | 13 and 4: aero's armed man (CE-13381) took the numbers first; ONE rule, `OfficersJob`, for the jobs an officer gets out for |
 | both callers of the blow ask `ByBlow` | only the possessed man's (`OperatorControlBehavior`) and the fight itself; the riot keeps `Commit`: its target is always the forces |
 
-**Open:** the passing patrol that sees it (after ship's CE-13373). A blow has no sound: people notice by sight alone.
+**The passing patrol** (`s6-street-fight-patrol`, nobody near to phone): seen from 40 m and reported 12 s, the warning 22 s, cuffed 36 s, at the station 55 s.
+
+| ⭐ | |
+|---|---|
+| he sees it | `CityPatrolBehavior.NoticeOnHisBeat` (ship's CE-13373) with the officer's own finder (`BreakUpFightBehavior.Fighter`): a `Disturbance` where the men stand, once |
+| ⛔ the HQ never registered him there | arrivals and orders went to a car IN A GROUP (`SupportCommandBehavior.VehicleOf`), and a car on its beat has none: the incident stayed at Dispatched and nobody got out ⇒ `CarOf`. ⛔ SUPERSEDED by CE-13387 (ui): *`IncidentMachine.OnTheJob` — a car alone works an officer's job only, never a big scene (a cordon needs a group)*. A car alone now cordons with its own riders, so the machine counts it for every incident |
+| ⭐ the riot had the same reach fault (CE-15052) | a rioter circled the policeman out of an arm's reach ⇒ he does not avoid the person standing where he is going (`CarKinematicsSystem.GoesForHimM`) |
+
+**Known limits:** a blow has no sound: people notice by sight alone. ⛔ SUPERSEDED by CE-13387: *a lone patrol car sent to a BIG incident stands there with its crew aboard* — its riders now cordon (Urban Incident §24.6).
 
 ## 14. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
 
@@ -1333,9 +1350,122 @@ man with **no `BehaviorState`** is invisible to it however hurt he is; and an **
 ⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end. The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
 
-## 15. The traffic stop (CE-13385, E17) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILT — `s6-traffic-stop` 17 / 17)*
+## 15. E16 — the gang war (CE-13391) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Gang_War.md); build-state: BUILDING — §15.1 and §15.2 built (`s6-armed-response`); the two gangs wait for [decision 3](../../blueprints/batches/DECISIONS_Aero.md))*
 
-### 15.1 INVENTORY *(graph: `search_graph name_pattern` `.*(Patrol).*` → 1 (a showcase example) · `.*(Violation|SpeedLimit|Speeding|Drunk|Swerv|Reckless).*` → 0 of ours · `.*(Kerb|Curb|Roadside|Shoulder|PullOver|Verge).*` → 0 · `.*(Pursuit|Pursue|Chase).*` → `PurePursuitController` (steering, not a chase) · `.*(Beacon|Siren|VehicleLights|LightRule).*` → 0 classes (the struct and system by grep) · `.*(Arrest|Custody|HoldAndCall).*` → ui's set · `.*(Intox|Alcohol|Temperament|Trait…).*` → `CombatTemperament` only; `search_code "pull over"` + grep; ⚠ coverage not checkable through the CLI)*
+### 15.1 Defence of others *(built)*
+
+🔒 User, `2026-12-30`: *"not to kill the enemy at any cost, only when in danger"*. The police already may shoot a man who aims at THEM (AW-18, `ForceLevels.SelfDefence`). Now also one who endangers somebody else.
+
+```mermaid
+classDiagram
+  class ForceLevels { <<existing>> LevelFor, ConductPermits + DefenceOfOthers() NEW }
+  class EscalationLadder { <<existing>> asked after it }
+  class WeaponPosture { <<existing, replicated>> whom he aims at }
+  class Engagement { <<existing>> IsNoShoot: a civilian }
+  ForceLevels --> WeaponPosture : the gunman's
+  ForceLevels --> Engagement : his target
+  ForceLevels --> EscalationLadder
+```
+*What it shows: one more question in the one place that decides how much force a man may use; no second ROE.*
+
+| | |
+|---|---|
+| who is protected | a civilian the weapon is raised on, or a man of the officer's own side it is aimed at |
+| against whom | that gunman only, and only while he does it |
+| ⛔ not | a gangster who aims at another gangster (a gangster in civilian clothes is no civilian: he is Hostile) · a weapon only carried · a colleague who covers a suspect |
+| ⚠ what it permits, it does not order | an officer on another job (`Arrest`) still does not fire |
+| rails | `ArmamentTests.CE13391_APolicemanDefendsOthers` |
+
+### 15.2 The armed response team *(built — `s6-armed-response`)*
+
+**INVENTORY** *(grep over the squad command, the incident code and the TKB catalogue; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| a squad that goes forward by halves | ✅ `FireAndMovementPlay` (CE-2158), run by any squad commander; its men's orders (`AdvanceTo`, `Suppress`, `Hold`) are open to the police class |
+| a police team with a commander | ✅ a station's launch makes a group of type 302, an infantry squad's commander. ⛔ Its crew are riders, not its members |
+| armed officers, their car, gang members | ⛔ no police rifleman, no such car, no fighter in street clothes |
+| the call | ⛔ gunfire was phoned in by nobody: a witness knew a blast, a crash, a man down, a weapon, a fight |
+| who goes in first | ⚠ every police car drives to a stand NEAR the point |
+
+```mermaid
+classDiagram
+  class CivilianBehavior { <<existing>> + the cue Gunfire }
+  class RequestKind { <<existing>> + ShotsFired, ArmedResponse }
+  class IncidentPicture { <<existing>> + ShotsFired, PulledBack }
+  class IncidentPlaces { <<existing>> + TakeThisSide() }
+  class SupportCommandBehavior { <<existing>> one more service to send }
+  class IncidentScene { <<existing>> + OrderArmedResponse() }
+  class IncidentMachine { <<existing>> Securing ends with the TEAM's report }
+  class ArmedResponseBehavior { <<NEW>> GetOut, Close, Hold, Board }
+  class FireAndMovementPlay { <<existing>> the infantry's play }
+  class ForceLevels { <<existing>> the police ROE judges every shot }
+  CivilianBehavior --> RequestKind : calls
+  RequestKind --> IncidentPicture
+  SupportCommandBehavior --> IncidentScene
+  IncidentScene --> IncidentPlaces
+  IncidentScene --> ArmedResponseBehavior : orders the group
+  ArmedResponseBehavior --> FireAndMovementPlay : runs it
+  ArmedResponseBehavior --> IncidentMachine : ObjectiveSecure
+  FireAndMovementPlay ..> ForceLevels
+```
+*What it shows: one new class; the fight itself is the infantry's play and the police's existing fire rule.*
+
+```mermaid
+sequenceDiagram
+  participant C as a citizen
+  participant HQ as dispatch HQ
+  participant P as patrol car
+  participant T as armed team
+  participant A as ambulance
+  C->>HQ: ShotsFired, there
+  HQ->>P: stop at a waiting place (a car already there comes back)
+  HQ->>T: the station's armed vehicle, to a stand on its own side, 35 m or more off
+  P->>P: rings the place on foot, 80 m out
+  T->>T: gets out, becomes a squad, forward by halves
+  T->>T: goes on to where somebody was last seen
+  T->>HQ: secure, after 25 s with nobody to fight, and wounded here
+  HQ->>A: come in
+  T->>T: holds 2 minutes, gets back in
+```
+*What it shows: nobody works at the scene before the team has it.*
+
+```mermaid
+graph TD
+  B[CGF brain phase, parallel] --> CV[CivilianHsm: witnesses]
+  B --> HQ[SupportCommand: IncidentMachine, IncidentScene]
+  B --> AR[ArmedResponse: the team's commander]
+  CV -->|follow-up| INB[report inbox: FoldRequest, serial]
+  INB --> HQ
+  AR -->|follow-up| CMD[CmdAssignSubordinate: UnitHierarchySystem]
+```
+*What it shows: nothing new is registered; joining the squad is a follow-up of the phase.*
+
+| decision | |
+|---|---|
+| ⭐ a service of its own (`EmergencyService.ArmedResponse`), kept at the police station | the HQ never takes it for a patrol car, a cordon or a scene commander. ⛔ Rejected: a flag on the police car |
+| ⭐ the car is no member of a play | `SquadPlayContext.Live` skips a service vehicle: else it would be sent from cover to cover |
+| ⭐ a gangster who aimed at an officer did a lethal act | `WeaponPostureOf`: 📐 before, the team could fire only while he had his sights on somebody, and lost four men for one |
+| types | officer 1205 · gang member 2030 (rifle), 2031 (pistol) · car 179. A police station holds one |
+
+**As built**
+
+| | |
+|---|---|
+| 📐 the times | the call 12 s · the team ordered in 53 s · at the place 62 s · scene safe 171 s · the ambulance in 223 s |
+| ⛔ found live: the patrol car parked 10 m from the gang | the patrols now stay at the waiting places |
+| ⛔ found live: the armed car drove through the gang to the far side | a stand on its own side only |
+| ⛔ found live: from the waiting place, 110 m off, the team walked for three minutes | hence the stand near by for the team alone |
+| ⛔ found live, SHARED: a squad's target pick took passers-by | the pool holds everybody its men see. `TopContact` skips a neutral, for every squad play |
+| ⛔ found live: no ambulance came | the callers had fled before anybody could count the wounded; the team reports them |
+| rails | `SquadManeuverTests.CE13391_*` · `CivilianHsmTests.CE13391_*` · `ArmamentTests.CE13391_*` |
+| ⚠ limits | no arrest of a gangster who gives up yet · a team with losses does not drive off (its car waits for as many as came) · the services must be on the FRIEND side: nobody fires at a neutral, so a gang never fights neutral police · Unreal has no look for the four new types |
+
+
+
+## 16. The traffic stop (CE-13385, E17) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILT — `s6-traffic-stop` 17 / 17)*
+
+### 16.1 INVENTORY *(graph: `search_graph name_pattern` `.*(Patrol).*` → 1 (a showcase example) · `.*(Violation|SpeedLimit|Speeding|Drunk|Swerv|Reckless).*` → 0 of ours · `.*(Kerb|Curb|Roadside|Shoulder|PullOver|Verge).*` → 0 · `.*(Pursuit|Pursue|Chase).*` → `PurePursuitController` (steering, not a chase) · `.*(Beacon|Siren|VehicleLights|LightRule).*` → 0 classes (the struct and system by grep) · `.*(Arrest|Custody|HoldAndCall).*` → ui's set · `.*(Intox|Alcohol|Temperament|Trait…).*` → `CombatTemperament` only; `search_code "pull over"` + grep; ⚠ coverage not checkable through the CLI)*
 
 | needed | exists? | used |
 |---|---|---|
@@ -1347,7 +1477,7 @@ unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together i
 | a car breaking a rule · the patrol noticing it · the walk-up and talk | ⛔ none | ⭐ BUILT here |
 | a drunk driver's trait | ⛔ none; ⛔ no component id free below 512 | ⭐ none needed — see D2 |
 
-### 15.2 The picture
+### 16.2 The picture
 
 ```mermaid
 classDiagram
@@ -1408,7 +1538,7 @@ graph TD
 ```
 **Caption:** the HQ is NOT in the picture — a traffic stop is the patrol's own work, no call and no incident (red: never reached by this feature). ⚠ So the arrested driver is not taken to the station here (that run belongs to the HQ's arrest incident).
 
-### 15.3 Decisions
+### 16.3 Decisions
 
 | # | decision | why · ⛔ rejected |
 |---|---|---|
@@ -1419,7 +1549,7 @@ graph TD
 | D5 | ⭐ the patrol goes ONCE to a FIXED stand 9 m behind where the car was asked to stop, straight (`RoadUse.Never`); while the car is still ahead of him he waits; behind a car still moving he holds back (17 m, goes on at 23 m) | ⛔ SUPERSEDED (as built): *"a straight move re-aimed each second"* — 📐 a turning patrol circled in 5 m loops; a patrol ahead of the car drove into it; at 15 m/s it overtook the slowing car, which swerved off the road. ⛔ A SUMO priority route re-planned to a moving point: not a chase |
 | D6 | ⭐ the car he stopped is not stopped again for an hour (`DoneUntil`, his own state) | 📐 a released speeder drives on at the same speed — without it the patrol would stop him again a second later |
 
-### 15.4 As built *(backend, `2026-12-31`)* — matches §15.2; deviations in D3 / D5 above, and what the live runs taught
+### 16.4 As built *(backend, `2026-12-31`)* — matches §16.2; deviations in D3 / D5 above, and what the live runs taught
 
 | | |
 |---|---|

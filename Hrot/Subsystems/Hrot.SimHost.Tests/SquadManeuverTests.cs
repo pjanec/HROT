@@ -5632,6 +5632,7 @@ namespace Hrot.SimHost.Tests
 
         private const long CallAmbulance = 990_176, CallPoliceCar = 990_166, CallHospital = 990_660, CallPoliceStation = 990_662;
         private const long CallFireEngine = 990_170, CallFireStation = 990_661;   // ⭐ CE-13356
+        private const long CallArmed = 990_179;   // ⭐ CE-13391
         private const long CallPoliceHeli = 990_428, CallNewsHeli = 990_429, CallNewsStation = 990_663;   // ⭐ CE-13357
 
         /// <summary>The emergency types in the HQ world's TKB: two vehicles and two stations.</summary>
@@ -5645,7 +5646,7 @@ namespace Hrot.SimHost.Tests
                          (CallHospital, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, false), (CallPoliceStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, false),
                          (CallFireEngine, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, true), (CallFireStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, false),
                          (CallPoliceHeli, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, true), (CallNewsHeli, Fdp.Toolkit.Tkb.Domain.EmergencyService.News, true),
-                         (CallNewsStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.News, false),
+                         (CallNewsStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.News, false), (CallArmed, Fdp.Toolkit.Tkb.Domain.EmergencyService.ArmedResponse, true),
                      })
             {
                 var t = new Fdp.Interfaces.TkbTemplate($"test emergency {type}", type);
@@ -5895,6 +5896,52 @@ namespace Hrot.SimHost.Tests
             p.Ticks(8);
             Assert.Equal(1, p.OrdersTo(car, BehaviorNames.EmergencyRun));          // ★ THAT car leaves its beat
             Assert.Equal(0, p.OrdersTo(station, BehaviorNames.StationLaunch));      // the stock is not touched
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13387</c> — the ADOPTED car is the police on scene like a launched one: it leads, at a blast it is ordered the cordon, at a held suspect its officer (not its
+        /// driver) is ordered to arrest him. 🔴 Red-proofs (compiling): <c>CarOf</c> answering <c>VehicleOf</c> alone ⇒ no lead, no cordon, no arrest.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Police)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld)]
+        public void CE13387_AnAdoptedPatrolCar_GetsTheCordon_AndItsOfficerTheArrest(Fdp.Toolkit.Squad.Command.RequestKind call)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<BehaviorState>()) repo.RegisterComponent<BehaviorState>();
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<CarrierSeats>()) repo.RegisterComponent<CarrierSeats>();
+            if (!repo.IsComponentTypeRegistered<IsEmbarkedTag>()) repo.RegisterComponent<IsEmbarkedTag>();
+            var car = repo.CreateEntity();
+            repo.AddComponent(car, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)CallPoliceCar });
+            repo.AddComponent(car, new SimTransform { Position = Blast + new Vector3(0f, -150f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            repo.AddComponent(car, new BehaviorState { Origin = BehaviorOrigin.Superior, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.CityPatrol) });
+            Entity officer = repo.CreateEntity(), driver = repo.CreateEntity();
+            var seats = new CarrierSeats { SeatCount = 2 };
+            seats.Roles[0] = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+            seats.Roles[1] = Fdp.Toolkit.Behavior.Components.SeatRole.Driver;
+            var crew = new PassengerBuffer { Count = 2 };
+            crew.Passengers[0] = officer;
+            crew.Passengers[1] = driver;
+            repo.AddComponent(officer, new IsEmbarkedTag { VehicleEntity = car, Seat = 0 });
+            repo.AddComponent(driver, new IsEmbarkedTag { VehicleEntity = car, Seat = 1 });
+            repo.AddComponent(car, seats);
+            repo.AddComponent(car, crew);
+            Join(p, car);
+
+            Ask(p, call, Blast);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            var run = RunTo(p, car);
+            Running(p, car, BehaviorNames.EmergencyRun);
+            Drive(p, car, run.Stand);
+            p.Ticks(12);
+            if (call == Fdp.Toolkit.Squad.Command.RequestKind.Police)
+                Assert.Equal((1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest)));
+            else
+                Assert.Equal((0, 1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));
         }
 
         /// <summary>
@@ -6328,17 +6375,28 @@ namespace Hrot.SimHost.Tests
         /// launched / the police secure the scene · SuspectHeld not split ⇒ no police request.
         /// </summary>
         [Theory]
-        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest)]
-        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
-        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight)]   // ⭐ CE-13378 — two men fighting
-        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job)
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest, false)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest, false)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, false)]   // ⭐ CE-13378 — two men fighting
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, true)]   // ⭐ CE-13378 — the PATROL car alone, no group round it: it works the job by itself. 🔴 Red-proof: IncidentMachine asking VehicleOf
+        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job, bool alone)
         {
             var p = Headquarters();
             EmergencyTypes(p);
             Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
             var (ambulanceGroup, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
-            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
             var repo = p.S.Repo;
+            Entity policeGroup, police;
+            if (!alone) (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            else
+            {
+                police = policeGroup = repo.CreateEntity();
+                repo.AddComponent(police, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)CallPoliceCar });
+                repo.AddComponent(police, new SimTransform { Position = new Vector3(0f, 300f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                if (!repo.IsComponentTypeRegistered<BehaviorState>()) repo.RegisterComponent<BehaviorState>();
+                repo.AddComponent(police, new BehaviorState { Origin = BehaviorOrigin.Superior, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.CityPatrol) });
+                Join(p, police);
+            }
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
             var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
             if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
@@ -6388,6 +6446,124 @@ namespace Hrot.SimHost.Tests
             Ask(other, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
             other.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(other).Kind);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — "a man with a gun", then "they are shooting": the small call grows into a major one that has to be secured AGAIN; the police
+        /// station launches its armed vehicle for it once, never its patrol car's way; the team's group is ordered <c>ArmedResponse</c> once its car stands; the ambulance waits outside until the TEAM (⛔ not the
+        /// patrol) reports the scene secure. 🔴 Red-proofs (compiling): <c>FirstShots</c> always true ⇒ a second team · the state not taken back ⇒ Working while they shoot · the armed branch of the machine gone
+        /// ⇒ the patrol's report lets the ambulance in.
+        /// </summary>
+        [Fact]
+        public void CE13391_ShotsFired_BringTheArmedTeam_AndNobodyWorksBeforeItHasTheScene()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var station = Station(p, CallPoliceStation, CallArmed, new Vector3(0f, 1300f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Blast);
+            SceneTimesOut(p);
+            Drive(p, police, RunTo(p, police).Stand);
+            p.Ticks(8);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentState.Working), (Incident(p).Kind, Incident(p).State));
+            Assert.Equal(0, p.OrdersTo(station, BehaviorNames.StationLaunch));   // a man with a gun is the patrol's
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ShotsFired, Blast);
+            p.Ticks(8);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentKind.Major, 1), (Incident(p).Kind, (int)Incident(p).ShotsFired));
+            Assert.True(Incident(p).State < Fdp.Toolkit.Squad.Command.IncidentState.Working, $"{Incident(p).State}");
+            Assert.Equal(CallArmed, LaunchOrderTo(p, station).Type);
+
+            var (team, car) = Responder(p, CallArmed, new Vector3(0f, 1290f, 0f));
+            Assert.Equal(SupportAsset.ArmedResponse, SupportCommandBehavior.KindOf(p.S.Repo, team));
+            p.S.Pause(60.0);
+            p.Ticks(8);
+            var run = RunTo(p, car);
+            Assert.Equal((1, 1, 0), (run.CalledIn, run.WaitsForCrew, run.HoldsStand));
+            Running(p, car, BehaviorNames.EmergencyRun);
+            Assert.Equal(0, p.OrdersTo(team, BehaviorNames.ArmedResponse));   // still driving
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ShotsFired, Blast);   // everybody calls
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(station, BehaviorNames.StationLaunch));
+            Drive(p, car, run.Stand);
+            p.Ticks(12);
+            Assert.Equal((1, 0), (p.OrdersTo(team, BehaviorNames.ArmedResponse), p.OrdersTo(policeGroup, BehaviorNames.ArmedResponse)));
+
+            void Secure(Entity who)
+            {
+                p.Report(who, new Fdp.Toolkit.Squad.Command.CommandReport { Kind = Fdp.Toolkit.Squad.Command.ReportKind.Progress, Subtype = (byte)Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure });
+                p.Ticks(4);
+            }
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, Incident(p).State);
+            Secure(policeGroup);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, Incident(p).State);   // a cordon is no end to the shooting
+            Secure(team);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Working, 1), (Incident(p).State, (int)Incident(p).Secure));
+        }
+
+        /// <summary>⭐ <c>CE-13391</c> — where the armed team leaves its car: at the free place nearest to where it comes from, on that side of the danger and not too near it; else nowhere (it stays at a waiting place).
+        /// 🔴 Red-proofs (compiling): the side not asked ⇒ it drives past the gang to the far place · the distance not asked ⇒ 10 m from them.</summary>
+        [Fact]
+        public void CE13391_TheTeamsCar_StopsOnItsOwnSide_AndNotTooNear()
+        {
+            var places = new Fdp.Toolkit.Squad.Command.IncidentPlaces();
+            foreach (float x in new[] { 10f, -50f, 48f }) Assert.True(places.Add(new Vector3(x, 0f, 0f), Fdp.Toolkit.Squad.Command.IncidentPlaces.Any, 0f));
+            var home = new Vector3(200f, 0f, 0f);
+            Assert.Equal(0, places.Take(7, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police));   // it held the place 10 m off
+            Assert.Equal(2, places.TakeThisSide(7, Vector3.Zero, 35f, home));
+            Assert.Equal((2, 0), (places.HeldBy(7), places.Holder[0]));
+            Assert.Equal(2, places.TakeThisSide(7, Vector3.Zero, 35f, home));   // and keeps it
+            Assert.Equal(-1, places.TakeThisSide(8, Vector3.Zero, 35f, home));   // the far side is never taken
+            places.Release(7);
+            Assert.Equal(-1, places.HeldBy(7));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13391</c> — the team at the scene: while an armed man is remembered near it they hold and report nothing; one remembered further on is gone after, to where he was LAST SEEN; after the quiet time the scene
+        /// is reported secure, once. 🔴 Red-proofs (compiling): the quiet time not asked ⇒ reported while they fight · the follow dropped ⇒ they stay where they are.
+        /// </summary>
+        [Fact]
+        public void CE13391_TheTeam_HoldsTheScene_GoesAfterWhoIsLeft_AndReportsItWhenItIsQuiet()
+        {
+            var s = new Squad(members: 4);
+            var p = new ArmedResponseBehavior.ArmedResponseParams { Scene = Vector3.Zero, QuietSeconds = 25f };
+            var st = new ArmedResponseBehavior.ArmedResponseState { Phase = (byte)ArmedResponseBehavior.Phase.Hold };
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(0f, 5f, 0f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(0f, 5f, 0f), reporters: 1);
+            double now = 100.0;
+            void Tick(double seconds) { now += seconds; s.Repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = now, DeltaTime = 0.1f, TimeScale = 1f }); Assert.Equal(Fbt.NodeStatus.Running, ArmedResponseBehavior.Tick(ref p, ref st, s.Commander, s.Repo)); }
+            Tick(0.1); Tick(40.0);
+            Assert.Equal((ArmedResponseBehavior.Phase.Hold, 0), ((ArmedResponseBehavior.Phase)st.Phase, (int)st.Reported));   // beside them: fought from here
+
+            s.ClearPool();
+            s.Pool(enemy, new Vector3(0f, 60f, 0f), reporters: 1);
+            Tick(0.1);
+            Assert.Equal((ArmedResponseBehavior.Phase.Close, 1), ((ArmedResponseBehavior.Phase)st.Phase, (int)st.Followed));
+            Assert.Equal(new Vector3(0f, 60f, 0f), st.Play.Order.Objective);
+
+            st.Phase = (byte)ArmedResponseBehavior.Phase.Hold;
+            s.ClearPool();
+            Tick(10.0);
+            Assert.Equal(0, (int)st.Reported);
+            Tick(20.0);
+            Assert.Equal(1, (int)st.Reported);
+        }
+
+        /// <summary>⭐ <c>CE-13391</c> — a squad's target pick never takes a NEUTRAL: the pool holds everybody its men see. 🔴 Red-proof: drop the skip ⇒ the passer-by is picked.</summary>
+        [Fact]
+        public void CE13391_ASquadsTargetPick_NeverTakesANeutral()
+        {
+            var s = new Squad(members: 2);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Core.EntityInfo>()) s.Repo.RegisterComponent<Fdp.Core.EntityInfo>();
+            var es = s.PoolMany(2, new Vector3(0f, 60f, 0f));   // es[0] scores higher
+            void Side(Entity e, Fdp.Core.ForceId f) { if (s.Repo.HasComponent<Fdp.Core.EntityInfo>(e)) s.Repo.SetComponent(e, new Fdp.Core.EntityInfo { ForceId = f }); else s.Repo.AddComponent(e, new Fdp.Core.EntityInfo { ForceId = f }); }
+            Side(es[0], Fdp.Core.ForceId.Neutral);
+            Side(es[1], Fdp.Core.ForceId.Hostile);
+            var roster = s.Repo.GetComponentRO<Fdp.Core.CommandHierarchy.UnitRoster>(s.Commander);
+            var ctx = new SquadPlayContext(s.Repo, s.Commander, 0d, in roster);
+            Assert.True(SquadManeuverRunner.TopContact(in ctx, 0, out var top));
+            Assert.Equal((long)es[1].PackedValue, top.EntityId);
         }
 
         /// <summary>
@@ -8312,6 +8488,7 @@ namespace Hrot.SimHost.Tests
             s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // round the junction, east
             TickFor(s, 0.3);
             Near(junction, PostureOf(s, s.Members[3]).Post.Point, "the file's last man stays ON the junction: its rear guard");
+            Assert.True(PostureOf(s, s.Members[3]).Post.Hole, "a fighting-position post: he holds the boards (📐 a cover search from the junction sent him out of the trench)");
             Assert.True(((Vector3)AdvanceToOf(s, s.Members[0]).Objective).X > 42f, "#1 goes on east, past the junction");
         }
 

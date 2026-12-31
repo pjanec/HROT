@@ -33,7 +33,7 @@ for a in ar.get_assets_by_path("/Game/Hrot/People", recursive=False):
     by = {str(k): v for k, v in clips.items()}
     def of(*roles):
         return mean([ground_speed(by[r]) for r in roles if r in by and by[r]])
-    walk = of("Rifle.Stand.Walk", "Unarmed.Stand.Walk")
+    walk = of("Rifle.Stand.Walk") or of("Unarmed.Stand.Walk")   # U-79: the rifle walk's own speed - the unarmed walk is a Mixamo clip at 1.55 m/s (hrot_person_kit sets UnarmedWalkSpeed)
     run = of("Rifle.Stand.Run", "Unarmed.Stand.Run")
     crouch = of("Rifle.Crouch.Walk", "Unarmed.Crouch.Walk")
     was = (kit.get_editor_property("walk_speed"), kit.get_editor_property("run_speed"), kit.get_editor_property("crouch_speed"))

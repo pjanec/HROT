@@ -24,7 +24,8 @@ namespace Hrot.AI.Behaviors.Brains
         /** ⭐ CE-2615 (Water_Jets §6.2 F-4) — a fire engine: a ground vehicle whose first mount throws water (the roof monitor) */ FireService = 8,
         /** ⭐ CE-13315 (Urban Incident §21.4) — a unit whose vehicle serves the ambulance service: the asset ordered is the VEHICLE */ Ambulance = 9,
         /** ⭐ CE-13315 — the same for the police */ Police = 10,
-        /** ⭐ CE-13315 — a STATION post (<c>StationDto</c>): it sends vehicles out of its stock when ordered <c>StationLaunch</c> */ EmergencyStation = 11 }
+        /** ⭐ CE-13315 — a STATION post (<c>StationDto</c>): it sends vehicles out of its stock when ordered <c>StationLaunch</c> */ EmergencyStation = 11,
+        /** ⭐ CE-13391 — a police station's armed response team in its vehicle */ ArmedResponse = 12 }
 
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — the HQ's task: how near an air defence counts, and how long a reported one stays a threat.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -79,6 +80,8 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant AmbulanceLaunchedAt, PoliceLaunchedAt;
         /// <summary>⭐ <c>CE-13356</c> — when a fire station was last ordered to launch an engine (the same retry as the ambulance's and the police's).</summary>
         public SimInstant FireLaunchedAt;
+        /// <summary>⭐ <c>CE-13391</c> — when a police station was last ordered to launch its armed response vehicle.</summary>
+        public SimInstant ArmedLaunchedAt;
         /// <summary>⭐ <c>CE-13357</c> (PD-1 / PD-2) — the incident's watching helicopters: 1 once each is ordered over it; when its station was last asked to launch one.</summary>
         public byte PoliceHeliSent, NewsHeliSent;
         public SimInstant PoliceHeliLaunchedAt, NewsHeliLaunchedAt;
@@ -245,11 +248,13 @@ namespace Hrot.AI.Behaviors.Brains
             Emergency(ref ws, self, world, RequestKind.Casevac, EmergencyService.Ambulance, SupportAsset.Ambulance, now);   // ⭐ CE-13315
             // ⭐ CE-13316 (SD-13) — the POLICE answer carries the patrol reach bound; ⛔ an ambulance or an engine has no such rule, so it is not given one
             Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now, PatrolAnswerSeconds);
+            Emergency(ref ws, self, world, RequestKind.ArmedResponse, EmergencyService.ArmedResponse, SupportAsset.ArmedResponse, now);   // ⭐ CE-13391
             Helicopters(ref ws, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
             IncidentMachine.Advance(in p, in ws, self, world, now);
             IncidentScene.OrderCordon(self, world, now);
             IncidentScene.OrderLaneClosure(self, world);   // ⭐ CE-13364 — an accident: one lane instead of the cordon
             IncidentScene.OrderMedics(self, world, now);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
+            IncidentScene.OrderArmedResponse(self, world, now);   // ⭐ CE-13391
             IncidentScene.OrderArrest(self, world, now);   // ⭐ CE-13375 — the officer of a police car standing at an arrest
             IncidentScene.PublishCcs(self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
             IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
@@ -331,7 +336,7 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.EmergencyJobs++;
                 return;
             }
-            ref SimInstant last = ref (service == EmergencyService.Ambulance ? ref ws.AmbulanceLaunchedAt : ref ws.PoliceLaunchedAt);
+            ref SimInstant last = ref (service == EmergencyService.Ambulance ? ref ws.AmbulanceLaunchedAt : ref service == EmergencyService.ArmedResponse ? ref ws.ArmedLaunchedAt : ref ws.PoliceLaunchedAt);
             if (last > 0d && now - last < LaunchRetrySeconds) return;
             var station = NearestStation(world, self, service, at, out long type);
             if (!Launch(world, self, station, type)) return;
@@ -356,6 +361,17 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool BareCar(EntityRepository world, Entity e)
             => !SquadManeuverRunner.IsUnit(world, e) && ServiceOf(world, e)?.Service is EmergencyService.Police or EmergencyService.Ambulance
                && !DroneStrikeGroups.IsStation(world, e) && !IsAircraft(world, e);
+
+        /// <summary>⭐ <c>CE-13387</c> — the roster a responder commands: a group's own, or for an adopted patrol car one holding the car (so its riders are its men).</summary>
+        public static bool TryResponderRoster(EntityRepository world, Entity responder, out UnitRoster roster)
+        {
+            roster = default;
+            if (world.HasComponent<UnitRoster>(responder)) { roster = world.GetComponentRO<UnitRoster>(responder); return true; }
+            if (!BareCar(world, responder)) return false;
+            roster.SubordinateEntities[0] = responder;
+            roster.Count = 1;
+            return true;
+        }
 
         /// <summary>⭐ <c>CE-13357</c> — an aircraft (a rotorcraft): never a road run's vehicle.</summary>
         public static bool IsAircraft(EntityRepository world, Entity v)
@@ -411,7 +427,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
-                var v = VehicleOf(world, g);
+                var v = CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !IsAircraft(world, v) || ServiceOf(world, v)?.Service != service) continue;
                 if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v)) continue;
                 return v;
@@ -447,7 +463,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != kind) continue;
-                var v = BareCar(world, g) ? g : VehicleOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
+                var v = CarOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
                 if (IsAircraft(world, v)) continue;   // ⭐ CE-13357 — a road run is a CAR's: the police helicopter is the police too, but it watches (Helicopters)
                 if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }
@@ -474,7 +490,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var a = roster.SubordinateEntities[i];
                 if (a.IsNull || !world.IsAlive(a) || !CombatLife.IsAlive(world, a) || KindOf(world, a) != SupportAsset.EmergencyStation) continue;
-                if (!CombatTkb.TryGetTemplate(world, a, out var t) || t.GetDescriptor<StationDto>()?.Service != service) continue;
+                if (!CombatTkb.TryGetTemplate(world, a, out var t) || t.GetDescriptor<StationDto>()?.Service != (service == EmergencyService.ArmedResponse ? EmergencyService.Police : service)) continue;   // ⭐ CE-13391 — a police station keeps it
                 if (!world.HasComponent<DroneStock>(a) || !world.HasComponent<SimTransform>(a)) continue;
                 var p = world.GetComponentRO<SimTransform>(a).Position;
                 float d = Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(to.X, to.Y));
@@ -503,6 +519,10 @@ namespace Hrot.AI.Behaviors.Brains
             var first = roster.SubordinateEntities[0];
             return !first.IsNull && w.IsAlive(first) && ServiceOf(w, first) != null ? first : Entity.Null;
         }
+
+        /// <summary>⭐⭐ <c>CE-15042</c> / <c>CE-13378</c> / <c>CE-13387</c> — THE responder's vehicle: a patrol car standing alone is its own, a group's is its <see cref="VehicleOf"/>.
+        /// ⛔ Asking <see cref="VehicleOf"/> alone left an adopted car without a lead, a cordon or an arrest, its officers aboard.</summary>
+        public static Entity CarOf(EntityRepository w, Entity g) => BareCar(w, g) ? g : VehicleOf(w, g);
 
         internal static EmergencyServiceDto? ServiceOf(EntityRepository w, Entity a)
             => CombatTkb.TryGetTemplate(w, a, out var t) ? t.GetDescriptor<EmergencyServiceDto>() : null;
@@ -799,11 +819,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (BareCar(world, a))   // ⭐ CE-15042 — a car of the service standing alone in the roster (a patrol car the HQ adopted)
                 return ServiceOf(world, a)!.Service == EmergencyService.Ambulance ? SupportAsset.Ambulance : SupportAsset.Police;
             if (SquadManeuverRunner.IsUnit(world, a) && VehicleOf(world, a) is var vehicle && !vehicle.IsNull
-                && ServiceOf(world, vehicle)!.Service is EmergencyService.Ambulance or EmergencyService.Police or EmergencyService.Fire or EmergencyService.News)   // ⭐ CE-13315 — before GroundUnit
+                && ServiceOf(world, vehicle)!.Service is EmergencyService.Ambulance or EmergencyService.Police or EmergencyService.Fire or EmergencyService.News or EmergencyService.ArmedResponse)   // ⭐ CE-13315 — before GroundUnit
                 return ServiceOf(world, vehicle)!.Service switch
                 {
                     EmergencyService.Ambulance => SupportAsset.Ambulance,
                     EmergencyService.Police => SupportAsset.Police,
+                    EmergencyService.ArmedResponse => SupportAsset.ArmedResponse,   // ⭐ CE-13391
                     EmergencyService.News => SupportAsset.None,   // ⭐ CE-13357 — a news crew is nobody's support: never a reinforcement (it watches, Helicopters)
                     _ => SupportAsset.FireService,   // ⭐ CE-13356 — a station's engine joins as a group: it is the fire service, not a ground unit
                 };

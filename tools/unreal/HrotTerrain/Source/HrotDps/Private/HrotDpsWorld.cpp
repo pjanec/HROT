@@ -130,6 +130,7 @@ namespace
 	using FEntityStatusSample = SimNetGateway_Protocol_DdsPlayer_EntityStatus;
 	using FArt = SimNetGateway_Protocol_DdsPlayer_Articulation;
 	using FFire = SimNetGateway_Protocol_DdsPlayer_Fire;
+	using FStrike = SimNetGateway_Protocol_DdsPlayer_Strike;   // U-82: a blow (gateway DD-052, T-120)
 	using FDet = SimNetGateway_Protocol_DdsPlayer_Detonation;
 	using FEffect = SimNetGateway_Protocol_DdsPlayer_Effect;
 	using FPerson = SimNetGateway_Protocol_DdsPlayer_PersonState;
@@ -352,6 +353,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_EntityStatus"), &UHrotDpsWorld::OnStatus);   // U-18y (DD-025): the cards' bars and info
 	Sub(TEXT("DPS_Articulation"), &UHrotDpsWorld::OnArticulation);
 	Sub(TEXT("DPS_Fire"), &UHrotDpsWorld::OnFire);
+	Sub(TEXT("DPS_Strike"), &UHrotDpsWorld::OnStrike);   // U-82
 	Sub(TEXT("DPS_Detonation"), &UHrotDpsWorld::OnDetonation);
 	Sub(TEXT("DPS_Effect"), &UHrotDpsWorld::OnEffect);
 	Sub(TEXT("DPS_PersonState"), &UHrotDpsWorld::OnPersonState);
@@ -703,6 +705,19 @@ bool UHrotDpsWorld::NearestMountedGunTip(const FVector& Around, AActor* Prefer, 
 			if (AHrotVehicle* V = Cast<AHrotVehicle>(It.Value.Actor.Get()))
 				if (FVector::DistSquared(V->GetActorLocation(), Around) < 1500.0 * 1500.0) Try(V);
 	return bFound;
+}
+
+// U-82 (user 2026-12-31: street fight - "Punching", "Getting Hit by punch"): HROT's StrikeNotification as the gateway's Strike (DD-052) - the punch on
+// the striker, the hit reaction on the target, from now; a knockdown that follows is KnockedDownUntil (U-78) and wins over the reaction
+void UHrotDpsWorld::OnStrike(const FHrotDpsSample& S)
+{
+	if (!S.bValid) return;
+	const FStrike& D = *static_cast<const FStrike*>(S.Data);
+	const double Real = RealNow();
+	Clock.OnSample(D.SimTime, Real);
+	if (FEnt* A = D.StrikerId ? Ents.Find(D.StrikerId) : nullptr) if (A->bHasPerson) A->PunchAt = Real;
+	if (FEnt* T = D.TargetId ? Ents.Find(D.TargetId) : nullptr) if (T->bHasPerson) T->PunchedAt = Real;
+	Count(FString::Printf(TEXT("strike: weapon %d"), int32(D.Weapon)));
 }
 
 void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
@@ -1647,8 +1662,16 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	if (uint8(D.Injury) == HrotDpsPeople::InjuryDead && P.Injury == HrotDpsPeople::InjuryIncapacitated && P.DownSince > 0)
 		P.DeadLying = (P.bDownMoving || P.bDownProne) ? HrotDpsPeople::LyingFaceDown : HrotDpsPeople::LyingFaceUp;
 	else if (uint8(D.Injury) != HrotDpsPeople::InjuryDead) P.DeadLying = 0;
+	if (uint8(D.Injury) == HrotDpsPeople::InjuryDead && P.Injury != HrotDpsPeople::InjuryDead) P.DeadAt = FMath::Max(D.SimTime, 1e-3);   // U-79
+	else if (uint8(D.Injury) != HrotDpsPeople::InjuryDead) P.DeadAt = 0;
 	if (uint8(D.Injury) != HrotDpsPeople::InjuryIncapacitated) P.DownSince = 0;
 	if (uint8(D.CarryMode) != P.CarryMode) UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d: carry mode %d (other %d)"), D.EntityId, int32(D.CarryMode), D.CarryOtherId);
+	{   // U-81: the pistol comes into his hand - a draw from then (not on his first sample: authored with it drawn, he does not draw it)
+		const bool bPistolNow = uint8(D.Held) == HrotDpsPeople::HeldWeapon && uint8(D.HeldLook) == HrotDpsPeople::HeldLookPistol;
+		const bool bPistolWas = P.Held == HrotDpsPeople::HeldWeapon && P.HeldLook == HrotDpsPeople::HeldLookPistol;
+		if (bPistolNow && !bPistolWas && P.EntityId != 0) { P.DrawAt = D.SimTime; Count(TEXT("pistol: drawn")); }
+		else if (!bPistolNow) P.DrawAt = 0;
+	}
 	P.CarryMode = uint8(D.CarryMode); P.EntityId = D.EntityId;   // U-69
 	{   // U-75: who carries whom - since when; a casualty no longer Carried is laid down (the clip's second part)
 		const uint8 Role = uint8(D.CarryRole);
@@ -1665,7 +1688,14 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 		P.CarryRole = Role; E.CarryOtherId = D.CarryOtherId;
 	}
 	P.CivilianMode = uint8(D.CivilianMode);   // U-70
+	P.Fear = D.Fear; P.Anger = D.Anger;   // U-83
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
+	P.HeldLook = uint8(D.HeldLook);   // U-77
+	{   // U-78: knocked down - when it began (the first sample that says so); a new knockdown (a later time while down) keeps its start
+		const double Until = D.KnockedDownUntil;
+		if (Until > D.SimTime && !(P.KnockedDownUntil > D.SimTime)) { P.KnockAt = D.SimTime; Count(TEXT("knocked down")); UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d knocked down for %.1f s"), D.EntityId, Until - D.SimTime); }
+		P.KnockedDownUntil = Until;
+	}
 	P.bInSeat = D.SeatVehicleId != 0 && P.CarryRole != HrotDpsPeople::CarryRoleCarried; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // U-75: a carried man is in arms, not inside   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
 	if (D.Swimming != P.bSwimming) { Count(D.Swimming ? TEXT("swimming: in") : TEXT("swimming: out")); UE_LOG(LogHrotDpsWorld, Display, TEXT("swimming: person %d %s"), D.EntityId, D.Swimming ? TEXT("in the water") : TEXT("out of it")); }
 	P.bSwimming = D.Swimming;   // U-43 (DD-045 §10)
@@ -1829,15 +1859,57 @@ void UHrotDpsWorld::VoiceWounded(FEnt& E, double SimNow)
 	Count(FString::Printf(TEXT("pain: %s"), Set));
 }
 
+// U-80 (user 2026-12-30: "panic sounds for crowd after incident" - the crowd's bed, and single screams): HROT's civilian in PANIC (CivilianMode Panic, or
+// his panic run) - counted for the soundscape's crowd bed while within 80 m of the view; one in three (by id: the screams are a woman's voice, the body's
+// sex is not known here) screams as the panic starts and now and then while it lasts (every 10-25 s, 1 in 3). Heard to ~120 m
+void UHrotDpsWorld::VoicePanic(FEnt& E, double SimNow)
+{
+	const HrotDpsPeople::FIn& P = E.Person;
+	const bool bPanic = (P.CivilianMode == 3 || P.Gesture == HrotDpsPeople::GesturePanicRun) && P.Injury != HrotDpsPeople::InjuryDead && P.Injury != HrotDpsPeople::InjuryIncapacitated;
+	AActor* A = E.Actor.Get();
+	if (!bPanic || !A) { E.PanicSince = 0; return; }
+	if (UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld()))
+		if (FVector::Dist(R->ViewLocation(), A->GetActorLocation()) < 8000.f) ++PanicNear;
+	const bool bScreamer = FMath::Abs(P.EntityId) % 3 == 1;
+	bool bScream = false;
+	if (E.PanicSince <= 0) { E.PanicSince = SimNow; bScream = bScreamer && FMath::FRand() < 0.8f; E.NextScreamAt = SimNow + FMath::FRandRange(10.f, 25.f); }
+	else if (bScreamer && SimNow >= E.NextScreamAt) { E.NextScreamAt = SimNow + FMath::FRandRange(10.f, 25.f); bScream = FMath::FRand() < 0.34f; }
+	if (!bScream) return;
+	UHrotSoundscape* Sc = UHrotSoundscape::Get(this);
+	USoundBase* Snd = Sc ? Sc->Pick(FMath::FRand() < 0.85f ? TEXT("panic/scream_f") : TEXT("panic/scream_f_b")) : nullptr;
+	if (!Snd) { Count(TEXT("panic: no scream sound")); return; }
+	UGameplayStatics::SpawnSoundAttached(Snd, A->GetRootComponent(), NAME_None, FVector(0, 0, 160), EAttachLocation::KeepRelativeOffset, true,
+		1.f, FMath::FRandRange(0.94f, 1.08f), 0.f, Sc->Falloff(5.f, 120.f));
+	Count(TEXT("panic: scream"));
+}
+
 void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 {
 	UHrotPersonKit* K = E.Kit.IsValid() ? E.Kit.Get() : PersonKit.Get();
 	AActor* A = E.Actor.Get();
 	UHrotPersonState* St = A ? A->FindComponentByClass<UHrotPersonState>() : nullptr;
 	if (!K || !St) return;
+	// U-77 (2026-12-31, the police drawn in their T-pose live while posed in the lab): a SHOWN body whose leader cannot animate - told once per person
+	if (!A->IsHidden() && !E.bAnimChecked)
+	{
+		E.bAnimChecked = true;
+		if (const USkeletalMeshComponent* L = St->FindLeader())
+			if (!L->GetAnimInstance() || !L->GetAnimInstance()->IsA<UHrotPersonAnimInstance>() || !L->IsComponentTickEnabled() || L->bNoSkeletonUpdate || L->bPauseAnims)
+				UE_LOG(LogHrotDpsWorld, Warning, TEXT("person %d (%s): the body cannot animate - anim %s, tick %d, no-skeleton-update %d, paused %d, mesh %s"),
+					int32(EntityOfActor(A)), *K->GetName(), L->GetAnimInstance() ? *L->GetAnimInstance()->GetClass()->GetName() : TEXT("none"),
+					int32(L->IsComponentTickEnabled()), int32(L->bNoSkeletonUpdate), int32(L->bPauseAnims), L->GetSkinnedAsset() ? *L->GetSkinnedAsset()->GetName() : TEXT("none"));
+	}
 	HrotDpsPeople::FIn In = E.Person;
+	if (In.Gesture == HrotDpsPeople::GestureTreating)   // U-84: who lies at his knees - HROT's state of the casualty decides CPR
+	{
+		const FVector At = A->GetActorLocation();
+		for (const TPair<int32, FEnt>& O : Ents)
+			if (&O.Value != &E && O.Value.Person.Injury == HrotDpsPeople::InjuryIncapacitated)
+				if (const AActor* C = O.Value.Actor.Get(); C && FVector::DistSquared2D(C->GetActorLocation(), At) < FMath::Square(160.f)) { In.bCprNear = true; break; }
+	}
 	In.Now = SimNow;
 	VoiceWounded(E, SimNow);
+	VoicePanic(E, SimNow);   // U-80
 	// ⚠ measured LIVE (U-18g): HROT's WeaponPosture.HeldItem is the CIVILIANS' (CE-3234: a phone, binoculars, a stone; only HeldItems.Set
 	// writes it) — a soldier's stays None while HROT's map draws his rifle from his MOUNTS (BlockFigureWeapons: the active mount's look).
 	// ⇒ None + his type has a weapon on the selected mount (TkbType's WeaponSuiteDto) = the weapon in his hands
@@ -1925,19 +1997,79 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		Rate = FMath::Clamp(FMath::Abs(L.TurnRate) / HrotDpsPeople::TurnClipDegPerSec, 0.6f, 1.8f);
 	else if (L.Gait != HrotDpsPeople::EGait::Idle && L.bLoops)
 	{
+		// U-79: a standing UNARMED walk (the civilians', the pistol-lowered walk) has its own clip and speed
+		const bool bUnarmedWalk = L.Stance == HrotDpsPeople::Standing && L.Gait == HrotDpsPeople::EGait::Walk && K->UnarmedWalkSpeed > 0.f
+			&& (L.Base == FName(TEXT("Unarmed.Stand.Walk")) || L.Base == FName(TEXT("Pistol.Stand.Walk")) || L.Base == FName(TEXT("Bag.Walk")));   // U-83: the bag walk too
 		const float Native = L.Stance == HrotDpsPeople::Prone ? K->CrawlSpeed : L.Stance == HrotDpsPeople::Crouched ? K->CrouchSpeed
-		                   : L.Gait == HrotDpsPeople::EGait::Run ? K->RunSpeed : K->WalkSpeed;
+		                   : L.Gait == HrotDpsPeople::EGait::Run ? K->RunSpeed : bUnarmedWalk ? K->UnarmedWalkSpeed : K->WalkSpeed;
 		Rate = HrotDpsPeople::GaitRate(In.Speed, Native);
 	}
 	St->PlayRate = Rate * float(Clock.GetScale());
 	St->UpperAnim = L.Upper.IsNone() ? nullptr : K->Clip(L.Upper);
 
 	const bool bTube = L.bWeapon && K->Launcher && HoldsTube(E, Real);   // U-18f: the RPG on his shoulder
-	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : L.bWeapon ? K->Rifle.Get() : nullptr;
+	// U-79 (user: "just the dropped rifle would be good to show nearby"): the weapon he held goes down with him - lying flat beside his hand on the
+	// ground (a picture: HROT keeps no dropped weapon); a component of his actor, so it goes with the body
+	if (In.Injury != HrotDpsPeople::InjuryDead) { E.bWasArmed = L.bWeapon; E.bWasPistol = L.bPistol && K->Pistol; if (UStaticMeshComponent* G = E.DroppedGun.Get()) { G->DestroyComponent(); E.DroppedGun = nullptr; } }
+	else if (E.bWasArmed && !E.DroppedGun.IsValid() && In.DeadAt > 0 && SimNow - In.DeadAt > 0.6)
+		if (AActor* Body = E.Actor.Get())
+		{
+			static UStaticMesh* RifleSM = HrotLoadRooted<UStaticMesh>(TEXT("/Game/Weapons/Rifle/Mesh/SM_Rifle.SM_Rifle"));   // rooted: a plain static dangles
+			UStaticMesh* GunSM = E.bWasPistol ? K->Pistol.Get() : RifleSM;
+			USkeletalMeshComponent* Skin = Body->FindComponentByClass<USkeletalMeshComponent>();
+			if (GunSM && Skin)
+			{
+				FVector Hand = Skin->DoesSocketExist(K->WeaponSocket) ? Skin->GetSocketLocation(K->WeaponSocket) : Body->GetActorLocation();
+				Hand.Z = Body->GetActorLocation().Z + (E.bWasPistol ? 1.5 : 3.0);   // on the ground under his hand
+				const float Yaw = Body->GetActorRotation().Yaw + float((FMath::Abs(E.Person.EntityId) * 37) % 120 - 60);
+				UStaticMeshComponent* G = NewObject<UStaticMeshComponent>(Body);
+				G->SetStaticMesh(GunSM); G->SetMobility(EComponentMobility::Movable); G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				G->SetupAttachment(Body->GetRootComponent()); G->RegisterComponent();
+				// on its side: about its own barrel (the rifle's Y, the 9mm's X)
+				G->SetWorldLocationAndRotation(Hand, E.bWasPistol ? FRotator(0.f, Yaw, 90.f) : FRotator(90.f, Yaw, 0.f));
+				E.DroppedGun = G; Count(TEXT("drawn: weapon dropped by the dead"));
+			}
+		}
+	// U-81 (user 2026-12-31: "woman's handbag that a thief could be stealing in a crime scene ... render carried in hand"): HROT's HeldItem Bag
+	// (CE-13381: a mugging's bag, a shopper's) - one of three bags by his id, hanging straight down from his right hand, its handle in the hand
+	{
+		UStaticMeshComponent* Bag = E.HeldBag.Get();
+		const bool bBag = In.Held == HrotDpsPeople::HeldBag && In.Injury != HrotDpsPeople::InjuryDead && In.Injury != HrotDpsPeople::InjuryIncapacitated;
+		USkeletalMeshComponent* Skin = bBag ? St->FindLeader() : nullptr;
+		if (!bBag || !Skin) { if (Bag) { Bag->DestroyComponent(); E.HeldBag = nullptr; } }
+		else
+		{
+			struct FBagLook { const TCHAR* Path; float HandleCm; };
+			static const FBagLook Bags[] = {   // the handle's height above the bag's bottom (its origin), measured on the converted models
+				{ TEXT("/Game/Hrot/Props/BagHobo/SM_BagHobo_Bag.SM_BagHobo_Bag"), 47.f },
+				{ TEXT("/Game/Hrot/Props/BagBurberry/SM_BagBurberry_Bag.SM_BagBurberry_Bag"), 17.f },
+				{ TEXT("/Game/Hrot/Props/BagGucci/SM_BagGucci_Bag.SM_BagGucci_Bag"), 31.f } };
+			static UStaticMesh* const Meshes[] = { HrotLoadRooted<UStaticMesh>(Bags[0].Path), HrotLoadRooted<UStaticMesh>(Bags[1].Path), HrotLoadRooted<UStaticMesh>(Bags[2].Path) };
+			const int32 Pick = int32(uint32(FMath::Abs(E.Person.EntityId)) % 3);
+			const FName Hand = Skin->DoesSocketExist(K->WeaponSocket) ? K->WeaponSocket : FName(TEXT("hand_r"));
+			if (!Bag && Meshes[Pick])
+			{
+				Bag = NewObject<UStaticMeshComponent>(Skin->GetOwner());
+				Bag->SetStaticMesh(Meshes[Pick]); Bag->SetMobility(EComponentMobility::Movable); Bag->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Bag->SetupAttachment(Skin, Hand); Bag->SetUsingAbsoluteRotation(true); Bag->RegisterComponent();
+				E.HeldBag = Bag; Count(TEXT("drawn: bag in the hand"));
+			}
+			if (Bag)   // it hangs: upright, facing his way, the handle at the hand
+			{
+				const FRotator Face(0.f, Skin->GetOwner()->GetActorRotation().Yaw, 0.f);
+				Bag->SetWorldRotation(Face);
+				Bag->SetWorldLocation(Skin->GetSocketLocation(Hand) - FVector(0, 0, Bags[Pick].HandleCm));
+			}
+		}
+	}
+	const bool bPistol = !bTube && L.bWeapon && L.bPistol && K->Pistol;   // U-77: HeldLook Pistol - the kit's pistol in the hand
+	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : bPistol ? static_cast<UStreamableRenderAsset*>(K->Pistol.Get())
+		: L.bWeapon ? K->Rifle.Get() : nullptr;
 	if (St->Weapon != Weapon)
 	{
 		St->Weapon = Weapon;
-		St->WeaponOffset = bTube ? K->LauncherOffset : K->WeaponOffset;
+		St->WeaponOffset = bTube ? K->LauncherOffset : bPistol ? K->PistolOffset : K->WeaponOffset;
+		if (bPistol) Count(TEXT("drawn: pistol in the hand"));
 		St->ApplyWeapon();
 		if (bTube) Count(TEXT("drawn: tube on the shoulder"));
 	}
@@ -1955,6 +2087,18 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			E.bThrowing = true;
 		}
 		else { E.ThrowAt = -1; E.bThrowing = false; }
+	}
+	// U-82: a blow - the striker's punch, the target's hit reaction, each over its clip once (standing: the whole body; else the upper body);
+	// a man knocked down by it plays the fall instead (U-78)
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		double& At = Side == 0 ? E.PunchAt : E.PunchedAt;
+		if (At < 0) continue;
+		UAnimSequence* Clip = K->Clip(Side == 0 ? TEXT("Gesture.Punch") : TEXT("Hit.Punch"));
+		const bool bDown = E.Person.KnockedDownUntil > SimNow || E.Person.Injury >= HrotDpsPeople::InjuryIncapacitated;
+		if (!Clip || bDown || Real - At >= Clip->GetPlayLength()) { At = -1; continue; }
+		if (E.bRiding || L.Stance != HrotDpsPeople::Standing) St->UpperAnim = Clip;
+		else { St->BaseAnim = Clip; St->bBaseLoops = false; }
 	}
 	if (L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkLadder)   // U-42: on a ladder he faces the rungs - from the LOWER stand point toward the HIGHER one
 	{
@@ -2532,8 +2676,8 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 				// (the helicopters' M_HrotRotorDisc), a battery on top, two landing skids and its drop rack under the hub with the grenades HROT says
 				// it still carries (EntityStatus.AmmoShare x the rack: U-75 RackShells, OnStatus). Hexagon: arm R, prop radius r, R + r = span / 2, R = 2.1 r
 				const double Pr = Span * 0.5 / 3.1, R = 2.1 * Pr;
-				// ⛔ never a static raw pointer: GC unloads the material between two spawns and the second bomber crashed on it (measured 2026-12-30)
-				UMaterialInterface* DiscMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Hrot/Fx/M_HrotRotorDisc.M_HrotRotorDisc"));
+				// ⛔ ROOTED (HrotLoadRooted): a plain static pointer dangled - GC unloaded the material between two spawns and the second bomber crashed (2026-12-30)
+				static UMaterialInterface* DiscMat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotRotorDisc.M_HrotRotorDisc"));
 				UMaterialInstanceDynamic* Olive = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")), B);
 				if (Olive) Olive->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.11f, 0.13f, 0.06f));
 				UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -4237,6 +4381,8 @@ void UHrotDpsWorld::Tick(float)
 	}
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Clock); TickClock(R); }   // U-18p: the probe's echoes, ClientWorld
 	PersonSpawnsThisFrame = 0;   // CE-12006: the people that waited for a frame's budget
+	if (UHrotSoundscape* Sc = UHrotSoundscape::Get(this)) Sc->PanicAmount = FMath::Clamp(PanicNear / 6.f, 0.f, 1.f);   // U-80: last frame's count
+	PanicNear = 0;
 	if (DeferredSpawns.Num())
 	{
 		TArray<int32> Waiting = DeferredSpawns.Array(); DeferredSpawns.Reset();
@@ -4531,8 +4677,10 @@ void UHrotDpsWorld::DefaultLife()
 			// hull and turret (a tracked gun); 155 Foxhound - the M-ATV; 143 AAV7 - the VAB; 177 the news van - the city van
 			{ 132, TEXT("Boats/DA_Ship_Coaster") }, { 2001, TEXT("DA_FR_VAB_Green") }, { 107, TEXT("DA_FR_Leclerc_Green") }, { 155, TEXT("DA_MRAP_MATV") },
 			{ 143, TEXT("DA_FR_VAB_Green") }, { 177, TEXT("DA_City_vehicle01_Van") },
-			// 428 the police helicopter, 429 the news helicopter (CE-13296, lc-new-types): both H135-class like the air ambulance - the EC 135 for now
-			{ 428, TEXT("DA_Air_EC135") }, { 429, TEXT("DA_Air_EC135") } };
+			// U-77 (user 2026-12-30): 428 the police helicopter - "Helicopter-police" (surveytown, CC-BY), 429 the news helicopter - "Animated civilian
+			// Helicopter" (assetfactory, Sketchfab STANDARD licence: kept out of git under Vehicles/Standard - a machine without it falls back to the EC 135)
+			{ 428, TEXT("DA_Air_PoliceHeli") },
+			{ 429, FPackageName::DoesPackageExist(TEXT("/Game/Hrot/Vehicles/Standard/DA_Air_NewsHeli")) ? TEXT("Standard/DA_Air_NewsHeli") : TEXT("DA_Air_EC135") } };
 		for (const TPair<int64, const TCHAR*>& T : Routed)
 			if (!KitsByType.Contains(T.Key))
 			{
@@ -5535,6 +5683,18 @@ UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 {
 	// a CIVILIAN gets a crowd body by its id: the same one on every channel. ⭐ HROT CE-6557: a life form of the SISO civilian categories
 	// (HrotDisCodes::LifeFormCategory CivilianFirst..Last, 120-139: humanitarian, civilian); ⛔ the pre-CE-6557 category 2 kept for older recordings
+	// U-77 (2026-12-31, the user's police re-rigs): HROT's PATROL OFFICER (TKB 1204 Security_Patrol) - one of three police bodies by its id, the same on every channel:
+	// "Realistic Male Police Officer" (Realistic 3d), "Male police v1" and "Female Police v1" (Michael Constantine), rigged on Mixamo in centimetres
+	if (E.TypeId == 1204)
+	{
+		// ⚠ measured live: loaded on demand and held by nothing, the kit was collected - the person (E.Kit is weak) fell back to the US soldier's kit
+		// and played ITS clips on the police skeleton: the T-pose. Rooted, like every kit the preload holds
+		static UHrotPersonKit* const Police[] = {
+			HrotLoadRooted<UHrotPersonKit>(TEXT("/Game/Hrot/People/DA_Person_PoliceOfficer.DA_Person_PoliceOfficer")),
+			HrotLoadRooted<UHrotPersonKit>(TEXT("/Game/Hrot/People/DA_Person_PoliceMale1.DA_Person_PoliceMale1")),
+			HrotLoadRooted<UHrotPersonKit>(TEXT("/Game/Hrot/People/DA_Person_PoliceFemale1.DA_Person_PoliceFemale1")) };
+		if (UHrotPersonKit* K = Police[uint32(Id) % 3]) return K;
+	}
 	if (const TSoftObjectPtr<UHrotPersonKit>* T = PersonKitsByType.Find(E.TypeId)) if (UHrotPersonKit* K = T->LoadSynchronous()) return K;   // U-62: a type's own body
 	TArray<FString> Parts; E.Dis.ParseIntoArray(Parts, TEXT("."));
 	const int32 PersonCat = Parts.Num() > 3 ? FCString::Atoi(*Parts[3]) : -1;
