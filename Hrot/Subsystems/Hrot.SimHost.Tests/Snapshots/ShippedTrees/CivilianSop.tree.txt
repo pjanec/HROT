@@ -9,6 +9,10 @@ parse {} -> no params region
 parse {"bogus":1} -> no params region
 Selector c2322002-0000-0000-0000-000000000002 "Rows — first true wins"
   # CE-2322 (AQ97 D2, R-2062): a civilian reacts under ANY task. His routine (CivilianHsm) keeps his fear itself, so the rows stand aside while it runs.
+  Sequence c3375002-0000-0000-0000-000000000010 "In custody → held"
+    Condition c3375002-0000-0000-0000-000000000011 call Hrot.AI.Behaviors.Brains.HeldBehavior.InCustody "Detained or restrained"
+    Action c3375002-0000-0000-0000-000000000013 sop React:Held:Break "React: Held"
+      # CE-13375: asked every tick, on any task: in custody he stands, or walks after whoever holds him. Released ⇒ done, his task restarts.
   Sequence c2322002-0000-0000-0000-000000000010 "On another task, frightened or hurt → react"
     Condition c2322002-0000-0000-0000-000000000011 call Hrot.AI.Behaviors.Brains.CivilianBehavior.NotOnHisRoutine "Not on his routine (CivilianHsm)"
     Condition c2322002-0000-0000-0000-000000000012 call Hrot.AI.Behaviors.Brains.CivilianBehavior.FrightenedOrHurt "Frightened past the alarm, or wounded"

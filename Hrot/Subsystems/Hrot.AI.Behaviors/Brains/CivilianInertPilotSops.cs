@@ -20,6 +20,14 @@ namespace Hrot.AI.Behaviors.Brains
             => new BTreeBuilder<byte, BTreeContext>()
             .Selector(rows => rows
                 .Sequence(row => row
+                    .Condition(HeldBehavior.InCustody, Id("c3375002-0000-0000-0000-000000000011"))
+                        .Label("Detained or restrained")
+                    .React(BehaviorNames.Held, ReactionUrgency.Break, Id("c3375002-0000-0000-0000-000000000013"))
+                        .Label("React: Held")
+                        .Comment("CE-13375: asked every tick, on any task: in custody he stands, or walks after whoever holds him. Released ⇒ done, his task restarts."),
+                    Id("c3375002-0000-0000-0000-000000000010"))
+                    .Label("In custody → held")
+                .Sequence(row => row
                     .Condition(CivilianBehavior.NotOnHisRoutine, Id("c2322002-0000-0000-0000-000000000011"))
                         .Label("Not on his routine (CivilianHsm)")
                     .Condition(CivilianBehavior.FrightenedOrHurt, Id("c2322002-0000-0000-0000-000000000012"))

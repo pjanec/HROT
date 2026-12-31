@@ -550,6 +550,11 @@ its `Custody` data skipped (`SchemaValidator`, CE-4628 — `FlightRecorderSchema
 ⚠ **What an old recording loses:** replayed, a man detained or restrained in it reads free (no custody at all, searched flag included) —
 accepted: it is CE-4628's own rule for a changed layout, and only recordings made before this change are affected.
 
+**Step 2 as built** *(`2026-12-31`)*: `HeldBehavior` (`Brains/HeldBehavior.cs`, an HSM `Held → Done` when released; classes Infantry,
+SecurityForce, Civilian), row 0 of `CivilianSop`, `GestureKind.Cuffed = 14`. He also keeps his weapons laid down while held. Rails are in
+`CivilianHsmTests` (`CE13375_*`, the suite with the civilian standing-orders fixture), ⛔ no separate `HeldBehaviorTests`. Group
+CHECKPOINT-ESCALATION 10 / 11; the red `ua-civ-surrender` is red without this step too.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |
