@@ -28,3 +28,19 @@ related-designs:
 | ⛔ I did not touch `scripts/scenario-regression.sh` or the staging — shared tooling, and my one hypothesis measured false | |
 
 _ship lane, 2026-12-30_
+
+
+## ⚠⚠ CORRECTION *(`2026-12-31`)* — **"the smoke runner dies silently" is OVERSTATED, and at least once the runner was ALIVE**
+
+📌 **Measured on a later run.** I read `pgrep -fc "smoke-run\|scenario-regression"` as **0**, concluded the suite was dead and the `Hrot.ClusterRunner`
+processes were orphans, and `pkill`ed them. ⛔ **They were FIVE SECONDS OLD** — the suite was running the whole time; my pattern simply did not match its
+shell. ⇒ ⭐ the cost was real: **`front-open-fire` carries two `NORESULT`s that are MINE, not the scenario's.**
+
+| ⭐ what to take from this | |
+|---|---|
+| ⛔ **do NOT trust a `pgrep` on the PARENT to decide a suite is dead** | ⭐ check the **age of the work processes**: `ps -eo pid,etime,args \| grep ClusterRunner`. Seconds old ⇒ it is running |
+| ⚠ **the earlier "deaths" in this note (24, 57, 9 scenarios) were judged the same way** | ⇒ ⛔ **treat them as UNCONFIRMED.** Some may have been this same misreading. ⭐ The resumes were harmless, so the note's advice to resume still stands — ⛔ but *"the runner dies often"* is not established |
+| ⭐ **and a `NORESULT` can be SELF-INFLICTED** | ⇒ before filing one against a scenario, check whether anything killed its process |
+
+🔒 **Why this correction is here rather than quietly dropped:** another lane reading the original would have had a false picture of the tooling, and might
+have chased a runner bug that may not exist.
