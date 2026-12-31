@@ -1303,6 +1303,10 @@ namespace Hrot.Editor.DebugApi
             Notes: new[]
             {
                 "Non-finite floats appear as string sentinels \"NaN\"/\"Infinity\"/\"-Infinity\" — valid JSON, not a bug.",
+                "⭐ CE-3935 — beside the dump: doing (the running behaviour's NAME; the dump has only BehaviorState.ActiveBehaviorHash) and references "
+              + "(every entity reference in the dump — a handle \"[20, v1]\", an {Index, Generation} pair, a packed contact id — mapped to the network id "
+              + "the other routes take; null = not a replicated unit). ⛔ Never pass a handle to /entities/{id}.",
+                "⭐ A behaviour's OWN state is Components.BrainDiagnostics.BehaviorParameters — searchable with a BehaviorParam condition (search_replay).",
                 "SHAPE: { EntityId, NetworkId, Components:{ ... } } — Components is PascalCase, and so is every "
               + "component and field name inside it (SimTransform.Position, NavigationIntent.Mode). Indexing a "
               + "lowercase 'components' silently yields nothing and reads like an empty entity.",
@@ -2461,7 +2465,7 @@ namespace Hrot.Editor.DebugApi
                 new("atSeconds", "number", false, "Seconds after the exercise's start"),
                 new("atSimSeconds", "number", false, "⭐ CE-3329 — or the RECORDED sim time to land on (a paused instant lands at its end, so what changed during the pause shows); refused for a v6 recording — lands ON OR BEFORE: the master maps it to a wall moment (interpolated between frames) and every node lands on its last frame at or before that moment, so the landed simSeconds can be up to one frame early (measured: 10 → 9.895); compare at the landed simSeconds the status reports"),
                 new("frame", "integer", false, "A frame of this node's recording"),
-                new("frames", "integer", false, "Frames forward (+) or back (-) from the one shown"),
+                new("frames", "integer", false, "Frames forward (+) or back (-) from the one ON SCREEN (CE-3935: it counted from the replay clock, up to ~2 s of wall away after a sim-time seek or a step)"),
                 new("cause", "object", false, "{frame, entity}: the frame after an event, where its effect shows (the Event browser's causality jump); select the entity with select_entity"),
                 new("next", "object", false, "{entity, component?}: the next frame where the unit changed (in that component, or any) · {lane}: the next event in a timeline lane (get_timeline_lanes)"),
                 new("direction", "integer", false, "With next: 1 forward (default), -1 backward"),
@@ -2936,7 +2940,8 @@ namespace Hrot.Editor.DebugApi
             {
                 "Changed compares each frame with the frame before it (a unit's first frame counts as changed) — e.g. every frame a unit's ActiveBehaviorHash switched.",
                 "ComponentType takes the component's name or its full name; an unknown name is an error, never an empty result.",
-                "Then seek_replay to a hit to read the moment with the ordinary readers.",
+                "⭐ CE-3935 — a behaviour's OWN fields (get_entity's Components.BrainDiagnostics.BehaviorParameters): {\"$type\":\"BehaviorParam\",\"Behavior\":\"TrafficStopTalk\",\"PropertyPath\":\"State.Phase\",\"Operator\":\"Changed\",\"Predicate\":{\"$type\":\"Numeric\"}} — Behavior by name (get_entity_brain's doing), Slot = a working-state label (omit for the root params); an unknown behaviour or path is an error. Changed is exact (the frame before). Breakpoints take it too.",
+                "Then seek_replay to a hit to read the moment with the ordinary readers. ⭐ The whole procedure: docs/RUNBOOK_Replay_Analysis_Over_Http.md.",
             },
             ExampleArgsJson: "{\"condition\":{\"$type\":\"PropertyMatch\",\"ComponentType\":\"Fdp.Toolkit.Behavior.Components.BehaviorState\",\"PropertyPath\":\"ActiveBehaviorHash\",\"Operator\":\"Changed\",\"Predicate\":{\"$type\":\"Numeric\"}},\"networkId\":1000,\"limit\":10}",
             ExampleGist: "find when something happened in the recording"),
