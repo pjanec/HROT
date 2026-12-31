@@ -405,6 +405,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             bool needsActivation = channel.ActiveAction != NavigationConstants.ActionIdMoveTo
                 || channel.Status == NodeStatus.Failure;
+            if (needsActivation && DeckNodes.WaitsForTheRampOff(world, self, destination)) return NodeStatus.Running;   // ⭐ CE-15028 — off a deck: once its ramp is down
 
             // If this action is already active, forward the executor's terminal status so
             // the BTree can finish and publish BehaviorFinishedEvent.
