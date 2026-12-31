@@ -483,6 +483,10 @@ namespace Hrot.AI.Behaviors.Brains
             return Dispatch(ref p, ref ws, world, found, Math.Clamp(answers.Count, 0, found.Length), now);
         }
 
+        /// <summary>⭐ <c>CE-18125</c> — a casualty this near a burning spot (m) lies IN the fire and is the firefighters'; beside it the police fetch him (C3: "carried out by firefighters (or police)", R-4466).
+        /// ⛔ Was the water's 15 m: 📐 two guards 8 m from a burning car bled out at 147 s, two officers 40 m off from 77 s on, the firefighters at 267 s.</summary>
+        public const float InTheFireM = 5f;
+
         /// <summary>⭐ <c>CE-13360</c> — from the casualty ask's answers (triage order: the incapacitated first, nearest first): the first P1 not carried, not at the CCS
         /// and not in a fire's danger gets the cordon man nearest him, ordered to treat and carry him to the CCS. Returns that man, or Null.</summary>
         public static unsafe Entity Dispatch(ref SecureSceneParams p, ref SecureSceneState ws, EntityRepository world, ReadOnlySpan<EqsResult> found, int count, double now)
@@ -494,7 +498,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!world.IsAlive(c) || Fdp.Toolkit.Combat.Injury.StateOf(world, c) != Fdp.Toolkit.Combat.InjuryState.Incapacitated) continue;   // P1 only
                 if (Carried(world, c) || AtCcs(world, c, p.Ccs)) continue;
                 var at = world.GetComponentRO<SimTransform>(c).Position;
-                if (ExtinguishBehavior.PriorityFire(world, now, at, FireResponseBehavior.DangerM, at, out _)) continue;   // ⛔ C3: in a fire's danger it is the firefighters'
+                if (ExtinguishBehavior.NearestFire(world, now, at, InTheFireM, at, out _)) continue;   // ⛔ C3: IN the fire it is the firefighters'
                 casualty = c;
             }
             if (casualty.IsNull) return Entity.Null;

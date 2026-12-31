@@ -20,6 +20,8 @@ namespace Fdp.Toolkit.Squad.Command
         Arrest = 2,
         /// <summary>⭐ <c>CE-13381</c> — a man with a gun, gone or still there: the police only, and they search for him.</summary>
         ArmedMan = 3,
+        /// <summary>⭐ <c>CE-13378</c> — a street fight: small; its officer breaks it up. Appended.</summary>
+        Disturbance = 4,
     }
 
     /// <summary>
@@ -151,7 +153,7 @@ namespace Fdp.Toolkit.Squad.Command
         {
             var kind = (RequestKind)r.Subtype;
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
-                or RequestKind.SuspectHeld or RequestKind.ArmedMan)) return;
+                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance)) return;
             int suspect = kind == RequestKind.ArmedMan && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
@@ -190,14 +192,17 @@ namespace Fdp.Toolkit.Squad.Command
             RequestKind.TrafficAccident => IncidentKind.TrafficAccident,
             RequestKind.SuspectHeld => IncidentKind.Arrest,
             RequestKind.ArmedMan => IncidentKind.ArmedMan,
+            RequestKind.Disturbance => IncidentKind.Disturbance,
             _ => IncidentKind.Major,
         };
 
         /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
-        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan;
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance;
 
-        /// <summary>⭐ <c>CE-13381</c> — a police car's officer gets out, takes a man and the car leaves with them: somebody holds him, or he is still to be found.</summary>
-        public static bool TakesAMan(IncidentKind kind) => kind is IncidentKind.Arrest or IncidentKind.ArmedMan;
+        /// <summary>⭐ <c>CE-13375</c> / <c>CE-13378</c> / <c>CE-13381</c> — the police car comes for its OFFICER's job (an arrest, a man with a gun to find, a fight):
+        /// it waits for him and drives home once he is back. ⭐ One predicate for all three (merged at the coordinator, `2026-12-31` — aero's <c>TakesAMan</c> and drone's
+        /// <c>OfficersJob</c> were the same rule).</summary>
+        public static bool OfficersJob(IncidentKind kind) => kind is IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance;
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {

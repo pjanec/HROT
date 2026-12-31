@@ -238,7 +238,7 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13384</c> (S6 §13, the player's crime acts) — a man holding a BAG offers "Take the bag" FIRST: done when his hands are up (he gave it up),
+        /// ⭐⭐ <c>CE-13384</c> (S6 §14, the player's crime acts) — a man holding a BAG offers "Take the bag" FIRST: done when his hands are up (he gave it up),
         /// refused as <see cref="UseReason.HoldsOn"/> while they are not, <see cref="UseReason.OutOfReach"/> past <c>Bags.ReachM</c>; a man with no bag offers no
         /// such verb. ⭐ ActionId 0: the brain does it, no executor. 🔴 Red-proof (compiling): the bag branch dropped from <c>Body</c> ⇒ no TakeBag ⇒ red.
         /// </summary>

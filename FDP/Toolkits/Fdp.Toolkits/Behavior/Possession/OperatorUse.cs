@@ -38,7 +38,7 @@ namespace Fdp.Toolkit.Behavior.Possession
         PickUpRound,
         /// <summary>⭐ <c>CE-1207</c> (§8m PK-6) — put down a weapon he carries in a station (hold list only).</summary>
         Drop,
-        /// <summary>⭐ <c>CE-13384</c> (S6 §13, the player's crime acts) — take the bag of a man who gave it up (hands up, or down): a mugging, through
+        /// <summary>⭐ <c>CE-13384</c> (S6 §14, the player's crime acts) — take the bag of a man who gave it up (hands up, or down): a mugging, through
         /// <see cref="Fdp.Toolkit.Civilians.Bags.Take"/> (the one way a bag changes hands). Appended: the numbers above are on the wire.</summary>
         TakeBag,
     }
@@ -255,7 +255,7 @@ namespace Fdp.Toolkit.Behavior.Possession
         private static int Body(EntityRepository world, Entity actor, Entity man, Span<UseAction> into, int n)
         {
             if (!Embarkation.IsPersonCarrier(world, actor)) return n;
-            // ⭐ CE-13384 (S6 §13) — a man with a BAG: "Take the bag" first. ⭐ Done in the brain, no executor (ActionId 0): nothing takes time
+            // ⭐ CE-13384 (S6 §14) — a man with a BAG: "Take the bag" first. ⭐ Done in the brain, no executor (ActionId 0): nothing takes time
             if (HeldItems.Of(world, man) == HeldItemKind.Bag && n < into.Length)
             {
                 var why = !Injury.IsInTheFight(world, actor) ? UseReason.Unfit

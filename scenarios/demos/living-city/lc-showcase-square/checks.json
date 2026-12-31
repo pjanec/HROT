@@ -3,16 +3,17 @@
  "runFor": 480,
  "golden": false,
  "later": [
-  "Ram car",
-  "Emergency call",
-  "Dispatch",
   "*Market crowd",
   "*post strike",
-  "Police post strike 1 #1",
-  "Hospital post strike 1 #1",
+  "Dispatch",
+  "Emergency call",
   "Fire post strike 1 #1",
+  "Hospital post strike 1 #1",
+  "Market police post strike 1",
+  "Market police post strike 1 #1",
   "News post strike 1 #1",
-  "Police post strike 2 #1"
+  "Police post strike 1 #1",
+  "Ram car"
  ],
  "expect": [
   {
@@ -86,13 +87,13 @@
   {
    "name": "a police car leaves its station",
    "on": "exists",
-   "who": "Police post strike 1 #1",
+   "who": "Market police post strike 1 #1",
    "after": "the call reaches the HQ"
   },
   {
    "name": "it drives with beacon and siren",
    "on": "field",
-   "who": "Police post strike 1 #1",
+   "who": "Market police post strike 1 #1",
    "path": "VehicleLights.Emergency",
    "op": "==",
    "value": 3,
@@ -101,7 +102,7 @@
   {
    "name": "it stands on the street before the square, not at the fire (a stand from the scene plan)",
    "on": "near",
-   "who": "Police post strike 1 #1",
+   "who": "Market police post strike 1 #1",
    "point": [
     700,
     400,
@@ -188,7 +189,7 @@
   {
    "name": "the police helicopter comes",
    "on": "exists",
-   "who": "Police post strike 2 #1",
+   "who": "Market police post strike 1 #1",
    "after": "the call reaches the HQ"
   },
   {

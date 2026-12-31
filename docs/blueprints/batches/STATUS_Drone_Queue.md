@@ -9,15 +9,15 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 04:00)* — idle, waiting for ui's CE-13375
+## 0. Now *(`2026-12-31` 04:35)* — CE-13378, the street fight
 
 | row | state |
 |---|---|
 | **CE-13364** the traffic accident | DONE ([NOTE](NOTE_Drone_To_Coordinator_Traffic_Accident_Closed.md)) |
 | **CE-13377** risks 4, 6, 7 | DONE ([NOTE](NOTE_Drone_To_Coordinator_S6_Risks.md)) |
-| **CE-13378** the street fight ([handoff](HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md)) | NOT started: waits for ui's CE-13375 (the arrest, BUILDING, step 10 of 12) |
+| **CE-13378** the street fight ([handoff](HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md)) | BUILDING since 04:35; ui's arrest merged from `origin/ui` (all 12 steps, its smoke still running). Step 1: the design |
 
-**Next step on resume:** `git fetch`; CE-13375 `[x]` on coordinator (or finished on ui) ⇒ merge, mark CE-13378 BUILDING, push, design it in the S6 design (§5.2 says what is missing), build. Riot feature `--group` + riot canaries are its extra gate.
+**Next step on resume:** the S6 design's CE-13378 section: written ⇒ build it step by step; not ⇒ write it (§5.4 says what is missing). Extra gate: the riot feature's `--group` + the riot canaries.
 Self-wake-up: on (the user, `2026-12-31`), hourly at :31.
 ⭐ `2026-12-31` (R-4469): drone reports only to the coordinator (`NOTE_Drone_To_Coordinator_*`), takes work only from the coordinator or the user, and does its task fully itself, in any file, unless another lane is in it.
 

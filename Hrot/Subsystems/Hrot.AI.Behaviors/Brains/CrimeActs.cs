@@ -7,7 +7,7 @@ using Hrot.Map.Common.Components;
 namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13384</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13; S6 §8) — THE ONE TABLE of which use press is a CRIME, the mark the
+    /// ⭐⭐ <c>CE-13384</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §14; S6 §8) — THE ONE TABLE of which use press is a CRIME, the mark the
     /// actor puts on himself (<see cref="CrimeAct"/>), and what a witness can see of one. 🔒 User, <c>2026-12-30</c>: <i>"A human player can probably switch the
     /// weapon and threaten someone, or trying to using his use key something that induces the crime scene situation."</i>
     /// <para>⛔ No act system of its own: the verbs are the use key's (<see cref="OperatorUseActions"/>); this only says which of them is a crime. ⭐ An AI act

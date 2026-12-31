@@ -1672,7 +1672,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐⭐ <c>CE-13384</c> (S6 §13) — HE SEES A CRIME: a calm civilian 4 m from a car being taken (no bang, nobody hurt) calls it in as
+        /// ⭐⭐⭐ <c>CE-13384</c> (S6 §14) — HE SEES A CRIME: a calm civilian 4 m from a car being taken (no bang, nobody hurt) calls it in as
         /// <see cref="Hrot.Map.Common.Components.WitnessCue.CloseAct"/>, from where it is done, and names the man. 📐 Before: drone measured (CE-13377) a car taken beside six
         /// civilians — nobody reacted. 🔴 Red-proof (compiling): the crime arm dropped from <c>RememberBlast</c> ⇒ no <c>WitnessCall</c> ⇒ red.
         /// </summary>

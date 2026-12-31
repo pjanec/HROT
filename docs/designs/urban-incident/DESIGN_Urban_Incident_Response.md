@@ -2485,6 +2485,7 @@ sequenceDiagram
 | ⭐ `CE-18123`: NOT called in and on its own way (the traffic has no open road to the rendezvous) ⇒ it waits 70 m from its stand, never through the scene | 📐 the hospital west of the square, every waiting place east of it (the query prefers the nearest station's side): the ambulance stood in the square before it was secure |
 | ⭐ `CE-18124`: leaving, home nearer than the exit road ⇒ straight home | the exit road is the rendezvous, often beyond the scene |
 | ⭐ `CE-18124`: a wounded man standing still does not step aside (`CarKinematicsSystem`, as a man down) | 📐 at the CCS he gave way to every medic who came to treat him |
+| ⭐ `CE-18125`: the police fetch a P1 beside a fire; only one IN it (5 m) is the firefighters' | C3's own words; 📐 with the water's 15 m, two men 8 m from a burning car bled out while the police stood 40 m off |
 | the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
 | the wreck rules stay | they stop it at once, before it drives into one |
 | ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |

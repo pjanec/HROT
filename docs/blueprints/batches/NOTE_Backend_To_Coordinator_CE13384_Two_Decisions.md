@@ -3,7 +3,7 @@ state: LIVE
 updated: 2026-12-31
 current-answer: the whole note
 related-designs:
-  - ../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §13 (CE-13384, the player's crime acts)
+  - ../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §14 (CE-13384, the player's crime acts)
 -->
 # NOTE backend → coordinator: CE-13384 — two decisions that are not backend's alone (backend carries on with the rest)
 

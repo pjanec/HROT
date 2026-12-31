@@ -1123,7 +1123,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(HeldItemKind.None, HeldItems.Of(_w, eyes));                          // put away with the body
         }
 
-        // ── ⭐⭐ CE-13384 — the player's crime acts (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) ──
+        // ── ⭐⭐ CE-13384 — the player's crime acts (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §14) ──
 
         private Fdp.Toolkit.Behavior.Possession.UseAction UseOn(Fdp.Toolkit.Behavior.Possession.UseVerbKind verb, Entity target)
             => new(verb, verb.ToString(), 0, true, Fdp.Toolkit.Behavior.Possession.UseReason.Ok, target, 3f);

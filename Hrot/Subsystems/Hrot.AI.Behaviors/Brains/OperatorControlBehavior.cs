@@ -184,7 +184,7 @@ namespace Hrot.AI.Behaviors.Brains
                 WriteUseStatus(world, self, ws.UseSeq, action.ActionId, UseOutcome.Refused, action.Reason);
                 return;
             }
-            // ⭐⭐ CE-13384 (S6 §13) — a press that is a CRIME is marked on HIMSELF (CrimeActs, the one table), so a passer-by who sees it can call it in
+            // ⭐⭐ CE-13384 (S6 §14) — a press that is a CRIME is marked on HIMSELF (CrimeActs, the one table), so a passer-by who sees it can call it in
             var crime = CrimeActs.Of(world, self, in action);
             if (crime != Hrot.Map.Common.Components.CrimeActKind.NoCrime) CrimeActs.Mark(world, self, crime, CrimeActs.PlaceOf(world, self, action.Target));
             if (action.Verb == UseVerbKind.TakeBag)
@@ -478,7 +478,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (victim.IsNull || now < ws.NextStrikeAt || !Standing(world, victim) || Effects.IsKnockedDown(world, victim)) return;
             if (!Melee.Strike(world, self, victim)) return;
             if (!Armament.IsCombatant(world, self))   // a possessed CIVILIAN's blow is his act, as his brain's is (CIV-4); a soldier's is not (AW-16)
-                Fdp.Toolkit.Civilians.HostileActs.Commit(world, self, Fdp.Toolkit.Civilians.HostileActKind.NonLethal);
+                Fdp.Toolkit.Civilians.HostileActs.ByBlow(world, self, victim);   // ⭐ CE-13378 — at another civilian it is a brawl, no hostile act
             ws.NextStrikeAt = (Fdp.Core.SimInstant)(now + Melee.CooldownSeconds);
         }
 

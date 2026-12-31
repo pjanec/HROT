@@ -494,9 +494,9 @@ namespace Hrot.AI.Behaviors.Brains
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
                 // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard
                 //   (ir-incident-medics: the casualty 20 m from it bled out)
-                HoldsStand = service == EmergencyService.Police && !IncidentPictureOps.TakesAMan(picture.Kind) ? (byte)1 : (byte)0,
+                HoldsStand = service == EmergencyService.Police && !IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
                 // ⭐ CE-13375 (D4) — at an arrest it leaves once its officer got out and is back, the prisoner seated
-                WaitsForCrew = service == EmergencyService.Police && IncidentPictureOps.TakesAMan(picture.Kind) ? (byte)1 : (byte)0,
+                WaitsForCrew = service == EmergencyService.Police && IncidentPictureOps.OfficersJob(picture.Kind) ? (byte)1 : (byte)0,
             };
             if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
             {
@@ -586,7 +586,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
             ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
-            if (!IncidentPictureOps.TakesAMan(picture.Kind) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
+            if (!IncidentPictureOps.OfficersJob(picture.Kind) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
+            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : BehaviorNames.Arrest;   // ⭐ CE-13378
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
             {
@@ -602,8 +603,8 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
-                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == BehaviorNames.Arrest) continue;   // once
-                    CommandOrders.Assign(world, self, man, BehaviorNames.Arrest, json, newOrder: true);
+                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == job) continue;   // once
+                    CommandOrders.Assign(world, self, man, job, json, newOrder: true);
                 }
             }
         }

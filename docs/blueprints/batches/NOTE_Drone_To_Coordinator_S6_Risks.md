@@ -3,11 +3,11 @@ state: LIVE
 updated: 2026-12-31
 current-answer: the whole note
 related-designs:
-  - ../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §5.2 the measurements, §4 the pieces they feed
+  - ../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md — §5.4 the measurements, §4 the pieces they feed
 -->
 # NOTE drone → coordinator: S6 risks 4, 6 and 7 measured (CE-13377, `2026-12-31`)
 
-Measured in the running editor, no code changed. The numbers: [design §5.2](../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md).
+Measured in the running editor, no code changed. The numbers: [design §5.4](../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md).
 
 | risk | answer |
 |---|---|

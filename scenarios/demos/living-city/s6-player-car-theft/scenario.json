@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: Living City S6 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 13; CE-13384) - THE PLAYER TAKES A CAR. A human player possesses a civilian ('Car thief'), walks to a car parked at the kerb that is not his and takes it with the use key; a passer-by 8 m away sees it and phones it in; another passer-by far down the street sees nothing and does not call. The player's input is the only scripted thing (operator input, CE-2618). Judge: the thief is in the car's seat; the near passer-by notices it as a CLOSE ACT (the theft, not a bang or a man down) and calls; nobody calls before the car is taken; the far passer-by never calls. Before CE-13384 nobody reacted to a car being taken (drone, CE-13377)."
+    "description": "What: Living City S6 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 14; CE-13384) - THE PLAYER TAKES A CAR. A human player possesses a civilian ('Car thief'), walks to a car parked at the kerb that is not his and takes it with the use key; a passer-by 8 m away sees it and phones it in; another passer-by far down the street sees nothing and does not call. The player's input is the only scripted thing (operator input, CE-2618). Judge: the thief is in the car's seat; the near passer-by notices it as a CLOSE ACT (the theft, not a bang or a man down) and calls; nobody calls before the car is taken; the far passer-by never calls. Before CE-13384 nobody reacted to a car being taken (drone, CE-13377)."
   },
   "entities": {
     "13384000-0000-4000-8000-000000000001": {
