@@ -195,6 +195,23 @@ namespace Hrot.SimHost.Tests
             Aboard(driver, prisoner, officer);
             EmergencyRunBehavior.Tick(ref p, ref s, v, w);
             Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+
+            // ⭐ CE-13379 — the officer is sent out while the run is still on its way to the stand: he is still missed, and still comes back.
+            //   🔴 Red-proof: the count on Leg.ToStand dropped ⇒ it never leaves
+            var far = Vehicle(w, new Vector3(150, 0, 0));
+            w.AddComponent(far, new PassengerBuffer());
+            v = far;
+            s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand };
+            Aboard(officer, driver);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+            Aboard(driver);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            s.Leg = (byte)EmergencyRunBehavior.Leg.Working;
+            Holds("the officer is out");
+            Aboard(driver, officer);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
         }
 
         /// <summary>

@@ -24,6 +24,7 @@ namespace Fdp.Toolkit.Tests.Eqs
             _w.RegisterComponent<InjuryThresholds>();
             _w.RegisterComponent<EffectState>();
             _w.RegisterComponent<CasualtyClaim>();
+            _w.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
         }
 
         public void Dispose() => _w.Dispose();
@@ -69,6 +70,22 @@ namespace Fdp.Toolkit.Tests.Eqs
             Assert.Equal((long)downFar.PackedValue, found[1].EntityId);       // incapacitated, further
             Assert.Equal((long)woundedNear.PackedValue, found[2].EntityId);   // only then the wounded
             Assert.Equal((long)woundedFar.PackedValue, found[3].EntityId);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13379</c> — a shot ANIMAL is no casualty: nobody bandages or carries it. 📐 <c>s6-buffalo</c>: the officer's partner carried the buffalo off, `s6-dog-attack`: the dog.
+        /// 🔴 Red-proof: the animal test dropped from <c>Generate</c> ⇒ two answers.</summary>
+        [Fact]
+        public void CE13379_AShotAnimal_IsNoCasualty()
+        {
+            var medic = Man(0f, Max);
+            var beast = Man(5f, 20f);
+            _w.AddComponent(beast, new Fdp.Toolkit.Animals.AnimalState());
+            var man = Man(20f, 50f);
+
+            var sensor = Ask(medic, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            Assert.Equal(1, new CasualtiesGenerator().Generate(medic, ref sensor, _w, found));
+            Assert.Equal((long)man.PackedValue, found[0].EntityId);
         }
 
         /// <summary>
