@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 32 | 23 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 34 | 24 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -1142,6 +1142,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - ⚠ `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`
 - ⚠ `CITY-TRAFFIC-ACCIDENT` — A traffic accident (one macro): two vehicles crash in the town's traffic and stay as wrecks, everyone aboard hurt by the crash; a passer-by who hears it phones it in; the dispatch HQ answers small - one police car, one ambulance, no cordon, no helicopter; the police close the wrecks' lane and wave the two sides past in turn, in the oncoming lane; the medics get the badly hurt driver out of his car and take him to the hospital; an engine comes only when a car burns · `ir-traffic-accident`, `ir-traffic-accident-fire`
 - `CITY-ARREST` — A police arrest: a guard holds a man who has given up and phones it in; one police car comes; its officer cuffs and searches him, walks him to the car, seats him in the back and drives him to the police station, where he is handed over; a man who has not given up is held by nobody and nothing is sent · `s6-shoplifter`, `s6-shoplifter-unheld`
+- ⚠ `CITY-STREET-TALK` — People stop to talk in pairs and threes, face each other and take turns; a quarrel heats up to yelling and pointing before any blow · `lc-street-talk`, `lc-street-argument`
 - `CITY-STREET-FIGHT` — A street fight (one macro): two men argue, then come to blows; people stop and stand round at a distance and one phones it in; one police car comes, its officer tells them to stop; the one who listens walks away, the one who keeps on is arrested; a blow between two civilians makes neither an enemy of the police; left alone the fight blows over; a police car on its beat that sees it deals with it alone, nothing leaves the station · `s6-street-fight`, `s6-street-fight-patrol`
 - `CITY-GARAGE-DRIVE` — A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door · `lc-garage-drive`
 - `CITY-EMERGENCY-RUN` — An emergency vehicle runs out with beacon and siren to the rendezvous point, waits there until it is called in, and goes home with priority only while it carries a casualty — in traffic, beacon off, when empty · `ir-priority-run`, `ir-staging`, `ir-station-run`
@@ -1153,6 +1154,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-FIRE-RESCUE` — The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it · `ir-fire-rescue`
 - `CITY-WINDOW-RESCUE` — A firefighter raises a ladder to the window of a man trapped upstairs, climbs in and brings him down · `s6-window-rescue`, `lc-showcase-window-rescue`
 - ⚠ `CITY-STREET-ROBBERY` — A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him · `s6-street-robbery`, `lc-showcase-street-robbery`
+- `CITY-CAR-DOORS` — People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them · `lc-car-doors`
 - `CITY-DROPPED-THINGS` — A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back · `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`
 - ⚠ `CITY-ARMED-RESPONSE` — Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in · `s6-armed-response`
 - `CITY-BACKGROUND-CRIME` — Now and then a place starts a small crime among the people already there (a mugging, a parked car taken); the police come only when somebody saw it, and search by the description he gives · `s6-background-crime`, `s6-unseen-crime`
