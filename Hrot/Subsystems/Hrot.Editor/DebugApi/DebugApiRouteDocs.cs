@@ -1303,9 +1303,9 @@ namespace Hrot.Editor.DebugApi
             Notes: new[]
             {
                 "Non-finite floats appear as string sentinels \"NaN\"/\"Infinity\"/\"-Infinity\" — valid JSON, not a bug.",
-                "⭐ CE-3935 — beside the dump: doing (the running behaviour's NAME; the dump has only BehaviorState.ActiveBehaviorHash) and references "
-              + "(every entity reference in the dump — a handle \"[20, v1]\", an {Index, Generation} pair, a packed contact id — mapped to the network id "
-              + "the other routes take; null = not a replicated unit). ⛔ Never pass a handle to /entities/{id}.",
+                "⭐ CE-3935 — every entity reference in the dump is shown as the NETWORK id the other routes take, in place (\"HeldBy\": 1008); "
+              + "references records each replacement (the local handle as written — \"[20, v1]\" or an {Index, Generation} pair, both written only for entity-typed fields — → its id); "
+              + "a reference with no network id (a route, a child, a gone unit) stays a handle and maps to null. doing = the running behaviour's NAME.",
                 "⭐ A behaviour's OWN state is Components.BrainDiagnostics.BehaviorParameters — searchable with a BehaviorParam condition (search_replay).",
                 "SHAPE: { EntityId, NetworkId, Components:{ ... } } — Components is PascalCase, and so is every "
               + "component and field name inside it (SimTransform.Position, NavigationIntent.Mode). Indexing a "
@@ -1498,7 +1498,7 @@ namespace Hrot.Editor.DebugApi
         [("POST", "/sim/step")] = new RouteDoc(
             Tool:    "step",
             Group:   "D — Sim / preview / time",
-            Summary: "Advance simulation by N discrete steps. Only meaningful in preview.",
+            Summary: "Advance simulation by N discrete steps (sim TIME: one tick each). Only meaningful in preview. ⭐ In a replay, to advance by RECORDED FRAMES use POST /replay/advance-frames (CE-3935).",
             Returns: "ok:true envelope.",
             Hint:    "No required params. Optional: count (number, def 1), dt (seconds per step, def 1/60). Example: step({count:5})",
             Params: new RouteParam[]
@@ -2922,6 +2922,23 @@ namespace Hrot.Editor.DebugApi
             },
             ExampleArgsJson: "{\"networkId\":1000}",
             ExampleGist: "list every decision unit 1000 made in the exercise, and why"),
+
+        [("POST", "/replay/advance-frames")] = new RouteDoc(
+            Tool:    "advance_replay_frames",
+            Group:   "I — Replay",
+            Summary: "⭐ CE-3935 — advance the replay by RECORDED FRAMES (by index, whatever time lies between them), each frame through the armed breakpoints: a hit stops ON that frame.",
+            Returns: "{ published, frame, atSeconds, resolvedFrom: advance-frames, advanced, stoppedByBreakpoint, breakpointId?, networkId? }",
+            Hint:    "Optional count (integer ≥ 1, default 1). Example: advance_replay_frames({count:500}) — run up to 500 frames, stop at the first breakpoint hit",
+            Params: new RouteParam[]
+            {
+                new("count", "integer", false, "How many recorded frames to advance (default 1)"),
+            },
+            Notes: new[]
+            {
+                "⛔ Not POST /sim/step — that advances sim TIME (ticks), and one tick may span several recorded frames (a headless live run records ~156 frames / s).",
+                "Back by frames: POST /replay/seek {frames: -n} (a jump, no breakpoint check). A frame jump forward without checks: POST /replay/seek {frames: n}.",
+                "Arm the stop first (POST /breakpoints, POST /entities/{id}/journal/break); with none armed it simply advances count frames.",
+            }),
 
         [("POST", "/replay/search")] = new RouteDoc(
             Tool:    "search_replay",

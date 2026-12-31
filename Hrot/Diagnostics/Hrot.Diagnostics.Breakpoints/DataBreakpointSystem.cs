@@ -25,9 +25,13 @@ namespace Hrot.Diagnostics.Breakpoints;
 //   playback applied the next frame it compared a frame with itself and never fired in a replay (measured: the journal break). An absent system is ignored.
 [UpdateAfter(typeof(Fdp.Toolkit.Replay.PlaybackTickSystem))]
 [TickMode(TickPolicy.WhenTimeAdvances)]
-public sealed class DataBreakpointSystem : IEcsModuleSystem
+public sealed class DataBreakpointSystem : IEcsModuleSystem, IReplayFrameCheck
 {
     private readonly IDataBreakpointManager _manager;
+
+    // ⭐ CE-3935 — installed once as this world's replay frame check; the world version of the last frame it scanned (that frame is not scanned twice)
+    private bool _frameCheckInstalled;
+    private uint _frameScannedVersion = uint.MaxValue;
     private readonly bool _eventPath;
     [Fdp.Core.FrameScratch("scratch — cleared at the top of each run and filled from this frame's world")]
     private readonly List<Entity> _pendingHitsBuffer = new();
@@ -52,11 +56,16 @@ public sealed class DataBreakpointSystem : IEcsModuleSystem
     {
         _manager = manager ?? throw new ArgumentNullException(nameof(manager));
         _eventPath = bus != null;
+        // ⭐ CE-3935 — the replay's per-frame check, installed AT CONSTRUCTION on the world the manager watches: every host that builds this system
+        //   (the editor, CGF) gets it by construction. 📐 Installed on the first tick instead, a replay opened paused and driven by
+        //   POST /replay/advance-frames ran with none (TickMode WhenTimeAdvances: measured, 5000 frames straight past a breakpoint).
+        if (manager.World is { } world) { ReplayState.SetFrameCheck(world, this); _frameCheckInstalled = true; }
     }
 
     /// <inheritdoc/>
     public void Execute(ISimulationView view, float deltaTime)
     {
+        if (!_frameCheckInstalled && view is EntityRepository world) { ReplayState.SetFrameCheck(world, this); _frameCheckInstalled = true; }
         // Fast early-out: no compiled delegates mounted.
         // This method intentionally contains no lambdas so that the compiler
         // does not emit closure allocations before this guard is reached.
@@ -64,14 +73,9 @@ public sealed class DataBreakpointSystem : IEcsModuleSystem
         ExecuteCore(view);
     }
 
-    // All lambda/closure code lives here so Execute itself stays allocation-free.
-    private void ExecuteCore(ISimulationView view)
+    /// <summary>The component-predicate scan of THIS frame (CE-1258: a Changed condition compares with the change baseline).</summary>
+    private void ScanComponents(EntityRepository repo)
     {
-        if (view is not EntityRepository repo)
-            throw new InvalidOperationException(
-                $"DataBreakpointSystem requires EntityRepository, got {view?.GetType().Name ?? "null"}.");
-
-        // ---- Component-data path ----------------------------------------
         // ⭐ CE-1258 (BV-28) — a Changed condition compares each entity with the start-of-tick copy, so it is exact per entity.
         using var baseline = Fdp.Toolkit.ReplayBrowser.Search.PredicateChangeBaseline.Use(_manager.ChangeBaseline);
 
@@ -109,6 +113,41 @@ public sealed class DataBreakpointSystem : IEcsModuleSystem
             foreach (var hitEntity in _pendingHitsBuffer)
                 _manager.OnHit(bp, hitEntity);
         }
+    }
+
+    // ---- ⭐ CE-3935 — the replay's per-frame check (IReplayFrameCheck) ----
+
+    /// <inheritdoc/>
+    public bool Armed => _manager.HasMountedDelegates;
+
+    /// <inheritdoc/>
+    public void BeforeFrame(EntityRepository world)
+    {
+        // what a "changed" compares with: THIS frame's predecessor (per tick it is the PreFrame copy — ChangeBaselineSystem)
+        if (_manager.ChangeBaseline is not { } baseline) return;
+        var mask = _manager.ChangedComponentMask();
+        if (!mask.Equals(default(BitMask512))) baseline.SyncFrom(world, mask);
+    }
+
+    /// <inheritdoc/>
+    public bool AfterFrame(EntityRepository world)
+    {
+        ScanComponents(world);
+        _frameScannedVersion = world.GlobalVersion;
+        return _manager.IsPaused;
+    }
+
+    // All lambda/closure code lives here so Execute itself stays allocation-free.
+    private void ExecuteCore(ISimulationView view)
+    {
+        if (view is not EntityRepository repo)
+            throw new InvalidOperationException(
+                $"DataBreakpointSystem requires EntityRepository, got {view?.GetType().Name ?? "null"}.");
+
+        // ---- Component-data path ----------------------------------------
+        // ⭐ CE-3935 — a replay that checked this very frame already (AfterFrame) is not scanned again: a "changed" would fire twice
+        if (repo.GlobalVersion != _frameScannedVersion) ScanComponents(repo);
+        _frameScannedVersion = uint.MaxValue;
 
         // ---- Event path -------------------------------------------------
 

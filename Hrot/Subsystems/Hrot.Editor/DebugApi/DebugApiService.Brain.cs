@@ -148,6 +148,12 @@ namespace Hrot.Editor.DebugApi
                 return new JsonObject { ["networkId"] = networkId, ["hasBrain"] = false, ["note"] = "No BehaviorState on this entity." };
             var json = brain.ToJson();
             json["networkId"] = networkId;
+            // ⭐ CE-3935 — a contact that is a unit is named by its NETWORK id (the id the other routes take), from its typed Entity, never a local
+            //   handle (📐 it was the packed handle, 4294967326); a heard-only contact (no unit) keeps its anonymous id
+            if (json["contactList"] is JsonArray contacts)
+                for (int i = 0; i < contacts.Count && i < brain.ContactRows.Count; i++)
+                    if (brain.ContactRows[i].Unit is { } unit && map.TryGetNetworkId(unit, out int contactId) && contacts[i] is JsonObject row)
+                        row["id"] = contactId;
             json["hasBrain"] = true;
             if (!brain.OnBrainNode)
                 json["note"] = "This node does not run the unit's brain (BV-6): only task / SOP / ROE are known. Switch to the brain's perspective.";
