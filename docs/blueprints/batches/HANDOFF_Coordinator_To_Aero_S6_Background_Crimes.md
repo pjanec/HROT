@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: Living City S6 — E18 background crimes (`2026-12-31`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** — CE-13391's gang half waits for the user's decision 3 (your DECISIONS §3, already listed for the user); do this meanwhile and go back to the gangs when the answer comes.
+Dispatched at `03727db14f`. Your scope is FROZEN at that sha. ⭐ Start: **now** — CE-13391's gang half waits for the user's decision 3 (your DECISIONS §3, already listed for the user); do this meanwhile and go back to the gangs when the answer comes.
 
 | row | what | done when |
 |---|---|---|
