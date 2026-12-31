@@ -88,6 +88,38 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-18126</c> — ground that burns is gone round by everybody, whatever his side; a way that ENDS in it still goes in; the fire out, the short way is back.
+        /// A steady fire builds nothing. 🔴 Red-proofs: the lookup in <c>GetCost</c> dropped ⇒ the west street through the fire; <c>FiresChanged</c> answers false ⇒ never priced.
+        /// </summary>
+        [Fact]
+        public void CE18126_AFireOnTheShortStreet_IsGoneRound_ByEverySide_UntilItIsOut()
+        {
+            var rig = new Rig();
+            rig.R.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();
+            rig.R.RegisterComponent<SimTransform>();
+            rig.R.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 0.1f, TimeScale = 1f });
+            var nav = (DotRecastNavmeshProvider)new RecastNavmeshFactory { TileCache = null }.Build(rig.Terrain)!;
+            Assert.True(MaxX(nav, Blue, rig.Doors()) < 90f, "nothing burns: the short west street");
+
+            var house = rig.R.CreateEntity();
+            rig.R.AddComponent(house, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var fire = new Fdp.Toolkit.Perception.Signatures.FireState();
+            fire.TryAdd(new Fdp.Toolkit.Perception.Signatures.FireSpot(45f, 300f, 0f, 300f, (SimInstant)1.0, 900f, 1f), 10.0);   // the whole west street
+            rig.R.AddComponent(house, fire);
+            var doors = rig.Doors();
+            Assert.True(MaxX(nav, Blue, doors) >= 200f, "it burns there: round the wood");
+            Assert.True(MaxX(nav, Red, doors) >= 200f, "whatever his side");
+            Span<NavWaypoint> into = stackalloc NavWaypoint[256];
+            Assert.True(nav.PlanPath(From, Enemy, into, Mask(Blue), doors) > 1, "a way that ends in the fire is still a way (a firefighter's)");
+            int builds = rig.Sight.Builds;
+            rig.Doors(); rig.Doors();
+            Assert.Equal(builds, rig.Sight.Builds);
+
+            rig.R.SetComponent(house, new Fdp.Toolkit.Perception.Signatures.FireState());
+            Assert.True(MaxX(nav, Blue, rig.Doors()) < 90f, "out: the short street again");
+        }
+
+        /// <summary>
         /// ⭐⭐ UF-6 (§9b, K8, K10) — the danger solve reads the unit's SIDE: a Direct record of Blue's is ONE <see cref="Fdp.Toolkit.Squad.DangerArea.DangerAreaKind.CoveredByFire"/> area on a route through
         /// its seen ground (entered where the grid starts, left where it ends) and nothing for Red; an Indirect record of Red's is one <c>Shelled</c> footprint for Red only.
         /// 🔴 Red-proofs: drop the side test in <c>CoveredByFireAreas</c> ⇒ Red gets the area; drop it in <c>ShelledFootprints</c> ⇒ Blue gets Red's shelling.

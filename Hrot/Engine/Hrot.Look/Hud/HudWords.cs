@@ -67,6 +67,7 @@ public static class HudWords
         UseReason.OtherSide => "enemy aboard",   // ⭐ R-4096
         UseReason.Unfit => "you are down",
         UseReason.Carrying => "hands full",
+        UseReason.HoldsOn => "holds on to it",   // ⭐ CE-13384 — a man not giving up his bag
         UseReason.NothingToDo => "nothing to do",
         UseReason.Failed => "failed",
         _ => "",

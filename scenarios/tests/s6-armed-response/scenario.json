@@ -1,0 +1,540 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "PROBE CE-13391"
+ },
+ "entities": {
+  "13391000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Response team",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "FireAndMovement",
+    "Params": {
+     "Objective": [
+      64,
+      150,
+      0
+     ],
+     "RushMetres": 15,
+     "ArrivalRadius": 15
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     150,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1205
+   },
+   "EntityInfo": {
+    "Name": "1 Officer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
+    "Designation": "SquadLeader"
+   }
+  },
+  "13391000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     152,
+     146,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1205
+   },
+   "EntityInfo": {
+    "Name": "2 Officer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
+    "Designation": "Wingman"
+   }
+  },
+  "13391000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     152,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1205
+   },
+   "EntityInfo": {
+    "Name": "3 Officer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
+    "Designation": "Wingman"
+   }
+  },
+  "13391000-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     152,
+     154,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1205
+   },
+   "EntityInfo": {
+    "Name": "4 Officer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
+    "Designation": "Wingman"
+   }
+  },
+  "13391000-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     150,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1205
+   },
+   "EntityInfo": {
+    "Name": "5 Officer",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13391000-0000-4000-8000-000000000001",
+    "Designation": "Wingman"
+   }
+  },
+  "13391000-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     60,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2030
+   },
+   "EntityInfo": {
+    "Name": "1 Gangster",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13391000-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     66,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2030
+   },
+   "EntityInfo": {
+    "Name": "2 Gangster",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13391000-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     56,
+     156,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2031
+   },
+   "EntityInfo": {
+    "Name": "3 Gangster",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13391000-0000-4000-8000-00000000000a": {
+   "SimTransform": {
+    "Position": [
+     70,
+     144,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2031
+   },
+   "EntityInfo": {
+    "Name": "4 Gangster",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13391000-0000-4000-8000-00000000000b": {
+   "SimTransform": {
+    "Position": [
+     84,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 1",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-00000000000c": {
+   "SimTransform": {
+    "Position": [
+     90,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 2",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-00000000000d": {
+   "SimTransform": {
+    "Position": [
+     100,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 3",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-00000000000e": {
+   "SimTransform": {
+    "Position": [
+     108,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 4",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-00000000000f": {
+   "SimTransform": {
+    "Position": [
+     40,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 5",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13391000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     36,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 6",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

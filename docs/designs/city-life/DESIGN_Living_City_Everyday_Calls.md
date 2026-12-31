@@ -121,7 +121,7 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? ✅ **ANSWERED `2026-12-30` (CE-13363): YES, for two STAGED cars — §5.1** |
 | 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? ✅ **ANSWERED §5.2**: the blow yes, the anger no |
-| 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
+| 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? ✅ **MEASURED `2026-12-31` (aero, CE-13391): NO.** `ForceId` has three values, and equal means *friend* everywhere: the eyes skip a man of the same side (`VisionBroadphase`), nobody fires at him (`LineOfFire`), he is not a target. Two gangs that are both Hostile ignore each other; one made Friend is the police's friend; one made Neutral is never fired at. 📐 16 comparisons of one side with another in 14 files; about 200 production files name the three values, and so do the wire, the map symbols and Unreal. ⇒ the decision is in [DECISIONS_Aero](../../blueprints/batches/DECISIONS_Aero.md) |
 | 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? ✅ **ANSWERED §5.2: no reaction** |
 | 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call ✅ **ANSWERED §5.2** |
 
@@ -143,6 +143,7 @@ There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's
 ⇒ ⭐ the handoff's "first fix": civilian avoidance — §5.3.
 
 ⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
+⭐ **Fixed by CE-13383** (`2026-12-31`): `near` / `task` / `side` / `health` / `embark` / `gesture` now COUNT, and a quantifier on a cue that cannot count is refused at load — [DESIGN_Scenario_Regression](../../DESIGN_Scenario_Regression.md) §3 ("`quantifier` — WHO counts").
 5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
 
 ### 5.3 The civilian CONTACT rule — a body is not walked into (CE-13376, R-5088 — coordinator under the handoff: GO, civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
@@ -1063,7 +1064,7 @@ graph TD
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
 
-## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: READY-TO-BUILD)*
+## 13. E3 — the street fight (CE-13378) *(drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_S6_The_Risk_Probes_Street_Fight.md), [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Civilian_Blow_Is_A_Disturbance.md); build-state: BUILT — `s6-street-fight` 21 / 21, `s6-street-fight-patrol` 16 / 16)*
 
 **Done when:** `s6-street-fight` on `living-town`: two men argue and come to blows, people stand round at a distance, one of them phones, a police car comes, an officer
 separates and warns them, one walks away, the one who keeps on is arrested and driven off. No fight ⇒ nothing (rails).
@@ -1143,10 +1144,9 @@ graph TD
   BP -->|DamageAssessed event| DMG[HealthApplicationSystem, the victim's owner]
   BP -->|report, after the phase| STAFF[staff inbox, HQ's node]
   STAFF --> BP
-  P[CityPatrol sees a fight]:::dead -.->|CE-13373, ship| STAFF
-  classDef dead fill:#fdd,stroke:#c00
+  P[CityPatrol sees a fight] -->|its crew report it| STAFF
 ```
-*What it shows: every caller exists and runs on every host with a brain. Red: a patrol that sees it, until ship's row lands.*
+*What it shows: every caller exists and runs on every host with a brain; a patrol car's crew report through the same inbox as a passer-by.*
 
 ### 13.3 Decisions
 
@@ -1165,3 +1165,299 @@ graph TD
 
 ① `HostileActs.ByBlow` + the two callers · ② `StreetFight` + the fear rule · ③ the crowd's focus + `CloseAct` + the call · ④ `Disturbance` at the HQ · ⑤ `BreakUpFight` ·
 ⑥ the macro + `s6-street-fight` (+ its golden, 1 / 4 / 8 threads) · ⑦ the riot group, SMOKE, the docs. A second scenario, the passing patrol, follows ship's CE-13373.
+
+### 13.5 As built *(drone, `2026-12-31`)*
+
+📐 `s6-street-fight`: fists up 3 s, blows 16 s, the call 17 s, the car 35 s, the warning 48 s, one walks away 60 s, the other cuffed 62 s, seated 88 s, at the station 111 s.
+
+| the design said | what the live runs changed |
+|---|---|
+| they walk up to each other | ⛔ both walking, each stepped round the other and they circled 1.8 m apart for good ⇒ within 3 m one stands his ground (`StandsHisGroundM`) |
+| the blow needs nothing new | ⛔ two civilians keep 1.6 m apart (the walk's avoidance) and an arm reaches 1.5 m: the man walking up pushed the other away ⇒ two men with `Demeanour.Mode` Brawl do not avoid each other (`CarKinematicsSystem.Brawls`, the ram order's precedent; the contact rule CE-13376 still keeps the bodies apart). A declared neighbour read of the walk |
+| a brawl draws people | ⛔ from the first second, the two still 6 m apart ⇒ a man is a brawler only once they square up |
+| `Disturbance` = 12, incident kind 3 | 13 and 4: aero's armed man (CE-13381) took the numbers first; ONE rule, `OfficersJob`, for the jobs an officer gets out for |
+| both callers of the blow ask `ByBlow` | only the possessed man's (`OperatorControlBehavior`) and the fight itself; the riot keeps `Commit`: its target is always the forces |
+
+**The passing patrol** (`s6-street-fight-patrol`, nobody near to phone): seen from 40 m and reported 12 s, the warning 22 s, cuffed 36 s, at the station 55 s.
+
+| ⭐ | |
+|---|---|
+| he sees it | `CityPatrolBehavior.NoticeOnHisBeat` (ship's CE-13373) with the officer's own finder (`BreakUpFightBehavior.Fighter`): a `Disturbance` where the men stand, once |
+| ⛔ the HQ never registered him there | arrivals and orders went to a car IN A GROUP (`SupportCommandBehavior.VehicleOf`), and a car on its beat has none: the incident stayed at Dispatched and nobody got out ⇒ `CarOf`. ⛔ SUPERSEDED by CE-13387 (ui): *`IncidentMachine.OnTheJob` — a car alone works an officer's job only, never a big scene (a cordon needs a group)*. A car alone now cordons with its own riders, so the machine counts it for every incident |
+| ⭐ the riot had the same reach fault (CE-15052) | a rioter circled the policeman out of an arm's reach ⇒ he does not avoid the person standing where he is going (`CarKinematicsSystem.GoesForHimM`) |
+
+**Known limits:** a blow has no sound: people notice by sight alone. ⛔ SUPERSEDED by CE-13387: *a lone patrol car sent to a BIG incident stands there with its crew aboard* — its riders now cordon (Urban Incident §24.6).
+
+## 14. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
+
+🔒 User, `2026-12-30`: *"A human player can probably switch the weapon and threaten someone, or trying to using his use key something that induces the crime scene situation."*
+
+### 14.1 INVENTORY *(graph: `search_graph name_pattern=".*(Till|Counter|Store|Cashier|Register).*" label=Class` → 80, none a shop or a till · `".*(Wallet|Bag|Purse|Valuable|Loot|Stolen|Theft|Steal|Robber|Mugging|Burglar|Crime).*"` → 5, none a crime · `".*Owner.*"` → 43, all NETWORK ownership; grep over the brains, the civilians and the use key; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| the player's verbs | ✅ the use key: `OperatorUseActions.For` (the ONE rule, station and brain) · the brain's `OperatorControlBehavior.OperateUse` (per entity, brain phase) |
+| take a parked car | ✅ `UseVerbKind.Drive` on an empty vehicle (drone, CE-13377: it works, ⛔ nobody notices) |
+| force a locked door | ✅ `UseVerbKind.BreachDoor` |
+| take a bag | ✅ `Bags.CanTake` / `Bags.Take` (aero, CE-13381 — *"shared with the player's act"*); her hands up when a weapon is held on her (CE-13380) |
+| a till, a shop counter | ⛔ nothing |
+| a car's owner | ⛔ nothing (no lock, no keys, no owner) |
+| a witness noticing an ACT | ✅ `CivilianBehavior.RememberBlast` — one stamper, arms heard / seen / weapon (ship CE-13372, aero CE-13380); the `CloseAct` cue is free (drone's CE-13378 fight uses it, unmerged); ✅ the `Routine` door |
+| cross reads in the brain phase | ✅ `BrainPhase.Contribute(…, declareReads)` — the last-tick view |
+
+### 14.2 The picture
+
+```mermaid
+classDiagram
+  class OperatorUseActions { <<existing>> For(): + TakeBag on a person with a bag }
+  class OperatorControlBehavior { <<existing>> OperateUse: + marks the act on HIMSELF }
+  class CrimeActs { <<NEW>> Of(verb, target): the kind or none · Mark() · NearestSeen() }
+  class CrimeAct { <<NEW, unmanaged, recorded>> Kind, At, Until }
+  class Bags { <<existing, aero>> Take(): after the phase }
+  class CivilianBehavior { <<existing>> RememberBlast: + the crime arm, cue CloseAct }
+  class WitnessCall { <<existing>> Cue CloseAct, From }
+  OperatorControlBehavior --> OperatorUseActions
+  OperatorControlBehavior --> CrimeActs : the press is a crime
+  CrimeActs --> CrimeAct : on the actor
+  OperatorControlBehavior --> Bags : TakeBag, after the phase
+  CivilianBehavior --> CrimeActs : what he sees, last tick
+  CivilianBehavior --> WitnessCall
+```
+*What it shows: one new class and one new component; the act is marked by the actor on himself, and the witness reads it — nobody writes another man.*
+
+```mermaid
+sequenceDiagram
+  participant P as player (possessed body)
+  participant B as his brain, OperateUse
+  participant C as the parked car
+  participant W as a passer-by, RememberBlast
+  participant HQ as dispatch HQ
+  P->>B: use key on the car
+  B->>B: CrimeActs.Of(Drive, car) = CarTheft
+  B->>B: CrimeAct on himself, for its seconds
+  B->>C: the embark, as before
+  W->>W: next tick, he sees an act within reach
+  W->>W: WitnessCall, cue CloseAct, from the act
+  W->>HQ: after his delay, a call
+```
+*What it shows: the witness is never told; he notices the act from the marker, a tick later.*
+
+```mermaid
+graph TD
+  BR[CGF brain phase, parallel] --> OC[OperatorControl: the player]
+  BR --> CV[CivilianHsm: passers-by]
+  OC -->|own entity| CA[CrimeAct]
+  CV -->|declared read, last tick| CA
+  OC -->|follow-up after the phase| BG[Bags.Take: writes both men]
+```
+*What it shows: no new system is registered; the one write to two men is the existing follow-up.*
+
+### 14.3 Decisions
+
+| | |
+|---|---|
+| ⭐ the act is a marker on the ACTOR (`CrimeAct`), not an event | a witness on any later tick asks what he can see — the noticing fence (CE-13372: no new perception system). It is unmanaged and recorded (a replay shows it). ⚠ Component id **509**: backend's block 434–449 is full on every lane; 509 is free on every pushed lane (the coordinator's 500–511, as drone and aero did) |
+| ⭐ ONE table decides which press is a crime: `CrimeActs.Of(verb, target)` | ⛔ not a check per verb in the brain; an AI robber can mark the same act through `CrimeActs.Mark` |
+| a car **not his**: a CIVILIAN (neutral) car taken by anyone not on the FRIEND side — driven, or got into EMPTY (Board) | ⭐ no owner exists, so the rule is by side: a policeman boarding a police car is not a theft; a civilian, a criminal turned hostile by one blow (`HostileActs`, drone measured) or an insurgent taking a civilian car is. 📐 **Board counts**: the civilian car (1002) has NO driver seat (four seats beside an abstract driver), so boarding it empty is how it is taken — `s6-player-car-theft`'s first run marked nothing. ⛔ Boarding one with people in it (a taxi, a lift) is not a theft. ⛔ Rejected: a new owner field (no source of truth in any scenario). ⛔ SUPERSEDED: *"a NEUTRAL man taking a NEUTRAL car"* — it missed a criminal turned hostile |
+| a door forced | `BreachDoor` on a LOCKED door |
+| a mugging | ⭐ a new verb `TakeBag` (appended to `UseVerbKind`, the wire), offered when `Bags.CanTake`; done at once by `Bags.Take` after the phase. ⛔ No executor: nothing takes time |
+| the witness | ⭐ a fourth arm in `RememberBlast`: an act within `WitnessSeenWithinM` ⇒ `WitnessCue.CloseAct`, from where the act is, the seen delay. Gated at the situation: no act, no call |
+| ⛔ the till | not built: no shop, counter or till exists. Lean (to the coordinator): a shop robbery is the mugging of the man behind the counter (his till as a held item), once a shopkeeper exists |
+
+### 14.4 As built *(backend, `2026-12-31`; `86be5b577d` + `b9318bb883`)* — matches §14.2, one deviation
+
+| | |
+|---|---|
+| ✅ the verbs | `TakeBag` (appended to `UseVerbKind`; `UseReason.HoldsOn` appended), offered first on a man with a bag (`OperatorUseActions.Body`), done in the brain (ActionId 0) through `Bags.Take` after the phase · `Drive`/`Pilot`/`Board` and `BreachDoor` unchanged, only judged |
+| ✅ the table | `CrimeActs.Of` — ⚠ **DEVIATION from §14.3:** Board counts. 📐 `s6-player-car-theft`'s first run marked nothing; a log showed `verb=Board`: the civilian car (1002) has NO driver seat (four beside an abstract driver), so boarding it EMPTY is how it is taken. ⭐ A car with someone in it (a taxi, a lift) is not a theft |
+| ✅ the mark | `CrimeActs.Mark` from `OperatorControlBehavior.OperateUse`, on HIMSELF, added with its final value; `CrimeAct` id 509, registered with `WitnessCall` |
+| ✅ the witness | `CivilianBehavior.SeesACrimeWorthCalling` on the `Routine` door (beside drone's fight arm, merged the same night) and the crime arm in `RememberBlast` ⇒ `WitnessCue.CloseAct`, `From` the act, `Who` the man · the read declared in `AiBrainReads` |
+| ✅ rails (red-proved, 7 compiling mutations) | `EmbarkNodesTests.CE13384_TheCrimeTable_*` · `_ForcingALockedDoor_*` · `_TakingTheBag_*` · `CivilianHsmTests.CE13384_AManWhoSeesACarTaken_*` · `_AnActLongOver_OrFarFromHim_*` · `OperatorUseActionsTests.CE13384_*` |
+| ✅ scenario | `s6-player-car-theft` 5 / 5 with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: the thief in the seat 5.75 s, the near passer-by notices it as a close act 5.75 s and phones 38.25 s; nobody before; the far one never |
+| ⏳ not here | the till (no shop exists) and the size of the HQ's answer to a theft call — both to the coordinator ([note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13384_Two_Decisions.md)) |
+
+## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
+
+### ⭐⭐⭐ `INVENTORY` — **and it changes the row: ONE HALF IS ALREADY BUILT**
+
+| query / grep | what it returned |
+|---|---|
+| `search_graph '{"name_pattern":".*Incident.*","label":"Class"}'` | **2** — `TrafficIncident`, SumoSharp's `Incident`. ⛔ Neither is the HQ's |
+| `grep -rn "IncidentPicture"` | `Fdp.Toolkits/Squad/Command/IncidentPicture.cs` + `IncidentMachine` + `SupportCommandBehavior` |
+| ⭐⭐⭐ `grep -rn "MergeMetres"` | 🔒 **THE MERGE IS BUILT AND READ** — `IncidentPicture.cs:161` and `:176` (`float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres`, **300 m**), fed from `IncidentMachine.cs:22` ← `SupportCommandBehavior.IncidentMergeM`, with its own rail `IncidentPictureTests.cs:58` |
+| `CivilianBehavior.Calling` | 🔒 **a civilian's call ALREADY LANDS IN THE HQ's PICTURE** — `EmergencyDispatch.Call(...)` through the ONE report path (`ReportInjection.InjectTo`), the same one `RaiseRequest` uses |
+| ⭐⭐ `CityPatrolBehavior.cs` | 🔴 **ONE action, `Patrol` — NO noticing, NO reporting.** That is the row's real gap |
+
+⇒ ⭐⭐⭐ **"Several calls join ONE incident" needs NO new code.** ⛔ Building a second merge would be the duplicate this repo keeps producing (ruling 9).
+⭐ **What this row builds is the policeman's half, and the row's own words say how: _"a patrolling policeman notices by the same piece"_.**
+
+```mermaid
+graph TD
+  subgraph built["⭐ ALREADY BUILT — do not rebuild"]
+    CIV["CivilianBehavior.Routine<br/>(CE-13372's door)"] -->|sees| REM["RememberBlast → WitnessCall"]
+    REM --> CALL["CivilianBehavior.Calling"]
+    CALL -->|EmergencyDispatch.Call| INJ["ReportInjection.InjectTo<br/>the ONE report path"]
+    INJ --> PIC["IncidentPictureOps<br/>merge within MergeMetres (300 m)"]
+    PIC --> HQ["the HQ's one incident"]
+  end
+  subgraph build["⭐⭐ THIS ROW BUILDS"]
+    PAT["CityPatrolBehavior.Patrol"] -.->|"① the SAME noticing<br/>SeesSomethingWorthCalling"| REM2["he notices"]
+    REM2 -.->|"② the SAME piece<br/>EmergencyDispatch.Call"| INJ
+  end
+  classDef dead fill:#fff0f0,stroke:#c00
+  class PAT,REM2 dead
+```
+**Caption — what the picture shows that prose hid:** every arrow into the HQ already exists; the policeman is the only node with no edge to `EmergencyDispatch.Call`.
+⇒ the row is an ADOPTION, and its proof is a scenario, not a new mechanism.
+
+```mermaid
+sequenceDiagram
+  participant P as patrolling policeman
+  participant N as CivilianBehavior.SeesSomethingWorthCalling
+  participant D as EmergencyDispatch.Call
+  participant H as the HQ's IncidentPicture
+  P->>N: on patrol, is there something worth calling?
+  N-->>P: a man down within WitnessSeenWithinM
+  P->>D: Police (+ Casevac when he can see hurt)
+  D->>H: through ReportInjection.InjectTo
+  H->>H: within MergeMetres of an open incident ⇒ JOIN IT
+  Note over H: a civilian's call and his join the SAME incident — by the existing merge
+```
+
+| ⭐ acceptance | |
+|---|---|
+| **the policeman notices and reports** | a rail: on patrol beside a man down, he calls — through `EmergencyDispatch.Call`, not a copy |
+| **his call JOINS, it does not open a second incident** | the proof that the built merge serves this row: a scenario where a civilian and the policeman both report and the HQ holds **ONE** incident |
+| ⛔ **no new merge, no new report path, no new perception** | the three pieces already exist; this row only gives the patrol brain an edge to them |
+
+### ⭐ `CE-13373` — **AS BUILT** *(ship, `2026-12-31`)*
+
+| ⭐ as built | |
+|---|---|
+| **`CityPatrolBehavior.NoticeOnHisBeat`** called at the top of `Patrol`'s tick | ⭐ EDGES only: the noticing is `CivilianBehavior.SeesSomethingWorthCalling`, the report `EmergencyDispatch.Call`, the joining the HQ's own `MergeMetres` — ⛔ **no merge, no report path and no perception written here** |
+| **`CityPatrolState.Reported` / `HasReported`**, `NewSceneM 60` | a man on his beat is ONE call, not one per tick; a scene beyond 60 m is a new one |
+| ⛔⛔ **the scene is marked reported ONLY once a call LANDS** | 📐 `EmergencyDispatch.Call` returns **false** when the man has no HQ yet (`HqFor` null). Marking first would leave a policeman who drove past before his HQ existed **silently never reporting it**. ⇒ he keeps noticing until a call leaves |
+
+| ✅ gates | |
+|---|---|
+| rails (in the patrol's OWN suite, T-1) | `CE13373_APatrollingPoliceman_NoticesAManDownOnHisBeat` · `CE13373_AQuietBeat_IsNeverReported` · `CE13373_TheSameSceneIsOneCall_ButANewSceneIsANewCall` |
+| red-proof | ⭐⭐ `if (false && …)` on the noticing guard ⇒ `AQuietBeat` **FAILS**. ⚠ **The FIRST red-proof PASSED and that was the finding**: with no HQ in the fixture the call could not land either way, so the rails were testing the no-HQ path. ⇒ the fixture now builds an HQ, and only then does the guard decide |
+| suite / parallel | **77 / 77**, and **77 / 77** under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+
+⚠ **Two fixture facts, both MEASURED after a rail went red** — the scan `EmergencyDispatch.Noticed` queries `.With<BehaviorState>().With<SimTransform>()`, so a hurt
+man with **no `BehaviorState`** is invisible to it however hurt he is; and an **HQ is just an entity whose `BehaviorState.ActiveBehaviorHash` is `SupportCommand`'s**.
+
+⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end. The merge it would exercise is built and
+unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
+
+## 15. E16 — the gang war (CE-13391) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Gang_War.md); build-state: BUILDING — §15.1 built; the two gangs wait for [decision 3](../../blueprints/batches/DECISIONS_Aero.md))*
+
+### 15.1 Defence of others *(built)*
+
+🔒 User, `2026-12-30`: *"not to kill the enemy at any cost, only when in danger"*. The police already may shoot a man who aims at THEM (AW-18, `ForceLevels.SelfDefence`). Now also one who endangers somebody else.
+
+```mermaid
+classDiagram
+  class ForceLevels { <<existing>> LevelFor, ConductPermits + DefenceOfOthers() NEW }
+  class EscalationLadder { <<existing>> asked after it }
+  class WeaponPosture { <<existing, replicated>> whom he aims at }
+  class Engagement { <<existing>> IsNoShoot: a civilian }
+  ForceLevels --> WeaponPosture : the gunman's
+  ForceLevels --> Engagement : his target
+  ForceLevels --> EscalationLadder
+```
+*What it shows: one more question in the one place that decides how much force a man may use; no second ROE.*
+
+| | |
+|---|---|
+| who is protected | a civilian the weapon is raised on, or a man of the officer's own side it is aimed at |
+| against whom | that gunman only, and only while he does it |
+| ⛔ not | a gangster who aims at another gangster (a gangster in civilian clothes is no civilian: he is Hostile) · a weapon only carried · a colleague who covers a suspect |
+| ⚠ what it permits, it does not order | an officer on another job (`Arrest`) still does not fire |
+| rails | `ArmamentTests.CE13391_APolicemanDefendsOthers` |
+
+
+## 16. The traffic stop (CE-13385, E17) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
+
+### 16.1 INVENTORY *(graph: `search_graph name_pattern` `.*(Patrol).*` → 1 (a showcase example) · `.*(Violation|SpeedLimit|Speeding|Drunk|Swerv|Reckless).*` → 0 of ours · `.*(Kerb|Curb|Roadside|Shoulder|PullOver|Verge).*` → 0 · `.*(Pursuit|Pursue|Chase).*` → `PurePursuitController` (steering, not a chase) · `.*(Beacon|Siren|VehicleLights|LightRule).*` → 0 classes (the struct and system by grep) · `.*(Arrest|Custody|HoldAndCall).*` → ui's set · `.*(Intox|Alcohol|Temperament|Trait…).*` → `CombatTemperament` only; `search_code "pull over"` + grep; ⚠ coverage not checkable through the CLI)*
+
+| needed | exists? | used |
+|---|---|---|
+| a patrol on its beat | ✅ `CityPatrolBehavior.Patrol` (CE-13316), with ship's noticing (CE-13373) | ⭐ the stop is PART of the patrol: one state field + one hook after `NoticeOnHisBeat` |
+| a car that stops when asked | ✅ `StopAtSignalBehavior` (the checkpoint, CE-4622 K-6): a REACTION, stops on its own course, holds while its people are out, the paused task goes on | ⭐ extended, ⛔ not copied: `Kerb` — pull over to the right; a car left EMPTY stays |
+| "out, hands up" | ✅ `ComplyAtCheckpoint` | ⭐ sent to the drunk driver |
+| the arrest | ✅ ui's `Arrest` (CE-13375): challenge, cuff, search, lead, seat, board | ⭐ assigned to the officer with this car and this man |
+| lights | ✅ `VehicleLights.Emergency` + `EmergencyRunBehavior.SetBeacon` (the crew's switch, kept by `LightRuleSystem`) | ⭐ his own beacon |
+| a car breaking a rule · the patrol noticing it · the walk-up and talk | ⛔ none | ⭐ BUILT here |
+| a drunk driver's trait | ⛔ none; ⛔ no component id free below 512 | ⭐ none needed — see D2 |
+
+### 16.2 The picture
+
+```mermaid
+classDiagram
+  class CityPatrolBehavior { <<existing, ship>> +Patrol() NoticeOnHisBeat() }
+  class CityPatrolState { <<existing>> +TrafficStopState Stop }
+  class TrafficStops { <<new>> +Run() +Notice() +Swerves() +OfficerOf() SpeedingMps NoticeM SwerveFlips KerbM }
+  class TrafficStopState { <<new>> Phase Offence Car Officer Watch Flips Done DoneUntil }
+  class StopAtSignalBehavior { <<existing, extended>> +Tick() +ToKerb() Kerb }
+  class TrafficStopTalkBehavior { <<new>> +Tick() +Points() +DriverOf() }
+  class ComplyAtCheckpoint { <<existing>> }
+  class ArrestBehavior { <<existing, ui>> }
+  CityPatrolBehavior --> TrafficStops : each tick
+  CityPatrolState *-- TrafficStopState
+  TrafficStops ..> StopAtSignalBehavior : reaction "pull over"
+  TrafficStops ..> TrafficStopTalkBehavior : order to his officer
+  TrafficStopTalkBehavior ..> ComplyAtCheckpoint : reaction to the drunk driver
+  TrafficStopTalkBehavior ..> ArrestBehavior : order to himself
+```
+**Caption — what the picture shows that prose hid:** three of the five boxes already existed; the stop is the glue between them, and every arrow out of it is an EVENT (a reaction or an order), never a write to another entity.
+
+```mermaid
+sequenceDiagram
+  participant P as Patrol car (CityPatrol)
+  participant C as the car
+  participant O as his officer
+  participant D as its driver
+  P->>P: Notice: speed > 16.7 m/s, or steering flips side 3x in 8 s
+  P->>P: beacon on, after it (straight, re-aimed each 1 s)
+  P-->>C: StopAtSignal {50 m ahead, Kerb 0.9}
+  C->>C: slows, pulls over to the kerb, stands
+  P->>P: pulls in 9 m behind it, stops
+  P-->>O: TrafficStopTalk {car, patrol, offence}
+  O->>O: out, to the REAR corner (road side), to the window, talks
+  alt speeding
+    O->>O: a ticket (Warning), back, aboard
+    C->>C: waved on 120 s after it stopped
+  else swerving (a drunk driver)
+    O-->>D: ComplyAtCheckpoint (out, hands up)
+    O-->>O: Arrest {vehicle: patrol, suspect: driver}
+    O->>D: cuffs, searches, seats him in the back, boards
+    C->>C: EMPTY: stays where it stopped
+  end
+  P->>P: officer back aboard: beacon off, the beat goes on
+```
+
+```mermaid
+graph TD
+  BRAIN["the brain phase (every node with a brain)"] --> PAT["CityPatrol on the patrol car"]
+  PAT --> RUN["TrafficStops.Run (inside Patrol)"]
+  RUN -->|AssignTacticalIntentEvent, Reaction| SAS["StopAtSignal on the stopped car"]
+  RUN -->|AssignTacticalIntentEvent, Superior| TALK["TrafficStopTalk on the officer"]
+  TALK -->|Reaction| CAC["ComplyAtCheckpoint on the driver"]
+  TALK -->|Superior| ARR["Arrest on the officer"]
+  HQ["SupportCommand / IncidentMachine (the HQ)"]
+  classDef dead fill:#fff0f0,stroke:#c00
+  class HQ dead
+```
+**Caption:** the HQ is NOT in the picture — a traffic stop is the patrol's own work, no call and no incident (red: never reached by this feature). ⚠ So the arrested driver is not taken to the station here (that run belongs to the HQ's arrest incident).
+
+### 16.3 Decisions
+
+| # | decision | why · ⛔ rejected |
+|---|---|---|
+| D1 | ⭐ the patrol NOTICES by what the car does, measured: `VehicleState.Speed` > the town limit + 10 km/h; SWERVING = its steering past 4° on alternate sides 3× within 8 s, within 50 m | ⛔ a scripted "this car is an offender" flag: the patrol would know what it cannot see. ⚠ The limit is the TOWN's (`living-town` roads.json 13.9 m/s on every road); a per-road limit needs the road graph in the brain — not done |
+| D2 | ⭐ the OUTCOME follows what was seen: stopped for swerving ⇒ a drunk driver ⇒ "out, hands up" and the arrest; stopped for speeding ⇒ a ticket, let go | ⛔ a hidden "drunk" trait on the driver: no component id is free (509 was the last), and a trait the officer reads at the window adds nothing a swerving car does not already say. ⚠ A drunk who does NOT weave is not caught |
+| D3 | ⭐ pulling over is the checkpoint's `StopAtSignal` with a `Kerb` offset (both legs moved right, so the creep runs at the kerb) and a car left EMPTY stays | ⛔ a second "pull over" behaviour (ruling 9). ⛔ An empty checkpoint car still drives on at 300 s — only `Kerb > 0` holds it, so the checkpoint goldens do not move |
+| D4 | ⭐ the officer walks to the REAR corner on the road side, then the window — never in front | 🔒 how police approach a stopped car; a realism row checks it (`bearing`, never 0–60° within 10 m) |
+| D5 | ⭐ the chase is a straight move re-aimed each second, not a SUMO priority route | ⚠ a SUMO route re-planned every second to a moving point is not a chase; the car is ≤ 60 m ahead on his street when he starts |
+| D6 | ⭐ the car he stopped is not stopped again for an hour (`DoneUntil`, his own state) | 📐 a released speeder drives on at the same speed — without it the patrol would stop him again a second later |

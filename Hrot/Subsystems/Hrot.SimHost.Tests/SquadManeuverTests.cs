@@ -5899,7 +5899,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-13387</c> — the ADOPTED car is the police on scene like a launched one: it leads, at a blast it is ordered the cordon, at a held suspect its officer (not its
-        /// driver) is ordered to arrest him. 🔴 Red-proofs (compiling): <c>ResponderVehicle</c> answering <c>VehicleOf</c> alone ⇒ no lead, no cordon, no arrest.
+        /// driver) is ordered to arrest him. 🔴 Red-proofs (compiling): <c>CarOf</c> answering <c>VehicleOf</c> alone ⇒ no lead, no cordon, no arrest.
         /// </summary>
         [Theory]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Police)]
@@ -6374,17 +6374,28 @@ namespace Hrot.SimHost.Tests
         /// launched / the police secure the scene · SuspectHeld not split ⇒ no police request.
         /// </summary>
         [Theory]
-        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest)]
-        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
-        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight)]   // ⭐ CE-13378 — two men fighting
-        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job)
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, Fdp.Toolkit.Squad.Command.IncidentKind.Arrest, BehaviorNames.Arrest, false)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ArmedMan, Fdp.Toolkit.Squad.Command.IncidentKind.ArmedMan, BehaviorNames.Arrest, false)]   // ⭐ CE-13381 — a man with a gun: the same small call, and the officer hunts for him
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, false)]   // ⭐ CE-13378 — two men fighting
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Fdp.Toolkit.Squad.Command.IncidentKind.Disturbance, BehaviorNames.BreakUpFight, true)]   // ⭐ CE-13378 — the PATROL car alone, no group round it: it works the job by itself. 🔴 Red-proof: IncidentMachine asking VehicleOf
+        public void CE13375_AHeldSuspect_IsASmallIncident_ForThePoliceAlone(Fdp.Toolkit.Squad.Command.RequestKind call, Fdp.Toolkit.Squad.Command.IncidentKind kind, string job, bool alone)
         {
             var p = Headquarters();
             EmergencyTypes(p);
             Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
             var (ambulanceGroup, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
-            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
             var repo = p.S.Repo;
+            Entity policeGroup, police;
+            if (!alone) (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            else
+            {
+                police = policeGroup = repo.CreateEntity();
+                repo.AddComponent(police, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)CallPoliceCar });
+                repo.AddComponent(police, new SimTransform { Position = new Vector3(0f, 300f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                if (!repo.IsComponentTypeRegistered<BehaviorState>()) repo.RegisterComponent<BehaviorState>();
+                repo.AddComponent(police, new BehaviorState { Origin = BehaviorOrigin.Superior, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.CityPatrol) });
+                Join(p, police);
+            }
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
             var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
             if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
@@ -8358,6 +8369,7 @@ namespace Hrot.SimHost.Tests
             s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // round the junction, east
             TickFor(s, 0.3);
             Near(junction, PostureOf(s, s.Members[3]).Post.Point, "the file's last man stays ON the junction: its rear guard");
+            Assert.True(PostureOf(s, s.Members[3]).Post.Hole, "a fighting-position post: he holds the boards (📐 a cover search from the junction sent him out of the trench)");
             Assert.True(((Vector3)AdvanceToOf(s, s.Members[0]).Objective).X > 42f, "#1 goes on east, past the junction");
         }
 

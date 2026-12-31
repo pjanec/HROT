@@ -201,7 +201,7 @@ same grenade step the entry uses.*
 | every corner | grenaded before it is rounded (`2026-12-30`, the realism steer row 1) — ⛔ WAS: only when an identified enemy was within 25 m of it; 📐 measured on `front-trench-clear`: with the remnant down or unseen the file rounded every corner blind |
 | stuck | a step not done in 40 s ⇒ ask again from where he stands |
 | the JUNCTION (`2026-12-30`, the realism steer row 4) | `PickCorner` marks the BRANCH — the leg on that is neither the one he came by nor the one taken (toward the threat) — and the corner grenade goes DOWN THE BRANCH first; past the junction the file's LAST live man (never #1, never the thrower) stays ON it as the rear guard: a Watch post there, his arc down the branch (±30°), until the clear ends. Rail `CE13049_AtAJunction_*`, scenario `front-trench-junction` (J1 / J2) |
-| ⛔ not built | #3 SkyWatch in the file; the hold facing back once cleared; ⏸ the corner grenade itself never flies in the scenarios yet (the thrower, fighting in his bay, does not walk to his throwing point — CE-13049 tracker row) |
+| ⛔ not built | #3 SkyWatch in the file; the hold facing back once cleared; ✅ the corner grenade flies (`2026-12-31`): the thrower could not walk the boards to his throwing point — CE-2636, not his fight; `front-trench-clear` (3) and R1@(620,100) pass. ✅ R1@(635,110) too (`2026-12-31`): the corner thrower is the grenade carrier FOREMOST in the file and throws from HIS OWN stack point — a trench is one man wide; 📐 traced, the second Grenadier at the file's tail was sent to #2's stack point past four men and the step gave up after 30 s. `front-trench-clear` all rows PASS |
 | rails | `SquadManeuverTests.CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd` (red-proved: the back-leg filter dropped ⇒ he turns back) |
 | the attack runs it after the assault | `InfantrySquadAttackBehavior.BuildTree` | `front-trench-assault` rows 2 and 3 |
 
@@ -257,6 +257,12 @@ was **`Flanked`** — the intruder stood outside the men's arcs, so each took hi
 
 ⏳ Still red in the scenario: D2 / D3 — ⚠ the scenario itself needs fixing first (five attackers authored on ONE spot; the defenders start on the open ground, not in the
 trench). D2: the weapon brain's `HiddenTargetThrow` needs a live NAMED contact; a man heard round a corner (TrenchAlert A) is anonymous by design — the next question.
+
+✅ **As built, `2026-12-31` — `front-trench-defend` 4 / 4.** Three causes, each measured by trace: ① the scenario authored five attackers on one spot and the defenders off the trench
+(fixed in the scenario); ② **a trench is one man wide** — the plan's greedy post pick sent men PAST squad-mates in their bays, every move answered *blocked*
+(`DefencePostPicker.Untangle`, hole-to-hole posts only, the squared walk ⇒ the order-keeping assignment); ③ **no man could walk the boards at all** — CE-13003's 45° gait rule
+read the V's cut UNDER the boards (CE-2636, the boards now exempt like a floor frame, `CarKinematicsSystem`). ⭐ D2 needed no code: an attacker within 6 m round a corner is heard
+clearly (TrenchAlert B) ⇒ the weapon brain's existing `HiddenTargetThrow` throws, and CE-13042 lets the earth shield the thrower.
 
 
 ## 6. The hand-held jammer and direction finding *(the user's idea)*

@@ -185,6 +185,10 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
+        /// <summary>⭐ <c>CE-13383</c> — the cues whose <see cref="Quantifier"/> COUNTS the units the name matches (any · all · atLeast:n · atLeast:P%);
+        /// any other cue refuses the key at load. Measured from the verifier: each of these reads <c>Quantified</c>.</summary>
+        public static readonly IReadOnlyList<string> Counts = new[] { "near", "task", "side", "health", "embark", "gesture", "field", "aboard", "crossing", "throughwall", "bearing", "route",
+            "far", "close", "grows", "indoors", "cover", "exists", "land", "heading", "grade", "still", "exposed", "flicker", "slow", "perceives" };
         public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route", "fire", "grows", "indoors", "edge", "door", "crossing" }).ToArray();   // ⭐ CE-13366 — a crossing (LinkTraversal): board, climb, ladder, shore, lift
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
@@ -1516,6 +1520,7 @@ namespace Hrot.Editor.Director
             var spec = new JsonObject();
             var where_ = new List<(string, string, JsonNode?)>();
             string? hit = null, path = null, op = "==", quantifier = "any", side = null, from = null, to = null, building = null;
+            bool quantifierGiven = false;   // ⭐ CE-13383
             bool dead = false, upright = false, fighting = false; int men = 2;
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
@@ -1662,7 +1667,7 @@ namespace Hrot.Editor.Director
                     case "margin": margin = v is JsonValue gv && gv.TryGetValue<double>(out var gd) ? (float)gd : -1f; break;
                     case "m": m = v is JsonValue mv && mv.TryGetValue<double>(out var md) ? (float)md : 0f; break;
                     case "value": value = v?.DeepClone(); break;
-                    case "quantifier": quantifier = v?.ToString() ?? "any"; break;
+                    case "quantifier": quantifier = v?.ToString() ?? "any"; quantifierGiven = true; break;
                     case "elements":
                         if (v is JsonValue ev && ev.TryGetValue<int>(out var en) && en >= 1) elements = en; else problems.Add($"{where}: elements is an integer >= 1");
                         break;
@@ -1941,6 +1946,9 @@ namespace Hrot.Editor.Director
             if (on != "between" && (to != null || margin != 3f)) problems.Add($"{where}: to and margin belong to a between cue");
             if (!CheckCue.Ops.Contains(op)) problems.Add($"{where}: op '{op}' is not one of {string.Join(" ", CheckCue.Ops)}");
             if (!IsQuantifier(quantifier)) problems.Add($"{where}: quantifier is any, all, atLeast:n or atLeast:P% (1..100)");
+            // ⭐⭐ CE-13383 — a quantifier on a cue that cannot COUNT units is refused at load, never silently read as "any"
+            //   (📌 S6's gate probe: "atLeast:250 near" held with one man there — the near cue then ignored it; it counts now)
+            else if (quantifierGiven && !CheckCue.Counts.Contains(on)) problems.Add($"{where}: quantifier belongs to a cue that counts units ({string.Join(", ", CheckCue.Counts)}); a {on} cue cannot count");
             if (where_.Count > 0 && on is not ("shot" or "blast" or "field")) problems.Add($"{where}: where filters a shot or a blast row (or, on a field cue, the elements of a * path)");
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");

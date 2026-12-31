@@ -559,6 +559,11 @@ stateDiagram-v2
 | from the first parked vehicle on, no step of this move puts the hull into a vehicle about it, side and tail too (`Bumps`) | turning back into the lane its tail swept the parked one; the brake looks only ahead |
 | the same guard for ANY vehicle steering more than 0.08 rad below 6 m/s; held so, it pulls **straight on** until its tail is clear, then turns; the next try is straight back | 📐 `ir-incident-medics`: the ambulance set off 20 cm beside an abandoned car, its tail swung into it at 3 m/s and the knock killed the man aboard. Backing does not help one that close beside |
 | one ordered to ram (`RamOrder`) is not held | it is meant to touch |
+| ⭐ `CE-18128`: a slower vehicle ahead, driving the same way, is followed (`FollowSpeed`) | the brake of CE-18117 saw standing vehicles only: two ambulances called in together, the second drove into the first |
+| ⭐ `CE-18128`: a civilian vehicle that stands lets one coming past pass before it pulls out (`PassesFirst`) | 📐 `ir-dispatch`: the waiting ambulance pulled out in front of the second |
+| ⭐⭐ `CE-18128`: the speed the give-way allows also caps the avoidance's answer (`yieldCap`) | 📐 `ir-dispatch`, 102 s: ordered to brake, the ambulance sped up from 3 to 5 m/s into the one ahead: the avoidance's push is a speed of its own. ⛔ A rule for two ways running together was built and dropped: it changed nothing in 64 geometries |
+| ⭐ `CE-18128`: after 4 s of giving way it edges on at 0.5 m/s (`PatienceSeconds`, `EdgeOnMps`), slow enough that the others brake for it | 📐 `lc-showcase-square`: a police car stood 25 s at a corner for a stream of people and cars |
+| ⭐ `CE-18127`: a CIVILIAN vehicle stands for a man walking into its lane (`PersonCrossing`); one who stands is steered round as before; a combat vehicle keeps its own rule | 📐 an ambulance ran over a paramedic crossing the street |
 | the nudge is for **animals only** | a car is not pushed aside |
 | no way: it stays behind the parked one | ⛔ never a push |
 

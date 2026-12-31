@@ -76,7 +76,7 @@ namespace Hrot.Core.Tkb
         private const float ApcEngineRange   = 300f;
         /// <summary>⭐ BR-16 — the RWS station's height on the APC (m): the 2.5 m hull's roof; the weapon's own 0.3 m pivot sits above it.</summary>
         private const float ApcRwsZ = 2.5f;
-        private const float RifleShotRange   = 1500f;   // ⭐ CE-2480 (R-2143) — a rifle's crack at a human's audibility (was 400, and capped by the 200 m ear)
+        internal const float RifleShotRange   = 1500f;   // ⭐ CE-2480 (R-2143) — a rifle's crack at a human's audibility (was 400, and capped by the 200 m ear)
         /// <summary>⭐ CE-4635 — a flamethrower's roar (m): a loud hiss and a whoomph, heard closer than a rifle's crack.</summary>
         internal const float FlameRoarRange  = 200f;
         private const float RpgShotRange     = 1500f;   // ⭐ CE-2480 — a shoulder launch, as NedTkbCatalog's LauncherReport
@@ -373,6 +373,8 @@ namespace Hrot.Core.Tkb
             Insurgent(tkb, "AfghanFighterRpg", TkbEntityTypes.Urban_AfghanFighterRpg, OutfitCatalog.AfghanFighter, RpgLauncher(), AkRifle());
             Insurgent(tkb, "AfghanMachineGunner", TkbEntityTypes.Urban_AfghanMachineGunner, OutfitCatalog.AfghanFighter, MachineGun());
             // ⭐ CE-4649 (BW-12) — the Archer and the Crossbowman: the same template, everyday clothes (OutfitCatalog.Archer), their silent weapon
+            Insurgent(tkb, "GangMember", TkbEntityTypes.Urban_GangMember, OutfitCatalog.Gang, AkRifle());   // ⭐ CE-13391 — street clothes, a rifle or a pistol
+            Insurgent(tkb, "GangMemberPistol", TkbEntityTypes.Urban_GangMemberPistol, OutfitCatalog.Gang, Pistol());
             Insurgent(tkb, "Archer", TkbEntityTypes.Urban_Archer, OutfitCatalog.Archer, Bow());
             Insurgent(tkb, "Crossbowman", TkbEntityTypes.Urban_Crossbowman, OutfitCatalog.Archer, Crossbow());
             ArcheryTarget(tkb);
@@ -567,7 +569,7 @@ namespace Hrot.Core.Tkb
         private static WeaponMountDto AkRifle() => Rifle() with { WeaponType = "AK_Rifle" };
 
         /// <summary>⭐ M5 — the infantry rifle (the InfantrySoldier's mount), as a second mount.</summary>
-        private static WeaponMountDto Rifle() => new()
+        internal static WeaponMountDto Rifle() => new()   // ⭐ CE-13391 — internal: the armed response officer carries the same rifle (one mount, not a copy)
         {
             InitialAmmunition = RifleAmmo, MagazineSize = RifleMagazine, ReloadSeconds = RifleReloadSeconds, MuzzleVelocity = RifleMuzzleVelocity,
             Range = RifleRange, Penetration = RiflePenetration, AmmoGuid = TkbEntityTypes.Munition_556Ball, TracerAmmoGuid = TkbEntityTypes.Munition_556Tracer,

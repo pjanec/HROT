@@ -357,11 +357,6 @@ namespace Hrot.AI.Behaviors.Brains
             => !SquadManeuverRunner.IsUnit(world, e) && ServiceOf(world, e)?.Service is EmergencyService.Police or EmergencyService.Ambulance
                && !DroneStrikeGroups.IsStation(world, e) && !IsAircraft(world, e);
 
-        /// <summary>⭐⭐ <c>CE-13387</c> — THE responder's vehicle, for both kinds of responder: a launched group's first member (<see cref="VehicleOf"/>), or an adopted patrol car
-        /// itself (<see cref="BareCar"/>). ⛔ Asking <see cref="VehicleOf"/> alone left an adopted car without a lead, a cordon or an arrest, its officers aboard.</summary>
-        public static Entity ResponderVehicle(EntityRepository world, Entity responder)
-            => BareCar(world, responder) ? responder : VehicleOf(world, responder);
-
         /// <summary>⭐ <c>CE-13387</c> — the roster a responder commands: a group's own, or for an adopted patrol car one holding the car (so its riders are its men).</summary>
         public static bool TryResponderRoster(EntityRepository world, Entity responder, out UnitRoster roster)
         {
@@ -427,7 +422,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
-                var v = ResponderVehicle(world, g);
+                var v = CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !IsAircraft(world, v) || ServiceOf(world, v)?.Service != service) continue;
                 if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v)) continue;
                 return v;
@@ -463,7 +458,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != kind) continue;
-                var v = ResponderVehicle(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
+                var v = CarOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
                 if (IsAircraft(world, v)) continue;   // ⭐ CE-13357 — a road run is a CAR's: the police helicopter is the police too, but it watches (Helicopters)
                 if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }
@@ -519,6 +514,10 @@ namespace Hrot.AI.Behaviors.Brains
             var first = roster.SubordinateEntities[0];
             return !first.IsNull && w.IsAlive(first) && ServiceOf(w, first) != null ? first : Entity.Null;
         }
+
+        /// <summary>⭐⭐ <c>CE-15042</c> / <c>CE-13378</c> / <c>CE-13387</c> — THE responder's vehicle: a patrol car standing alone is its own, a group's is its <see cref="VehicleOf"/>.
+        /// ⛔ Asking <see cref="VehicleOf"/> alone left an adopted car without a lead, a cordon or an arrest, its officers aboard.</summary>
+        public static Entity CarOf(EntityRepository w, Entity g) => BareCar(w, g) ? g : VehicleOf(w, g);
 
         internal static EmergencyServiceDto? ServiceOf(EntityRepository w, Entity a)
             => CombatTkb.TryGetTemplate(w, a, out var t) ? t.GetDescriptor<EmergencyServiceDto>() : null;

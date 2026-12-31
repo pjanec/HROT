@@ -2485,7 +2485,9 @@ sequenceDiagram
 | ⭐ `CE-18123`: NOT called in and on its own way (the traffic has no open road to the rendezvous) ⇒ it waits 70 m from its stand, never through the scene | 📐 the hospital west of the square, every waiting place east of it (the query prefers the nearest station's side): the ambulance stood in the square before it was secure |
 | ⭐ `CE-18124`: leaving, home nearer than the exit road ⇒ straight home | the exit road is the rendezvous, often beyond the scene |
 | ⭐ `CE-18124`: a wounded man standing still does not step aside (`CarKinematicsSystem`, as a man down) | 📐 at the CCS he gave way to every medic who came to treat him |
-| ⭐ `CE-18125`: the police fetch a P1 beside a fire; only one IN it (5 m) is the firefighters' | C3's own words; 📐 with the water's 15 m, two men 8 m from a burning car bled out while the police stood 40 m off |
+| ⭐ `CE-18125`: the police fetch a P1 beside a fire; only one IN it (2 m of its edge) is the firefighters' (`FindCasualtiesToFetch`, the treatment ask with that margin) | C3's own words; 📐 with the water's 15 m, two men 8 m from a burning car bled out while the police stood 40 m off |
+| ⭐ `CE-18126`: ground that burns is priced ×200 for every route on foot or wheels (`UnderFireSight.BurningOf`, built in the same serial pass as the places under fire) | 📐 a policeman and two walking wounded crossed the burning hall. Priced, never closed: a firefighter's way ends in it |
+| ⭐ `CE-18129`: a paramedic who could not load the man he HOLDS tries again; the ambulance taken ⇒ he lays him down first | 📐 one failed walk at the crowded CCS and he kept him in his arms to the end |
 | the HQ waits 4 s | a run between two tries (2 s), or one just called in and still at its rendezvous, also has no move |
 | the wreck rules stay | they stop it at once, before it drives into one |
 | ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |
@@ -2986,6 +2988,10 @@ lacked was *which* free vehicle — it took the FIRST on the roster, at any dist
 | the rails | `CE13316_APatrolAnswersOnlyWithinItsReach` pins the two numbers, so a later edit cannot drop the bound to 0 (a car from anywhere) or below a car's own district |
 | ⏭ still to come | **`ir-patrol`** — the row is NOT done until it passes (R-4277) |
 
+⭐ **CE-13387 (ui, `2026-12-31`):** `ir-patrol`'s row *"Patrol 2 takes the run"* now asks for the cordon and the officers getting out. 📐 When the call comes, Patrol 2
+already stands within 10 m of its police stand (33 m from the scene), so the run is replaced by `SecureScene` one tick later — it cordons, which is what a car
+on the spot does. ⛔ SUPERSEDED: *the task seen after the call is `EmergencyRun`* (true only while an adopted car got no cordon).
+
 ⚠ **`ir-dispatch` is RED at this commit and it is not drone's**: *"the ambulance reaches the blast point (within 20 m) — it does not stand in the jam"* fails with
 and without this change. Measured, not assumed.
 
@@ -3023,9 +3029,10 @@ for `VehicleOf(group)`, and a bare car is in no group. **One lookup now serves b
 
 | lookup | a unit (group) | an adopted `BareCar` |
 |---|---|---|
-| `ResponderVehicle(world, responder)` | `VehicleOf(group)` | the car itself |
+| `CarOf(world, responder)` (the one CE-13378 added; CE-13387 spread it to every caller) | `VehicleOf(group)` | the car itself |
 | `TryResponderRoster(world, responder, out roster)` | its `UnitRoster` | a roster of one: the car — `SecureSceneBehavior` posts the riders of each roster vehicle |
 
+⛔ SUPERSEDED (CE-13378, `OnTheJob`): *"a lone patrol car never counts for a big scene"* — a car now cordons with its own riders, so the machine counts it for every kind.
 Every HQ-side caller uses them (`IncidentScene` orders, `IncidentMachine`, `CloseLaneBehavior`, `SecureSceneBehavior`). Proof: `SecureSceneBehaviorTests.CE13387_*`,
 `SquadManeuverTests.CE13387_*` (cordon and arrest), scenario `ir-adopted-patrol-cordon` (a beat car with no police station). ⚠ `lc-showcase-square`
 cannot show it: its police is a station post at the market, not a beat car.

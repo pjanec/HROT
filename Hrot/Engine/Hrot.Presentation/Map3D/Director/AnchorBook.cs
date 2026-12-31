@@ -346,6 +346,10 @@ public sealed class AnchorBook
         => a.On is "near" or "task" or "side" or "health" or "embark" or "gesture"
            && AnyUnit(a, world, units, e => Holds(a, world, e, behaviourName));
 
+    /// <summary>⭐ <c>CE-13383</c> — the ONE per-unit test of a near / task / side / health / embark / gesture cue, for the verifier's counted form
+    /// (<c>quantifier</c> all · atLeast:n · atLeast:P%): the same test <see cref="HoldsFor"/> asks of "any unit".</summary>
+    public static bool HoldsOn(AnchorSpec a, EntityRepository world, Entity e, Func<int, string?> behaviourName) => Holds(a, world, e, behaviourName);
+
     private static bool Holds(AnchorSpec a, EntityRepository world, Entity e, Func<int, string?> behaviourName)
     {
         switch (a.On)

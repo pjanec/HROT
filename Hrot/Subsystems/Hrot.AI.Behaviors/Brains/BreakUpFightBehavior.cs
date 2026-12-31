@@ -15,7 +15,7 @@ using Hrot.Map.Definitions.Behavior;
 namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §12) — <c>BreakUpFight</c>: the officer gets out, walks up to the fight, tells them to stop
+    /// ⭐⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — <c>BreakUpFight</c>: the officer gets out, walks up to the fight, tells them to stop
     /// (<see cref="UtteranceKind.Warning"/>, twice), and arrests the man whose fists are still up (<see cref="ArrestBehavior"/>). Everybody stopped, or nobody there ⇒ back to the car.
     /// <para>⭐ He knows a fight by what anybody sees: raised fists. ⭐ He writes only himself.</para>
     /// </summary>
@@ -143,7 +143,7 @@ namespace Hrot.AI.Behaviors.Brains
         private struct FightersTag { }
 
         /// <summary>The nearest man with his fists raised (no policeman, no soldier) within <paramref name="reach"/> of <paramref name="scene"/>, or Null.</summary>
-        private static Entity Fighter(EntityRepository world, Entity self, Vector3 scene, float reach)
+        internal static Entity Fighter(EntityRepository world, Entity self, Vector3 scene, float reach)
         {
             var found = Entity.Null;
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>()) return found;
