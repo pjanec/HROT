@@ -1,0 +1,37 @@
+{
+ "$doc": "s6-shoplifter-unheld (CE-13375): the gate. The guard reaches the thief; nothing else happens.",
+ "runFor": 90,
+ "later": [
+  "Dispatch",
+  "Police station strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "the guard is beside him",
+   "on": "near",
+   "who": "Store guard",
+   "point": [
+    30,
+    142
+   ],
+   "within": 4
+  },
+  {
+   "name": "REALISM: a man who has not given up is not detained",
+   "never": {
+    "on": "field",
+    "who": "Thief",
+    "path": "Custody.Detained",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "nothing is sent: no police car leaves the station",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 1 #1"
+   }
+  }
+ ]
+}

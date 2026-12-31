@@ -107,6 +107,7 @@ namespace CarKinem.Systems
             _health = repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>();
             _convoy = repo.IsComponentTypeRegistered<CarKinem.Convoy.ConvoyTrail>();   // ⭐ CE-9001 (C-6)
             _animals = repo.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>();   // ⭐ CE-3457 — a world without animals never looks
+            _civilians = repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>();   // ⭐ CE-13376 — a world without civilians never pushes
             _vehicleYield = repo.IsComponentTypeRegistered<VehicleParams>();                 // ⭐ CE-18117 — but a world with VEHICLES always brakes for one standing ahead
 
             // Read spatial grid from singleton (Data-Oriented dependency)
@@ -263,6 +264,8 @@ namespace CarKinem.Systems
         private bool _recovery;
         [Fdp.Core.NotState("set once in Initialize from component registration")]
         private bool _health;
+        [Fdp.Core.NotState("registration test read once per tick: is CivilianState registered (CE-13376)")]
+        private bool _civilians;
         [Fdp.Core.NotState("registration test read once at construction: is ConvoyTrail registered")]
         private bool _convoy;
         [Fdp.Core.NotState("registration test read once at construction: is AnimalState registered")]
@@ -857,7 +860,9 @@ namespace CarKinem.Systems
             // ⭐ CE-4040 — the walker whose TURN it is at a doorway (DoorPassageSystem holds the rest) does not give way: the
             //   others stand waiting round the door, and giving way to them pushed him off the doorway's axis for good (a deadlock)
             // ⭐ CE-13369 — nor does a hull going round a parked one on the way it rehearsed: bent off it, it met the parked one or the wall it had cleared
-            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
+            // ⭐ CE-18124 — nor does a WOUNDED man who stands and waits: 📐 at the collection point he stepped aside for every medic who came to treat him, three of them after him for 150 s
+            bool waitsHurt = _health && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
+            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity);
@@ -965,6 +970,16 @@ namespace CarKinem.Systems
                 {
                     yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
                     bent = false;
+                }
+                // ⭐⭐ CE-13376 (R-5088 / STEER_Coordinator_To_Terrain_Contact_Rule_Go; S6 design §5.3) — a CIVILIAN never walks INTO a body: his new position is pushed
+                //   back by half its overlap with every person within ContactDistanceM of where they stood at the tick's start (they do the same from their side), so a
+                //   crowd at a gate presses and queues instead of passing through itself. 📐 Before: 4.6 people/(m·s) through a 3 m gate (a real crowd ~1.3–1.9).
+                //   ⛔ Never through a wall: a push that crosses a closed barrier is dropped. Soldiers keep today's avoidance (not decided for them).
+                if (dt > 0f && _civilians && repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(entity))
+                {
+                    var pushed = ContactPush(pos2D, tf.Position.Z, entity, spatialGrid, repo);
+                    if (pushed != pos2D && (_terrain == null || !CrossesClosedBarrier(pos2D, tf.Position.Z, pushed, _terrain.SurfaceZ(pushed.X, pushed.Y, tf.Position.Z))))
+                        pos2D = pushed;
                 }
             }
             else
@@ -2551,6 +2566,35 @@ namespace CarKinem.Systems
         /// A stair step is well inside it, so two men on one stair still give way.
         /// </summary>
         public const float AvoidanceStoreyGapM = 1.5f;
+
+        /// <summary>⭐ <c>CE-13376</c> — the distance (m) at which two people's bodies touch (two shoulder half-widths).</summary>
+        public const float ContactDistanceM = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3) — <paramref name="at"/> pushed back by HALF its overlap with each live person within <see cref="ContactDistanceM"/> of where that person
+        /// stood at the tick's start (the spatial grid). Half, because the other one does the same from his side (a symmetric, per-entity correction: he moves only himself).
+        /// Dead bodies are walked over (CE-3573), a man riding is not in the street, another storey is not a neighbour. 0 B.
+        /// </summary>
+        private Vector2 ContactPush(Vector2 at, float z, Entity self, SpatialHashGrid grid, EntityRepository repo)
+        {
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
+            int n = grid.QueryNeighbors(at, ContactDistanceM, near);
+            var push = Vector2.Zero;
+            for (int i = 0; i < n; i++)
+            {
+                var (other, p) = near[i];
+                if (other.IsNull || other == self) continue;
+                if (!Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, other)) continue;
+                if (repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) continue;
+                if (_health && Fdp.Toolkit.Combat.Injury.StateOf(repo, other) == Fdp.Toolkit.Combat.InjuryState.Dead) continue;
+                if (repo.HasComponent<SimTransform>(other) && MathF.Abs(repo.GetComponentRO<SimTransform>(other).Position.Z - z) > AvoidanceStoreyGapM) continue;
+                var rel = at - p; float d = rel.Length();
+                if (d >= ContactDistanceM) continue;
+                var dir = d > 1e-4f ? rel / d : new Vector2(MathF.Cos(self.Index * 2.399963f), MathF.Sin(self.Index * 2.399963f));   // exactly on top: a fixed side per man
+                push += dir * ((ContactDistanceM - d) * 0.5f);
+            }
+            return at + push;
+        }
 
         /// <summary>
         /// ⭐ AQ99 C (R-2065) — no way round a man down at <paramref name="down"/>: on NEITHER side of him, across the walker's way, does

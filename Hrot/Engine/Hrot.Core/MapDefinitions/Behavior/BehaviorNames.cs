@@ -289,6 +289,8 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13375</c> (same design) — a policeman arrests a man already held: out of the car, challenge, cuff, search, walk him to the car, seat him in the back,
         /// board. Ordered by the HQ at an arrest incident, or by a patrol that sees a fight.</summary>
         public const string Arrest = "Arrest";
+        /// <summary>⭐ <c>CE-13375</c> (same design) — a guard (or anyone) holds a man who has given up and phones it in, once.</summary>
+        public const string HoldAndCall = "HoldAndCall";
         /// <summary>⭐ <c>CE-2239</c> part 2 (CV-11, FL-5; docs/DESIGN_Civilians_And_Crowd_Control.md §5j) — a policeman holds his post in
         /// the line, fires at the nearest Hostile within <c>Reach</c> (his ROE's force level picks the weapon) and strikes with the baton
         /// within arm's reach. The security types run it by default.</summary>

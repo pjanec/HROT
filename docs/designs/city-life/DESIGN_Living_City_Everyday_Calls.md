@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-31 (CE-13375 the arrest + E9 designed, READY-TO-BUILD — ui)
-build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; CE-13375 THE ARREST + E9 building (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
-current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · CE-13375 the arrest + E9 (READY-TO-BUILD, building) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1) and §10 (E2, the window rescue) BUILT; CE-13375 THE ARREST + E9 BUILT (its own section); noticing, E2, the arrest + E9, E7, E3, E5/E6 and risks 1/2/4/6/7 DISPATCHED `2026-12-31` ([overnight plan](../../blueprints/batches/PLAN_Coordinator_S6_Overnight.md), CE-13372…13379 — each lane designs its row's details with UML first); the rest DESIGN
+current-answer: §9 E1 the traffic accident (built) · §10 E2 the window rescue (built) · CE-13375 the arrest + E9 (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -133,16 +133,74 @@ with the probe scenario `cp-gate-300`: 300 civilians on a grid inside, each orde
 | measured | value | a real crowd |
 |---|---|---|
 | a queue forms | ✅ 40 within 6 m of the gate's inside by 8 s | ✅ |
-| the flow through the 3 m gate (25 → 200 out, 14.25 → 27 s) | ⛔ **13.7 people/s = 4.6 people per metre per second** | ~1.3–1.9 /(m·s) (bottleneck experiments: Weidmann; Seyfried et al.) ⇒ **2.5–3.5× too fast: bodies overlap in the gate** |
+| the flow through the 3 m gate (25 → 200 out, 14.25 → 27 s) | ⛔ **13.7 people/s = 4.6 people per metre per second** | ~1.3–1.9 /(m·s) (bottleneck experiments: Weidmann; Seyfried et al.) — ⚠ the flow alone did NOT prove overlap (that was an inference): runners at a full 3 m/s with ~0.7 m spacing give that flow without touching |
+| ⭐ bodies overlap in a press — measured DIRECTLY (a walk rail: 100 through a 3 m gap) | ⛔ **closest pair 0.00 m; 2 221 frames with a pair under 0.3 m** | ✅ confirmed. ⚠ In the open, or 12 at a 1.2 m gap, avoidance alone keeps them ≥ 0.7 m apart — only a real press shows it |
 | speed | ⚠ 300 civilians ran at ~0.15× real time in the headless verify (240 s of sim in 1 638 s of wall) | — |
 
 **Why** (`RVOAvoidance.cs:55-64`, called by `CarKinematicsSystem.ApplyCollisionAvoidance` `:2771` for every walker): a body overlap is answered only by a
 SPRING added to the walker's velocity (10 × the overlap) — his drive toward his goal keeps pressing, so in a press the spring yields and bodies interpenetrate.
 There is no hard non-overlap rule, and no crowd solver runs in SimHost (Detour's dtCrowd is constructed only by tests; ORCA exists only inside SumoSharp).
-⇒ ⭐ the handoff's "first fix": civilian avoidance (§5.3).
+⇒ ⭐ the handoff's "first fix": civilian avoidance — §5.3.
 
 ⚠ **A grammar trap found on the way:** the `near` cue IGNORES a `quantifier` — "atLeast:250 near the point" silently read as "anyone near it" and passed at
 5.5 s. Counts use `close` (`point`, `m`, `quantifier`). Reported to the coordinator.
+
+### 5.3 The civilian CONTACT rule — a body is not walked into (CE-13376, R-5088 — coordinator under the handoff: GO, civilians only) *(terrain, `2026-12-31`; build-state: BUILDING)*
+
+INVENTORY (`search_graph ".*(Avoid|Separation|Crowd|Rvo|Orca|Jostle|HumanGait).*"` Class, 60): the walk's avoidance is `RVOAvoidance.ApplyAvoidance`
+(`CarKinem/Avoidance/RVOAvoidance.cs`), called for every mover by `CarKinematicsSystem.ApplyCollisionAvoidance` (`:2771`); `CrowdAgentUpdateSystem` /
+`DotRecastDtCrowdProvider` (dtCrowd) are constructed only by tests; `OrcaCrowd` lives only in SumoSharp. ⇒ no contact rule exists to reuse; the new step sits
+beside the avoidance it complements.
+
+```mermaid
+classDiagram
+  class CarKinematicsSystem { <<existing, the walk>> +ContactPush(at, z, self, grid, repo) +ContactDistanceM = 0.5 }
+  class RVOAvoidance { <<existing>> ApplyAvoidance — the spring and the give-way (unchanged) }
+  class SpatialHashGrid { <<existing>> QueryNeighbors — positions at the tick start }
+  class CivilianState { <<existing component>> the marker: who gets the rule }
+  class PhysicsColliderReaders { <<existing>> IsPerson }
+  CarKinematicsSystem --> RVOAvoidance : bends the wanted velocity
+  CarKinematicsSystem --> SpatialHashGrid : neighbours within 0.5 m
+  CarKinematicsSystem ..> CivilianState : the rule's gate
+  CarKinematicsSystem ..> PhysicsColliderReaders : only people push
+```
+*What the picture shows that prose hid: nothing new holds state — the rule is a pure function of the tick-start grid, inside the one walk every person takes.*
+
+```mermaid
+sequenceDiagram
+  participant G as SpatialHashSystem (each frame, before the walk)
+  participant W as CarKinematicsSystem (per person, parallel)
+  G->>G: the grid of where everyone stands now
+  W->>W: avoidance bends his step (as today)
+  W->>W: integrate the step (HumanGait), the wall guard (CE-2450)
+  alt he is a civilian
+    W->>G: who is within 0.5 m of his new position?
+    W->>W: push back by HALF each overlap (the other does the same)
+    W->>W: drop the push if it crosses a wall
+  end
+  W->>W: the mesh guard, then write HIS OWN position
+```
+*What the picture shows that prose hid: he moves only himself, reading positions from the tick's start — the per-entity parallel rule holds by construction,
+and two people meeting split the overlap without talking to each other. In a press the overlap settles at about one tick's step (~0.05 m at 3 m/s).*
+
+📐 **As built:** 100 civilians through a 3 m gap — closest pair **0.46 m** (was 0.00), no frame with a pair under 0.3 m (was 2 221), flow **1.79** people/(m·s) (a real crowd's band); rail `CarKinematicsSystemTests.CE13376_*`.
+
+```mermaid
+graph TD
+  P[SimHostCoreLogicPack — the muscle] --> M[GroundKinematicsModule]
+  M --> S[SpatialHashSystem]
+  M --> K[CarKinematicsSystem — every person, every frame]
+  K -.->|only with CivilianState| C[ContactPush]
+```
+*What the picture shows that prose hid: the rule runs wherever a person walks (the muscle on every node that moves people); a world with no civilians never pays it.*
+
+| decision | why · rejected (one line) |
+|---|---|
+| a position push of HALF the overlap, against tick-start neighbours | symmetric, deterministic at any thread count, writes only self · ⛔ a stiffer spring — still yields to the drive |
+| contact at 0.5 m (two shoulder half-widths) | a body, not the 1.6 m avoidance shell · ⛔ the avoidance radius — a personal-space bubble, not a body |
+| CIVILIANS only (`CivilianState`) | the handoff's "civilian avoidance"; soldiers' doorway stacks untouched · ⏳ every person — the user's, once proven (gate flow in the note) |
+| dead bodies walked over, other storeys and riders ignored | the avoidance's own exclusions (CE-3573, CE-2304, I-2c) |
+| a push across a closed barrier is dropped | never through a wall (CE-2450's rule) |
 
 ### 5.1 Risk 3 answered — two staged cars crash in SUMO traffic and stay as wrecks (CE-13363) *(drone, `2026-12-30`)*
 
@@ -483,7 +541,7 @@ sequenceDiagram
 | rails | `LadderSpotsTests` · `LadderRescueTests` · `FireResponseTests.CE13374_*` · `PersonCarrierTests` (CE-19053) |
 | ⏳ not here | a man who can walk helped down · two men footing the ladder · Unreal's picture of raising it (the firefighter stands facing the wall) · the ladder carried from the engine |
 
-## ⭐⭐ `CE-13375` — THE ARREST (+ E9 the shoplifter) *(ui, `2026-12-31`, S6 §4 row ARREST; build-state **READY-TO-BUILD**, R-4467)*
+## ⭐⭐ `CE-13375` — THE ARREST (+ E9 the shoplifter) *(ui, `2026-12-31`, S6 §4 row ARREST; build-state **BUILT** — `s6-shoplifter` 16 / 16, R-4467)*
 
 📄 Dispatched by [HANDOFF coordinator → ui](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_S6_The_Arrest_Shoplifter.md) (frozen at `49c07b1cd7`). **Done when:** a rail per
 step (red-proved); `s6-shoplifter` on `living-town` — the officer orders, the thief surrenders, is escorted, seated, driven, handed over at the station; no call ⇒
@@ -682,6 +740,26 @@ rider but the driver and a man in custody gets `Arrest` once. Rail in `SquadMane
 runs through the real brain tick under the parallel read check in `ArrestBehaviorTests.Pair.cs` (the prisoner has no task: `Held` starts in an
 empty slot); ⛔ superseded: "the read check is first exercised by step 11".
 
+**Step 9 as built** *(`2026-12-31`)*: `CustodyHandover` (`StationAt`, `CarriesPrisoner`, `HandOverFrom`, `HeldKey = −5`); the run's Home leg
+calls it on both ways of passing Home, as a follow-up inside the parallel phase. Any carrier home at a police station with a man in custody, not
+only an arrest run. Rails `CustodyHandoverTests`.
+
+**Step 10 as built** *(`2026-12-31`)*: `EmergencyDispatch.Call(world, self, kind, at, wia)` — and `CivilianBehavior`'s witness call now goes
+through it (same reports, same order). `HoldAndCallBehavior` (`{suspect}`): walks to him, detains once he complies, calls `SuspectHeld` once,
+stays until somebody else holds him. The comply gate is enforced twice (the behaviour, and `CustodySystem` refuses the verb). Rails
+`HoldAndCallTests` and, in the brain phase under the parallel checks, `ArrestBehaviorTests.Pair.cs`.
+
+**Step 11 as built** *(`2026-12-31`)*: `scenarios/tests/s6-shoplifter` (16 rows + golden) and `s6-shoplifter-unheld` (the gate, 3 rows). Measured:
+the thief cuffed at 31 s, seated at 47 s, handed over by 69 s. Rows as built differ from the sketch above: the report row carries no `after`
+(it is sampled 0.1 s before the detention row), the "far from the stand" row runs from the cuffing (the car is still driving when the HQ takes
+the call), the stand is (27.9, 150), the officer is `SecurityPatrol`, "no helicopter" is `News station strike 1 #1`. `stepped-hash.py
+--verify s6-shoplifter --threads 1,4,8` with `HROT_PARALLEL_SIM=1`: STATE EQUAL (`EntityGuid` excluded).
+
+**Step 12 as built** *(`2026-12-31`)*: the 3-D pose `ArmGesture.Cuffed` (hands behind) and the map word "CUFFED". 📐 Found: `ArmGesture`
+stopped at `Warning`, so `PanicRun`, `Treating`, `PhoneCall` were drawn mid-throw and labelled "PROTEST" — now own words; running and kneeling men
+keep their arms, a phoning man holds his hand to his ear. The prisoner in the rear seat is data (step 3); riders of the closed cruiser are not
+drawn. NOTE for unreal-ig through the coordinator.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |
@@ -799,3 +877,76 @@ sufficient**, and the missing half was only visible once the rail ran.
 | suite | **60 / 60** civilian + dispatch, on a freshly built project ⚠ (an earlier 58/58 was a STALE binary — the test project had failed to build) |
 
 ⚠ **`CloseAct` is named and NOT stamped here** — the acts are `CE-13375`'s and `CE-13378`'s. ⭐ **`CE-13373`** (the HQ joining several calls into one incident) is next.
+
+## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILDING)*
+
+### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| does he SEE the man (walls, smoke, doors) | ✅ a civilian has eyes: 30 m, all round (`SensorCapabilitiesDto`), solved on the muscle; what he sees now is his `ActiveSensorTracks`. ⛔ So the brain asks no wall (R-2037) and no new scan is needed |
+| ⚠ a man of his OWN side | invisible: `VisionBroadphase` skips the same force, so a neutral with a gun (a covert man, the human player, S6 §8) is never seen by a neutral |
+| is that a weapon, can he make it out | ✅ `Armament.Judge` (size, light, concealed, laid down) |
+| who is in uniform | ✅ `Armament.IsSecurityForce` / `IsCivilianClass`, `EntityInfo.ForceId` |
+| is it aimed at HIM | ✅ `WeaponPosture` (Aimed, Target), replicated |
+| his fear | ✅ `Fear` with `FrightFrom` and `Seen` (an animal's flight zone uses it; a civilian's is always 0) |
+| to walk away calmly | ✅ `Dispersing` (CE-13320, a policeman's warning) |
+| hands up | ✅ `Surrender` (CE-2241), and the AI holds its fire at raised hands |
+| to phone | ✅ `WitnessCall`, the `Routine` door (CE-13372) |
+
+### 11.2 The picture
+
+```mermaid
+classDiagram
+  class VisionBroadphase { <<existing>> an armed man out of uniform is seen by his own side too }
+  class ActiveSensorTracks { <<existing>> whom he sees }
+  class WeaponInView { <<NEW, one rule>> Frightens(man) - FearOf(civilian, man) }
+  class CivilianFearSystem { <<existing>> + the fifth source, 4 looks a second }
+  class Fear { <<existing>> Seen: 1 a weapon in view, 2 aimed at him }
+  class CivilianBehavior { <<existing>> Dispersing, Panic, Surrender, RememberBlast }
+  class WitnessCue { <<existing>> + Weapon }
+  VisionBroadphase --> WeaponInView : asks who shows
+  VisionBroadphase --> ActiveSensorTracks
+  CivilianFearSystem --> ActiveSensorTracks
+  CivilianFearSystem --> WeaponInView
+  CivilianFearSystem --> Fear : writes
+  CivilianBehavior --> Fear : its guards read it
+  CivilianBehavior --> WitnessCue
+```
+*What it shows: one new rule and no new component; the reactions are states the civilian already had.*
+
+```mermaid
+stateDiagram-v2
+  Routine --> Dispersing : a weapon in view (keeps away, no panic)
+  Dispersing --> Routine : 35 m from it, or 20 s without seeing it
+  Dispersing --> Panic : a fearful man, closer than 10 m
+  Dispersing --> Alarmed : it is aimed at somebody
+  Routine --> Surrender : it is aimed at HIM
+  Dispersing --> Surrender : it is aimed at HIM
+  Surrender --> Alarmed : lowered for 5 s
+  Alarmed --> Panic : still that frightened, he runs
+  Alarmed --> Dispersing : no longer aimed, still in view
+```
+*What it shows: the reaction grows with the weapon: carried, near, aimed at another, aimed at him.*
+
+```mermaid
+graph TD
+  SIM[SimHost: Eqs module, VisionBroadphase, line of sight] -->|SensorTrackState| TR[CGF: ActiveSensorTracksUpdateSystem]
+  TR --> FS[CGF simulation list: CivilianFearSystem, serial, every frame]
+  FS --> BR[CGF: brain phase, parallel: CivilianHsm]
+  BR -->|the call| HQ[dispatch HQ]
+```
+*What it shows: who runs it each frame; both existing systems are already registered on every host with a brain.*
+
+### 11.3 Decisions
+
+| | |
+|---|---|
+| ⭐ who frightens | a PERSON with a lethal weapon he can make out, who is Hostile or in civilian clothes. ⛔ Never the police, never a soldier who is not Hostile (rails) |
+| how much | carried, within 20 m: 0.25, under the alarm, so he only keeps away · a fearful quarter of people closer than 10 m: panic · aimed at someone in his view: 0.4, he crouches · aimed at him: 0.9 while it lasts, hands up |
+| ⭐ which way | out of his path: when the man is coming this way she steps to the SIDE she is on and a little on; else straight away. 📐 First run of `s6-weapon-in-view`: straight away, six people walked up the street in front of him the whole way |
+| a LEVEL, not an impulse | seeing the same rifle for a minute does not add up to terror; it fades once out of sight |
+| a sound wins | someone who has just heard a shot or a blast keeps that fright and where it came from |
+| who calls | a share (30 %) of those who saw it, after the "seen" delay: one or two, not a whole street |
+| ⛔ rejected | a radius scan of armed men (it sees through walls) · a new fear component · a new "keep away" state beside `Dispersing` |
+
