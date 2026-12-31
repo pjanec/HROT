@@ -521,6 +521,35 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorOrigin.Superior, w.TaskOrigin);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13382</c> — the civilian machine and <c>CivilianReact</c> bind the same fear states at the same offset: ONE key, and the last one BUILT owns it. Whichever is built last (a start-up, another
+        /// test, a behaviour hot reload builds them again), an ordered man still reacts and a man on his routine still panics.
+        /// 🔴 Red-proof: the binder asks for the whole block again ⇒ red when the bigger one is built last, and only then.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13382_TheTwoCivilianMachines_WorkInEitherBuildOrder(bool routineLast)
+        {
+            var ordered = new World();
+            ordered.Order("Idle");
+            ordered.StartSop("CivilianSop");
+            var free = new World();
+            free.Order(BehaviorNames.CivilianHsm);
+            if (routineLast) { CivilianBehavior.BuildCivilianReact(); CivilianBehavior.BuildCivilianMachine(); }
+            else { CivilianBehavior.BuildCivilianMachine(); CivilianBehavior.BuildCivilianReact(); }
+            foreach (var w in new[] { ordered, free })
+            {
+                w.Run(0.3);
+                CivilianMind.Ensure(w.Repo, w.Unit);
+                w.Fear(0.4f);
+                w.Run(0.2);
+                Assert.True(w.Mode is CivilianMode.Alarmed or CivilianMode.Panic, $"{w.Mode}");
+            }
+            Assert.Equal(BehaviorNames.CivilianReact, ordered.TaskName);
+            Assert.Equal(BehaviorNames.CivilianHsm, free.TaskName);
+        }
+
         // ── ⭐ CE-13375 — the man in custody (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D1 / D2) ──
 
         private static Entity Holder(World w, Vector3 at)

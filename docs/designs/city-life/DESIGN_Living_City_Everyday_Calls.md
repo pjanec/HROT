@@ -799,3 +799,74 @@ sufficient**, and the missing half was only visible once the rail ran.
 | suite | **60 / 60** civilian + dispatch, on a freshly built project ⚠ (an earlier 58/58 was a STALE binary — the test project had failed to build) |
 
 ⚠ **`CloseAct` is named and NOT stamped here** — the acts are `CE-13375`'s and `CE-13378`'s. ⭐ **`CE-13373`** (the HQ joining several calls into one incident) is next.
+
+## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILDING)*
+
+### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
+
+| need | what exists |
+|---|---|
+| does he SEE the man (walls, smoke, doors) | ✅ a civilian has eyes: 30 m, all round (`SensorCapabilitiesDto`), solved on the muscle; what he sees now is his `ActiveSensorTracks`. ⛔ So the brain asks no wall (R-2037) and no new scan is needed |
+| ⚠ a man of his OWN side | invisible: `VisionBroadphase` skips the same force, so a neutral with a gun (a covert man, the human player, S6 §8) is never seen by a neutral |
+| is that a weapon, can he make it out | ✅ `Armament.Judge` (size, light, concealed, laid down) |
+| who is in uniform | ✅ `Armament.IsSecurityForce` / `IsCivilianClass`, `EntityInfo.ForceId` |
+| is it aimed at HIM | ✅ `WeaponPosture` (Aimed, Target), replicated |
+| his fear | ✅ `Fear` with `FrightFrom` and `Seen` (an animal's flight zone uses it; a civilian's is always 0) |
+| to walk away calmly | ✅ `Dispersing` (CE-13320, a policeman's warning) |
+| hands up | ✅ `Surrender` (CE-2241), and the AI holds its fire at raised hands |
+| to phone | ✅ `WitnessCall`, the `Routine` door (CE-13372) |
+
+### 11.2 The picture
+
+```mermaid
+classDiagram
+  class VisionBroadphase { <<existing>> an armed man out of uniform is seen by his own side too }
+  class ActiveSensorTracks { <<existing>> whom he sees }
+  class WeaponInView { <<NEW, one rule>> Frightens(man) - FearOf(civilian, man) }
+  class CivilianFearSystem { <<existing>> + the fifth source, 4 looks a second }
+  class Fear { <<existing>> Seen: 1 a weapon in view, 2 aimed at him }
+  class CivilianBehavior { <<existing>> Dispersing, Panic, Surrender, RememberBlast }
+  class WitnessCue { <<existing>> + Weapon }
+  VisionBroadphase --> WeaponInView : asks who shows
+  VisionBroadphase --> ActiveSensorTracks
+  CivilianFearSystem --> ActiveSensorTracks
+  CivilianFearSystem --> WeaponInView
+  CivilianFearSystem --> Fear : writes
+  CivilianBehavior --> Fear : its guards read it
+  CivilianBehavior --> WitnessCue
+```
+*What it shows: one new rule and no new component; the reactions are states the civilian already had.*
+
+```mermaid
+stateDiagram-v2
+  Routine --> Dispersing : a weapon in view (keeps away, no panic)
+  Dispersing --> Routine : 35 m from it, or 20 s without seeing it
+  Dispersing --> Panic : a fearful man, closer than 10 m
+  Dispersing --> Alarmed : it is aimed at somebody
+  Routine --> Surrender : it is aimed at HIM
+  Dispersing --> Surrender : it is aimed at HIM
+  Surrender --> Alarmed : lowered for 5 s
+  Alarmed --> Panic : still that frightened, he runs
+```
+*What it shows: the reaction grows with the weapon: carried, near, aimed at another, aimed at him.*
+
+```mermaid
+graph TD
+  SIM[SimHost: Eqs module, VisionBroadphase, line of sight] -->|SensorTrackState| TR[CGF: ActiveSensorTracksUpdateSystem]
+  TR --> FS[CGF simulation list: CivilianFearSystem, serial, every frame]
+  FS --> BR[CGF: brain phase, parallel: CivilianHsm]
+  BR -->|the call| HQ[dispatch HQ]
+```
+*What it shows: who runs it each frame; both existing systems are already registered on every host with a brain.*
+
+### 11.3 Decisions
+
+| | |
+|---|---|
+| ⭐ who frightens | a PERSON with a lethal weapon he can make out, who is Hostile or in civilian clothes. ⛔ Never the police, never a soldier who is not Hostile (rails) |
+| how much | carried: 0.25, under the alarm, so he only keeps away · a fearful quarter of people closer than 10 m: panic · aimed at someone in his view: 0.4, he crouches · aimed at him: 0.9 while it lasts, hands up |
+| a LEVEL, not an impulse | seeing the same rifle for a minute does not add up to terror; it fades once out of sight |
+| a sound wins | someone who has just heard a shot or a blast keeps that fright and where it came from |
+| who calls | a share (30 %) of those who saw it, after the "seen" delay: one or two, not a whole street |
+| ⛔ rejected | a radius scan of armed men (it sees through walls) · a new fear component · a new "keep away" state beside `Dispersing` |
+
