@@ -676,6 +676,13 @@ namespace Fdp.ModuleHost
             _lastFrameSimTime = _frameSimTime;
             if (_advancingFrame && !clockSnapped) _snappedNoStepSince = false;   // ⭐ CE-3565 — a step ran: a later restore waits for its own snap
 
+            // ⭐⭐ CE-15050 (DESIGN_Time_Architecture.md §17.x2) — a step waits for its background jobs BEFORE its first phase, not only at the
+            //   harvest: a job may leave its result outside its command buffer (SUMO's cars: a queue the Input phase pumps), and Input
+            //   must not read a job still running. What the command buffer holds is still applied at the harvest below.
+            if (_steppedFrame && _advancingFrame)
+                foreach (var entry in topology.Modules)
+                    if (entry.CurrentTask is { } running && entry.Module.Policy.Mode == RunMode.Asynchronous) WaitForRun(running);
+
             // ═══════════ PHASE: PreFrame ═══════════
             // Runs before Input, and after the GlobalTime singleton above — so a system here sees
             // this frame's delta and a world nothing has mutated yet. That is what the staged-write

@@ -18,11 +18,12 @@ related-designs:
 | CE-13367 / CE-13368 | not mine any more: backend built them |
 
 **Next step on resume:** `git fetch`; ship's CE-18117 and aero's CE-18118 + CE-13370 pushed as finished ⇒ merge, build `Hrot.SimHost.Tests` + `Hrot.ClusterRunner`, run the ten incident scenarios, then golden, threads, smoke.
-Self-wake-up: paused at the user's word (`2026-12-30`); a fetch loop in the running session watches the two lanes instead.
+Self-wake-up: back on at the user's word (`2026-12-31`), hourly at :31; a fetch loop in the running session also watches the two lanes.
+⭐ `2026-12-31` (R-4469): drone reports only to the coordinator (`NOTE_Drone_To_Coordinator_*`), takes work only from the coordinator or the user, and does its task fully itself, in any file, unless another lane is in it.
 
 ## 0a. Before *(`2026-12-27`)*
 
-⭐ **Tutorial batch 1, T65–T69** (R-4449): walked, eleven answer keys, thirteen gaps fixed (CE-13114, CE-15011 … CE-15015, CE-15017 … CE-15023) — [REPORT](REPORT_Drone_Tutorials_Batch_1.md). CE-15016 → aero. Smoke 77 / 77. Next: [tutorial batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md), started `2026-12-27`: T79 walked, three keys green; T80–T83 walked, fourteen keys green — [REPORT](REPORT_Drone_Tutorials_Batch_2.md); nine gaps fixed (CE-15024 … CE-15027, CE-15029 … CE-15033), CE-15028 → ship; smoke 77 / 77. Batch 3 has arrived ([handoff](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_3.md)): NOT started; the hourly wake-up is paused (user, `2026-12-27`).
+⭐ **Tutorial batch 1, T65–T69** (R-4449): walked, eleven answer keys, thirteen gaps fixed (CE-13114, CE-15011 … CE-15015, CE-15017 … CE-15023) — [REPORT](REPORT_Drone_Tutorials_Batch_1.md). CE-15016 → aero. Smoke 77 / 77. Next: [tutorial batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md), started `2026-12-27`: T79 walked, three keys green; T80–T83 walked, fourteen keys green — [REPORT](REPORT_Drone_Tutorials_Batch_2.md); nine gaps fixed (CE-15024 … CE-15027, CE-15029 … CE-15033), CE-15028 → ship; smoke 77 / 77. Batch 3 has arrived ([handoff](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_3.md)): NOT started.
 
 Before that: ⭐ **T55 The harbour attack** (CE-13225, the user's exceptions to R-4439 / R-4445): walked, five editor gaps fixed (CE-15006 … CE-15010) — [REPORT](REPORT_Drone_Tutorial_T55_Harbour_Attack.md).
 The scenarios handed back in the [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md) stay not taken. CE-3552 is backend's to fix ([NOTE](NOTE_Drone_To_Backend_And_Ui_CE3552_Fix_Is_Backends.md)). idle — waiting for a handoff.
