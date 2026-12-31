@@ -10,6 +10,13 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
+### ⭐ `2026-12-31` — HANDOFF_Coordinator_To_Terrain_S6_The_Crowd_At_A_Gate (CE-13376, dispatched `49c07b1cd7`)
+| # | step | state |
+|---|---|---|
+| 1 | risk 2 measured | ✅ `2a78c05783` — a queue forms, but 4.6 p/(m·s) through a 3 m gate (real ~1.3–1.9): bodies overlap; S6 §5.2; NOTE_Terrain_To_Coordinator_S6_Crowd_Risk2 |
+| 2 | the contact rule (civilian avoidance) | ⏸ asked the user (DECISIONS_Terrain) |
+| 3 | `s6-crowd-panic` on `walled-square` | ⏳ after 2 |
+
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |
 |---|---|---|
