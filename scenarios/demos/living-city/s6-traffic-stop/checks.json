@@ -1,6 +1,9 @@
 {
  "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 15 (CE-13385) - the traffic stop: a speeder ticketed and let go, a weaving (drunk) driver arrested. Realism rows (R-3130). Anchors: each patrol at its stand behind the stopped car (it gets there only once the car stood 2 s).",
  "runFor": 240,
+ "golden": {
+  "every": 5
+ },
  "anchors": {
   "drunkHeld": {
    "on": "field",
@@ -86,9 +89,9 @@
    "name": "REALISM: the speeder is let go - he drives on",
    "on": "field",
    "who": "Speeder",
-   "path": "VehicleState.Speed",
+   "path": "SimTransform.Position.1",
    "op": ">=",
-   "value": 5,
+   "value": 190,
    "after": "patrolAStands+60"
   },
   {

@@ -1505,8 +1505,9 @@ sequenceDiagram
   participant O as his officer
   participant D as its driver
   P->>P: Notice: speed > 16.7 m/s, or steering flips side 3x in 8 s
-  P->>P: beacon on, after it (straight, re-aimed each 1 s)
-  P-->>C: StopAtSignal {50 m ahead, Kerb 0.9}
+  P->>P: beacon on, waits while the car is still ahead of him
+  P-->>C: StopAtSignal {at the kerb of ITS road, room to brake, short of a junction}
+  P->>P: once to a FIXED stand 9 m behind that stop (holds back from a car still moving)
   C->>C: slows, pulls over to the kerb, stands
   P->>P: pulls in 9 m behind it, stops
   P-->>O: TrafficStopTalk {car, patrol, offence}
@@ -1543,10 +1544,24 @@ graph TD
 |---|---|---|
 | D1 | ⭐ the patrol NOTICES by what the car does, measured: `VehicleState.Speed` > the town limit + 10 km/h; SWERVING = its steering past 4° on alternate sides 3× within 8 s, within 50 m | ⛔ a scripted "this car is an offender" flag: the patrol would know what it cannot see. ⚠ The limit is the TOWN's (`living-town` roads.json 13.9 m/s on every road); a per-road limit needs the road graph in the brain — not done |
 | D2 | ⭐ the OUTCOME follows what was seen: stopped for swerving ⇒ a drunk driver ⇒ "out, hands up" and the arrest; stopped for speeding ⇒ a ticket, let go | ⛔ a hidden "drunk" trait on the driver: no component id is free (509 was the last), and a trait the officer reads at the window adds nothing a swerving car does not already say. ⚠ A drunk who does NOT weave is not caught |
-| D3 | ⭐ pulling over is the checkpoint's `StopAtSignal` with a `Kerb` offset (both legs moved right, so the creep runs at the kerb) and a car left EMPTY stays | ⛔ a second "pull over" behaviour (ruling 9). ⛔ An empty checkpoint car still drives on at 300 s — only `Kerb > 0` holds it, so the checkpoint goldens do not move |
+| D3 | ⭐ pulling over is the checkpoint's `StopAtSignal` with `Kerb > 0`: it goes to the point GIVEN (the patrol puts it on the road graph's line of ITS road, at the right-hand kerb), straight (`RoadUse.Never`), and a car left EMPTY stays | ⛔ a second "pull over" behaviour (ruling 9). ⛔ SUPERSEDED (as built): *"both legs moved right of its course"* — 📐 projected on its own heading a WEAVING car (20° off) was sent 14 m off the road. 📐 With its road use unset a vehicle "prefers roads": the short move went down the centre line and wandered through a junction. ⛔ An empty checkpoint car still drives on at 300 s — only `Kerb > 0` holds it, so the checkpoint is unchanged |
 | D4 | ⭐ the officer walks to the REAR corner on the road side, then the window — never in front | 🔒 how police approach a stopped car; a realism row checks it (`bearing`, never 0–60° within 10 m) |
-| D5 | ⭐ the chase is a straight move re-aimed each second, not a SUMO priority route | ⚠ a SUMO route re-planned every second to a moving point is not a chase; the car is ≤ 60 m ahead on his street when he starts |
+| D5 | ⭐ the patrol goes ONCE to a FIXED stand 9 m behind where the car was asked to stop, straight (`RoadUse.Never`); while the car is still ahead of him he waits; behind a car still moving he holds back (17 m, goes on at 23 m) | ⛔ SUPERSEDED (as built): *"a straight move re-aimed each second"* — 📐 a turning patrol circled in 5 m loops; a patrol ahead of the car drove into it; at 15 m/s it overtook the slowing car, which swerved off the road. ⛔ A SUMO priority route re-planned to a moving point: not a chase |
 | D6 | ⭐ the car he stopped is not stopped again for an hour (`DoneUntil`, his own state) | 📐 a released speeder drives on at the same speed — without it the patrol would stop him again a second later |
+
+### 16.4 As built *(backend, `2026-12-31`)* — matches §16.2; deviations in D3 / D5 above, and what the live runs taught
+
+| | |
+|---|---|
+| ✅ noticing | `TrafficStops.Notice` (speeding: `VehicleState.Speed` > 16.7 m/s) · `Swerves` (steering past 4° flipping side 3× in 8 s) — ⛔ a car on a beacon run, a car of his side, an empty car, the car he stopped last |
+| ✅ where it pulls over | `TrafficStops.PullOverPoint` on the road graph (`RoadNetworkHolder`, leased): its road's line, the right kerb (half the carriageway − half a car), far enough to brake (`AheadFor`: v²/2·2.5 + creep), ⛔ within 15 m of a junction. 📐 Found on the way: living-town's roads say `LinesAreCentres` false for centre lines of two-lane roads ⇒ a line with ≥ 2 lanes is taken as the centre; the navigator's projection is sample-based, so the road's direction is taken from the segment's own curve |
+| ✅ the patrol | inside `CityPatrol` (`CityPatrolState.Stop`, one hook after ship's `NoticeOnHisBeat`): beacon on (his own switch) → waits until the car passed → one fixed stand behind its stop → the car stands 2 s → pulls in (4 m arrival: 2 m looped) → sends his officer → back aboard (he must have got OUT first) ⇒ beacon off, the beat goes on |
+| ✅ the officer | `TrafficStopTalk`: out → the rear corner on the road side → the window, both along the ROAD (📐 by the car's skewed heading he walked round its front) → 25 s ticket and back to the door, aboard · or 12 s, `ComplyAtCheckpoint` to the driver, then ui's `Arrest` |
+| ✅ rails | `CityPatrolTests.CE13385_*` ×4 (the noticing, swerving, the walk-up points, the pull-over point on living-town's real roads) · `CheckpointBehaviorTests.CE13385_*` (the kerb point given, an empty car stays) |
+| ✅ scenario | `s6-traffic-stop` 17 / 17 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: lights 8.75 s · the speeder at the kerb past the junction 31.75 s · Officer A at the door 41 s, back 75 s, the speeder drives on 154 s, never held · Patrol B 4.25 s · the weaving car at the kerb 21 s · cuffed 52.5 s, seated 63.75 s · its car never moves again · neither officer ever in front of a car |
+| 📐 scenario lessons | the police cruiser's TKB SPAWNS its own crew — authored riders need `SeatPresetsFilled` · a driver with `InertSop` never follows the arresting officer · without SUMO a `CityPatrol` stands still, so the patrols are parked at the roadside (a speed trap) · position rows are `SimTransform.Position.0/.1` (the dump is an array) |
+| ⏳ not here | the arrested driver is not taken to the station (no HQ incident in a traffic stop) · a drunk who does not weave is not caught · the town's limit, not a per-road one |
+
 ### ⭐ `CE-13373` — **the live proof** *(ship, `2026-12-31`; `ir-patrol-finds` 4 / 4)*
 
 ⭐ `ir-patrol`'s sibling: the scripted call **removed**, a man lying hurt on the beat instead ⇒ the ONLY way the HQ can learn of him is the patrol noticing.
