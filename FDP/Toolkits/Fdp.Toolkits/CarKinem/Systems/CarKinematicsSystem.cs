@@ -2771,7 +2771,7 @@ namespace CarKinem.Systems
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
                 if (along <= 0f) continue;                                                       // behind the nose's line
-                float side = animal ? AnimalYieldSideM : VehicleYieldSideM;
+                float side = animal ? AnimalYieldSideM : ReachesAside(repo, other, at, travel);
                 // ⭐ CE-18117 — the room counts the OTHER hull's half-length too. 🔒 Tutorial measured a TOUCH as it stopped (`ir-dispatch`: the ambulance
                 //   320 → 317.7 hp, the police car 300 → 295.8) because the gap was measured to the other's CENTRE ⇒ a long vehicle ahead left none.
                 float room = animal ? AnimalYieldGapM
@@ -2901,6 +2901,17 @@ namespace CarKinem.Systems
         /// <summary>A vehicle's body: ⚠ a person and an animal carry <see cref="VehicleParams"/> too.</summary>
         private static bool HasHull(EntityRepository repo, Entity e) => HullClearance.HasHull(in repo.GetComponentRO<VehicleParams>(e));
 
+        /// <summary>⭐⭐ <c>CE-18128</c> — how far from its centre a STANDING vehicle reaches to the side of the line <paramref name="travel"/> (m): as it is turned, and <see cref="FollowSideM"/> more; never
+        /// under <see cref="VehicleYieldSideM"/>. 📐 lc-showcase-square, 365 s: one stood at 45°, its centre 3.1 m off the line and its tail a metre in the lane; judged by its centre it was "beside the lane"
+        /// and an ambulance drove into it at 10 m/s. 0 B.</summary>
+        private static float ReachesAside(EntityRepository repo, Entity other, Vector2 at, Vector2 travel)
+        {
+            if (!repo.HasComponent<SimTransform>(other)) return VehicleYieldSideM;
+            var hull = HullOf(repo, other, at);
+            float along = MathF.Abs(Vector2.Dot(hull.Fwd, travel)), across = MathF.Abs(hull.Fwd.X * travel.Y - hull.Fwd.Y * travel.X);
+            return MathF.Max(VehicleYieldSideM, hull.HalfLength * across + hull.HalfWidth * along + FollowSideM);
+        }
+
         private static ParkedHull HullOf(EntityRepository repo, Entity e, Vector2 at)
         {
             ref readonly var v = ref repo.GetComponentRO<VehicleParams>(e);
@@ -2979,7 +2990,7 @@ namespace CarKinem.Systems
                 if (other.IsNull || other == self || !IsStandingVehicle(repo, other) || !HasHull(repo, other)) continue;
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
-                if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + VehicleYieldSideM) continue;
+                if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + ReachesAside(repo, other, at, travel)) continue;
                 first = along; ahead = other;
             }
             if (ahead.IsNull || !IsParked(repo, ahead)) return false;
