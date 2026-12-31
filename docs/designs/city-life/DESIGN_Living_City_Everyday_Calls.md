@@ -547,6 +547,8 @@ adapted at booking — the station is a hand-over, not a simulated cell block (D
 **Step 0 measured** *(`2026-12-31`)*: appending `HeldBy` changes `Custody`'s recorded layout; an older recording **still loads** and plays, with
 its `Custody` data skipped (`SchemaValidator`, CE-4628 — `FlightRecorderSchemaTests`); component ids unchanged (`ComponentIdCatalogueTests`,
 `wire-id-check.py`). ⇒ D2 stands, no fallback.
+⚠ **What an old recording loses:** replayed, a man detained or restrained in it reads free (no custody at all, searched flag included) —
+accepted: it is CE-4628's own rule for a changed layout, and only recordings made before this change are affected.
 
 ### The parallel rule, per new step
 
