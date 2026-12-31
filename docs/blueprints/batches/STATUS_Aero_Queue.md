@@ -16,6 +16,7 @@ related-designs:
 |---|---|
 | **CE-18118** the 425 m jump | ✅ DONE, rails red-proved |
 | **CE-13370** each vehicle its own place | ✅ DONE, rails red-proved |
+| **CE-13374** risk 1 + E2, the window rescue by ladder ([PLAN_Coordinator_S6_Overnight](PLAN_Coordinator_S6_Overnight.md)) | 🟡 BUILDING since `2026-12-31` 01:20: step 1, measure whether a ladder raised at runtime can be climbed, then the design |
 | the smoke set once | 🔨 RUNNING since `2026-12-31` 00:25; then the report, then idle |
 
 Result, scenarios and what is left to others: [NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built](NOTE_Aero_To_Coordinator_Jump_And_Own_Places_Built.md).
