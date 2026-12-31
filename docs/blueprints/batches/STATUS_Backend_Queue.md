@@ -536,3 +536,4 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 - 2026-12-31 05:15 — NEW handoff `HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md` (dispatched `c460dd5ac8`): **CE-13384** 🟡 BUILDING (the player's crime acts through the use key); **CE-13385** (the traffic stop) waits for ui's CE-13375 to merge.
 - ✅ 2026-12-31 — **CE-13384** DONE (`NOTE_Backend_To_Coordinator_CE13384_Done.md`). Next **CE-13385** the traffic stop.
 - ✅ 2026-12-31 — **CE-13385** DONE (`NOTE_Backend_To_Coordinator_CE13385_Done.md`). SMOKE running; then idle.
+- ✅ 2026-12-31 12:40 — SMOKE 75/76 (`NOTE_Backend_To_Coordinator_Smoke_After_S6_Crime_And_Traffic_Stop.md`; red `bc-room-clear` not backend's). **idle — waiting for a handoff.**
