@@ -362,6 +362,17 @@ namespace Hrot.AI.Behaviors.Brains
             => !SquadManeuverRunner.IsUnit(world, e) && ServiceOf(world, e)?.Service is EmergencyService.Police or EmergencyService.Ambulance
                && !DroneStrikeGroups.IsStation(world, e) && !IsAircraft(world, e);
 
+        /// <summary>⭐ <c>CE-13387</c> — the roster a responder commands: a group's own, or for an adopted patrol car one holding the car (so its riders are its men).</summary>
+        public static bool TryResponderRoster(EntityRepository world, Entity responder, out UnitRoster roster)
+        {
+            roster = default;
+            if (world.HasComponent<UnitRoster>(responder)) { roster = world.GetComponentRO<UnitRoster>(responder); return true; }
+            if (!BareCar(world, responder)) return false;
+            roster.SubordinateEntities[0] = responder;
+            roster.Count = 1;
+            return true;
+        }
+
         /// <summary>⭐ <c>CE-13357</c> — an aircraft (a rotorcraft): never a road run's vehicle.</summary>
         public static bool IsAircraft(EntityRepository world, Entity v)
             => Fdp.Toolkit.Motion.Locomotions.Of(world, v) == LocomotionClass.Rotorcraft;
@@ -416,7 +427,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
-                var v = VehicleOf(world, g);
+                var v = CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !IsAircraft(world, v) || ServiceOf(world, v)?.Service != service) continue;
                 if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v)) continue;
                 return v;
@@ -509,7 +520,8 @@ namespace Hrot.AI.Behaviors.Brains
             return !first.IsNull && w.IsAlive(first) && ServiceOf(w, first) != null ? first : Entity.Null;
         }
 
-        /// <summary>⭐ <c>CE-15042</c> / <c>CE-13378</c> — the vehicle that answers for this roster entry: a patrol car standing alone is its own, a group's is its <see cref="VehicleOf"/>.</summary>
+        /// <summary>⭐⭐ <c>CE-15042</c> / <c>CE-13378</c> / <c>CE-13387</c> — THE responder's vehicle: a patrol car standing alone is its own, a group's is its <see cref="VehicleOf"/>.
+        /// ⛔ Asking <see cref="VehicleOf"/> alone left an adopted car without a lead, a cordon or an arrest, its officers aboard.</summary>
         public static Entity CarOf(EntityRepository w, Entity g) => BareCar(w, g) ? g : VehicleOf(w, g);
 
         internal static EmergencyServiceDto? ServiceOf(EntityRepository w, Entity a)

@@ -186,6 +186,77 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.W.GetComponentRO<IsEmbarkedTag>(w.Suspect).Seat > w.W.GetComponentRO<IsEmbarkedTag>(w.Officer).Seat, "he sits behind");
         }
 
+        /// <summary>
+        /// ⭐⭐ The leash: a prisoner who stops is waited for, never walked away from, and the escort walks at a walking pace even when the officer is alarmed.
+        /// 🔴 Red-proofs: the wait bound back at 6 m · the escort move asked as a Tactical one (re-paced to a rush under alarm).
+        /// </summary>
+        [Fact]
+        public unsafe void CE13375_TheEscort_WaitsForHisPrisoner_AndWalksEvenWhenAlarmed()
+        {
+            var w = new Scene(held: true);
+            w.W.AddComponent(w.Officer, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            w.W.AddComponent(w.Officer, new Fdp.Toolkit.Behavior.Components.RecentSenses());
+            void Alarm()   // shot at all the way
+            {
+                ref var r = ref w.W.GetComponentRW<Fdp.Toolkit.Behavior.Components.RecentSenses>(w.Officer);
+                r.NearMiss = w.W.HasSingleton<GlobalTime>() ? w.W.GetSingleton<GlobalTime>().TotalTime + 0.1 : 0.1;
+                r.SeenMask |= 1u << (int)Fdp.Toolkit.Perception.Events.SensorChange.NearMiss;
+            }
+            for (int i = 0; i < 1500 && w.S.Phase != (byte)ArrestBehavior.Phase.Lead; i++) { Alarm(); w.Tick(); }
+            Assert.Equal((byte)ArrestBehavior.Phase.Lead, w.S.Phase);
+            Assert.True(TacticalGait.Threatened(w.W, w.Officer), "the alarm is heard");
+            w.Follows = false;
+            w.W.GetComponentRW<SimTransform>(w.Car).Position = new Vector3(-40f, 0f, 0f);   // a long way still to walk
+            float asked = 0f, farthest = 0f;
+            for (int i = 0; i < 300; i++)
+            {
+                Alarm();
+                w.Tick();
+                var loco = w.W.GetComponentRO<LocomotionChannel>(w.Officer);
+                if (loco.ActiveAction == NavigationConstants.ActionIdMoveTo) asked = System.MathF.Max(asked, ((MoveToParams*)loco.Params)->Speed);
+                farthest = System.MathF.Max(farthest, Vector3.Distance(w.W.GetComponentRO<SimTransform>(w.Officer).Position.AsVector3, w.W.GetComponentRO<SimTransform>(w.Suspect).Position.AsVector3));
+            }
+            Assert.InRange(asked, 0.1f, 1.6f);
+            Assert.InRange(farthest, 2f, 3.3f);
+        }
+
+        /// <summary>
+        /// ⭐ A held man walking after his holder asks for a new move no sooner than every <see cref="HeldBehavior.RetargetSeconds"/>: each ask drops the path being planned.
+        /// 🔴 Red-proof: the time bound dropped.
+        /// </summary>
+        [Fact]
+        public void CE13375_AHeldMan_DoesNotReplanEveryStepHisHolderTakes()
+        {
+            var w = new Scene(held: true);
+            w.W.GetComponentRW<Custody>(w.Suspect).Restrained = 1;
+            w.W.GetComponentRW<Custody>(w.Suspect).HeldBy = w.Officer;
+            var p = default(HeldBehavior.HeldParams);
+            var st = default(HeldBehavior.HeldState);
+            W0(w, 1.0);
+            var at = new Vector3(20f, 10f, 0f);
+            w.W.GetComponentRW<SimTransform>(w.Officer).Position = at;
+            uint first = Ask();
+            for (int i = 1; i <= 10; i++)   // 1 s of his holder walking away
+            {
+                W0(w, 1.0 + 0.1 * i);
+                w.W.GetComponentRW<SimTransform>(w.Officer).Position = at + new Vector3(0f, 0.3f * i, 0f);
+                Assert.Equal(first, Ask());
+            }
+            W0(w, 1.0 + HeldBehavior.RetargetSeconds + 0.1);
+            Assert.NotEqual(first, Ask());
+
+            uint Ask()
+            {
+                HeldBehavior.HeldStill(ref p, ref st, w.Suspect, w.W);
+                return w.W.GetComponentRO<LocomotionChannel>(w.Suspect).ActionInstanceId;
+            }
+            static void W0(Scene s, double t)
+            {
+                s.W.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.1f, TimeScale = 1f });
+                s.W.SetSimulationTime((float)t);
+            }
+        }
+
         /// <summary>⭐ Nobody in custody (a released man stands there): he gets out, finds nobody, gets back in — Failure, and nobody is cuffed. 🔴 Red-proof: <c>NearestHeld</c> taking any man.</summary>
         [Fact]
         public void CE13375_WithNobodyHeld_TheArrestFails_AndHeBoardsAgain()

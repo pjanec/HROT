@@ -714,6 +714,15 @@ its `Custody` data skipped (`SchemaValidator`, CE-4628 — `FlightRecorderSchema
 ⚠ **What an old recording loses:** replayed, a man detained or restrained in it reads free (no custody at all, searched flag included) —
 accepted: it is CE-4628's own rule for a changed layout, and only recordings made before this change are affected.
 
+**The escort's leash, as built** *(`2026-12-31`, after the coordinator merge turned the 6 m row red)*. ⛔ SUPERSEDED: the officer waited only past 6 m
+(the diagram already said 3) and walked at whatever pace his move got. 📐 Measured: alarmed, his `Tactical` move to the car was re-paced to a 4 m/s rush
+(`UnderFire.Pace`); the prisoner stood still 3–4 s because `Held` asked for a new move every ~0.5 s, each dropping the path being planned. Now:
+
+| rule | where |
+|---|---|
+| escorting, the officer walks `Upright` at 1.4 m/s (never re-paced), waits when the man is over 3 m behind, goes on when within 2.2 m | `ArrestBehavior` (`WaitForHimM`, `ResumeHimM`, `Walk(escorting)`) |
+| a held man asks for a new move no sooner than every 2 s | `HeldBehavior.RetargetSeconds` |
+
 **Step 2 as built** *(`2026-12-31`)*: `HeldBehavior` (`Brains/HeldBehavior.cs`, an HSM `Held → Done` when released; classes Infantry,
 SecurityForce, Civilian), row 0 of `CivilianSop`, `GestureKind.Cuffed = 14`. He also keeps his weapons laid down while held. Rails are in
 `CivilianHsmTests` (`CE13375_*`, the suite with the civilian standing-orders fixture), ⛔ no separate `HeldBehaviorTests`. Group
@@ -1174,10 +1183,10 @@ graph TD
 | ⭐ | |
 |---|---|
 | he sees it | `CityPatrolBehavior.NoticeOnHisBeat` (ship's CE-13373) with the officer's own finder (`BreakUpFightBehavior.Fighter`): a `Disturbance` where the men stand, once |
-| ⛔ the HQ never registered him there | arrivals and orders went to a car IN A GROUP (`SupportCommandBehavior.VehicleOf`), and a car on its beat has none: the incident stayed at Dispatched and nobody got out ⇒ `CarOf`, and `IncidentMachine.OnTheJob`: a car alone works an OFFICER'S JOB (`OfficersJob`: arrest, armed man, fight). ⛔ Never a big scene: a cordon needs a group |
+| ⛔ the HQ never registered him there | arrivals and orders went to a car IN A GROUP (`SupportCommandBehavior.VehicleOf`), and a car on its beat has none: the incident stayed at Dispatched and nobody got out ⇒ `CarOf`. ⛔ SUPERSEDED by CE-13387 (ui): *`IncidentMachine.OnTheJob` — a car alone works an officer's job only, never a big scene (a cordon needs a group)*. A car alone now cordons with its own riders, so the machine counts it for every incident |
 | ⭐ the riot had the same reach fault (CE-15052) | a rioter circled the policeman out of an arm's reach ⇒ he does not avoid the person standing where he is going (`CarKinematicsSystem.GoesForHimM`) |
 
-**Known limits:** a blow has no sound: people notice by sight alone. A lone patrol car sent to a BIG incident still stands there with its crew aboard, as before.
+**Known limits:** a blow has no sound: people notice by sight alone. ⛔ SUPERSEDED by CE-13387: *a lone patrol car sent to a BIG incident stands there with its crew aboard* — its riders now cordon (Urban Incident §24.6).
 
 ## 14. The player's crime acts (CE-13384) *(backend, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_S6_Player_Crime_Acts_And_Traffic_Stop.md); build-state: BUILDING)*
 

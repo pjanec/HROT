@@ -154,6 +154,7 @@ namespace HrotDpsPeople
 			return L;
 		}
 		const bool bArmed = In.Held == HeldWeapon;
+		const int32 Id = FMath::Abs(In.EntityId);   // U-83: a clip per man, so a crowd is not in step
 		L.bWeapon = bArmed;
 		// crouched → prone has its own clip, played once over the transition
 		if (L.bTransition && L.Stance == Prone && In.StanceFrom != Prone)
@@ -185,6 +186,7 @@ namespace HrotDpsPeople
 		if (In.Gesture == GestureTreating && G == EGait::Idle && L.Stance != Prone)
 		{
 			L.Base = (FMath::Abs(In.EntityId) % MedicClips) == 0 ? FName(TEXT("Medic.Treat")) : FName(TEXT("Medic.Treat.1"));
+			if (In.bCprNear) L.Base = TEXT("Medic.Cpr");   // U-84 (user: "for medics at laying body"): the casualty at his knees is down and not moving
 			L.bWeapon = false; L.bLoops = true; L.BlendTime = 0.6f;
 			return L;
 		}
@@ -193,8 +195,28 @@ namespace HrotDpsPeople
 		{
 			// U-71 (CE-13333): the witness's call is the phone too; U-82: two phone calls, by his id (the user's "Talking On A Cell Phone")
 			if (In.Held == HeldPhone || In.Gesture == GesturePhoneCall) L.Base = (In.EntityId & 1) ? FName(TEXT("Phone.1")) : FName(TEXT("Phone"));
-			else if (In.Gesture == GestureWaving) L.Base = TEXT("Gesture.Wave");
+			// U-83 (user 2026-12-31: "emotive gestures for civilians and crowd"): HROT's act (the gesture) first, then his MOOD (the mode and the
+			// anger / fear quarters, 0..4) - the clip by his id so a crowd is not in step. Nothing here invents an act HROT does not send
+			else if (In.Gesture == GestureWaving)   // frightened or alarmed: both hands, calling for help; else one of two waves
+				L.Base = (In.Fear >= 3 || In.CivilianMode == CivAlarmed || In.CivilianMode == CivPanic) ? FName(TEXT("Gesture.WaveBoth"))
+					: (Id & 1) ? FName(TEXT("Gesture.Wave.1")) : FName(TEXT("Gesture.Wave"));
+			else if (In.Gesture == GestureFistRaised)   // the protest's fist, the street fight's argue: angry - yelling in anger; else shaking it, or yelling
+				L.Base = In.Anger >= 3 ? FName(TEXT("Gesture.YellAngry")) : (Id & 1) ? FName(TEXT("Gesture.ShakeFist")) : FName(TEXT("Gesture.Yell"));
+			else if (In.Gesture == GestureWarning) L.Base = TEXT("Gesture.Point");   // "drop it!" - an unarmed warner points (an armed one keeps his weapon)
+			else if (In.Gesture == 0)
+			{
+				static const TCHAR* const Protest[] = { TEXT("Gesture.Cheer"), TEXT("Gesture.Yell"), TEXT("Gesture.ShakeFist") };
+				if (In.CivilianMode == CivProtest) L.Base = Protest[Id % 3];   // a protest chants
+				else if (In.CivilianMode == CivRiot) L.Base = (Id & 1) ? FName(TEXT("Gesture.YellAngry")) : FName(TEXT("Gesture.Point"));
+				else if (In.CivilianMode == CivWatch && Id % 3 == 0) L.Base = TEXT("Gesture.PointForward");   // U-84: an onlooker points at it
+				else if (In.CivilianMode == CivGather || In.CivilianMode == CivWatch) L.Base = FName(*FString::Printf(TEXT("Talk.%d"), Id % TalkClips));   // a group talks (U-84: one agrees)
+				else if (In.CivilianMode == CivAlarmed && (Id & 1)) L.Base = TEXT("Gesture.PointBack");   // U-84: alarmed - pointing back at what scared him
+				else if (In.Anger >= 2 && In.CivilianMode == CivRoutine) L.Base = TEXT("Gesture.Argue");   // cross, about his day
+			}
 		}
+		// U-83: walking with a bag in his right hand (HeldItem Bag) - the shopping-bag walk; walking with his fist raised shakes it over the walk
+		if (L.Stance == Standing && !bArmed && G == EGait::Walk && In.Held == HeldBag) L.Base = TEXT("Bag.Walk");
+		if (L.Stance == Standing && !bArmed && G != EGait::Idle && In.Gesture == GestureFistRaised) L.Upper = TEXT("Gesture.ShakeFist");
 		if (In.Gesture == GestureThrowing && L.Stance == Standing) { L.Base = TEXT("Gesture.Throw"); L.bLoops = false; }
 		// U-82 (user 2026-12-31, the arrest CE-13375): CUFFED - the hands behind his back; standing still the whole clip, walked to the car its upper
 		// body over his walk. And a man on the phone who walks keeps it at his ear (the call's upper body over the walk)
@@ -252,6 +274,10 @@ namespace HrotDpsPeople
 		if (S.EndsWith(TEXT(".Run"))) return FName(*(S.LeftChop(4) + TEXT(".Walk")));
 		if (S.StartsWith(TEXT("Rifle."))) return FName(*(TEXT("Unarmed.") + S.RightChop(6)));
 		if (S == TEXT("Phone.1")) return TEXT("Phone");   // U-82
+		if (S == TEXT("Gesture.Wave.1") || S == TEXT("Gesture.WaveBoth")) return TEXT("Gesture.Wave");   // U-83
+		if (S.StartsWith(TEXT("Talk."))) return TEXT("Unarmed.Stand.Idle");
+		if (S == TEXT("Medic.Cpr")) return TEXT("Medic.Treat");   // U-84
+		if (S == TEXT("Bag.Walk")) return TEXT("Unarmed.Stand.Walk");
 		if (S == TEXT("Phone") || S.StartsWith(TEXT("Gesture."))) return TEXT("Unarmed.Stand.Idle");
 		if (S.StartsWith(TEXT("Panic.Run."))) return S == TEXT("Panic.Run.0") ? FName(TEXT("Unarmed.Stand.Run")) : FName(TEXT("Panic.Run.0"));   // U-71
 		if (S == TEXT("Transition.CrouchToProne")) return TEXT("Rifle.Prone.Idle");

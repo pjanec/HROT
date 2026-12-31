@@ -42,7 +42,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>⭐⭐ <c>CE-13385</c> — WHERE a car pulls over, on <c>living-town</c>'s real road graph: on ITS road, at the RIGHT-hand kerb (⛔ not in its lane,
-        /// ⛔ not on the far side, ⛔ not on the crossing street), whatever its heading at that instant — a weaving car 30° off its road included.
+        /// ⛔ not on the far side, ⛔ not on the crossing street, ⛔ not in a junction), whatever its heading at that instant — a weaving car 30° off its road included.
         /// 📐 The road file says its lines are lanes (<c>LinesAreCentres</c> false) though they run down the middle of a two-lane road: the car's own offset
         /// from the line says which. ✅ Red-proof (compiling): the half-width taken from the flag alone ⇒ the northbound car stops at x 150.65 ⇒ red.</summary>
         [Fact]
@@ -60,7 +60,13 @@ namespace Hrot.SimHost.Tests
             var stop2 = TrafficStops.PullOverPoint(_w, new Vector3(96.8f, 242.4f, 0f), weave, 50f, out bool onRoad2);
             Assert.True(onRoad2, "the weaving car's road was not found");
             Assert.InRange(stop2.Y, 242.4f, 242.8f);
-            Assert.InRange(stop2.X, 140f, 150f);
+            Assert.InRange(stop2.X, 130f, 150f - TrafficStops.JunctionClearM + 0.5f);              // ⭐ short of the junction at x 150, never in it
+            // ⭐ a weaving car caught ON the centre line at that instant still pulls over to ITS kerb (📐 it was stopped in its lane)
+            var stop3 = TrafficStops.PullOverPoint(_w, new Vector3(80.9f, 245.0f, 0f), new Vector2(0.72f, 0.70f), 50f, out bool onRoad3);
+            Assert.True(onRoad3);
+            Assert.InRange(stop3.Y, 242.4f, 242.8f);
+            // ⭐ and a junction it drives THROUGH on the way is no stop: the speeder 6 m before the y 55 junction still stops beyond it, before y 150
+            Assert.True(stop.Y > 55f + TrafficStops.JunctionClearM && stop.Y <= 150f - TrafficStops.JunctionClearM + 0.5f, $"between the junctions: {stop}");
         }
 
         private static string RepoRoot()
@@ -128,7 +134,11 @@ namespace Hrot.SimHost.Tests
         public void CE13385_TheOfficer_WalksUpFromBehind_OnTheRoadSide_ToTheDriversWindow()
         {
             var car = CarAt(new Vector3(100, 50, 0), 0f);                                           // faces +X: its left is +Y, the kerb at -Y
-            TrafficStopTalkBehavior.Points(_w, car, out var rear, out var window);
+            TrafficStopTalkBehavior.Points(_w, car, Vector2.Zero, out var rear, out var window);
+            // ⭐ and along its ROAD when given: a car pulled in at an angle (here facing +Y) on a road running +X — he still comes up from behind on the road
+            _w.GetComponentRW<SimTransform>(car).Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.2f);
+            TrafficStopTalkBehavior.Points(_w, car, Vector2.UnitX, out var rear2, out _);
+            Assert.True(rear2.X < 100f - 3f && rear2.Y > 51f, $"behind it along the road, on the road side: {rear2}");
             Assert.True(rear.X < 100f - 3f, $"rear corner behind the car: {rear}");
             Assert.True(rear.Y > 50f + 1f, $"on the road side: {rear}");
             Assert.True(window.X > 99f && window.X < 101.5f && window.Y > 51f, $"the driver's window: {window}");

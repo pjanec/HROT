@@ -73,15 +73,10 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
-                if (CombatLife.IsAlive(world, OnTheJob(world, g, kind))) return true;
+                if (CombatLife.IsAlive(world, SupportCommandBehavior.CarOf(world, g))) return true;
             }
             return false;
         }
-
-        /// <summary>⭐ <c>CE-13378</c> — the vehicle of a roster entry that can work this incident: a patrol car ALONE does an officer's job (an arrest, a fight), ⛔ never commands a
-        /// big scene: a cordon needs a group. 📐 Before, a lone patrol car standing at its call left the incident at Dispatched for good and nobody got out (ship's CE-13373 too).</summary>
-        private static Entity OnTheJob(EntityRepository world, Entity g, IncidentKind kind)
-            => IncidentPictureOps.OfficersJob(kind) ? SupportCommandBehavior.CarOf(world, g) : SupportCommandBehavior.VehicleOf(world, g);
 
         private static void Enter(ref IncidentPicture picture, IncidentState state, SimInstant now)
         {
@@ -128,7 +123,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
-                var v = OnTheJob(world, g, picture.Kind);
+                var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
                 var service = SupportCommandBehavior.ServiceOf(world, v)!.Service;
                 if (service == EmergencyService.Police && picture.ShotsFired != 0)   // ⭐ CE-13391 — the patrols wait out of the fight: there is on scene

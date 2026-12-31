@@ -2990,6 +2990,10 @@ lacked was *which* free vehicle — it took the FIRST on the roster, at any dist
 | the rails | `CE13316_APatrolAnswersOnlyWithinItsReach` pins the two numbers, so a later edit cannot drop the bound to 0 (a car from anywhere) or below a car's own district |
 | ⏭ still to come | **`ir-patrol`** — the row is NOT done until it passes (R-4277) |
 
+⭐ **CE-13387 (ui, `2026-12-31`):** `ir-patrol`'s row *"Patrol 2 takes the run"* now asks for the cordon and the officers getting out. 📐 When the call comes, Patrol 2
+already stands within 10 m of its police stand (33 m from the scene), so the run is replaced by `SecureScene` one tick later — it cordons, which is what a car
+on the spot does. ⛔ SUPERSEDED: *the task seen after the call is `EmergencyRun`* (true only while an adopted car got no cordon).
+
 ⚠ **`ir-dispatch` is RED at this commit and it is not drone's**: *"the ambulance reaches the blast point (within 20 m) — it does not stand in the jam"* fails with
 and without this change. Measured, not assumed.
 
@@ -3020,7 +3024,20 @@ any running Superior order … a move (a patrol …) stays the HQ's to re-task"*
 | ⭐ the HQ ADOPTS, on its first tick, its force's emergency CARS in its service area that have no commander (a patrol car on its beat), beside its stations | `SupportCommandBehavior.AdoptStations` (`BareCar`) |
 | ⭐ a bare police / ambulance car in the roster IS that service (`KindOf`), and is its own vehicle for a run (`FreeVehicle`) | `BareCar` |
 | ⭐ `CityPatrol` is a MOVE (`MoveHashes`): the nearest free car within SD-13's reach leaves its beat for the call | `OnFireMission` |
-| ⏳ a patrol car's CREW is not yet given a cordon: `SecureScene` runs on a unit's commander and a bare car has no roster — a later row if a patrol car is to secure a scene | — |
+| ⛔ SUPERSEDED `2026-12-31`: *"a patrol car's crew is not yet given a cordon"* — built by CE-13387, below | — |
+
+⭐ **CE-13387 (ui, `2026-12-31`): an adopted car's riders are its officers.** The car stayed full at the scene because the cordon and officer orders asked
+for `VehicleOf(group)`, and a bare car is in no group. **One lookup now serves both kinds of responder** (`SupportCommandBehavior`):
+
+| lookup | a unit (group) | an adopted `BareCar` |
+|---|---|---|
+| `CarOf(world, responder)` (the one CE-13378 added; CE-13387 spread it to every caller) | `VehicleOf(group)` | the car itself |
+| `TryResponderRoster(world, responder, out roster)` | its `UnitRoster` | a roster of one: the car — `SecureSceneBehavior` posts the riders of each roster vehicle |
+
+⛔ SUPERSEDED (CE-13378, `OnTheJob`): *"a lone patrol car never counts for a big scene"* — a car now cordons with its own riders, so the machine counts it for every kind.
+Every HQ-side caller uses them (`IncidentScene` orders, `IncidentMachine`, `CloseLaneBehavior`, `SecureSceneBehavior`). Proof: `SecureSceneBehaviorTests.CE13387_*`,
+`SquadManeuverTests.CE13387_*` (cordon and arrest), scenario `ir-adopted-patrol-cordon` (a beat car with no police station). ⚠ `lc-showcase-square`
+cannot show it: its police is a station post at the market, not a beat car.
 
 
 ## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*
