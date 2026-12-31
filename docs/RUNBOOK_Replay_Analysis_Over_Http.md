@@ -53,7 +53,7 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | ⑤ find WHEN | `j -X POST …/replay/search -d '{"condition":{…},"networkId":N,"limit":20}'` | the frames where a condition holds (~2–3 s over 10 000 frames) |
 | ⑥ go there | `j -X POST …/replay/seek -d '{"frame":7105}'` | the world at that frame; `GET /replay/status` → `simSeconds` |
 | ⑦ read WHY | `j …/entities/N` · `j …/entities/N/brain` · `j …/entities/N/journal/history` | the state, the decision, the decision history (with frames) |
-| ⑧ move | `seek {frames:±n}` · `seek {next:{entity,component}}` · `POST /sim/step {count}` · `POST /sim/play` + a breakpoint | the next moment worth reading |
+| ⑧ move | `POST /replay/advance-frames {count}` (n RECORDED frames, each through the armed breakpoints) · `seek {frames:±n}` (a jump) · `seek {next:{entity,component}}` · `POST /sim/play` + a breakpoint | the next moment worth reading |
 | ⑨ compare two moments | `POST /diff/capture {entities}` → seek → `POST /diff/compare {baselineId, entities}` | every field that differs, down to a behaviour's own |
 
 ## 3. The question → the route
@@ -65,10 +65,10 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | every frame a behaviour's OWN field changed | `search {"$type":"BehaviorParam","Behavior":"TrafficStopTalk","PropertyPath":"State.Phase","Operator":"Changed","Predicate":{"$type":"Numeric"}}` — the fields `GET /entities/N` shows under `BrainDiagnostics.BehaviorParameters`; `Slot` names a working-state slot |
 | what is he doing, and since when? | `GET /entities/N` → `doing` · `GET /entities/N/brain` → `doing`, `origin`, `sinceSeconds`, contacts, recent journal |
 | every decision he made, and its frame | `GET /entities/N/journal/history?from=&to=` |
-| who is that `"[20, v1]"` / `{Index 13}` in the dump? | `GET /entities/N` → `references` maps each to a network id |
+| who is that unit in the dump? | every entity-typed field is written as its NETWORK id (`"HeldBy": 1008`); `references` lists what was replaced (the local handle → id); the brain readout's contacts too |
 | the next frame this unit changed | `seek {"next":{"entity":N,"component":"VehicleState"}}` (or no component: any) |
-| one frame on / back | `seek {"frames":1}` / `{"frames":-1}` — from the frame on screen |
-| play until something happens | `POST /breakpoints {condition, filterNetworkId}` → `POST /sim/play` → poll `GET /breakpoints/hits` (`isPaused`) |
+| one frame on / back | `POST /replay/advance-frames {"count":1}` / `seek {"frames":-1}` — by frame INDEX, whatever time lies between frames |
+| run until something happens | `POST /breakpoints {condition, filterNetworkId}` → `POST /replay/advance-frames {"count":100000}` — stops ON the first frame it holds (`stoppedByBreakpoint`, `frame`) · or `POST /sim/play` → poll `GET /breakpoints/hits` |
 | stop when his mind changes | `POST /entities/N/journal/break {}` → play |
 | what changed between two moments | `/diff/capture` → seek → `/diff/compare` |
 | the timeline's events | `GET /timeline/lanes` · `GET /timeline/events` · `seek {"next":{"lane":"<id>"}}` |
@@ -81,10 +81,13 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | a POST with no body answers **411** (an HTML page) | `-d ''` or `-d '{}'` — no route needs a body; it is the HTTP server's rule |
 | `ComponentType` unknown | an error, never an empty result; use the name (`"Custody"`) or the full name |
 | a `search` hit list is **truncated** | read `count` / `truncated`; raise `limit`, or narrow with `networkId` |
-| the dump's entity references are LOCAL handles | read `references` beside them; ⛔ never pass a handle to `/entities/{id}` |
+| a reference that stays a handle (`"[31, v2]"`) | it has no network id (a route, a child, a gone unit) — `references` maps it to `null` |
+| `/sim/step` in a replay | it steps sim TIME (ticks), not frames — a tick can span several recorded frames (a headless live run records ~156 frames / s: no window, no 60 fps cap). ⭐ Frames: `/replay/advance-frames` |
 | `simSeconds` vs `atSeconds` | `atSeconds` = wall after the exercise's start; `simSeconds` = the run's own clock (a pause stretches wall, not sim). Seek by `atSimSeconds` to land on the run's clock |
 | delete a breakpoint ≠ resume | `POST /breakpoints/continue` or `/sim/play` |
-| one node's view | every node replays ITS OWN recording; the editor reads its own. A cluster: ask the node that owned the unit |
+| breakpoints on a cluster node | ⛔ not offered there yet (`NOT_SUPPORTED_HERE`, G9) — open the recording in the editor, or use `/replay/search` (it works on every node) |
+| a seek on a `--mode all` cluster | ⛔ can crash the process today (CE-3939) |
+| one node's view | every node replays ITS OWN recording; the editor reads its own. A cluster (`--mode all`): `POST /perspective {"name":…}` picks the node every route reads and advances — ask the node that owned the unit |
 
 ## 5. What it cannot do (yet)
 

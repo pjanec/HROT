@@ -68,6 +68,21 @@ namespace Fdp.Toolkit.Replay
         /// (ghosts only), not a restore. Set by <c>PlaybackTickSystem</c> whenever its span state changes.</summary>
         public static void SetListening(EntityRepository world, bool listening) => Ensure(world)._listening = listening;
 
+        // ⭐ CE-3935 — the debugger's per-frame check (data breakpoints), so a replay that applies several recorded frames in one tick checks each.
+        //   📐 Keyed by the WORLD OBJECT, ⛔ not held in this singleton: a scenario load / replay open clears the world's singletons, and a check
+        //   installed once at construction was silently gone (measured: advance-frames ran 5000 frames past a breakpoint). Weak: a world is not kept alive.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EntityRepository, IReplayFrameCheck> FrameChecks = new();
+
+        /// <summary>⭐ CE-3935 — install the check every replayed frame of this world goes through (one per world; the last wins; null removes it).</summary>
+        public static void SetFrameCheck(EntityRepository world, IReplayFrameCheck? check)
+        {
+            FrameChecks.Remove(world);
+            if (check != null) FrameChecks.Add(world, check);
+        }
+
+        /// <summary>⭐ CE-3935 — the installed per-frame check, or <see langword="null"/>.</summary>
+        public static IReplayFrameCheck? FrameCheckOf(EntityRepository world) => FrameChecks.TryGetValue(world, out var c) ? c : null;
+
         /// <summary>⭐ A replay that RESTORES this node's own recording: every pose is the recording's. A LISTENING replay builds its
         /// world from the wire, so the ghost smoothers (dead reckoning, geodetic smoothing) still run there — they read this, not
         /// <see cref="IsActive"/>.</summary>

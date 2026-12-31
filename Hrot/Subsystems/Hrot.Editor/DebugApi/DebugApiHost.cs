@@ -170,7 +170,7 @@ namespace Hrot.Editor.DebugApi
             ("POST", "/exercises/keep"), ("DELETE", "/exercises/{id}"),
             ("POST", "/exercises/{id}/archive"), ("POST", "/exercises/{id}/import"), ("DELETE", "/archive/{id}"),   // ⭐ CE-4330 ⑩
             ("POST", "/storage/jobs/{job}/cancel"), ("POST", "/storage/jobs/{job}/resume"), ("POST", "/session/close"),
-            ("POST", "/replay"), ("POST", "/replay/seek"), ("POST", "/review/seek"), ("POST", "/review"), ("POST", "/review/exit"),
+            ("POST", "/replay"), ("POST", "/replay/seek"), ("POST", "/replay/advance-frames"), ("POST", "/review/seek"), ("POST", "/review"), ("POST", "/review/exit"),
             ("POST", "/replay/axis"), ("POST", "/replay/loop"),
             ("POST", "/cluster/transition"),
         };
@@ -1333,6 +1333,8 @@ namespace Hrot.Editor.DebugApi
                 return ResultOf(seek, unavailable: 503);
             };
             _routes.Add(new("POST", "/replay/seek", seekRoute));
+            // ⭐ CE-3935 — advance by RECORDED FRAMES through the armed breakpoints (not /sim/step, which advances time)
+            _routes.Add(new("POST", "/replay/advance-frames", ctx => RunMainResult(s => ResultOf(s.AdvanceReplayFrames(ctx.Body), unavailable: 503))));
             _routes.Add(new("POST", "/review/seek", seekRoute));   // ⭐ CE-3329 R11 — the same seek, named for a review
             // ⭐ RB-3 / RB-4 — what only the standalone Replay Browser has (every other host: NOT_SUPPORTED_HERE(replay.browser)).
             _routes.Add(new("POST", "/replay/view", ctx => RunMainResult(s => ResultOf(s.SetReplayView(ctx.Body), unavailable: 503))));
