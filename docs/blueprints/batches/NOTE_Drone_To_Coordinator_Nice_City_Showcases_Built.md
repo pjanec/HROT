@@ -23,7 +23,18 @@ Both have realism rows, a golden and a `preview.jpg`. The feature tests stay whe
 | **CE-15054** | a police car at an accident could drive on past the wrecks: its place was full of the queue, which passes the wrecks through the other lane. It now stops level with its place and its crew walks the rest. ⚠ I reworded that row of `ir-traffic-accident`: *before the wrecks, in their lane or level with its place, never past them* (12 m instead of 8) |
 | **CE-15053** | a car that keeps its lane joined the road on its centre line and swung across a wide street. ⭐ The same defect as tutorial's **CE-18136**, found and fixed by both of us today: tutorial's code is kept, both rails. My fault in part: I filed the row but did not push it before fixing |
 
-@@GATES@@
+## Gates (on the tree merged with `coordinator`, 2cd941ba59 and after)
+
+| gate | result |
+|---|---|
+| `lc-showcase-traffic-accident` · `lc-showcase-street-fight` | 20 / 20 · 16 / 16, goldens; the accident on 1 / 4 / 8 threads STATE EQUAL |
+| the feature tests | `ir-traffic-accident` 21 / 21 (golden renewed, one row reworded: above) · `ir-traffic-accident-fire` 15 / 15 · `s6-street-fight` 21 / 21 · `s6-street-fight-patrol` 16 / 16 |
+| neighbours | `ir-incident-medics` 11 / 11 · `ir-dispatch` 10 / 10 · `ir-fire-response` 7 / 7 · `s6-carjacking` 11 / 11 |
+| new rails | CE-15054: 4 rows; CE-15053: 2 rows; with the lane kept off the entry point both go red |
+| emergency run, incident and squad rails, parallel checks on | 632 / 632 |
+| toolkit rails, parallel checks on | 2253 / 2257: the two missing terrain folders, and one zero-allocation test that passes alone |
+| SMOKE | @@SMOKE@@ |
+
 
 ## For whoever places `inject/traffic-accident` next
 
