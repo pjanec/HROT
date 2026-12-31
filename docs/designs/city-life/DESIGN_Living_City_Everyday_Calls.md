@@ -1717,7 +1717,7 @@ graph TD
 | the buffalo | not fearless: people, cars and noise keep it running; it gores (25 health, 3 s down) whoever is within 2.5 m of its way, each once in 4 s. It is Dangerous WHILE IT RUNS. ⛔ `Breaks` off: a breaking animal runs straight and blind (`Stampede`), in a street that is a wall |
 | how afraid | an attacking animal within 8 m: 0.9 · within 30 m and in view: 0.65, past panic, he runs from it. It is a fright like a blast (`Fear.Seen` 0), so it spreads through a crowd and nobody puts his hands up |
 | who calls | most of those who saw it (60 %), and whoever it hurt; also from indoors |
-| the officer | he sees it himself (`ActiveSensorTracks`), ⛔ never by its position in the world. In sight and attacking, within 60 m: he shoots. In sight and calm: he keeps watch 20 s, then it is over. Not in sight: where it was reported, then six points 30 m round it; nothing for 90 s: back to the car |
+| the officer | he sees it himself (`ActiveSensorTracks`), ⛔ never by its position in the world. In sight and attacking, within 60 m: he shoots. In sight and calm: a stray he watches 20 s, then it is over; a buffalo (`Gores`) he goes after, 4 minutes at most: it runs or turns on him, and is dangerous again. Not in sight: where it was reported, then six points 30 m round it; nothing for 90 s: back to the car |
 | ⛔ not here | catching it with a pole or a dart · the owner of the dog · herding the buffalo into a yard · the possessed officer |
 
 ### 17.3a What the first runs taught (`2026-12-31`)
@@ -1728,6 +1728,7 @@ graph TD
 | it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
 
 | nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
+| `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
 
 ⭐ Every rail had been green: they handed the people a track of the dog, and the dog a man within reach.
 

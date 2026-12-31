@@ -24,7 +24,7 @@ namespace Hrot.SimHost.Tests
             public AnimalControlBehavior.AnimalControlState S;
             public double T;
 
-            public Street()
+            public Street(bool gores = false)
             {
                 SimHostComponentRegistry.RegisterAll(W);
                 CognitiveComponentRegistry.RegisterAll(W);
@@ -47,7 +47,7 @@ namespace Hrot.SimHost.Tests
                 W.AddComponent(Dog, new Health { Current = 80f, Max = 80f });
                 W.AddComponent(Dog, new AnimalState { Flags = AnimalFlags.Dangerous });
                 var stray = new Fdp.Interfaces.TkbTemplate("StrayDog", 717);
-                stray.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AnimalTemperamentDto { Species = (byte)AnimalSpecies.Dog, Territorial = true, Fearless = true, GoesForPeople = true });
+                stray.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AnimalTemperamentDto { Species = (byte)AnimalSpecies.Dog, Territorial = !gores, Fearless = !gores, GoesForPeople = !gores, Gores = gores });
                 var db = new Fdp.Toolkit.Tkb.TkbDatabase(); db.Register(stray);
                 W.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
                 if (!W.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) W.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
@@ -109,6 +109,26 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)Phase.Deal, s.S.Phase);
             Assert.Equal(fresh, s.W.GetComponentRO<WeaponChannel>(s.Officer).ActionInstanceId);
             s.Run(4.0);
+            Assert.Equal((byte)Phase.Board, s.S.Phase);
+        }
+
+        /// <summary>⭐⭐ A calm BUFFALO is not left loose: he goes up to it, does not shoot it while it is calm, shoots when it turns on him, and gives the hunt up in the end. 📐 s6-buffalo: watched 20 s and left.
+        /// 🔴 Red-proof: <c>Gores</c> not asked ⇒ he is back in his car.</summary>
+        [Fact]
+        public void CE13379_ACalmBuffalo_IsGoneAfter_ShotOnlyWhenItIsDangerous()
+        {
+            var s = new Street(gores: true);
+            s.Run(0.5);
+            s.Attacks(false); s.Sees(true);
+            s.Run(AnimalControlBehavior.WatchSeconds + 10.0);
+            Assert.Equal((byte)Phase.Deal, s.S.Phase);
+            Assert.Equal(1, s.S.Walking);   // 30 m off: he walks up to it
+            Assert.False(s.Shoots);
+            s.Attacks(true);
+            s.Run(1.0);
+            Assert.True(s.Shoots);
+            s.Attacks(false);
+            s.Run(AnimalControlBehavior.HuntSeconds);
             Assert.Equal((byte)Phase.Board, s.S.Phase);
         }
 
