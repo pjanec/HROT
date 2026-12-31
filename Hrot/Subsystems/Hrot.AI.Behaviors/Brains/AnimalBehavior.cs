@@ -61,6 +61,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Territorial, Bird;
             /// <summary>⭐ CE-4649 part D — the flee style (1 = zigzag), freezes before it bolts (AN-21b), and the hunting-dog play (AN-21f).</summary>
             public byte Zigzag, Freezes, Ranges;
+            /// <summary>⭐ <c>CE-13379</c> — goes for people (a stray); gores whoever is in its way while it runs (the buffalo).</summary>
+            public byte GoesFor, Gores;
             /// <summary>⭐ AB-8 — its mean interval between calls at rest (s); 0 = silent.</summary>
             public SimDuration CallInterval;
         }
@@ -89,6 +91,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Legs, Side;
             public float Run;
             public Vector3 Base;
+            /// <summary>⭐ <c>CE-13379</c> — the next time it can toss somebody.</summary>
+            public SimInstant NextGoreAt;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -135,6 +139,7 @@ namespace Hrot.AI.Behaviors.Brains
                     Bird = (byte)(t != null && (t.Species == (byte)AnimalSpecies.BirdFlock || t.Species == (byte)AnimalSpecies.Bird || t.Species == (byte)AnimalSpecies.Duck || t.Species == (byte)AnimalSpecies.DuckFlock) ? 1 : 0),
                     CallInterval = t?.CallInterval ?? SimDuration.Zero,
                     Zigzag = (byte)(t is { FleeStyle: 1 } ? 1 : 0), Freezes = (byte)(t is { Freezes: true } ? 1 : 0), Ranges = (byte)(t is { Ranges: true } ? 1 : 0),
+                    GoesFor = (byte)(t is { GoesForPeople: true } ? 1 : 0), Gores = (byte)(t is { Gores: true } ? 1 : 0),
                 },
             };
         }
@@ -351,6 +356,7 @@ namespace Hrot.AI.Behaviors.Brains
             double now = world.SimulationTime;
             var fear = FearOf(world, self);
             bool fresh = fear.LastFrightAt > (double)ws.Since && fear.Value >= PanicAt && ws.Arrived != 0;
+            if (p.Gores != 0) Gore(ref ws, self, world, now);
             if (p.Zigzag != 0) return FleeZigzag(ref p, ref ws, self, world, fresh, now);
             if (ws.Moving != 0)
             {
@@ -462,7 +468,20 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Deactivate_Flee(ref AnimalParams p, ref FleeState ws, Entity self, EntityRepository world)
         {
             LocomotionMoveTo.Stop(world, self);
+            if (p.Gores != 0) SetFlags(world, self, 0, AnimalFlags.Dangerous);
             ws = default;
+        }
+
+        /// <summary>⭐ <c>CE-13379</c> — a gore: hard, and the man is down for a while; how near its path (m), and how often it can toss somebody (s).</summary>
+        public const float GoreDamage = 25f, GoreKnockdownSeconds = 3f, GoreReachM = 2.5f, GoreEverySeconds = 2f;
+
+        /// <summary>⭐⭐ <c>CE-13379</c> (Everyday Calls §17) — it runs in panic and tosses whoever is in its way; DANGEROUS while it runs. Whom: the nearest person, from the fear system's serial step.</summary>
+        private static void Gore(ref FleeState ws, Entity self, EntityRepository world, double now)
+        {
+            SetFlags(world, self, AnimalFlags.Dangerous, 0);
+            var who = TasksOf(world, self).Intruder;
+            if (now < (double)ws.NextGoreAt || !Present(world, who)) return;
+            if (Fdp.Toolkit.Combat.Melee.Strike(world, self, who, GoreDamage, GoreKnockdownSeconds, Fdp.Toolkit.Combat.MeleeWeapon.MeleeBite, GoreReachM)) ws.NextGoreAt = (SimInstant)(now + GoreEverySeconds);
         }
 
         /// <summary>After the run: it stands looking back a share of its recovery time; the machine grazes again once it is calm.</summary>
@@ -495,6 +514,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float BarkStandOffMetres = 4f;
         /// <summary>It goes for a man this close (m) who is on its ground.</summary>
         public const float AttackMetres = 6f;
+        /// <summary>⭐ <c>CE-13379</c> — a stray goes for the nearest person this near, and lets go of one this far off (m).</summary>
+        public const float GoesForMetres = 25f, GoesForLeashMetres = 40f;
         /// <summary>A bite: little damage, a short stagger — never the long knock-down of a blow (AR-6).</summary>
         public const float BiteDamage = 8f, BiteKnockdownSeconds = 0.3f, BiteCooldownSeconds = 1.5f;
         /// <summary>It re-aims its stand-off this often while barking (s).</summary>
@@ -581,7 +602,7 @@ namespace Hrot.AI.Behaviors.Brains
             var who = TasksOf(world, self).Intruder;
             if (!Present(world, who)) return false;
             var there = Here(world, who);
-            if (Flat(there - Here(world, self)) > AttackMetres) return false;
+            if (Flat(there - Here(world, self)) > (p.GoesFor != 0 ? GoesForMetres : AttackMetres)) return false;
             return !TryHome(world, self, out var home) || Flat(there - home.Centre) <= home.Radius;
         }
 
@@ -592,7 +613,7 @@ namespace Hrot.AI.Behaviors.Brains
             var who = TasksOf(world, self).Intruder;
             if (!Present(world, who)) return true;
             var there = Here(world, who);
-            if (Flat(there - Here(world, self)) > AttackMetres * 2f) return true;
+            if (Flat(there - Here(world, self)) > (p.GoesFor != 0 ? GoesForLeashMetres : AttackMetres * 2f)) return true;
             return TryHome(world, self, out var home) && Flat(there - home.Centre) > home.Radius;
         }
 

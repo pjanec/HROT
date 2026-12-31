@@ -44,16 +44,20 @@ namespace Hrot.Core.Tkb
             new(TkbEntityTypes.Animal_Rabbit, "Rabbit", false, 0.4f, 0.15f, 0.3f, 3f, 14f, T(14, flight: 25f, panic: 12f, flee: 14f, fleeDist: 70f, recover: 30f, walk: 0.8f, call: 0f, zigzag: true, freezes: true)),
             // ⭐ CE-4649 part D (AN-21f) — the HUNTING DOG: a dog play over the one brain (follows its handler, ranges ahead, flushes game); fearless, never attacks a person
             new(TkbEntityTypes.Animal_HuntingDog, "HuntingDog", false, 0.9f, 0.3f, 0.6f, 80f, 10f, T(15, fearless: true, flee: 8f, fleeDist: 30f, recover: 15f, call: 120f, callRange: 400f, alarmRange: 600f, walk: 2.5f, ranges: true)),
+            // ⭐ CE-13379 (Everyday Calls §17) — a stray that goes for people, and a buffalo loose in the streets: temperaments, not species (they look and sound like a dog and like cattle).
+            //   ⛔ The buffalo does not Break: a breaking animal runs straight and blind (Stampede), in a street that is a house wall
+            new(TkbEntityTypes.Animal_StrayDog, "StrayDog", false, 0.9f, 0.3f, 0.6f, 80f, 12f, T(5, fearless: true, territorial: true, flight: 30f, panic: 8f, flee: 7f, fleeDist: 30f, recover: 20f, call: 60f, callRange: 400f, alarmRange: 400f, walk: 1.2f, goesFor: true)),
+            new(TkbEntityTypes.Animal_Buffalo, "Buffalo", false, 2.8f, 1.1f, 1.7f, 700f, 12f, T(0, flight: 35f, panic: 15f, flee: 10f, fleeDist: 120f, recover: 40f, call: 45f, callRange: 600f, alarmRange: 600f, gores: true)),
         };
 
         private static AnimalTemperamentDto T(byte species, float flight = 0f, float panic = 0f, float flee = 0f, float fleeDist = 0f, float recover = 0f,
             float cohesion = 0f, bool fearless = false, bool territorial = false, bool breaks = false, bool jumps = false, float call = 0f,
-            float callRange = 0f, float alarmRange = 0f, float walk = 1f, float bolt = 0f, long lone = 0, bool zigzag = false, bool freezes = false, bool ranges = false)
+            float callRange = 0f, float alarmRange = 0f, float walk = 1f, float bolt = 0f, long lone = 0, bool zigzag = false, bool freezes = false, bool ranges = false, bool goesFor = false, bool gores = false)
             => new()
             {
                 Species = species, FlightZoneM = flight, PanicZoneM = panic, FleeSpeed = flee, FleeDistanceM = fleeDist, Recovery = recover,
                 HerdCohesion = cohesion, Fearless = fearless, Territorial = territorial, Breaks = breaks, Jumps = jumps, CallInterval = call,
-                CallRangeM = callRange, AlarmRangeM = alarmRange, WalkSpeed = walk, BoltFear = bolt, LoneType = lone, FleeStyle = (byte)(zigzag ? 1 : 0), Freezes = freezes, Ranges = ranges,
+                CallRangeM = callRange, AlarmRangeM = alarmRange, WalkSpeed = walk, BoltFear = bolt, LoneType = lone, FleeStyle = (byte)(zigzag ? 1 : 0), Freezes = freezes, Ranges = ranges, GoesForPeople = goesFor, Gores = gores,
             };
 
         public static void RegisterAll(ITkbDatabase tkb)

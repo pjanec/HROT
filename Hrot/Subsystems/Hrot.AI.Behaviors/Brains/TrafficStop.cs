@@ -469,6 +469,8 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (phase == Phase.Back)
             {
+                // ⭐ aboard his own car: done (📐 measured: aboard, his car driving off, he kept "walking" to its moving door for ever)
+                if (IsEmbarked(world, self) && world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity == p.Patrol) { Halt(ref s, self, world); return NodeStatus.Success; }
                 // ⭐ to his car's door first, then in (ui's Arrest does the same; 📐 embarking from 8 m away failed and left him standing)
                 var door = Embarkation.BoardingPoint(world, p.Patrol);
                 if (Walk(ref s, self, world, at, door, BoardM)) return NodeStatus.Running;
