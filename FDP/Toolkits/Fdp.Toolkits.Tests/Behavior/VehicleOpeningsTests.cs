@@ -620,7 +620,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             Lowered();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ nor a walk to a place in the craft's OWN frame (never read as a map point)
             _w.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(man);
-            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(112f, 50f, 0f);
+            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(110.6f, 50f, 0f);
             Lowered();
             Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // ★ CE-3794: the same move from the beach is a man coming aboard: it stays down
             _w.GetComponentRW<SimVelocity>(v).Linear = new System.Numerics.Vector3(2f, 0f, 0f);

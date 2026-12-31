@@ -43,6 +43,15 @@ namespace Hrot.AI.Behaviors.Brains
                 && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp);
         }
 
+        /// <summary>⭐ <c>CE-16043</c> (§5q) — a BOAT lying with its ramp's foot on the beach or in the wash (<see cref="RampTraffic.Usable"/>): a man on his feet boards it over the ramp, seat or no seat.
+        /// ⛔ Never at her side, a swimmer's way (CE-16039): 📐 nv-board-and-stand, five men on the sand before her bow waded 30 m to a point abeam of her middle and none got aboard.</summary>
+        public static bool OverABeachedRamp(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
+        {
+            slot = -1; ramp = null!;
+            return Fdp.Toolkit.Behavior.Embarkation.IsBoat(world, vehicle) && world.IsComponentTypeRegistered<FramedBuilding>() && world.HasComponent<FramedBuilding>(vehicle)
+                && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp) && !ramp.Gangway && RampTraffic.Usable(world, vehicle, ramp);
+        }
+
         /// <summary>Does the ramp's foot lie on land (a quay) — is there anywhere to walk aboard from?</summary>
         public static bool FootAshore(EntityRepository world, Entity vehicle, OpeningDto ramp) => Fdp.Toolkit.Motion.Gangways.FootAshore(world, vehicle, ramp);
 
@@ -146,23 +155,32 @@ namespace Hrot.AI.Behaviors.Brains
         {
             status = NodeStatus.Running;
             if (Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self) || !world.HasComponent<LocomotionChannel>(self) || !world.HasComponent<SimTransform>(self) || !world.Bus.IsRegistered<OpeningRequestEvent>()
-                || !RampTraffic.On(world, self, vehicle, out int slot, out var ramp) || RampDown(world, vehicle, slot, ramp)
+                || !RampTraffic.On(world, self, vehicle, out int slot, out var ramp)
                 || world.GetComponentRO<LocomotionChannel>(self) is { ActiveAction: Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveAboard, Status: NodeStatus.Running }) return false;
-            // each man his own place at the foot, across the ramp (by his index — no one reads another's)
-            float half = MathF.Max(0f, MathF.Min(ramp.WidthM * 0.5f - 0.5f, 1.2f)), a = ramp.FacingDegrees * (MathF.PI / 180f), off = ((self.Index % 3) - 1) * half;
-            var foot = Foot(world, vehicle, ramp);
-            var across = Vector3.Transform(new Vector3(-MathF.Sin(a), MathF.Cos(a), 0f), world.GetComponentRO<SimTransform>(vehicle).Rotation);
-            foot += across * off;
-            if (Vector2.Distance(Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3), Flat(foot)) > AtFootM)
+            // the ramp's lane: well inside its width. 📐 mb-c130-board-ramp-up: a man waiting 0.15 m inside its edge was nudged, and walked in UNDER it
+            float lane = MathF.Max(0f, ramp.WidthM * 0.5f - LaneEdgeM), lip = ramp.LengthM * MathF.Sin(ramp.DownDegrees * (MathF.PI / 180f));
+            float along = Along(ramp, VehicleCabins.ToLocal(world, vehicle, world.GetComponentRO<SimTransform>(self).Position), out float side);
+            bool down = RampDown(world, vehicle, slot, ramp), near = along < lip + NearFootM;
+            if (down && (!near || (MathF.Abs(side) <= lane && along >= lip - 0.1f))) return false;   // up it — from afar, or in its lane at the foot
+
+            // each man his own place at the foot, across the lane and in rows behind it (by his index — no one reads another's)
+            float a = ramp.FacingDegrees * (MathF.PI / 180f), off = ((self.Index % 3) - 1) * MathF.Min(lane * 0.8f, 1.1f), row = (self.Index / 3 % 3) * 0.9f;
+            var turn = world.GetComponentRO<SimTransform>(vehicle).Rotation;
+            var foot = Foot(world, vehicle, ramp) + Vector3.Transform(new Vector3(-MathF.Sin(a) * off + MathF.Cos(a) * row, MathF.Cos(a) * off + MathF.Sin(a) * row, 0f), turn);
+            if (Vector2.Distance(Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3), Flat(foot)) > (down ? ArriveM * 0.6f : AtFootM))
             {
                 if (Heading(world, self, foot) && LocomotionMoveTo.Status(world, self) is var going && going != NodeStatus.Success) { status = going; return true; }   // on his way — or no way there (Failure)
-                status = LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
+                status = LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM * 0.5f, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
                 return true;
             }
+            if (down) return false;
             if (!RampMoving(world, vehicle, slot)) Ask(world, self, vehicle, ramp, OpeningVerb.LowerToPass);
             LocomotionMoveTo.Stop(world, self);
             return true;
         }
+
+        /// <summary>⭐ CE-3794 — a man goes up the ramp this far (m) inside its edges at least; within this of its foot (m) he steps into that lane first.</summary>
+        private const float LaneEdgeM = 0.7f, NearFootM = 3f;
 
         /// <summary>One tick: Success once he stands on the deck at his place.</summary>
         public static NodeStatus Stand(ref EmbarkNodeParams p, Entity self, EntityRepository world, Entity vehicle, int slot, OpeningDto ramp)
