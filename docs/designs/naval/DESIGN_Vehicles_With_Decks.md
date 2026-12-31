@@ -946,3 +946,22 @@ good."* ⇒ ⛔ **an UNBOUNDED brain-level retry.** Removing it was correct.
 on a man's move) the PRINCIPLED fix, not a convenience**: it restores a retry that is bounded by construction, exactly where CE-3458 intended the boundary to be,
 and ⛔ it cannot bring back the every-tick loop CE-3458 killed, because the bound lives in the navigation layer.
 ⚠ **Still the coordinator's / user's call** — it changes every man's move — but the lean is now an argument, not a preference.
+
+#### ⛔⛔ `CE-13394` — **THREE hypotheses REFUTED by measurement** *(ship, `2026-12-31`)*
+
+⭐ Each was built or probed and each **failed to clear `F2`**. Recorded so nobody spends the time again:
+
+| # | hypothesis | how it died |
+|---|---|---|
+| ① | **the ramp / deck walk blocks them** (`DeckNodes` opting into replan — arm B) | built `a48ef4fb43`: both `F2` red, **`ReplanCount` still 0** ⇒ their move never goes through those sites |
+| ② | **the bounded retry is off** (`AllowReplan` default true — arm A) | probed atomically: **`0 of 2` pass** ⇒ replanning does not get them off |
+| ③ | **they start BELOW the deck** (4 troopers at `z 0.32`, floor `z +0.85`, while trooper 1 at `z 1.2` arrives) | probed (all raised to `z 1.2`): **`0 of 1` pass** ⇒ the start height is not it either |
+
+### ⭐⭐ What IS established (all measured, all still true)
+⭐ the jeep gets off and the men do not · ⭐ they are moved by **`MoveToLocation (Superior)`**, which ends **Failure** ~7.5 s in, and they go **`Idle` for good**
+(journal) · ⭐ `AllowReplan` is set by nothing in production, so the frustration watchdog and the door-passage replan ARE inert for infantry — **true, and not this row's cause**.
+
+### ⭐⭐⭐ The ONE anomaly ship has not chased — the best next lead
+📐 In both probes the stuck men read **`Result: FailedBlocked`** while **`LastFailureReason: 'InProgress'`**. ⇒ ⚠ **the failure REASON was never set** — the result
+says blocked but nothing recorded what blocked it. ⭐ That inconsistency is where ship would look next: find who writes `Result = FailedBlocked` without a reason,
+and the real blocker falls out of it. ⛔ Ship has NOT done this.
