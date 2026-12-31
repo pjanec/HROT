@@ -8,7 +8,7 @@
 3. a retargeter Mixamo → Lyra's IK_Mannequin (chains auto-mapped, both retarget poses auto-aligned)
 4. every animation retargeted onto SKM_Manny (IKRetargetBatchOperation) → /Game/Mixamo/Anims/RTG_<name>
 """
-import glob, json, os, traceback
+import glob, json, math, os, traceback
 import unreal
 
 JOB = json.load(open(os.environ["HROT_MIXAMO_JOB"], encoding="utf-8"))
@@ -114,6 +114,29 @@ def main():
     arms = [f"{b}_{s}" for s in ("l", "r") for b in ("clavicle", "upperarm", "lowerarm", "hand")]
     try: xc.auto_align_bones(arms, unreal.RetargetAutoAlignMethod.CHAIN_TO_CHAIN, unreal.RetargetSourceOrTarget.TARGET)
     except Exception as e: log(f"auto_align_bones arms: {e}")
+    # U-84 (lab S/crowdfix/mx, 2026-12-31: the Mixamo idle on the mannequin leans back, knees bent - its own Lyra idle stands straight): the job may
+    # align MORE target bones onto the T-pose ("alignExtra": spine / legs, never the feet - see above)
+    # U-84 MEASURED (S/crowdfix/posture.py, 2026-12-31): every Mixamo clip came out on the mannequin tipped BACK as a whole about the pelvis - the
+    # trunk -10.6 deg and the shins -5.8 deg off vertical, where Lyra's own idle stands at +5.4 / +5.3 and the knee bend matches it (18 vs 20.5) - the
+    # City Sample people's "tilted backwards, feet bent". The target pelvis is pitched FORWARD in the retarget pose by "pelvisLean" deg (about the
+    # mannequin's lateral axis, world X; it faces +Y), so every clip stands as it was taken
+    lean = float(JOB.get("pelvisLean", 10.0))   # measured default for Mixamo onto the mannequin
+    if lean:
+        try:
+            T = unreal.RetargetSourceOrTarget.TARGET
+            ref = unreal.AnimPoseExtensions.get_reference_pose(manny.get_editor_property("skeleton"))
+            rp = unreal.AnimPoseExtensions.get_bone_pose(ref, "pelvis", unreal.AnimPoseSpaces.WORLD).rotation
+            h = math.radians(-lean) / 2; qw = unreal.Quat(math.sin(h), 0.0, 0.0, math.cos(h))   # about world X: +Z toward +Y = forward
+            ML = unreal.MathLibrary
+            inv = getattr(rp, "inversed", None); inv = inv() if inv else ML.quat_inversed(rp)
+            mul = getattr(ML, "multiply_quat_quat", None) or (lambda x, y: x * y)
+            local = mul(mul(inv, qw), rp)
+            old = xc.get_rotation_offset_for_retarget_pose_bone("pelvis", T)
+            xc.set_rotation_offset_for_retarget_pose_bone("pelvis", mul(local, old), T); log(f"pelvis leaned {lean} deg forward")
+        except Exception as e: log(f"pelvisLean: {e}")
+    if JOB.get("alignExtra"):
+        try: xc.auto_align_bones(JOB["alignExtra"], getattr(unreal.RetargetAutoAlignMethod, JOB.get("alignMethod", "CHAIN_TO_CHAIN")), unreal.RetargetSourceOrTarget.TARGET); log(f"aligned {JOB['alignExtra']}")
+        except Exception as e: log(f"auto_align_bones extra: {e}")
     # ⭐ "Run IK Rig" OFF by default (2026-12-31, the "zombie" civilians): its foot goals pulled the mannequin's feet up toward the Mixamo
     # pelvis — measured on the Mixamo "Walking": the knee bent 53° at mid-stride against 31° in the clip itself (FK only: 29°, the feet on
     # the ground within 1-3 cm). Mixamo and the mannequin share proportions closely enough for FK alone. JOB "disableOps" overrides the list.

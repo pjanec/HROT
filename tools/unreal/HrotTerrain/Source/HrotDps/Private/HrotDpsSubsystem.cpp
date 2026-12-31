@@ -229,7 +229,11 @@ FString UHrotDpsSubsystem::LevelForTerrain(const FString& Terrain) const
 {
 	if (Terrain.IsEmpty()) return FString();
 	if (const FString* L = TerrainLevels.Find(Terrain)) return FPackageName::DoesPackageExist(*L) ? *L : FString();
-	const FString N = Terrain.Replace(TEXT("-"), TEXT("_"));
+	// U-84 (user 2026-12-31: the showcase's red "no Unreal level for terrain demo-city-roads"): a HROT terrain that is ANOTHER terrain's ground, houses
+	// and net with only HROT data added (a road graph) is drawn by that terrain's level - never a look with things HROT does not have (green's trees)
+	static const TMap<FString, FString> SameGround = { { TEXT("demo-city-roads"), TEXT("demo-city") } };
+	const FString* Same = SameGround.Find(Terrain);
+	const FString N = (Same ? *Same : Terrain).Replace(TEXT("-"), TEXT("_"));
 	for (const FString& L : { FString::Printf(TEXT("/Game/Maps/%s_look"), *N), FString::Printf(TEXT("/Game/Maps/%s"), *N) })
 		if (FPackageName::DoesPackageExist(L)) return L;
 	return FString();
