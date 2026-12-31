@@ -623,6 +623,10 @@ SecurityForce, Civilian), row 0 of `CivilianSop`, `GestureKind.Cuffed = 14`. He 
 `CivilianHsmTests` (`CE13375_*`, the suite with the civilian standing-orders fixture), ⛔ no separate `HeldBehaviorTests`. Group
 CHECKPOINT-ESCALATION 10 / 11; the red `ua-civ-surrender` is red without this step too.
 
+**Step 3 as built** *(`2026-12-31`)*: `Embarkation.SeatFor` is used by the ONE boarding rule (`Check`) only. ⛔ Superseded: "both `FreeSeat`
+sites" — the second is `BoardingPointForSeat` (where a swimmer aims), which has no passenger and no prisoner. Rail
+`EmbarkationTests.CE13375_AManInCustody_*`.
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |

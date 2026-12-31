@@ -230,9 +230,9 @@ namespace Fdp.Toolkit.Behavior
                 if (mode == CarryMode.Seated) mode = CarryMode.Carried;
             }
             else mode = CarryMode.Seated;
-            seat = FreeSeat(repo, vehicle, role);   // ⭐ CE-2151 — the type's seats, by role
+            seat = SeatFor(repo, passenger, vehicle, role);   // ⭐ CE-2151 — the type's seats, by role; CE-13375 — a prisoner in the back
             // ⭐ CE-3759 — a man already STANDING in the vehicle sits down on the free seat nearest him (he walked to it)
-            if (role == SeatRole.Passenger && VehicleCabins.StandsIn(repo, passenger) == vehicle
+            if (role == SeatRole.Passenger && VehicleCabins.StandsIn(repo, passenger) == vehicle && !Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger)
                 && VehicleCabins.NearestFreeSeat(repo, vehicle, repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(passenger).Local, out _) is var beside && beside >= 0) seat = beside;
             return seat < 0 ? EmbarkResult.Full : EmbarkResult.Applied;
         }
@@ -845,6 +845,23 @@ namespace Fdp.Toolkit.Behavior
                 if (passengerSeat < 0 && seatRole == SeatRole.Passenger) passengerSeat = i;
             }
             return passengerSeat;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D3) — the seat <paramref name="passenger"/> takes: a man IN CUSTODY boarding
+        /// as a passenger takes the LAST free passenger seat (the back, away from the driver); everyone else <see cref="FreeSeat"/>. Allocation-free.
+        /// </summary>
+        public static int SeatFor(EntityRepository repo, Entity passenger, Entity vehicle, SeatRole role = SeatRole.Passenger)
+        {
+            if (role != SeatRole.Passenger || !Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger)
+                || !repo.IsAlive(vehicle) || !Has<PassengerBuffer>(repo, vehicle)) return FreeSeat(repo, vehicle, role);
+            ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
+            bool declared = Has<CarrierSeats>(repo, vehicle);
+            var seats = declared ? repo.GetComponentRO<CarrierSeats>(vehicle) : default;
+            int n = declared ? System.Math.Min((int)seats.SeatCount, PassengerBuffer.Capacity) : PassengerBuffer.UndeclaredSeats;
+            for (int i = n - 1; i >= 0; i--)
+                if (buffer.Passengers[i].IsNull && (!declared || seats.Roles[i] == SeatRole.Passenger)) return i;
+            return -1;
         }
 
         /// <summary>
