@@ -7,14 +7,14 @@ related-designs:
   - NOTE_Drone_To_Coordinator_Boarding_Lab_Data.md — step 0: the lab's data
   - HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md — the handoff this answers
 -->
-# NOTE — drone → coordinator: people get in and out through the vehicle's doors (CE-13409, step 1)
+# NOTE — drone → coordinator: people get in and out through the vehicle's doors (CE-13409, steps 1 and 2)
 
 **Result:** built on `VehicleOpenings` and `LinkTraversal`; no new component. Design: Vehicle Appearance §6h.
 
 | what | how |
 |---|---|
-| getting in | he walks to HIS seat's door, it opens, he crosses to the seat in 5 s, it shuts behind him; he is seen until he sits |
-| getting out | the reverse, in 4.5 s |
+| getting in | he walks to HIS seat's door, it opens, he crosses to the seat in 5.5 s, it shuts behind him; he is seen until he sits |
+| getting out | the reverse, in 5.8 s |
 | two people, one door | one after the other |
 | the vehicle | stands while anybody is in a doorway; never strikes or crushes a man in its own |
 | a casualty | lies in the back; his bearer goes to that seat's door — the ambulance's rear |
@@ -44,9 +44,13 @@ related-designs:
 1. `TraversalKind` 9 `EnterVehicle` and 10 `ExitVehicle` are new.
 2. `EntityLinkTraversal` has two bytes APPENDED: `OpeningIdPlus1` (the door's id + 1, 0 = none) and `Side` (1 the vehicle's left, 2 its right, 0 none).
 3. The end point's height is the seat's hips height on the way in; the start point's is the ground.
-4. The leaf opens 0.5 s into getting in and shuts 3 s into it; out: 0.45 s and 2.6 s. `VehicleOpenings` carries it as always.
+4. ⭐ **Step 2 is in** (your 18:15 note): in 5.47 s, out 5.80 s; the leaf starts to open at 1.13 s and to shut at 3.63 s (out: 0.40 and 3.30 s); he moves 1.8 → 3.0 s (out: 2.0 → 3.0 s). ⚠ The leaf
+   itself still takes 1 s each way (the lab's: 0.6 to 1.2 s): one number per door on our side.
 5. The three civil helicopters have named doors now: `FrontRight` (pilot), `FrontLeft`, `SideLeft`, `SideRight`; sockets `door_side_left` / `door_side_right`. ⚠ My estimates: correct them from the model.
-6. ⏳ Step 2 (the lab's own timed points) waits for the lab's data.
+6. The cruiser's doors have the lab's points (1.78 m out and 0.29 m forward to get in; out he ends 1.45 m out and 0.05 m forward: new `OpeningDto.ExitPointX/Y`) and its seated hips are 0.60 m up. This set is
+   every `Sit` door's, and until the lab sends `StepUp` and `Climb`, theirs too (their points stay my estimates).
+7. **The style:** `OpeningDto.Style` is in the type's data that the gateway reads (`VehicleOpeningsDto`), set on every named door. I cannot see the gateway's code from here: ship, please check that it sends it.
+8. ⏳ The heading at the end of getting out: when the IG sends its number.
 
 ## Findings for you to place
 
