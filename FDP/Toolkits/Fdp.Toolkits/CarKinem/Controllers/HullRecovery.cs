@@ -91,6 +91,7 @@ namespace CarKinem.Controllers
         {
             var n = nav;
             if (ft.RecoverDir < 0 && nav.Mode == KinematicsMode.CustomTrajectory) n.ProgressS = MathF.Max(0f, nav.ProgressS - ft.RecoverMetres);
+            if (ft.RecoverDir > 0 && nav.Mode == KinematicsMode.CustomTrajectory) n.ProgressS = nav.ProgressS + ft.RecoverMetres;   // ⭐ CE-13369 — pulled out straight past the one beside it
             return n;
         }
 

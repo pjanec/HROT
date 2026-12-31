@@ -354,6 +354,26 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.False(_world.HasComponent<IsEmbarkedTag>(s));
         }
 
+        /// <summary>⭐ <c>CE-13375</c> (D3) — a man in custody takes the LAST free passenger seat (the back), a free man the first. 🔴 Red-proof: the custody
+        /// branch of <c>SeatFor</c> not taken ⇒ he sits in the front.</summary>
+        [Fact]
+        public void CE13375_AManInCustody_TakesTheLastFreePassengerSeat_AFreeManTheFirst()
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Civilians.Custody>();
+            var car = OfType(Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4));
+            _world.AddComponent(car, new PassengerBuffer());
+            var free = Soldier(Vector3.Zero);
+            var prisoner = Soldier(Vector3.Zero);
+            _world.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Restrained = 1 });
+
+            _world.Bus.Publish(new EmbarkEntityCommand { Passenger = prisoner, Vehicle = car });
+            _world.Bus.Publish(new EmbarkEntityCommand { Passenger = free, Vehicle = car });
+            Frame();
+
+            Assert.Equal((byte)3, _world.GetComponent<IsEmbarkedTag>(prisoner).Seat);
+            Assert.Equal((byte)0, _world.GetComponent<IsEmbarkedTag>(free).Seat);
+        }
+
         /// <summary>A full vehicle refuses (was <c>EditorCargoSystemTests.Embark_AtCapacity_DoesNotExceedCapacityLimit</c>).</summary>
         [Fact]
         public void CE3110_AFullVehicleRefuses()

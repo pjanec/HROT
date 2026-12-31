@@ -227,15 +227,23 @@ namespace Fdp.Toolkit.Behavior
                 // ⭐ CE-2152 (R-2009 C3) — a person carries only a man DOWN, and only while he is in the fight himself.
                 if (!Fdp.Toolkit.Combat.Injury.IsIncapacitated(repo, passenger) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, vehicle))
                     return EmbarkResult.Invalid;
+                // ⭐⭐ CE-18121 — ⛔ never out of another's hands, nor out of a seat: whoever has him keeps him until he sets him down. 📐 ir-incident-medics: both medics raised him in one tick,
+                //   both were granted, two lists named him; he jumped between them every frame and the second medic stood there for good
+                if (HeldBy(repo, passenger, vehicle)) return EmbarkResult.Invalid;
                 if (mode == CarryMode.Seated) mode = CarryMode.Carried;
             }
             else mode = CarryMode.Seated;
-            seat = FreeSeat(repo, vehicle, role);   // ⭐ CE-2151 — the type's seats, by role
+            seat = SeatFor(repo, passenger, vehicle, role);   // ⭐ CE-2151 — the type's seats, by role; CE-13375 — a prisoner in the back
             // ⭐ CE-3759 — a man already STANDING in the vehicle sits down on the free seat nearest him (he walked to it)
-            if (role == SeatRole.Passenger && VehicleCabins.StandsIn(repo, passenger) == vehicle
+            if (role == SeatRole.Passenger && VehicleCabins.StandsIn(repo, passenger) == vehicle && !Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger)
                 && VehicleCabins.NearestFreeSeat(repo, vehicle, repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(passenger).Local, out _) is var beside && beside >= 0) seat = beside;
             return seat < 0 ? EmbarkResult.Full : EmbarkResult.Applied;
         }
+
+        /// <summary>⭐ <c>CE-18121</c> — does a living carrier other than <paramref name="but"/> hold <paramref name="man"/> (his tag names it, and its list names him)?</summary>
+        private static bool HeldBy(EntityRepository repo, Entity man, Entity but)
+            => Has<IsEmbarkedTag>(repo, man) && repo.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity is var holder
+               && !holder.IsNull && holder != but && repo.IsAlive(holder) && IsAboard(repo, man, holder);
 
         /// <summary>The reach (m) within which a team load's second man must stand by the carrier (R-2017 T4).</summary>
         public const float AssistantReach = 2f;
@@ -845,6 +853,23 @@ namespace Fdp.Toolkit.Behavior
                 if (passengerSeat < 0 && seatRole == SeatRole.Passenger) passengerSeat = i;
             }
             return passengerSeat;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D3) — the seat <paramref name="passenger"/> takes: a man IN CUSTODY boarding
+        /// as a passenger takes the LAST free passenger seat (the back, away from the driver); everyone else <see cref="FreeSeat"/>. Allocation-free.
+        /// </summary>
+        public static int SeatFor(EntityRepository repo, Entity passenger, Entity vehicle, SeatRole role = SeatRole.Passenger)
+        {
+            if (role != SeatRole.Passenger || !Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger)
+                || !repo.IsAlive(vehicle) || !Has<PassengerBuffer>(repo, vehicle)) return FreeSeat(repo, vehicle, role);
+            ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
+            bool declared = Has<CarrierSeats>(repo, vehicle);
+            var seats = declared ? repo.GetComponentRO<CarrierSeats>(vehicle) : default;
+            int n = declared ? System.Math.Min((int)seats.SeatCount, PassengerBuffer.Capacity) : PassengerBuffer.UndeclaredSeats;
+            for (int i = n - 1; i >= 0; i--)
+                if (buffer.Passengers[i].IsNull && (!declared || seats.Roles[i] == SeatRole.Passenger)) return i;
+            return -1;
         }
 
         /// <summary>

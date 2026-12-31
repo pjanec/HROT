@@ -4664,6 +4664,36 @@ namespace CarKinem.Tests.Systems
             Assert.True(x2 < -30f, $"it never got past: x={x2:F1}" + log);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13369</c> — 📌 ir-incident-medics: the ambulance stands 25 cm beside an abandoned car and its way turns off to the OTHER side at once: its tail swings into the car. It pulls out without
+        /// touching it and gets where it goes. 🔴 Red-proof: the guard only after a parked one was passed ⇒ it touches.
+        /// </summary>
+        [Fact]
+        public void CE13369_SettingOffBesideAParkedCar_ItsTailDoesNotSwingIntoIt()
+        {
+            var west = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI);
+            // it faces west; the car stands on its left (south); it turns right (north)
+            var (repo, e, pool) = HullWorld(new Vector2(0f, -40f), west, new[] { new Vector3(0f, -40f, 0f), new Vector3(-4f, -36f, 0f), new Vector3(-5f, -30f, 0f), new Vector3(-5f, -14f, 0f) });
+            var amb = VehiclePresets.GetPreset(VehicleClass.PersonalCar); amb.Length = 5.9f; amb.Width = 2.2f;
+            repo.SetComponent(e, amb);
+            var parked = StandingCar(repo, new Vector3(2.4f, -42.35f, 0f));
+            var car = amb; car.Length = 4.5f; car.Width = 2f; repo.SetComponent(parked, car);
+            var box = new CarKinem.Controllers.ParkedHull(new Vector2(2.4f, -42.35f), Vector2.UnitX, 2.25f, 1f);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            bool touched = false; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var tf = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation); var at = new Vector2(tf.Position.X, tf.Position.Y);
+                touched |= box.Overlaps(at, Vector2.Normalize(new Vector2(f3.X, f3.Y)), amb.Length, amb.Width);
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" {i / 60}s({at.X:F1},{at.Y:F1} {MathF.Atan2(f3.Y, f3.X) * 57.3f:F0}°)"));
+            }
+            bool arrived = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.False(touched, "its tail touched the parked car:" + log);
+            Assert.True(arrived, "it never got there:" + log);
+        }
+
         /// <summary>⭐ <c>CE-13369</c> — no room between the house fronts (6 m): it stays behind the parked car and never pushes into it. 🔴 Red-proof: the cow nudge given to vehicles again ⇒ touched.</summary>
         [Fact]
         public void CE13369_NoRoomToPass_ItStaysBehind_AndNeverPushes()

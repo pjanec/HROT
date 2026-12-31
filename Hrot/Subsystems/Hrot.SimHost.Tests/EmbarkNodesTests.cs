@@ -870,6 +870,40 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-15051</c> — a loader jostled out of the boarding range after he laid the man down (or while the seating was asked) walks back up to the vehicle, then seats him.
+        /// 🔴 Red-proof (compiles): <c>OutOfReach</c> only while carrying ⇒ the seating is started from too far and waits for ever ⇒ red (📐 <c>ir-traffic-accident</c>: 100 s).
+        /// </summary>
+        [Theory]
+        [InlineData(false)]   // pushed away before the seating starts
+        [InlineData(true)]    // pushed away while it waits
+        public void CE15051_ALoaderPushedOutOfRange_WalksBack_AndSeatsHim(bool seatingAsked)
+        {
+            var vehicle = Vehicle(new Vector3(30f, 0f, 0f));
+            var point = Embarkation.BoardingPoint(_w, vehicle);
+            var carrier = Man(point, 100f);
+            var down = Man(point, 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+            var p = new LoadCasualtyNodeParams { Vehicle = vehicle };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);
+            Assert.True(Embarkation.LoadOf(_w, carrier).IsNull);
+            if (seatingAsked) Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+
+            var away = Vector3.Normalize(point - (Vector3)_w.GetComponentRO<SimTransform>(vehicle).Position);
+            _w.GetComponentRW<SimTransform>(carrier).Position = _w.GetComponentRO<SimTransform>(vehicle).Position + away * (Embarkation.BoardingRange(_w, vehicle) + 0.5f);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, _w.GetComponentRO<LocomotionChannel>(carrier).ActiveAction);   // he walks back
+            Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(carrier).ActiveAction);
+
+            _w.GetComponentRW<SimTransform>(carrier).Position = point;
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(BehaviorConstants.ActionIdEmbark, _w.GetComponentRO<InteractionChannel>(carrier).ActiveAction);
+            Dispatch(carrier, new EmbarkExecutor());
+            Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(vehicle, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13308</c> (Urban Incident §20.1, SD-7) — loading a casualty into the catalogue's AMBULANCE opens its two rear leaves (0, 1) before he goes in,
         /// they stay open while it stands, and driving away shuts them. 🔴 Red-proofs: no ask from <c>LoadCasualty</c> ⇒ shut when he arrives ⇒ red; no
         /// close on driving off ⇒ still open under way ⇒ red.
