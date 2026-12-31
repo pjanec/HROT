@@ -77,6 +77,10 @@ namespace Fdp.Toolkit.Squad.Command
         public IncidentPlaceTimes StoppedSince;
         /// <summary>⭐ <c>CE-13381</c> — whom an <see cref="IncidentKind.ArmedMan"/> call is about: his network id, 0 = nobody could say.</summary>
         public int SuspectNetId;
+        /// <summary>⭐ <c>CE-13391</c> — 1 once a caller said shots are fired: nobody goes in to work before the armed response team has the scene (<c>IncidentMachine</c>).</summary>
+        public byte ShotsFired;
+        /// <summary>⭐ <c>CE-13391</c> — 1 once the police cars sent before the shots were ordered back from their stands.</summary>
+        public byte PulledBack;
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -136,6 +140,27 @@ namespace Fdp.Toolkit.Squad.Command
                     if (Holder[i] == 0 && For[i] == (pass == 0 ? Of(service) : Any)) { Holder[i] = vehicle; return i; }
             return -1;
         }
+
+        /// <summary>⭐ <c>CE-13391</c> — <paramref name="vehicle"/> takes the free place at least <paramref name="atLeast"/> (m) from <paramref name="from"/> that is nearest to where it comes from
+        /// (<paramref name="home"/>), on this side of it: it never drives past the danger to park (it gives up a place too near that it holds); −1 when there is none.</summary>
+        public int TakeThisSide(int vehicle, Vector3 from, float atLeast, Vector3 home)
+        {
+            if (vehicle == 0) return -1;
+            int held = HeldBy(vehicle), best = -1;
+            if (held >= 0 && Off(held, from) >= atLeast) return held;
+            float near = Vector2.Distance(new Vector2(home.X, home.Y), new Vector2(from.X, from.Y));
+            for (int i = 0; i < Count; i++)
+                if (Holder[i] == 0 && Off(i, from) >= atLeast && Off(i, home) < near) { near = Off(i, home); best = i; }
+            if (best < 0) return -1;
+            if (held >= 0) Holder[held] = 0;
+            Holder[best] = vehicle;
+            return best;
+        }
+
+        /// <summary>⭐ <c>CE-13391</c> — <paramref name="vehicle"/> gives up the place it holds.</summary>
+        public void Release(int vehicle) { if (HeldBy(vehicle) is >= 0 and var i) Holder[i] = 0; }
+
+        private readonly float Off(int i, Vector3 from) => Vector2.Distance(new Vector2(At[i].X, At[i].Y), new Vector2(from.X, from.Y));
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>
@@ -153,13 +178,14 @@ namespace Fdp.Toolkit.Squad.Command
         {
             var kind = (RequestKind)r.Subtype;
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
-                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance)) return;
+                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired)) return;
             int suspect = kind == RequestKind.ArmedMan && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
             {
                 var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
-                    Kind = KindOf(kind), SuspectNetId = suspect };
+                    Kind = KindOf(kind), SuspectNetId = suspect,
+                    ShotsFired = kind == RequestKind.ShotsFired ? (byte)1 : (byte)0 };
                 Count(ref fresh, kind, in r);
                 repo.AddComponent(toUnit, fresh);
                 return;
@@ -168,6 +194,11 @@ namespace Fdp.Toolkit.Squad.Command
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
             if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
+            if (kind == RequestKind.ShotsFired)    // ⭐ CE-13391 — a man with a gun, a fight: it grew, and nobody works at it until it is secured again
+            {
+                if (p.ShotsFired == 0 && p.State >= IncidentState.Assessing) { p.State = IncidentState.Assessing; p.StateSince = now; p.Secure = 0; }
+                p.ShotsFired = 1; p.Kind = IncidentKind.Major;
+            }
             Count(ref p, kind, in r);
         }
 
@@ -186,6 +217,10 @@ namespace Fdp.Toolkit.Squad.Command
             police = false;
             casevac &= p.Wia == 0 && p.Casualties == 0;
         }
+
+        /// <summary>⭐ <c>CE-13391</c> — does this <see cref="RequestKind.ShotsFired"/> call still ask for the armed response team: the first one does. Called BEFORE <see cref="FoldRequest"/>.</summary>
+        public static bool FirstShots(EntityRepository repo, Entity toUnit)
+            => !repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit) || repo.GetComponentRO<IncidentPicture>(toUnit).ShotsFired == 0;
 
         private static IncidentKind KindOf(RequestKind call) => call switch
         {
