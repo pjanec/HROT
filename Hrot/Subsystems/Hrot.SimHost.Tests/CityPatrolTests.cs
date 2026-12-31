@@ -166,6 +166,74 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(driver, TrafficStopTalkBehavior.DriverOf(_w, car));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13416</c> — the talk at the window and the driver told out: while they talk the officer is IN a talk (his partner is the driver, so no idle step takes him from the window); then he steps back, behind the door and
+        /// further from the car, and the arrest starts only when the driver stands outside it. 📐 s6-traffic-stop: he shuffled into the car's body and cuffed the driver in the doorway. 🔴 Red-proofs (compiling): the partner not
+        /// set ⇒ he is idle · the doorway not asked ⇒ the arrest starts with the driver half out · the step back not taken ⇒ he stands where the man gets out.
+        /// </summary>
+        [Fact]
+        public void CE13416_TheOfficerAtTheWindow_KeepsHisPlace_MakesRoom_AndArrestsTheManOnceHeIsOut()
+        {
+            var car = CarAt(Vector3.Zero, 0f);
+            var driver = _w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(car).Passengers[0];
+            _w.AddComponent(driver, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = car, Seat = 0 });
+            var officer = _w.CreateEntity();
+            _w.AddComponent(officer, new SimTransform { Position = new Vector3(0.3f, 1.5f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(officer, new Fdp.Toolkit.Behavior.Components.LocomotionChannel());
+            var p = new TrafficStopTalkBehavior.TalkParams { Car = car, Patrol = CarAt(new Vector3(-12f, 0f, 0f), 0f), Offence = (byte)TrafficOffence.Swerving, Way = Vector2.UnitX };
+            var s = new TrafficStopTalkBehavior.TalkState { Phase = (byte)TrafficStopTalkBehavior.Phase.Window };
+            string[] Tick(double at)
+            {
+                _w.SetSimulationTime((float)at);
+                Assert.Equal(Fbt.NodeStatus.Running, TrafficStopTalkBehavior.Tick(ref p, ref s, officer, _w));
+                _w.Bus.SwapBuffers();
+                var got = new System.Collections.Generic.List<string>();
+                foreach (var o in _w.Bus.ReadManaged<Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent>()) if (o.Entity == officer) got.Add(o.IntentId);
+                return got.ToArray();
+            }
+            Tick(10);
+            Assert.Equal(driver, Fdp.Toolkit.Civilians.Partners.Of(_w, officer));
+            Assert.Equal(RestlessHold.Busy, RestlessHolds.Holds(_w, officer));
+
+            Tick(10 + TrafficStopTalkBehavior.DrinkSeconds + 1);                       // "out of the car"
+            Tick(24);
+            var back = TrafficStopTalkBehavior.StepBack(_w, car, Vector2.UnitX);
+            Assert.True(back.X < -0.5f && back.Y > 2f, $"behind the door and off the car: {back}");
+            Assert.Equal(back, Destination(officer));
+
+            _w.RemoveComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(driver);   // out of the seat, in the doorway
+            _w.AddComponent(driver, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle, Vehicle = car, Duration = 4.5f });
+            Assert.Empty(Tick(25));
+            _w.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(driver);
+            Assert.Equal(new[] { Hrot.Map.Definitions.Behavior.BehaviorNames.Arrest }, Tick(29));
+        }
+
+        private unsafe Vector3 Destination(Entity e)
+        {
+            var ch = _w.GetComponent<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(e);
+            Assert.Equal(Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveTo, ch.ActiveAction);
+            return ((Fdp.Toolkit.Navigation.MoveToParams*)ch.Params)->Destination;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13416</c> — an idle step never leads INTO a vehicle: inside its hull, whichever way it stands, and within 0.3 m of it, is no place; beside it, over it (a bridge) or with it gone is. 🔴 Red-proofs
+        /// (compiling): the car's turn left out ⇒ the turned car's end is free · the height left out ⇒ a man on the bridge above cannot step.</summary>
+        [Fact]
+        public void CE13416_AnIdleStep_NeverLeadsIntoAVehicle()
+        {
+            var car = _w.CreateEntity();
+            _w.AddComponent(car, new SimTransform { Position = new Vector3(50f, 50f, 0f), Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(Vector3.UnitZ, System.MathF.PI / 2f) });   // its nose to +Y
+            _w.AddComponent(car, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.PersonalCar, Length = 4.5f, Width = 2f });
+            _w.AddComponent(car, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            var man = _w.CreateEntity();
+            Assert.True(Restlessness.InsideAVehicle(_w, man, new Vector3(50.7f, 50.4f, 0f)));
+            Assert.True(Restlessness.InsideAVehicle(_w, man, new Vector3(50f, 52.1f, 0f)), "its nose");
+            Assert.True(Restlessness.InsideAVehicle(_w, man, new Vector3(51.2f, 50f, 0f)), "against its side");
+            Assert.False(Restlessness.InsideAVehicle(_w, man, new Vector3(52.1f, 50f, 0f)), "beside it");
+            Assert.False(Restlessness.InsideAVehicle(_w, man, new Vector3(50f, 50f, 6f)), "on the bridge over it");
+            _w.DestroyEntity(car);
+            Assert.False(Restlessness.InsideAVehicle(_w, man, new Vector3(50.7f, 50.4f, 0f)));
+        }
+
         /// <summary>⭐⭐ <c>CE-13373</c> — a man lying on his beat: the patrolling policeman NOTICES him, with no bang and nobody to tell him.
         /// ✅ Red-proof: take the <c>NoticeOnHisBeat</c> call out of <c>Patrol</c>'s tick, or make the predicate always false, and this reds.</summary>
         [Fact]
