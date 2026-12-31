@@ -202,6 +202,30 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stand, EmergencyRunBehavior.WayRound(new Vector3(130, 0, 0), stand, new EmergencyRunBehavior.EmergencyRunParams()));   // nothing to go round
         }
 
+        private static unsafe RoadUse IssuedRoadUse(EntityRepository w, Entity e)
+        {
+            var ch = w.GetComponentRO<LocomotionChannel>(e);
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, ch.ActiveAction);
+            MoveToParams p = *(MoveToParams*)ch.Params;
+            return NavigationConstants.RoadUseOf(p.Flags);
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — at an accident the last metres to the stand (in the closed lane) are driven straight, never along the street's lanes; at every other incident along the
+        /// street (CE-18116). 🔴 Red-proof (compiles): <c>atAccident</c> ignored ⇒ red (📐 <c>ir-traffic-accident</c>: past the wrecks into a side street, the driver bled out).</summary>
+        [Theory]
+        [InlineData(true, RoadUse.Never)]
+        [InlineData(false, RoadUse.StronglyPrefer)]
+        public void CE13364_AtAnAccident_TheWayToTheStand_IsNotTheStreets(bool accident, RoadUse use)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(170f, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1, RoundStep = accident ? new Vector3(0, 3.5f, 0) : Vector3.Zero };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(1, s.Issued);
+            Assert.Equal(use, IssuedRoadUse(w, v));
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — a vehicle that has come to its stand stops there though its move still runs. 🔴 Red-proof (compiles): the OnStandM stop dropped ⇒ it stays on
         /// ToStand (📐 live: the move failed beside a queue and the retry drove it round the block).</summary>
         [Theory]
