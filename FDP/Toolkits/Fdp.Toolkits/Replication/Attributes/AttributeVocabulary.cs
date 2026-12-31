@@ -69,6 +69,9 @@ public static class AttributeVocabulary
         new("FrightFrom.X",          AttributeIds.CivilianFrightFromX, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Creatures.Fear), BrainLocal: true, Unit: "m"),
         new("FrightFrom.Y",          AttributeIds.CivilianFrightFromY, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Creatures.Fear), BrainLocal: true, Unit: "m"),
         new("FrightFrom.Z",          AttributeIds.CivilianFrightFromZ, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Creatures.Fear), BrainLocal: true, Unit: "m"),
+        // ⭐ CE-13419 — created aboard a vehicle: the driver of a car SUMO gave up is born in his seat on the brain node
+        new("PresetSeat.Vehicle",    AttributeIds.PresetSeatVehicle,   AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Behavior.Components.PresetSeatIntent), BrainLocal: true),
+        new("PresetSeat.Index",      AttributeIds.PresetSeatIndex,     AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Behavior.Components.PresetSeatIntent), BrainLocal: true),
         // ⭐ rules V-4 (§00.10) — a rule entity's runtime control: applied on the node that owns the entity, a change-request elsewhere; the component is brain-local (no descriptor)
         new("Rule.Request",          AttributeIds.RuleRequest,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
         new("Rule.Seq",              AttributeIds.RuleSeq,             AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),

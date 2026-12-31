@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 35 | 25 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 36 | 26 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -1154,6 +1154,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-FIRE-RESCUE` — The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it · `ir-fire-rescue`
 - `CITY-WINDOW-RESCUE` — A firefighter raises a ladder to the window of a man trapped upstairs, climbs in and brings him down · `s6-window-rescue`, `lc-showcase-window-rescue`
 - `CITY-CARJACKING` — A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones. · `s6-carjacking`
+- `CITY-DRIVERS-UNDER-FIRE` — The driver of an ordinary traffic car that is hit, or stops right beside the shooting, gets out by his door and runs away from the shots into a building · `s6-driver-under-fire`
 - ⚠ `CITY-STREET-ROBBERY` — A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him · `s6-street-robbery`, `lc-showcase-street-robbery`
 - `CITY-CAR-DOORS` — People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them · `lc-car-doors`
 - `CITY-DROPPED-THINGS` — A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back · `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`

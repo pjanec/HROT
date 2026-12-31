@@ -1921,3 +1921,61 @@ graph TD
 | between the pull and the getting in | 3 to 6 s: the driver lies at the door point, the thief steps round him |
 | rails | `EmbarkNodesTests.CE13410_*`: the player, the robber; 7 mutants red |
 | ⚠ limits | on `living-town` two cars meeting on a road collide head-on (its road data; reported) · no traffic light there · the traffic's own cars carry nobody and cannot be carjacked · the background crimes do not start a carjacking |
+
+## 20. Out by the door: the drivers of the traffic, and "everyone out" (CE-13419) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Doors_Where_People_Still_Appear.md); build-state: BUILT)*
+
+🔒 User: *"panicked drivers going out of sumo vehicle that has herd some combat or was attacked can now open vehicle door. medics can go from abulance from the side door, same for police etc."*
+
+**INVENTORY** *(`scripts/cbm.sh search_graph` `.*(TrafficPanic|Panic|RequestCar|DriverOut|K4).*`; grep on `TryExit`, `EjectAll`, `Leave(`, `PresetSeatIntent`; `check_index_coverage` is not available)*: `TrafficPanicSystem` (AQ93 K4 / K7, CE-7011) already gives up a HIT car and a car within 25 m of a shot by ONE path, `RequestCar` · `PresetSeatIntent` + `SeatPresetSystem` already board a man created for a seat · `BoardingDoors` (CE-13409) already takes a man out by his seat's door · ⛔ `Embarkation.EjectAll` (everyone out) set all down beside the hull.
+
+```mermaid
+classDiagram
+  class TrafficPanicSystem { <<exists>> RequestCar · DriversSeat(new) }
+  class PresetSeatIntent { <<exists>> HostNetworkId · Seat }
+  class SeatPresetSystem { <<exists>> boards him when the car is there }
+  class CivilianBehavior { <<exists>> Panic · GetsOutOfTheCar(new) }
+  class EmbarkNodes { <<exists>> Disembark }
+  class BoardingDoors { <<exists, drone's>> TryExit · Busy · InUse }
+  class EmbarkationSystem { <<exists>> OutByTheDoors(new) }
+  class UrbanCombatTkbCatalog { <<exists>> FrontCab(new): seats and doors of the traffic types }
+  TrafficPanicSystem ..> PresetSeatIntent : the attributes PresetSeat.Vehicle / .Index (new, 523 / 524)
+  SeatPresetSystem ..> PresetSeatIntent
+  CivilianBehavior ..> EmbarkNodes
+  EmbarkNodes ..> EmbarkationSystem : DisembarkEntityCommand
+  EmbarkationSystem ..> BoardingDoors
+  UrbanCombatTkbCatalog ..> BoardingDoors : the data
+```
+*What the picture shows: nothing new carries him: the seat, the boarding and the door existed; only who asks for them is new.*
+
+```mermaid
+sequenceDiagram
+  participant S as TrafficPanicSystem (traffic node)
+  participant C as creation (brain node)
+  participant P as SeatPresetSystem
+  participant B as CivilianHsm Panic
+  participant E as EmbarkationSystem (the car's owner)
+  S->>C: the car, and its driver at his seat's place, Fear 1, PresetSeat
+  P->>P: the car is there: he is boarded, seat 0
+  B->>E: get out (the car stands)
+  E-->>B: ExitVehicle, 5.8 s, his door opens and shuts
+  B->>B: out: he runs from the shots, to a building
+```
+*What the picture shows: he cannot run before he is out: the same Panic step asks for the door first.*
+
+```mermaid
+graph TD
+  T[traffic node: TrafficPanicSystem, Input] -->|EntityCreationRequest| G[creating node: CreateEntityRequestSystem]
+  G --> SP[SeatPresetSystem, Input: every node with the entity-creation pack]
+  H[brain node: BrainTickSystem] -->|DisembarkEntityCommand| EM[EmbarkationSystem: every node, applies on the car's owner]
+```
+*Who calls it each frame: nothing new is registered; no dead edge.*
+
+| rule | |
+|---|---|
+| who gets out | a panicking civilian in a civilian (Neutral) wheeled vehicle that STANDS: the man at the wheel, or a passenger with a door of his own. ⛔ Not from a moving one, not in custody, not out of a police or army vehicle, not a coach full of people |
+| a frozen man (a fifth of them, CE-7031's traits) | stays in his seat and cowers; his car stands |
+| the types | hatchback, estate, sedan, SUV: four seats, four doors · van: two, stepped up to · box truck: its cab's two, climbed (its cargo door stays opening 0) · bus: its driver by the bus's own door. ⏳ The places and doors are ESTIMATES from the drawn size: the lab has not measured these models |
+| everyone out (`EjectPassengersCommand`) | by the doors when all aboard can (one after another at a shared door, the action waits); else beside the hull as before |
+| the crews | every order out goes through `Embarkation.Disembark` ⇒ `TryExit`; ⏳ the ambulance's crew uses the cab doors once CE-13418 gives them |
+
+Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own thread). Rails `CE13419_*`.
