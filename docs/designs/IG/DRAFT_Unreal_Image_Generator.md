@@ -1441,6 +1441,24 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-86 Surrender, the car clips (both sides, mirrored), a second punch reaction *(unreal-ig, `2026-12-31`; build-state: BUILDING)*
+
+| what | as built | waits for |
+|---|---|---|
+| surrender (user: *"the waving hands, 2 hands up … cut just that part with hands up, not waving"*) | `Gesture.HandsUp` = ONE frame of Waving both hands up (both hands above the head, the least hand motion — measured), held, for HROT's `HandsUp` gesture or the Surrender mode, standing | the frame measured |
+| getting in / out of a car (user's Entering / Exiting Car) | `PersonState.Action` Embark / Disembark while Running at a vehicle (gateway guide: "Unreal animates climbing in or out for as long as it is Running"): the clip once, facing the car's way; ⭐ the other side by MIRRORING (a −1 scale across his own left-right axis for the clip). 🔒 User: *"The code cannot assume anything, it needs to come from the gateway, which side"* ⇒ the side is the gateway's; until it sends one, NO car clip | ⭐ gateway `NOTE-2026-12-31-Unreal-Embark-Side.md` (`f910699`): `ActionSide`; HROT (coordinator note): does a car's Embark run for a moment, or is it instant |
+| pulling the driver out (user's Removing Driver) | imported, role `Car.RemoveDriver`; nothing plays it | HROT: no carjacking act yet (coordinator note `NOTE_UnrealIg_To_Coordinator_Car_Clips_And_Carjacking.md`) |
+| a second punch reaction | `Hit.Punch.1`, one of the two by the target's id, on the gateway's `Strike` | — |
+
+## ⭐ U-85 The Mixamo lean fixed at its root, the stone thrown, the carry turned, the showcase's level *(unreal-ig, `2026-12-31`; build-state: BUILDING — rebuild of every clip running)*
+
+| what | as built | measured |
+|---|---|---|
+| ⛔ the City Sample people "feet bent, posture tilted backwards" (user, live showcase) — and every body, less visibly | ⭐ ROOT CAUSE, measured (`S/crowdfix/posture.py`: the trunk and shin angles of one idle on every body): **every Mixamo clip came out on the mannequin tipped BACK as a whole about the pelvis** — trunk −10.6°, shins −5.8°, where Lyra's own idle stands at +5.4 / +5.3 on the same mannequin and the City Sample's own at −3.0 / +5.0; the knee (18° vs 20.5°) and the toes are normal. ⇒ `hrot_mixamo.py` pitches the target pelvis FORWARD in the retarget pose, `pelvisLean` (default **10°**, about the mannequin's lateral axis). ⛔ Ruled out on the way: the second pass's IK op (no change), aligning spine and legs onto the T-pose (CHAIN_TO_CHAIN: leaned MORE; MESH_TO_MESH: the clip broke) | with 10°: trunk **−0.3°**, shins **+4.1°**, knee 18.1° — as the reference clips. Every batch and body rebuilt with it |
+| the stone (user's "pick from ground and Throw"; coordinator: the pick-up is `HeldItem` None → Throwable on the wire, the throw is the `Fire`) | an unarmed man standing: the clip's pick-up from the moment the stone is in his hand (held at its end), its throw from his grenade-category `Fire` — sim-timed windows (`PickThrowSplit` / `PickThrowLen`); a soldier's grenade keeps its own throw | ⏳ split measured on the imported clip |
+| the carried man turned 90° while his carrier walks (user) | Carry Walking holds him across its front: +90° (`-HrotIgCarryWalkYaw=` to flip live) while the carrier moves; standing and the put-down unchanged | lab `S/crowdfix/carry`; ⏳ live |
+| "no Unreal level for terrain demo-city-roads" (the showcase) | a terrain that is another's ground, houses and net plus HROT data only (a road graph) uses that terrain's level: `demo-city-roads` → `demo_city_look`. ⛔ never the green look (its trees are HROT data the run lacks). ⭐ coordinator: terrain CE-13397 gives demo-city-green the road graph, tutorial CE-13398 moves the showcase there | — |
+
 ## ⭐ U-83 Emotive gestures for civilians and crowds, the shopping-bag walk *(unreal-ig, `2026-12-31`; build-state: BUILT, live ⏳ ua-civ-protest)*
 
 🔒 User: *"emotive gestures for civilians and crowd"* (13 Mixamo clips). ⭐ Driven ONLY by what HROT sends — the gesture (his act) first, then his mood
