@@ -7038,6 +7038,15 @@
      ]
     },
     {
+     "id": "CITY-DROPPED-THINGS",
+     "capability": "A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/s6-gunman-drops-his-pistol",
+      "scenarios/tests/s6-bag-taken-back"
+     ]
+    },
+    {
       "id": "CITY-ARMED-RESPONSE",
       "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
       "mechanism": "living-city",

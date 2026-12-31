@@ -275,6 +275,13 @@ namespace Hrot.AI.Behaviors.Brains
             Unsafe.As<byte, EmbarkParams>(ref channel.Params[0]) = new EmbarkParams { VehicleEntity = vehicle, MaxBoardingRange = range, Passenger = man };
         }
 
+        /// <summary>⭐ <c>CE-13395</c> — <paramref name="self"/> takes a lying portable <paramref name="item"/> (a weapon) into his first open station: the player's "Take", asked by a behaviour.</summary>
+        internal static unsafe void Take(EntityRepository world, Entity self, ref InteractionChannel channel, Entity item)
+        {
+            EmbarkNodes.Start(world, self, ref channel, BehaviorConstants.ActionIdPickUp);
+            Unsafe.As<byte, PickUpParams>(ref channel.Params[0]) = new PickUpParams { Casualty = item, Mode = CarryMode.Carried, Reach = PickUpExecutor.DefaultReach };
+        }
+
         /// <summary>
         /// ⭐ <c>CE-13308</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §20.1, SD-7) — asks the vehicle's arbiter to open (and hold) the
         /// doors a passenger goes in by (an ambulance's two rear leaves). A request on the bus, never a write; nothing is asked for a door already held, or of an

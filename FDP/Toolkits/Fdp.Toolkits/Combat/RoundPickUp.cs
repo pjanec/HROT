@@ -122,6 +122,13 @@ namespace Fdp.Toolkit.Combat
         public static bool IsHandItem(EntityRepository world, Entity round)
             => CombatTkb.HandItemOf(world, AmmoOf(world, round)) != null;
 
+        /// <summary>⭐ <c>CE-13395</c> (§7.14c) — is <paramref name="ammo"/> a thing that is laid down, never thrown (<see cref="HandItemDto.Laid"/>: a bag)?</summary>
+        public static bool IsLaid(EntityRepository world, long ammo) => ammo != 0 && CombatTkb.HandItemOf(world, ammo) is { Laid: true };
+
+        /// <summary>⭐ <c>CE-13395</c> — has <paramref name="man"/> a hand for <paramref name="ammo"/>: a bag needs a hand with no bag in it, anything else a slot of his throwing hands.</summary>
+        public static bool HasRoom(EntityRepository world, Entity man, long ammo)
+            => IsLaid(world, ammo) ? Fdp.Toolkit.Civilians.Bags.CanHold(world, man) : PersonHands.HasRoom(world, man, ammo);
+
         /// <summary>Is <paramref name="round"/> within <paramref name="man"/>'s reach?</summary>
         public static bool InReach(EntityRepository world, Entity man, Entity round)
         {
@@ -136,7 +143,7 @@ namespace Fdp.Toolkit.Combat
         /// </summary>
         public static bool CanAsk(EntityRepository world, Entity man, Entity round)
             => IsLying(world, round) && IsHandItem(world, round) && InReach(world, man, round) && Alive(world, man)
-               && PersonHands.HasRoom(world, man, AmmoOf(world, round));
+               && HasRoom(world, man, AmmoOf(world, round));
 
         /// <summary>Ask for <paramref name="round"/> (publishes <see cref="PickUpRoundEvent"/>); false when <see cref="CanAsk"/> says no.</summary>
         public static bool Ask(EntityRepository world, Entity man, Entity round)
@@ -203,6 +210,7 @@ namespace Fdp.Toolkit.Combat
         /// <summary>Put a granted round in <paramref name="grant"/>'s man's hands; a live one keeps its fuze (one at a time).</summary>
         public static bool Receive(EntityRepository world, in PickUpGrantEvent grant)
         {
+            if (IsLaid(world, grant.Ammo)) return Fdp.Toolkit.Civilians.Bags.Receive(world, grant.Man, grant.OriginalShooter);   // ⭐ CE-13395
             if (!PersonHands.Give(world, grant.Man, grant.Ammo, grant.Rounds)) return false;
             if ((grant.FuzeSeconds > 0f || grant.BurnSeconds > 0f) && world.IsComponentTypeRegistered<HeldFuze>() && !world.HasComponent<HeldFuze>(grant.Man))
                 world.AddComponent(grant.Man, new HeldFuze { Ammo = grant.Ammo, Remaining = grant.FuzeSeconds, BurnSeconds = grant.BurnSeconds,
