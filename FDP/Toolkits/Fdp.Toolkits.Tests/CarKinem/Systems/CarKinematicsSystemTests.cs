@@ -4565,7 +4565,7 @@ namespace CarKinem.Tests.Systems
 
         /// <summary>A police car (4.6 × 2.04 m) drives x −20 → 60 along a street at 10 m/s; another stands at (20, <paramref name="parkedY"/>). Answers where it ended, the least gap between the two boxes'
         /// centres it allowed as "touched", and the slowest it went backwards.</summary>
-        private static (bool Arrived, bool Touched, float EndX, float Slowest, string Log) DrivePastParked(float half, float parkedY, bool queueing = false, float seconds = 40f)
+        private static (bool Arrived, bool Touched, float EndX, float Slowest, string Log) DrivePastParked(float half, float parkedY, bool queueing = false, float seconds = 40f, float? blockedAtX = null)
         {
             var (repo, e, pool) = HullWorld(new Vector2(-20f, 0f), Quaternion.Identity, new[] { new Vector3(-20f, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: 10f, world: Street(half));
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 4.6f; car.Width = 2.04f;
@@ -4576,6 +4576,8 @@ namespace CarKinem.Tests.Systems
             repo.SetComponent(parked, car);
             repo.AddComponent(parked, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = queueing ? Fdp.Toolkit.Navigation.NavigationMode.DirectPoint : Fdp.Toolkit.Navigation.NavigationMode.None });
             repo.AddComponent(parked, new Fdp.Toolkit.Navigation.NavigationStatus { Result = Fdp.Toolkit.Navigation.NavigationResult.InProgress });
+            if (blockedAtX is { } bx)
+                foreach (float y in new[] { -4f, 0f, 4f }) repo.SetComponent(StandingCar(repo, new Vector3(bx, y, 0f)), car);
             var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
             var hull = new CarKinem.Controllers.ParkedHull(new Vector2(20f, parkedY), Vector2.UnitX, 2.3f, 1.02f);
             bool touched = false; float slowest = 0f; var log = new System.Text.StringBuilder();
@@ -4613,6 +4615,16 @@ namespace CarKinem.Tests.Systems
             var r = DrivePastParked(half, parkedY);
             Assert.False(r.Touched, "it touched the parked car:" + r.Log);
             Assert.True(r.Arrived, "it never got past it:" + r.Log);
+        }
+
+        /// <summary>⭐ <c>CE-13369</c> — the street is shut farther on: it still passes the first parked car and stops before the rest. 📌 ir-dispatch: a junction full of abandoned cars. 🔴 Red-proof: the way
+        /// beyond the parked one asked for as well ⇒ it never leaves the first.</summary>
+        [Fact]
+        public void CE13369_BlockedFartherOn_ItStillPassesTheFirst()
+        {
+            var r = DrivePastParked(6f, 0f, blockedAtX: 34f);
+            Assert.False(r.Touched, "it touched the parked car:" + r.Log);
+            Assert.True(r.EndX is > 25f and < 32f, $"ended at x={r.EndX:F1}:" + r.Log);
         }
 
         /// <summary>⭐ <c>CE-13369</c> — no room between the house fronts (6 m): it stays behind the parked car and never pushes into it. 🔴 Red-proof: the cow nudge given to vehicles again ⇒ touched.</summary>

@@ -202,7 +202,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   traffic move to where it already is FAILS — it retried every RetrySeconds for good (ir-command-handover: the ambulance never went in).
             if (s.Issued == 0 && world.HasComponent<SimTransform>(self)
                 && Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y),
-                                    new Vector2(goal.X, goal.Y)) <= (leg is Leg.OutOfBay or Leg.ToRvp && p.CalledIn != 0 ? StopShortM : ArriveM))   // ⭐ CE-18118 — called in from its place in the queue: it is at the rendezvous
+                                    new Vector2(goal.X, goal.Y)) <= (leg is Leg.OutOfBay or Leg.ToRvp && p.CalledIn != 0 && p.RoundStep == Vector3.Zero ? StopShortM : ArriveM))   // ⭐ CE-18118 — called in from its place in the queue: it is at the rendezvous
             {
                 Advance(ref s, Next(leg));
                 if ((Leg)s.Leg == Leg.Done) { SetBeacon(world, self, false); return NodeStatus.Success; }
@@ -245,7 +245,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var now2 = world.GetComponentRO<SimTransform>(self).Position;
                 float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
                 // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
-                if (left <= OnStandM || (leg == Leg.ToRvp && left <= StopShortM && IncidentScene.QueueAhead(world, self))   // ⭐ CE-18118 — behind the one already waiting there
+                if (left <= OnStandM || (leg == Leg.ToRvp && p.CalledIn == 0 && left <= StopShortM && IncidentScene.QueueAhead(world, self))   // ⭐ CE-18118 — behind the one already waiting there; ⛔ never one called in: 📐 at an accident the ambulance queued behind the police car and nobody took the hurt man
                     || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero 
                     && (IncidentScene.WreckAhead(world, self) || IncidentScene.WreckOn(world, goal))))
                 {

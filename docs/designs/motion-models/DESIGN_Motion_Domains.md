@@ -550,7 +550,7 @@ stateDiagram-v2
 | rule | why |
 |---|---|
 | **parked** = standing, and its `NavigationIntent` is none or its `NavigationStatus` is no longer in progress | a car in a queue will drive on; overtaking it is wrong |
-| the way on must clear the walls AND every vehicle standing within 30 m, with 0.2 m kept round each beside the hull's own 0.1 m, to one hull length past the parked one | the second parked one behind the first counts too |
+| the way on must clear the walls AND every vehicle standing within 30 m, with 0.2 m kept round each beside the hull's own 0.1 m, to where the hull is past the parked one, tail and all, and no farther | what stands beyond is met when it is met: 📌 `ir-dispatch`'s junction is full of abandoned cars, and asked for the way beyond as well the ambulance never passed the first |
 | it backs **straight** first | on full lock its tail met the house front of a 10 m street and every try was spent |
 | it backs into no vehicle | the wall guard knows only walls |
 | while `Passing` avoidance is off, and the brake judges the two hulls as they stand (a crawl of 1 m/s while turning out, a stop when they all but touch) | bent off the rehearsed way it met what it had cleared; the lane's 1.4 m margin would hold it beside the car for good |
