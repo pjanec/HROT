@@ -120,6 +120,16 @@ public static class HeldWeapons
     /// <summary>A look worth showing slung when it is NOT in his hands: a tube or a mortar (a spare rifle or pistol is not drawn).</summary>
     public static bool IsSlungShown(HeldLook look) => IsTube(look) || look == HeldLook.Mortar;
 
+    /// <summary>⭐ <c>CE-13393</c> — the weapon he has DRAWN (<c>HeldItem</c> Weapon) and no aim has selected yet: the one in his hands station, never his bare-hands mount 0. Null = none.</summary>
+    private static Entity Drawn(EntityRepository world, Entity man)
+    {
+        if (Fdp.Toolkit.Combat.HeldItems.Of(world, man) != Fdp.Toolkit.Combat.Components.HeldItemKind.Weapon) return Entity.Null;
+        int seat = Fdp.Toolkit.Behavior.CarryStations.Hands(world, man);
+        if (seat < 0 || !world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(man)) return Entity.Null;
+        var thing = world.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(man).Passengers[seat];
+        return !thing.IsNull && world.IsAlive(thing) ? thing : Entity.Null;
+    }
+
     /// <summary>
     /// What <paramref name="man"/> has in his hands (<c>ActiveMount</c>: his own mount, or 32 + k a weapon system he controls) and the first
     /// launcher or mortar of his OWN that is not (drawn slung on his back; <see cref="HeldLook.Rifle"/> = none).
@@ -138,6 +148,7 @@ public static class HeldWeapons
             inHands = held.IsNull ? LookOf(tkb, Fdp.Toolkit.Combat.CombatTkb.MountOf(world, man, 0)) : LookOf(FiringBlasts.TypeOf(world, tkb, held).Kind);
             if (!held.IsNull && IsTube(inHands)) fromLoad = held;
         }
+        else if (Drawn(world, man) is { IsNull: false } drawn) inHands = LookOf(FiringBlasts.TypeOf(world, tkb, drawn).Kind);   // ⭐ CE-13393
         else inHands = LookOf(tkb, Fdp.Toolkit.Combat.CombatTkb.MountOf(world, man, active));
         var slung = HeldLook.Rifle;
         for (int i = 0; i < 8; i++)

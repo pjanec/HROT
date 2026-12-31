@@ -429,6 +429,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             bool leans = false;   // ⭐ CE-1193 — only a man in his own pose (not held, not on a rope, not jumping) is drawn leaning
             // ⭐ CE-1236 (People Display U7a) — what his weapon looks like, in his hands and slung; Rifle = the figure as it was
             HeldLook inHands = HeldLook.Rifle, slung = HeldLook.Rifle;
+            bool armed = look.Soldier;
             var heldPosture = WeaponPostureKind.AtEase;
             bool mortarFired = false;
             bool chargeBlink = false;   // ⭐ CE-1179 (U18) — a placed charge's red light, on this frame
@@ -456,15 +457,16 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             }
             else if (look.Family == VisualFamily.Person)
             {
+                armed |= Fdp.Toolkit.Combat.HeldItems.Of(world, e) == Fdp.Toolkit.Combat.Components.HeldItemKind.Weapon;   // ⭐ CE-13393 — a civilian with a drawn weapon: the armed figure, his own clothes
                 // ⭐ WL-6c — the posture first (how AIMED he is), then the gait and the upper body from it
-                (parts, float aimed, float crouchRun) = FigurePose(world, e, look.Soldier, simTime, motion);
-                motion = FigureMotion(world, e, motion, look.Soldier, tf, size, simTime, aimed, crouchRun);
+                (parts, float aimed, float crouchRun) = FigurePose(world, e, armed, simTime, motion);
+                motion = FigureMotion(world, e, motion, armed, tf, size, simTime, aimed, crouchRun);
                 motion = IdleMotion(world, e, motion, simTime);   // ⭐ CE-1308 (U19b, U19d) — the knees of a weight shift, a look about
-                (parts, motion) = Burdened(world, e, carriage, look.Soldier, parts, motion);
+                (parts, motion) = Burdened(world, e, carriage, armed, parts, motion);
                 // ⭐ CE-1236 (People Display U7a, R-1022) — his weapon drawn as what it is, in every posture: the pistol, a machine gun, a
                 //   scoped rifle, a launcher's tube (⭐ CE-1090 N-4: on the shoulder when aimed), a mortar on the ground in front of him
                 //   while it is fired; a launcher or mortar he is not using rides his back (details, below)
-                if (look.Soldier)
+                if (armed)
                 {
                     heldPosture = PostureOf(world, e);
                     (inHands, slung) = HeldWeapons.Of(world, e, tkb, out var heldLoad);
@@ -484,18 +486,18 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                 }
                 // ⭐ CE-1169 (People Display U7) — a pocket item or a throwable in his hand: the phone to his ear (in front while he
                 //   walks), the binoculars at his eyes, a stone or grenade low and ready; a gesture, a throw or a blow below wins
-                (parts, heldItem) = HeldItemShown(world, e, look.Soldier, carriage, parts, motion, tkb);
+                (parts, heldItem) = HeldItemShown(world, e, armed, carriage, parts, motion, tkb);
                 // ⭐ CE-1166 (civilian U-6, DESIGN_Civilians_And_Crowd_Control §8.7 U6-a) — what his arms show (backend's Gesture, B-6)
-                parts = Gestured(world, e, look.Soldier, carriage, parts, simTime);
-                parts = Thrown(world, e, look.Soldier, carriage, parts, simTime);   // ⭐ CE-1195 — the arm of a throw just made
+                parts = Gestured(world, e, armed, carriage, parts, simTime);
+                parts = Thrown(world, e, armed, carriage, parts, simTime);   // ⭐ CE-1195 — the arm of a throw just made
                 var unstruck = parts;
-                parts = Struck(world, e, look.Soldier, carriage, parts, simTime);   // ⭐ CE-1171 — the arm of a blow just struck
+                parts = Struck(world, e, armed, carriage, parts, simTime);   // ⭐ CE-1171 — the arm of a blow just struck
                 // ⭐ CE-1172 (People Display U11) — the baton man's baton in his hand, the shield man's shield on his arm (from his type until
                 //   G4 makes them items); while he strikes, the swing draws the baton
                 if (ReferenceEquals(parts, unstruck)) parts = PoliceKit(world, e, type, carriage, parts);
                 // ⭐ CE-1179 (People Display U18) — his weapon LAID DOWN (surrender, WeaponAmmo.LaidDown) lies at his feet — after the
                 //   gestures, which would sling it (a surrender is hands up)
-                if (look.Soldier && carriage.Kind == CarriageKind.Free && LaidDownInHands(world, e)) parts = BlockFigure.LaidAtFeet(parts);
+                if (armed && carriage.Kind == CarriageKind.Free && LaidDownInHands(world, e)) parts = BlockFigure.LaidAtFeet(parts);
                 leans = carriage.Kind == CarriageKind.Free;
                 // ⭐ CE-1084 (§6m C-4) — just off a raised seat: drawn falling from it, landing crouched
                 var (lift, jumping) = _drops.Free(e, tf.Position.Z + BlockFigure.HipFraction(StanceId.Standing) * size.Z, simTime);
@@ -592,8 +594,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                 Outfits.Details(outfit.Value, seed, _details);
                 // ⭐ CE-1177 (People Display U16) — his face shows how he feels (pain, anger, fear, alarm), close up
                 _expression = BodySurface.Expression(Hrot.Common.Diagnostics.Gizmos.Marks.MoodOf(world, e));
-                if (look.Soldier || inHands == HeldLook.Hose) BlockFigure.WeaponDetails(inHands, slung, heldPosture, _details);   // ⭐ CE-1236
-                if (look.Soldier && heldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.None)       // ⭐ CE-1173 / CE-1174 — a toy, a baton launcher
+                if (armed || inHands == HeldLook.Hose) BlockFigure.WeaponDetails(inHands, slung, heldPosture, _details);   // ⭐ CE-1236
+                if (armed && heldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.None)       // ⭐ CE-1173 / CE-1174 — a toy, a baton launcher
                     BlockFigure.MarkingDetail(HeldWeapons.MarkingOf(world, HeldWeapons.OwnMountInHands(world, e)), _details);
                 if (heldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Throwable
                     && ThrowableDetail(world, e, tkb, parts) is { } round) _details.Add(round);   // ⭐ CE-1169 — the round in his hand

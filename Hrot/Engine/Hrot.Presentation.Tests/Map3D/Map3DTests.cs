@@ -2205,6 +2205,19 @@ public sealed class Map3DTests
             Assert.Equal((HeldLook.Rifle, HeldLook.Rpg), HeldWeapons.Of(world, rpg, db, out _));
             world.SetComponent(rpg, new Fdp.Toolkit.Combat.Components.WeaponPosture { ActiveMount = 0 });
             Assert.Equal((HeldLook.Rpg, HeldLook.Rifle), HeldWeapons.Of(world, rpg, db, out _));
+
+            // ⭐ CE-13393 — a civilian's DRAWN pistol, down at his side (no aim selected it): a pistol. 🔴 Red-proof: HeldWeapons without Drawn ⇒ his bare hands read as a rifle
+            var civilian = Man(world, Vector3.Zero, type: TkbEntityTypes.Civilian_AdultMale);
+            world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>();
+            var drawn = Man(world, Vector3.Zero, type: TkbEntityTypes.WeaponSystem_PickUpPistol);
+            var stations = new Fdp.Toolkit.Behavior.Components.CarrierStations { StationMask = 1 << 1 };
+            stations.Seats[1].Accepts = (byte)Fdp.Toolkit.Tkb.Domain.MountKinds.Carried;
+            world.AddComponent(civilian, stations);
+            var list = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 1 };
+            list.Passengers[1] = drawn;
+            world.AddComponent(civilian, list);
+            world.AddComponent(civilian, new Fdp.Toolkit.Combat.Components.WeaponPosture { HeldItem = Fdp.Toolkit.Combat.Components.HeldItemKind.Weapon });
+            Assert.Equal(HeldLook.Pistol, HeldWeapons.Of(world, civilian, db, out _).InHands);
         }
 
         // the figure: the parts keep their count and order; only the weapon (and for a pistol / a mortar, the hands) change

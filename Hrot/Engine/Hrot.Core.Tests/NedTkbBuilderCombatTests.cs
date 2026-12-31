@@ -686,7 +686,7 @@ namespace Hrot.Map.Common.Tests
                      {
                          (TkbEntityTypes.Station_Hospital, EmergencyService.Ambulance, true,  new[] { (TkbEntityTypes.Truck_Ambulance, 4), (TkbEntityTypes.Heli_AirAmbulance, 1) }),
                          (TkbEntityTypes.Station_Fire,     EmergencyService.Fire,      false, new[] { (TkbEntityTypes.Truck_FireEngine, 3) }),
-                         (TkbEntityTypes.Station_Police,   EmergencyService.Police,    true,  new[] { (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1) }),
+                         (TkbEntityTypes.Station_Police,   EmergencyService.Police,    true,  new[] { (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1) }),
                          (TkbEntityTypes.Station_News,     EmergencyService.News,      false, new[] { (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1) }),
                      })
             {
