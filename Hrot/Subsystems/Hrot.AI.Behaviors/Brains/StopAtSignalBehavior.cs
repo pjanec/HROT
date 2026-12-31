@@ -84,7 +84,7 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Short = LineOnCourse(in p, self, world, CreepMetres);
                     bool far = s.Short != s.Line;
                     if (p.Kerb > 0f) { far = KerbLegs(in p, self, world, out s.Line, out s.Short); }   // ⭐ CE-13385 — pull over: to the point given, at the kerb
-                    if (!LocomotionMoveTo.Issue(world, self, far ? s.Short : s.Line, far ? ApproachSpeed : CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true))
+                    if (!LocomotionMoveTo.Issue(world, self, far ? s.Short : s.Line, far ? ApproachSpeed : CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true, roadUse: RoadUseOf(in p)))
                         return NodeStatus.Failure;
                     s.Issued = far ? (byte)1 : (byte)2;
                     return NodeStatus.Running;
@@ -92,7 +92,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
                 if (s.Issued == 1)
                 {
-                    if (!LocomotionMoveTo.Issue(world, self, s.Line, CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true)) return NodeStatus.Failure;
+                    if (!LocomotionMoveTo.Issue(world, self, s.Line, CreepSpeed, ArrivalMetres, MoveGait.Keep, onSurface: true, roadUse: RoadUseOf(in p))) return NodeStatus.Failure;
                     s.Issued = 2;
                     return NodeStatus.Running;
                 }
@@ -131,6 +131,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (shortBy > 0f) { if (along - shortBy <= ArrivalMetres) along = along > 0 ? along : 0f; else along -= shortBy; }
             return new Vector3(here.X + fwd.X * along, here.Y + fwd.Y * along, 0f);
         }
+
+        /// <summary>⭐ <c>CE-13385</c> — a car PULLING OVER moves straight to the kerb, ⛔ never by the road graph (<c>RoadUse.Never</c>). 📐 Measured on living-town:
+        /// a vehicle's unset road use means "prefer roads", the short move went down the road graph's CENTRE LINE (x 150.0 for 30 m) and wandered through a
+        /// junction — the kerb offset was lost. The checkpoint's stop (no kerb) is unchanged: its ground has no roads.</summary>
+        private static Fdp.Toolkit.Navigation.RoadUse RoadUseOf(in StopAtSignalParams p) => p.Kerb > 0f ? Fdp.Toolkit.Navigation.RoadUse.Never : Fdp.Toolkit.Navigation.RoadUse.Unspecified;
 
         /// <summary>⭐ <c>CE-13385</c> — PULLING OVER: the stop is the point GIVEN (the patrol put it at the kerb, on the road ahead — ⛔ not projected on the car's own
         /// heading: 📐 a weaving car's heading sent it 14 m off the road), the creep leg <see cref="CreepMetres"/> short of it on the line from the car. True ⇒ two legs.</summary>
