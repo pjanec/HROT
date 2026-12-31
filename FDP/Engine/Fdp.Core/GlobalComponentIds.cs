@@ -1746,7 +1746,9 @@ namespace Fdp.Core
         public const int TerrainClampBaseline = 78;
         public const int TerrainQueryBatchData = 79;
         // from HrotComponentIds
-        // 161 — freed 2026-12-27 (CE-13274, R-4451)
+        /// <summary>⭐ <c>CE-13405</c> (ui; docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §10) — <c>Partner</c>: whom a person attends to in a talk or an argument,
+        /// Brain group, replicated as <c>dtPartner</c> (286). (161 was freed by CE-13274, R-4451; measured free on every lane 2026-12-31.)</summary>
+        public const int Partner = 161;
         public const int ActiveMissionPlan = 162;
         // 165 — freed 2026-12-27 (CE-13274, R-4451)
         public const int ActivePerspective = 166;

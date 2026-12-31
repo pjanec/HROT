@@ -1558,6 +1558,16 @@ namespace Hrot.NED.Descriptors
         public double Until;
     }
 
+    // ⭐ CE-13405 — whom a person talks or argues with, his brain's owner → every node. PartnerId = a NETWORK id (0 = nobody).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityPartner
+    {
+        [DdsKey] public int EntityId;
+        public int PartnerId;
+    }
+
     // ⭐ CE-3265 (G2, §7.18) — how a civilian seems: his mode, fear and anger in quarters, his brain's owner → every node.
     //   ⭐ CE-4628 §10c — and the GESTURE he makes (Kind: 1..6 acts, 7..10 idle moods, 0 none — the retired EntityGesture's byte).
     [DdsTopic]

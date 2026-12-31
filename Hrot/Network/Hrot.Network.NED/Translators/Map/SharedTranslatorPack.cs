@@ -235,6 +235,8 @@ namespace Hrot.Map.Common.Translators
             // ⭐ CE-3264..3266 (G1/G2/G3) — speech, mood (Brain → every node) and a blow struck (every node → every node).
             yield return new Hrot.Map.Common.Replication.Egress.EntityUtteranceEgressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityUtteranceIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityPartnerEgressTranslator(participant, entityMap);   // ⭐ CE-13405
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityPartnerIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityDemeanourEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityDemeanourIngressTranslator(participant, entityMap);
             // ⭐ CE-3271 (Q94 D) — a spawn's birth level: the creator's request out, the position owner's "resolved" back.
