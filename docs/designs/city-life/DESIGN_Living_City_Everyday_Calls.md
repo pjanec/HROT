@@ -674,6 +674,12 @@ through it (same reports, same order). `HoldAndCallBehavior` (`{suspect}`): walk
 stays until somebody else holds him. The comply gate is enforced twice (the behaviour, and `CustodySystem` refuses the verb). Rails
 `HoldAndCallTests` and, in the brain phase under the parallel checks, `ArrestBehaviorTests.Pair.cs`.
 
+**Step 11 as built** *(`2026-12-31`)*: `scenarios/tests/s6-shoplifter` (16 rows + golden) and `s6-shoplifter-unheld` (the gate, 3 rows). Measured:
+the thief cuffed at 31 s, seated at 47 s, handed over by 69 s. Rows as built differ from the sketch above: the report row carries no `after`
+(it is sampled 0.1 s before the detention row), the "far from the stand" row runs from the cuffing (the car is still driving when the HQ takes
+the call), the stand is (27.9, 150), the officer is `SecurityPatrol`, "no helicopter" is `News station strike 1 #1`. `stepped-hash.py
+--verify s6-shoplifter --threads 1,4,8` with `HROT_PARALLEL_SIM=1`: STATE EQUAL (`EntityGuid` excluded).
+
 ### The parallel rule, per new step
 
 | step (whose brain) | writes | reads another entity | rule kept |

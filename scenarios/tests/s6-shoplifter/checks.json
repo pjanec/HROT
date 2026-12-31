@@ -1,0 +1,168 @@
+{
+ "$doc": "s6-shoplifter (CE-13375). Names of the launched car follow the station's group naming.",
+ "runFor": 420,
+ "anchors": {
+  "seated": {
+   "on": "aboard",
+   "who": "Thief",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  }
+ },
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "News station strike 1",
+  "News station strike 1 #1",
+  "SecurityPatrol",
+  "SecurityPatrol #2"
+ ],
+ "expect": [
+  {
+   "name": "the guard holds him: the thief is detained",
+   "on": "field",
+   "who": "Thief",
+   "path": "Custody.Detained",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "nobody scripted it: the GUARD reports him to the HQ",
+   "on": "report",
+   "by": "Store guard",
+   "target": "Dispatch",
+   "is": "Request"
+  },
+  {
+   "name": "the HQ takes it for an arrest",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "Arrest"
+  },
+  {
+   "name": "the officer cuffs him",
+   "on": "field",
+   "who": "Thief",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "the officer searches him",
+   "on": "field",
+   "who": "Thief",
+   "path": "Custody.Searched",
+   "op": "==",
+   "value": 1,
+   "after": "the officer cuffs him"
+  },
+  {
+   "name": "REALISM: cuffed, his hands are behind him",
+   "on": "gesture",
+   "who": "Thief",
+   "is": "Cuffed",
+   "after": "the officer cuffs him"
+  },
+  {
+   "name": "he is seated in the police car",
+   "on": "aboard",
+   "who": "Thief",
+   "of": "Police station strike 1 #1",
+   "how": "seated"
+  },
+  {
+   "name": "the car brings him to the police station",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": "@police",
+   "within": 30,
+   "after": "seated"
+  },
+  {
+   "name": "he is handed over: the car no longer carries him",
+   "on": "field",
+   "who": "Police station strike 1 #1",
+   "path": "PassengerBuffer.Count",
+   "op": "==",
+   "value": 2,
+   "after": "the car brings him to the police station"
+  },
+  {
+   "name": "REALISM: once held he never walks free (never uncuffed)",
+   "never": {
+    "on": "field",
+    "who": "Thief",
+    "path": "Custody.Restrained",
+    "op": "==",
+    "value": 0
+   },
+   "after": "the officer cuffs him"
+  },
+  {
+   "name": "REALISM: led to the car, he is never more than 6 m from his officer",
+   "never": {
+    "on": "far",
+    "who": "Thief",
+    "from": "SecurityPatrol",
+    "m": 6
+   },
+   "after": "the officer cuffs him",
+   "before": "seated"
+  },
+  {
+   "name": "REALISM: the car never leaves its stand before he is seated",
+   "never": {
+    "on": "far",
+    "who": "Police station strike 1 #1",
+    "point": [
+     27.9,
+     150
+    ],
+    "m": 10
+   },
+   "after": "the officer cuffs him",
+   "before": "seated"
+  },
+  {
+   "name": "REALISM: no beacon or siren with a calm prisoner",
+   "never": {
+    "on": "field",
+    "who": "Police station strike 1 #1",
+    "path": "VehicleLights.Emergency",
+    "op": "==",
+    "value": 3
+   },
+   "after": "seated"
+  },
+  {
+   "name": "REALISM: a SMALL incident - no news helicopter",
+   "never": {
+    "on": "exists",
+    "who": "News station strike 1 #1"
+   }
+  },
+  {
+   "name": "REALISM: nobody sends an ambulance for a shoplifter",
+   "never": {
+    "on": "exists",
+    "who": "Hospital strike 1 #1"
+   }
+  },
+  {
+   "name": "REALISM: no cordon round a shoplifter",
+   "never": {
+    "on": "task",
+    "who": "Police station strike 1",
+    "is": "SecureScene"
+   }
+  }
+ ],
+ "golden": {
+  "every": 10
+ }
+}
