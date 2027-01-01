@@ -31,6 +31,27 @@ namespace Fdp.Toolkit.Terrain.Tests
             return TerrainWorldMerge.Merge(flat, overlay);
         }
 
+        /// <summary>⭐⭐ <c>CE-18138</c> — an earthwork PLACED (heading anticlockwise from north, 270 = east) is built looking where it was turned: the same parts as its recipe at the compass bearing; a
+        /// clutter item keeps its own. 🔴 Red-proof: the heading passed on as it is ⇒ every east row is the WEST one.</summary>
+        [Theory]
+        [InlineData("underground-post", 270f, 90f)]
+        [InlineData("underground-post-zigzag", 270f, 90f)]
+        [InlineData("side-dugout", 270f, 90f)]
+        [InlineData("foxhole", 270f, 90f)]
+        [InlineData("dugout", 315f, 45f)]
+        [InlineData("underground-post", 0f, 0f)]
+        [InlineData("underground-post", 180f, 180f)]
+        public void CE18138_APlacedEarthwork_LooksWhereItWasTurned(string template, float placed, float bearing)
+        {
+            var flat = Flat(2f);
+            var assets = BuriedTestWorld.Assets();
+            string Parts(System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject> p) => string.Join("\n", p.Select(o => o.ToJsonString()));
+            var points = new[] { Vector2.Zero };
+            string built = Parts(OverlayExpansion.Feature(new OverlayExpansion.FeatureSpec("up", TerrainFeature.Ground, template, placed, 0f, 1, Vector2.Zero, points), flat, assets, Array.Empty<string?>()));
+            Assert.Equal(Parts(FeatureExpander.OfKind(TerrainFeature.Ground, "up", template, bearing, 0f, 1, Vector2.Zero, points, flat, assets, Array.Empty<string?>())), built);
+            if (placed % 180f != 0f) Assert.NotEqual(Parts(FeatureExpander.OfKind(TerrainFeature.Ground, "up", template, placed, 0f, 1, Vector2.Zero, points, flat, assets, Array.Empty<string?>())), built);
+        }
+
         private static int Index(TerrainWorld w, string suffix) => w.Buildings.ToList().FindIndex(b => b.Label!.EndsWith(suffix, StringComparison.Ordinal));
 
         /// <summary>⭐ ① both storeys and the hut are rooms: the post's two storeys each two indoor rooms (the inner wall's door between them), the upper ceiling 1 m under the ground, the hut's floor 0.15 m over it; THREE volumes (two storeys + the shaft), none for

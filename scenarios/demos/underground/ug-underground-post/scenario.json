@@ -17,7 +17,7 @@
    "TerrainFeature": {
     "Kind": 13,
     "Template": "underground-post",
-    "HeadingDeg": 90,
+    "HeadingDeg": 270,
     "Pad": 0,
     "Seed": 36040401
    },
