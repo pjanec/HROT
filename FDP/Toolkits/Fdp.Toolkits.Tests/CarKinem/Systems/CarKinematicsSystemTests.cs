@@ -5667,6 +5667,26 @@ namespace CarKinem.Tests.Systems
             Assert.InRange(at.Z, post.Z - 0.15f, post.Z + 0.15f);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13417</c> — a man at a STAIRWELL'S CORNER walks on round it, along the ledge, never freezing and never dropping: House A (bt-range,
+        /// house-2f), the upper floor, from the hole's corner (108.5, 101.09) — where the route turns 0.09 m off the hole — straight toward the south window's
+        /// frame (106.25, 100.5) through the 1 m strip. 📐 ia-area-defend (traced): every straight step from there clipped the hole and the ledge rule
+        /// (CE-3145) held him, FailedBlocked, for the whole watch. 🔴 Red-proof: no slide ⇒ he stays at (108.5, 101.1).
+        /// </summary>
+        [Fact]
+        public void CE13417_AManAtAStairwellCorner_SlidesAlongTheLedge_ToTheWindow_NeverDrops()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            var world = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "bt-range.world.geojson")), "bt-range", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            var to = new Vector3(106.25f, 100.5f, 3f);
+            var at = WalkIn(world, new Vector3(108.5f, 101.09f, 3f), to, ticks: 400).Position;
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(to.X, to.Y)) < 0.6f, $"he walks on round the corner to the window: {at}");
+            Assert.InRange(at.Z, 2.9f, 3.1f);   // on the upper floor, never down the stairwell
+            // ⭐ and a step straight INTO the hole is still refused: he stays on the edge
+            var into = WalkIn(world, new Vector3(108.3f, 100.8f, 3f), new Vector3(108.0f, 103.5f, 3f), ticks: 300).Position;
+            Assert.InRange(into.Z, 2.9f, 3.1f);
+        }
+
         // ── ⭐⭐ CE-3595 (underground stage A3; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — a man in the earth rule's world: a buried room, a tunnel under a river ──────────
 
         private static SimTransform WalkIn(Fdp.Toolkit.Terrain.TerrainWorld world, Vector3 from, Vector3 to, int ticks = 360, float speed = 1.5f)

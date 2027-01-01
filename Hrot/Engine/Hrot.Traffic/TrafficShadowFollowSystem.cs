@@ -43,6 +43,11 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
     /// <summary>⭐ CE-2633 — what counts as headway (m): a creep of less than this does not restart the stall window.</summary>
     public const float StallProgressMetres = 3f;
 
+    /// <summary>⭐ <c>CE-16048</c> — a shadow that vanishes this soon after this intent first saw it was the OLD intent's, still in the frame (the two share a name) until SUMO takes it back and spawns the new one: the
+    /// body waits for that one, its drive has not failed. 📐 <c>lc-showcase-square</c>: an ambulance ordered anew while SUMO drove it lost its shadow 0.5 s later, failed, asked again 2 s later and lost it again:
+    /// 17 times, standing still for 4 s and jumping 50 m each time; a police car drove through it.</summary>
+    public const double SwapSeconds = 2.0;
+
     [Fdp.Core.WorldDerived("scratch cleared and refilled each Execute from TrafficFrame")]
     private readonly Dictionary<string, TrafficCarPose> _shadows = new(StringComparer.Ordinal);
 
@@ -84,7 +89,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             if (_shadows.TryGetValue(ShadowIdOf(id), out var shadow))
             {
                 Follow(world, e, shadow, f, now);
-                var seen = new TrafficShadowFollow { Seen = 1, LastX = shadow.X, LastY = shadow.Y, At = now, IntentId = intentId, StillX = f.StillX, StillY = f.StillY, StillSince = f.StillSince };
+                var seen = new TrafficShadowFollow { Seen = 1, LastX = shadow.X, LastY = shadow.Y, At = now, IntentId = intentId, StillX = f.StillX, StillY = f.StillY, StillSince = f.StillSince, SeenSince = f.Seen == 0 ? now : f.SeenSince };
                 if (f.Seen == 0 || Vector2.Distance(new Vector2(shadow.X, shadow.Y), new Vector2(f.StillX, f.StillY)) >= StallProgressMetres)
                 { seen.StillX = shadow.X; seen.StillY = shadow.Y; seen.StillSince = now; }
                 world.AddComponent(e, seen);
@@ -130,6 +135,12 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
                     if (TrafficRoadPoint.Near(net.Model, net.Placement, dest, out _, out bool onNet, closed: closed) && !onNet
                         && TrafficRoadPoint.OffNet(net.Model, net.Placement, dest, closed) is var off)
                         arrived = Vector2.Distance(here, dest) <= off + TrafficRoadPoint.DirectionMarginMetres + reach;
+                }
+                if (!arrived && now - f.SeenSince < SwapSeconds)   // ⭐ CE-16048 — swapped, not gone: hold for the new one
+                {
+                    world.AddComponent(e, new TrafficShadowFollow { Seen = 0, At = now, IntentId = intentId });
+                    if (nav.IsBlocked == 0) { nav.IsBlocked = 1; world.SetComponent(e, nav); }
+                    continue;
                 }
             }
             nav.Mode = KinematicsMode.None;

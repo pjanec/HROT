@@ -14087,6 +14087,10 @@ public sealed partial class Engine : IEngine
             // no committed parity scenario, so this is inert everywhere give-way is absent.
             if (v.VType.HasBluelight)
             {
+                // ... but its ROUTE still moves it over (SUMO's bluelight device never switches off the emergency vehicle's own
+                // strategic change): without it, a turn that leaves from another lane was never reached and it circled for ever.
+                v.LcStrategicOutcome = 0;
+                TryStrategicLaneChange(v, _network!.LanesByHandle[v.LaneHandle], postMoveNeighbors, time, dt, actionStepLengthSecs);
                 return;
             }
 

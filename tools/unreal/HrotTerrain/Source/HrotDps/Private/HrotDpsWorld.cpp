@@ -1026,6 +1026,7 @@ void UHrotDpsWorld::OnReport(const FHrotDpsSample& S)
 	R.Size = int32(D.Size); R.Equipment = D.Equipment; R.Ammo = int32(D.Ammo);
 	const FVoiceCue Cue = HrotVoiceLines::ForReport(R);
 	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (report)")); return; }
+	if (CivilSpeaker(D.FromId)) { Count(TEXT("voice: civil speaker, no military line (report)")); return; }   // U-90
 	static const TCHAR* const KindNames[] = { TEXT("None"), TEXT("Contact"), TEXT("Spot"), TEXT("Sitrep"), TEXT("Lace"), TEXT("Progress"), TEXT("Request") };
 	const int32 K = int32(D.Kind);
 	FString GKey, GSig; double GHold = 0;   // §9.3 R-1: HROT's sim time, so a replay gates the same way
@@ -1052,7 +1053,33 @@ void UHrotDpsWorld::OnOrder(const FHrotDpsSample& S)
 		SayRepeatSilenced(FString::Printf(TEXT("Order %s unit %d -> %d (the same order family as within %.0f s)"), *Name, D.FromId, D.ToId, HrotVoiceLines::OrderHold));
 		return;
 	}
+	if (CivilSpeaker(D.FromId ? D.FromId : D.ToId)) { Count(TEXT("voice: civil speaker, no military line (order)")); return; }   // U-90
 	SayCue(Cue, D.FromId, D.ToId, false, FString::Printf(TEXT("Order %s {who} -> %d"), *Name, D.ToId));
+}
+
+// U-90 (user 2027-01-01, lc-showcase-square: "voices keep talking 'advancing on the enemy', 'push forward' - military voices in civil scenario"): the
+// voice bank is a soldiers' one - a CIVIL speaker (police, ambulance, fire: HROT's civilian types, DIS country 0 / kind 3 category 130+) gets none of
+// it. A speaker the IG does not know (a unit drawn as no entity) keeps the voice. Decided once per speaker, logged with its DIS
+bool UHrotDpsWorld::CivilSpeaker(int32 Id)
+{
+	if (const bool* B = CivilSpeakers.Find(Id)) return *B;
+	const FEnt* E = Id ? Ents.Find(Id) : nullptr;
+	if (!E || E->Dis.IsEmpty()) return false;
+	auto Civil = [](const FString& Dis)
+	{
+		TArray<FString> F; Dis.ParseIntoArray(F, TEXT("."));
+		return F.Num() >= 3 && (F[2] == TEXT("0") || (F[0] == TEXT("3") && F.Num() >= 4 && FCString::Atoi(*F[3]) >= 130));
+	};
+	bool bCivil = Civil(E->Dis);
+	FString Why = TEXT("its DIS");
+	// ⚠ live 2027-01-01: the responder UNITS ("Fire post strike 1", "Market police post strike 1") are aggregates, DIS 11.1.225.1.2.1.0 - an aggregate's
+	// DIS says nothing civil (HROT: told in NOTE_UnrealIg_To_Coordinator_Lc_Showcase_Square_Live_Findings) ⇒ an aggregate is civil when a MEMBER is
+	if (!bCivil && E->Dis.StartsWith(TEXT("11.")))
+		for (const TPair<int32, FEnt>& M : Ents)
+			if (M.Value.ParentId == Id && Civil(M.Value.Dis)) { bCivil = true; Why = FString::Printf(TEXT("member %d (%s) DIS %s"), M.Key, *M.Value.Name, *M.Value.Dis); break; }
+	CivilSpeakers.Add(Id, bCivil);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("voice: speaker %d (%s) DIS %s - %s (%s)"), Id, *E->Name, *E->Dis, bCivil ? TEXT("CIVIL, no military lines") : TEXT("military voice"), *Why);
+	return bCivil;
 }
 
 void UHrotDpsWorld::SayRepeatSilenced(const FString& Why)
@@ -1345,6 +1372,7 @@ void UHrotDpsWorld::ApplyDamage(FEnt& E)
 	// the worse of EntityState.Damage and VehicleLook (a kill or a fire = destroyed: fire, then smoke; smoking = damaged)
 	const uint8 Want = FMath::Min<uint8>(FMath::Max(E.StateDamage, E.LookDamage), 2);
 	if (Want == E.Damage) return;
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("damage: %s %s -> %d (EntityState.Damage %d, VehicleLook %d)"), *E.Name, *E.DrawnAs, int32(Want), int32(E.StateDamage), int32(E.LookDamage));   // U-90: as received
 	E.Damage = Want;
 	if (AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get())) V->SetDamage(EHrotVehicleDamage(Want));
 	Count(Want == 2 ? TEXT("vehicle destroyed / burning") : Want == 1 ? TEXT("vehicle damaged / smoking") : TEXT("vehicle intact"));
@@ -1732,6 +1760,10 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("crossing: person %d kind %d from (%.2f, %.2f, %.2f) to (%.2f, %.2f, %.2f) start %.2f duration %.2f, stance %d target %d"),
 				D.EntityId, int32(K), From.X, From.Y, From.Z, To.X, To.Y, To.Z, D.LinkStart, D.LinkDuration, int32(D.Stance), int32(D.TargetStance));
 		P.LinkKind = K; P.LinkFrom = From; P.LinkTo = To; P.LinkDuration = D.LinkDuration;
+		if (!bSame && (K == HrotDpsPeople::LinkEnterVehicle || K == HrotDpsPeople::LinkExitVehicle))   // U-89: a boarding crossing's door and side, as sent
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s door %d side %d seat vehicle %d action target %d"), D.EntityId,
+				K == HrotDpsPeople::LinkEnterVehicle ? TEXT("in") : TEXT("out"), int32(D.LinkOpeningId), int32(D.LinkSide), D.SeatVehicleId, D.ActionTargetId);
+		P.LinkOpeningId = D.LinkOpeningId; P.LinkSide = uint8(D.LinkSide);   // U-89 (DD-053)
 	}
 	E.ActiveSlot = D.ActiveSlot;
 	E.bPersonBurning = D.Burning;
@@ -1940,6 +1972,9 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			if (bArmed) In.Held = HrotDpsPeople::HeldWeapon;
 		}
 	In.Speed = float(FVector2D(E.Track.V.X, E.Track.V.Y).Size());
+	// ⚠ U-90 (live 2027-01-01, "casualty carried still wrongly oriented"): the speed lived only on this COPY - Place's carry turn (C->Person.Speed > 0.3)
+	// and the down-while-moving read (P.bDownMoving) saw 0 for ever, so U-84's walking turn never happened. Stored on the entity too
+	E.Person.Speed = In.Speed;
 	In.LastGait = E.LastGait;
 	{   // U-76: how fast HROT turns him (the drawn pose's heading), smoothed over ~0.25 s - the turn-on-the-spot clips are looped while he turns
 		const double Yaw = HrotDpsMotion::ToUnreal(E.Shown.Q).Rotator().Yaw;
@@ -1951,6 +1986,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		E.LastYawDeg = Yaw;
 	}
 	In.YawRate = E.YawRate; In.bLastTurning = E.bTurning;
+	ResolveBoarding(E, K);   // U-89: the boarding table's row for his door, once per crossing
+	if (E.Board) { In.BoardRole = FName(E.Board->Role); In.BoardRate = E.Board->Length / FMath::Max(0.1f, In.LinkDuration); }
 	const HrotDpsPeople::FLook L = HrotDpsPeople::Look(In);
 	E.LastGait = L.Gait; E.bTurning = L.TurnRate != 0.f;
 	// U-18n — his boots: a step per stride while he walks or runs on his feet (not prone, not riding, not inside), near the view only
@@ -1985,6 +2022,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			*Role.ToString(), int32(L.Stance), int32(In.Held), int32(In.Injury));
 	St->BaseAnim = Base;
 	St->bBaseLoops = L.bLoops;
+	PoseCheck(E, A, St, K, Base, L, Real);   // U-90: a shown body drawn in its T-pose or tilted - logged with what drew it
 	St->BlendTime = L.BlendTime;
 	// the ACTION layer (additive, on top of the pose, held at its time since the event): the flinch of a hit on him wins over the kick
 	// of his own shot. ⚠ measured (U-18e): both clips are ADDITIVE (MM_HitReact_* local-space, MM_Rifle_Fire mesh-space) — played as
@@ -2378,7 +2416,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	{
 		const float Len = float(St->BaseAnim->GetPlayLength());
 		const float To = L.WinTo > L.WinFrom ? FMath::Min(L.WinTo, Len) : Len, From = FMath::Min(L.WinFrom, To);
-		const float D = FMath::Max(0.f, float(SimNow - L.WinT0));
+		const float D = FMath::Max(0.f, float(SimNow - L.WinT0)) * L.WinRate;   // U-89: a boarding clip stretched to HROT's crossing
 		St->BaseTimeForced = (L.bWinLoop && To - From > 0.05f) ? From + FMath::Fmod(D, To - From) : FMath::Min(From + D, To * 0.999f);
 	}
 	else if (!bClimb && !bLadderRim) St->BaseTimeForced = -1.f;
@@ -4289,6 +4327,116 @@ void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 	}
 }
 
+// U-89 (DD-053): the boarding table's row for the door HROT sends him through - resolved ONCE per crossing (its LinkStart). Every fact is the wire's:
+// the crossing (9 in / 10 out), its door (LinkOpeningId) and side (LinkSide) - the row's door side must be that side. ⚠ interim until the
+// gateway names the crossing's vehicle (NOTE-2027-01-01-Unreal-Boarding-Which-Vehicle): his SEAT's vehicle, accepted only when HROT's seat point
+// (in: LinkTo, out: LinkFrom) lies at the row's seated hips on that vehicle. Anything missing ⇒ no clip: he is drawn walking along HROT's path
+void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
+{
+	const HrotDpsPeople::FIn& P = E.Person;
+	const bool bBoard = (P.LinkKind == HrotDpsPeople::LinkEnterVehicle || P.LinkKind == HrotDpsPeople::LinkExitVehicle) && P.LinkDuration > 0;
+	if (!bBoard) { E.Board = nullptr; E.BoardFor = -1; return; }
+	if (E.BoardFor == P.LinkStart) return;
+	E.BoardFor = P.LinkStart; E.Board = nullptr; E.BoardVehicleId = 0;
+	const int32 Id = int32(EntityOfActor(E.Actor.Get()));
+	auto No = [&](const TCHAR* Why, double Extra = 0)
+	{
+		Count(FString(TEXT("boarding: no clip - ")) + Why);
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d door %d side %d: no clip - %s %.2f"), Id, int32(P.LinkOpeningId), int32(P.LinkSide), Why, Extra);
+	};
+	if (P.LinkOpeningId == HrotDpsPeople::LinkNoOpening || P.LinkSide == 0) return No(TEXT("no door or side on the wire"));
+	const FEnt* V = E.SeatVehicleId ? Ents.Find(E.SeatVehicleId) : nullptr;
+	const AHrotVehicle* VA = V ? Cast<AHrotVehicle>(V->Actor.Get()) : nullptr;
+	if (!VA || !VA->Kit) return No(TEXT("no seat vehicle drawn"));
+	const bool bEnter = P.LinkKind == HrotDpsPeople::LinkEnterVehicle;
+	const HrotDpsPeople::FBoardRow* R = HrotDpsPeople::BoardRow(VA->Kit->GetName(), P.LinkOpeningId, bEnter, P.Gesture == HrotDpsPeople::GestureCuffed);
+	if (!R) return No(TEXT("no row for this vehicle's door"));
+	if (R->Side != P.LinkSide) return No(TEXT("the wire's side is not this door's side"));
+	if (!K || !K->Clip(FName(R->Role))) return No(TEXT("the body has no clip for it"));
+	const FVector Hips = VA->GetActorTransform().TransformPosition(FVector(R->Hips[0] * 100.f, -R->Hips[1] * 100.f, R->Hips[2] * 100.f));
+	const FVector Seat = HrotDpsMotion::ToUnreal(bEnter ? P.LinkTo : P.LinkFrom, OriginCm);
+	const double Off = FVector::Dist(Hips, Seat) / 100.0;
+	if (Off > 0.5) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
+	E.Board = R; E.BoardVehicleId = E.SeatVehicleId;
+	Count(FString(TEXT("boarding: ")) + R->Role);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s %s door %d side %d -> %s (%.2f s over HROT's %.2f s, seat point %.2f m off)"), Id,
+		bEnter ? TEXT("in") : TEXT("out"), *VA->Kit->GetName(), int32(P.LinkOpeningId), int32(P.LinkSide), R->Role, R->Length, P.LinkDuration, Off);
+}
+
+// U-89: his BODY mesh where the boarding lab put its bare mesh - the row's standing / seated transforms in the vehicle actor's frame, blended by the
+// lab's keys at the clip's time, mirrored across the body's own left-right axis; the actor is solved from the body's place in it
+bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
+{
+	const HrotDpsPeople::FBoardRow& R = *E.Board;
+	const FEnt* V = Ents.Find(E.BoardVehicleId);
+	AActor* A = E.Actor.Get();
+	const AActor* VA = V ? V->Actor.Get() : nullptr;
+	const UHrotPersonState* St = A ? A->FindComponentByClass<UHrotPersonState>() : nullptr;
+	const USkeletalMeshComponent* Body = St ? St->FindLeader() : nullptr;
+	if (!VA || !Body) return false;
+	const float T = FMath::Clamp(float(SimNow() - E.Person.LinkStart) * R.Length / FMath::Max(0.1f, E.Person.LinkDuration), 0.f, R.Length);
+	const float W = HrotDpsPeople::BoardWeight(R, T);
+	const FVector Loc(FMath::Lerp(R.Stand[0], R.Seated[0], W), FMath::Lerp(R.Stand[1], R.Seated[1], W), FMath::Lerp(R.Stand[2], R.Seated[2], W));
+	const FRotator Rot(R.SeatedRot[1] * W, FMath::Lerp(R.StandYaw, R.SeatedRot[2], W), R.SeatedRot[0] * W);   // pitch, yaw, roll
+	const FTransform VT(VA->GetActorQuat(), VA->GetActorLocation());
+	const FQuat BodyQ = VT.GetRotation() * Rot.Quaternion();
+	const FVector BodyP = VT.TransformPosition(Loc);
+	const FTransform Rel = Body->GetRelativeTransform();
+	const FVector Sc = A->GetActorScale3D().GetAbs();
+	const FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();
+	const FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
+	FVector S = Sc;
+	if (R.bMirror)   // across the body's left-right axis: the actor's Y, or its X when the body is turned 90 deg inside it (U-86's rule)
+	{
+		const FVector Lat = Rel.GetRotation().RotateVector(FVector::YAxisVector);
+		(FMath::Abs(Lat.X) > FMath::Abs(Lat.Y) ? S.X : S.Y) *= -1.0;
+	}
+	E.bCarMirror = false;
+	const FTransform To(ActorQ, ActorP, S);
+	if (HrotDpsMotion::NeedsPlace(A->GetActorTransform(), To)) { A->SetActorTransform(To); ++PlacedActors; }
+	return true;
+}
+
+// U-90 (user 2027-01-01, lc-showcase-square: "civilian animation broken, often sliding in T pose, tilted forward"): every 4 s, a body shown within 40 m
+// of a view is measured on its LEADER's bones - the T-pose (both hands at shoulder height, 1.2 m+ apart) or a trunk tilted > 20 deg while he stands -
+// and logged with the clip, the kit, the leader's animation state and its LOD; the carried man's yaw against his carrier's (the user: "still wrongly oriented")
+void UHrotDpsWorld::PoseCheck(FEnt& E, AActor* A, UHrotPersonState* St, const UHrotPersonKit* K, const UAnimSequence* Base, const HrotDpsPeople::FLook& L, double Real)
+{
+	if (!A || A->IsHidden() || Real < E.PoseCheckAt) return;
+	E.PoseCheckAt = Real + 4.0;
+	const FVector At = A->GetActorLocation();
+	bool bNear = false;
+	for (const FVector& V : GetWorld()->ViewLocationsRenderedLastFrame) bNear |= FVector::DistSquared(V, At) < FMath::Square(4000.f);
+	if (!bNear) return;
+	USkeletalMeshComponent* Lead = St->FindLeader();
+	if (!Lead || !Lead->GetSkinnedAsset()) return;
+	auto Bone = [&](std::initializer_list<const TCHAR*> Names, FVector& Out)
+	{
+		for (const TCHAR* N : Names) if (Lead->GetBoneIndex(N) != INDEX_NONE) { Out = Lead->GetBoneLocation(N); return true; }
+		return false;
+	};
+	FVector Pel, Head, HL, HR, Neck;
+	if (!Bone({ TEXT("pelvis"), TEXT("Hips") }, Pel) || !Bone({ TEXT("head"), TEXT("Head") }, Head) || !Bone({ TEXT("hand_l"), TEXT("LeftHand") }, HL)
+		|| !Bone({ TEXT("hand_r"), TEXT("RightHand") }, HR) || !Bone({ TEXT("neck_01"), TEXT("Neck") }, Neck)) return;
+	const bool bT = FMath::Abs(HL.Z - Neck.Z) < 30.f && FMath::Abs(HR.Z - Neck.Z) < 30.f && FVector::Dist2D(HL, HR) > 120.f;
+	const FVector Up = (Head - Pel).GetSafeNormal();
+	const float Tilt = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Up.Z, -1.f, 1.f)));
+	const bool bTilt = L.Stance == HrotDpsPeople::Standing && !L.bBoarding && Tilt > 20.f && E.Person.CarryRole != HrotDpsPeople::CarryRoleCarried;
+	if (bT || bTilt)
+	{
+		const UAnimInstance* AI = Lead->GetAnimInstance();
+		Count(bT ? TEXT("pose: T-pose drawn") : TEXT("pose: tilted drawn"));
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("pose: person %d %s - tilt %.0f deg, hands %.0f cm apart at %.0f / %.0f cm from the neck; clip %s (role %s), kit %s, leader %s anim %s tick %d noSkel %d paused %d LOD %d visible %d"),
+			int32(EntityOfActor(A)), bT ? TEXT("T-POSE") : TEXT("TILTED"), Tilt, FVector::Dist2D(HL, HR), HL.Z - Neck.Z, HR.Z - Neck.Z, Base ? *Base->GetName() : TEXT("none"),
+			*L.Base.ToString(), K ? *K->GetName() : TEXT("-"), *Lead->GetSkinnedAsset()->GetName(), AI ? *AI->GetClass()->GetName() : TEXT("none"),
+			int32(Lead->IsComponentTickEnabled()), int32(Lead->bNoSkeletonUpdate), int32(Lead->bPauseAnims), Lead->GetPredictedLODLevel(), int32(Lead->IsVisible()));
+	}
+	if (E.Person.CarryRole == HrotDpsPeople::CarryRoleCarried && E.CarryOtherId != 0)
+		if (const FEnt* C = Ents.Find(E.CarryOtherId); C && C->Actor.IsValid())
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("carry: person %d carried by %d - his yaw %.0f, the carrier's %.0f, carrier speed %.2f m/s, clip %s, pelvis-to-head %.0f deg from vertical"),
+				int32(EntityOfActor(A)), E.CarryOtherId, A->GetActorRotation().Yaw, C->Actor->GetActorRotation().Yaw, C->Person.Speed, Base ? *Base->GetName() : TEXT("none"), Tilt);
+}
+
 FHrotDpsPose UHrotDpsWorld::PoseAt(const FEnt& E, double Real) const
 {
 	const FHrotDpsPose Pose = HrotDpsMotion::Extrapolate(E.Track, Clock.Now(Real));
@@ -4320,7 +4468,8 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			// the carrier's WALK clip (Carry Walking) holds him across its front, the standing one (Carrying) as Being Carried was taken - turned while
 			// the carrier moves (lab S/crowdfix/carry: +90 lies across his arms, -90 does not; -HrotIgCarryWalkYaw=<deg> to tune it live)
 			static const float WalkYaw = [] { float Y = 90.f; FParse::Value(FCommandLine::Get(), TEXT("HrotIgCarryWalkYaw="), Y); return Y; }();
-			if (C->Person.Speed > 0.3f) Pose.Q = Pose.Q * FQuat4d(FVector3d::UpVector, FMath::DegreesToRadians(double(WalkYaw)));
+			E.CarryTurnDeg = C->Person.Speed > 0.3f ? WalkYaw : 0.f;
+			if (E.CarryTurnDeg != 0.f) Pose.Q = Pose.Q * FQuat4d(FVector3d::UpVector, FMath::DegreesToRadians(double(WalkYaw)));
 		}
 	if (E.BlendStart >= 0 && Real - E.BlendStart >= HrotDpsMotion::BlendSeconds) E.BlendStart = -1;
 	// U-86: getting in / out of a car - he faces the car's way for the clip, and is MIRRORED when the gateway's side is not the one the clip goes to
@@ -4335,6 +4484,7 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			Pose.Q = VP.Q; E.bCarMirror = E.Person.ActionSide != HrotDpsPeople::CarClipDoorSide;
 		}
 	E.Shown = Pose;
+	if (E.Board && PlaceBoarding(E)) return;   // U-89: through a door - his body where the boarding lab put it, in the vehicle's frame
 	if (E.bRiding) return;   // U-18i: attached to its mount's seat — the mount carries it
 	if (AActor* A = E.Actor.Get())
 	{
@@ -4360,6 +4510,22 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
 		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
 		if (!E.CrossShift.IsZero()) T.AddToTranslation(E.CrossShift);             // U-46: a trench climb-out drawn at the wall (ApplyPerson)
+		// U-90 (user 2027-01-01: "carried-in-hands person oriented ok just way to far from the carrier"): the walking turn is about his ROOT, but the
+		// Being Carried clip holds his body ~50 cm off it - turned, the body swung out of the arms. ⇒ turned about his PELVIS instead: the pelvis's
+		// place in his actor (measured on his drawn bones, last frame) is put back where the unturned pose had it
+		if (E.CarryTurnDeg != 0.f && E.Person.CarryRole == HrotDpsPeople::CarryRoleCarried)
+			if (const UHrotPersonState* PS = A->FindComponentByClass<UHrotPersonState>())
+				if (const USkeletalMeshComponent* Lead = PS->FindLeader())
+				{
+					const FName Pel = Lead->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE ? FName(TEXT("pelvis")) : FName(TEXT("Hips"));
+					if (Lead->GetBoneIndex(Pel) != INDEX_NONE)
+					{
+						FVector Local = A->GetActorTransform().InverseTransformPositionNoScale(Lead->GetBoneLocation(Pel));
+						Local.Z = 0;
+						const FQuat Unturned = T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(-E.CarryTurnDeg));
+						T.AddToTranslation(Unturned.RotateVector(Local) - T.GetRotation().RotateVector(Local));
+					}
+				}
 		if (const float* Drop = RestDropCm.Find(E.TypeId)) T.AddToTranslation(T.GetRotation().RotateVector(FVector(0, 0, *Drop)));   // a CG body: its feet
 		T.SetScale3D(A->GetActorScale3D());   // ⚠ measured (U-18e): the full transform reset a sized body (a grenade, the unknown-type box) to scale 1
 		if (E.bHasPerson)   // U-86: a mirrored car clip - a negative scale across his OWN left-right axis (the actor's Y, or X when the model is turned 90 deg)
@@ -4668,6 +4834,9 @@ void UHrotDpsWorld::DefaultLife()
 	// U-62 (2026-12-27, user: "we need firefighter character"): HROT's FIREFIGHTER (TKB 1117, CE-3902) - "Character (Type Fire Fighter)" (LokitoBlu, CC-BY), rigged
 	// on Mixamo, our clips retargeted onto it (Anims_Firefighter); a civilian by DIS, so routed by TYPE before the crowd bodies
 	if (!PersonKitsByType.Contains(1117)) PersonKitsByType.Add(1117, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Firefighter.DA_Person_Firefighter"))));
+	// U-90 (user 2027-01-01, lc-showcase-square: "medics do not look like medics but like ordinary civilians"): HROT's PARAMEDIC (TKB 1118, CE-3924 -
+	// asked for in NOTE_UnrealIg_To_Backend_City_Models ②D) was never routed here, so a paramedic fell to the crowd bodies - the Doctor body
+	if (!PersonKitsByType.Contains(1118)) PersonKitsByType.Add(1118, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Doctor.DA_Person_Doctor"))));
 	// U-68 (2026-12-29, user: "few more soldier variation characters"): HROT's SECURITY police (TKB 1201 shield, 1202 baton, 1203 less-lethal launcher,
 	// CE-2239) - "Swat" (doctortex, CC-BY), Mixamo-rigged in its file. The other new bodies (UkrSoldier, RusSoldier, Marine, Sailor, SoldierB, Doctor)
 	// have kits but no HROT type to route them by yet (NOTE_UnrealIg_To_Backend_City_Models)

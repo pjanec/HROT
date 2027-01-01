@@ -415,6 +415,13 @@ private:
 		FVector3d AboardLocal = FVector3d::ZeroVector;   // contract m, the vehicle's frame (x forward, y left, z up from its origin)
 		float AboardYaw = 0;                             // rad, CCW from the vehicle's +X
 		bool bCarMirror = false;   // U-86: drawn mirrored for a car clip on the other side
+		// U-89: the boarding table's row for the crossing he is on (null = no clip: drawn walking along HROT's path), its vehicle, and the
+		// crossing it was resolved for (HROT's LinkStart; resolved once per crossing)
+		const HrotDpsPeople::FBoardRow* Board = nullptr;
+		int32 BoardVehicleId = 0;
+		double BoardFor = -1;
+		double PoseCheckAt = 0;   // U-90: the next drawn-pose check (real s)
+		float CarryTurnDeg = 0.f; // U-90: the carried man's walking turn this frame (about his pelvis, Place)
 		double PunchAt = -1, PunchedAt = -1;   // U-82: a blow struck by him / at him (real s; -1 none)
 		double ThrowAt = -1; bool bThrowing = false; bool bFlamerLook = false, bFlamerChecked = false;   // the flamethrower man by his mount category - looked up once   // CE-12016: a grenade / stone thrown (its Fire), drawn for the throw clip's length
 		bool bRiding = false, bNoSeatCounted = false;
@@ -710,6 +717,11 @@ private:
 	void Clear();
 	void SpawnIfReady(int32 Id, FEnt& E);
 	UHrotVehicleKit* KitFor(int32 Id, const FEnt& E) const;
+	void ResolveBoarding(FEnt& E, const UHrotPersonKit* K);   // U-89
+	bool PlaceBoarding(FEnt& E);                              // U-89: true = placed
+	bool CivilSpeaker(int32 Id);                              // U-90: no soldiers' voice for police / ambulance / fire
+	TMap<int32, bool> CivilSpeakers;
+	void PoseCheck(FEnt& E, AActor* A, class UHrotPersonState* St, const UHrotPersonKit* K, const UAnimSequence* Base, const HrotDpsPeople::FLook& L, double Real);   // U-90
 	void Place(FEnt& E, double Real);
 	double FirstEntityReal = -1.0;   // U-57: when the first entity arrived
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;

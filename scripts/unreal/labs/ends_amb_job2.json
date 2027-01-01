@@ -1,0 +1,224 @@
+{
+ "sequences": {
+  "LS_Amb_InDriver": {
+   "clip": "RTG_Car_Enter_Amb_mixamo_com",
+   "seat": 0,
+   "len": 5.47,
+   "clipDoorSide": "left",
+   "doorSide": "left",
+   "mirrored": false,
+   "actorYaw": 4.5,
+   "seatedAt": [
+    180,
+    -226,
+    34
+   ],
+   "seatedRot": [
+    1.2,
+    15.0,
+    4.6
+   ],
+   "standAt": [
+    159,
+    -226,
+    0
+   ],
+   "seatedDropCm": -34,
+   "standingPelvis": [
+    160,
+    -226,
+    99
+   ],
+   "standingFromSeat": {
+    "fwd": 29,
+    "out": 178,
+    "up": -9
+   },
+   "startPose": {
+    "xM": 1.6,
+    "yM": 2.26,
+    "hipsZM": 0.99,
+    "headingDeg": -101
+   },
+   "endPose": {
+    "xM": 1.31,
+    "yM": 0.48,
+    "hipsZM": 1.08,
+    "headingDeg": 0
+   },
+   "door": {
+    "opening": 2,
+    "openAngle": 65.0,
+    "hinge": [
+     205,
+     -113
+    ]
+   }
+  },
+  "LS_Amb_OutDriver": {
+   "clip": "RTG_Car_Exit_Amb_mixamo_com",
+   "seat": 0,
+   "len": 5.8,
+   "clipDoorSide": "left",
+   "doorSide": "left",
+   "mirrored": false,
+   "actorYaw": -83.8,
+   "seatedAt": [
+    153,
+    -48,
+    26
+   ],
+   "seatedRot": [
+    -14.9,
+    1.6,
+    -84.0
+   ],
+   "standAt": [
+    131,
+    -48,
+    0
+   ],
+   "seatedDropCm": -26,
+   "standingPelvis": [
+    136,
+    -193,
+    99
+   ],
+   "standingFromSeat": {
+    "fwd": 5,
+    "out": 145,
+    "up": -9
+   },
+   "startPose": {
+    "xM": 1.31,
+    "yM": 0.48,
+    "hipsZM": 1.08,
+    "headingDeg": 0
+   },
+   "endPose": {
+    "xM": 1.7,
+    "yM": 2.28,
+    "hipsZM": 0.99,
+    "headingDeg": 84
+   },
+   "door": {
+    "opening": 2,
+    "openAngle": 65.0,
+    "hinge": [
+     205,
+     -113
+    ]
+   }
+  },
+  "LS_Amb_InPass": {
+   "clip": "RTG_Car_Enter_AmbPass_mixamo_com",
+   "seat": 1,
+   "len": 5.47,
+   "clipDoorSide": "left",
+   "doorSide": "right",
+   "mirrored": true,
+   "actorYaw": -4.5,
+   "seatedAt": [
+    180,
+    226,
+    34
+   ],
+   "seatedRot": [
+    -1.2,
+    15.0,
+    -4.6
+   ],
+   "standAt": [
+    159,
+    226,
+    0
+   ],
+   "seatedDropCm": -34,
+   "standingPelvis": [
+    160,
+    226,
+    99
+   ],
+   "standingFromSeat": {
+    "fwd": 29,
+    "out": 178,
+    "up": -9
+   },
+   "startPose": {
+    "xM": 1.6,
+    "yM": -2.26,
+    "hipsZM": 0.99,
+    "headingDeg": 101
+   },
+   "endPose": {
+    "xM": 1.31,
+    "yM": -0.48,
+    "hipsZM": 1.08,
+    "headingDeg": 0
+   },
+   "door": {
+    "opening": 3,
+    "openAngle": -65.0,
+    "hinge": [
+     205,
+     113
+    ]
+   }
+  },
+  "LS_Amb_OutPass": {
+   "clip": "RTG_Car_Exit_AmbPass_mixamo_com",
+   "seat": 1,
+   "len": 5.8,
+   "clipDoorSide": "left",
+   "doorSide": "right",
+   "mirrored": true,
+   "actorYaw": 83.8,
+   "seatedAt": [
+    153,
+    48,
+    26
+   ],
+   "seatedRot": [
+    14.9,
+    1.6,
+    84.0
+   ],
+   "standAt": [
+    131,
+    48,
+    0
+   ],
+   "seatedDropCm": -26,
+   "standingPelvis": [
+    136,
+    193,
+    99
+   ],
+   "standingFromSeat": {
+    "fwd": 5,
+    "out": 145,
+    "up": -9
+   },
+   "startPose": {
+    "xM": 1.31,
+    "yM": -0.48,
+    "hipsZM": 1.08,
+    "headingDeg": 0
+   },
+   "endPose": {
+    "xM": 1.7,
+    "yM": -2.28,
+    "hipsZM": 0.99,
+    "headingDeg": -84
+   },
+   "door": {
+    "opening": 3,
+    "openAngle": -65.0,
+    "hinge": [
+     205,
+     113
+    ]
+   }
+  }
+ }
+}

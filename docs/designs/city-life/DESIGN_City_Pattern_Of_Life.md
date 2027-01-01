@@ -856,7 +856,7 @@ unchanged; only the APPROACH step is replaced by "already seated" (no walk, no t
 ⭐ **Designed in §11** (`2027-01-01`) — the sketch above holds, with one correction: as built (§10.12) the floor rule also turns the speaker's BODY to the one he
 addresses (`Conversation.Speak` → `LookRequest`), which a seated man must not do — §11 PB-6 adds the seated variant.
 
-## 11. CE-13406 — PARK BENCHES *(ui, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_Talk_Argue_And_Park_Benches.md) frozen at `cd8632a5fa`; [steer R-4473](../../blueprints/batches/STEER_Coordinator_To_Ui_Incident_And_Stability_First.md); [tracker CE-13406](../../blueprints/Blueprint_Issues_Tracker.md); build-state: **READY-TO-BUILD**)*
+## 11. CE-13406 — PARK BENCHES *(ui, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_Talk_Argue_And_Park_Benches.md) frozen at `cd8632a5fa`; [steer R-4473](../../blueprints/batches/STEER_Coordinator_To_Ui_Incident_And_Stability_First.md); [tracker CE-13406](../../blueprints/Blueprint_Issues_Tracker.md); build-state: **BUILT** except step ⑧, blocked on terrain T-1 — as-built §11.11)*
 
 > 🔒 User, `2026-12-31` (via the handoff): *"sitting. So for city parks with benches, we can simulate the people walking in park and sitting on benches. And also
 > talking when sitting. So please make sure HROT supports those."*
@@ -1142,3 +1142,16 @@ parameters). Rows: 1, 2 (`atLeast:6`), 3–5 with the talkers' names, 6 per seat
 | ⑦ | terrain `park-yard` (new folder; preview by `scripts/thumbnails.py`) + `lc-park-benches-mini` with §11.7's rows + golden; stepped hash 1 / 4 / 8 | new `assets/terrain/park-yard/`, `scenarios/tests/lc-park-benches-mini/` | the scenario passes; 1 / 4 / 8 agree |
 | ⑧ | once T-1 is in: `lc-park-benches` on `demo-city-green` + golden + preview | `scenarios/demos/living-city/lc-park-benches/` | the scenario passes |
 | ⑨ | fold the as-built into §11; `CAPABILITIES.md`; the NOTE to the coordinator with §11.8; `--smoke` | this file | the gate table with its SMOKE row |
+
+### 11.11 As built *(`2027-01-01`, ui; steps ⓪–⑦ and ⑨)*
+
+| where the design said | what was built, and why |
+|---|---|
+| step ⓪ (three assumptions) | civilian brains run on one node (`CognitiveRuntimeModule` in the CGF pack) — ⚠ **with two CGF nodes a seat claim would not cross the wire** (the crowds' accepted limit, Civilians §5d ②) · a standing man keeps his heading after a released look · ⛔ **FALSE: two still civilians 0.6 m apart were pushed to 2.75 m** ⇒ next row |
+| *(new)* | ⚠ **cross-lane, terrain's CE-13408:** a pedestrian with a `Sitting*` gesture skips his own avoidance (`CarKinematicsSystem`, beside the waiting wounded); others still walk round him |
+| `FindBenchSeats` | no `DistanceScoreTest` — it would sort a seat and its front apart; the generator already emits nearest first |
+| `Bench` in the HSM | declared last; its `routine → Bench` edge is declared BEFORE `routine → Talk` (a man who wants to sit sits first and talks there) |
+| `BenchState` | also holds the seated talk (`Talking`, `TalkUntil`, `TalkShare`); phases `Ask · Walk · Settle · Sit · Over` |
+| 3-D map | `EntityBodyLayer3D.Benches.cs`: plank and back by `BenchSeats`, built once per terrain; `BlockFigure.Seated(…, talking)` lifts one hand; `Gestured` leaves a seated figure alone |
+| §11.7 rows | any walker may talk (rows "someone talks seated", one at a time); the shot is a `FireAtPoint` burst of 30 rounds from 14 m (a neutral target is not fired at, and one pistol-distance shot did not make them run); "a seated body does not spin" is one row per walker, `while` he sits (a walk round the sitters legitimately turns) |
+| gate | `lc-park-benches-mini` all rows + golden; stepped hash STATE EQUAL at 1 / 4 / 8 threads |

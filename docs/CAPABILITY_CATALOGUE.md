@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 38 | 28 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 39 | 29 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -838,9 +838,9 @@ Engineers lay, recover and blow assault and floating bridges, and units cross br
 Bombs, shells, tank rounds, charges and rams collapse buildings, hole walls and break glass.
 
 - `PEOPLE-RAM-BUILDING` — A tank collapses a building and drives through, while a light car is held by it · `tut-14b-tank-through-garage`
-- `TERRAIN-VEHICLE-RAMS-BUILDING` — A bulldozer or tank drives through small solid buildings and collapses them, while light vehicles are held. · `sc-dozer-sheds`, `sc-tank-through-garage`
+- `TERRAIN-VEHICLE-RAMS-BUILDING` — A bulldozer or tank drives through small solid buildings and collapses them, while light vehicles are held. · `sc-dozer-sheds`, `tut-114-bulldozers-and-shells`, `sc-tank-through-garage`
 - `TERRAIN-BOMB-COLLAPSES-BUILDING` — An aircraft bomb collapses a building and kills the occupant. · `bd-destruction`
-- `TERRAIN-SHELL-COLLAPSES-SOLID` — Artillery HE flattens small solid buildings but not ones too big for its explosive charge. · `sc-garage-shelled`
+- `TERRAIN-SHELL-COLLAPSES-SOLID` — Artillery HE flattens small solid buildings but not ones too big for its explosive charge. · `sc-garage-shelled`, `tut-114-bulldozers-and-shells`
 - `TERRAIN-TANK-ROUND-WALL-HOLE` — A tank's HE round makes a hole in a wall that opens line of sight. · `bd-destruction`
 - `TERRAIN-DEMOLITION-CHARGE-BREACH` — A demolition charge blows a passage in a building wall that men then walk through, leaving no pit. · `bd-destruction`
 - `TERRAIN-WINDOW-GLASS-BREAKS` — Glass window panes break from rounds fired out through them or repeatedly in through them. · `gw-fire-out`, `gw-shoot-the-window`
@@ -1143,7 +1143,8 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - ⚠ `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`
 - ⚠ `CITY-TRAFFIC-ACCIDENT` — A traffic accident (one macro): two vehicles crash in the town's traffic and stay as wrecks, everyone aboard hurt by the crash; a passer-by who hears it phones it in; the dispatch HQ answers small - one police car, one ambulance, no cordon, no helicopter; the police close the wrecks' lane and wave the two sides past in turn, in the oncoming lane; the medics get the badly hurt driver out of his car and take him to the hospital; an engine comes only when a car burns · `lc-showcase-traffic-accident`, `ir-traffic-accident`, `ir-traffic-accident-fire`
 - `CITY-ARREST` — A police arrest: a guard holds a man who has given up and phones it in; one police car comes; its officer cuffs and searches him, walks him to the car, seats him in the back and drives him to the police station, where he is handed over; a man who has not given up is held by nobody and nothing is sent · `s6-shoplifter`, `s6-shoplifter-unheld`, `lc-showcase-shoplifter`
-- ⚠ `CITY-STREET-TALK` — People stop to talk in pairs and threes, face each other and take turns; a quarrel heats up to yelling and pointing before any blow · `lc-street-talk`, `lc-street-argument`
+- `CITY-STREET-TALK` — People stop to talk in pairs and threes, face each other and take turns; a quarrel heats up to yelling and pointing before any blow · `lc-street-talk`, `lc-street-argument`, `lc-showcase-city-life`
+- ⚠ `CITY-BENCH` — People in a park take a free seat on a bench, one person per place, sit a while and talk to whoever sits beside them, get up and walk on; a fright stands them up and they run · `lc-park-benches-mini`
 - `CITY-STREET-FIGHT` — A street fight (one macro): two men argue, then come to blows; people stop and stand round at a distance and one phones it in; one police car comes, its officer tells them to stop; the one who listens walks away, the one who keeps on is arrested; a blow between two civilians makes neither an enemy of the police; left alone the fight blows over; a police car on its beat that sees it deals with it alone, nothing leaves the station · `lc-showcase-street-fight`, `s6-street-fight`, `s6-street-fight-patrol`
 - `CITY-GARAGE-DRIVE` — A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door · `lc-garage-drive`
 - `CITY-EMERGENCY-RUN` — An emergency vehicle runs out with beacon and siren to the rendezvous point, waits there until it is called in, and goes home with priority only while it carries a casualty — in traffic, beacon off, when empty · `ir-priority-run`, `ir-staging`, `ir-station-run`

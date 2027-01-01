@@ -4857,6 +4857,7 @@
      "mechanism": "terrain-change",
      "scenarios": [
       "scenarios/demos/buildings-and-doors/sc-dozer-sheds",
+      "scenarios/tutorials/tut-114-bulldozers-and-shells",
       "scenarios/demos/buildings-and-doors/sc-tank-through-garage"
      ]
     },
@@ -4873,7 +4874,8 @@
      "capability": "Artillery HE flattens small solid buildings but not ones too big for its explosive charge.",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/demos/buildings-and-doors/sc-garage-shelled"
+      "scenarios/demos/buildings-and-doors/sc-garage-shelled",
+      "scenarios/tutorials/tut-114-bulldozers-and-shells"
      ]
     },
     {
@@ -6963,7 +6965,16 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/tests/lc-street-talk",
-      "scenarios/tests/lc-street-argument"
+      "scenarios/tests/lc-street-argument",
+      "scenarios/demos/living-city/lc-showcase-city-life"
+     ]
+    },
+    {
+     "id": "CITY-BENCH",
+     "capability": "People in a park take a free seat on a bench, one person per place, sit a while and talk to whoever sits beside them, get up and walk on; a fright stands them up and they run",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/lc-park-benches-mini"
      ]
     },
     {

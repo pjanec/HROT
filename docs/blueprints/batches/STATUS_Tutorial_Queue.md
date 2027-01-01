@@ -17,8 +17,10 @@ current-answer: the INCIDENT PLAN section; below it is history
 | 3a | **CE-18120** the monitor's water reaches every burning room of the storey | ✅ DONE; the five fire scenarios pass |
 | 4 | finish CE-13352, CE-13398, CE-18128 | ✅ **25 / 25** in the nice city, smoke 77 / 78 ([report](REPORT_Tutorial_Living_City_Showcase.md)) |
 | 5 | **CE-13379** a dog attacking people, an escaped buffalo | ✅ DONE, 11 / 11 each, smoke 78 / 78 ([note](NOTE_Tutorial_To_Coordinator_CE13379_Dog_And_Buffalo_Done.md)) |
-| 6 | **CE-13425** the animals in the nice city ([handoff](HANDOFF_Coordinator_To_Tutorial_Animal_Showcase_Nice_City.md)) | 🟡 started `2027-01-01` 01:00 |
-| 7 | **CE-13430** T119 the instructor's injects ([handoff](HANDOFF_Coordinator_To_Tutorial_T119_Instructor_Injects.md)) | ⏳ waits for backend's CE-13428 |
+| 6 | **CE-13425** the animals in the nice city | ✅ DONE, 13 / 13 each, smoke 78 / 78 ([note](NOTE_Tutorial_To_Coordinator_CE13425_Animals_In_The_Nice_City_Done.md)) |
+| 7 | **CE-13430** T119 | moved to drone by the coordinator |
+| 8 | **CE-18134** `pl-witness` flipped once | 📋 open, it passes; cause unknown |
+| 9 | **CE-13343** T114 bulldozers and shells | ✅ DONE, key 15 / 15 |
 
 **Notes sent:** to ship: [the cow nudge](NOTE_Tutorial_To_Ship_The_Cow_Nudge_Now_Applies_To_Parked_Cars.md) (settled here with CE-13369) · [the brake stops for standing men](NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men.md) (✅ fixed by ship 23:47).
 

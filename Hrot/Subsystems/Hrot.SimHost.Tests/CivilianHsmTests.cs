@@ -2336,6 +2336,26 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Hrot.Map.Common.Components.WitnessCue.Gunfire, (Hrot.Map.Common.Components.WitnessCue)w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
         }
 
+        /// <summary>⭐⭐ <c>CE-16046</c> — he saw a man go down and THEN the bang reached him: what he will phone in is the explosion. A bang too far off to report leaves it a man down.
+        /// 🔴 Red-proofs (compiling): the call he owes not upgraded ⇒ row 1 stays Seen · the distance not asked ⇒ row 2 is an explosion.</summary>
+        [Theory]
+        [InlineData(30f, Hrot.Map.Common.Components.WitnessCue.Explosion)]
+        [InlineData(400f, Hrot.Map.Common.Components.WitnessCue.Seen)]
+        public void CE16046_HeSawAManGoDown_ThenHeardTheBlast_IsTheBlast(float metresOff, Hrot.Map.Common.Components.WitnessCue cue)
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            w.Repo.AddComponent(w.Unit, new Hrot.Map.Common.Components.WitnessCall { HasFrom = 1, From = at, Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Seen, Due = (Fdp.Core.SimInstant)(w.Repo.SimulationTime + 60.0) });
+            w.Fear(0.5f);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = at + new Vector3(metresOff, 0f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.Equal(cue, (Hrot.Map.Common.Components.WitnessCue)w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
+        }
+
         /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
         /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
         [Fact]

@@ -1931,6 +1931,34 @@ namespace CarKinem.Systems
         /// (<see cref="Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint"/> answers his own spot) and at the boards' height (<see cref="HumanGait.OnFloorTolerance"/>).
         /// The ground-slope rule does not apply there: the boards are a floor, the heightfield under them the V's cut. Loops only, no allocation.
         /// </summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13417</c> — the part of a step refused by the ledge rule (CE-3145) that he may still take: the step's X part alone or its Y part alone,
+        /// the LONGER of those whose floor lies within <see cref="HumanGait.MaxStepDown"/> of his own AND that brings him closer to <paramref name="goal"/>
+        /// (by at least <see cref="LedgeSlideGain"/> of the part's length). False when none does (he stays, and the move can fail and be planned again).
+        /// 📐 village-street-fight: without the goal test a prone man at a terrace edge crept ~1 mm/s AWAY from his spot for 20 s+ — never stopped, so the
+        /// stuck watchdog never fired, and he lay in the open (CE-8322). No allocation.
+        /// </summary>
+        internal static bool LedgeSlide(Fdp.Toolkit.World.IWorldQuery terrain, Vector2 here, Vector2 to, float z, Vector2 goal, out Vector2 slid, out float slidZ)
+        {
+            slid = here; slidZ = z;
+            var step = to - here;
+            float best = 0f;
+            for (int axis = 0; axis < 2; axis++)
+            {
+                var at = axis == 0 ? new Vector2(to.X, here.Y) : new Vector2(here.X, to.Y);
+                float part = axis == 0 ? MathF.Abs(step.X) : MathF.Abs(step.Y);
+                if (part <= best || part < 1e-4f) continue;
+                float floor = terrain.SurfaceZ(at.X, at.Y, z);
+                if (floor < z - HumanGait.MaxStepDown || floor > z + HumanGait.MaxStepDown) continue;
+                if (Vector2.Distance(here, goal) - Vector2.Distance(at, goal) < LedgeSlideGain * part) continue;   // it must take him toward his spot
+                best = part; slid = at; slidZ = floor;
+            }
+            return best > 0f;
+        }
+
+        /// <summary>⭐ <c>CE-13417</c> — a ledge slide must bring him this share of its length closer to his move's end (0.25 at a stairwell corner beside his window).</summary>
+        public const float LedgeSlideGain = 0.1f;
+
         internal static bool OnTrenchBoards(Fdp.Toolkit.Terrain.TerrainWorld world, Vector2 at, float z)
             => Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(world, at, out var b)
                && Vector2.DistanceSquared(new Vector2(b.X, b.Y), at) < 0.05f * 0.05f
@@ -2127,10 +2155,22 @@ namespace CarKinem.Systems
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 if (MathF.Abs(_terrain.SurfaceZ(here.X, here.Y, tf.Position.Z) - tf.Position.Z) <= HumanGait.OnFloorTolerance)
                 {
-                    pos2D = here;
-                    z = tf.Position.Z;
-                    state.Speed = 0f;
-                    planar = Vector2.Zero;
+                    // ⭐⭐ CE-13417 — he SLIDES along the ledge rather than freezing at it: of the step's two axis parts, the longer one that stays on his floor
+                    //   (within MaxStepDown) is taken. 📐 ia-area-defend (traced): the route turned round House A's stairwell corner 0.09 m off the hole (the
+                    //   infantry mesh is not pulled in at a drop), every straight step from there clipped the hole's corner, and the guard stood FailedBlocked
+                    //   at the mouth of the 1 m strip for the whole watch — never reaching his window. A man at a stairwell corner sidesteps; he never drops.
+                    if (LedgeSlide(_terrain, here, pos2D, tf.Position.Z, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y), out var slid, out float slidZ))
+                    {
+                        pos2D = slid;
+                        z = slidZ;
+                    }
+                    else
+                    {
+                        pos2D = here;
+                        z = tf.Position.Z;
+                        state.Speed = 0f;
+                        planar = Vector2.Zero;
+                    }
                 }
             }
             // ⭐⭐ VT-14 (📄 DESIGN_Earthworks_V_Trench §9; backend `2026-12-21`) — A PERSON NEVER DROPS INTO A V's SLOT: a step that would take him down

@@ -835,10 +835,11 @@ namespace Hrot.AI.Behaviors.Brains
                 if (status != NodeStatus.Success && !(stopped && ws.Stopped++ < FrameMoveRetries)) { ws.Failed = 1; return NodeStatus.Running; }
             }
             var at = world.GetComponentRO<SimTransform>(self).Position;
-            if (Vector3.Distance(at, p.Anchor) > FrameWatchMetres)
+            var side = NearerFrameSide(in p, at);   // ⭐⭐ CE-13417 — he watches from the frame side he is at (either is "beside the frame", DA-80)
+            if (Vector3.Distance(at, side) > FrameWatchMetres)
             {
                 Straighten(ref ws, self, world);
-                ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, p.Anchor, FrameWatchSpeed, PeekAndFireNodes.ArrivalRadius, source: MoveSource.SquadPost) ? 1 : 0);
+                ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, side, FrameWatchSpeed, PeekAndFireNodes.ArrivalRadius, source: MoveSource.SquadPost) ? 1 : 0);
                 if (ws.Moving == 0) ws.Failed = 1;
                 return NodeStatus.Running;
             }
@@ -846,6 +847,19 @@ namespace Hrot.AI.Behaviors.Brains
             Leans.Set(world, self, PeekAndFireNodes.LeanToward(world, self, in p, at));
             ws.Leaned = 1;
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13417</c> — a FRAME post's two frame points are both his post (DA-80: "stands beside the frame"; the side he fires from is chosen
+        /// against the target, DA-79, and with nothing to fight neither is preferred): the nearer of them to <paramref name="at"/>; any other post its anchor.
+        /// 📐 ia-area-defend (traced): the occupy advance took the guard to frame A, 1.7 m from his anchor at frame B — never "on his post" (1.5 m), so the
+        /// occupy branch held him there and the watch that leans out never ran: blind behind the wall for the whole watch.
+        /// </summary>
+        internal static Vector3 NearerFrameSide(in PeekAndFireParams p, Vector3 at)
+        {
+            if (p.Frame == 0) return p.Anchor;
+            var near = Vector3.DistanceSquared(at, p.FrameA) <= Vector3.DistanceSquared(at, p.FrameB) ? p.FrameA : p.FrameB;
+            return Vector3.Distance(at, near) <= OccupiedMetres ? near : p.Anchor;   // standing at a frame side: that one; otherwise his anchor, as before
         }
 
         /// <summary>Leaving the watch: he straightens and his move stops.</summary>
@@ -959,6 +973,11 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-2366 — the blackboard's raw MatchRadius is 0 ("the default") — the effective 1 m, as PeekAndFire's own OnPost reads it
             float match = p.MatchRadius > 0f ? p.MatchRadius : PeekAndFireNodes.Defaults.MatchRadius;
             bool onAlternate = p.AnchorHasAlternate != 0 && Vector3.Distance(at, p.AnchorAlternate) <= match;
+            // ⭐⭐ CE-13417 — at a FRAME post he is also on it standing at either frame point (both are "beside the frame", DA-80) — as on his alternate.
+            //   ⛔ Not the distance itself: measured from the nearer frame side it changed every frame-posted man's occupy test far from his post too
+            //   (📐 village-street-fight: 8 366 ticks over five men) and reshuffled the run
+            bool onFrameSide = p.Frame != 0 && (Vector3.Distance(at, p.FrameA) <= OccupiedMetres || Vector3.Distance(at, p.FrameB) <= OccupiedMetres);
+            onAlternate |= onFrameSide;
             float d = Vector3.Distance(at, p.Anchor);
             // ⭐⭐ CE-2588 — a real hysteresis: OCCUPIED within the nearer of OccupiedMetres and his post's radius, sent BACK only beyond the farther.
             //   ⛔ Was: occupied within 1.5 m, back beyond the radius — for a post smaller than 1.5 m (a clearing drill's stack point, 1.2 m) the two
