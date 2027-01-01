@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -366,6 +366,30 @@ namespace Hrot.SimHost.Tests
             Assert.True(off.Ok, off.Failure);
             Assert.Single(off.Children, c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Station_Police);
             Assert.DoesNotContain(off.Children, c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Car_PoliceCruiser);
+        }
+
+        /// <summary>⭐ CE-13450 ④ (§6) — the duplication stays gone: no Living City scenario places a station (660–664) or the traffic settings (8850) by hand — they are instances of
+        /// <c>services/*</c> — except one whose story needs its own, which its description says. 🔴 Red-proof: one station put back by hand.</summary>
+        [Fact]
+        public void CE13450_NoLivingCityScenarioPlacesAStationOrTheTrafficByHand()
+        {
+            var byHand = new List<string>();
+            int read = 0;
+            foreach (var file in Directory.GetFiles(Path.Combine(TestRepo.Root, "scenarios", "demos", "living-city"), "scenario.json", SearchOption.AllDirectories))
+            {
+                var root = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+                var entities = (root["entities"] ?? root["Entities"])!.AsObject();
+                var header = (root["header"] ?? root["Header"]) as JsonObject;
+                bool said = ((string?)header?["description"] ?? "").Contains("placed by hand on purpose", StringComparison.Ordinal);
+                read++;
+                foreach (var (_, e) in entities)
+                {
+                    long type = e!["TkbIdentity"]?["TkbType"]?.GetValue<long>() ?? 0;
+                    if (!said && (type is >= 660 and <= 664 || type == 8850)) byHand.Add($"{Path.GetFileName(Path.GetDirectoryName(file))}: {type}");
+                }
+            }
+            Assert.True(read > 40, $"{read} scenarios read");
+            Assert.True(byHand.Count == 0, string.Join("; ", byHand));
         }
 
         [Fact]

@@ -345,15 +345,33 @@
    }
   },
   "13424000-0000-4000-8000-000000000050": {
-   "TkbIdentity": {
-    "TkbType": 8850
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
    },
-   "TrafficDemand": {
-    "TargetCars": 100,
-    "Seed": 1,
-    "StepSeconds": 0.5,
-    "TargetPedestrians": 0,
-    "CarSpawnPerStep": 20
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/traffic",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/traffic",
+    "Args": {
+     "cars": 100,
+     "perStep": 20,
+     "seed": 1
+    }
    }
   }
  }
