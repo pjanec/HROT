@@ -401,7 +401,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg == Leg.Home && carries)
             {
                 var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
-                // ⭐⭐ CE-15057 — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
+                // ⭐⭐ CE-15057 (and ship's CE-16049, the same fix found from lc-showcase-patrol-notices) — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
                 //   under HROT_READ_CHECK=1
                 if (!hospital.IsNull && ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, self, 0, (long)hospital.PackedValue);
                 else if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)

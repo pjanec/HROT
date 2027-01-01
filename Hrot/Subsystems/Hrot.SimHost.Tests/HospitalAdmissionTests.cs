@@ -241,5 +241,39 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(3, Fdp.Toolkit.Motion.DroneStocks.CountOf(in stock, Fdp.Toolkit.Behavior.HospitalAdmission.BedKeyP2));
         }
 
+        private struct RunJob : Fdp.Core.Jobs.IEntityBatchJob
+        {
+            public EntityRepository World;
+            public Entity Casualty;
+            public bool[] StillThereInThePhase;
+            public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }
+            public void Execute(Entity e, int index, Fdp.Core.Jobs.BatchContext batch)
+            {
+                var at = World.GetComponentRO<SimTransform>(e).Position.AsVector3;
+                var p = new Hrot.AI.Behaviors.Brains.EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(400, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(400, 0, 0), Home = at, Speed = 12f, CalledIn = 1 };
+                var s = new Hrot.AI.Behaviors.Brains.EmergencyRunBehavior.EmergencyRunState { Leg = (byte)Hrot.AI.Behaviors.Brains.EmergencyRunBehavior.Leg.Home, Issued = 1, CarriesCasualty = 1 };
+                Hrot.AI.Behaviors.Brains.EmergencyRunBehavior.Tick(ref p, ref s, e, World);
+                StillThereInThePhase[0] = World.IsAlive(Casualty) && World.GetComponentRO<PassengerBuffer>(e).Count == 1;
+            }
+        }
+
+        /// <summary>⭐⭐ <c>CE-16049</c> (R-4212) — the ambulance's brain ticks in the parallel phase, and admitting takes ANOTHER man out of the vehicle and the world: nothing of him changes inside the phase, and he is
+        /// admitted right after it. 🔴 Red-proof (compiles): admitted inline again ⇒ he is off the vehicle's list inside the phase (📐 <c>lc-showcase-patrol-notices</c> under HROT_READ_CHECK=1 threw there).</summary>
+        [Fact]
+        public void CE16049_TheAdmission_RunsAfterTheParallelPhase()
+        {
+            var w = World();
+            var at = new Vector3(10f, 10f, 0f);
+            var hospital = Hospital(w, at);
+            var casualty = Man(w, at, 20);
+            var ambulance = Carrier(w, at, casualty);
+            w.AddComponent(ambulance, new Fdp.Toolkit.Behavior.Components.LocomotionChannel { Status = Fbt.NodeStatus.Success });
+            w.SetSingleton(new GlobalTime { TotalTime = 5.0, DeltaTime = 0.1f, TimeScale = 1f });
+            var seen = new bool[1];
+            Fdp.Core.Jobs.ParallelEntities.Run(w, new[] { ambulance }, 1, new RunJob { World = w, Casualty = casualty, StillThereInThePhase = seen });
+            Assert.True(seen[0], "he was taken out of the ambulance inside the phase");   // ★
+            Assert.False(w.IsAlive(casualty), "and he is admitted after it");
+            Assert.Equal(1, HospitalAdmission.FreeBeds(w, hospital, 1));
+        }
     }
 }
