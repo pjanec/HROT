@@ -293,7 +293,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>
         /// ⭐⭐ <c>CE-13371</c> — <paramref name="v"/> is on its stand (<see cref="OnItsStand"/>), or its run has ENDED its drive short of it because it was held for good
-        /// (<see cref="EmergencyRunBehavior.HeldSeconds"/>): it stands within <see cref="EmergencyRunBehavior.StopShortM"/> with no move left. ⛔ The HQ does not judge WHY: the run does, once.
+        /// (<see cref="EmergencyRunBehavior.HeldSeconds"/>): it stands within <see cref="EmergencyRunBehavior.HeldOnSceneM"/> with no move left. ⛔ The HQ does not judge WHY: the run does, once.
         /// Asked every tick by the order that waits for it, and only once the vehicle has been sent in; it writes only the HQ's own picture (R-4212).
         /// </summary>
         private static bool AtItsStand(EntityRepository world, Entity v, in Fdp.Core.WorldPoint at, EmergencyService service, float near, ref IncidentPicture picture, SimInstant now)
@@ -302,7 +302,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (OnItsStand(world, v, at, stand, near)) return true;
             int i = picture.Stands.HeldBy(CommandPictureOps.NetIdOf(world, v));
             if (i < 0) return false;
-            bool stopped = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y)) <= EmergencyRunBehavior.StopShortM && Standing(world, v)
+            bool stopped = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y)) <= EmergencyRunBehavior.HeldOnSceneM && Standing(world, v)   // ⭐ CE-16046
                 && world.IsComponentTypeRegistered<NavigationIntent>() && world.HasComponent<NavigationIntent>(v) && world.GetComponentRO<NavigationIntent>(v).Mode == NavigationMode.None;
             if (!stopped) { picture.StoppedSince[i] = SimInstant.Zero; return false; }
             if (picture.StoppedSince[i] == SimInstant.Zero) picture.StoppedSince[i] = now;
@@ -638,7 +638,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}" : "")}}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}{(BagOf(world, picture.SuspectNetId) ? ",\"bag\":true" : "")}" : "")}}}");
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
@@ -649,6 +649,11 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐⭐ <c>CE-13396</c> — what the caller told of the man he saw: a DESCRIPTION goes to the officer, ⛔ never the man himself.</summary>
+        /// <summary>⭐ <c>CE-3945</c> — the man the callers described holds somebody's bag: a robbery, whose proof is the bag.</summary>
+        private static bool BagOf(EntityRepository world, int netId)
+            => netId != 0 && world.HasSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()
+               && world.GetSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()!.TryGetEntity(netId, out var man) && ArrestBehavior.HasSomebodysBag(world, man);
+
         private static uint LookOf(EntityRepository world, int netId)
             => netId != 0 && world.HasSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()
                && world.GetSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()!.TryGetEntity(netId, out var man) ? SuspectLook.Of(world, man) : 0u;

@@ -1,0 +1,393 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "park-yard",
+    "description": "What: CE-13406 (City Pattern Of Life \u00a711) - PARK BENCHES. Six walkers on a small lawn with two benches facing each other (2 + 3 places) stroll and sit down, so five places are competed for by six; they talk to whoever sits beside them; two passers-by never sit; at 180 s a rifleman fires. Judge: they sit on free places only, never two on one place, people on one bench talk seated one at a time, nobody sits forever, and everybody seated stands and runs at the shot. Check: scripts/scenario-regression.sh lc-park-benches-mini"
+  },
+  "entities": {
+    "13406000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          52,
+          38,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Park walker A",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "BenchShare": 1,
+          "BenchMinSeconds": 40,
+          "BenchMaxSeconds": 90,
+          "WanderRadius": 25,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 20,
+          "TalkShare": 1
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          54,
+          44,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Park walker B",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "BenchShare": 1,
+          "BenchMinSeconds": 40,
+          "BenchMaxSeconds": 90,
+          "WanderRadius": 25,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 20,
+          "TalkShare": 1
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          66,
+          36,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Park walker C",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "BenchShare": 1,
+          "BenchMinSeconds": 40,
+          "BenchMaxSeconds": 90,
+          "WanderRadius": 25,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 20,
+          "TalkShare": 1
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          68,
+          42,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Park walker D",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "BenchShare": 1,
+          "BenchMinSeconds": 40,
+          "BenchMaxSeconds": 90,
+          "WanderRadius": 25,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 20,
+          "TalkShare": 1
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          58,
+          50,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Park walker E",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "BenchShare": 1,
+          "BenchMinSeconds": 40,
+          "BenchMaxSeconds": 90,
+          "WanderRadius": 25,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 20,
+          "TalkShare": 1
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          63,
+          30,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Park walker F",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "BenchShare": 1,
+          "BenchMinSeconds": 40,
+          "BenchMaxSeconds": 90,
+          "WanderRadius": 25,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 20,
+          "TalkShare": 1
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          45,
+          30,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Passer-by 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 20,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 15
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          78,
+          52,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Passer-by 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 20,
+          "PauseMinSeconds": 5,
+          "PauseMaxSeconds": 15
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13406000-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          74,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Rifleman",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Roe": {
+        "Fire": "FireAtWill",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "13406000-0000-4000-8000-000000000031": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 180 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Rifleman fires",
+            "subject": "13406000-0000-4000-8000-000000000021"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 180
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "13406000-0000-4000-8000-000000000021",
+                "behavior": "FireAtPoint",
+                "params": {
+                  "x": 110.0,
+                  "y": 40.0,
+                  "z": 1.0,
+                  "mount": 0,
+                  "rounds": 30,
+                  "cooldownSeconds": 0.3
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

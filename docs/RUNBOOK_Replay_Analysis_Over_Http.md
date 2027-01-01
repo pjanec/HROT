@@ -85,7 +85,7 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | `/sim/step` in a replay | it steps sim TIME (ticks), not frames — a tick can span several recorded frames (a live run ticks at 60 Hz — a headless one too since CE-3940; a replay faster than 1× still applies several per tick). ⭐ Frames: `/replay/advance-frames` |
 | `simSeconds` vs `atSeconds` | `atSeconds` = wall after the exercise's start; `simSeconds` = the run's own clock (a pause stretches wall, not sim). Seek by `atSimSeconds` to land on the run's clock |
 | delete a breakpoint ≠ resume | `POST /breakpoints/continue` or `/sim/play` |
-| breakpoints on a cluster node | ⛔ not offered there yet (`NOT_SUPPORTED_HERE`, G9) — open the recording in the editor, or use `/replay/search` (it works on every node) |
+| breakpoints on a cluster node | ✅ (CE-13431, G9 closed `2027-01-01`) on the CGF perspective (`POST /perspective {"name":"Scenario"}`): `POST /breakpoints`, `journal/break`, `GET /breakpoints/hits`, `/breakpoints/continue` drive the node's own manager; a hit freezes the whole cluster (ruling 62). ⚠ A perspective whose node has no brain (SimHost, IG) still answers `NOT_SUPPORTED_HERE` — switch to `Scenario` |
 | a recording made BEFORE CE-3939 (`2026-12-31`) | ⚠ a seek into its first keyframe interval can restore a managed component present-but-null (a replica door's key) — re-record it |
 | one node's view | every node replays ITS OWN recording; the editor reads its own. A cluster (`--mode all`): `POST /perspective {"name":…}` picks the node every route reads and advances — ask the node that owned the unit |
 

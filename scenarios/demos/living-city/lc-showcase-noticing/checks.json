@@ -1,7 +1,9 @@
 {
   "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 18 (CE-13396) in the nice city (CE-13423, R-4472 / R-4477). R-3130: realism rows strict. The robber is whom the seed picks (Street 11, the same pick as the feature test).",
-  "runFor": 300,
-  "golden": false,
+  "runFor": 480,
+  "golden": {
+    "every": 20
+  },
   "later": [
     "Dispatch",
     "Police station strike 1",

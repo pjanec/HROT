@@ -1407,6 +1407,7 @@ man with **no `BehaviorState`** is invisible to it however hurt he is; and an **
 ⛔⛔ **CORRECTION `2027-01-01` (ship, CE-16044, CE-13403): "needs NO new code" was WRONG.** 📐 `lc-showcase-patrol-notices`, the first scenario with several callers: the incident PICTURE merged, but every `Casevac` call still
 ordered its own ambulance (a second one at 38.75 s for the same man). Built: `SupportCommandBehavior.EnoughAmbulances`, asked when a call is answered: while the ambulances out on an order can take everyone reported hurt (two each,
 `HurtPerAmbulance`), a further call about the same scene is answered and sends nothing (Urban Incident IR-2: one request with a COUNT). Rail `CE16044_ThreeCallersOneHurtMan_IsOneAmbulance_FiveHurtIsAnother`. ⏳ A `Police` call still brings a car each time.
+⛔ **Only at a SMALL incident**, where a caller sees everyone who is hurt. At a blast nobody who calls can count them, so every call about hurt people brings an ambulance, as before. 📐 `lc-showcase-square` with the rule applied to a bombing too: two ambulances instead of four.
 
 ⭐⭐ **CE-16046 (`2027-01-01`): a man down is a situation of its OWN KIND.** 📐 The same showcase: seen and nothing heard, he was reported as a plain `Police` call, which is a MAJOR incident (a possible bomb): the
 ambulance waited at the rendezvous for the cordon to report the scene safe, and he bled to death at 117 s. Now `RequestKind.ManDown` with the number hurt ⇒ `IncidentKind.ManDown`, a small incident
@@ -1838,7 +1839,7 @@ graph TD
 | | |
 |---|---|
 | 📐 the seen one (`s6-background-crime`) | the place starts the robbery at 9 s · the bag at 17 s · three people phone from 21 s · the officer on foot 41 s · the car leaves with the robber 154 s |
-| ⚠ **found `2027-01-01` — CE-3945** (measured on `lc-showcase-noticing`, demo-city-green) | the crowd deals SEVERAL robber-type men (1119), each with a hidden pistol; the officer stopped an ARMED LOOKALIKE (Street 15) first, the rule above ("let go: neither a weapon nor somebody's bag") took him away, and the robber (Street 11) kept the bag. `s6-background-crime` passes only because its officer reaches the robber first. ⭐ Open decision (lean in the row): a robbery's proof is the stolen thing — an armed lookalike without the bag is held for the weapon and the hunt goes on |
+| ⚠ **found `2027-01-01` — CE-3945** (measured on `lc-showcase-noticing`, demo-city-green) | the crowd deals SEVERAL robber-type men (1119), each with a hidden pistol; the officer stopped an ARMED LOOKALIKE (Street 15) first, the rule above ("let go: neither a weapon nor somebody's bag") took him away, and the robber (Street 11) kept the bag. `s6-background-crime` passes only because its officer reaches the robber first. ⭐ **RULED `2027-01-01` (coordinator, the lean) and BUILT:** a robbery's proof is the stolen thing. The HQ's hunt order carries `"bag": true` when the man the callers described holds somebody's bag (`IncidentScene.BagOf`); on such a hunt the search counts ONLY somebody's bag on him (or one lying where he was last seen) — an armed lookalike without it stays cuffed, the officer phones `SuspectHeld` for a second car for him, and goes on hunting (`ArrestBehavior` `Bag` / `Armed`). A hunt without `bag` (a plain man with a gun) keeps the old rule. 📐 Measured: the busy pavement holds FOUR armed robber-types in 16 people (the area deals its four types round-robin: Streets 3, 7, 11, 15) — far more than a real street; ⛔ not changed here (the coordinator's call) |
 | 📐 the unseen one (`s6-unseen-crime`) | a man takes a parked car and is gone; nobody phones, no police car leaves |
 | ⭐ a theft is a call of its own (`Theft`, request 14, incident 5) | small, the police only, and they look for the man by his looks: the coordinator's decision of `2026-12-31` for CE-13384. ⚠ Before, a witness of a theft reported "two men fighting" |
 | ⭐ §12 changed with it | the street robbery's officer also gets the description, no longer the man. Still 21 of 21 |
@@ -2000,7 +2001,7 @@ graph TD
 
 Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own thread). Rails `CE13419_*`.
 
-## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: BUILT; no new behaviour, so no diagram)*
+## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: two BUILT, `lc-showcase-armed-response` waits for CE-19055; no new behaviour, so no diagram)*
 
 | showcase (`demo-city-green`) | the feature test it repeats | where to look |
 |---|---|---|
@@ -2008,4 +2009,4 @@ Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own 
 | `lc-showcase-armed-response` | `s6-armed-response` | the street of houses at (400, 275) |
 | `lc-showcase-weapon-in-view` | `s6-weapon-in-view` and `s6-gunman-drops-his-pistol` | (396, 480) the rifleman · (535, 393) the policeman · (404, 240) the arrest |
 
-⭐ Each is the small town's story turned onto the two-lane street x = 400, every place and every check row with it, plus ordinary traffic. The rows are the feature tests' own. One differs: the armed team may set out until 150 s (was 120), its station is farther away.
+⭐ Each is the small town's story turned onto the two-lane street x = 400, every place and every check row with it, plus ordinary traffic. The rows are the feature tests' own. Two differ: the armed team may set out until 150 s (was 120), its station is farther away; the robbed driver may leave on either side. ⚠ The pavements are 2 m wide, and our own cars swerve for a man on the one beside them (CE-19056): nobody stands on the carjacked car's side.

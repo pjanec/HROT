@@ -1,0 +1,142 @@
+{
+ "type": "FeatureCollection",
+ "hrot": {
+  "schemaVersion": 1,
+  "bounds": [
+   0,
+   0,
+   120.0,
+   80.0
+  ],
+  "groundZ": 0,
+  "description": "CE-13406 park test ground: a flat 120 x 80 m lawn, a few trees, two benches facing each other 6 m apart. Local metres, X east, Y north, Z up."
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "poi",
+    "poiKind": "DwellSpot",
+    "tag": "amenity=bench",
+    "label": "Bench 1",
+    "facing": [
+     0,
+     1
+    ],
+    "capacity": 2
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     60,
+     37
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "poi",
+    "poiKind": "DwellSpot",
+    "tag": "amenity=bench",
+    "label": "Bench 2",
+    "facing": [
+     0,
+     -1
+    ],
+    "capacity": 3
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     60,
+     43
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "tree",
+    "height": 8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     30,
+     20
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "tree",
+    "height": 8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     34,
+     62
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "tree",
+    "height": 8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     48,
+     70
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "tree",
+    "height": 8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     86,
+     66
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "tree",
+    "height": 8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     92,
+     24
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "tree",
+    "height": 8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72,
+     12
+    ]
+   }
+  }
+ ]
+}

@@ -513,6 +513,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ends ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-16046</c> — one that stands STILL on scene (60 m) but beyond 30 m is held too, after <c>HeldSeconds</c>: not after the 6 s that count nearer by, and never from farther off.
+        /// 🔴 Red-proofs (compile): the bound back at 30 m ⇒ row 1 · 6 s for every distance ⇒ "never before its time".</summary>
+        [Theory]
+        [InlineData(39f, true)]    // behind two police cars in a one-lane street
+        [InlineData(75f, false)]
+        public void CE16046_StandingStillOnScene_ItsCrewWalks(float metresOff, bool ends)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new SimVelocity());
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            for (double t = 1d; t <= 5d + EmergencyRunBehavior.HeldSeconds && s.Leg == (byte)EmergencyRunBehavior.Leg.ToStand; t += 0.5d)
+            {
+                w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.5f, TimeScale = 1f });
+                w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+                EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+                if (t < EmergencyRunBehavior.HeldSeconds) Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);   // never before its time
+            }
+            Assert.Equal(ends ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — near its stand it stops short of a WRECK in its way; a whole car, one beside its line, or one far from the stand does not stop it.
         /// 🔴 Red-proof (compiles): the WreckAhead stop dropped ⇒ the first row stays on ToStand (📐 <c>pl-witness</c>: into the bombed car at 10 m/s).</summary>
         [Theory]
