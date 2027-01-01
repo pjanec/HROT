@@ -69,6 +69,12 @@ namespace Hrot.AI.Behaviors.Brains
                 HeightAgl = order.HeightAgl > 0f ? order.HeightAgl : DefaultHeightAgl,
                 StandoffM = order.StandoffM,
             };
+            if (order.GoHome != 0)   // ⭐ CE-13432 S3 — released: home to where its incident says (the run's own "where it began" is where it is now)
+            {
+                block.Watch.Home = (Vector3)order.Home;
+                block.Watch.Started = 1;
+                block.Watch.Stage = WatchOrbitParams.StageHome;
+            }
         }
 
         [Behavior(BehaviorNames.WatchOrbit, Classes = new[] { "Helicopter", "Uav" }, Params = typeof(WatchOrbitOrder), Categories = BehaviorCategory.MilitaryApc,
@@ -159,5 +165,8 @@ namespace Hrot.AI.Behaviors.Brains
         [System.Text.Json.Serialization.JsonPropertyName("HeightAgl")] public float HeightAgl;
         /// <summary>⭐ PD-1 — how far its orbit centre is pushed off the scene (m); 0 = centred. The news machine takes ≥ 300 so it keeps out of the police circle.</summary>
         [System.Text.Json.Serialization.JsonPropertyName("StandoffM")] public float StandoffM;
+        /// <summary>⭐ <c>CE-13432</c> S3 — 1: it is released; it flies to <see cref="Home"/>.</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("GoHome")] public byte GoHome;
+        [System.Text.Json.Serialization.JsonPropertyName("Home")] public Fdp.Toolkit.Replication.PointLink Home;
     }
 }

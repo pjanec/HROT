@@ -1,0 +1,69 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13445 Q1-Q3 + G2 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-house-garage rows 4 and 6, §8.4) - a household car in house-garage-1 on living-town (its bay 189.6-196 x 256.5-265.5, the Garage door in the south wall) drives to house-garage-2 next door (its bay ~214.6-221). The TripBySumo behaviour (a stub planner): out of the garage on our own path to the driveway road point on the y 245 street; there it becomes a PLAIN SUMO car under the SAME network id (ours ended); SUMO drives it; at house-garage-2's driveway road point it is ours again - the same id and type. Judge: the car leaves its garage; it is SUMO's (no entity) for a while; it comes back as ours within 5 m of garage-2's apron road point, never elsewhere. Background traffic: 10 SUMO cars."
+  },
+  "entities": {
+    "13445200-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 10,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    },
+    "13445200-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          261.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Household car",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445201-0000-4000-8000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "TripBySumo",
+              "behaviorParams": {
+                "end": [
+                  217.8,
+                  261.5,
+                  0
+                ],
+                "speed": 5
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    }
+  }
+}

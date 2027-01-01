@@ -50,12 +50,16 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     // heard — "something about here" is a threat; ⭐ CE-13435 to a NEUTRAL man only FIRE is (a shot, a blast, a flame): the footsteps of
                     //   the crowd round him are not — 📐 ir-incident-medics: every step a medic heard was an anonymous contact, and he bounded again
-                    if (TargetMemory.IsAnonymous(in mem, i)) { if (!neutral || IsFire(mem.SourceClass[i])) return true; continue; }
+                    // ⭐ CE-13464 — an animal's growl or alarm is no fire either (the heard class Animal), to anyone
+                    if (TargetMemory.IsAnonymous(in mem, i)) { if ((!neutral && (SoundSourceClass)mem.SourceClass[i] != SoundSourceClass.Animal) || IsFire(mem.SourceClass[i])) return true; continue; }
                     if (neutral) continue;
                     var e = new Entity((ulong)mem.EntityIds[i]);
                     // in the fight (CE-2120: a corpse is no threat; CE-2318: nor a man down) and ⭐ CE-13435 not NEUTRAL — the ONE enemy test's rule
                     //   (SquadContacts.IsEnemy, CE-2353: a neutral is no enemy; a covert man stays Neutral until he acts)
-                    if (Injury.IsInTheFight(world, e) && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(world, e)) return true;
+                    // ⭐⭐ CE-13464 — and NOT AN ANIMAL: a dangerous one is an enemy to everybody (IsNeutral says so, rightly, for engaging it) but it
+                    //   cannot SHOOT, so it is no reason to move by rushes — he keeps his distance upright. 📐 lc-showcase-buffalo: the officers bounded
+                    //   crouched → prone → running towards a goring buffalo as if under fire (the user, live)
+                    if (Injury.IsInTheFight(world, e) && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(world, e) && !Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) return true;
                 }
             }
             if (neutral) return false;   // ⭐ CE-13435 — nor his "squad's" contacts (a crew with a commander is not a squad in contact)
@@ -83,6 +87,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 ref readonly var c = ref span[i];
                 if (!Fdp.Toolkit.Squad.SquadContacts.IsEnemy(world, in c)) continue;
+                if (c.EntityId > 0 && Fdp.Toolkit.Animals.Animals.IsAnimal(world, new Entity((ulong)c.EntityId))) continue;   // ⭐ CE-13464 — an animal cannot shoot
                 if (placed)
                 {
                     float dx = c.PositionX - at.X, dy = c.PositionY - at.Y;

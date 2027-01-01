@@ -89,7 +89,7 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | a recording made BEFORE CE-3939 (`2026-12-31`) | ⚠ a seek into its first keyframe interval can restore a managed component present-but-null (a replica door's key) — re-record it |
 | which run is this? | ⭐ read `Timestamp` in the recording's `.meta.json` and compare it with the run you were asked about BEFORE measuring (CE-13437: a handoff named the previous day's run) |
 | `seek` answers before it lands | poll `GET /replay/status` until `simSeconds` is the time you asked for, then read |
-| a recording copied in from another checkout | copy its folder to `data/nodes/node-1/exercises/<id>/` (with its `.meta.json`): `GET /exercises` lists it with `"source": "disk"`, `POST /replay {exerciseId}` opens it (CE-13440) |
+| a recording copied in from another checkout | copy its folder to `data/nodes/node-1/exercises/<id>/` (with its `.meta.json`): `GET /exercises` lists it with `"source": "disk"`, `POST /replay {exerciseId}` opens it (CE-13440). ⚠ Copied in while the host runs: wait ~5 s (each node re-scans its folder that often), else `/replay` answers "no node holds a recording" |
 | an unfiltered `search` | ✅ every hit names its unit, read at the hit's frame (CE-13440) ⇒ one search for all units, no `networkId` needed. `null` = that entity has no network id (a route, a child). ⚠ raise `limit` (default 200) |
 | one node's view | every node replays ITS OWN recording; the editor reads its own. A cluster (`--mode all`): `POST /perspective {"name":…}` picks the node every route reads and advances — ask the node that owned the unit |
 

@@ -105,7 +105,7 @@ public sealed class CordonClosureSource : IRoadClosureSource
                 {
                     if (count >= into.Length) return count;
                     ref readonly var p = ref book.Slots[i];
-                    if (p.State != IncidentState.None && p.Kind == IncidentKind.Major) into[count++] = new Vector3(p.Point.X, p.Point.Y, IncidentInnerM * IncidentInnerM);
+                    if (p.State is not (IncidentState.None or IncidentState.Closed) && p.Kind == IncidentKind.Major) into[count++] = new Vector3(p.Point.X, p.Point.Y, IncidentInnerM * IncidentInnerM);
                 }
             }
         return count;
