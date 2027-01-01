@@ -1118,8 +1118,8 @@ namespace Fdp.Core
         /// and behaviors 2026-10-15.</summary>
         public const int Decoy = 386;
 
-        /// <summary><c>IncidentPicture</c> — ⭐ CE-13315 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5): the dispatch HQ's picture of the
-        /// incident it answers; brain-local, NoScenario. A reclaimed id (CE-13274): behaviors' block 418–433 is full; 387 measured free on behaviors and
+        /// <summary><c>IncidentBook</c> — ⭐ CE-13315 / CE-13432 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5, §21.5a D-1): the dispatch HQ's
+        /// incidents (<c>IncidentPicture</c> slots); brain-local, NoScenario. A reclaimed id (CE-13274): behaviors' block 418–433 is full; 387 measured free on behaviors and
         /// coordinator 2026-12-29 (393 is aero's CordonState).</summary>
         public const int IncidentPicture = 387;
 

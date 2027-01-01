@@ -83,12 +83,14 @@ public sealed class CordonClosesTheRoadsInTests
     public void CE15046_FromTheCall_NoRoadLeadsThroughAMajorIncident(Fdp.Toolkit.Squad.Command.IncidentKind kind, bool closes)
     {
         using var w = new EntityRepository();
-        w.RegisterComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>();
+        w.RegisterComponent<Fdp.Toolkit.Squad.Command.IncidentBook>();
         var source = new CordonClosureSource();
         source.Refresh(w);
         int before = source.Version;
-        w.AddComponent(w.CreateEntity(), new Fdp.Toolkit.Squad.Command.IncidentPicture
-            { Id = 1, State = Fdp.Toolkit.Squad.Command.IncidentState.Called, Kind = kind, Point = new Vector3(SceneX, SceneY, 0f) });
+        var book = new Fdp.Toolkit.Squad.Command.IncidentBook { NextId = 1 };
+        book.Slots[0] = new Fdp.Toolkit.Squad.Command.IncidentPicture
+            { Id = 1, State = Fdp.Toolkit.Squad.Command.IncidentState.Called, Kind = kind, Point = new Vector3(SceneX, SceneY, 0f) };
+        w.AddComponent(w.CreateEntity(), book);
         source.Refresh(w);
         Assert.Equal(closes, source.Version != before);
         var closed = new List<string>();

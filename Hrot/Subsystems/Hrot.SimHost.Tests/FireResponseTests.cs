@@ -206,6 +206,35 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorNames.Extinguish, order);
         }
 
+        /// <summary>⭐ <c>CE-13436</c> — the fire out, the engine calls its crew back in and is not done before they are aboard; a man with a casualty in his arms is not called.
+        /// 🔴 Red-proof (the old ending): Success the moment the fire is out ⇒ nobody is called ⇒ red.</summary>
+        [Fact]
+        public void CE13436_TheFireOut_TheCrewClimbsBackIn()
+        {
+            var w = World();
+            if (!w.TryGetTable(typeof(SubordinateOrders), out _)) w.RegisterManagedComponent<SubordinateOrders>();
+            var engine = Man(w, new Vector3(80f, 100f, 0f), hp: 100);
+            var man = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
+            var bearer = Man(w, new Vector3(92f, 100f, 0f), hp: 100);
+            var hurt = Man(w, new Vector3(92f, 100f, 0f), hp: 5);
+            foreach (var m in new[] { man, bearer }) if (!w.HasComponent<PersonCarrier>(m)) w.AddComponent(m, new PersonCarrier());
+            var arms = new PassengerBuffer { Count = 1 }; arms.Passengers[0] = hurt;
+            w.AddComponent(bearer, arms);
+            w.AddComponent(engine, new PassengerBuffer());
+            w.AddComponent(engine, new BehaviorState { InstanceId = 7, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.Firefight) });
+            var p = new FirefightParams { Target = new Vector3(100f, 100f, 0f), SearchMetres = 40f, StandOffMetres = 15f, Seconds = 900f };
+            var s = new FirefightState { Started = 1, StartedAt = (SimInstant)90.0, Stage = 3, CrewCount = 2, Crew0 = man, Crew1 = bearer };
+
+            for (int i = 0; i < 3; i++) Assert.Equal(NodeStatus.Running, FirefightBehavior.Run(ref p, ref s, engine, w));
+            Assert.True(CommandOrders.LastOrder(w, engine, man, out var order, out _));
+            Assert.Equal(BehaviorNames.Embark, order);
+            Assert.False(CommandOrders.LastOrder(w, engine, bearer, out _, out _));
+
+            ref var aboard = ref w.GetComponentRW<PassengerBuffer>(engine);
+            aboard.Count = 2; aboard.Passengers[0] = man; aboard.Passengers[1] = bearer;
+            Assert.Equal(NodeStatus.Success, FirefightBehavior.Run(ref p, ref s, engine, w));
+        }
+
         /// <summary>⭐ <c>CE-13436</c> — every ground vehicle a station holds rides with a crew (a driver at least, and someone to get out): the fire engine's seats were empty.</summary>
         [Fact]
         public void CE13436_EveryStationsVehicle_HasACrew()

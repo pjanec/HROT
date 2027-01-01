@@ -78,5 +78,28 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             Assert.Equal(door, got);
             Assert.True(Vector3.Distance(inside, outside) > 5f);
         }
+
+        /// <summary>⭐ <c>CE-13445</c> G2 — where a car comes in from the road: a point IN a house garage ⇒ the apron before its door; a bay on the car park's upper deck and a bay on the underground
+        /// garage's lower deck (`LivingCityTemplatesTests.CE13445_…`) ⇒ their ramp's ground foot; a street point ⇒ itself. 🔴 Red-proofs (compiling): the building test dropped ⇒ the street point before the door answers the apron · the foot's
+        /// ground test dropped ⇒ the deck end of the ramp.</summary>
+        [Fact]
+        public void CE13445_ATripToAGarageOrADeck_EndsAtItsEntrance()
+        {
+            int b = Enumerable.Range(0, Town.Buildings.Count).Single(i => Town.Buildings[i].Label == "house-garage-1");
+            int d = Enumerable.Range(0, Town.Doors.Count).First(i => Town.DoorKindOf(i) == TerrainDoorKind.Garage && Town.Panels[Town.Doors[i].Panel].Building == b);
+            Assert.True(GarageEnds.TryFind(Town, Town.Doors[d].Center, 0f, out var end));
+            var bay = end.DoorAt - end.Out * 4f;
+            float G(Vector2 p) => Town.GroundHeightAt(p.X, p.Y);
+            var got = VehicleEntrances.Of(Town, new Vector3(bay, G(bay)));
+            Assert.True(Vector2.Distance(new Vector2(got.X, got.Y), end.Outside) < 0.01f, $"the garage's apron: {got}");
+
+            var street = end.DoorAt + end.Out * 6f;   // before the door, in the street: not in the garage
+            Assert.Equal(new Vector3(street, G(street)), VehicleEntrances.Of(Town, new Vector3(street, G(street))));
+
+            var deck = new Vector2(72f, 262f);   // lc-carpark-ramp: the upper deck, 3 m up; the ramp along the east wall (x 91)
+            var up = VehicleEntrances.Of(Town, new Vector3(deck, G(deck) + 3f));
+            Assert.True(MathF.Abs(up.Z - G(new Vector2(up.X, up.Y))) < VehicleEntrances.FootToleranceM, $"the car park's ramp foot is on the ground: {up}");
+            Assert.InRange(up.X, 85f, 97f);
+        }
     }
 }

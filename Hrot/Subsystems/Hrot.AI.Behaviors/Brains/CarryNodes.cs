@@ -214,7 +214,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 ref var running = ref world.GetComponentRW<InteractionChannel>(self);
                 // ⭐ CE-15051 — the seating asks nothing while the loader stands out of range, and nobody walks him back: he was jostled a step away while he laid the man down
-                bool outOfReach = running.Status == NodeStatus.Running && p.StartedAction == BehaviorConstants.ActionIdEmbark && OutOfReach(world, self, vehicle);
+                bool outOfReach = running.Status == NodeStatus.Running && p.StartedAction == BehaviorConstants.ActionIdEmbark && OutOfReachOrDoor(world, self, vehicle, p.Casualty);
                 if (running.Status == NodeStatus.Running && !outOfReach) return NodeStatus.Running;
                 var done = running.Status;
                 EmbarkNodes.Release(world, self);
@@ -238,15 +238,18 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-13409 (Vehicle Appearance §6h) — to the casualty's own door, an ambulance's REAR; where the way there ends short but the vehicle is in reach, he is loaded from there, as before
             bool toDoor = p.Walking != AtTheVehicle && BoardingDoors.TryPointFor(world, p.Casualty, vehicle, SeatRole.Passenger, out var rear)
                           && Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position.AsVector3, rear) > LoadAtDoorM;
-            if (toDoor || OutOfReach(world, self, vehicle))   // ⭐ CE-15051 — carrying him, or he already lies there: the loader walks up to the vehicle
+            if (toDoor || OutOfReachOrDoor(world, self, vehicle, p.Casualty))   // ⭐ CE-15051 (⭐ CE-13455 — at his door he is in reach) — carrying him, or he already lies there: the loader walks up to the vehicle
             {
                 var point = BoardingDoors.PointFor(world, p.Casualty, vehicle);   // ⭐ CE-13409 — the CASUALTY's door: an ambulance's rear ones
                 if (p.Walking != 0 && Vector3.Distance(point, p.WalkTo) <= EmbarkNodes.RewalkMetres)
                 {
                     if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
-                    if (!OutOfReach(world, self, vehicle)) { p.Walking = AtTheVehicle; return NodeStatus.Running; }   // ⭐ CE-13409
+                    if (!OutOfReachOrDoor(world, self, vehicle, p.Casualty)) { p.Walking = AtTheVehicle; return NodeStatus.Running; }   // ⭐ CE-13409 (CE-13455)
                     p.Walking = 0;
-                    return NodeStatus.Failure;   // the walk ended and the vehicle is still out of reach
+                    // ⭐⭐ CE-13455 — the door MOVED while he walked (📐 ir-triage-transport: the ambulance was still settling into its stand when he set
+                    //   off; its rear door came to rest 1.7 m on, inside RewalkMetres, so he ended 1.7 m short of it and outside the circle) ⇒ walk again,
+                    //   to where it is now. ⛔ A door that stood still and was not reached still ends the order, as before — no endless walk.
+                    if (Vector3.Distance(point, p.WalkTo) <= DoorMovedM) return NodeStatus.Failure;   // the walk ended and the vehicle is still out of reach
                 }
                 if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : EmbarkNodes.DefaultSpeed, 0.5f, source: MoveSource.Casualty)) return NodeStatus.Failure;
                 p.Walking = 1;
@@ -264,7 +267,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             else
             {
-                SeatIn(world, self, ref channel, vehicle, p.Casualty, range);                      // then: seat him
+                SeatIn(world, self, ref channel, vehicle, p.Casualty, SeatRange(world, self, vehicle, range));   // then: seat him (⭐ CE-13455 — from the door he stands at)
                 p.StartedAction = BehaviorConstants.ActionIdEmbark;
             }
             p.Started = channel.ActionInstanceId;
@@ -312,10 +315,27 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ CE-13409 — how near the casualty's door the bearer lays him down (m); <see cref="AtTheVehicle"/>: he could get no nearer to it.</summary>
         private const float LoadAtDoorM = 1.5f;
+
+        /// <summary>⭐ <c>CE-13455</c> — the door he walked to has moved by more than this (m) when his walk ends: he walks again, to where it is now.</summary>
+        private const float DoorMovedM = 0.5f;
         private const byte AtTheVehicle = 2;
 
         private static bool OutOfReach(EntityRepository world, Entity self, Entity vehicle)
             => Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position) > Embarkation.BoardingRange(world, vehicle);
+
+        /// <summary>⭐⭐ <c>CE-13455</c> — out of reach of the vehicle AND not at <paramref name="casualty"/>'s door. ⛔ The circle round the centre alone
+        /// does not hold an ambulance's REAR door (📐 <c>ir-triage-transport</c>: the bearer at the rear, 5.6 m from the middle, the circle 5.5 m), so the
+        /// walk CE-13409 sends him on ended "out of reach" and his order with it, the man in his arms. ⭐ The same rule as <c>Embark</c>'s own door (CE-13409).</summary>
+        private static bool OutOfReachOrDoor(EntityRepository world, Entity self, Entity vehicle, Entity casualty)
+            => OutOfReach(world, self, vehicle) && !AtCasualtysDoor(world, self, vehicle, casualty);
+
+        private static bool AtCasualtysDoor(EntityRepository world, Entity self, Entity vehicle, Entity casualty)
+            => !casualty.IsNull && BoardingDoors.TryPointFor(world, casualty, vehicle, SeatRole.Passenger, out var door)
+               && Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position.AsVector3, door) <= LoadAtDoorM;
+
+        /// <summary>⭐ <c>CE-13455</c> — the seating's range, measured from the loader: the circle, or from where he stands at the door.</summary>
+        private static float SeatRange(EntityRepository world, Entity self, Entity vehicle, float range)
+            => MathF.Max(range, Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position) + 1f);
 
         private static void EndWalk(ref LoadCasualtyNodeParams p, Entity self, EntityRepository world)
         {

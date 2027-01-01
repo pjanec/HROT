@@ -276,6 +276,37 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13450</c> ① (📄 docs/designs/city-life/DESIGN_Living_Town.md §6, BB-3) — a station TWO macro levels deep: the town kit names the building, the station block writes it into its post's <c>@Key</c>
+        /// (the one link to the building, <c>StationSites</c>), the expansion leaves it alone, and a second load gives the same identities. 🔴 Red-proof: the block's <c>RefKey.Value</c> binding dropped ⇒ it keeps the
+        /// block's own name.
+        /// </summary>
+        [Fact]
+        public void CE13450_AStationTwoLevelsDeep_KeepsItsBuildingsLabelAsItsKey_AndTheSameIdentitiesEachTime()
+        {
+            string Entity(string key, string rest) => "\"" + key + "\": { \"SimTransform\": {\"Position\": [188, 153.5, 0], \"Rotation\": " + NorthFacing() + "}, " + rest + " }";
+            string WithParam(string json, string name, string byDefault)
+            {
+                var n = JsonNode.Parse(json)!;
+                n["header"]!["Params"] = new JsonArray(new JsonObject { ["Name"] = name, ["TypeId"] = "string", ["Default"] = byDefault });
+                return n.ToJsonString();
+            }
+            var block = WithParam(Wrap("macro", Entity("13450000-0000-4000-8000-000000000001",
+                "\"TkbIdentity\": {\"TkbType\": 662}, \"EntityInfo\": {\"Name\": \"Police post\", \"ForceId\": \"Neutral\"}, \"RefKey\": {\"Value\": \"the-block\"}, \"ParamBindings\": {\"Bindings\": {\"RefKey.Value\": \"building\"}}")), "building", "police-station");
+            var kit = WithParam(Wrap("macro", Entity("13450000-0000-4000-8000-000000000002",
+                "\"TkbIdentity\": {\"TkbType\": 8813}, \"MacroInstance\": {\"Macro\": \"test/block\", \"Args\": {}}, \"ParamBindings\": {\"Bindings\": {\"MacroInstance.Args.building\": \"police\"}}")), "police", "nowhere");
+            var outer = Wrap("macro", Entity("13450000-0000-4000-8000-000000000003",
+                "\"TkbIdentity\": {\"TkbType\": 8813}, \"MacroInstance\": {\"Macro\": \"test/kit\", \"Args\": {\"police\": \"police-station-1\"}}"));
+            var x = Expander(Library(("test/block", block), ("test/kit", kit), ("test/outer", outer)));
+            var instance = Guid.NewGuid();
+            var r = Expand(x, "test/outer", instance, At(0, 0, 0));
+            Assert.True(r.Ok, r.Failure);
+            var station = r.Children.Single(c => c.InitialComponents!.OfType<RefKey>().Any());
+            Assert.Equal("police-station-1", One<RefKey>(station).Value.ToString());
+            var again = Expand(x, "test/outer", instance, At(0, 0, 0));
+            Assert.Equal(r.Children.Select(c => One<EntityGuid>(c).Value), again.Children.Select(c => One<EntityGuid>(c).Value));
+        }
+
         [Fact]
         public void AMissingMacro_AnUnknownArg_ACycle_AndAPinnedMove_EachFailNamingIt_AndCreateNothing()
         {

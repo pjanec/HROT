@@ -222,7 +222,8 @@ namespace Fdp.Toolkit.Behavior.Tests
         /// <summary>
         /// ⭐⭐ CE-3936 — no flicker: a crew that put its beacon on (the SWITCH bit, as <c>EmergencyRunBehavior.SetBeacon</c> writes it) keeps it lit on every
         /// frame while it stands (stuck, on scene), silent; and the siren has hysteresis — it starts above <see cref="LightRuleSystem.SirenMovingMps"/>, keeps
-        /// down to <see cref="LightRuleSystem.SirenKeepMps"/>, so a crawl in a jam does not wail on-off. 🔴 Red-proof (compiles): the keep speed = the start speed ⇒
+        /// down to <see cref="LightRuleSystem.SirenKeepMps"/>, so a crawl in a jam does not wail on-off. the siren kept through a short stop mid-drive, quiet after
+        /// <see cref="LightRuleSystem.SirenQuietAfterSeconds"/> standing (stuck). 🔴 Red-proof (compiles): the keep speed = the start speed ⇒
         /// the 0.4 m/s frame goes silent ⇒ red (and <c>SetBeacon</c> writing the beacon bit alone ⇒ the standing car goes dark next frame).
         /// </summary>
         [Fact]
@@ -245,7 +246,9 @@ namespace Fdp.Toolkit.Behavior.Tests
             void Speed(float mps) => _w.SetComponent(car, new SimVelocity { Linear = new System.Numerics.Vector3(mps, 0f, 0f) });
             Step(); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);          // driving to the incident: the siren
             Speed(0.4f); Step(); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);   // a crawl keeps it
-            Speed(0.1f); Step(); Assert.False(_w.GetComponentRO<VehicleLights>(car).Siren); // stuck: beacon only
+            Speed(0.1f); Step(); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);  // a short stop mid-drive (pulling out, a red light) keeps it
+            Step(4.0); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);
+            Step(5.0); Assert.False(_w.GetComponentRO<VehicleLights>(car).Siren);             // standing 8 s +: stuck, beacon only
             Assert.True(_w.GetComponentRO<VehicleLights>(car).Beacon);
             Speed(0.4f); Step(); Assert.False(_w.GetComponentRO<VehicleLights>(car).Siren);  // a creep does not start it again
             Speed(5f); Step(); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);   // really driving again

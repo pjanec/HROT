@@ -118,6 +118,17 @@ namespace Fdp.Toolkit.Terrain.Tests
             return (TerrainWorldMerge.Merge(flat, overlay), flat);
         }
 
+        /// <summary>⭐ <c>CE-13445</c> G2 — a trip to the underground garage's deck ends at its ramp's GROUND foot (the ramp is its own building, the shaft), not at the road nearest the deck.
+        /// 🔴 Red-proof (compiling): the other-building fallback dropped ⇒ the deck itself.</summary>
+        [Fact]
+        public void CE13445_ATripToTheUndergroundDeck_EndsAtItsRampFoot()
+        {
+            var (w, _) = UndergroundGarage(90f);   // the entrance to the east: the ramp's top past x 33.7
+            var foot = Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.Of(w, new Vector3(0f, 0f, -4f));
+            Assert.True(MathF.Abs(foot.Z - w.GroundHeightAt(foot.X, foot.Y)) < Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.FootToleranceM, $"on the ground: {foot}");
+            Assert.InRange(foot.X, 28f, 40f);
+        }
+
         /// <summary>The <c>underground-garage</c> feature: a buried deck (and its open ramp shaft) under untouched ground, and a vehicle route from the ground at the ramp's top
         /// down to the deck. 🔴 Red-proofs: no vehicle ramp; the shaft not open.</summary>
         [Fact]

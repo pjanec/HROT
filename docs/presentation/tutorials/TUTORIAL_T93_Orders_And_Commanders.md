@@ -14,7 +14,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-93-orders-and-commanders` on `test-town`: KEY93
+`scenarios/tutorials/tut-93-orders-and-commanders` on `test-town`: ⭐ **PASS 9 / 9**, golden recorded (`2027-01-01`): the attack order carried out; the operator's order holds the plan, Resume releases it, the plan's own task ends where it should
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|

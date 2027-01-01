@@ -211,6 +211,10 @@ public static class AttributeCompilerFactory
                 "PresetSeat.Index",
                 (ref Fdp.Toolkit.Behavior.Components.PresetSeatIntent c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Seat = (byte)Math.Clamp(r.GetInt32(), 0, 255),
                 kind: KindOf("PresetSeat.Index"))
+            .RegisterValuePath<Fdp.Core.EntityAppearance>(   // ⭐ CE-13442
+                "Appearance.Colour",
+                (ref Fdp.Core.EntityAppearance c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.ColorRgba = unchecked((uint)r.GetInt64()),
+                kind: KindOf("Appearance.Colour"))
             .RegisterValuePath<Hrot.Common.Playable>(
                 "Playable.Side",
                 (ref Hrot.Common.Playable c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Side = FormAttributes.Force(ref r),

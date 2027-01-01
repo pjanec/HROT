@@ -39,18 +39,32 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (RecentSensesOf.Within(world, self, SensorChange.Hit, ShotAtSeconds)
                 || RecentSensesOf.Within(world, self, SensorChange.NearMiss, ShotAtSeconds)) return true;
+            // ⭐⭐ CE-13435 — a NEUTRAL man (a paramedic, a civilian) is nobody's enemy and has none: the men he knows are no threat to him —
+            //   only being shot at (above) or hearing fire (an anonymous contact, below) is. 📐 ir-incident-medics: the ambulance crew (Neutral)
+            //   remembered the police (Friendly) and read them as a threat, so every move was a bound — crouched, prone, crouched — on a secured scene.
+            bool neutral = world.HasComponent<EntityInfo>(self) && world.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
             if (world.HasComponent<TargetMemory>(self))
             {
                 ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
                 for (int i = 0; i < mem.Count; i++)
                 {
-                    if (TargetMemory.IsAnonymous(in mem, i)) return true;   // heard — "something about here" is a threat
+                    // heard — "something about here" is a threat; ⭐ CE-13435 to a NEUTRAL man only FIRE is (a shot, a blast, a flame): the footsteps of
+                    //   the crowd round him are not — 📐 ir-incident-medics: every step a medic heard was an anonymous contact, and he bounded again
+                    if (TargetMemory.IsAnonymous(in mem, i)) { if (!neutral || IsFire(mem.SourceClass[i])) return true; continue; }
+                    if (neutral) continue;
                     var e = new Entity((ulong)mem.EntityIds[i]);
-                    if (Injury.IsInTheFight(world, e)) return true;   // in the fight (CE-2120: a corpse is no threat; CE-2318: nor a man down)
+                    // in the fight (CE-2120: a corpse is no threat; CE-2318: nor a man down) and ⭐ CE-13435 not NEUTRAL — the ONE enemy test's rule
+                    //   (SquadContacts.IsEnemy, CE-2353: a neutral is no enemy; a covert man stays Neutral until he acts)
+                    if (Injury.IsInTheFight(world, e) && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(world, e)) return true;
                 }
             }
+            if (neutral) return false;   // ⭐ CE-13435 — nor his "squad's" contacts (a crew with a commander is not a squad in contact)
             return SquadInContact(world, self);
         }
+
+        /// <summary>⭐ <c>CE-13435</c> — the heard classes that are FIRE: small arms, a heavy weapon, an explosion, a flamethrower.</summary>
+        private static bool IsFire(byte sourceClass) => (SoundSourceClass)sourceClass is SoundSourceClass.SmallArms or SoundSourceClass.HeavyWeapon
+                                                          or SoundSourceClass.Explosion or SoundSourceClass.Flame;
 
         /// <summary>⭐ <c>CE-8328</c> — his commander's squad pool holds an ENEMY (<see cref="Fdp.Toolkit.Squad.SquadContacts.IsEnemy"/>: alive, in the
         /// fight, not neutral; a heard one counts) within <see cref="SquadContactMetres"/> of him. 📐 The pool is rebuilt from the members' own

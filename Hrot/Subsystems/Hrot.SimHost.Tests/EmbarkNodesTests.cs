@@ -971,6 +971,86 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((0f, 0f), (Open(0), Open(1)));                                        // driven away: shut
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13455</c> — the bearer's walk to the ambulance's REAR door ends there, outside the circle round its centre (📐 <c>ir-triage-transport</c>: 5.6 m
+        /// from the middle, the circle 5.5 m): he still puts the man down and seats him, from the door. 🔴 Red-proof: the reach tested on the circle only
+        /// (<c>OutOfReachOrDoor</c> ⇒ <c>OutOfReach</c>) ⇒ the walk ends "out of reach", LoadCasualty fails, and he stands there with the man in his arms.
+        /// </summary>
+        [Fact]
+        public void CE13455_AtTheAmbulancesRearDoor_OutsideItsCircle_HePutsTheManDown_AndSeatsHim()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var type = db.GetByType(Hrot.Map.Common.TkbEntityTypes.Truck_Ambulance)!;
+            var ambulance = _w.CreateEntity();
+            foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(_w, ambulance, type);
+            if (!_w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(ambulance))
+                _w.AddComponent(ambulance, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type.TkbType });
+            _w.AddComponent(ambulance, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            var small = new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.3f };   // a circle that does not hold the rear door
+            if (_w.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(ambulance)) _w.SetComponent(ambulance, small); else _w.AddComponent(ambulance, small);
+            var carrier = Man(new Vector3(9f, 0f, 0f), 100f);
+            var down = Man(new Vector3(10f, 0f, 0f), 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+
+            var p = new LoadCasualtyNodeParams { Vehicle = ambulance };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // walking to the rear door
+            Assert.True(Vector3.Distance(p.WalkTo, new Vector3(30f, 0f, 0f)) > Embarkation.BoardingRange(_w, ambulance),
+                        $"the premise: the rear door {p.WalkTo} lies outside the circle ({Embarkation.BoardingRange(_w, ambulance)} m)");
+
+            _w.GetComponentRW<SimTransform>(carrier).Position = p.WalkTo;   // he is there, and his walk has ended
+            LocomotionMoveTo.Stop(_w, carrier);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // ⛔ was Failure: "out of reach" at the door
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // laid down: now seat him
+            Dispatch(carrier, new EmbarkExecutor());
+            Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(ambulance, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13455</c> — the ambulance settles 1.7 m on after the bearer sets off (inside <c>RewalkMetres</c>, so no re-walk while he walks): his walk ends
+        /// 1.7 m short of the door, outside the circle. He walks again to where the door is now, and loads the man. 🔴 Red-proof: no re-walk when the
+        /// door moved (<c>DoorMovedM</c> ⇒ ∞) ⇒ Failure there, the man still in his arms — 📐 exactly the deterministic <c>ir-triage-transport</c> run.
+        /// </summary>
+        [Fact]
+        public void CE13455_TheDoorMovedWhileHeWalked_HeWalksAgain_AndLoadsTheMan()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var type = db.GetByType(Hrot.Map.Common.TkbEntityTypes.Truck_Ambulance)!;
+            var ambulance = _w.CreateEntity();
+            foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(_w, ambulance, type);
+            if (!_w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(ambulance))
+                _w.AddComponent(ambulance, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type.TkbType });
+            _w.AddComponent(ambulance, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            var small = new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.3f };   // a circle that does not hold the rear door
+            if (_w.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(ambulance)) _w.SetComponent(ambulance, small); else _w.AddComponent(ambulance, small);
+            var carrier = Man(new Vector3(9f, 0f, 0f), 100f);
+            var down = Man(new Vector3(10f, 0f, 0f), 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+
+            var p = new LoadCasualtyNodeParams { Vehicle = ambulance };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // walking to the rear door
+            var first = p.WalkTo;
+            _w.GetComponentRW<SimTransform>(ambulance).Position = new Vector3(31.7f, 0f, 0f);   // it settles on, 1.7 m
+            _w.GetComponentRW<SimTransform>(carrier).Position = first;                          // his walk ends where it was sent
+            LocomotionMoveTo.Stop(_w, carrier);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // ⛔ was Failure: walks again
+            Assert.True(p.WalkTo.X > first.X + 1.5f, $"to where the door is now: {first} → {p.WalkTo}");
+
+            _w.GetComponentRW<SimTransform>(carrier).Position = p.WalkTo;
+            LocomotionMoveTo.Stop(_w, carrier);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // there: puts him down
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Dispatch(carrier, new EmbarkExecutor());
+            Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(ambulance, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+        }
+
         // ── CE-1154 (docs/DESIGN_Entity_Control.md §8h U-1, U-2, U-6, U-7, §8h.6) — the operator's USE key on the brain ───────────────
 
         private Fdp.Toolkit.Replication.Services.NetworkEntityMap NetMap()
@@ -1323,6 +1403,22 @@ namespace Hrot.SimHost.Tests
             return car;
         }
 
+        /// <summary>⭐ <c>CE-13441</c> — the police cruiser carries its two officers in FRONT (the driver, seat 4; his partner, seat 0) and a prisoner in the BACK (seat 3).
+        /// 🔴 Red-proof: the custody rule dropped ⇒ the prisoner takes the partner's seat.</summary>
+        [Fact]
+        public void CE13441_TheCruiser_SeatsTheOfficersInFront_AndAPrisonerInTheBack()
+        {
+            var car = Cruiser();
+            var officer = Soldier(Vector3.Zero);
+            var prisoner = Soldier(Vector3.Zero);
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Custody>()) _w.RegisterComponent<Fdp.Toolkit.Civilians.Custody>();
+            _w.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Restrained = 1 });
+
+            Assert.Equal(0, Fdp.Toolkit.Behavior.Embarkation.SeatFor(_w, officer, car, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
+            Assert.Equal(4, Fdp.Toolkit.Behavior.Embarkation.SeatFor(_w, officer, car, Fdp.Toolkit.Behavior.Components.SeatRole.Driver));
+            Assert.Equal(3, Fdp.Toolkit.Behavior.Embarkation.SeatFor(_w, prisoner, car, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
+        }
+
         private Vector3 DoorPoint(Entity car, Fdp.Toolkit.Tkb.Domain.DoorName name)
         {
             Assert.True(Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(_w, car, out var type));
@@ -1355,7 +1451,7 @@ namespace Hrot.SimHost.Tests
             Assert.True(BoardingDoors.TryPointFor(_w, op, car, SeatRole.Passenger, out var walkTo));
             Assert.True(Vector3.Distance(walkTo, rearLeft) < 0.01f, "he walks to the door he stands at");
             Assert.True(BoardingDoors.TryEnter(_w, op, car, 3, out var crossing));
-            Assert.Equal((byte)(3 + 1), crossing.OpeningIdPlus1);   // through the rear left door (id 3)
+            Assert.Equal((byte)(2 + 1), crossing.OpeningIdPlus1);   // through the rear left door (id 2 since CE-13418)
 
             // the driver's door: Drive, into the driver's seat
             _w.GetComponentRW<SimTransform>(op).Position = DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft);

@@ -39,6 +39,9 @@ namespace Fdp.Toolkit.Behavior.Systems
         public const float SirenMovingMps = 0.5f;
         /// <summary>⭐ CE-3936 — once sounding it KEEPS down to this speed: hysteresis, so stop-and-go in a jam does not wail on-off every few seconds.</summary>
         public const float SirenKeepMps = 0.2f;
+        /// <summary>⭐ CE-3936 — a responding car that stops mid-drive (pulling out of its bay, a red light, the jam) keeps its siren this long; standing longer is
+        /// being STUCK: beacon only. An arrived car (its drive done) is silent at once.</summary>
+        public const double SirenQuietAfterSeconds = 8d;
 
         private static readonly long LightsKey = Fdp.Toolkit.Replication.Extensions.OwnershipExtensions.PackKey(DescriptorOrdinal, 0);
 
@@ -85,7 +88,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (lights.Length == 0 || !Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, v, LightsKey)) continue;
                 bool has = repo.HasComponent<VehicleLights>(v);
                 var discipline = has ? repo.GetComponentRO<VehicleLights>(v).Discipline : LightDiscipline.Normal;
-                byte emergency = EmergencyOf(repo, v, type, discipline, has ? repo.GetComponentRO<VehicleLights>(v).Emergency : (byte)0);
+                byte emergency = EmergencyOf(repo, v, type, discipline, has ? repo.GetComponentRO<VehicleLights>(v).Emergency : (byte)0,
+                                             has ? repo.GetComponentRO<VehicleLights>(v).SirenHeldSince : 0d, now, out double held);
                 uint mask = Evaluate(repo, v, lights, discipline, sources, emergency);
                 if (has) mask |= Searchlights.Kept(repo, v, lights, discipline, repo.GetComponentRO<VehicleLights>(v).OnMask);   // ⭐ CE-13411 — a searchlight is the crew's switch
 
@@ -95,18 +99,20 @@ namespace Fdp.Toolkit.Behavior.Systems
                     continue;
                 }
                 ref readonly var cur = ref repo.GetComponentRO<VehicleLights>(v);
-                if (cur.OnMask == mask && cur.Emergency == emergency) continue;
+                if (cur.OnMask == mask && cur.Emergency == emergency && cur.SirenHeldSince == held) continue;
                 bool masked = cur.OnMask != mask;
                 ref var rw = ref repo.GetComponentRW<VehicleLights>(v);
                 rw.Emergency = emergency;
+                rw.SirenHeldSince = held;
                 if (masked) { rw.OnMask = mask; rw.Since = now; }
             }
         }
 
         /// <summary>⭐ CE-13297 (§6g) — the emergency byte of a vehicle: only a type carrying <c>Gen.EmergencyService</c>; beacon = the crew's switch OR a priority
         /// drive; siren = the beacon AND moving with priority. A blackout (or switched off) shows and sounds nothing; the switch is kept.</summary>
-        private static byte EmergencyOf(EntityRepository repo, Entity v, TkbTemplate type, LightDiscipline discipline, byte previous)
+        private static byte EmergencyOf(EntityRepository repo, Entity v, TkbTemplate type, LightDiscipline discipline, byte previous, double heldSince, double now, out double held)
         {
+            held = 0d;
             if (type.GetDescriptor<EmergencyServiceDto>() == null) return 0;
             byte result = (byte)(previous & (VehicleLights.BeaconSwitchBit | VehicleLights.SirenSwitchBit));   // ⭐ CE-3936 — both crew switches are kept
             if (discipline is LightDiscipline.Blackout or LightDiscipline.Off) return result;
@@ -116,10 +122,27 @@ namespace Fdp.Toolkit.Behavior.Systems
             if (responding && repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(v))
             {
                 var velocity = repo.GetComponentRO<SimVelocity>(v).Linear;
-                float v2 = velocity.X * velocity.X + velocity.Y * velocity.Y, at = (previous & VehicleLights.SirenBit) != 0 ? SirenKeepMps : SirenMovingMps;
+                bool was = (previous & VehicleLights.SirenBit) != 0;
+                float v2 = velocity.X * velocity.X + velocity.Y * velocity.Y, at = was ? SirenKeepMps : SirenMovingMps;
                 if (v2 > at * at) result |= VehicleLights.SirenBit;
+                else if (was && DriveInProgress(repo, v))   // ⭐ CE-3936 — a stop mid-drive: held, until it is being stuck
+                {
+                    held = heldSince > 0d ? heldSince : Math.Max(now, 1e-6);
+                    if (now - held < SirenQuietAfterSeconds) result |= VehicleLights.SirenBit;
+                }
             }
             return result;
+        }
+
+        /// <summary>⭐ CE-3936 — a move of any road use that is not finished (the car is on its way, only stopped).</summary>
+        private static bool DriveInProgress(EntityRepository repo, Entity v)
+        {
+            if (!repo.IsComponentTypeRegistered<NavigationIntent>() || !repo.HasComponent<NavigationIntent>(v)) return false;
+            ref readonly var intent = ref repo.GetComponentRO<NavigationIntent>(v);
+            if (intent.Mode == NavigationMode.None) return false;
+            if (!repo.IsComponentTypeRegistered<NavigationStatus>() || !repo.HasComponent<NavigationStatus>(v)) return true;
+            ref readonly var status = ref repo.GetComponentRO<NavigationStatus>(v);
+            return status.IntentId != intent.IntentId || status.Result == NavigationResult.InProgress;
         }
 
         /// <summary>A move with <see cref="RoadUse.InTrafficPriority"/> that is not finished.</summary>
@@ -165,7 +188,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     if (type.GetDescriptor<EmergencyServiceDto>() == null) continue;
                     previous = (byte)(req.Beacon == BeaconSwitch.On ? previous | VehicleLights.BeaconSwitchBit : previous & ~VehicleLights.BeaconSwitchBit);
                 }
-                byte emergency = EmergencyOf(repo, v, type, discipline, previous);
+                byte emergency = EmergencyOf(repo, v, type, discipline, previous, has ? repo.GetComponentRO<VehicleLights>(v).SirenHeldSince : 0d, now, out double held);
                 uint mask = Evaluate(repo, v, lights, discipline, sources, emergency);
                 if (has) mask |= Searchlights.Kept(repo, v, lights, discipline, repo.GetComponentRO<VehicleLights>(v).OnMask);
                 Requests++;
@@ -177,6 +200,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 ref var rw = ref repo.GetComponentRW<VehicleLights>(v);
                 rw.Discipline = discipline;
                 rw.Emergency = emergency;
+                rw.SirenHeldSince = held;
                 if (rw.OnMask != mask) { rw.OnMask = mask; rw.Since = now; }
             }
         }

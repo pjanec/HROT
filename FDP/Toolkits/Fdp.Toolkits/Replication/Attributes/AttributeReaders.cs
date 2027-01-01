@@ -221,6 +221,7 @@ public static class AttributeReaders
         I<Fdp.Toolkit.Motion.AirCombatState>(AttributeIds.AirCombatSkill, static c => (int)c.Skill);   // ⭐ CE-18067
         I<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(AttributeIds.PresetSeatVehicle, static c => c.HostNetworkId);   // ⭐ CE-13419
         I<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(AttributeIds.PresetSeatIndex, static c => c.Seat);
+        Of<Fdp.Core.EntityAppearance>(AttributeIds.AppearanceColour, (EntityRepository _, Entity _, in Fdp.Core.EntityAppearance c, int _, out AttributeValue v) => { v = AttributeValue.FromLong(c.ColorRgba); return true; });   // ⭐ CE-13442
         Of<Playable>(AttributeIds.PlayableSide, (EntityRepository _, Entity _, in Playable c, int _, out AttributeValue v) => { v = AttributeValue.FromText(ForceToken(c.Side)); return true; });
         Of<Playable>(AttributeIds.PlayableSlotName, (EntityRepository _, Entity _, in Playable c, int _, out AttributeValue v) => { v = AttributeValue.FromText(Widen(c.SlotName)); return true; });
         Of<SpawnArea>(AttributeIds.SpawnAreaSide, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromText(ForceToken(c.Side)); return true; });

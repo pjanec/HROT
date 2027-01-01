@@ -13,6 +13,14 @@ related-designs:
 Self-wake-up: `trig_015daaem4DjxRfaxPRdophn4` (hourly :40, this session) — ⚠ its stored prompt still says "merge every lane"; under the lane protocol of `2026-12-31` only `origin/coordinator` is merged (scheduled tasks are never edited by a lane — told to the coordinator).
 Tracker: CE-13358 `🟡 BUILDING (behaviors)` (R-4470).
 
+## 0. ⭐ `2027-01-01` 17:00 — CE-13455 FIXED (`ir-triage-transport` 7 / 7; [note](NOTE_Behaviors_To_Coordinator_CE13455_Bearer_Loads.md)). ⏸ IDLE — waiting on the coordinator.
+
+## 0b. `2027-01-01` 15:50 — CE-13435 DONE (smoke 78 / 78 at `9786bade5`); then CE-13455 (the bearer's order ends at the ambulance's rear, `NOTE_Coordinator_To_Behaviors_CE13455.md`)
+
+## 0a. `2027-01-01` 13:50 — CE-13435 (wip pushed, per STEER `Push_Wip_0101`)
+
+Done: the side-blind threat fixed (a Neutral man is threatened only by fire; nobody by a Neutral he remembers) + rails; `bunched` + gesture grammar; the two realism rows in both scenarios. ⛔ My one-medic-per-casualty version REMOVED (duplicated drone's CE-15056, and `lc-showcase-square` lost a paramedic with it). Red: the no-stance-flicker row (→ CE-2639, a treat re-kneel). ✅ both CE-13435 rows green in both scenarios (`ccc14f94b`); the other reds are CE-13434 / CE-3936 / vehicle touch. ✅ smoke 78 / 78. [Note](NOTE_Behaviors_To_Coordinator_CE13435_Medics_Fixed.md).
+
 ## 0. ⭐ `2027-01-01` 10:20 — CE-13417 DONE; now CE-13435 (medics, `HANDOFF_Coordinator_To_Behaviors_Medics_Stance_And_Triage.md`)
 
 CE-13417 fixed and pushed (`aef3eaf83`; the walker's ledge slide + a frame post's either side), CE-2373 closed, CE-2638 filed for the coordinator

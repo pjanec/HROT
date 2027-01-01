@@ -352,7 +352,7 @@
     "ForceId": "Neutral"
    },
    "DroneStock": {
-    "Type0": 166,
+    "Type0": 178,
     "Type1": 428,
     "Type2": 0,
     "Type3": 0,
@@ -709,7 +709,7 @@
     "Value": "market-police-post"
    },
    "DroneStock": {
-    "Type0": 166,
+    "Type0": 178,
     "Type1": 0,
     "Type2": 0,
     "Type3": 0,

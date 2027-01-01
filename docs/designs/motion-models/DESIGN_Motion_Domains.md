@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27 (§5m CE-18079 a long tick is integrated in substeps of at most 0.1 s — no weave at a speed-up; backend) · 2026-12-15 (§5h.2 CE-3573 / CE-3574 a dead body is no obstacle; a possessed man down ignores the operator; backend) · 2026-12-14 (§5k CE-2557 a path step held where the path leaves the mesh is taken · §5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
+updated: 2027-01-01 (§5n CE-16047 a walker goes round a vehicle that stands — design; ship) · 2026-12-27 (§5m CE-18079 a long tick is integrated in substeps of at most 0.1 s — no weave at a speed-up; backend) · 2026-12-15 (§5h.2 CE-3573 / CE-3574 a dead body is no obstacle; a possessed man down ignores the operator; backend) · 2026-12-14 (§5k CE-2557 a path step held where the path leaves the mesh is taken · §5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
 build-state: BUILT (§5f, live 2026-10-20) · BUILT (v1) — 🔒 user, 2026-10-14: "MD-A to MD-H approved"; MD-B's ownership half AMENDED the same day (R-3005, CE-3199): ONE Muscle role, MuscleGround, owns every body's position (§5a)
 current-answer: ⭐ §5m (CE-18079: a long tick — a speed-up, a slow frame — is cut into substeps of at most 0.1 s, at most 8; a structural change ends the tick's substeps) · §5h.2 (CE-3573/CE-3574: a dead body is no obstacle to a walker; a possessed man down ignores the operator, R-3128) · §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
 stale-below: nothing.
@@ -18,6 +18,8 @@ related-designs:
   - docs/designs/air-attack/DESIGN_Air_Operations.md — OWNS the aircraft route follower (AirRoute / AirPath), FixedWingModel (this file's MD-H row, now designed) and RotorcraftModel's route, tilt, take-off and landing (R-2015)
   - docs/designs/navig-2/Navigation_Design_v2_0.md — OWNS NavigationIntent, the bridge, the path providers (ground navmesh, volumetric) and layer selection; this file decides which MOTION MODEL consumes the intent
   - docs/DESIGN_Entity_Control.md — OWNS possession and manual drive (R-270, R-271 (backend): ManualDrive, KinematicsMode.Manual, FPS = possession by one station); this file makes manual drive per locomotion class (MD-D)
+  - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — §6h.2: round the vehicle he BOARDS (CE-13421), folded into §5n here when it is built
+  - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — OWNS the ships cut from the walking mesh (`HullCarveSystem`) and the swimmers' detour; §5n says why land vehicles are not cut
   - docs/DESIGN_Body_Geometry_And_Ground_Contact.md — OWNS body geometry, resting pose and the future "flight / parked motion model" (§3.1, §5); MD-G uses it
   - docs/DESIGN_Ownership_Groups_And_Grants.md — OWNS ownership groups per ROLE (R-172) and the kinematic group (R-170); R-3005: a flyer joins that one MuscleGround group (no per-domain role)
   - docs/DESIGN_World_Query_Seam.md — OWNS "every engine capability behind an interface" (R-250, R-252; §4a: controllers "are motion models — exactly what the production engine will supply"); the motion-model interface is that seam for motion
@@ -570,7 +572,12 @@ stateDiagram-v2
 | ⭐ `CE-18127`: a CIVILIAN vehicle stands for a man walking into its lane (`PersonCrossing`); one who stands is steered round as before; a combat vehicle keeps its own rule | 📐 an ambulance ran over a paramedic crossing the street |
 | ⭐⭐⭐ `CE-13434`: one coming the OTHER way with its body in this lane is braked for: each stops in its half of the room (`MeetSpeed`; an overlap under 0.3 m is steered past) | nothing braked for it. 📐 the rail: two cars at 8 m/s in one lane clipped each other |
 | ⭐⭐⭐ `CE-13434`: two nose to nose are no queue (`MutualBlock`): the one created later treats the other as parked and goes round; the other keeps its place (`LeavesItRoom`) and tries itself after 20 s | each was "on its own drive", so both waited for good (📌 the user: *"never get free"*). 📐 in a 10 m street the one that waited crept after the other and took its room |
+| ⭐⭐ `CE-13434`: a DAMAGED vehicle with nobody aboard is parked, whatever order it still holds (`LeftDamaged`) | 📐 `tut-119` (drone's note): the pickup that had rammed the other car, its driver out, still held its move; the loaded ambulance waited behind it as behind a queue, for good. ⛔ Not empty seats alone: most vehicles carry no modelled crew |
 | ⭐⭐⭐ `CE-13438`: a try to back out (or pull out) stands for a living person within 2.5 m in its way, no enemy, and is given up after 8 s; on the way round a parked one it stops short of a man who stands there (`StandsInTheWay`) | 📐 the user's run, 357–360 s: an ambulance backing at 2 m/s killed the paramedic who followed it. The tries looked at walls and vehicles only, and `Passing` has no avoidance |
+| ⭐⭐⭐ `CE-13454`: a CIVILIAN vehicle slows for a living person who stands or lies in its path too, arriving as well as backing (`StandsInTheWay`): slow enough for the avoidance to take it round him; no room: it stands 3 m short, after 4 s edges on, never nearer than 0.8 m | 📐 ship's `pl-witness`, 105 s: an emergency vehicle driving in ran over an onlooker; the rail: in an 8 m street at 10 m/s the avoidance alone drove over him |
+| ⭐⭐⭐ `CE-13434`: a civilian vehicle held 6 s by PEOPLE standing in its way goes round them as round a parked car (they are boxes in the rehearsal), backing out first if it must; a turn that can only swing over somebody is backed out of too | 📐 drone's T119: a house on its right, onlookers about it, the goal behind on the left: the way out is backwards first, and it never tried |
+| ⭐⭐⭐ `CE-13434`: after 3 s a CIVILIAN who stands within 1.6 m beside or 5 m before such a waiting vehicle steps straight aside (`StepsAside`, 1.2 m/s); not one who treats somebody, phones, has his hands up, sits, is down or wounded; no soldier | people who never move box it in for good |
+| ⭐⭐ `CE-13434`: one that has used up its three tries and stood 20 s since reports `FailedBlocked` (`HasTriedItAll`), so the run or the HQ learns of it; one that only waits has tried nothing and waits on | 📐 T119: 100 s at speed 0, its move "in progress" |
 | the nudge is for **animals only** | a car is not pushed aside |
 | no way: it stays behind the parked one | ⛔ never a push |
 
@@ -932,3 +939,73 @@ classDiagram
 step — its own model owns its pace. A substep that begins a crossing, boards or leaves a frame, drops `FrameMomentum` or breaches on contact ends the tick's
 substeps (the rest of that tick's motion is skipped; the next tick carries on). Rails: `CarKinematicsSystemTests.CE18079_*` (red-proved: no substeps ⇒ the
 measured weave; 0 extra allocation per frame).
+
+## 5n. A walker goes round a vehicle that stands — `CE-16047` (`2027-01-01`, ship; build-state: BUILDING)
+
+📐 **Measured** (`hv-squad-rear-ramp`, live): a squad ordered on past the Puma it got out of 30 s before walks through the hull (132 s, 140 s). A live vehicle is not in the walking mesh (`StaticObstacleBake` cuts placed
+obstacle entities only), and a walker's avoidance keeps off its MIDDLE (`ApplyCollisionAvoidance`: a point), so along a 7 m hull he cuts the corners or crosses it.
+
+**INVENTORY** (`search_graph` Class `.*(Obstacle|Avoidance|Detour|Clearance|PersonalSpace).*` and `.*(Carv|VesselBox|SlowHull|ParkedVehicle).*`, then grep; coverage cannot be checked through the CLI):
+
+| exists | what it does | here |
+|---|---|---|
+| `CarKinematicsSystem.Vessels` (`VesselBoxes`) | ship outlines, filled once per tick in the serial pre-pass, read by every swimmer | ⭐ the same table type, a second one: standing land vehicles |
+| `BoardingDoors.NextRound` (CE-13421) | the shortest way round one box; keeps itself, remembers nothing | ⭐ the steer |
+| `EmbarkNodes` → `BoardingDoors.RoundHull` | the same, for the one vehicle he boards | ⭐ retired: the walker does it for every vehicle (one implementation, ruling 9) |
+| `HullCarveSystem` | slow SHIPS cut from the infantry mesh every 20 s, about 40 ms and 34 MB a refresh | ⛔ not for land (WR-1) |
+| `NoWayRound` | is there walkable mesh beside an obstacle | ⭐ which way round is open |
+
+```mermaid
+classDiagram
+  class CarKinematicsSystem { <<exists>> +Vessels : VesselBoxes ; +Standing : VesselBoxes  NEW }
+  class VesselBoxes { <<exists>> +Fill(water) ; +FillStanding(world)  NEW }
+  class HullRound { <<NEW, from BoardingDoors>> +Steer(boxes, here, z, path, ground) bool ; +Next(from, goal, half, corners, shut) Vector2 }
+  class BoardingDoors { <<exists>> -RoundHull  retired }
+  CarKinematicsSystem --> VesselBoxes : fills once per tick, serial
+  CarKinematicsSystem --> HullRound : each walker, each tick
+  BoardingDoors ..> HullRound : moved there
+```
+*What the picture shows: one table, one steer, one caller; boarding loses its own.*
+
+```mermaid
+sequenceDiagram
+  participant P as pre-pass (serial)
+  participant W as a walker's step (parallel)
+  participant H as HullRound
+  P->>P: Standing = land vehicles under 0.6 m/s, with no deck
+  W->>W: the next corner of his path (HumanGait.Aim)
+  loop the nearest box across that leg
+    W->>H: Steer(standing hulls, here, his path's next 30 m)
+    H-->>W: that corner, or the hull's corner to go by
+  end
+  W->>W: heading there, then avoidance as today
+```
+*What the picture shows: his path stays what it was; only the point he heads for now moves aside.*
+
+```mermaid
+graph TD
+  G[GroundKinematicsModule] --> C[CarKinematicsSystem, Simulation, every node that moves people]
+  C --> A[pre-pass: Vessels, Standing]
+  A --> B[per-entity phase: walkers read Standing]
+  E[EmbarkNodes, the brain] -. no longer steers .-> B
+  classDef dead stroke-dasharray: 4 4
+```
+*What the picture shows: it runs where people are moved, so a host cannot lack it.*
+
+| id | decision | rejected: the one fact against it |
+|---|---|---|
+| **WR-1** | steer him at the walker, from a table of standing hulls | cutting them from the mesh: 20 s late for a car that just parked, and a city's standing traffic changes the cut at every refresh |
+| **WR-2** | a hull counts while it stands (under 0.6 m/s, `VehicleStandingMps`); a moving one stays avoidance's | sweeping moving hulls: a walker would turn back from every passing car |
+| **WR-3** | ⛔ not a vehicle with a deck or a cabin men walk in (its walls and its way aboard are its own, CE-3607), nor the one that carries him | its outline covers the ramp he is to walk up |
+| **WR-4** | a goal INSIDE the outline (a door, a seat, a body under it) is walked to as today | he would circle it |
+| **WR-5** | each side of the hull is walked 1.05 m off where that is open (walkable, no other hull within 0.25 m), 0.45 m off where it is not (between two parked cars), and is shut where a wall stands up to it; every way shut ⇒ as today | he would press against a wall for good (a car parked at a house) |
+| **WR-7** | he turns off when his path enters the hull within 6 m, and aims past it at the path's own next corner, never at the spot where the line leaves the hull | that spot moves with a man who has no path but a line: he would change sides |
+| **WR-8** | a squad's place (wedge, line) inside a standing hull files its man on the lead's trail, as one in the water does (CE-6617) | 📐 a section formed up behind its Puma: two places lay in the hull and two men walked into it |
+| **WR-9** | each walker looks at the hulls within 25 m only | 📐 300 walkers among 200 cars, Debug, one thread: over the whole table 12.4 ms a tick, over these 4.0, with no hull 2.5; at 30 m spacing 2.6 against 1.4; 0 B |
+| **WR-10** | an aircraft ON THE GROUND too, by its BODY: as wide as its wheels or skids, from the tail to 1.5 m ahead of the foremost one; not one with a ramp or a deck | its type's width: a rotor disc of 10 m, and its doors lie inside |
+| **WR-6** | ⛔ personal space, the frustration watchdog and `AllowReplan` untouched (R-4473) | |
+
+⚠ **Blast radius: every walker near a parked vehicle** — boarding, cover behind cars, crowds, patrols. ⇒ acceptance: `hv-squad-rear-ramp`'s hull rows to the end of the run · NEW `wk-round-parked-cars` (a man past one car, a squad past a
+truck, a car at a wall with one way closed, a car with both) · the 3 boarding scenarios of CE-13421 · `uf-car-shootout`, `fl-napalm-strike`, `s6-*`, `lc-showcase-square` · strict parallel, threads 1 / 4 / 8 · **0 B and its time per
+tick measured with the city's walkers** · smoke.
+
