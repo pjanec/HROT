@@ -1,0 +1,54 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — from a live look to a fix</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>From a live look to a fix — almost on its own</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>A team of AI agents builds HROT; every live run is its own evidence</text>
+<rect x='60' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<circle cx='217' cy='215' r='40' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='217' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>👁️</text>
+<text x='217' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>A person watches</text>
+<text x='217' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>a live showcase</text>
+<line x1='380' y1='275' x2='430' y2='275' stroke='#1B2430' stroke-width='3' marker-end='url(#ar)'/>
+<rect x='435' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<circle cx='592' cy='215' r='40' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='592' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🎞️</text>
+<text x='592' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>The run is recorded:</text>
+<text x='592' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>every unit, every frame</text>
+<line x1='755' y1='275' x2='805' y2='275' stroke='#1B2430' stroke-width='3' marker-end='url(#ar)'/>
+<rect x='810' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<circle cx='967' cy='215' r='40' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2.5'/>
+<text x='967' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🔍</text>
+<text x='967' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>An agent asks the</text>
+<text x='967' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>recording when, where, why</text>
+<line x1='1130' y1='275' x2='1180' y2='275' stroke='#1B2430' stroke-width='3' marker-end='url(#ar)'/>
+<rect x='1185' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1342' cy='215' r='40' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='1342' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🛠️</text>
+<text x='1342' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>A free lane fixes it</text>
+<text x='1342' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>+ a check keeps it fixed</text>
+<text x='800' y='450' fill='#4A5566' font-size='19' text-anchor='middle' font-weight='normal' opacity='1'>⇒  no re-run, no added logging — the recording holds every component of every unit at every frame</text>
+<rect x='60' y='500' width='480' height='300' rx='16' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<circle cx='300' cy='565' r='40' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='300' y='579.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🤝</text>
+<text x='300' y='650' fill='#2F6FDB' font-size='23' text-anchor='middle' font-weight='bold' opacity='1'>A team of agents</text>
+<text x='300' y='695' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>about ten lanes build in parallel;</text>
+<text x='300' y='721' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>a coordinator assigns, merges hourly</text>
+<text x='300' y='747' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>and prevents duplicated work</text>
+<rect x='560' y='500' width='480' height='300' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<circle cx='800' cy='565' r='40' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='800' y='579.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>⏱️</text>
+<text x='800' y='650' fill='#E07A1F' font-size='23' text-anchor='middle' font-weight='bold' opacity='1'>Minutes, not days</text>
+<text x='800' y='695' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>1 Jan 2027: seven problems seen live,</text>
+<text x='800' y='721' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>measured from the recording and</text>
+<text x='800' y='747' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>handed to four lanes within the hour</text>
+<rect x='1060' y='500' width='480' height='300' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1300' cy='565' r='40' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='1300' y='579.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🧑‍✈️</text>
+<text x='1300' y='650' fill='#1E9E6A' font-size='23' text-anchor='middle' font-weight='bold' opacity='1'>People stay in charge</text>
+<text x='1300' y='695' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>they watch, decide and correct;</text>
+<text x='1300' y='721' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>the agents measure, fix and prove</text>
+<text x='1300' y='747' fill='#4A5566' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>— the machine judges the result</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>docs/CAPABILITIES.md §1f · docs/RUNBOOK_Replay_Analysis_Over_Http.md · README.md &#x27;Built for development with AI agents&#x27;</text>
+</svg>

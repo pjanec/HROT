@@ -38,7 +38,7 @@
 <circle cx='800' cy='565' r='40' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
 <text x='800' y='579.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>💶</text>
 <text x='800' y='650' fill='#1E9E6A' font-size='23' text-anchor='middle' font-weight='bold' opacity='1'>Cheap to maintain</text>
-<text x='800' y='695' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>600+ feature scenarios and</text>
+<text x='800' y='695' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>1 000+ feature scenarios and</text>
 <text x='800' y='722' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>25 000+ tests guard every change</text>
 <rect x='1060' y='500' width='480' height='300' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
 <circle cx='1300' cy='565' r='40' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>

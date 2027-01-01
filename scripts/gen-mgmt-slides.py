@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The HROT management deck: 10 overview infographics, the README told visually (16:9 SVG).
+"""The HROT management deck: 12 overview infographics, the README told visually (16:9 SVG).
 
     python3 scripts/gen-mgmt-slides.py            # -> docs/presentation/mgmt/*.svg
 
@@ -283,7 +283,7 @@ def m09_scale_and_llm():
 def m10_proven():
     s = Svg("HROT — proven, not promised")
     s.header("Proven, not promised", "Every capability ships with scenarios the machine judges, run as regression tests")
-    nums = [("500+", "scenarios judged\nby machine", GREEN), ("25 000+", "automated\ntests", ORANGE), ("1 · 4 · 8", "threads — the\nsame result", BLUE),
+    nums = [("1 000+", "scenarios judged\nby machine", GREEN), ("25 000+", "automated\ntests", ORANGE), ("1 · 4 · 8", "threads — the\nsame result", BLUE),
             ("100+", "capabilities built\nand proven", PURPLE)]
     for i, (n, t, c) in enumerate(nums):
         x = 60 + i * 375
@@ -319,7 +319,7 @@ def m11_ai_dev():
             s.arrow(x + 320, 275, x + 370, 275, c=INK, sw=3)
     s.text(800, 450, "⇒  the machine judges each scenario by its checks — never a person reading a log", SUB, 19, "middle")
     tiles = [("🧩", "Easy and safe to extend", "a change that breaks an old\nfeature turns its scenarios red", BLUE, BLUE_BG),
-             ("💶", "Cheap to maintain", "600+ feature scenarios and\n25 000+ tests guard every change", GREEN, GREEN_BG),
+             ("💶", "Cheap to maintain", "1 000+ feature scenarios and\n25 000+ tests guard every change", GREEN, GREEN_BG),
              ("⚡", "Fast to integrate", "new features and behaviours\nland in days, not months", ORANGE, ORANGE_BG)]
     for i, (g, t, d, c, bg) in enumerate(tiles):
         x = 60 + i * 500
@@ -331,6 +331,35 @@ def m11_ai_dev():
     s.save("10-built-for-ai-agents.svg")
 
 
+# ── 10b. from a live look to a fix — the agent loop ──────────────────────────────────────────────────
+def m12_live_to_fix():
+    s = Svg("HROT — from a live look to a fix")
+    s.header("From a live look to a fix — almost on its own", "A team of AI agents builds HROT; every live run is its own evidence")
+    steps = [("👁️", "A person watches\na live showcase", BLUE, BLUE_BG),
+             ("🎞️", "The run is recorded:\nevery unit, every frame", ORANGE, ORANGE_BG),
+             ("🔍", "An agent asks the\nrecording when, where, why", PURPLE, PURPLE_BG),
+             ("🛠️", "A free lane fixes it\n+ a check keeps it fixed", GREEN, GREEN_BG)]
+    for i, (g, t, c, bg) in enumerate(steps):
+        x = 60 + i * 375
+        s.box(x, 150, 315, 250, "#FFFFFF", c, rx=16)
+        icon(s, x + 157, 215, 40, g, c, bg)
+        lines(s, x + 157, 300, t, INK, 19, 28, "middle", weight="bold")
+        if i < 3:
+            s.arrow(x + 320, 275, x + 370, 275, c=INK, sw=3)
+    s.text(800, 450, "⇒  no re-run, no added logging — the recording holds every component of every unit at every frame", SUB, 19, "middle")
+    tiles = [("🤝", "A team of agents", "about ten lanes build in parallel;\na coordinator assigns, merges hourly\nand prevents duplicated work", BLUE, BLUE_BG),
+             ("⏱️", "Minutes, not days", "1 Jan 2027: seven problems seen live,\nmeasured from the recording and\nhanded to four lanes within the hour", ORANGE, ORANGE_BG),
+             ("🧑‍✈️", "People stay in charge", "they watch, decide and correct;\nthe agents measure, fix and prove\n— the machine judges the result", GREEN, GREEN_BG)]
+    for i, (g, t, d, c, bg) in enumerate(tiles):
+        x = 60 + i * 500
+        s.box(x, 500, 480, 300, "#FFFFFF", c, rx=16)
+        icon(s, x + 240, 565, 40, g, c, bg)
+        s.text(x + 240, 650, t, c, 23, "middle", weight="bold")
+        lines(s, x + 240, 695, d, SUB, 17, 26, "middle")
+    s.footer("docs/CAPABILITIES.md §1f · docs/RUNBOOK_Replay_Analysis_Over_Http.md · README.md 'Built for development with AI agents'")
+    s.save("10b-live-look-to-a-fix.svg")
+
+
 if __name__ == "__main__":
     m01_title(); m02_what_it_is(); m03_why(); m04_coverage()
-    m04b_land_sea_air(); m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven(); m11_ai_dev()
+    m04b_land_sea_air(); m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven(); m11_ai_dev(); m12_live_to_fix()

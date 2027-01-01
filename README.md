@@ -198,6 +198,12 @@ from real places (a coarse outer land and sea carrying high-resolution insets su
 | ✅ **Medics** | triage — the most urgent first; treatment on the spot; a stretcher to the waiting ambulance; the air ambulance lands on the hospital roof; the hospital admits him, and the dead are brought in after the living |
 | ✅ **Firefighters** | the engine at its stand 15 m off, its monitor and the crews putting the house out; water on the house knocks the fire down wherever it lands; rescue first — no water while a man is trapped, and a firefighter goes in and carries him out |
 | ✅ **In the air** | police and news helicopters circle the scene |
+| ✅ **Everyday city life** | people going about their routines, stopping to talk and argue, sitting on park benches; a quarrel can grow into a street fight |
+| ✅ **Street crime and the police** | shoplifting, a street robbery at gunpoint, a carjacking, a car theft, a man with a rifle in view, an armed gang and the police's armed response team — answered only when somebody saw it and phoned it in, the suspect found by his description |
+| ✅ **Doors** | people get in and out of vehicles through the right door, timed as Unreal's boarding clips; the player boards by the door he stands at; a squad uses an APC's rear ramp |
+| ✅ **Animals and rescue** | a dog or an escaped buffalo attacking people; a man fetched from a burning upstairs window by ladder; a crowd in panic at a gate |
+| ✅ **The instructor's hand** | any incident dropped into the running exercise from the UI — a fight, an accident, a bomb, a car bomb |
+| ✅ **Showcased on the nice city** | every incident has its showcase on `demo-city-green`; 🚧 several incidents at once; 📐 a city director that starts them on its own |
 
 ### Sensors and the environment
 | | |
@@ -383,13 +389,21 @@ safe: the unit tests and the feature-test scenarios catch any change that would 
 
 | | |
 |---|---|
-| ✅ **Every feature proves itself** | each feature ships its own unit tests and a set of feature-test scenarios (over 770 today, catalogued feature by feature in [docs/CAPABILITY_CATALOGUE.md](docs/CAPABILITY_CATALOGUE.md)) whose expected outcome is stated as machine-checked conditions — a feature is done only when its scenarios pass |
+| ✅ **Every feature proves itself** | each feature ships its own unit tests and a set of feature-test scenarios (over 1 000 today, catalogued feature by feature in [docs/CAPABILITY_CATALOGUE.md](docs/CAPABILITY_CATALOGUE.md)) whose expected outcome is stated as machine-checked conditions — a feature is done only when its scenarios pass |
 | ✅ **Regressions cannot slip through** | the scenarios stay in the suite as regression tests, so a new feature that breaks an old one turns its scenarios red at once |
 | ✅ **Judged by machine, not by eye** | a scenario's verdict comes from its checks and its recording, never from a person or an agent reading a log — the same answer every run |
 | ✅ **Safe in parallel** | automatic checks catch the mistakes that would break the deterministic parallel simulation the moment the code is written |
 | ✅ **Agents drive the whole product** | an AI agent can author scenarios, run the editor headless, drive the real user interface and read back the running simulation over its debug API |
+| ✅ **Built by a team of agents** | about ten AI-agent lanes build in parallel, each on its own task; a coordinating agent assigns the work, merges every lane every hour and keeps them from duplicating each other — people watch, decide and correct |
+| ✅ **Bugs found from the recording** | every live run records every unit's state at every frame; an agent opens the recording and finds *when*, *where* and *why* something went wrong — no re-run, no added logging |
+| ✅ **From a live look to a fix** | a person watches a showcase and says what looks wrong; an agent measures it from that run's recording, the fix goes to a free lane, and a new realism check keeps it fixed |
 
 ⇒ Extending the engine is easy and safe, maintenance is cheap, and new features and behaviours are integrated very quickly.
+
+📌 **One morning, `2027-01-01`:** the user watched the Living City's market-square showcase live through the Unreal image generator and named
+seven things that looked wrong. Within the hour an agent had measured them from that run's recording — the rammed car was only half
+destroyed, the medics were running the civilians' fear reaction — and four lanes had the fixes, each with a check so the machine sees it
+next time. *([docs/CAPABILITIES.md §1f](docs/CAPABILITIES.md))*
 
 ---
 
