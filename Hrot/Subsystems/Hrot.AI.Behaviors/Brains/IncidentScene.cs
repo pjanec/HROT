@@ -600,8 +600,11 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
             ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
-            if (!IncidentPictureOps.OfficersJob(picture.Kind) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
-            string job = picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : picture.Kind == IncidentKind.DangerousAnimal ? BehaviorNames.AnimalControl /* CE-13379 */ : BehaviorNames.Arrest;   // ⭐ CE-13378
+            // ⭐⭐ CE-16046 (R-4466, police first aid) — a man down: the patrol that is with him does not sit and watch, its officer gets out and TREATS him till the ambulance comes (the medic's own
+            //   behaviour without a vehicle: he only treats). 📐 lc-showcase-patrol-notices: the car stood 5 m from the man from 20 s on and he bled to death at 117 s
+            bool aid = picture.Kind == IncidentKind.ManDown;
+            if (!(aid || IncidentPictureOps.OfficersJob(picture.Kind)) || picture.State < IncidentState.Working || picture.HasPoliceStand == 0) return;
+            string job = aid ? BehaviorNames.MedicalResponse : picture.Kind == IncidentKind.Disturbance ? BehaviorNames.BreakUpFight : picture.Kind == IncidentKind.DangerousAnimal ? BehaviorNames.AnimalControl /* CE-13379 */ : BehaviorNames.Arrest;   // ⭐ CE-13378
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
             {
@@ -613,7 +616,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}" : "")}}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}" : "")}}}");
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;

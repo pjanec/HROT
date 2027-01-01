@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "demo-city-green",
-    "description": "What: A POLICEMAN ON HIS BEAT FINDS A MAN DOWN, IN THE NICE CITY (CE-13403; the feature tests are ir-patrol-finds and pl-witness-sees) - on the pavement of the shopping street a man lies badly hurt. There was no bang and nobody is scripted to help. Two shoppers near him see him, get over their shock and phone it in; a police car on its beat comes down the street, its crew see him too, stop there and report him themselves. The dispatch HQ takes all the calls for one incident and sends one ambulance; its medics treat him, carry him to it and drive him to the hospital. Judge, watching: the shoppers stand with the phone to the ear; the patrol car stops by itself where he lies; ONE ambulance comes; no second car, no helicopter, no fire engine. Look from the east pavement at (656, 500). Check: scripts/scenario-regression.sh lc-showcase-patrol-notices"
+    "description": "What: A POLICEMAN ON HIS BEAT FINDS A MAN DOWN, IN THE NICE CITY (CE-13403; the feature tests are ir-patrol-finds and pl-witness-sees) - on the pavement of the shopping street a man lies badly hurt. There was no bang and nobody is scripted to help. Two shoppers near him see him, get over their shock and phone it in; a police car on its beat comes down the street, its crew see him too, stop there, report him themselves, and the officer gets out and gives first aid until the ambulance comes. The dispatch HQ takes all the calls for one incident and sends one ambulance; its medics treat him, carry him to it and drive him to the hospital. Judge, watching: the shoppers stand with the phone to the ear; the patrol car stops by itself where he lies; ONE ambulance comes; no second car, no helicopter, no fire engine. Look from the east pavement at (656, 500). Check: scripts/scenario-regression.sh lc-showcase-patrol-notices"
   },
   "entities": {
     "2194c50b-8837-58e7-ad4b-41c2f3cc8276": {
@@ -295,12 +295,6 @@
       "Health": {
         "Current": 29.0,
         "Max": 100.0
-      },
-      "InjuryThresholds": {
-        "WoundedBelow": 0.6,
-        "IncapacitatedBelow": 0.3,
-        "BleedPerSecond": 0.0015,
-        "WoundedSpeedFactor": 0.6
       }
     }
   }

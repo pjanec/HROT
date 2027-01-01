@@ -5912,6 +5912,7 @@ namespace Hrot.SimHost.Tests
         [Theory]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Police)]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ManDown)]   // ⭐ CE-16046 (R-4466) — its officer gets out and treats him; the driver stays
         public void CE13387_AnAdoptedPatrolCar_GetsTheCordon_AndItsOfficerTheArrest(Fdp.Toolkit.Squad.Command.RequestKind call)
         {
             var p = Headquarters();
@@ -5939,13 +5940,16 @@ namespace Hrot.SimHost.Tests
             Join(p, car);
 
             Ask(p, call, Blast);
+            if (call == Fdp.Toolkit.Squad.Command.RequestKind.ManDown) Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);   // as the patrol says it
             SceneTimesOut(p);
             p.Ticks(8);
             var run = RunTo(p, car);
             Running(p, car, BehaviorNames.EmergencyRun);
             Drive(p, car, run.Stand);
             p.Ticks(12);
-            if (call == Fdp.Toolkit.Squad.Command.RequestKind.Police)
+            if (call == Fdp.Toolkit.Squad.Command.RequestKind.ManDown)
+                Assert.Equal((0, 1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));
+            else if (call == Fdp.Toolkit.Squad.Command.RequestKind.Police)
                 Assert.Equal((1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest)));
             else
                 Assert.Equal((0, 1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));
