@@ -624,7 +624,77 @@ sequenceDiagram
 | **DB-16** | one man every 0.9 s over the ramp of a vehicle with no deck (`RampPaceSeconds`) | a crossing with a clip as through a door: DB-13 leaves the picture from the foot to the seat to the IG |
 | **DB-17** | nothing turns the APC's rear away from the threat | no design asks for it (searched `docs/` and `.dev/`) |
 
-⭐ Scenario `hv-squad-rear-ramp` (27 rows, small range): a Puma and a VAB. ⚠ **CE-16047, open:** a man walking anywhere else still goes through a parked vehicle: live vehicles are not cut from the walking mesh, only placed obstacles are (`StaticObstacleBake`).
+⭐ Scenario `hv-squad-rear-ramp` (27 rows, small range): a Puma and a VAB. ⭐ CE-16047: the way round is now every walker's own, for any vehicle that stands ([Motion Domains §5n](../motion-models/DESIGN_Motion_Domains.md)); `BoardingDoors.RoundHull` is gone.
+
+### 6h.3 Nobody appears beside a vehicle that has doors *(CE-13447, ship, `2027-01-01`; build-state: READY-TO-BUILD; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Dismount_Through_Doors.md))*
+
+🔒 User: *"make sure this feature works instead of the usual teleporting of the guys from inside the car next to the car"*.
+
+**INVENTORY** *(grep over `TryExit`, `TryEnter`, `StandAt`, `EjectAll`, `DisembarkEntityCommand`, `EjectPassengersCommand`, `ExitKind`, every hit opened; the types by `search_graph` in §6h.2's inventory; coverage cannot be checked through the CLI)*: one arbiter (`EmbarkationSystem`), one way out (`Embarkation.Disembark`), one follower on the node that moves the man (`EmbarkedStateSystem`). ⛔ No third path. They set a man down at once when:
+
+| # | when | where | now |
+|---|---|---|---|
+| T1 | the vehicle rolls at 0.5 m/s or more | `BoardingDoors.TryExit` / `TryEnter`, `Drives` | beside the hull, or in the seat, at once |
+| T2 | his seat is in no door's list, or has no place (the HMMWV's gunner, seat 3) | `BoardingDoors.Of` | the same |
+| T3 | "everyone out" with ONE man aboard who cannot walk | `OutByTheDoors` gives up for all | all set down in a column |
+| T4 | over a ramp with no deck (the Puma) | `Embarkation.Disembark` `overRamp`; `TryEnter` knows doors only | at the foot, or in the seat, at once |
+| T5 | a man who is down, carried, or a load | `Walks` | ⭐ right as it is: others lift him (DB-7) |
+| T6 | a type with no doors at all | DB-1 | ⭐ right as it is |
+| — | a wall or another hull at the door's point | nobody looks | he steps into it |
+
+```mermaid
+classDiagram
+  class EmbarkationSystem { <<exists>> +Execute ; -OutByTheDoors : each man for himself  CHANGED }
+  class Embarkation { <<exists>> +Disembark : ramp crossing  CHANGED }
+  class EmbarkedStateSystem { <<exists>> follower on the moving node  CHANGED }
+  class BoardingDoors { <<exists>> +Of ; +TryExit ; +TryEnter ; +WayFor(seat) NEW ; +Blocked(door) NEW }
+  class LinkTraversal { <<exists>> kinds 9 and 10 ; OpeningIdPlus1 ; Side }
+  EmbarkationSystem --> BoardingDoors : may he go now?
+  Embarkation --> BoardingDoors : his crossing
+  EmbarkedStateSystem --> BoardingDoors : the same crossing
+  BoardingDoors --> LinkTraversal : door or ramp
+```
+*What the picture shows: one answer to "which way does he take", asked by all three.*
+
+```mermaid
+sequenceDiagram
+  participant M as order (get out)
+  participant A as EmbarkationSystem
+  participant B as BoardingDoors
+  participant L as the man
+  M->>A: DisembarkEntityCommand
+  A->>B: WayFor(his seat): his door, else the nearest free one, else the ramp
+  alt it rolls, or every door is blocked or busy
+    A->>A: held, asked again next frame
+  else
+    A->>L: crossing 10 from his seat to that door's point (or the ramp's foot)
+  end
+```
+*What the picture shows: what used to set him down now makes him wait.*
+
+```mermaid
+graph TD
+  E[EmbarkationSystem: the vehicle's owner] --> D[Embarkation.Disembark]
+  S[EmbarkedStateSystem: the node that moves him] --> T[BoardingDoors.TryExit]
+  D --> T
+  T --> K[CarKinematicsSystem plays the crossing]
+  D -. beside the hull: only T5 and T6 .-> X[set down]
+  classDef dead stroke-dasharray: 4 4
+```
+*What the picture shows: who runs it, and the one way left to be set down.*
+
+| id | decision | rejected: the one fact against it |
+|---|---|---|
+| **DB-18** | over the Puma's ramp he CROSSES: kind 9 / 10 with the ramp's opening id, side 0, between the foot (−4.53, 0) and the ramp's top (−3.03, 0, 0.53), at a walk; the 0.9 s pace stays (DB-16). ⛔ Supersedes DB-13's "stand beside the foot" and DB-16's rejected column | leaving it to the IG: with no crossing it draws a man popping out (its note) |
+| **DB-19** | the HMMWV's gunner gets down into the cab and out by the REAR-RIGHT door, and in the same way (seat 3 joins that door; the crossing runs to the rear-right seat's place). ⛔ Supersedes DB-14 | over the roof: the IG has no clip for it |
+| **DB-20** | a vehicle that rolls: he waits for it to stop, in and out. ⛔ Supersedes DB-4's "at once" for a vehicle with doors | a jump from a moving car: no clip, and no design asks for it |
+| **DB-21** | "everyone out": each who can walk goes by his door; only those who cannot are set down as before | all or nothing: one wounded man put a whole crew out at once |
+| **DB-22** | a seat no door serves takes the nearest door of his vehicle | |
+| **DB-23** | a door whose point has no room (no walkable ground, a standing hull over it) is passed over for the nearest other; none free ⇒ he waits | stepping out into a wall |
+
+⚠ **To measure before building DB-20:** how long a brain waits for a man who is held, and that a held order dies with its order (a man must not get out at the next halt for an order long given up).
+
+**Done when** (R-4277): a scenario per vehicle, out and back in: the HMMWV's four and its gunner · a VAB section · a Puma section. Rows: every man out or in has a crossing that names a door or the ramp of THAT vehicle, from his seat to its point; it opens before he steps out and shuts after. And in EVERY door scenario (`lc-car-doors`, `lc-army-doors`, `hv-squad-rear-ramp`, the new ones): ⭐ nobody goes from seated to standing beside a vehicle without a crossing. Rails red-proved, strict parallel, threads 1 / 4 / 8, smoke.
 
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 
