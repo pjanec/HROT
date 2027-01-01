@@ -59,6 +59,28 @@ namespace Fdp.Toolkit.Tests.Motion
 
         private void Run(int frames) { for (int i = 0; i < frames; i++) _air.Execute(_w, Dt); }
 
+        /// <summary>⭐⭐ <c>CE-13447</c> — on the ground with a man in its doorway it does not take off; once he is through, it does. In the air a doorway holds nothing. 🔴 Red-proof: the doorways not asked ⇒ it leaves with him in the door.</summary>
+        [Fact]
+        public void CE13447_ALandedHelicopter_WaitsForTheManInItsDoorway()
+        {
+            _w.RegisterComponent<LinkTraversal>();
+            var (h, air, _) = Heli(new Vector3(0, 0, RestZ), onTheGround: true);
+            void Run(int frames) { for (int i = 0; i < frames; i++) air.Execute(_w, Dt); }
+            var man = _w.CreateEntity();
+            _w.AddComponent(man, new LinkTraversal { Kind = TraversalKind.EnterVehicle, Vehicle = h });
+            _w.SetComponent(h, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 7, FinalDestination = new Vector3(0, 200, 60), TargetSpeed = 20 });
+            Run(60);
+            Assert.Equal(RestZ, _w.GetComponent<SimTransform>(h).Position.Z, 3);           // ★ it waits
+            _w.RemoveComponent<LinkTraversal>(man);
+            Run(60);
+            Assert.True(_w.GetComponent<SimTransform>(h).Position.Z > RestZ + 1f);         // ★ and goes
+            _w.SetComponent(h, new FlightState { Airborne = 1 });
+            _w.AddComponent(man, new LinkTraversal { Kind = TraversalKind.ExitVehicle, Vehicle = h });
+            float z = _w.GetComponent<SimTransform>(h).Position.Z;
+            Run(60);
+            Assert.True(_w.GetComponent<SimTransform>(h).Position.Z > z + 1f);
+        }
+
         /// <summary>⭐ M7 — autonomous: it turns toward a 3-D point (≤ 120°/s), climbs (≤ 8 m/s) and flies there at the intent's speed,
         /// then reports Arrived on NavigationStatus (the contract LocomotionMoveTo reads) and hovers.</summary>
         [Fact]

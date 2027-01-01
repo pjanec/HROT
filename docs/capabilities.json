@@ -6529,6 +6529,24 @@
      ]
     },
     {
+     "id": "GROUND-CREW-DOORS",
+     "capability": "Men get in and out of a vehicle through its doors or over its ramp, each by himself; nobody appears in a seat or beside it",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/vehicles/hv-hmmwv-doors",
+      "scenarios/tests/lc-army-doors"
+     ]
+    },
+    {
+     "id": "FOOT-ROUND-PARKED-VEHICLES",
+     "capability": "People on foot walk round a vehicle that stands and a landed aircraft, never through it",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/tests/wk-round-parked-cars",
+      "scenarios/demos/living-city/lc-showcase-air-ambulance"
+     ]
+    },
+    {
      "id": "GROUND-CONVOY-DISMOUNT",
      "capability": "Troops in a halted carrier dismount through its ramp and fight",
      "mechanism": "vehicles-riding",

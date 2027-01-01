@@ -86,7 +86,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
 | vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 9 |
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
-| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 9 | 9 |
+| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 11 | 11 |
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
@@ -1082,6 +1082,8 @@ Troops board, ride, fire from and dismount buses and APCs, and react when the ve
 - `GROUND-BUS-WINDOWS` — A round breaks only the window pane it hits · `bus-window-shot`
 - `GROUND-SQUAD-BOARDS-ONE` — A squad boards one vehicle: an empty one's driver and gunner seats are taken by its men, a crewed one keeps its crew · `hv-squad-boards-one`
 - `GROUND-SQUAD-APC-REAR` — A squad mounts and dismounts an APC at its rear: round the hull, over the ramp or through the doors one at a time · `hv-squad-rear-ramp`
+- `GROUND-CREW-DOORS` — Men get in and out of a vehicle through its doors or over its ramp, each by himself; nobody appears in a seat or beside it · `hv-hmmwv-doors`, `lc-army-doors`
+- `FOOT-ROUND-PARKED-VEHICLES` — People on foot walk round a vehicle that stands and a landed aircraft, never through it · `wk-round-parked-cars`, `lc-showcase-air-ambulance`
 - `GROUND-CONVOY-DISMOUNT` — Troops in a halted carrier dismount through its ramp and fight · `uc-convoy-hit`, `uc-urban-battle`
 - `PEOPLE-APC-DROPOFF` — An APC carries a squad, drops it, the squad takes its objective and the APC withdraws · `tut-8a-apc-dropoff`
 
@@ -1141,7 +1143,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `INSTRUCTOR-INJECTS` — The instructor inserts an incident macro into the running exercise from the Game master (or POST /incidents/insert); it plays its own story · `ii-instructor-car-bomb`
 - `CITY-BLAST-CIVILIANS` — Civilians after a blast hear it, drop flat, one in five freezes, the rest run 60 m clear and then take shelter away from it; the walking wounded walk to the collection point · `ir-blast-civilians`
 - ⚠ `CITY-BLAST-FIRE` — A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room · `ir-blast-fire`, `ir-fire-response`
-- ⚠ `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`
+- ⚠ `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`, `ir-two-incidents`
 - ⚠ `CITY-TRAFFIC-ACCIDENT` — A traffic accident (one macro): two vehicles crash in the town's traffic and stay as wrecks, everyone aboard hurt by the crash; a passer-by who hears it phones it in; the dispatch HQ answers small - one police car, one ambulance, no cordon, no helicopter; the police close the wrecks' lane and wave the two sides past in turn, in the oncoming lane; the medics get the badly hurt driver out of his car and take him to the hospital; an engine comes only when a car burns · `lc-showcase-traffic-accident`, `ir-traffic-accident`, `ir-traffic-accident-fire`
 - `CITY-ARREST` — A police arrest: a guard holds a man who has given up and phones it in; one police car comes; its officer cuffs and searches him, walks him to the car, seats him in the back and drives him to the police station, where he is handed over; a man who has not given up is held by nobody and nothing is sent · `s6-shoplifter`, `s6-shoplifter-unheld`, `lc-showcase-shoplifter`
 - `CITY-STREET-TALK` — People stop to talk in pairs and threes, face each other and take turns; a quarrel heats up to yelling and pointing before any blow · `lc-street-talk`, `lc-street-argument`, `lc-showcase-city-life`
