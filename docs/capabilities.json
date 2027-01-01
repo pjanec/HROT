@@ -1236,7 +1236,8 @@
      "capability": "People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/living-city/s6-weapon-in-view"
+      "scenarios/demos/living-city/s6-weapon-in-view",
+      "scenarios/demos/living-city/lc-showcase-weapon-in-view"
      ]
     }
    ]
@@ -7048,7 +7049,8 @@
      "capability": "A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones.",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/s6-carjacking"
+      "scenarios/demos/living-city/s6-carjacking",
+      "scenarios/demos/living-city/lc-showcase-carjacking"
      ]
     },
     {
@@ -7090,7 +7092,8 @@
       "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
       "mechanism": "living-city",
       "scenarios": [
-        "scenarios/demos/living-city/s6-armed-response"
+        "scenarios/demos/living-city/s6-armed-response",
+      "scenarios/demos/living-city/lc-showcase-armed-response"
       ]
     },
     {

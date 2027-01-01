@@ -271,7 +271,7 @@ Civilians idle, grow alarmed, spread panic, shelter, cower and gather round the 
 - `PEOPLE-CIV-GATHER` — Onlookers walk to a hurt person and stand as a crowd in a ring round them · `ua-civ-gathering`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `PEOPLE-CIV-SHELTER` — A panicking civilian runs into an unlocked house through its door, never a locked one, and later despawns · `ua-civ-shelter`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `GROUND-INF-IDLE-LIFE` — Idle soldiers and civilians shift and make idle gestures within a small radius, while held or downed ones do not · `il-idle-life`
-- `CIVILIAN-WEAPON-IN-VIEW` — People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody · `s6-weapon-in-view`
+- `CIVILIAN-WEAPON-IN-VIEW` — People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody · `s6-weapon-in-view`, `lc-showcase-weapon-in-view`
 
 ## `RIOT-CONTROL` — Protests, riots and police lines
 
@@ -1153,12 +1153,12 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-HOSPITAL-ADMISSION` — A casualty brought to a hospital is unloaded and admitted: a bed of his priority is taken and the admission counted · `ir-hospital-admission`
 - `CITY-FIRE-RESCUE` — The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it · `ir-fire-rescue`
 - `CITY-WINDOW-RESCUE` — A firefighter raises a ladder to the window of a man trapped upstairs, climbs in and brings him down · `s6-window-rescue`, `lc-showcase-window-rescue`
-- `CITY-CARJACKING` — A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones. · `s6-carjacking`
+- `CITY-CARJACKING` — A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones. · `s6-carjacking`, `lc-showcase-carjacking`
 - `CITY-DRIVERS-UNDER-FIRE` — The driver of an ordinary traffic car that is hit, or stops right beside the shooting, gets out by his door and runs away from the shots into a building · `s6-driver-under-fire`
 - ⚠ `CITY-STREET-ROBBERY` — A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him · `s6-street-robbery`, `lc-showcase-street-robbery`
 - `CITY-CAR-DOORS` — People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them · `lc-car-doors`
 - `CITY-DROPPED-THINGS` — A bag or a pistol falls from a man's hand (he gives up, he is shot), lies on the ground, and an officer collects it or its owner takes it back · `s6-gunman-drops-his-pistol`, `s6-bag-taken-back`
-- ⚠ `CITY-ARMED-RESPONSE` — Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in · `s6-armed-response`
+- ⚠ `CITY-ARMED-RESPONSE` — Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in · `s6-armed-response`, `lc-showcase-armed-response`
 - `CITY-BACKGROUND-CRIME` — Now and then a place starts a small crime among the people already there (a mugging, a parked car taken); the police come only when somebody saw it, and search by the description he gives · `s6-background-crime`, `s6-unseen-crime`
 - ⚠ `CITY-DANGEROUS-ANIMAL` — A stray dog bites people in the street, an escaped buffalo tosses who is in its way; people run and phone it in, one patrol car comes and its officer deals with the animal · `s6-dog-attack`, `s6-buffalo`
 - `CITY-HELICOPTER-WATCH` — Police and news helicopters fly to an incident and circle it · `ir-helicopters`, `ir-searchlight`
