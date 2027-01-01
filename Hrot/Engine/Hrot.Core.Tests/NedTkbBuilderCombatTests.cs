@@ -512,7 +512,7 @@ namespace Hrot.Map.Common.Tests
             var carrier = t.GetDescriptor<CarrierDefDto>()!;
             Assert.Equal(12, carrier.Seats.Count);   // ⭐ F4 — 8 riders + 2 door gunners + 2 door stations (the list is 12 wide)
             Assert.Equal(8, System.Linq.Enumerable.Count(carrier.Seats, s => s.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
-            Assert.Null(db.GetByType(TkbEntityTypes.Heli_UH60)!.GetDescriptor<FlightParamsDto>());
+            Assert.NotNull(db.GetByType(TkbEntityTypes.Heli_UH60)!.GetDescriptor<FlightParamsDto>());   // ⭐ CE-18141 — was null: a Move order to it stopped the program
         }
 
         /// <summary>⭐ Air Ops slice 4 (DESIGN_Air_Operations.md §6, §8) — the attack plane (405) is a FIXED-WING flyer (cruise 150 m/s, stall 60,
@@ -796,7 +796,9 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(cruiser).Select(o => (o.Id, o.Socket, o.PointX, o.PointY, o.Style)),
                          Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(taxi).Select(o => (o.Id, o.Socket, o.PointX, o.PointY, o.Style)));
             var seats = taxi.GetDescriptor<CarrierDefDto>()!.Seats;
-            Assert.Equal(cruiser.GetDescriptor<CarrierDefDto>()!.Seats.Select(s => (s.Role, s.X, s.Y, s.Z)), seats.Select(s => (s.Role, s.X, s.Y, s.Z)));
+            Assert.Equal(cruiser.GetDescriptor<CarrierDefDto>()!.Seats.Select(s => (s.X, s.Y, s.Z)), seats.Select(s => (s.X, s.Y, s.Z)));
+            Assert.Equal(new[] { 1, 2, 3 }, Enumerable.Range(0, seats.Count).Where(i => seats[i].Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger).ToArray());   // ⭐ T-6 — a fare sits in the back …
+            Assert.True(seats[1].Y < 0f);   // … the kerb side first
             var crew = Assert.Single(seats, s => s.StartWith != 0);
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Driver, TkbEntityTypes.Civilian_AdultMale), (crew.Role, crew.StartWith));
 

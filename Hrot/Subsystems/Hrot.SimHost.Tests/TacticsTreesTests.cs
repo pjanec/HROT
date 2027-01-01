@@ -1760,6 +1760,56 @@ namespace Hrot.SimHost.Tests
             Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "the contact is beyond small-arms range");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13435</c> — a NEUTRAL man (a paramedic) is not threatened by the men he remembers — a policeman (Friend), a soldier (Hostile) —
+        /// only by fire: a near miss; ⭐ and a soldier is not threatened by a NEUTRAL he remembers (a civilian, the ONE enemy test's rule, CE-2353)
+        /// while a Hostile one still threatens him. 📐 ir-incident-medics (live): the ambulance crew remembered the police and bounded — crouched,
+        /// prone, crouched — every move on a secured scene. 🔴 Red-proof: the neutral test removed ⇒ the paramedic remembering a policeman is threatened.
+        /// </summary>
+        [Fact]
+        public void CE13435_ANeutralMan_IsNotThreatenedByTheMenHeKnows_OnlyByFire_AndANeutralThreatensNobody()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            Entity Man(ForceId force)
+            {
+                var e = w.Repo.CreateEntity();
+                w.Repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                w.Repo.AddComponent(e, new EntityInfo { ForceId = force });
+                return e;
+            }
+            var police = Man(ForceId.Friend);
+            var soldier = Man(ForceId.Hostile);
+            var civilian = Man(ForceId.Neutral);
+
+            w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Neutral });   // ⭐ the paramedic
+            w.Remember(police);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic remembering a policeman");
+            w.Remember(soldier);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic remembering an armed man who has not fired");
+            var senses = new RecentSenses();
+            senses.Record(Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, w.Repo.GetSingleton<GlobalTime>().TotalTime);
+            w.Repo.AddComponent(w.Unit, senses);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic shot at");
+            w.Repo.RemoveComponent<RecentSenses>(w.Unit);
+            unsafe void Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass cls)
+            {
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.Count = 1; mem.EntityIds[0] = 0; mem.Anonymous[0] = 1; mem.SourceClass[0] = (byte)cls; mem.Freshness[0] = 10f;
+            }
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic hearing the footsteps round him");
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic hearing gunfire");
+            unsafe { w.Repo.GetComponentRW<TargetMemory>(w.Unit).Anonymous[0] = 0; }
+
+            w.Repo.SetComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });   // ⭐ a soldier
+            w.Remember(civilian);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier remembering a civilian");
+            w.Remember(soldier);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier remembering a hostile");
+        }
+
         // ── ⭐ AQ96 (CE-2319 / CE-2320) — how a soldier moves under fire: docs/blueprints/Architect_Question_96_Movement_Under_Fire.md ────
 
         /// <summary>A soldier on the move, as the dispatcher leaves him: the move issued through the one helper and its intent written.</summary>

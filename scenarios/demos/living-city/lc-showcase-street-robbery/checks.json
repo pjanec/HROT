@@ -81,7 +81,7 @@
    "name": "(F6) the HQ takes it for a man with a gun",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.Kind",
+   "path": "IncidentBook.Slots.0.Kind",
    "op": "==",
    "value": "ArmedMan"
   },

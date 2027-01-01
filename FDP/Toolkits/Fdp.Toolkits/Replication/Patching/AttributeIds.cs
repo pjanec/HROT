@@ -303,6 +303,10 @@ public static class AttributeIds
     /// <summary>⭐ CE-13419 — <c>PresetSeat.Index</c>: which of its seats (0 = at the wheel). <c>Int32</c>.</summary>
     public const ushort PresetSeatIndex = 524;
 
+    /// <summary>⭐ CE-13442 — <c>Appearance.Colour</c>: the body paint (<c>EntityAppearance.ColorRgba</c>, 0xRRGGBBAA) a created entity is given — how a car SUMO gave
+    /// up keeps the paint it was drawn with when its creation request crosses to another node. 525 measured free on every fetched branch <c>2027-01-01</c>. <c>Int64</c>.</summary>
+    public const ushort AppearanceColour = 525;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 

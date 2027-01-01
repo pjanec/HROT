@@ -88,6 +88,7 @@ public class TheFourRoutingTablesAgreeTests
         ("Health.Current",      AttributeIds.HealthCurrent,      "{\"Health\":{\"Current\":50.0}}"),
         ("PresetSeat.Vehicle", AttributeIds.PresetSeatVehicle,  "{\"PresetSeat\":{\"Vehicle\":77}}"),   // ⭐ CE-13419
         ("PresetSeat.Index",   AttributeIds.PresetSeatIndex,    "{\"PresetSeat\":{\"Index\":2}}"),
+        ("Appearance.Colour",  AttributeIds.AppearanceColour,   "{\"Appearance\":{\"Colour\":3405691647}}"),   // ⭐ CE-13442
         ("Playable.Side",      AttributeIds.PlayableSide,       "{\"Playable\":{\"Side\":\"FORCE_OPPOSING\"}}"),
         ("Playable.SlotName",  AttributeIds.PlayableSlotName,   "{\"Playable\":{\"SlotName\":\"Alpha\"}}"),
         ("SpawnArea.Side",     AttributeIds.SpawnAreaSide,      "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}"),
@@ -193,6 +194,7 @@ public class TheFourRoutingTablesAgreeTests
                            "\"Fear\":1.0,\"FrightFrom\":{\"X\":10.0,\"Y\":20.0,\"Z\":1.0},\"Rule\":{\"Request\":2,\"Seq\":1,\"Origin\":1,\"Params\":\"{}\",\"EditSeq\":1,\"EditOrigin\":3}," +
                            "\"Malfunction\":{\"Op\":1,\"Kind\":7,\"RowId\":2,\"Severity\":0.5,\"Duration\":10.0,\"Expected\":3,\"Within\":30.0,\"Source\":2,\"Seq\":1}," +
                            "\"PresetSeat\":{\"Vehicle\":77,\"Index\":2}," +   // ⭐ CE-13419
+                           "\"Appearance\":{\"Colour\":3405691647}," +   // ⭐ CE-13442
                            "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0,\"Site\":1,\"Mode\":1},\"Ammo\":{\"2\":5},\"Stance\":1," +
                            "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1},\"Lights\":{\"Discipline\":2}," +
                            "\"Damage\":{\"Part\":{\"3\":128},\"MobilityKill\":1}," +
@@ -616,6 +618,7 @@ public class TheFourRoutingTablesAgreeTests
         ("Health.Current", 0, "{\"Health\":{\"Current\":50.0}}", Want.Number, 50.0, ""),
         ("PresetSeat.Vehicle", 0, "{\"PresetSeat\":{\"Vehicle\":77}}", Want.Number, 77, ""),   // ⭐ CE-13419
         ("PresetSeat.Index", 0, "{\"PresetSeat\":{\"Index\":2}}", Want.Number, 2, ""),
+        ("Appearance.Colour", 0, "{\"Appearance\":{\"Colour\":3405691647}}", Want.Long, 3405691647d, ""),   // ⭐ CE-13442
         ("Playable.Side", 0, "{\"Playable\":{\"Side\":\"FORCE_OPPOSING\"}}", Want.Text, 0, "FORCE_OPPOSING"),
         ("Playable.SlotName", 0, "{\"Playable\":{\"SlotName\":\"Alpha\"}}", Want.Text, 0, "Alpha"),
         ("SpawnArea.Side", 0, "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}", Want.Text, 0, "FORCE_FRIENDLY"),
@@ -813,6 +816,7 @@ public class TheFourRoutingTablesAgreeTests
             "Traffic.Cars", "Traffic.Pedestrians", "Traffic.Seed", "Traffic.MaxConverted", "Traffic.CarsPerStep",   // ⭐ CE-18040 — counts and a seed
             "Device.Link.*", "Device.Controls.*", "SpawnArea.Site", "SpawnArea.Mode",   // ⭐ SD-S5e — references (network ids); ⭐ CE-6657 — the lane; CE-6662 — a code
             "PresetSeat.Vehicle", "PresetSeat.Index",   // ⭐ CE-13419 — a reference and a seat
+            "Appearance.Colour",   // ⭐ CE-13442 — the paint
             "Track.CoupleTo",                       // ⭐ CE-6624 — a reference (the car in front's network id)
             "AirCombat.Skill",                      // ⭐ CE-18067 — a code (PilotSkill)
             "Door.State",                           // ⭐ CE-6641 — a code (TerrainDoorState)
@@ -878,6 +882,7 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.Health));
         AddOwned(repo, e, default(Hrot.Common.Playable));
         AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Components.PresetSeatIntent));   // ⭐ CE-13419
+        AddOwned(repo, e, default(Fdp.Core.EntityAppearance));   // ⭐ CE-13442
         AddOwned(repo, e, default(Hrot.Common.SpawnArea));
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.WeaponState));
         AddOwned(repo, e, default(Hrot.MuscleCharacter.Animation.Components.StanceIntent));

@@ -2124,8 +2124,8 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithBehavior(uh60);
             // ⭐ Air Ops slice 2 (docs/designs/air-attack/DESIGN_Air_Operations.md §5, §6) — it FLIES: a route takes it off its gear, rounds
             //   its corners at 60 m, holds 30 m over the ground and sets it down on a Ground waypoint. Public figures, rounded: cruise
-            //   ~70 m/s, climb ~8 m/s; the collider is the fuselage, not the rotor disc. The plain UH-60 (400) stays a static body.
-            foreach (var flying in new[] { TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier, TkbEntityTypes.Heli_UH1Y })   // ⭐ CE-13090 — the carrier flies the same · CE-13187 the UH-1Y
+            //   ~70 m/s, climb ~8 m/s; the collider is the fuselage, not the rotor disc. ⭐ CE-18141 — the plain UH-60 (400) too: ⛔ it was "a static body", yet the picker offers it first, it has a brain and takes orders.
+            foreach (var flying in new[] { TkbEntityTypes.Heli_UH60, TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier, TkbEntityTypes.Heli_UH1Y })   // ⭐ CE-13090 — the carrier flies the same · CE-13187 the UH-1Y
                 builder.WithFlight(flying, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
                 {
                     MaxSpeedMps = 70f, ClimbMps = 8f, TurnRateDeg = 30f, EnduranceSeconds = 7200f,
@@ -2646,11 +2646,11 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
             // ⭐ CE-13444 (T-8) — ONE body, two types: the police cruiser and the TAXI differ in colour, crew and roof light only
-            void CityCar(long type, string name, string color, long driverSeat, long frontSeat)
+            void CityCar(long type, string name, string color, long driverSeat, long frontSeat, Fdp.Toolkit.Behavior.Components.SeatRole frontRole = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger)
             {
                 var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
                 // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
-                cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.02f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = frontSeat };   // ⭐ CE-13409 — he had no place; hips 0.60 m up (the IG measured the cushion on its mesh, step 2): at 0.75 a man's head was through a sedan's roof
+                cruiser.Seats[0] = cruiser.Seats[0] with { Role = frontRole, X = 0.02f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = frontSeat };   // ⭐ CE-13409 — he had no place; hips 0.60 m up (the IG measured the cushion on its mesh, step 2): at 0.75 a man's head was through a sedan's roof
                 // ⭐ CE-13375 (D3) — the back seat: seats 1–3 sit behind the cage (a prisoner takes the last free one)
                 cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.92f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
                 cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.92f, Y = 0f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
@@ -2679,7 +2679,7 @@ namespace Hrot.Map.Definitions.Tkb
             }
             CityCar(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser", "#2A4B8D", driverSeat: TkbEntityTypes.Security_Patrol, frontSeat: TkbEntityTypes.Security_Patrol);
             Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
-            CityCar(TkbEntityTypes.Car_Taxi, "Taxi", "#F2C230", driverSeat: Crew, frontSeat: 0L);   // ⭐ CE-13444 — a civilian at the wheel, the seat beside him free
+            CityCar(TkbEntityTypes.Car_Taxi, "Taxi", "#F2C230", driverSeat: Crew, frontSeat: 0L, frontRole: Fdp.Toolkit.Behavior.Components.SeatRole.Commander);   // ⭐ CE-13444 — a civilian at the wheel; T-6: the seat beside him is no PASSENGER seat, so a fare sits in the back, the right-hand (kerb) side first
             tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleLightsDto
             {
                 Lights = { new() { Id = 10, Kind = Fdp.Toolkit.Tkb.Domain.LightKind.TaxiSign, Socket = "light_taxi" } },   // ⭐ T-7 — ⛔ no EmergencyServiceDto: a taxi is no emergency vehicle

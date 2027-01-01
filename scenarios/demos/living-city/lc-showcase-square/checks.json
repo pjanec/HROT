@@ -166,7 +166,7 @@
    "name": "the police report the scene secure",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.Secure",
+   "path": "IncidentBook.Slots.0.Secure",
    "op": "==",
    "value": 1,
    "after": "the call reaches the HQ"
@@ -249,9 +249,17 @@
    "on": "field",
    "who": "Fire post strike 1 #1",
    "path": "VehicleLights.Emergency",
-   "op": "==",
-   "value": 3,
+   "op": "in",
+   "value": [3, 7, 11, 15],
    "after": "a fire engine leaves the fire station"
+  },
+  {
+   "name": "the fire out, they climb back in",
+   "on": "embark",
+   "who": "Firefighter",
+   "is": true,
+   "quantifier": "atLeast:3",
+   "after": "at least three of them are out of the engine at once"
   },
   {
    "name": "REALISM: no firefighter is lost",

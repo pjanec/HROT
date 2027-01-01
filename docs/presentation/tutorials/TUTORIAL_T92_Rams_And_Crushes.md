@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-92-rams-and-crushes` on `bt-range`: KEY92
+`scenarios/tutorials/tut-92-rams-and-crushes` on `bt-range`: ⭐ **PASS 9 / 9**, golden recorded (`2027-01-01`): one car flat under the tank, one shoved 15 m and more by the blade; neither driver scratched, nobody fires
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|

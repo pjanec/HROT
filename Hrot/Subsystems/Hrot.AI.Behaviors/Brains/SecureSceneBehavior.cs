@@ -31,7 +31,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <see cref="AssignTacticalIntentEvent"/> (<c>MoveToLocation</c>, then <c>HoldTheLine</c> once he is on his post) and a
     /// <c>SetEngagementAreaEvent</c> for his outward arc, both published on the bus.</para>
     ///
-    /// <para>⚠ <b>The scene-secure REPORT is not wired yet</b> (§22.1a-bis, R-106): <c>IncidentPicture</c> is behaviors' <c>CE-13315</c> and
+    /// <para>⚠ <b>The scene-secure REPORT is not wired yet</b> (§22.1a-bis, R-106): the incident (an <c>IncidentBook</c> slot) is behaviors' <c>CE-13315</c> and
     /// is not built. <see cref="SecureSceneState.Secure"/> is raised here once EVERY post is held; the publish into the HQ's picture is one
     /// line on their side when it lands. ⛔ A second picture is NOT built here.</para>
     /// </summary>
@@ -137,7 +137,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
 
             // ⭐ §22.1d — the cordon's result is DATA on the commander, so a checks.json row can judge "scene secure" (R-4277) and
-            //   behaviors' IncidentPicture (CE-13315) can read it. Registered and ADDED WITH ITS FINAL VALUE here, in the SERIAL
+            //   behaviors' incident (an IncidentBook slot, CE-13315) can read it. Registered and ADDED WITH ITS FINAL VALUE here, in the SERIAL
             //   resolver — ⛔ never lazily inside the parallel brain phase.
             if (!world.IsComponentTypeRegistered<CordonState>()) world.RegisterComponent<CordonState>();
             var seed = new CordonState { Posts = 0, Held = 0, Secure = 0, Outer = Outer(in block.Params), Scene = block.Params.Scene };
@@ -342,7 +342,7 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Secure = (byte)(ws.Count > 0 && canMan > 0 && held >= canMan ? 1 : 0);   // ⭐ CE-3928 ② — every post it can man (all of them, with men enough)
             // ⭐⭐ CE-13319 (PD-6) — SCENE SECURE IS REPORTED UP, on the ordinary report path, the moment it RISES (⛔ never every tick).
             //   📄 behaviors' NOTE_Behaviors_To_Aero_Secure_As_A_Progress_Report: the dispatch HQ (CE-13315) reads this group's row as
-            //   Progress == ObjectiveSecure and moves the incident to Working. ⛔ No IncidentPicture is written here — one producer (§22.1a-bis).
+            //   Progress == ObjectiveSecure and moves the incident to Working. ⛔ No IncidentBook is written here — one producer (§22.1a-bis).
             if (was == 0 && ws.Secure == 1)
                 CommandNodes.ReportProgress(world, self, Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure, ws.Scene);
             Publish(ref ws, (byte)held, self, world);

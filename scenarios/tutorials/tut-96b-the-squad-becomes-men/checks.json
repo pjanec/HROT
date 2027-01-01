@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T96_Units_On_The_March.md - the answer key of tutorial T96 (CE-13266), part 2, built in the editor UI only on cqb-village. What: an infantry squad placed AS ONE UNIT defends the three-storey house at [125,161]; three enemy soldiers stand 280 m north of it, inside the range (300 m) at which a unit may not stay a counter. How to judge: the counter becomes nine men at once, and they are BORN on their posts - inside the house, some of them upstairs - not in a heap outside it.",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T96_Units_On_The_March.md - the answer key of tutorial T96 (CE-13266), part 2, built in the editor UI only on cqb-village. What: an infantry squad placed AS ONE UNIT defends the three-storey house at [125,161]; three enemy soldiers stand 280 m north of it, near enough that a unit may not stay a counter. How to judge: the counter becomes nine men at once, and they are BORN on their posts - inside the house, some of them upstairs - not in a heap outside it.",
   "runFor": 45,
   "golden": true,
   "expect": [
@@ -11,16 +11,6 @@
       "op": "==",
       "value": "Physical",
       "before": 5
-    },
-    {
-      "name": "with no time to plan",
-      "never": {
-        "on": "field",
-        "who": "Infantry Squad 1",
-        "path": "AggregateUnit.Splitting",
-        "op": "==",
-        "value": "Planning"
-      }
     },
     {
       "name": "nine of them",

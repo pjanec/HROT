@@ -14,7 +14,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-94-the-platoon-attack` on `test-town`: KEY94
+`scenarios/tutorials/tut-94-the-platoon-attack` on `test-town`: ⭐ **PASS 6 / 6**, golden recorded (`2027-01-01`): the second squad never moves before the first is set; then it goes past it to the objective
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|
