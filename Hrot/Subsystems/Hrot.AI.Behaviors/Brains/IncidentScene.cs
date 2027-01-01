@@ -638,7 +638,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}" : "")}}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}{(BagOf(world, picture.SuspectNetId) ? ",\"bag\":true" : "")}" : "")}}}");
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
@@ -649,6 +649,11 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐⭐ <c>CE-13396</c> — what the caller told of the man he saw: a DESCRIPTION goes to the officer, ⛔ never the man himself.</summary>
+        /// <summary>⭐ <c>CE-3945</c> — the man the callers described holds somebody's bag: a robbery, whose proof is the bag.</summary>
+        private static bool BagOf(EntityRepository world, int netId)
+            => netId != 0 && world.HasSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()
+               && world.GetSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()!.TryGetEntity(netId, out var man) && ArrestBehavior.HasSomebodysBag(world, man);
+
         private static uint LookOf(EntityRepository world, int netId)
             => netId != 0 && world.HasSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()
                && world.GetSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()!.TryGetEntity(netId, out var man) ? SuspectLook.Of(world, man) : 0u;

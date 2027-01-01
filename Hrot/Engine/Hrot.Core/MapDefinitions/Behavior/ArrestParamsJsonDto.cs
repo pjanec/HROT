@@ -30,5 +30,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13396</c> — what the caller said he looks like (<c>SuspectLook</c>, one number); 0 = nothing. He stops the first man who looks like that, and lets him go when he has nothing on him.</summary>
         [JsonPropertyName("look")]
         public uint Look;
+
+        /// <summary>⭐ <c>CE-3945</c> — the call was a robbery of a bag: only somebody's bag proves the man; a lookalike with just a weapon is held for it and the hunt goes on. APPENDED.</summary>
+        [JsonPropertyName("bag")]
+        public bool Bag;
     }
 }
