@@ -2699,12 +2699,13 @@ namespace Hrot.Map.Definitions.Tkb
                 },
             });
             // ⭐ CE-13418 ⑤ — the HMMWV, every variant (DIS 1.1.225.6.1): its passenger seats 0 back left · 1 back right · 2 front right, 5 the driver, 6 an observer's front right. The man in the roof ring (3)
-            //   climbs in as before: he stands in the hatch, no door's clip fits him. He is let in on the right, so his role opens that door
+            //   goes by the back right door: no door's clip ends standing in a hatch, so it ends on the back seat, and he stands up from there
             foreach (long hmmwv in new[] { TkbEntityTypes.Truck_HMMWV, TkbEntityTypes.Truck_HMMWV_NoCrew, TkbEntityTypes.Truck_HMMWV_Observer, TkbEntityTypes.Truck_HMMWV_Rws, TkbEntityTypes.Truck_HMMWV_Cabin,
                                           TkbEntityTypes.Truck_HMMWV_CabinRws, TkbEntityTypes.Ew_DroneJammer, TkbEntityTypes.Truck_DroneLauncher })
             {
                 var backRight = Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.RearRight, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, -0.10f, 2.16f, -0.63f, -0.55f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1);
                 backRight.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner);
+                backRight.Seats.Add(3);   // ⭐ CE-13447 DB-19 — the gunner: down into the cab and out by this door, and in the same way
                 bool observer = hmmwv == TkbEntityTypes.Truck_HMMWV_Observer;
                 tkbDb.GetByType(hmmwv)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
                 {

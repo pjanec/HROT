@@ -101,12 +101,13 @@ namespace Fdp.Toolkit.Navigation
         [ThreadStatic] private static EntityRepository? t_hullsOf;
 
         /// <summary>⭐ CE-16047 — does <paramref name="point"/> lie in (or within <paramref name="room"/> m of) a land vehicle that stands? For a brain choosing a PLACE for a man; not per frame per man. 0 B once warm.</summary>
-        public static bool InStanding(EntityRepository repo, System.Numerics.Vector3 point, float standingMps, float room)
+        public static bool InStanding(EntityRepository repo, System.Numerics.Vector3 point, float standingMps, float room, Entity except = default)
         {
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) return false;
             if (t_hullsOf != repo) { t_hulls = repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build(); t_hullsOf = repo; }
             foreach (var e in t_hulls!)
             {
+                if (e == except) continue;
                 var d3 = repo.GetComponentRO<SimTransform>(e).Position.AsVector3 - point;
                 if (d3.X * d3.X + d3.Y * d3.Y > 400f || MathF.Abs(d3.Z) > 2.5f || !TryStanding(repo, e, standingMps, out var box)) continue;
                 var d = new Vector2(point.X, point.Y) - box.Centre;
