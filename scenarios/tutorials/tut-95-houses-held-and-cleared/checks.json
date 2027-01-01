@@ -28,18 +28,24 @@
       "name": "they fire on the attackers",
       "on": "shot",
       "by": "*Infantry Squad 1 ",
-      "at": ["*Infantry Squad 2 ", "*Infantry Squad 3 "]
+      "at": [
+        "*Infantry Squad 2 ",
+        "*Infantry Squad 3 "
+      ]
     },
     {
       "name": "the attackers fire back",
       "on": "shot",
-      "by": ["*Infantry Squad 2 ", "*Infantry Squad 3 "],
+      "by": [
+        "*Infantry Squad 2 ",
+        "*Infantry Squad 3 "
+      ],
       "at": "*Infantry Squad 1 "
     },
     {
       "name": "an attacker is hit",
       "on": "field",
-      "who": ["*Infantry Squad 2 ", "*Infantry Squad 3 "],
+      "who": "*Infantry Squad 2 ",
       "path": "Health.Current",
       "op": "<",
       "value": 20
@@ -47,7 +53,7 @@
     {
       "name": "an attacker gets in",
       "on": "near",
-      "who": ["*Infantry Squad 2 ", "*Infantry Squad 3 "],
+      "who": "*Infantry Squad 2 ",
       "point": [
         105,
         104
@@ -66,8 +72,14 @@
       "name": "REALISM: nor one of the attackers an attacker",
       "never": {
         "on": "shot",
-        "by": ["*Infantry Squad 2 ", "*Infantry Squad 3 "],
-        "hit": ["*Infantry Squad 2 ", "*Infantry Squad 3 "]
+        "by": [
+          "*Infantry Squad 2 ",
+          "*Infantry Squad 3 "
+        ],
+        "hit": [
+          "*Infantry Squad 2 ",
+          "*Infantry Squad 3 "
+        ]
       }
     }
   ]
