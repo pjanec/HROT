@@ -197,19 +197,6 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.CasualtyPacked != 0)
             {
                 var casualty = new Entity((ulong)ws.CasualtyPacked);
-                // ⭐⭐ CE-13435 — another medic took him first (or in the same tick, with the lower index): I leave him to that one and ask again —
-                //   one medic per casualty, the rest to the next (📐 ir-incident-medics: both of one crew held the same P1, one treating, one waiting)
-                double held = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
-                if (Fdp.Toolkit.Spatial.Eqs.CasualtiesGenerator.OutrankedOn(world, self, casualty, held)
-                    || Fdp.Toolkit.Spatial.Eqs.CasualtiesGenerator.CarriedByAnother(world, self, casualty))   // ⭐ CE-13435 — or another man has him in his arms
-                {
-                    TreatCasualtyNodes.Leave(world, self, ref ws.Treating);
-                    ws.CasualtyPacked = 0;
-                    ws.FromCcs = 0;
-                    ws.Treating = default;
-                    Unclaim(world, self);
-                    return NodeStatus.Running;
-                }
                 var status = TreatCasualtyNodes.Treat(world, self, casualty, treatFor, ref ws.Treating);
                 if (status == NodeStatus.Running) return NodeStatus.Running;
                 if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
@@ -263,10 +250,7 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int i = 0; i < answered && pick < 0; i++)
                 {
                     var c = new Entity((ulong)found[i].EntityId);
-                    // ⭐⭐ CE-13435 — a walking man at the CCS is treated once he has STOPPED there: ⛔ was "within 8 m", so a medic knelt to him as he walked
-                    //   in, rose as he walked out of reach and knelt again (📐 ir-incident-medics, --verify: Standing→Crouched→Standing→Crouched in 6 s)
-                    if (Fdp.Toolkit.Combat.Injury.StateOf(world, c) != Fdp.Toolkit.Combat.InjuryState.Wounded
-                        || NearCcs(world, c, p.Ccs) && !Fdp.Toolkit.Combat.HitModel.IsMoving(world, c)) { pick = i; continue; }
+                    if (Fdp.Toolkit.Combat.Injury.StateOf(world, c) != Fdp.Toolkit.Combat.InjuryState.Wounded || NearCcs(world, c, p.Ccs)) { pick = i; continue; }
                     Tell(ref ws, self, world, c, now);
                 }
                 if (pick < 0) return NodeStatus.Running;   // only walking casualties: they are on their way; ⛔ not "the scene is clear"

@@ -163,60 +163,6 @@ namespace Fdp.Toolkit.Tests.Eqs
             Assert.Equal((long)him.PackedValue, found[0].EntityId);
         }
 
-        /// <summary>
-        /// ⭐⭐ <c>CE-13435</c> — two medics holding the SAME man (they asked in one tick): the OLDER claim keeps him, the other is outranked; claims of the same
-        /// tick go to the lower entity index — the same answer on every thread; a lapsed or a different man's claim outranks nobody.
-        /// 🔴 Red-proof: <c>OutrankedOn</c> always false ⇒ both keep him ⇒ red.
-        /// </summary>
-        [Fact]
-        public void CE13435_TwoMedicsOnOneMan_TheOlderClaimKeepsHim_ATieGoesToTheLowerIndex()
-        {
-            var first = Man(0f, Max);
-            var second = Man(1f, Max);
-            var him = Man(10f, 20f);
-            var other = Man(20f, 20f);
-            long h = (long)him.PackedValue;
-
-            _w.AddComponent(first, new CasualtyClaim { Casualty = h, Until = 60.0, Since = 0.0 });
-            _w.AddComponent(second, new CasualtyClaim { Casualty = h, Until = 60.0, Since = 0.5 });
-            Assert.False(CasualtiesGenerator.OutrankedOn(_w, first, him, 1.0), "the older claim keeps him");
-            Assert.True(CasualtiesGenerator.OutrankedOn(_w, second, him, 1.0), "the younger one leaves him");
-
-            _w.SetComponent(second, new CasualtyClaim { Casualty = h, Until = 60.0, Since = 0.0 });   // the same tick
-            var (low, high) = first.Index < second.Index ? (first, second) : (second, first);
-            Assert.False(CasualtiesGenerator.OutrankedOn(_w, low, him, 1.0), "a tie: the lower index keeps him");
-            Assert.True(CasualtiesGenerator.OutrankedOn(_w, high, him, 1.0), "a tie: the higher index leaves him");
-
-            _w.SetComponent(low, new CasualtyClaim { Casualty = h, Until = 0.5, Since = 0.0 });   // lapsed
-            Assert.False(CasualtiesGenerator.OutrankedOn(_w, high, him, 1.0), "a lapsed claim outranks nobody");
-            _w.SetComponent(low, new CasualtyClaim { Casualty = (long)other.PackedValue, Until = 60.0, Since = 0.0 });
-            Assert.False(CasualtiesGenerator.OutrankedOn(_w, high, him, 1.0), "a claim on another man outranks nobody");
-        }
-
-        /// <summary>
-        /// ⭐ <c>CE-13435</c> — a man another PERSON is carrying is not offered (he is in hands already); a man SEATED in a vehicle still is (CE-13364).
-        /// 🔴 Red-proof: <c>CarriedByAnother</c> always false ⇒ the carried man is offered ⇒ red.
-        /// </summary>
-        [Fact]
-        public void CE13435_AManAnotherIsCarrying_IsNotOffered_ASeatedOneIs()
-        {
-            _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
-            _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
-            var medic = Man(0f, Max);
-            var policeman = Man(9f, Max);
-            _w.AddComponent(policeman, new Fdp.Toolkit.Behavior.Components.PersonCarrier());
-            var car = _w.CreateEntity();
-            var carried = Man(10f, 20f);
-            var seated = Man(12f, 20f);
-            _w.AddComponent(carried, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = policeman });
-            _w.AddComponent(seated, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = car });
-
-            var sensor = Ask(medic, Vector3.Zero, 200f);
-            Span<EqsResult> found = stackalloc EqsResult[8];
-            Assert.Equal(1, new CasualtiesGenerator().Generate(medic, ref sensor, _w, found));
-            Assert.Equal((long)seated.PackedValue, found[0].EntityId);
-        }
-
         /// <summary>⛔ Out of the scene's radius is out of the answer — a medic at THIS incident does not wander to the next one.</summary>
         [Fact]
         public void CE13329_BeyondTheScenesRadius_IsNotOffered()
