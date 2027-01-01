@@ -1,0 +1,92 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - a city of two macros: towns/demo-city-green/services and towns/demo-city-green/life, and an injected traffic accident (inject/traffic-accident). Nothing else is placed by hand. (demo-city-green bakes no station buildings, so the services kit places them.) Judge: every station stands at its own building and the HQ takes them all; cars drive, people stand in the square; a passer-by phones the crash in and the police and an ambulance come."
+ },
+ "entities": {
+  "13450002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Town services",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "towns/demo-city-green/services",
+    "Args": {}
+   }
+  },
+  "13450002-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Town life",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "towns/demo-city-green/life",
+    "Args": {}
+   }
+  },
+  "13450002-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     470,
+     395.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Accident",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "inject/traffic-accident",
+    "Args": {}
+   }
+  }
+ }
+}

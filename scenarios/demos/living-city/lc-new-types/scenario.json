@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: the new Living City types (CE-13294, CE-13296) on living-town: the four station posts (660 hospital, 661 fire, 662 police, 663 news), an ambulance (176) and a news van (177) driving by their mission plans, and an air ambulance (427), a police helicopter (428) and a news helicopter (429) flying their routes. Judge: every type is there after load; the ambulance and the news van reach their points; each helicopter reaches its point at altitude. Check: scripts/scenario-regression.sh lc-new-types"
+  "description": "What: the new Living City types (CE-13294, CE-13296) on living-town: the four station posts (660 hospital, 661 fire, 662 police, 663 news), an ambulance (176) and a news van (177) driving by their mission plans, and an air ambulance (427), a police helicopter (428) and a news helicopter (429) flying their routes. Judge: every type is there after load; the ambulance and the news van reach their points; each helicopter reaches its point at altitude. Check: scripts/scenario-regression.sh lc-new-types Its four stations are placed by hand on purpose: this is the test of the station TYPES themselves (CE-13450)."
  },
  "entities": {
   "1c000004-0000-4000-8000-000000000001": {

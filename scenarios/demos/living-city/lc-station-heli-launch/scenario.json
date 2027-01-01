@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: CE-3921 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a719.2) - the hospital station sends its air ambulance from the ROOF PAD and takes it back. The station post stands at the back of the ambulance bay (@Key 'hospital') with 1 helicopter in stock; its pad is 10 m to its right, on the hospital's flat roof: the pad's height is that roof's (7 m, CE-3922), not the type's 10 m. At 5 s the operator orders StationLaunch: the helicopter stands on the roof pad with its pilot and crewman and the stock falls to 0. At 10 s it is ordered to a point in the air south of the hospital, at 30 s back down onto the pad. Judge: it starts at the pad (not at the bay), flies out, lands on the roof and is taken into the stock (helicopter and crew gone, stock 1 again). Fail: it starts at the bay or in the street, has no crew, never leaves or returns, or is not taken back. Check: checks.json"
+    "description": "What: CE-3921 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.2) - the hospital station sends its air ambulance from the ROOF PAD and takes it back. The station post stands at the back of the ambulance bay (@Key 'hospital') with 1 helicopter in stock; its pad is 10 m to its right, on the hospital's flat roof: the pad's height is that roof's (7 m, CE-3922), not the type's 10 m. At 5 s the operator orders StationLaunch: the helicopter stands on the roof pad with its pilot and crewman and the stock falls to 0. At 10 s it is ordered to a point in the air south of the hospital, at 30 s back down onto the pad. Judge: it starts at the pad (not at the bay), flies out, lands on the roof and is taken into the stock (helicopter and crew gone, stock 1 again). Fail: it starts at the bay or in the street, has no crew, never leaves or returns, or is not taken back. Check: checks.json"
   },
   "entities": {
     "3921a000-0000-4000-8000-000000000001": {
@@ -25,34 +25,21 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 660
+        "TkbType": 8813
       },
       "EntityInfo": {
-        "Name": "Hospital",
+        "Name": "services/hospital",
         "ForceId": "Neutral"
       },
-      "RefKey": {
-        "Value": "hospital"
-      },
-      "DroneStock": {
-        "Type0": 427,
-        "Type1": 0,
-        "Type2": 0,
-        "Type3": 0,
-        "Count0": 1,
-        "Count1": 0,
-        "Count2": 0,
-        "Count3": 0,
-        "Launched": 0,
-        "Recovered": 0,
-        "Type4": 0,
-        "Type5": 0,
-        "Type6": 0,
-        "Type7": 0,
-        "Count4": 0,
-        "Count5": 0,
-        "Count6": 0,
-        "Count7": 0
+      "MacroInstance": {
+        "Macro": "services/hospital",
+        "Args": {
+          "name": "Hospital",
+          "side": "Neutral",
+          "building": "hospital",
+          "cars": 0,
+          "helicopters": 1
+        }
       }
     },
     "3921a000-0000-4000-8000-000000000002": {
