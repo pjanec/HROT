@@ -18,10 +18,10 @@
       "name": "nobody aboard is hurt before it",
       "never": {
         "on": "field",
-        "who": "Rifleman 1",
+        "who": "InfantrySoldier 1",
         "path": "Health.Current",
         "op": "<",
-        "value": 25
+        "value": 100
       },
       "before": "the rocket opens a hole in the craft's side"
     },
@@ -41,8 +41,8 @@
       "name": "then the rifle reaches him through it",
       "on": "shot",
       "by": "AfghanFighterRpg 1",
-      "hit": "Rifleman 1",
-      "after": 34
+      "hit": "InfantrySoldier 1",
+      "after": "the rocket opens a hole in the craft's side+0.5"
     },
     {
       "name": "and the craft still floats",

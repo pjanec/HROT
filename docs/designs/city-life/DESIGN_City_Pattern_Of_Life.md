@@ -553,6 +553,7 @@ nearest ramp within 80 m whose far end is at the destination's level. Called by 
 | **Q2** | where the trip's end lives while SUMO drives | a recorded `TripLeg` row on the traffic node, keyed by the id | on the SUMO vehicle — SUMO keeps no payload and a replay would lose it |
 | **Q3** | SUMO → ours | the external vehicle's arrival (it leaves the sim at its end) ⇒ `RequestCar` with the same id, pose, type + paint (CE-13442), the brain named by the `TripLeg` | a second conversion path — ruling 9 |
 | **Q4** | the bay channel | `BayRequest` in the brain group, `BayGrant` in the muscle group (R-180), grants in entity-id order in the serial step; a brain-side write of the table throws | the brain writes the table — C-4 |
+| **Q5** | where an open lot and its bays come from — ⛔ measured `2027-01-01`: NONE exist (living-town's only `surface` is the paved square; `SpotKind.ParkingLot` has no reader; no bay data anywhere) | a `surface` polygon tagged `amenity=parking` (OSM's own tag) is an open lot; its bays are DERIVED at load — rows of 2.5 × 5 m along its longest edge with a 6 m aisle, each bay its centre + axis; ⭐ living-town gets one lot (4 bays, for `pl-lot-full`) next to the shops | bays authored one by one — every map would need them · OSM `parking_space` ways only — most maps lack them (a later override, not the base) |
 
 ## 9. PL-8 — the witness call: the city reports its own incident *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Witness_Calls.md); PLAN_Living_City §13 WC-1…WC-5)*
 

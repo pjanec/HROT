@@ -1,0 +1,434 @@
+{
+  "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify tut-91b-no-way-by-water --verify-capture (or POST /director/verify {scenario, capture: true})",
+  "scenario": "tut-91b-no-way-by-water",
+  "meaning": 2,
+  "steps": 2401,
+  "times": {
+    "it says there is no way": 0.25
+  },
+  "shots": [],
+  "blasts": [],
+  "snapshots": [
+    {
+      "t": 0,
+      "units": {
+        "Speedboat 1": {
+          "position": [
+            725,
+            770,
+            0
+          ],
+          "health": 200,
+          "visible": {
+            "EntityInfo.ForceId": "Friend",
+            "NavigationStatus.Phase": "Idle",
+            "NavigationStatus.Result": "InProgress",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "68ee64655a415739",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveMissionPlan": "8c046209c591eaaf",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "8391675003fb13e1",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8725187a9b24061c",
+            "EntityGuid": "82d51ff8170f03aa",
+            "EntityInfo": "0fb22078ae59f968",
+            "Health": "7a5ad23bdd1fc5fb",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "c31d97a7e3cea5cf",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MissionPlan": "e31a1846ba9558dd",
+            "MissionPlanQueue": "6d15872dca9d3dad",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "d899c827a9cbab59",
+            "PhysicsCollider": "732a8389f0c946fa",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "b23a785496f51560",
+            "SensorMount": "c67d48d4d700535b",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "bde681e0ecbf6e67",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "3b02ef1a03da2515",
+            "TkbIdentity": "66e570e138613816",
+            "VisualData": "2bad1f80f7a741c0",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 10,
+      "units": {
+        "Speedboat 1": {
+          "position": [
+            725,
+            770,
+            0
+          ],
+          "health": 200,
+          "visible": {
+            "EntityInfo.ForceId": "Friend",
+            "NavigationStatus.Phase": "Idle",
+            "NavigationStatus.Result": "FailedUnreachable",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "bd535db155beedce",
+            "ActionStatus": "91dee81ade4700ec",
+            "ActiveMissionPlan": "8c046209c591eaaf",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AirFollower": "27f0dd151e93913f",
+            "AirPath": "4a340ca16bd28ff2",
+            "BehaviorState": "b08ec4c02608f81b",
+            "BlueprintAssignments": "09612b07b5ecb5a5",
+            "BlueprintBlackboard256": "009826b75e8e8192",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "f02bbeb1ad35e3ce",
+            "CarrierSeats": "8391675003fb13e1",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8725187a9b24061c",
+            "EntityGuid": "82d51ff8170f03aa",
+            "EntityInfo": "0fb22078ae59f968",
+            "Health": "7a5ad23bdd1fc5fb",
+            "HeatSource": "6173d12d4d1bada0",
+            "HeatTrack": "10507d1789865a51",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "c31d97a7e3cea5cf",
+            "LocomotionChannel": "304e72b0ec47b717",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MissionAdapterState": "c7388db1c1e9b6ce",
+            "MissionPlan": "e31a1846ba9558dd",
+            "MissionPlanQueue": "daef0e287ecf9df0",
+            "NavigationApplied": "7ce6c94c3c8cba80",
+            "NavigationIntent": "42b1bba6a4f07664",
+            "NavigationStatus": "1e92caee882812a1",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "d899c827a9cbab59",
+            "PhysicsCollider": "732a8389f0c946fa",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "b23a785496f51560",
+            "SensorMount": "c67d48d4d700535b",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "bde681e0ecbf6e67",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "3b02ef1a03da2515",
+            "TkbIdentity": "66e570e138613816",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "2bad1f80f7a741c0",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 20,
+      "units": {
+        "Speedboat 1": {
+          "position": [
+            725,
+            770,
+            0
+          ],
+          "health": 200,
+          "visible": {
+            "EntityInfo.ForceId": "Friend",
+            "NavigationStatus.Phase": "Idle",
+            "NavigationStatus.Result": "FailedUnreachable",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "bd535db155beedce",
+            "ActionStatus": "91dee81ade4700ec",
+            "ActiveMissionPlan": "8c046209c591eaaf",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AirFollower": "27f0dd151e93913f",
+            "AirPath": "4a340ca16bd28ff2",
+            "BehaviorState": "b08ec4c02608f81b",
+            "BlueprintAssignments": "09612b07b5ecb5a5",
+            "BlueprintBlackboard256": "009826b75e8e8192",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "f02bbeb1ad35e3ce",
+            "CarrierSeats": "8391675003fb13e1",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8725187a9b24061c",
+            "EntityGuid": "82d51ff8170f03aa",
+            "EntityInfo": "0fb22078ae59f968",
+            "Health": "7a5ad23bdd1fc5fb",
+            "HeatSource": "6173d12d4d1bada0",
+            "HeatTrack": "4afe72041aa4d45d",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "c31d97a7e3cea5cf",
+            "LocomotionChannel": "304e72b0ec47b717",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MissionAdapterState": "c7388db1c1e9b6ce",
+            "MissionPlan": "e31a1846ba9558dd",
+            "MissionPlanQueue": "daef0e287ecf9df0",
+            "NavigationApplied": "7ce6c94c3c8cba80",
+            "NavigationIntent": "42b1bba6a4f07664",
+            "NavigationStatus": "1e92caee882812a1",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "d899c827a9cbab59",
+            "PhysicsCollider": "732a8389f0c946fa",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "b23a785496f51560",
+            "SensorMount": "c67d48d4d700535b",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "bde681e0ecbf6e67",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "3b02ef1a03da2515",
+            "TkbIdentity": "66e570e138613816",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "2bad1f80f7a741c0",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 30,
+      "units": {
+        "Speedboat 1": {
+          "position": [
+            725,
+            770,
+            0
+          ],
+          "health": 200,
+          "visible": {
+            "EntityInfo.ForceId": "Friend",
+            "NavigationStatus.Phase": "Idle",
+            "NavigationStatus.Result": "FailedUnreachable",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "bd535db155beedce",
+            "ActionStatus": "91dee81ade4700ec",
+            "ActiveMissionPlan": "8c046209c591eaaf",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AirFollower": "27f0dd151e93913f",
+            "AirPath": "4a340ca16bd28ff2",
+            "BehaviorState": "b08ec4c02608f81b",
+            "BlueprintAssignments": "09612b07b5ecb5a5",
+            "BlueprintBlackboard256": "009826b75e8e8192",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "f02bbeb1ad35e3ce",
+            "CarrierSeats": "8391675003fb13e1",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8725187a9b24061c",
+            "EntityGuid": "82d51ff8170f03aa",
+            "EntityInfo": "0fb22078ae59f968",
+            "Health": "7a5ad23bdd1fc5fb",
+            "HeatSource": "6173d12d4d1bada0",
+            "HeatTrack": "3141ffcb99ecd9bf",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "c31d97a7e3cea5cf",
+            "LocomotionChannel": "304e72b0ec47b717",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MissionAdapterState": "c7388db1c1e9b6ce",
+            "MissionPlan": "e31a1846ba9558dd",
+            "MissionPlanQueue": "daef0e287ecf9df0",
+            "NavigationApplied": "7ce6c94c3c8cba80",
+            "NavigationIntent": "42b1bba6a4f07664",
+            "NavigationStatus": "1e92caee882812a1",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "d899c827a9cbab59",
+            "PhysicsCollider": "732a8389f0c946fa",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "b23a785496f51560",
+            "SensorMount": "c67d48d4d700535b",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "bde681e0ecbf6e67",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "3b02ef1a03da2515",
+            "TkbIdentity": "66e570e138613816",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "2bad1f80f7a741c0",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 40,
+      "units": {
+        "Speedboat 1": {
+          "position": [
+            725,
+            770,
+            0
+          ],
+          "health": 200,
+          "visible": {
+            "EntityInfo.ForceId": "Friend",
+            "NavigationStatus.Phase": "Idle",
+            "NavigationStatus.Result": "FailedUnreachable",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "bd535db155beedce",
+            "ActionStatus": "91dee81ade4700ec",
+            "ActiveMissionPlan": "8c046209c591eaaf",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AirFollower": "27f0dd151e93913f",
+            "AirPath": "4a340ca16bd28ff2",
+            "BehaviorState": "b08ec4c02608f81b",
+            "BlueprintAssignments": "09612b07b5ecb5a5",
+            "BlueprintBlackboard256": "009826b75e8e8192",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "f02bbeb1ad35e3ce",
+            "CarrierSeats": "8391675003fb13e1",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8725187a9b24061c",
+            "EntityGuid": "82d51ff8170f03aa",
+            "EntityInfo": "0fb22078ae59f968",
+            "Health": "7a5ad23bdd1fc5fb",
+            "HeatSource": "6173d12d4d1bada0",
+            "HeatTrack": "34f1c922639aad40",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "c31d97a7e3cea5cf",
+            "LocomotionChannel": "304e72b0ec47b717",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MissionAdapterState": "c7388db1c1e9b6ce",
+            "MissionPlan": "e31a1846ba9558dd",
+            "MissionPlanQueue": "daef0e287ecf9df0",
+            "NavigationApplied": "7ce6c94c3c8cba80",
+            "NavigationIntent": "42b1bba6a4f07664",
+            "NavigationStatus": "1e92caee882812a1",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "d899c827a9cbab59",
+            "PhysicsCollider": "732a8389f0c946fa",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "b23a785496f51560",
+            "SensorMount": "c67d48d4d700535b",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "bde681e0ecbf6e67",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "3b02ef1a03da2515",
+            "TkbIdentity": "66e570e138613816",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "2bad1f80f7a741c0",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    }
+  ],
+  "verdicts": {
+    "it says there is no way": 0.25,
+    "it stays where it lies": null,
+    "and never runs aground": null
+  }
+}

@@ -88,6 +88,7 @@ namespace Fdp.Toolkit.Navigation
         private static bool TryStanding(EntityRepository repo, Entity e, float standingMps, out VesselBox box)
         {
             box = default;
+            if (Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, e)) return TryLanded(repo, e, out box);
             if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e) || Fdp.Toolkit.Motion.Locomotions.SpeedOf(repo, e) >= standingMps || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e)
                 || repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) return false;
             ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
@@ -97,16 +98,43 @@ namespace Fdp.Toolkit.Navigation
             return true;
         }
 
+        /// <summary>How far an aircraft's nose reaches ahead of its foremost wheel or skid (m).</summary>
+        private const float NoseAheadM = 1.5f;
+
+        /// <summary>
+        /// ⭐ <c>CE-16047</c> (the user, live: <i>"medic carrying the patient went through the landed helicopter, not around it"</i>) — an aircraft ON THE GROUND, as its BODY stands there: as wide as its wheels or skids, from
+        /// its tail to just ahead of its nose. ⛔ Not its type's width, which is the rotor disc or the wings (its doors would lie inside), and none men walk into (a ramp, a deck: their way aboard is their own).
+        /// </summary>
+        private static bool TryLanded(EntityRepository repo, Entity e, out VesselBox box)
+        {
+            box = default;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightState>() || !repo.HasComponent<Fdp.Toolkit.Motion.FlightState>(e) || repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(e).Airborne != 0
+                || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e) || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, e, out var type)
+                || type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is not { GroundContacts.Count: > 0, Length: > 0f } body || type.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>() != null) return false;
+            var openings = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(type);
+            for (int i = 0; i < openings.Length; i++) if (openings[i].Kind == Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp) return false;
+            float side = 0f, front = 0f;
+            for (int i = 0; i < body.GroundContacts.Count; i++) { side = MathF.Max(side, MathF.Abs(body.GroundContacts[i].Y)); front = MathF.Max(front, body.GroundContacts[i].X); }
+            front = MathF.Min(front + NoseAheadM, body.Length * 0.5f);
+            ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
+            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(e) && repo.GetComponentRO<SimVelocity>(e).Linear.LengthSquared() > 0.36f) return false;   // it taxies
+            float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation), back = body.Length * 0.5f;
+            var axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw));
+            box = new VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y) + axis * ((front - back) * 0.5f), Axis = axis, HalfLength = (front + back) * 0.5f, HalfWidth = side, Entity = e, Z = t.Position.Z };
+            return true;
+        }
+
         [ThreadStatic] private static EntityQuery? t_hulls;
         [ThreadStatic] private static EntityRepository? t_hullsOf;
 
         /// <summary>⭐ CE-16047 — does <paramref name="point"/> lie in (or within <paramref name="room"/> m of) a land vehicle that stands? For a brain choosing a PLACE for a man; not per frame per man. 0 B once warm.</summary>
-        public static bool InStanding(EntityRepository repo, System.Numerics.Vector3 point, float standingMps, float room)
+        public static bool InStanding(EntityRepository repo, System.Numerics.Vector3 point, float standingMps, float room, Entity except = default)
         {
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) return false;
             if (t_hullsOf != repo) { t_hulls = repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build(); t_hullsOf = repo; }
             foreach (var e in t_hulls!)
             {
+                if (e == except) continue;
                 var d3 = repo.GetComponentRO<SimTransform>(e).Position.AsVector3 - point;
                 if (d3.X * d3.X + d3.Y * d3.Y > 400f || MathF.Abs(d3.Z) > 2.5f || !TryStanding(repo, e, standingMps, out var box)) continue;
                 var d = new Vector2(point.X, point.Y) - box.Centre;

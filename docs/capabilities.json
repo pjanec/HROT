@@ -364,7 +364,8 @@
      "capability": "A tracked helicopter or drone dives below the radar's clutter floor and then carries on or climbs back.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/rs-transit-react"
+      "scenarios/demos/air/rs-transit-react",
+      "scenarios/tutorials/tut-89-pilots-and-radars"
      ]
     }
    ]
@@ -600,7 +601,8 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ac-map-edge",
-      "scenarios/tutorials/tut-115-the-jet-and-the-ground"
+      "scenarios/tutorials/tut-115-the-jet-and-the-ground",
+      "scenarios/tutorials/tut-91-past-the-edge-and-back"
      ]
     },
     {
@@ -2492,7 +2494,8 @@
      "capability": "A rocket opens a hole in a boat's plating that later rifle fire passes through",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/naval/nv-lcm-he-hole"
+      "scenarios/demos/naval/nv-lcm-he-hole",
+      "scenarios/tutorials/tut-90-damage-at-sea"
      ]
     },
     {
@@ -3294,7 +3297,8 @@
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ia-area-clear",
       "scenarios/demos/infantry-and-squads/ia-house-hunt",
-      "scenarios/demos/platoons-and-vehicles/pc-urban-ambush"
+      "scenarios/demos/platoons-and-vehicles/pc-urban-ambush",
+      "scenarios/tutorials/tut-95-houses-held-and-cleared"
      ]
     },
     {
@@ -3391,7 +3395,8 @@
       "scenarios/demos/infantry-and-squads/ia-house-hunt",
       "scenarios/demos/infantry-and-squads/sq-defend-house",
       "scenarios/demos/platoons-and-vehicles/pc-defend-house",
-      "scenarios/tutorials/tut-100-the-platoon-defends"
+      "scenarios/tutorials/tut-100-the-platoon-defends",
+      "scenarios/tutorials/tut-95-houses-held-and-cleared"
      ]
     },
     {
@@ -6738,7 +6743,8 @@
      "capability": "A boat ordered to unconnected water reports the move unreachable and stays put",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/nav-unreachable"
+      "scenarios/demos/naval/nav-unreachable",
+      "scenarios/tutorials/tut-91b-no-way-by-water"
      ]
     },
     {

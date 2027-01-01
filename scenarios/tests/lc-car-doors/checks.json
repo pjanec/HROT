@@ -124,6 +124,13 @@
       "m": 5,
       "quantifier": "atLeast:4",
       "atEnd": true
+    },
+    {
+      "name": "(R) nobody appears in a seat or beside the car without going through a door (CE-13447)",
+      "never": {
+        "on": "pops",
+        "who": "*"
+      }
     }
   ]
 }

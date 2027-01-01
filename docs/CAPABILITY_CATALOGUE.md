@@ -142,7 +142,7 @@ Fighters search by radar, dogfight with missiles and guns, and defeat inbound mi
 - `AIR-RADAR-MISSILE-NOTCH` — A low fighter beats a radar missile by beaming into the radar notch and dropping chaff. · `ac-radar-chaff-beam`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted`, `tut-63c-past-the-sams`
 - `AIR-MULTI-MISSILE` — A fighter tracks two inbound missiles at once and defends until none is inbound. · `ac-two-missiles`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted`, `tut-63c-past-the-sams`
 - `AIR-TRANSIT-SAM-DEFENCE` — A jet in transit past SAMs defends itself with beaming and decoys, then resumes its route where it left off. · `ac-sam-dodge`, `ac-sam-dodge-route`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted` …
-- `AIR-RADAR-WARNING-DIVE` — A tracked helicopter or drone dives below the radar's clutter floor and then carries on or climbs back. · `rs-transit-react`
+- `AIR-RADAR-WARNING-DIVE` — A tracked helicopter or drone dives below the radar's clutter floor and then carries on or climbs back. · `rs-transit-react`, `tut-89-pilots-and-radars`
 
 ## `AIRFIELD-OPS` — Airfield take-off, landing and taxiing
 
@@ -178,7 +178,7 @@ Jets and rotorcraft hold safe altitude, recover from dives, fly beyond the map e
 
 - `AIR-CRUISE-ALTITUDE` — A jet holds one terrain-clearing altitude per route leg and starts climbing before higher ground. · `ac-cruise-altitude`, `tut-115-the-jet-and-the-ground`
 - `AIR-GCAS` — Ground-collision avoidance takes the stick and recovers a jet from a dive, inversion, ridge or unclimbable wall. · `ac-gcas-inverted`, `ac-gcas-ridge`, `ac-gcas-route-ridge`, `ac-gcas-steep-ridge`
-- `AIR-BEYOND-MAP-EDGE` — A jet flies beyond the terrain grid edge and returns without trouble. · `ac-map-edge`, `tut-115-the-jet-and-the-ground`
+- `AIR-BEYOND-MAP-EDGE` — A jet flies beyond the terrain grid edge and returns without trouble. · `ac-map-edge`, `tut-115-the-jet-and-the-ground`, `tut-91-past-the-edge-and-back`
 - `PEOPLE-ROTOR-FLIGHT` — A rotorcraft (dragon) flies a route, lands and takes off again · `dr-dragon-flight`
 - ⚠ `AIR-AEROBATIC-FIGURES` — An aircraft flies named aerobatic figures where its route puts them, with correct attitude and speed. · `as-full-show`, `as-solo`
 - ⚠ `AIR-DISPLAY-SMOKE` — Display aircraft switch coloured smoke on and off at route waypoints. · `as-solo`, `as-trio`
@@ -466,7 +466,7 @@ Rounds hole hulls and knock out internal parts, wrecked boats sink and shot men 
 
 - `SEA-BOAT-HULL-DAMAGE` — Rounds through a boat's hull wall damage the craft according to its armour · `nv-boat-under-fire`, `nv-lcm-engine-hit`, `tut-44-boats-under-fire`
 - `SEA-BOAT-PART-DAMAGE` — Hits reach internal parts (engine, magazine) behind the plating and knock out mobility or blow the boat up · `nv-cb90-magazine`, `nv-lcm-engine-hit`
-- `SEA-BOAT-BREACH` — A rocket opens a hole in a boat's plating that later rifle fire passes through · `nv-lcm-he-hole`
+- `SEA-BOAT-BREACH` — A rocket opens a hole in a boat's plating that later rifle fire passes through · `nv-lcm-he-hole`, `tut-90-damage-at-sea`
 - `SEA-BOAT-SINKS` — A wrecked boat floods and goes down while its men swim clear · `nv-boat-sinks`, `tut-44-boats-under-fire`
 - `SEA-SHOT-MAN-OVERBOARD` — A man hit at the rail of a moving boat falls into the sea, floats and is left behind · `gb-man-overboard`, `tut-44-boats-under-fire`
 
@@ -592,7 +592,7 @@ A trainee fires a rifle device or replica with fire modes, reloads, clears stopp
 
 Squads stack, grenade, breach and clear rooms and buildings, deciding by doctrine whether to clear or bypass.
 
-- `GROUND-INF-ENTER-CLEAR-HOUSE` — Soldiers enter and clear buildings, including approaching from a windowless side and fighting a defender inside · `ia-area-clear`, `ia-house-hunt`, `pc-urban-ambush`
+- `GROUND-INF-ENTER-CLEAR-HOUSE` — Soldiers enter and clear buildings, including approaching from a windowless side and fighting a defender inside · `ia-area-clear`, `ia-house-hunt`, `pc-urban-ambush`, `tut-95-houses-held-and-cleared`
 - ⚠ `PEOPLE-CLEAR-BUILDING` — A squad clears a building room by room without hitting civilians · `tut-29-clearing-a-house`
 - `PEOPLE-HOUSE-DUEL` — A defender fights from a house and an attacker clears it, optionally following a plan to fire from cover · `tut-1-house-duel`, `tut-1b-house-duel-plan`, `tut-2-squad-house`
 - ⚠ `TERRAIN-SQUAD-CLEARS-BUILDING` — A squad clears a building room by room from its front door and reports it cleared. · `bc-house-clear`, `bc-house-defended`
@@ -1114,7 +1114,7 @@ Boats run rivers and harbours, ships take open-sea routes, avoid each other, doc
 - `SEA-BOAT-PLANS-WATER-ROUTE` — A boat plans a water route round land and through narrow connected water instead of steering straight · `nav-around-island`, `nav-sea-to-lake`, `nav-ship-too-deep`, `os-carrier-round-the-shoal` …
 - `SEA-BOAT-RIVER-NAVIGATION` — A boat runs a bending river and estuary without grounding, across reaches at different water levels · `nav-river-bends`, `nav-river-to-reservoir`, `nav-sea-to-lake`, `sr-river-ambush` …
 - `SEA-BOAT-PASSES-BRIDGE-PIER` — A boat passes under a bridge and steers round its mid-river pier · `br-boat-under-bridge`, `tut-51-boats-find-their-way`, `tut-51b-under-the-bridge`
-- `SEA-BOAT-UNREACHABLE` — A boat ordered to unconnected water reports the move unreachable and stays put · `nav-unreachable`
+- `SEA-BOAT-UNREACHABLE` — A boat ordered to unconnected water reports the move unreachable and stays put · `nav-unreachable`, `tut-91b-no-way-by-water`
 - `SEA-BOAT-CONVOY` — Boats sail a river in column, the leader first, without ramming or grounding · `sr-river-transit`, `tut-51-boats-find-their-way`, `tut-51b-under-the-bridge`
 - ⚠ `SEA-SHIP-OPEN-SEA-ROUTE` — A deep-draught ship takes an open-water route round islands and shoals · `os-carrier-round-the-shoal`, `sp-deep-hull-round-the-island`, `ar-sub-refuses-the-reef`, `tut-79-ships-at-sea` …
 - `SEA-SHIP-DOCKS-AT-QUAY` — A ship sails a dredged approach and moors at an exact berth and heading · `os-carrier-backs-out`, `os-carrier-docks`, `os-carrier-loads`, `os-carrier-sails` …
