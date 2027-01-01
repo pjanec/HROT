@@ -18,6 +18,8 @@ namespace Fdp.Toolkit.Navigation
         public Vector2 Velocity;
         /// <summary>The vessel (never avoided by itself).</summary>
         public Entity Entity;
+        /// <summary>⭐ CE-16047 — the height of its base (m); only the land table fills it.</summary>
+        public float Z;
     }
 
     /// <summary>
@@ -65,6 +67,32 @@ namespace Fdp.Toolkit.Navigation
                                     Velocity = new Vector2(v.X, v.Y), Entity = e });
             }
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-16047</c> (Motion Domains §5n) — refills the table with the LAND vehicles that stand (under <paramref name="standingMps"/>): what a person on foot goes round. ⛔ None with a layout men walk in (a deck,
+        /// a cabin: its walls and its way aboard are its own, CE-3607), none that rides in another. ⛔ From a SERIAL phase only. 0 B once grown.
+        /// </summary>
+        public void FillStanding(EntityRepository repo, float standingMps)
+        {
+            Clear();
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) return;
+            bool carried = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            _standing = _standingOf == repo && _standing != null ? _standing : repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build();
+            _standingOf = repo;
+            foreach (var e in _standing)
+            {
+                if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e) || Fdp.Toolkit.Motion.Locomotions.SpeedOf(repo, e) >= standingMps
+                    || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e) || carried && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;
+                ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
+                var (length, width) = Fdp.Toolkit.Spatial.Eqs.VehicleCover.DimensionsOf(repo, e, in repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e));
+                float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation);
+                Add(new VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y), Axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), HalfLength = 0.5f * length, HalfWidth = 0.5f * width,
+                                    Entity = e, Z = t.Position.Z });
+            }
+        }
+
+        private EntityQuery? _standing;
+        private EntityRepository? _standingOf;
     }
 
     /// <summary>⭐ <c>CE-3866</c> — a mover's kept detour (its own state; unmanaged): which side of which vessel he is rounding. Cleared when his line is clear.</summary>
