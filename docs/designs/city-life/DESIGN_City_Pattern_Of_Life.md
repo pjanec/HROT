@@ -8,6 +8,7 @@ known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
 related-designs:
   - DESIGN_City_Director.md — OWNS which incidents start on their own in this town, and how often (CE-13429)
+  - DESIGN_Taxi_Service.md — OWNS the taxi service: a calm civilian phones a taxi, rides and gets out elsewhere (TaxiDispatch, TaxiDriver, RideState)
   - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches); ⭐ §18 there: the background crimes, the first part of this design's life that runs
   - DESIGN_Living_City_Everyday_Calls.md §13 — OWNS the street fight (StreetFight, CE-13378); §10 here adds its Quarrel front phase (the argument)
   - ../../DESIGN_People_Display.md — OWNS how a person is drawn and the gesture vocabulary's meaning; §10 here appends Talking / Pointing / Yelling and the Partner; §11 appends Sitting / SittingTalking
@@ -364,6 +365,8 @@ holds it at 14.75 s; with the drive-on off, the road point is reached at 20 s an
 `MoveToExecutorTests.CE13309_…`, `AHandedOverVehicleFollowsItsShadowTests.CE13309_…`.
 
 ### 8.2 Cars made on demand; only VISIBLE parking is allocated *(2026-12-29; the user's model — SUPERSEDES §8.1 G3, G6, G7)*
+
+⭐ **`2027-01-01` — planned together with the taxi** ([DESIGN_Taxi_Service §8](DESIGN_Taxi_Service.md)): the taxi is built first and builds the shared pieces this trip reuses — the spot query (PL-1), the person in / out by the door and walking on to a spot, the station-garage birth and removal; the blink measurement below is now the IG's (U-92, the user). The one difference kept: a household car is a plain SUMO vehicle on the net (C-2), a taxi stays an entity (it takes orders on the road).
 
 > 🔒 **User, `2026-12-29`, verbatim:** *"cars for pattern of life especially those in garages should not stay there idle - that would increase the number of
 > invisible and uninteresting entities - they need to be created on demand and removed when back home or in invisible place like garage bay behind a garage door.
