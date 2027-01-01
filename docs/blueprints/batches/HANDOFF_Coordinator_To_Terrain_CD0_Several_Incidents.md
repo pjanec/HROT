@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: the HQ closes an incident and answers several at once (CD-0) — CE-13432 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for G9). 🔒 User: *"do CD-0 now with terrain"*.
+Dispatched at `bfa085b8eb`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for G9). 🔒 User: *"do CD-0 now with terrain"*.
 
 | row | what | done when |
 |---|---|---|
