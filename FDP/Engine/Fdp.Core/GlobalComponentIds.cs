@@ -1825,6 +1825,10 @@ namespace Fdp.Core
         public const int HeldBag = 511;
         /// <summary>⭐ CE-13316 (drone) — what a station's launched vehicles do once out (the launch's play).</summary>
         public const int StationLaunchPlan = 507;
+        /// <summary>⭐ <c>CE-13444</c> (drone, <c>2027-01-01</c>; 📄 docs/designs/city-life/DESIGN_Taxi_Service.md §9.5) — <c>TaxiJob</c>: whom a taxi carries, from where, to where, and how far it is. Measured free on every pushed lane.</summary>
+        public const int TaxiJob = 502;
+        /// <summary>⭐ <c>CE-13444</c> (drone, <c>2027-01-01</c>; §9.6) — <c>TaxiCall</c>: a person who has phoned for a taxi. Measured free on every pushed lane.</summary>
+        public const int TaxiCall = 503;
         /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next
         /// man. The <c>CoverClaim</c> pattern: the claim lives on the CLAIMER, with an expiry, and the triage query reads it.</summary>
         public const int CasualtyClaim = 458;

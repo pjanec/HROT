@@ -204,7 +204,7 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
         var (action, spawn, request, onChosen) = Rig();
         Assert.True(action.Open(GlobalActionIds.AddEntityFriendly));
         var stations = request()!.ItemsProvider().Where(e => e.Tag is EntityTypeEntry { Terrain.Kind: TerrainPickKind.Station }).ToList();
-        Assert.Equal(new[] { "Fire station", "Hospital", "News station", "Police station" }, stations.Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+        Assert.Equal(new[] { "Fire station", "Hospital", "News station", "Police station", "Taxi station" }, stations.Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.All(stations, e => Assert.StartsWith(TerrainPickCatalog.Stations, e.Category));
         onChosen()!(new PickerResult(new[] { stations.Single(e => e.Name == "Hospital") }));
         Assert.Equal($"point {TkbEntityTypes.TerrainFeature} {{\"$terrain\":\"station:hospital\",\"Affiliation\":\"FORCE_FRIENDLY\"}}", Assert.Single(spawn.Calls));

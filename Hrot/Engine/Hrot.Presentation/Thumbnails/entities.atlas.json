@@ -236,6 +236,8 @@
     "TOW__tripod_": [0, 4, 10],
     "TOW__tripod__sight_unit_": [3, 4, 0],
     "Tank_Platoon__Auto_Spawn_": [0, 5, 10],
+    "Taxi": [4, 4, 0],
+    "Taxi_station": [4, 5, 0],
     "Technical__ATGM_": [1, 0, 0],
     "Technical__DShK_": [1, 1, 0],
     "Technical__HMG_": [1, 2, 0],
@@ -271,6 +273,7 @@
     "terrain-house-office-4f": [2, 0, 0],
     "terrain-house-shed": [2, 1, 0],
     "terrain-house-shop-2f": [2, 2, 0],
+    "terrain-house-taxi-station": [4, 0, 1],
     "terrain-house-timber-house": [2, 3, 0]
   }
 }

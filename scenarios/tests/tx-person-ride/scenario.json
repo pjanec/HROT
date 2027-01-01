@@ -33,6 +33,11 @@
       },
       "RefKey": {
         "Value": "taxi"
+      },
+      "Behavior": {
+        "Name": "Idle",
+        "Params": {},
+        "Origin": "Superior"
       }
     },
     "13444000-0000-4000-8000-000000000102": {
