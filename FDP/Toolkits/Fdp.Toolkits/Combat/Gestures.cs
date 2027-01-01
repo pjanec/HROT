@@ -47,6 +47,10 @@ namespace Fdp.Toolkit.Combat
         Pointing = 16,
         /// <summary>⭐ <c>CE-13405</c> — yelling at him. ⚠ APPENDED.</summary>
         Yelling = 17,
+        /// <summary>⭐ <c>CE-13406</c> (City Pattern Of Life §11, PB-5) — sitting on a bench. ⚠ APPENDED, as above.</summary>
+        Sitting = 18,
+        /// <summary>⭐ <c>CE-13406</c> — sitting, his turn in a talk. ⚠ APPENDED.</summary>
+        SittingTalking = 19,
     }
 
     /// <summary>⭐ <c>CE-3224</c> — the one writer and the one reader of the GESTURE half of <see cref="Demeanour"/> (<see cref="Demeanour.Kind"/>; ⭐ CE-4628 §10c: the

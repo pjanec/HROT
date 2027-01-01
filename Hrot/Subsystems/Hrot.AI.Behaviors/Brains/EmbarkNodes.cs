@@ -147,12 +147,12 @@ namespace Hrot.AI.Behaviors.Brains
             //   the GANGWAY branch (CgfNodes.cs:329) and which this sibling branch never got. ⇒ before, a swimmer beside a ship whose ramp's foot is over water
             //   was REFUSED and held, with no water-side route tried at all.
             //   ⭐ Swimming is the muscle's own flag on his StanceStatus, not a terrain read (R-2037: the brain reads no water) — the same test CgfNodes makes.
-            // ⭐⭐ CE-16043 — the same for a boat on the beach, her ramp's foot in the wash: men on their feet walk up it, never round to her side
-            bool beached = false; int berthSlot = -1; Fdp.Toolkit.Tkb.Domain.OpeningDto berthRamp = null!;
-            if (p.Role == SeatRole.Passenger && !InTheWater(world, self)
-                && ((beached = DeckNodes.OverABeachedRamp(world, vehicle, out berthSlot, out berthRamp)) || DeckNodes.OverTheRamp(world, vehicle, out berthSlot, out berthRamp)))
+            // ⭐⭐ CE-16043 — a landing craft or a car ferry lying still: over her bow ramp, on foot or out of the water, never round to her side
+            bool byRamp = false; int berthSlot = -1; Fdp.Toolkit.Tkb.Domain.OpeningDto berthRamp = null!;
+            if (p.Role == SeatRole.Passenger
+                && ((byRamp = DeckNodes.OverABoatsRamp(world, vehicle, out berthSlot, out berthRamp)) || (!InTheWater(world, self) && DeckNodes.OverTheRamp(world, vehicle, out berthSlot, out berthRamp))))
             {
-                if (!beached && VehicleCabins.StandsIn(world, self) != vehicle && !DeckNodes.FootAshore(world, vehicle, berthRamp))
+                if (!byRamp && VehicleCabins.StandsIn(world, self) != vehicle && !DeckNodes.FootAshore(world, vehicle, berthRamp))
                 {
                     Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: {vehicle} is not at a quay (its ramp's foot is over water) - refused, he holds. (entity {self.Index})");
                     EndWalk(ref p, self, world);
@@ -213,6 +213,10 @@ namespace Hrot.AI.Behaviors.Brains
                     p.Walks = 0;
                     return NodeStatus.Failure;
                 }
+                // ⭐ CE-13421 — round the vehicle to its door or ramp, never through it: a corner on the way is no walk that failed
+                var door2 = point;
+                if (BoardingDoors.TryPointFor(world, self, vehicle, p.Role, out _)) point = BoardingDoors.RoundHull(world, self, vehicle, point);
+                if (p.Walks > 0 && point != door2 && Vector3.Distance(point, p.WalkTo) > RewalkMetres) p.Walks = 0;
                 float gap = Vector3.Distance(at, point);
                 if (p.Walks > 0 && gap < p.Gap - 1f) p.Walks = 0;   // closing on it: not a walk that failed
                 if (p.Walking != 0 && Vector3.Distance(point, p.WalkTo) <= RewalkMetres)

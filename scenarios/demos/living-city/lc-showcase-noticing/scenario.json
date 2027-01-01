@@ -1,0 +1,424 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: NOTICING A CRIME IN THE NICE CITY (CE-13423; the feature tests are s6-unseen-crime and s6-background-crime, docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 18) - on demo-city-green the city does its own crimes, and answers only what somebody saw. On a quiet stretch of the street along y 650 a man walks up to a parked car that is not his, gets in and drives off; the nearest people stand 50 m and more away, so nobody phones it in and no police car comes for it. On the shopping street's east pavement sixteen people go about their day; the place starts one robbery there: a man who looks like anybody else draws a hidden pistol, takes a woman's bag and runs. People who saw it phone; the police get a DESCRIPTION, one car comes, its officer finds the man by his looks, cuffs him and takes him to the police station. Judge: the car is gone and the dispatch never hears of it; the robbery is phoned in as a man with a gun; no shot; one police car, no ambulance; nobody else is taken away. Look at the kerb at (520, 645) first, then the pavement at (650, 558). Check: scripts/scenario-regression.sh lc-showcase-noticing"
+ },
+ "entities": {
+  "13423400-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     172.0,
+     450.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13423400-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     673.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13423400-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13423400-0000-4000-8000-000000000255": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   }
+  },
+  "13423400-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     650,
+     558,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 712
+   },
+   "EntityInfo": {
+    "Name": "Street",
+    "ForceId": "Neutral"
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": -6,
+      "Y": -30
+     },
+     {
+      "X": 6,
+      "Y": -30
+     },
+     {
+      "X": 6,
+      "Y": 30
+     },
+     {
+      "X": -6,
+      "Y": 30
+     }
+    ],
+    "Version": 0
+   },
+   "AnimalArea": {
+    "Species": "Dog",
+    "Enclosed": 0,
+    "Count": 16,
+    "Seed": 13396,
+    "Kind": "Civilian",
+    "Type0": 1101,
+    "Type1": 1102,
+    "Behavior": "CivilianHsm",
+    "Type2": 1119,
+    "Type3": 1102
+   }
+  },
+  "13423400-0000-4000-8000-000000000030": {
+   "SimTransform": {
+    "Position": [
+     650,
+     558,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Street crime",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "BackgroundCrimes",
+    "Params": {
+     "radiusM": 80,
+     "crimesPerHour": 240,
+     "atMost": 1,
+     "noCarThefts": true,
+     "seed": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13423400-0000-4000-8000-000000000040": {
+   "SimTransform": {
+    "Position": [
+     513,
+     641.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Man on his way",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13423400-0000-4000-8000-000000000041": {
+   "SimTransform": {
+    "Position": [
+     520,
+     644.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1002
+   },
+   "EntityInfo": {
+    "Name": "Parked car",
+    "ForceId": "Neutral"
+   }
+  },
+  "13423400-0000-4000-8000-000000000042": {
+   "SimTransform": {
+    "Position": [
+     572,
+     640.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "1 Far away",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13423400-0000-4000-8000-000000000043": {
+   "SimTransform": {
+    "Position": [
+     578,
+     640.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "2 Far away",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13423400-0000-4000-8000-000000000044": {
+   "SimTransform": {
+    "Position": [
+     584,
+     640.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "3 Far away",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13423400-0000-4000-8000-000000000050": {
+   "SimTransform": {
+    "Position": [
+     522,
+     646,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Quiet street",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "BackgroundCrimes",
+    "Params": {
+     "radiusM": 60,
+     "crimesPerHour": 240,
+     "atMost": 1,
+     "noMuggings": true,
+     "seed": 1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

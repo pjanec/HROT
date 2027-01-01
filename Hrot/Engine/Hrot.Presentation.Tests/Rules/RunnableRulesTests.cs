@@ -427,6 +427,86 @@ public sealed class RunnableRulesTests : IDisposable
         Assert.Contains("gm.palette", disabled.Refusal());
     }
 
+    /// <summary>⭐ CE-13428 (DESIGN_Scenario_Macros §1.1) — an incident is an InsertMacro one-shot: the Incidents button FILLS the form (act + macro),
+    /// Run now makes it through the window's ONE creation path, and the host's run rule (the instructor's End) gates it — a running exercise with NO
+    /// rule is still a running exercise (the window's own "a rule exists" proxy would refuse it). ✅ Red-proof (compiles): <c>Refusal()</c> ignoring
+    /// <c>RunRefusal</c> ⇒ the no-rule run is refused ⇒ red.</summary>
+    [Fact]
+    public void CE13428_AnIncident_FillsTheForm_RunsAsAnInsertMacroOneShot_GatedByTheRunNotByARule()
+    {
+        var step = GmOneShot.IncidentStep("inject/incident-car-bomb", new System.Numerics.Vector3(200, 118, 0), 90f);
+        var json = JsonNode.Parse(GmOneShot.TriggerParamsJson(step))!.AsObject();
+        var act = json["do"]!.AsArray().Single()!.AsObject();
+        Assert.Equal("InsertMacro", (string?)act["act"]);
+        Assert.Equal("inject/incident-car-bomb", (string?)act["args"]!["Macro"]);      // the verb's own arg names, as a scenario stores them
+        Assert.Equal(new[] { 200.0, 118.0, 0.0 }, act["args"]!["At"]!.AsArray().Select(n => (double)n!).ToArray());
+        Assert.Equal(90.0, (double)act["args"]!["Heading"]!);
+        Assert.Null(GmOneShot.IncidentStep("inject/street-fight").Args!["At"]);          // no place yet: the form's map pick fills it
+
+        var made = new List<string>();
+        string? run = "the exercise is not running";
+        var w = new GameMasterWindow(() => _world, "t_gm_inc", "Scenario", System.Numerics.Vector4.One,
+            new RuleEditorServices(() => null, () => null, (_, _, _) => true, new Hrot.Presentation.Edits.EditHistory(), _ => Array.Empty<RuleJournalEntry>()),
+            createOneShot: j => { made.Add(j); return true; })
+        { RunRefusal = () => run, Incidents = () => new[] { ("inject/incident-car-bomb", "Car bomb", "a parked car with a charge") } };
+        Assert.Equal("the exercise is not running", w.Refusal());
+        w.FillIncident("inject/incident-car-bomb", "Car bomb");
+        Assert.Equal("InsertMacro", w.Step!.Act);
+        Assert.Equal("inject/incident-car-bomb", (string?)w.Step.Args!["Macro"]);
+        Assert.False(w.Run(w.Step));                                                      // refused while not running
+        Assert.Empty(made);
+
+        run = null;                                                                       // Live and started — and NO rule exists yet
+        Assert.Null(w.Refusal());
+        Assert.False(w.Run(w.Step));                                                      // ⭐ CE-15055 — no place yet
+        Assert.Empty(made);
+        Assert.True(w.Run(step));
+        Assert.Single(made);
+        Assert.Contains("\"InsertMacro\"", made[0]);
+        Assert.Equal(new[] { "GM · InsertMacro" }, w.Made);
+    }
+
+    private sealed class OnePlacePick : Fdp.Presentation.Editing.IMapPickContext
+    {
+        public string? Armed;
+        public Fdp.Toolkit.Replication.PointLink? Clicked;
+        public bool IsPickPendingFor(string jsonPath) => Armed == jsonPath;
+        public void RequestEntityPick(string jsonPath, string[]? filterPresets) { }
+        public void RequestLocationPick(string jsonPath) => Armed = jsonPath;
+        public bool TryConsumeEntityPick(string jsonPath, out Fdp.Toolkit.Replication.EntityRef picked) { picked = default; return false; }
+        public bool TryConsumeLocationPick(string jsonPath, out Fdp.Toolkit.Replication.PointLink location)
+        {
+            location = default;
+            if (Armed != jsonPath || Clicked is not { } at) return false;
+            location = at; Armed = null; Clicked = null;
+            return true;
+        }
+    }
+
+    /// <summary>⭐ CE-15055 (found walking tutorial T119) — an incident's button ARMS the map: the next click on it is the incident's place, and until then Run now refuses (it would land at the map's origin).
+    /// Any other InsertMacro may still run without one. 🔴 Red-proofs (compiling): the pick not requested · <c>TakePlace</c> not called · <c>PlaceRefusal</c> null ⇒ it runs with no place.</summary>
+    [Fact]
+    public void CE15055_AnIncident_TakesItsPlaceFromTheNextMapClick_AndNeverRunsWithoutOne()
+    {
+        var made = new List<string>();
+        var picks = new OnePlacePick();
+        var w = new GameMasterWindow(() => _world, "t_gm_place", "Scenario", System.Numerics.Vector4.One,
+            new RuleEditorServices(() => null, () => null, (_, _, _) => true, new Hrot.Presentation.Edits.EditHistory(), _ => Array.Empty<RuleJournalEntry>(), Picks: () => picks),
+            createOneShot: j => { made.Add(j); return true; }) { RunRefusal = () => null };
+        w.FillIncident("inject/street-fight", "Street fight");
+        Assert.NotNull(picks.Armed);                                                      // ★ the map waits for the click
+        w.Rebuild();
+        Assert.False(w.Run(w.Step!));
+        Assert.Empty(made);
+        picks.Clicked = new Fdp.Toolkit.Replication.PointLink(new Fdp.Core.WorldPoint(642f, 500f, 0f));
+        w.Rebuild();
+        Assert.Equal(new[] { 642f, 500f, 0f }, w.Step!.Args!["At"]!.AsArray().Select(n => (float)n!).ToArray());
+        Assert.Equal("inject/street-fight", (string?)w.Step.Args["Macro"]);
+        Assert.True(w.Run(w.Step));
+        Assert.Contains("642", Assert.Single(made));
+        Assert.Null(GameMasterWindow.PlaceRefusal(GmOneShot.IncidentStep("forces/red-qrf")));   // no incident: the form's own rules
+    }
+
     [Fact]
     public void ThePalette_ShowsTheCurrentSkillOfEachSide_AndPrefillsTheSelection()
     {

@@ -1,0 +1,392 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: A SHOPLIFTER IN THE NICE CITY (CE-13401; the feature test is s6-shoplifter) - on the pavement of the shopping street a store guard holds a thief who has given up; shoppers pass. The guard phones it in; a police car drives through the traffic from the station across town; its officer gets out, challenges the thief, cuffs him, searches him, walks him to the car, seats him in the back and drives him to the police station. Judge, watching: once held he is never loose and stays with his officer; the car never leaves without the officer; no ambulance, no helicopter, no cordon comes for a shoplifter. Look from the east pavement at (644, 500). Check: scripts/scenario-regression.sh lc-showcase-shoplifter"
+ },
+ "entities": {
+  "13375000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     172.0,
+     450.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13375000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     673.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13375000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13375000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     330.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 663
+   },
+   "EntityInfo": {
+    "Name": "News station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "news"
+   },
+   "DroneStock": {
+    "Type0": 429,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 1,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13375000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     643.6,
+     500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Thief",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Surrender",
+    "Params": {
+     "Seconds": 0
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13375000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     643.6,
+     501.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Store guard",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "HoldAndCall",
+    "Params": {
+     "suspect": "13375000-0000-4000-8000-000000000010"
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13401000-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     643.6,
+     488,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Shopper 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 8,
+     "PauseMinSeconds": 4,
+     "PauseMaxSeconds": 12
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13401000-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     643.6,
+     515,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Shopper 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 8,
+     "PauseMinSeconds": 4,
+     "PauseMaxSeconds": 12
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13401000-0000-4000-8000-000000000103": {
+   "SimTransform": {
+    "Position": [
+     656.4,
+     504,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Shopper 3",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 8,
+     "PauseMinSeconds": 4,
+     "PauseMaxSeconds": 12
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13401000-0000-4000-8000-000000000104": {
+   "SimTransform": {
+    "Position": [
+     656.4,
+     492,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Shopper 4",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 8,
+     "PauseMinSeconds": 4,
+     "PauseMaxSeconds": 12
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13401000-0000-4000-8000-000000000200": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 100,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 20
+   }
+  }
+ }
+}

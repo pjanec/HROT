@@ -1,25 +1,25 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31
+updated: 2027-01-01
 current-answer: IN PROGRESS
 -->
-# STATUS — ship lane queue (`2026-12-31` 22:10)
+# STATUS — ship lane queue (`2027-01-01` 04:35)
 
-## IN PROGRESS — CE-13394 (men jam on a landing craft's bow ramp) · `🟡 BUILDING (ship)`
-⭐ **Cause NARROWED, nothing built.** From the recording (R-4475): every trooper who gets off has descended to `z ≈ −0.3`; both stalled men sit at
-`z +0.3`, same y, **0.6 m apart — abreast at the lip**. ⇒ the coordinator's lean, evidenced.
-⛔ **Ruled out by measurement:** the door path (`no DoorPassage component`) · the deck/ramp opt-in · the replan flag alone · the start height.
-⚠ **Not measured:** the MECHANISM (narrow navmesh edge vs two agent radii vs avoidance deadlock). ⭐ Next: the walkable width at `y ≈ 697.5` vs the infantry agent radius.
-📄 `NOTE_Ship_To_Coordinator_CE13394_Abreast_At_The_Lip.md` · ruling B WITHDRAWN by the coordinator after my correction.
+## IN PROGRESS
+| row | where it stands | next |
+|---|---|---|
+| **CE-13394 · CE-15028 · CE-3794 · CE-16043** (a ramp and those on their way over it) | BUILT, red-proved; scenarios, strict parallel and threads 1 / 4 / 8 pass · 📄 [§5q](../../designs/naval/DESIGN_Vehicles_With_Decks.md) | smoke, close |
+| **CE-16044 · CE-16046** (one ambulance for one man; a man down is a small incident, raised to a major one when it was a blast) | BUILT, red-proved; `ir-incident-helicopters` 11 / 11, `ir-incident-fire` 9 / 9, `ir-incident-medics` 10 / 11 as before this work | smoke, close |
+| **CE-13403** (`lc-showcase-patrol-notices`) | 15 / 15 | golden, `preview.jpg`, close |
+| **CE-13421** (a squad goes in and out of an APC at its rear) | BUILT, red-proved; `hv-squad-rear-ramp` 27 / 27 · 📄 [§6h.2](../../designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md) | parallel checks, smoke, close |
 
-## ⛔ Two corrections of mine on this row, both pushed
-1. *"no production file knows both `DoorState` and `VehicleOpenings`"* — **FALSE** (`FrameDoors.cs` does; three production files do). An absence in a grep is not an absence in the repo.
-2. *"the ramp is a door, `DoorPassageSystem` blocks them"* — **FALSE** (the stuck man has no `DoorPassage` component).
+Smoke runs on the merged code. ⚠ `lc-showcase-square` 24 / 25: an ambulance called in while it drives freezes for seconds and a police car passes through it at 179 s; being compared with the base `ff753c15f0` (25 / 25 there).
 
-## QUEUED
-- CE-13403 (ship's showcase) · `HANDOFF_Coordinator_To_Ship_S6_Showcase_Nice_City.md`
-- CE-13324 / CE-13325 (EmergencyRun, the way home) — the S4 batch
-- CE-16029 second defect (`PositionGeodetic` is all properties) — only if it breaks a scenario
+## TO TELL THE COORDINATOR
+People walk through a parked vehicle (CE-16047) · "notices a FIRE" was never built (CE-13373) · a `Police` call still brings a car per caller · red in the merged tree, not this lane's: `EmbarkNodesTests.CE13420_ThePlayerAtADoor…` (expects rear-left door id 3, CE-13418 made it 2), `CivilianHsmTests.CE13405_AThirdJoins…`.
+
+## FILED, NOT TAKEN
+CE-16045 (a swimmer never gets back aboard a landing craft under way; older, CE-16039's family).
 
 ## PARKED
-CE-16038 (freeboard gate, hypothesis falsified) · CE-16039 (swim to a seat on a long hull, two fixes reverted) · CE-16028/29/30 (open for the user)
+CE-16038 · CE-16039 · CE-16028 / 29 / 30 (open for the user) · CE-16029's second defect only if it breaks a scenario. ⚠ `ar-ferry-jeep-and-passengers` cannot run here (terrain `arch-phawt` is not in the repo).

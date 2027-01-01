@@ -149,7 +149,7 @@ namespace Hrot.Editor.DebugApi
             ("POST", "/entities/{networkId}/order"), ("DELETE", "/entities/{networkId}/order"),
             ("POST", "/entities/{networkId}/possess"), ("DELETE", "/entities/{networkId}/possess"), ("POST", "/entities/{networkId}/control"),
             ("POST", "/orders"), ("POST", "/orders/side-lock"), ("POST", "/entities/{networkId}/sector"),
-            ("POST", "/entities/{networkId}/attribute"), ("POST", "/entities/{networkId}/component"), ("POST", "/entities/{networkId}/revive"), ("POST", "/objectives/{networkId}/control"), ("POST", "/entities/{networkId}/malfunction"),
+            ("POST", "/entities/{networkId}/attribute"), ("POST", "/entities/{networkId}/component"), ("POST", "/entities/{networkId}/revive"), ("POST", "/objectives/{networkId}/control"), ("POST", "/entities/{networkId}/malfunction"), ("POST", "/incidents/insert"),
             ("POST", "/entities/{networkId}/ownership/transfer"), ("POST", "/entities/{networkId}/variable"),
             ("POST", "/entities/{networkId}/attach-blueprint"), ("POST", "/entities/{networkId}/detach-blueprint"),
             ("DELETE", "/entities/{networkId}"), ("POST", "/checkpoint"), ("POST", "/checkpoint/restore"),
@@ -1875,6 +1875,14 @@ namespace Hrot.Editor.DebugApi
                     return Fail(400, "Invalid networkId.");
                 string? request = ctx.Body?["request"] is System.Text.Json.Nodes.JsonValue rv && rv.TryGetValue<string>(out var rs) ? rs : null;
                 var (node, error) = await _jobQueue.RunOnMainThread(() => Service().ControlObjective(id, request)).ConfigureAwait(false);
+                return error != null ? Fail(400, error) : Ok(node);
+            }));
+
+            // ⭐ CE-13428 (DESIGN_Scenario_Macros §1.1) — the instructor's incidents: the inject macros, and one inserted into the running exercise (the Game master's one-shot)
+            _routes.Add(new("GET", "/incidents", ctx => RunMain(s => s.Incidents())));
+            _routes.Add(new("POST", "/incidents/insert", async ctx =>
+            {
+                var (node, error) = await _jobQueue.RunOnMainThread(() => Service().InsertIncident(ctx.Body as System.Text.Json.Nodes.JsonObject)).ConfigureAwait(false);
                 return error != null ? Fail(400, error) : Ok(node);
             }));
 

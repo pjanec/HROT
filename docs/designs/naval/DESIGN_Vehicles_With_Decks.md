@@ -732,12 +732,12 @@ sequenceDiagram
 |---|---|
 | ⭐ `RampTraffic` holds the rule; `Off` and `On` for the brain, `Anyone` for the arbiter | one rule, so the two can never disagree about who is leaving |
 | ⭐ "on his way" = his move not ended, and he is `Aboard` with a goal outside the vehicle's body, or outside with a goal in THIS vehicle's frame | a man walking about the deck, and one who arrived or gave up, hold nothing |
-| ⭐ only where a ramp is a way off: the vehicle stands (< 0.5 m/s), not in the air, an open-sea hull at its berth, the ramp's foot in at most 1.2 m of water | else he goes as before (over the side, a swim) |
+| ⭐ only where a ramp is a way off: the vehicle stands (< 0.15 m/s over the ground; 📐 `nv-man-overboard`'s craft creeps at 0.4), not in the air, an open-sea hull at its berth, the ramp's foot in at most 1.2 m of water | else he goes as before (over the side, a swim) |
 | ⭐ `OpeningVerb.LowerToPass`: as `Lower`, but not held | `Lower` stays down until somebody raises it; nobody is left aboard to do that |
 | ⭐ a `Raise` is refused too while someone is leaving | the same as with a man ON it |
 | ⭐ CE-3794: a MAN ordered to a place on a vehicle whose ramp is up walks to his own spot at its foot, asks it down, waits, goes up (`DeckNodes.WaitsForTheRampOn`) | from 25 m off he cannot ask (the arbiter takes a request within 3 m); a vehicle does the same since CE-5123 |
 | ⭐ the spots lie at least 0.7 m inside the ramp's edges, in rows, and he steps back into that lane before he goes up | 📐 `mb-c130-board-ramp-up`, first build: a man waiting 0.15 m inside the edge was nudged and walked in UNDER the ramp |
-| ⭐ CE-16043: a man on his feet ordered to a SEAT of a beached boat with a usable ramp boards over it (`OverABeachedRamp`), as at a deep ship's berth (CE-5132) | 📐 `nv-board-and-stand`: since CE-16039 (board a vessel at her side, a SWIMMER's rule) five men on the sand before her bow waded to a point abeam and none got aboard |
+| ⭐ CE-16043: a man, on foot or swimming, ordered to a SEAT of a small vessel with a ramp that lies still boards over it (`OverABoatsRamp`), as at a deep ship's berth (CE-5132) | 📐 `nv-board-and-stand`: since CE-16039 (board a vessel at her side, a SWIMMER's rule) five men on the sand before her bow waded to a point abeam and none got aboard; `tut-81-swimmers`: three swimmers were sent to the landing craft's 1.6 m gunwale (free seats; with none free they took the ramp, `nv-board-from-deep-water`) |
 | ⚠ a goal in a vehicle's frame is LOCAL: read through `NavigationDestination.Of`, never as a map point | 📐 read as one, a stroll about the deck held the ramp down |
 | ⏳ `FollowRoute` off a deck does not ask the ramp down (it is held for one already going) | no scenario shows it |
 

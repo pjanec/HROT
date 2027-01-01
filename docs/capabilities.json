@@ -1236,7 +1236,8 @@
      "capability": "People step aside for a man carrying a weapon, freeze when it is aimed at them, and one phones the police; a policeman's weapon troubles nobody",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/living-city/s6-weapon-in-view"
+      "scenarios/demos/living-city/s6-weapon-in-view",
+      "scenarios/demos/living-city/lc-showcase-weapon-in-view"
      ]
     }
    ]
@@ -4856,6 +4857,7 @@
      "mechanism": "terrain-change",
      "scenarios": [
       "scenarios/demos/buildings-and-doors/sc-dozer-sheds",
+      "scenarios/tutorials/tut-114-bulldozers-and-shells",
       "scenarios/demos/buildings-and-doors/sc-tank-through-garage"
      ]
     },
@@ -4872,7 +4874,8 @@
      "capability": "Artillery HE flattens small solid buildings but not ones too big for its explosive charge.",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/demos/buildings-and-doors/sc-garage-shelled"
+      "scenarios/demos/buildings-and-doors/sc-garage-shelled",
+      "scenarios/tutorials/tut-114-bulldozers-and-shells"
      ]
     },
     {
@@ -6903,6 +6906,14 @@
      ]
     },
     {
+     "id": "INSTRUCTOR-INJECTS",
+     "capability": "The instructor inserts an incident macro into the running exercise from the Game master (or POST /incidents/insert); it plays its own story",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ii-instructor-car-bomb"
+     ]
+    },
+    {
      "id": "CITY-BLAST-CIVILIANS",
      "capability": "Civilians after a blast hear it, drop flat, one in five freezes, the rest run 60 m clear and then take shelter away from it; the walking wounded walk to the collection point",
      "mechanism": "living-city",
@@ -6944,7 +6955,8 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/tests/s6-shoplifter",
-      "scenarios/tests/s6-shoplifter-unheld"
+      "scenarios/tests/s6-shoplifter-unheld",
+      "scenarios/demos/living-city/lc-showcase-shoplifter"
      ]
     },
     {
@@ -6954,6 +6966,14 @@
      "scenarios": [
       "scenarios/tests/lc-street-talk",
       "scenarios/tests/lc-street-argument"
+     ]
+    },
+    {
+     "id": "CITY-BENCH",
+     "capability": "People in a park take a free seat on a bench, one person per place, sit a while and talk to whoever sits beside them, get up and walk on; a fright stands them up and they run",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/lc-park-benches-mini"
      ]
     },
     {
@@ -7048,7 +7068,16 @@
      "capability": "A robber, or the player, pulls a driver out of a standing car, gets in and drives away; a witness phones.",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/s6-carjacking"
+      "scenarios/demos/living-city/s6-carjacking",
+      "scenarios/demos/living-city/lc-showcase-carjacking"
+     ]
+    },
+    {
+     "id": "CITY-DRIVERS-UNDER-FIRE",
+     "capability": "The driver of an ordinary traffic car that is hit, or stops right beside the shooting, gets out by his door and runs away from the shots into a building",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-driver-under-fire"
      ]
     },
     {
@@ -7065,7 +7094,8 @@
      "capability": "People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/tests/lc-car-doors"
+      "scenarios/tests/lc-car-doors",
+      "scenarios/tests/lc-army-doors"
      ]
     },
     {
@@ -7078,12 +7108,13 @@
      ]
     },
     {
-      "id": "CITY-ARMED-RESPONSE",
-      "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
-      "mechanism": "living-city",
-      "scenarios": [
-        "scenarios/demos/living-city/s6-armed-response"
-      ]
+     "id": "CITY-ARMED-RESPONSE",
+     "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-armed-response",
+      "scenarios/demos/living-city/lc-showcase-armed-response"
+     ]
     },
     {
      "id": "CITY-BACKGROUND-CRIME",
@@ -7091,7 +7122,19 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/demos/living-city/s6-background-crime",
-      "scenarios/demos/living-city/s6-unseen-crime"
+      "scenarios/demos/living-city/s6-unseen-crime",
+      "scenarios/demos/living-city/lc-showcase-noticing"
+     ]
+    },
+    {
+     "id": "CITY-DANGEROUS-ANIMAL",
+     "capability": "A stray dog bites people in the street, an escaped buffalo tosses who is in its way; people run and phone it in, one patrol car comes and its officer deals with the animal",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-dog-attack",
+      "scenarios/demos/living-city/s6-buffalo",
+      "scenarios/demos/living-city/lc-showcase-dog-attack",
+      "scenarios/demos/living-city/lc-showcase-buffalo"
      ]
     },
     {
@@ -7108,7 +7151,8 @@
      "capability": "The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/ir-air-ambulance"
+      "scenarios/demos/living-city/ir-air-ambulance",
+      "scenarios/demos/living-city/lc-showcase-air-ambulance"
      ]
     },
     {

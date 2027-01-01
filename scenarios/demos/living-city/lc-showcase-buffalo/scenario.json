@@ -1,0 +1,447 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: AN ESCAPED BUFFALO IN THE NICE CITY (CE-13425; the feature test is s6-buffalo) - a buffalo has got loose in the town park opposite the police station, frightened by the people about it; it runs, and tosses who stands in its way. People run from it; some phone the police. One patrol car comes; its officer goes after the buffalo on foot, leaves it alone while it is calm and shoots it when it runs wild or charges, walks back, and the car drives home. Judge, watching: the buffalo runs from people and not at them on purpose; one car only; no shot at a calm animal; both policemen are in the car when it leaves. Look at the park at (275, 550) from the south. Check: scripts/scenario-regression.sh lc-showcase-buffalo"
+ },
+ "entities": {
+  "13425002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     172.0,
+     450.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13425002-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     673.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13425002-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13425002-0000-4000-8000-0000000002ff": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   }
+  },
+  "13425002-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     275,
+     560,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 718
+   },
+   "EntityInfo": {
+    "Name": "Buffalo",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "13425002-0000-4000-8000-000000000111": {
+   "SimTransform": {
+    "Position": [
+     265,
+     575,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "1 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13425002-0000-4000-8000-000000000112": {
+   "SimTransform": {
+    "Position": [
+     290,
+     570,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "2 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13425002-0000-4000-8000-000000000113": {
+   "SimTransform": {
+    "Position": [
+     262,
+     556,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "3 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13425002-0000-4000-8000-000000000114": {
+   "SimTransform": {
+    "Position": [
+     288,
+     545,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "4 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13425002-0000-4000-8000-000000000115": {
+   "SimTransform": {
+    "Position": [
+     275,
+     585,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "5 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13425002-0000-4000-8000-000000000116": {
+   "SimTransform": {
+    "Position": [
+     250,
+     560,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "6 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13425002-0000-4000-8000-000000000117": {
+   "SimTransform": {
+    "Position": [
+     300,
+     555,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "7 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13425002-0000-4000-8000-000000000118": {
+   "SimTransform": {
+    "Position": [
+     275,
+     530,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "8 Passer-by",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2.0,
+     "PauseMinSeconds": 10,
+     "PauseMaxSeconds": 30
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

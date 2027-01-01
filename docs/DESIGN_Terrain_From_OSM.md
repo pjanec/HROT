@@ -5,7 +5,7 @@ updated: 2026-12-28 (§16 Living City POIs + garages — READY-TO-BUILD, CE-1330
 current-answer: ⭐ §16 POIs and garages (Living City S1) · ⭐ §15 a coarse area with 1 m insets (DESIGN, R-5082…R-5084; the Area step mockup) · ⭐ §14 the detailed design (inventory, measured sample, classes, sequence, modules, E-1…E-12, Q-O10…Q-O12) · §4a the wizard contract · §5 the rules · §13 the review
 known-rot: §5.1 / §7 / Q-O3 "max 6 × 6 km" as a REFUSAL — R-5082 makes it a recommendation (§15.4) · §5.5's "split along the shortest cut" for holes is replaced by §14.5 E-4 (a cut through each hole's centre)
 related-designs:
-  - designs/city-life/DESIGN_City_Pattern_Of_Life.md — OWNS what the activity spots ARE (§4.1, PL-16); §16 here only imports them
+  - designs/city-life/DESIGN_City_Pattern_Of_Life.md — OWNS what the activity spots ARE (§4.1, PL-16); §16 here only imports them; ⭐ its §11 (CE-13406, benches) adds `TerrainPoi.Facing` / `Capacity` and asks this importer to carry OSM `direction` / `seats` (T-2)
   - designs/terrain/DESIGN_Sparse_Terrain_Build.md — OWNS the coarse + insets format, its checks (§12), the sparse import and the measured costs; §15 here PRODUCES that format from OSM
   - designs/terrain/DESIGN_Archipelago_Showcase.md — the prior art for §15: the OSM pipeline run per inset and merged into one layout set (its composition moves into §15's OsmLayoutWriter)
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)

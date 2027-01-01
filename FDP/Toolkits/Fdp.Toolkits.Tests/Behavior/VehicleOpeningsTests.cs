@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Behavior;
@@ -99,13 +100,13 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>⭐ CE-13409 — a small car: the driver (seat 0, front left), two men on the back seat who share the back right door, one who has no door of his own.</summary>
-        private (Entity Car, System.Func<System.Numerics.Vector3, Entity> Man, System.Action<double> Run) Car()
+        private (Entity Car, System.Func<System.Numerics.Vector3, Entity> Man, System.Action<double> Run) Car(BoardingStyle style = default)
         {
             const long Sedan = 392, Person = 393;
             var db = _w.GetSingletonManaged<ITkbDatabase>();
             var type = new TkbTemplate("Sedan", Sedan) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
             OpeningDto Door(byte id, DoorName name, float x, float y, params int[] seats)
-                => new() { Id = id, Kind = OpeningKind.Door, Name = name, PointX = x, PointY = y, Seats = new(seats), OpenSeconds = 1f };
+                => new() { Id = id, Kind = OpeningKind.Door, Name = name, PointX = x, PointY = y, Seats = new(seats), OpenSeconds = 1f, Style = style };
             type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto>
                 { Door(1, DoorName.FrontLeft, 0.5f, 1.8f, 0), Door(2, DoorName.RearRight, -0.5f, -1.8f, 1, 2) with { ExitPointX = -0.6f, ExitPointY = -1.6f }, new() { Id = 3, Remove = true } } });
             var carrier = new CarrierDefDto();
@@ -145,8 +146,8 @@ namespace Fdp.Toolkit.Behavior.Tests
                     {
                         if (_w.HasComponent<IsEmbarkedTag>(m)) continue;
                         var c = _w.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(m);
-                        bool done = Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, 0.1f, out var pos, out _);
-                        _w.GetComponentRW<SimTransform>(m).Position = pos;
+                        bool done = Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, 0.1f, out var pos, out var faces);
+                        _w.GetComponentRW<SimTransform>(m) = new SimTransform { Position = pos, Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, System.MathF.Atan2(faces.Y, faces.X)) };
                         if (done) _w.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(m); else _w.SetComponent(m, c);
                     }
                     carry.Execute(_w, 0.1f);
@@ -161,7 +162,7 @@ namespace Fdp.Toolkit.Behavior.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-13409</c> (📄 DESIGN_Vehicle_Appearance_State §6h) — the driver at his door is given his seat: the leaf opens BEFORE he is in, he moves from the door to the seat over
-        /// <see cref="BoardingDoors.EnterSeconds"/>, seen all the way, the door shuts behind him, and then he sits, hidden. Only HIS door opens.
+        /// <see cref="BoardingClipDto.Seconds"/>, seen all the way, the door shuts behind him, and then he sits, hidden. Only HIS door opens.
         /// 🔴 Red-proofs (compiling): the crossing not begun (<c>TryEnter</c> false) ⇒ he is in the seat at once · the leaf's plan dropped ⇒ it opens at 0 and shuts by the idle rule ·
         /// the crossing not asked in <c>PhysicalPresence</c> ⇒ he vanishes at the kerb.
         /// </summary>
@@ -216,15 +217,208 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.False(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
 
             foreach (var m in new[] { a, b }) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = m, Vehicle = car });
-            run(1.7);
+            run(1.9);
             Assert.True(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
             Assert.True(_w.HasComponent<IsEmbarkedTag>(b));
-            Assert.Equal(1f, Leaf(car, 1));
+            Assert.Equal(1f, Leaf(car, 1));   // open after 1.2 s from 0.4 s (CE-13418)
             Assert.True(System.Numerics.Vector3.Distance(Local(a), new System.Numerics.Vector3(-0.75f, -0.45f, 0.55f)) < 0.05f);   // ★ still in his seat while the door opens
-            run(4.4);
+            run(4.2);
             Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(a));
             Assert.True(System.Numerics.Vector3.Distance(Local(a), new System.Numerics.Vector3(-0.6f, -1.6f, 0)) < 0.05f);   // on the ground, where the clip out ends (nearer the car than where he boards)
             Assert.True(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
+        }
+
+        private float Heading(Entity e)
+        {
+            var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, _w.GetComponentRO<SimTransform>(e).Rotation);
+            return System.MathF.Atan2(f.Y, f.X) * 180f / System.MathF.PI;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13418</c> ② ③ — a man climbs into a TRUCK's cab in 4.37 s and out of it in 6.00 s (a car's are 5.47 and 5.80), the leaf swinging at that clip's pace; he faces the door when he starts (−82° on the left)
+        /// and has turned to walk away when he is out (+85°). 🔴 Red-proofs (compiling): the clip not set on the crossing ⇒ a car's length · <c>YawTurn</c> 0 ⇒ he ends facing the truck · the slot's <c>Seconds</c> dropped ⇒
+        /// the leaf takes the type's 1 s.
+        /// </summary>
+        [Theory]
+        [InlineData(BoardingStyle.Climb, 4.37, 6.00, -82f, 85f, 0.6f, 1.04f)]
+        [InlineData(BoardingStyle.StepUp, 5.47, 5.80, -101f, 84f, 0.6f, 1.2f)]
+        public void CE13418_EachStyle_HasItsOwnTimes_AndTheWayHeFaces(BoardingStyle style, double secondsIn, double secondsOut, float facesIn, float facesOut, float opensIn, float opensOut)
+        {
+            var (car, man, run) = Car(style);
+            var driver = man(new System.Numerics.Vector3(0.5f, 1.8f, 0));
+            run(0.2);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = driver, Vehicle = car, Role = SeatRole.Driver });
+            run(0.2);
+            Assert.InRange(Heading(driver), facesIn - 1f, facesIn + 1f);              // ★ he faces the door
+            for (; Slot(car, 0).State != OpeningState.Opening; run(0.1)) Assert.True(_t < 10);
+            Assert.Equal(opensIn, Slot(car, 0).Seconds, 2);                           // ★ at the clip's pace
+            double began = _t - 0.1;
+            for (; Crossing(driver, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle); run(0.1)) Assert.True(_t < 20);
+            double opensAt = BoardingClipDto.Of(style, @out: false).OpensAt;
+            Assert.InRange(_t - began + opensAt, secondsIn - 0.25, secondsIn + 0.25); // ★ in his seat
+
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = driver, Vehicle = car });
+            began = _t;
+            run(0.2);
+            for (; Slot(car, 0).State != OpeningState.Opening; run(0.1)) Assert.True(_t < 40);
+            Assert.Equal(opensOut, Slot(car, 0).Seconds, 2);
+            for (; Crossing(driver, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle); run(0.1)) Assert.True(_t < 40);
+            Assert.InRange(_t - began, secondsOut - 0.25, secondsOut + 0.35);         // ★ on the ground
+            Assert.InRange(Heading(driver), facesOut - 1f, facesOut + 1f);            // ★ facing away from it
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13418</c> ⑤ — an infantry fighting vehicle is boarded by its RAMP: a man walks to its foot, it comes down for him, and only then is he aboard; it goes up by itself behind him. A vehicle that drives takes him
+        /// at once. 🔴 Red-proofs (compiling): <c>WaitsForRamp</c> false ⇒ aboard with the ramp up · <c>RampOf</c> not asked in <c>TryPointFor</c> ⇒ he walks to the hull's side.
+        /// </summary>
+        [Fact]
+        public void CE13418_AnIfvsRamp_ComesDownBeforeHeIsAboard_AndGoesUpBehindHim()
+        {
+            var (_, man, run) = Car();
+            const long Ifv = 39418;
+            var type = new TkbTemplate("RampIfv", Ifv) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = { SeatRole.Passenger }, OpenSeconds = 3f, HingeX = -3f, HingeZ = 0.5f, LengthM = 1.5f, WidthM = 1.8f, DownDegrees = 110f, FacingDegrees = 180f } } });
+            type.AddDescriptor(new VehicleParametersDto { Length = 7.6f, Width = 4f });
+            type.AddDescriptor(CarrierDefDto.PassengerSeats(6));
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            var ifv = Vehicle(Ifv, SeatRole.Passenger, SeatRole.Passenger);
+            _w.AddComponent(ifv, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(ifv, new SimVelocity());
+            var foot = VehicleOpeningsCatalog.RampLipLocal(VehicleOpeningsCatalog.Of(type).First(o => o.Kind == OpeningKind.Ramp), 0f);
+            Entity a = man(foot), b = man(foot + new System.Numerics.Vector3(-1, 0, 0));
+            run(0.2);
+            Assert.True(BoardingDoors.TryPointFor(_w, a, ifv, SeatRole.Passenger, out var at));
+            Assert.True(System.Numerics.Vector3.Distance(at, foot + new System.Numerics.Vector3(100, 50, 0)) < 0.01f);   // ★ to the ramp's foot
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = a, Vehicle = ifv });
+            run(2.5);
+            Assert.False(_w.HasComponent<IsEmbarkedTag>(a));                          // ★ it is still coming down
+            Assert.Equal(OpeningState.Opening, Slot(ifv, 0).State);
+            run(1);
+            Assert.True(_w.HasComponent<IsEmbarkedTag>(a));
+            run(8);
+            Assert.Equal(OpeningState.Closing, Slot(ifv, 0).State);                   // ★ up by itself
+            run(4);
+            _w.GetComponentRW<SimVelocity>(ifv).Linear = new System.Numerics.Vector3(5, 0, 0);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = b, Vehicle = ifv });
+            run(0.3);
+            Assert.True(_w.HasComponent<IsEmbarkedTag>(b));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13421</c> — over an infantry fighting vehicle's ramp men go ONE AFTER ANOTHER, in and out; all of them get there, and the ramp goes up after the last. And a man in front of it walks ROUND it to the
+        /// ramp: no leg of his way crosses the hull. 🔴 Red-proofs (compiling): <c>RampTaken</c> false ⇒ all at once · <c>RoundHull</c> giving the point back ⇒ straight through it.
+        /// </summary>
+        [Fact]
+        public void CE13421_OverAnIfvsRamp_OneAfterAnother_AndRoundTheHullToIt()
+        {
+            var (_, man, run) = Car();
+            const long Ifv = 39421;
+            var type = new TkbTemplate("RampIfvSquad", Ifv) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = { SeatRole.Passenger }, OpenSeconds = 3f, HingeX = -3f, HingeZ = 0.5f, LengthM = 1.5f, WidthM = 1.8f, DownDegrees = 110f, FacingDegrees = 180f } } });
+            type.AddDescriptor(new VehicleParametersDto { Length = 7.6f, Width = 4f });
+            type.AddDescriptor(CarrierDefDto.PassengerSeats(6));
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            var ifv = Vehicle(Ifv, SeatRole.Passenger, SeatRole.Passenger, SeatRole.Passenger, SeatRole.Passenger);
+            _w.AddComponent(ifv, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(ifv, new SimVelocity());
+            var origin = new System.Numerics.Vector3(100, 50, 0);
+            var foot = VehicleOpeningsCatalog.RampLipLocal(VehicleOpeningsCatalog.Of(type).First(o => o.Kind == OpeningKind.Ramp), 0f);
+            var men = Enumerable.Range(0, 4).Select(k => man(foot + new System.Numerics.Vector3(-0.3f * k, 0, 0))).ToArray();
+            int Aboard() => men.Count(m => _w.HasComponent<IsEmbarkedTag>(m));
+            void OneByOne(int from, int to)
+            {
+                int was = from;
+                for (int k = 0; k < 120 && was != to; k++)
+                {
+                    run(0.1);
+                    int now = Aboard();
+                    Assert.True(Math.Abs(now - was) <= 1, $"{was} aboard, then {now}");   // ★ never two at once
+                    was = now;
+                }
+                Assert.Equal(to, was);
+            }
+            run(0.2);
+            foreach (var m in men) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = m, Vehicle = ifv });
+            OneByOne(0, 4);
+            foreach (var m in men) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = m, Vehicle = ifv });
+            OneByOne(4, 0);
+            Assert.NotEqual(OpeningState.Closing, Slot(ifv, 0).State);                    // ★ still down behind the last man
+            run(8);
+            Assert.NotEqual(OpeningState.Open, Slot(ifv, 0).State);                       // ★ and up by itself
+
+            // round it: 3.8 × 2 m half extents
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            _w.AddComponent(ifv, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 4f });
+            if (!_w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) _w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            _w.AddComponent(ifv, new global::CarKinem.Core.VehicleParams { Length = 7.6f, Width = 4f });
+            var walker = man(new System.Numerics.Vector3(8, 1, 0));
+            var goal = origin + foot;
+            int legs = 0;
+            for (; legs < 8; legs++)
+            {
+                var at = _w.GetComponentRO<SimTransform>(walker).Position.AsVector3;
+                var next = BoardingDoors.RoundHull(_w, walker, ifv, goal);
+                for (float f = 0f; f <= 1f; f += 0.02f)
+                {
+                    var q = at + (next - at) * f - origin;
+                    Assert.False(MathF.Abs(q.X) < 3.8f && MathF.Abs(q.Y) < 2f, $"leg {legs} crosses the hull at ({q.X:0.0}, {q.Y:0.0})");   // ★
+                }
+                // ★ a walk ends up to 0.5 m short of its point: a corner as good as reached is behind him (📐 one of six stood at it until his boarding was given up)
+                var way = next - at;
+                _w.GetComponentRW<SimTransform>(walker).Position = next == goal ? next : next - way / way.Length() * 0.45f;
+                if (next == goal) break;
+            }
+            Assert.InRange(legs, 1, 4);
+            _w.GetComponentRW<SimTransform>(walker).Position = origin + new System.Numerics.Vector3(-4.23f, 3f, 0);   // ★ held up by the others just short of the corner: his line is clear, he goes
+            Assert.Equal(goal, BoardingDoors.RoundHull(_w, walker, ifv, goal));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13418</c> ② — a CUFFED prisoner opens nothing: his escort holds the door open, and it shuts behind him all the same. 🔴 Red-proofs (compiling): <c>ShutsHeld</c> never set ⇒ it stays open until the car
+        /// drives; <c>IsRestrained</c> not asked ⇒ the same.
+        /// </summary>
+        [Fact]
+        public void CE13418_ACuffedMansDoor_IsHeldOpenForHim_AndShutsBehindHim()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Civilians.Custody>();
+            var (car, man, run) = Car();
+            var prisoner = man(new System.Numerics.Vector3(-0.5f, -1.8f, 0));
+            _w.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Restrained = 1 });
+            run(0.2);
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = car, Man = prisoner, Verb = OpeningVerb.Lower, DoorPlus1 = 3 });
+            run(1.5);
+            Assert.True(Slot(car, 1).CrewExposed && Leaf(car, 1) >= 1f);              // held open
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = prisoner, Vehicle = car });
+            run(3.4);
+            Assert.True(Crossing(prisoner, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+            Assert.Equal(1f, Leaf(car, 1));
+            run(1.6);
+            Assert.Equal((OpeningState.Closing, false, 0f), (Slot(car, 1).State, Slot(car, 1).CrewExposed, Leaf(car, 1)));   // ★ shut, though it was held
+        }
+
+        /// <summary>⭐⭐ <c>CE-13419</c> — "everyone out" of a car with doors: each by his own, one after another where two share one, nobody set down beside the hull; from a car that still
+        /// rolls all leave at once, as before. 🔴 Red-proof (compiling): the doors not asked ⇒ all three stand outside at once.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13419_EveryoneOut_GoesByTheDoors(bool rolling)
+        {
+            var (car, man, run) = Car();
+            _w.RegisterEvent<Fdp.Toolkit.Behavior.Events.EjectPassengersCommand>();
+            var men = new[] { man(default), man(default), man(default) };
+            for (int i = 0; i < 3; i++) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, men[i], car, i));
+            foreach (var m in men) Embarkation.PlaceInSeat(_w, m);
+            run(0.3);
+            if (rolling) _w.GetComponentRW<SimVelocity>(car).Linear = new System.Numerics.Vector3(3f, 0f, 0f);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EjectPassengersCommand { Vehicle = car });
+            run(1);
+            bool Out(Entity m) => !_w.HasComponent<IsEmbarkedTag>(m);
+            if (rolling) { Assert.All(men, m => Assert.True(Out(m))); return; }
+            Assert.True(Crossing(men[0], Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) && Crossing(men[1], Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
+            Assert.False(Out(men[2]));                                                                    // ★ his door is in use
+            run(12);
+            Assert.All(men, m => Assert.True(Out(m)));
+            Assert.True(Local(men[0]).Y > 1.5f && Local(men[1]).Y < -1.5f && Local(men[2]).Y < -1.5f);    // each on his door's side
         }
 
         /// <summary>⭐ <c>CE-13409</c> — the car drives off with him half in: he is in his seat at once; a man who is down is loaded, he does not step in; one who stands on the far side is put in, as before.</summary>
@@ -619,12 +813,13 @@ namespace Fdp.Toolkit.Behavior.Tests
             intent.IntentId = 9; intent.Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint; intent.RouteEntityId = 3749; intent.FinalDestination = new System.Numerics.Vector3(-3f, 0f, 0.27f);
             Lowered();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ nor a walk to a place in the craft's OWN frame (never read as a map point)
+            Ask(OpeningVerb.LowerToPass);
             _w.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(man);
-            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(110.6f, 50f, 0f);
-            Lowered();
+            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(112f, 50f, 0f);
+            for (int i = 0; i < 20; i++) Step();
             Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // ★ CE-3794: the same move from the beach is a man coming aboard: it stays down
             _w.GetComponentRW<SimVelocity>(v).Linear = new System.Numerics.Vector3(2f, 0f, 0f);
-            Lowered();
+            for (int i = 0; i < 20; i++) Step();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ a craft under way holds nothing
         }
 

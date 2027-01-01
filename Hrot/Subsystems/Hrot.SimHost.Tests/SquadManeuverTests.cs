@@ -5441,6 +5441,13 @@ namespace Hrot.SimHost.Tests
                 Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)kind, At = at, Count = 1,
             });
 
+        /// <summary>A civilian's call: this many lie hurt at the blast.</summary>
+        private static void AskHurt(Platoon p, byte hurt)
+            => p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.Casevac, At = Blast, Count = 1, Wia = hurt,
+            });
+
         /// <summary>The asset runs the HQ's order now (its brain took it): busy.</summary>
         private static void Running(Platoon p, Entity asset, string behaviour)
         {
@@ -5905,6 +5912,7 @@ namespace Hrot.SimHost.Tests
         [Theory]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Police)]
         [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.ManDown)]   // ⭐ CE-16046 (R-4466) — its officer gets out and treats him; the driver stays
         public void CE13387_AnAdoptedPatrolCar_GetsTheCordon_AndItsOfficerTheArrest(Fdp.Toolkit.Squad.Command.RequestKind call)
         {
             var p = Headquarters();
@@ -5938,10 +5946,105 @@ namespace Hrot.SimHost.Tests
             Running(p, car, BehaviorNames.EmergencyRun);
             Drive(p, car, run.Stand);
             p.Ticks(12);
-            if (call == Fdp.Toolkit.Squad.Command.RequestKind.Police)
+            if (call == Fdp.Toolkit.Squad.Command.RequestKind.ManDown)
+                Assert.Equal((0, 1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));
+            else if (call == Fdp.Toolkit.Squad.Command.RequestKind.Police)
                 Assert.Equal((1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest)));
             else
                 Assert.Equal((0, 1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16046</c> (Everyday Calls, CE-13372) — "a man is lying here": a SMALL incident of its own kind. The ambulance goes straight to him (called in at once, no rendezvous), nobody sends the
+        /// police, and a second caller about the same man adds nothing. 🔴 Red-proofs: ManDown out of <c>IsSmall</c> ⇒ the ambulance waits at the rendezvous · the station launched for it ⇒ a police car
+        /// leaves its station · the blast call not raising it ⇒ it stays small · <c>SendAgain</c> not run ⇒ the ambulance drives on into it · the kind not mapped ⇒ Major, a bomb's response.
+        /// </summary>
+        [Fact]
+        public void CE16046_AManDown_IsASmallIncident_TheAmbulanceGoesStraightToHim()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var ambulance = EmergencyGroup(p, CallAmbulance);
+            var hospital = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 990f, 0f));
+            var police = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 200f, 0f));
+            void Caller() => p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.ManDown, At = Blast, Count = 1, Wia = 1,
+            });
+            Caller();
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.ManDown, Incident(p).Kind);
+            Assert.Equal(1, p.OrdersTo(ambulance, BehaviorNames.EmergencyRun));
+            Assert.Equal(1, RunTo(p, ambulance).CalledIn);                                        // ★ straight to him
+            Caller();
+            p.Ticks(8);
+            Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.StationLaunch), p.OrdersTo(hospital, BehaviorNames.StationLaunch)));   // ★ nobody else
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);   // "there has been an explosion" — he lies at a blast
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(p).Kind);                                              // ★ a major incident after all
+            Assert.True(Incident(p).State < Fdp.Toolkit.Squad.Command.IncidentState.Working && Incident(p).Secure == 0, "nobody works there until it is secured");
+            SceneTimesOut(p);   // planned again, round the blast
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(police, BehaviorNames.StationLaunch));
+            Assert.Equal((2, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), RunTo(p, ambulance).CalledIn));   // ★ the ambulance already on its way waits outside now
+            p.Ticks(8);
+            Assert.Equal(2, p.OrdersTo(ambulance, BehaviorNames.EmergencyRun));                                       // once
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16044</c> (IR-2) — ONE man hurt and three people phoning: one ambulance. The first call takes the free ambulance; the next calls about the same scene, reporting the same hurt man,
+        /// are answered and send nothing, though another ambulance stands free and the hospital has more. A caller who reports more hurt than the ambulance on the way can take brings the second.
+        /// 🔴 Red-proofs: the count test dropped ⇒ the second caller brings the second ambulance · the hurt count ignored ⇒ five hurt get one.
+        /// </summary>
+        [Fact]
+        public void CE16044_ThreeCallersOneHurtMan_IsOneAmbulance_FiveHurtIsAnother()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var first = EmergencyGroup(p, CallAmbulance);
+            var second = EmergencyGroup(p, CallAmbulance);
+            var hospital = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 990f, 0f));
+            int Sent() => p.OrdersTo(first, BehaviorNames.EmergencyRun) + p.OrdersTo(second, BehaviorNames.EmergencyRun);
+
+            p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.ManDown, At = Blast, Count = 1, Wia = 1,
+            });
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal(1, Sent());
+            Running(p, p.OrdersTo(first, BehaviorNames.EmergencyRun) == 1 ? first : second, BehaviorNames.EmergencyRun);   // on its way
+            AskHurt(p, 1);
+            p.Ticks(8);
+            AskHurt(p, 1);
+            p.Ticks(8);
+            Assert.Equal((1, 0), (Sent(), p.OrdersTo(hospital, BehaviorNames.StationLaunch)));   // ★ the same man: nobody else goes
+            Assert.True(Fdp.Toolkit.Squad.Command.CommandPictureOps.FirstRequest(p.S.Repo, p.S.Commander, Fdp.Toolkit.Squad.Command.RequestKind.Casevac) < 0, "the later calls are answered, not left waiting");
+            AskHurt(p, 5);
+            p.Ticks(8);
+            Assert.Equal(2, Sent());                                                             // ★ five hurt: one ambulance is not enough
+        }
+
+        /// <summary>⭐ <c>CE-16044</c> — at a BLAST nobody who calls can count the hurt: the next caller about hurt people brings the next ambulance though the one on its way would do for those he saw.
+        /// 🔴 Red-proof (compiles): the small-incident test dropped ⇒ the second ambulance stays.</summary>
+        [Fact]
+        public void CE16044_AtABlast_EveryCallAboutHurtPeopleBringsAnAmbulance()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var first = EmergencyGroup(p, CallAmbulance);
+            var second = EmergencyGroup(p, CallAmbulance);
+            int Sent() => p.OrdersTo(first, BehaviorNames.EmergencyRun) + p.OrdersTo(second, BehaviorNames.EmergencyRun);
+            AskHurt(p, 1);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal(1, Sent());
+            Running(p, p.OrdersTo(first, BehaviorNames.EmergencyRun) == 1 ? first : second, BehaviorNames.EmergencyRun);
+            AskHurt(p, 1);
+            p.Ticks(8);
+            Assert.Equal(2, Sent());
         }
 
         /// <summary>

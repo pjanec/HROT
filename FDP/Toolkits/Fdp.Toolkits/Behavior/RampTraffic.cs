@@ -15,8 +15,9 @@ namespace Fdp.Toolkit.Behavior
     /// </summary>
     public static class RampTraffic
     {
-        /// <summary>The vehicle must be slower than this (m/s), and the ramp's foot in water no deeper than this (m): a craft under way or afloat offshore lowers nothing.</summary>
-        public const float StandsMps = 0.5f, WadeM = 1.2f;
+        /// <summary>The vehicle must be slower than this (m/s), and the ramp's foot in water no deeper than this (m): a craft under way or afloat offshore lowers nothing.
+        /// 📐 nv-man-overboard: a craft creeping at 0.4 m/s is under way — at 0.5 a swimmer made for a ramp that sailed on without him.</summary>
+        public const float StandsMps = 0.15f, WadeM = 1.2f;
 
         /// <summary>True when <paramref name="who"/> stands on the deck of a standing vehicle with a usable ramp and <paramref name="goal"/> lies off that vehicle.</summary>
         public static bool Off(EntityRepository repo, Entity who, Vector3 goal, out Entity vehicle, out int slot, out OpeningDto ramp)
@@ -34,12 +35,18 @@ namespace Fdp.Toolkit.Behavior
                    && VehicleOpeningsCatalog.RampServing(repo, vehicle, -1, out slot, out ramp) && !ramp.Gangway && Usable(repo, vehicle, ramp);
         }
 
+        /// <summary>Could the vehicle lower a ramp now, wherever it leads: it stands, is not in the air, and may open it (an open-sea hull only at its berth).</summary>
+        public static bool Stands(EntityRepository repo, Entity vehicle)
+        {
+            if (!repo.HasComponent<SimTransform>(vehicle) || !Moored.MayOpenRamps(repo, vehicle)) return false;
+            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle) && repo.GetComponentRO<SimVelocity>(vehicle).Linear is var way && way.X * way.X + way.Y * way.Y >= StandsMps * StandsMps) return false;   // over the ground: the waves lift a hull, they do not move it on
+            return !repo.IsComponentTypeRegistered<FlightState>() || !repo.HasComponent<FlightState>(vehicle) || repo.GetComponentRO<FlightState>(vehicle).Airborne == 0;
+        }
+
         /// <summary>May the ramp be down for someone now: the vehicle stands, is not in the air, may open it (an open-sea hull only at its berth), and its foot is not in deep water.</summary>
         public static bool Usable(EntityRepository repo, Entity vehicle, OpeningDto ramp)
         {
-            if (!repo.HasComponent<SimTransform>(vehicle) || !Moored.MayOpenRamps(repo, vehicle)) return false;
-            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle) && repo.GetComponentRO<SimVelocity>(vehicle).Linear.Length() >= StandsMps) return false;
-            if (repo.IsComponentTypeRegistered<FlightState>() && repo.HasComponent<FlightState>(vehicle) && repo.GetComponentRO<FlightState>(vehicle).Airborne != 0) return false;
+            if (!Stands(repo, vehicle)) return false;
             if (!repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { } terrain) return true;
             var water = TerrainWater.Of(terrain);
             var foot = Gangways.Foot(repo, vehicle, ramp, Gangways.FootM);
@@ -51,7 +58,7 @@ namespace Fdp.Toolkit.Behavior
         /// <paramref name="movers"/>: every entity with a <see cref="NavigationIntent"/>. 0 B.</summary>
         public static bool Anyone(EntityRepository repo, Entity vehicle, OpeningDto ramp, EntityQuery movers)
         {
-            if (ramp.LengthM <= 0f || !Usable(repo, vehicle, ramp)) return false;
+            if (ramp.LengthM <= 0f || !Stands(repo, vehicle)) return false;
             bool ends = repo.IsComponentTypeRegistered<NavigationStatus>(), named = repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()
                 && repo.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle);
             long id = named ? repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(vehicle).Value : 0;
@@ -62,7 +69,7 @@ namespace Fdp.Toolkit.Behavior
                 bool aboard = VehicleCabins.StandsIn(repo, e) == vehicle, onto = id != 0 && intent.Mode == NavigationMode.PathToPoint && intent.RouteEntityId == id;   // a place in this vehicle's frame
                 if (aboard == onto) continue;                                                                                                                   // about the deck, or elsewhere
                 if (ends && repo.HasComponent<NavigationStatus>(e) && repo.GetComponentRO<NavigationStatus>(e) is var s && s.IntentId == intent.IntentId && s.Result != NavigationResult.InProgress) continue;   // arrived, or gave up
-                if (onto || Leaves(repo, vehicle, NavigationDestination.Of(repo, e, in intent))) return true;
+                if (onto || (Leaves(repo, vehicle, NavigationDestination.Of(repo, e, in intent)) && Usable(repo, vehicle, ramp))) return true;
             }
             return false;
         }

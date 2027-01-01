@@ -197,6 +197,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Fled;
             public Vector3 Shelter;
             public SimInstant HideUntil;
+            /// <summary>⭐ <c>CE-13419</c> — his way out of the car he sits in.</summary>
+            public DisembarkNodeParams Out;
         }
 
         /// <summary>⭐ <c>CE-2240</c> — the protester's working memory: his spot on the ring, when he steps again, and his gesture's clock.</summary>
@@ -252,6 +254,25 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant LastEnded;
         }
 
+        /// <summary>⭐ <c>CE-13406</c> — where his sit on a bench stands.</summary>
+        public enum BenchPhase : byte { Ask = 0, Walk = 1, Settle = 2, Sit = 3, Over = 4 }
+
+        /// <summary>⭐ <c>CE-13406</c> (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §11) — whether he sits on benches, and the sit under way.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct BenchState
+        {
+            /// <summary>The chance, per <see cref="BenchSlotSeconds"/>, that he wants to sit while he stands (0 = never).</summary>
+            public float Share, TalkShare, MinSeconds, MaxSeconds, SearchM;
+            public byte Phase, Asked;
+            public EqsSensorHandle Sensor;
+            /// <summary>The seat place he claimed, and the point in front of it.</summary>
+            public Vector3 Seat, Front;
+            public SimInstant Until, LastEnded;
+            /// <summary>⭐ Seated talk: 0 none, 1 looking for somebody on the bench, 2 talking; and until when (seeking / talking / before the next one).</summary>
+            public byte Talking;
+            public SimInstant TalkUntil;
+        }
+
         /// <summary>The routine's working memory: walking to <see cref="Target"/>, or lingering until <see cref="PauseUntil"/>.</summary>
         [StructLayout(LayoutKind.Sequential)]
         public struct RoutineState
@@ -286,7 +307,8 @@ namespace Hrot.AI.Behaviors.Brains
             public WoundedState Wounded;   // ⭐ CE-13313
             public DropState Drop;   // ⭐ CE-13312
             public FetchState Fetch;   // ⭐ CE-13395
-            public TalkState Talk;   // ⭐ CE-13405 — last, so no byte before it moves
+            public TalkState Talk;   // ⭐ CE-13405 — appended, so no byte before it moves
+            public BenchState Bench;   // ⭐ CE-13406 — appended last
         }
 
         public static CivilianParams Defaults() => new CivilianParams
@@ -333,7 +355,14 @@ namespace Hrot.AI.Behaviors.Brains
             if (authored.CallAfterMinSeconds > 0f) p.CallAfterMinSeconds = (SimDuration)authored.CallAfterMinSeconds;
             if (authored.CallAfterMaxSeconds > 0f) p.CallAfterMaxSeconds = (SimDuration)authored.CallAfterMaxSeconds;
             if ((double)p.CallAfterMaxSeconds < (double)p.CallAfterMinSeconds) p.CallAfterMaxSeconds = p.CallAfterMinSeconds;
-            block = new CivilianBlackboard { Params = p, Talk = { Share = Math.Clamp(authored.TalkShare, 0f, 1f) } };   // ⭐ CE-13405
+            float talk = Math.Clamp(authored.TalkShare, 0f, 1f), sitLow = authored.BenchMinSeconds > 0f ? authored.BenchMinSeconds : DefaultBenchMinSeconds;
+            block = new CivilianBlackboard
+            {
+                Params = p, Talk = { Share = talk },   // ⭐ CE-13405
+                Bench = { Share = Math.Clamp(authored.BenchShare, 0f, 1f), TalkShare = talk, MinSeconds = sitLow,   // ⭐ CE-13406
+                          MaxSeconds = MathF.Max(sitLow, authored.BenchMaxSeconds > 0f ? authored.BenchMaxSeconds : DefaultBenchMaxSeconds),
+                          SearchM = authored.BenchSearchM > 0f ? authored.BenchSearchM : DefaultBenchSearchM },
+            };
         }
 
         /// <summary>📄 §5d / §5e / §5f: Routine ⇄ Alarmed on his fear; Routine ⇄ Gather on an incident nearby (fear first); Alarmed ⇒ Panic past <c>PanicAt</c>; Panic ⇒ Shelter (a building he can
@@ -380,8 +409,10 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, FetchState>(bb => bb.Params, bb => bb.Fetch, Fetch);
             var talk = builder.State("Talk")   // ⭐ CE-13405 — declared LAST (no state id moves); it carries every way out his routine has
                 .Activity<CivilianBlackboard, CivilianParams, TalkState>(bb => bb.Params, bb => bb.Talk, Talk);
+            var bench = builder.State("Bench")   // ⭐ CE-13406 — declared LAST (no state id moves); it carries every way out Talk has
+                .Activity<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, Bench);
 
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop, fetch, talk })
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop, fetch, talk, bench })
             {
                 s.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
                 // ⭐⭐ CE-13333 (PL-8, WC-1) — WHEREVER HE IS, when his call is due he makes it. 📐 Measured on living-town (CE-15037): per-STATE
@@ -393,17 +424,17 @@ namespace Hrot.AI.Behaviors.Brains
             inside.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
             // ⭐ CE-2241 ① (§5h.3) — a man who committed a hostile act raises his hands while the forces cover him: ahead of every other
             //    way out (a wound still wins, priority 2)
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop, talk })
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop, talk, bench })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Covered).Polled().Priority(1);
             // ⭐⭐ CE-13380 (Everyday Calls §11) — a weapon in view: calm, he keeps away from it; aimed at HIM he stands with his hands up. ⛔ Not a man already running, protesting or rioting
-            foreach (var s in new[] { routine, watch, gather, alarmed, fetch, talk })   // alarmed: he has phoned, or it is no longer aimed: he does not crouch there for as long as he sees it
+            foreach (var s in new[] { routine, watch, gather, alarmed, fetch, talk, bench })   // alarmed: he has phoned, or it is no longer aimed: he does not crouch there for as long as he sees it
                 s.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, KeepsAway).Polled();
-            foreach (var s in new[] { routine, alarmed, shelter, cower, gather, watch, dispersing, fetch, talk })
+            foreach (var s in new[] { routine, alarmed, shelter, cower, gather, watch, dispersing, fetch, talk, bench })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Threatened).Polled().Priority(1);
             dispersing.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
             dispersing.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             // ⭐ CE-13312 (SD-2) — a fresh blast drops him flat from wherever fear would have alarmed him; after it: freeze, flee or alarm
-            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot, fetch, talk })   // ⭐ a blast ends a protest too
+            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot, fetch, talk, bench })   // ⭐ a blast ends a protest too
                 s.On(0).GoTo("Drop").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, BlastFright).Polled().Priority(1);
             drop.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedFrozen).Polled();
             drop.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedPanicked).Polled();
@@ -436,12 +467,21 @@ namespace Hrot.AI.Behaviors.Brains
             talk.On(0).GoTo("Watch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Curious).Polled();
             talk.On(0).GoTo("Protest").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Protesting).Polled();
             talk.On(0).GoTo("Gather").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Attracted).Polled();
+            // ⭐ a man who wants to sit sits first, and talks there: declared before the standing talk
+            routine.On(0).GoTo("Bench").Guard<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, BenchDue).Polled();
             routine.On(0).GoTo("Talk").Guard<CivilianBlackboard, CivilianParams, TalkState>(bb => bb.Params, bb => bb.Talk, TalkDue).Polled();
             talk.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, TalkState>(bb => bb.Params, bb => bb.Talk, TalkOver).Polled();
+            // ⭐ CE-13406 — the bench: the ways out Talk has, in from a standing routine, back when he has sat
+            bench.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
+            bench.On(0).GoTo("Fetch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, HisBagLies).Polled();
+            bench.On(0).GoTo("Watch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Curious).Polled();
+            bench.On(0).GoTo("Protest").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Protesting).Polled();
+            bench.On(0).GoTo("Gather").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Attracted).Polled();
+            bench.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, BenchOver).Polled();
             // ⭐⭐ CE-13320 — A POLICEMAN'S WARNING MOVES THE ONLOOKERS ON, from the modes a man is in while he stands about an incident.
             //   ⛔ NOT from Panic, Shelter, Cower, Casualty, Surrender or Riot: a man already running, hiding, hurt or fighting is not an
             //   onlooker to be moved on, and a shout would not reach him anyway.
-            foreach (var s2 in new[] { routine, watch, gather, protest, talk })
+            foreach (var s2 in new[] { routine, watch, gather, protest, talk, bench })
                 s2.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, WarnedOff).Polled();
             dispersing.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, Dispersed).Polled();
             gather.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
@@ -674,18 +714,8 @@ namespace Hrot.AI.Behaviors.Brains
                 }
 
                 case TalkPhase.Chat:
-                {
-                    Span<Entity> ring = stackalloc Entity[Conversation.MostInIt + 1];
-                    int n = Conversation.Ring(world, self, ring);
-                    bool shed = n > Conversation.MostInIt && ring[Conversation.MostInIt] == self;
-                    if (n < 2 || shed || now >= ws.Until) Goodbye(ref ws, self, world, now);
-                    else
-                    {
-                        Conversation.Speak(self, world, ring[..Math.Min(n, Conversation.MostInIt)], now);
-                        Conversation.Face(world, self, Partners.Of(world, self));
-                    }
+                    if (!Conversation.Chat(self, world, ws.Until, now)) Goodbye(ref ws, self, world, now);
                     break;
-                }
 
                 case TalkPhase.Goodbye:
                     if (now >= ws.Until) ws.Phase = (byte)TalkPhase.Over;
@@ -713,6 +743,203 @@ namespace Hrot.AI.Behaviors.Brains
             Partners.Clear(world, self);
             if (Gestures.Of(world, self) is GestureKind.Talking or GestureKind.Waving) Gestures.Set(world, self, GestureKind.None);
             ws.Phase = (byte)TalkPhase.Start;
+            ws.LastEnded = (SimInstant)world.SimulationTime;
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — how often a standing man draws whether he wants to sit (s), how long he stays off benches after one, and the defaults of the authored values.</summary>
+        public const float BenchSlotSeconds = 30f, BenchCooldownSeconds = 120f, DefaultBenchMinSeconds = 60f, DefaultBenchMaxSeconds = 240f, DefaultBenchSearchM = 40f;
+        private const float BenchAnswerSeconds = 5f, TurnSeconds = 3f, AtFrontM = 1.2f;
+        /// <summary>The place in the world where the seat search asks from (one child sensor per man).</summary>
+        public const int BenchSite = 0x13406001;
+
+        /// <summary>⭐ <c>CE-13406</c> — he wants to sit now: a man with <c>benchShare</c>, standing, rested from the last bench, and his draw for this slot says so. Reads only.</summary>
+        [SharedAiCondition]
+        public static bool BenchDue(ref CivilianParams p, ref BenchState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Share <= 0f || LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return false;
+            double now = world.SimulationTime;
+            if (ws.LastEnded != (SimInstant)0 && now - ws.LastEnded < BenchCooldownSeconds) return false;
+            float slot = (float)(Math.Floor(now / BenchSlotSeconds) * BenchSlotSeconds);
+            return SimRng.FromSim((int)self.Index, 0x134060, slot).NextSingle() < ws.Share;
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — he has done with the bench.</summary>
+        [SharedAiCondition]
+        public static bool BenchOver(ref CivilianParams p, ref BenchState ws, Entity self, EntityRepository world) => ws.Phase == (byte)BenchPhase.Over;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13406</c> (📄 DESIGN_City_Pattern_Of_Life §11) — he asks which seats are near, claims a free one (<see cref="SeatClaims"/>: one person per place), walks to the
+        /// point in front of it, steps onto it, turns the way the bench faces and sits a while. Lost a tie ⇒ another seat; none ⇒ back to his day.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus Bench(ref CivilianParams p, ref BenchState ws, Entity self, EntityRepository world)
+        {
+            CivilianMind.SetMode(world, self, CivilianMode.Routine);
+            double now = world.SimulationTime;
+            switch ((BenchPhase)ws.Phase)
+            {
+                case BenchPhase.Ask:
+                {
+                    if (ws.Asked == 0) { LocomotionMoveTo.Stop(world, self); ws.Asked = 1; ws.Until = (SimInstant)(now + BenchAnswerSeconds); }
+                    var cfg = new PostureSensorsParams { SearchRadius = ws.SearchM, ScoreDeltaThreshold = 0.05f };
+                    ws.Sensor = PostureNodes.Keep(ws.Sensor, world, self, BenchSite, FindBenchSeats.BlueprintId, in cfg, new ThreatAim(Entity.Null, 0, default), retarget: false);
+                    var pick = PickSeat(ref ws, self, world, now);
+                    if (pick == SeatPick.Taken) WalkToFront(ref ws, self, world);
+                    else if (pick == SeatPick.NoneFree || now >= ws.Until) ws.Phase = (byte)BenchPhase.Over;
+                    break;
+                }
+
+                case BenchPhase.Walk:
+                {
+                    if (!SeatClaims.Holds(world, self, now))
+                    {
+                        SeatClaims.Release(world, self);
+                        if (PickSeat(ref ws, self, world, now) == SeatPick.Taken) WalkToFront(ref ws, self, world);
+                        else ws.Phase = (byte)BenchPhase.Over;
+                        break;
+                    }
+                    SeatClaims.Refresh(world, self, now);
+                    if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) break;
+                    if (Flat(world, self, ws.Front) > AtFrontM) { ws.Phase = (byte)BenchPhase.Over; break; }   // the way failed
+                    if (LocomotionMoveTo.Issue(world, self, ws.Seat, p.WalkSpeed, 0.15f, MoveGait.Upright, onSurface: true, source: MoveSource.Wander))
+                    {
+                        ws.Phase = (byte)BenchPhase.Settle;
+                        ws.Until = default;
+                    }
+                    else ws.Phase = (byte)BenchPhase.Over;
+                    break;
+                }
+
+                case BenchPhase.Settle:
+                {
+                    SeatClaims.Refresh(world, self, now);
+                    if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) break;
+                    var facing = ws.Front - ws.Seat;
+                    var look = ws.Front + facing * 5f;
+                    if (ws.Until == (SimInstant)0) ws.Until = (SimInstant)(now + TurnSeconds);
+                    Hrot.MuscleCharacter.Animation.Look.LookRequest.AtPoint(world, self, look);
+                    if (!Facing(world, self, facing) && now < ws.Until) break;
+                    Hrot.MuscleCharacter.Animation.Look.LookRequest.Release(world, self);
+                    if (!SeatClaims.Holds(world, self, now)) { SeatClaims.Release(world, self); ws.Phase = (byte)BenchPhase.Ask; ws.Asked = 0; break; }
+                    Gestures.Set(world, self, GestureKind.Sitting);
+                    var rng = SimRng.FromSim((int)self.Index, 0x134061, (float)now);
+                    ws.Until = (SimInstant)(now + ws.MinSeconds + rng.NextSingle() * (ws.MaxSeconds - ws.MinSeconds));
+                    ws.Phase = (byte)BenchPhase.Sit;
+                    break;
+                }
+
+                case BenchPhase.Sit:
+                    SeatClaims.Refresh(world, self, now);
+                    if (now < ws.Until && SeatClaims.Holds(world, self, now)) { if (ws.TalkShare > 0f) SeatedTalk(ref ws, self, world, now); break; }
+                    Partners.Clear(world, self);
+                    Gestures.Set(world, self, GestureKind.None);
+                    SeatClaims.Release(world, self);
+                    ws.Phase = (byte)BenchPhase.Over;
+                    break;
+            }
+            return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13406</c> (§11, PB-6) — the talk on the bench: now and then a sitting talker looks for another one beside him, and they talk by the same
+        /// <see cref="Conversation"/> rules (taking turns, one at a time) without getting up or turning their bodies.
+        /// </summary>
+        private static void SeatedTalk(ref BenchState ws, Entity self, EntityRepository world, double now)
+        {
+            switch (ws.Talking)
+            {
+                case 0:
+                {
+                    if (now < ws.TalkUntil) return;
+                    float slot = (float)(Math.Floor(now / TalkSlotSeconds) * TalkSlotSeconds);
+                    if (SimRng.FromSim((int)self.Index, 0x134062, slot).NextSingle() >= ws.TalkShare) { ws.TalkUntil = (SimInstant)(slot + TalkSlotSeconds); return; }
+                    Partners.Seek(world, self);
+                    ws.Talking = 1;
+                    ws.TalkUntil = (SimInstant)(now + TalkSeekSeconds);
+                    return;
+                }
+                case 1:
+                {
+                    var other = Conversation.MutualSeeker(world, self);
+                    if (other.IsNull) other = Conversation.ChosenBy(world, self);
+                    if (other.IsNull) other = Conversation.PairToJoin(world, self);
+                    if (other.IsNull) { if (now >= ws.TalkUntil) EndSeatedTalk(ref ws, self, world, now); return; }
+                    Partners.Set(world, self, other);
+                    var rng = SimRng.FromSim((int)self.Index, 0x134063, (float)now);
+                    ws.Talking = 2;
+                    ws.TalkUntil = (SimInstant)(now + Conversation.LongMinSeconds + rng.NextSingle() * (Conversation.LongMaxSeconds - Conversation.LongMinSeconds));
+                    return;
+                }
+                default:
+                    if (!Conversation.Chat(self, world, ws.TalkUntil, now)) EndSeatedTalk(ref ws, self, world, now);
+                    return;
+            }
+        }
+
+        private static void EndSeatedTalk(ref BenchState ws, Entity self, EntityRepository world, double now)
+        {
+            Partners.Clear(world, self);
+            if (Gestures.Of(world, self) == GestureKind.SittingTalking) Gestures.Set(world, self, GestureKind.Sitting);
+            ws.Talking = 0;
+            ws.TalkUntil = (SimInstant)(now + TalkCooldownSeconds);
+        }
+
+        private enum SeatPick : byte { Waiting, NoneFree, Taken }
+
+        /// <summary>The nearest free seat of the answer, claimed; Waiting while there is no answer yet.</summary>
+        private static SeatPick PickSeat(ref BenchState ws, Entity self, EntityRepository world, double now)
+        {
+            if (!ws.Sensor.IsValid || !world.IsAlive(ws.Sensor.ChildId) || !world.HasComponent<EqsCognitiveBuffer>(ws.Sensor.ChildId)) return SeatPick.Waiting;
+            ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(ws.Sensor.ChildId);
+            if (!buffer.IsReady) return SeatPick.Waiting;
+            var answer = buffer.GetSpanRO();
+            for (int i = 0; i + 1 < buffer.Count; i++)
+            {
+                if (!EqsBench.TryReadSeat(answer, i, out var seat, out var front) || SeatClaims.Taken(world, self, seat, now)) continue;
+                SeatClaims.Claim(world, self, seat, front, now);
+                ws.Seat = seat; ws.Front = front;
+                return SeatPick.Taken;
+            }
+            return SeatPick.NoneFree;
+        }
+
+        private static void WalkToFront(ref BenchState ws, Entity self, EntityRepository world)
+            => ws.Phase = LocomotionMoveTo.Issue(world, self, ws.Front, BenchWalkSpeed, 0.4f, MoveGait.Upright, onSurface: true, source: MoveSource.Wander)
+                ? (byte)BenchPhase.Walk : (byte)BenchPhase.Over;
+
+        private const float BenchWalkSpeed = 1.2f;
+
+        private static float Flat(EntityRepository world, Entity self, Vector3 to)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return float.MaxValue;
+            var at = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
+            return Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(to.X, to.Y));
+        }
+
+        /// <summary>Is his body turned within 15 degrees of <paramref name="facing"/>?</summary>
+        private static bool Facing(EntityRepository world, Entity self, Vector3 facing)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return true;
+            var ahead = Vector3.Transform(Vector3.UnitX, world.GetComponentRO<SimTransform>(self).Rotation);
+            var a = new Vector2(ahead.X, ahead.Y); var b = new Vector2(facing.X, facing.Y);
+            return a.LengthSquared() > 1e-6f && b.LengthSquared() > 1e-6f && Vector2.Dot(Vector2.Normalize(a), Vector2.Normalize(b)) > 0.966f;
+        }
+
+        /// <summary>Leaving the bench, however it ends (a fright too): he stops, stands, gives the seat up and drops the search.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Bench")]
+        public static void Deactivate_Bench(ref CivilianParams p, ref BenchState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Phase is (byte)BenchPhase.Walk or (byte)BenchPhase.Settle) LocomotionMoveTo.Stop(world, self);
+            if (ws.Phase == (byte)BenchPhase.Settle) Hrot.MuscleCharacter.Animation.Look.LookRequest.Release(world, self);
+            if (Gestures.Of(world, self) is GestureKind.Sitting or GestureKind.SittingTalking) Gestures.Set(world, self, GestureKind.None);
+            SeatClaims.Release(world, self);
+            Partners.Clear(world, self);
+            ws.Talking = 0;
+            ws.TalkUntil = default;
+            if (ws.Sensor.IsValid) PostureNodes.Drop(world, ws.Sensor);
+            ws.Sensor = default;
+            ws.Phase = (byte)BenchPhase.Ask;
+            ws.Asked = 0;
             ws.LastEnded = (SimInstant)world.SimulationTime;
         }
 
@@ -930,6 +1157,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             CivilianMind.SetMode(world, self, CivilianMode.Panic);
             RememberBlast(in p, self, world);   // ⭐ CE-15049 — a man the blast HIT panics before he "hears" it: he never drops, and must still remember what he will report
+            if (GetsOutOfTheCar(ref ws, self, world)) return NodeStatus.Running;   // ⭐ CE-13419 — first out by his door; then he runs
             double now = world.SimulationTime;
             if (ws.Since == 0)
             {
@@ -975,6 +1203,27 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (ws.Answered == 0 && now - ws.Since >= ShelterWaitSeconds) ws.Answered = 1;   // no answer in time: none
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13419</c> (🔒 user: "panicked drivers … can now open vehicle door") — in a civilian vehicle that STANDS he gets out by his seat's door (<see cref="EmbarkNodes.Disembark"/>; a bus's driver by
+        /// the bus's). True while he is still in it, or in its doorway. ⛔ Not while it moves or flies, not a passenger with no door of his own (a coach full of people), not a man in custody, not one in
+        /// a police or an army vehicle: he is safer in it.</summary>
+        private static bool GetsOutOfTheCar(ref PanicState ws, Entity self, EntityRepository world)
+        {
+            if (BoardingDoors.On(world, self, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) return true;
+            if (!world.HasComponent<IsEmbarkedTag>(self) || !world.HasComponent<InteractionChannel>(self))
+            {
+                if (ws.Out.Started != 0 && world.HasComponent<InteractionChannel>(self)) return EmbarkNodes.Disembark(ref ws.Out, self, world) == NodeStatus.Running;   // out of the seat: the rest of the way (a cabin's door), or the end
+                return false;
+            }
+            var tag = world.GetComponentRO<IsEmbarkedTag>(self);
+            var car = tag.VehicleEntity;
+            if (!world.IsAlive(car) || !Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, car) || Fdp.Toolkit.Motion.Locomotions.Of(world, car) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled
+                || Fdp.Toolkit.Motion.Locomotions.SpeedOf(world, car) >= BoardingDoors.DrivingMps || CustodyRules.IsRestrained(world, self)
+                || !world.HasComponent<EntityInfo>(car) || world.GetComponentRO<EntityInfo>(car).ForceId != ForceId.Neutral
+                || tag.Seat != 0 && !BoardingDoors.Of(world, car, tag.Seat, out _, out _)) return false;
+            EmbarkNodes.Disembark(ref ws.Out, self, world);   // refused: asked again
+            return true;
         }
 
         /// <summary>Leaving the panic: the shelter query is dropped; the answer stays for Shelter.</summary>
@@ -1650,6 +1899,13 @@ namespace Hrot.AI.Behaviors.Brains
                 EmergencyDispatch.Call(world, self, who.IsNull ? RequestKind.Disturbance : RequestKind.Theft, from, subject: who);
                 return NodeStatus.Success;
             }
+            // ⭐⭐ CE-16046 — "a man is lying here": he SAW him and nothing else, so he asks for an ambulance. ⛔ As a Police call it was taken for a bomb: 📐 lc-showcase-patrol-notices, the ambulance
+            //   waited for the cordon to report the scene safe and the man bled to death 100 s after it set out
+            if (wia > 0 && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Seen)
+            {
+                EmergencyDispatch.Call(world, self, RequestKind.ManDown, from, wia);
+                return NodeStatus.Success;
+            }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
             //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
             EmergencyDispatch.Call(world, self, RequestKind.Police, from);
@@ -1723,6 +1979,16 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool HearsShots(EntityRepository world, Entity self)
             => world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).LastClass is (byte)SoundSourceClass.SmallArms or (byte)SoundSourceClass.HeavyWeapon;
 
+        /// <summary>⭐ <c>CE-16046</c> — the last thing that frightened him was an explosion he HEARD, near enough to report (<see cref="CivilianParams.WitnessHeardWithinM"/>).</summary>
+        private static bool HeardABlastNear(in CivilianParams p, EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return false;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HeardAt <= 0 || fear.HasFrightFrom == 0 || fear.Seen != 0) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            return new System.Numerics.Vector2(at.X - fear.FrightFrom.X, at.Y - fear.FrightFrom.Y).Length() <= p.WitnessHeardWithinM;
+        }
+
         public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
         {
             if (p.WitnessHeardWithinM <= 0f) return;
@@ -1732,6 +1998,10 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13391 — but a man with a gun who has begun to SHOOT is another call, if he has not made it yet
                 if (world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self) is { Called: 0, Cue: (byte)Hrot.Map.Common.Components.WitnessCue.Weapon } && HearsShots(world, self))
                     world.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(self).Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Gunfire;
+                // ⭐ CE-16046 — and one who saw a man go down and THEN heard the bang (it reaches him a tick after it hurt people) says "there has been an explosion", not "a man is lying here".
+                //   📐 lc-showcase-square, ir-incident-medics: the first caller at a bombing reported one man down, and its scene was planned round that man
+                if (world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self) is { Called: 0, Cue: (byte)Hrot.Map.Common.Components.WitnessCue.Seen } && HeardABlastNear(in p, world, self))
+                    world.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(self).Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Explosion;
                 return;
             }
             if (!world.HasComponent<SimTransform>(self)) return;

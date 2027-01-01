@@ -759,7 +759,9 @@ namespace Hrot.SimHost.Tests
             public readonly World W = new();
             public readonly System.Collections.Generic.List<Entity> Men = new();
 
-            public Town(float[] shares, params Vector3[] at)
+            public Town(float[] shares, params Vector3[] at) : this(shares, "", at) { }
+
+            public Town(float[] shares, string more, params Vector3[] at)
             {
                 for (int i = 0; i < at.Length; i++)
                 {
@@ -780,7 +782,7 @@ namespace Hrot.SimHost.Tests
                 W.Tick();
                 for (int i = 0; i < Men.Count; i++)
                     W.Repo.Bus.PublishManaged(new AssignBehaviorEvent { Entity = Men[i], BehaviorName = BehaviorNames.CivilianHsm,
-                        JsonParams = System.FormattableString.Invariant($"{{\"WanderRadius\":0.5,\"TalkShare\":{shares[i]}}}"), Origin = BehaviorOrigin.Superior });
+                        JsonParams = System.FormattableString.Invariant($"{{\"WanderRadius\":0.5,\"TalkShare\":{shares[i]}{more}}}"), Origin = BehaviorOrigin.Superior });
                 Run(0.1);
             }
 
@@ -880,6 +882,138 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>Answers every man's seat search with these seats, as the SimHost's <c>FindBenchSeats</c> would (each a seat and its front, 0.7 m ahead).</summary>
+        private static void AnswerSeats(Town t, params Vector3[] seats)
+        {
+            foreach (var e in t.W.Repo.Query().With<Fdp.Toolkit.Spatial.Eqs.EqsSensor>().With<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>().Build())
+            {
+                if (t.W.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(e).BlueprintId != Fdp.Toolkit.Spatial.Eqs.FindBenchSeats.BlueprintId) continue;
+                ref var buffer = ref t.W.Repo.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(e);
+                var span = buffer.GetSpanRW();
+                for (int i = 0; i < seats.Length; i++)
+                {
+                    var front = seats[i] + new Vector3(0f, 0.7f, 0f);
+                    span[2 * i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = seats[i].X, PositionY = seats[i].Y, Flags = Fdp.Toolkit.Spatial.Eqs.EqsBench.Seat, FlagsMeaningful = Fdp.Toolkit.Spatial.Eqs.EqsBench.Seat, Score = -2 * i };
+                    span[2 * i + 1] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = front.X, PositionY = front.Y, Flags = Fdp.Toolkit.Spatial.Eqs.EqsBench.Front, FlagsMeaningful = Fdp.Toolkit.Spatial.Eqs.EqsBench.Front, Score = -2 * i - 1 };
+                }
+                buffer.Count = 2 * seats.Length;
+                buffer.LastUpdateTick = 1;
+            }
+        }
+
+        private static bool Sits(Town t, int i) => t.Gesture(i) is GestureKind.Sitting or GestureKind.SittingTalking;
+
+        private static void Step(Town t, params Vector3[] seats) { AnswerSeats(t, seats); t.Tick(); }
+
+        private const string Sitters = ",\"BenchShare\":1,\"BenchMinSeconds\":20,\"BenchMaxSeconds\":30";
+        private static readonly Vector3 SeatA = new(105, 200, 0), SeatB = new(105.6f, 200, 0);
+
+        /// <summary>⭐ <c>CE-13406</c> — the gate: a man with no <c>benchShare</c> never looks for a seat. 🔴 Red-proof: the share not read.</summary>
+        [Fact]
+        public void CE13406_AManWithNoBenchShare_NeverSits()
+        {
+            var t = new Town(new[] { 0f, 0f }, new Vector3(100, 200, 0), new Vector3(101, 200, 0));
+            for (int i = 0; i < 4000; i++) { Step(t, SeatA, SeatB); Assert.NotEqual("Bench", t.W.State()); Assert.False(Sits(t, 0) || Sits(t, 1)); }
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — two men, one seat: one sits on it, never both, and nobody sits without holding it; when his time is up he gets up and gives it up.
+        /// 🔴 Red-proofs: a taken seat not skipped · the tie not checked · he never gets up.</summary>
+        [Fact]
+        public void CE13406_TwoMen_OneSeat_OnlyOneSits_AndGetsUpAfterHisTime()
+        {
+            var t = new Town(new[] { 0f, 0f }, Sitters, new Vector3(100, 200, 0), new Vector3(101, 201, 0));
+            int sitter = -1;
+            double since = 0, rose = 0;
+            for (int i = 0; i < 4000; i++)
+            {
+                Step(t, SeatA);
+                Assert.False(Sits(t, 0) && Sits(t, 1), "two on one seat");
+                for (int m = 0; m < 2; m++)
+                {
+                    if (!Sits(t, m)) continue;
+                    Assert.True(SeatClaims.Holds(t.W.Repo, t.Men[m], t.W.Repo.SimulationTime), "sits without holding");
+                    if (sitter < 0) { sitter = m; since = t.W.Repo.SimulationTime; Assert.InRange(Vector3.Distance(t.At(m), SeatA), 0f, 0.2f); }
+                }
+                if (sitter >= 0 && rose == 0 && !Sits(t, sitter)) rose = t.W.Repo.SimulationTime;
+            }
+            Assert.True(sitter >= 0, "nobody sat");
+            Assert.InRange(rose - since, 19.9, 30.5);
+            Assert.False(SeatClaims.Taken(t.W.Repo, Entity.Null, SeatA, t.W.Repo.SimulationTime));
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — two seats: both sit, each on his own. A fright takes a sitter off his seat: he stands, and it is free. 🔴 Red-proofs: the gesture left on ·
+        /// the claim not released.</summary>
+        [Fact]
+        public void CE13406_TwoSeats_BothSit_AndAFright_StandsThemUpAndFreesTheSeat()
+        {
+            var t = new Town(new[] { 0f, 0f }, Sitters, new Vector3(100, 200, 0), new Vector3(101, 201, 0));
+            for (int i = 0; i < 1000 && !(Sits(t, 0) && Sits(t, 1)); i++) Step(t, SeatA, SeatB);
+            Assert.True(Sits(t, 0) && Sits(t, 1));
+            Assert.True(Vector3.Distance(t.At(0), t.At(1)) > 0.4f, "the same place");
+
+            var seat = t.At(0);
+            t.W.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(t.Men[0]).Value = 3f;
+            for (int i = 0; i < 30; i++) Step(t, SeatA, SeatB);
+            Assert.False(Sits(t, 0));
+            Assert.False(SeatClaims.Taken(t.W.Repo, t.Men[1], seat, t.W.Repo.SimulationTime));
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — two talkers on one bench talk seated, one at a time, and neither gets up; a standing talker beside them is not taken into it.
+        /// 🔴 Red-proofs: the seated filter dropped · the standing gesture used.</summary>
+        [Fact]
+        public void CE13406_TwoOnABench_TalkSeated_OneAtATime_AndAStandingManIsNotTakenIn()
+        {
+            var t = new Town(new[] { 1f, 1f, 0f }, Sitters.Replace("20", "150").Replace("30", "160"),
+                new Vector3(100, 200, 0), new Vector3(101, 201, 0), new Vector3(105.3f, 201f, 0));
+            t.W.Repo.Bus.PublishManaged(new AssignBehaviorEvent { Entity = t.Men[2], BehaviorName = BehaviorNames.CivilianHsm,
+                JsonParams = "{\"WanderRadius\":0.5,\"TalkShare\":1}", Origin = BehaviorOrigin.Superior });
+            bool a = false, b = false;
+            for (int i = 0; i < 7000; i++)
+            {
+                Step(t, SeatA, SeatB);
+                int talking = 0;
+                for (int m = 0; m < 2; m++)
+                {
+                    Assert.NotEqual(GestureKind.Talking, t.Gesture(m) == GestureKind.Talking && t.With(m) == t.Men[1 - m] && Sits(t, 1 - m) ? GestureKind.Talking : GestureKind.None);
+                    if (t.Gesture(m) == GestureKind.SittingTalking) talking++;
+                }
+                Assert.True(talking <= 1, "two talk at once");
+                a |= t.Gesture(0) == GestureKind.SittingTalking;
+                b |= t.Gesture(1) == GestureKind.SittingTalking;
+                if (Sits(t, 0)) Assert.NotEqual(t.Men[2], t.With(0));
+                if (Sits(t, 1)) Assert.NotEqual(t.Men[2], t.With(1));
+            }
+            Assert.True(a && b, $"both speak seated ({a}, {b})");
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — every way out a talk has is a way out of the bench, read from the built machine; and sitting allocates nothing.
+        /// 🔴 Red-proofs: an edge left off <c>Bench</c> · a list built in the tick.</summary>
+        [Fact]
+        public void CE13406_TheBench_HasEveryWayOut_ATalkHas_AndSittingAllocatesNothing()
+        {
+            var machine = CivilianBehavior.BuildCivilianMachine();
+            System.Collections.Generic.HashSet<string> Out(string from)
+            {
+                var set = new System.Collections.Generic.HashSet<string>();
+                foreach (var st in machine.States.Values)
+                    foreach (var tr in st.Transitions)
+                        if (st.Name == from && tr.Target.Name != "Routine") set.Add($"{tr.Target.Name}:{(tr.GuardFunction ?? "").Split('@')[0]}");
+                return set;
+            }
+            var talk = Out("Talk");
+            Assert.True(talk.Count > 5);
+            Assert.Empty(System.Linq.Enumerable.Except(talk, Out("Bench")));
+
+            var t = new Town(new[] { 0f }, Sitters, new Vector3(100, 200, 0));
+            for (int i = 0; i < 1000 && !Sits(t, 0); i++) Step(t, SeatA);
+            var p = CivilianBehavior.Defaults();
+            var ws = new CivilianBehavior.BenchState { Phase = (byte)CivilianBehavior.BenchPhase.Sit, Until = (SimInstant)1000, Seat = SeatA };
+            CivilianBehavior.Bench(ref p, ref ws, t.Men[0], t.W.Repo);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) CivilianBehavior.Bench(ref p, ref ws, t.Men[0], t.W.Repo);
+            Assert.Equal(0, System.GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
         /// <summary>⭐ <c>CE-13405</c> — the last one left says goodbye and goes back to his day; nothing is allocated while a talk runs.
         /// 🔴 Red-proofs: a partner who left still counted · a list built in the talk's tick.</summary>
         [Fact]
@@ -925,6 +1059,7 @@ namespace Hrot.SimHost.Tests
             var routine = Out("Routine");
             var talk = Out("Talk");
             Assert.True(routine.RemoveWhere(e => e.StartsWith("Talk:")) == 1 && routine.Count > 8);
+            routine.RemoveWhere(e => e.StartsWith("Bench:"));   // ⭐ CE-13406 — a talker does not sit down from his talk
             Assert.True(talk.RemoveWhere(e => e.StartsWith("Routine:")) == 1);
             Assert.Empty(System.Linq.Enumerable.Except(routine, talk));
         }
@@ -1085,6 +1220,50 @@ namespace Hrot.SimHost.Tests
             Assert.True(Effects.IsCowering(w.Repo, w.Unit));
             var at = w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), mid) < 0.01f, "he stays where he stood");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13419</c> — a panicking man at the wheel of a standing civilian car first asks to get out and does not run; in the doorway he still waits; out, he runs. He stays in a car that moves, in a police car, and
+        /// in custody. 🔴 Red-proofs (compiling): the car not asked about ⇒ he runs from his seat · the doorway not ⇒ he runs in it · the speed, the side, the custody not ⇒ he gets out there.
+        /// </summary>
+        [Theory]
+        [InlineData("standing", true)]
+        [InlineData("moving", false)]
+        [InlineData("police", false)]
+        [InlineData("cuffed", false)]
+        public void CE13419_APanickingDriver_GetsOutFirst_ThenRuns(string how, bool leaves)
+        {
+            var w = new World();
+            var car = w.Repo.CreateEntity();
+            w.Repo.AddComponent(car, new SimTransform { Position = new Vector3(100, 200, 0), Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(car, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            w.Repo.AddComponent(car, new EntityInfo { ForceId = how == "police" ? ForceId.Friend : ForceId.Neutral });
+            w.Repo.AddComponent(car, new global::CarKinem.Core.VehicleState { Speed = how == "moving" ? 5f : 0f });
+            w.Repo.AddComponent(car, new SimVelocity { Linear = new Vector3(how == "moving" ? 5f : 0f, 0f, 0f) });
+            var list = new PassengerBuffer { Count = 1 };
+            list.Passengers[0] = w.Unit;
+            w.Repo.AddComponent(car, list);
+            w.Repo.AddComponent(w.Unit, new IsEmbarkedTag { VehicleEntity = car, Seat = 0 });
+            w.Repo.AddComponent(w.Unit, new InteractionChannel());
+            if (how == "cuffed") w.Repo.AddComponent(w.Unit, new Custody { Restrained = 1 });
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.Value = 1f; fear.FrightFrom = new Vector3(80, 200, 0); fear.HasFrightFrom = 1;
+            var p = CivilianBehavior.Defaults();
+            var ws = new CivilianBehavior.PanicState();
+            void Panic() => CivilianBehavior.Panic(ref p, ref ws, w.Unit, w.Repo);
+            Panic();
+            Assert.Equal(leaves, w.Repo.GetComponentRO<InteractionChannel>(w.Unit).ActiveAction == Fdp.Toolkit.Behavior.BehaviorConstants.ActionIdDisembark);
+            if (!leaves) return;
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            w.Repo.GetComponentRW<InteractionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;
+            w.Repo.RemoveComponent<IsEmbarkedTag>(w.Unit);
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle, Vehicle = car, Duration = 5.8f });
+            Panic();
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);                       // in the doorway
+            w.Repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(w.Unit);
+            Panic();
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            Assert.Equal(0, w.Repo.GetComponentRO<InteractionChannel>(w.Unit).ActiveAction);                // the channel given back
         }
 
         /// <summary>⭐ <c>CE-2236</c> (R-4035) — inside, he hides for a time drawn from [HideMin, HideMax], then deletes himself: ONE
@@ -2123,6 +2302,26 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 6; i++) w.Tick();
             Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"no call; he is in {w.State()}");
             Assert.Equal(Hrot.Map.Common.Components.WitnessCue.Gunfire, (Hrot.Map.Common.Components.WitnessCue)w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
+        }
+
+        /// <summary>⭐⭐ <c>CE-16046</c> — he saw a man go down and THEN the bang reached him: what he will phone in is the explosion. A bang too far off to report leaves it a man down.
+        /// 🔴 Red-proofs (compiling): the call he owes not upgraded ⇒ row 1 stays Seen · the distance not asked ⇒ row 2 is an explosion.</summary>
+        [Theory]
+        [InlineData(30f, Hrot.Map.Common.Components.WitnessCue.Explosion)]
+        [InlineData(400f, Hrot.Map.Common.Components.WitnessCue.Seen)]
+        public void CE16046_HeSawAManGoDown_ThenHeardTheBlast_IsTheBlast(float metresOff, Hrot.Map.Common.Components.WitnessCue cue)
+        {
+            var w = Walking(_ => true);
+            var at = (Vector3)w.Repo.GetComponentRO<SimTransform>(w.Unit).Position;
+            w.Repo.AddComponent(w.Unit, new Hrot.Map.Common.Components.WitnessCall { HasFrom = 1, From = at, Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Seen, Due = (Fdp.Core.SimInstant)(w.Repo.SimulationTime + 60.0) });
+            w.Fear(0.5f);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = at + new Vector3(metresOff, 0f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.Equal(cue, (Hrot.Map.Common.Components.WitnessCue)w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Cue);
         }
 
         /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.

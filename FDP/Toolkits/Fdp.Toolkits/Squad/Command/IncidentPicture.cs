@@ -26,6 +26,8 @@ namespace Fdp.Toolkit.Squad.Command
         DangerousAnimal = 5,
         /// <summary>⭐ <c>CE-13396</c> — a theft: small; the police look for the man by his description. Appended.</summary>
         Theft = 6,
+        /// <summary>⭐ <c>CE-16046</c> — somebody lies hurt and nobody knows why: small; the ambulance goes straight to him. Appended.</summary>
+        ManDown = 7,
     }
 
     /// <summary>
@@ -85,6 +87,9 @@ namespace Fdp.Toolkit.Squad.Command
         public byte ShotsFired;
         /// <summary>⭐ <c>CE-13391</c> — 1 once the police cars sent before the shots were ordered back from their stands.</summary>
         public byte PulledBack;
+        /// <summary>⭐ <c>CE-16046</c> — 1 once a small incident turned out to be a blast: the scene is planned again round it (<see cref="IncidentPictureOps.Raise"/>) · 2 once the vehicles
+        /// already on their way were sent to the new places.</summary>
+        public byte Raised;
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -183,7 +188,7 @@ namespace Fdp.Toolkit.Squad.Command
             var kind = (RequestKind)r.Subtype;
             if (kind == RequestKind.ShotsFired && AreItsOwnShots(repo, toUnit, r.At)) return;   // ⭐ CE-13379
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
-                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft)) return;
+                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
             int suspect = (kind is RequestKind.ArmedMan or RequestKind.Theft) && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
@@ -199,6 +204,10 @@ namespace Fdp.Toolkit.Squad.Command
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
             if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
+            // ⭐⭐ CE-16046 — the man down turns out to lie at a BLAST (a plain Police call is "an explosion"): it is a major incident after all, nobody works at it until it is secured.
+            //   📐 ir-incident-medics: a bystander who only SAW a victim phoned first, the bombing stayed small and the medics walked in before the police had it
+            if (kind == RequestKind.Police && p.Kind == IncidentKind.ManDown && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge)
+                Raise(ref p, now);
             if (kind == RequestKind.ShotsFired)    // ⭐ CE-13391 — a man with a gun, a fight: it grew, and nobody works at it until it is secured again
             {
                 if (p.ShotsFired == 0 && p.State >= IncidentState.Assessing) { p.State = IncidentState.Assessing; p.StateSince = now; p.Secure = 0; }
@@ -208,19 +217,37 @@ namespace Fdp.Toolkit.Squad.Command
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-16046</c> — the small incident is a MAJOR one. Its places were planned round the one man its caller saw and its ambulance was sent straight to him, so the scene is planned again round
+        /// the blast, and whoever is on the way is sent to the new places (<c>IncidentScene.SendAgain</c>). 📐 Without it: a paramedic within 40 m of the bomb 66 s in, before the police had it
+        /// (<c>ir-incident-medics</c>), and the police car at a stand of the old plan, 22 m off (<c>ir-incident-helicopters</c>).
+        /// </summary>
+        private static void Raise(ref IncidentPicture p, SimInstant now)
+        {
+            p.Kind = IncidentKind.Major;
+            if (p.State >= IncidentState.Assessing) { p.State = IncidentState.Assessing; p.StateSince = now; }
+            p.Secure = 0;
+            p.HasRvp = p.HasPoliceStand = p.HasAmbulanceStand = p.HasCcs = p.RvpTries = p.AmbulancesCalledIn = 0;
+            p.SceneAskedAt = SimInstant.Zero;
+            p.Waiting = p.Stands = default;
+            p.StoppedSince = default;
+            p.Raised = 1;
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13364</c> — a <see cref="RequestKind.TrafficAccident"/> call is answered by the requests that exist: which ones it still ASKS for. Called BEFORE
         /// <see cref="FoldRequest"/>: the first call asks for the police and, with hurt people, an ambulance; a later caller of the SAME accident adds only the
         /// ambulance nobody asked for yet — five callers never bring five cars.
         /// </summary>
         public static void Split(EntityRepository repo, Entity toUnit, in CommandReport r, out bool police, out bool casevac)
         {
+            bool manDown = (RequestKind)r.Subtype == RequestKind.ManDown;   // ⭐ CE-16046 — an ambulance, and a patrol that is near (the HQ launches none for it); a later caller adds an ambulance only when he reports more hurt
             police = true; casevac = r.Wia > 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return;
             ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) > merge) return;
             police = false;
-            casevac &= p.Wia == 0 && p.Casualties == 0;
+            casevac &= manDown ? r.Wia > p.Wia : p.Wia == 0 && p.Casualties == 0;
         }
 
         /// <summary>⭐ <c>CE-13391</c> — does this <see cref="RequestKind.ShotsFired"/> call still ask for the armed response team: the first one does. Called BEFORE <see cref="FoldRequest"/>.</summary>
@@ -244,12 +271,13 @@ namespace Fdp.Toolkit.Squad.Command
             RequestKind.ArmedMan => IncidentKind.ArmedMan,
             RequestKind.Disturbance => IncidentKind.Disturbance,
             RequestKind.DangerousAnimal => IncidentKind.DangerousAnimal,
+            RequestKind.ManDown => IncidentKind.ManDown,
             RequestKind.Theft => IncidentKind.Theft,
             _ => IncidentKind.Major,
         };
 
         /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
-        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance or IncidentKind.DangerousAnimal or IncidentKind.Theft;
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance or IncidentKind.DangerousAnimal or IncidentKind.Theft or IncidentKind.ManDown;
 
         /// <summary>⭐ <c>CE-13375</c> / <c>CE-13378</c> / <c>CE-13381</c> — the police car comes for its OFFICER's job (an arrest, a man with a gun to find, a fight):
         /// it waits for him and drives home once he is back. ⭐ One predicate for all three (merged at the coordinator, `2026-12-31` — aero's <c>TakesAMan</c> and drone's
@@ -258,7 +286,7 @@ namespace Fdp.Toolkit.Squad.Command
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {
-            if (kind is not (RequestKind.Casevac or RequestKind.TrafficAccident)) return;
+            if (kind is not (RequestKind.Casevac or RequestKind.TrafficAccident or RequestKind.ManDown)) return;
             p.Casualties = Math.Max(p.Casualties, r.Count);
             p.Wia = Math.Max(p.Wia, r.Wia);
             p.Kia = Math.Max(p.Kia, r.Kia);

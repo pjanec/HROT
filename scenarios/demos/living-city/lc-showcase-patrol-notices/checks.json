@@ -1,0 +1,151 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md CE-13403 (S6 showcase in the nice city, R-4472). R-3130: realism rows strict.",
+ "runFor": 420,
+ "golden": {
+  "every": 20
+ },
+ "later": [
+  "Dispatch",
+  "SecurityPatrol",
+  "SecurityPatrol #2",
+  "Paramedic",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Hospital strike 2 #1",
+  "Fire station strike 1 #1"
+ ],
+ "anchors": {
+  "seated": {
+   "on": "aboard",
+   "who": "The man down",
+   "of": "Hospital strike 1 #1",
+   "how": "seated"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) a shopper who SAW him phones it in himself",
+   "on": "field",
+   "who": "Shopper 1",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "(F1) so does the other one",
+   "on": "field",
+   "who": "Shopper 2",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "(F2) he stands with the phone to his ear",
+   "on": "gesture",
+   "who": "*Shopper",
+   "is": "PhoneCall"
+  },
+  {
+   "name": "(F3) the patrol's crew see him from the car and report him THEMSELVES",
+   "on": "report",
+   "by": "Patrol 1",
+   "target": "Dispatch",
+   "is": "Request"
+  },
+  {
+   "name": "(F4) the patrol car stops where he lies",
+   "on": "near",
+   "who": "Patrol 1",
+   "point": [
+    643.6,
+    500.0
+   ],
+   "within": 45,
+   "for": 20
+  },
+  {
+   "name": "(F4b) the officer gets out and treats him before the ambulance is there",
+   "on": "field",
+   "who": "The man down",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1,
+   "before": 75
+  },
+  {
+   "name": "(F5) an ambulance comes",
+   "on": "exists",
+   "who": "Hospital strike 1 #1"
+  },
+  {
+   "name": "(R1) three people reported him and it is ONE incident: never a second ambulance",
+   "never": {
+    "on": "exists",
+    "who": "Hospital strike 2 #1"
+   }
+  },
+  {
+   "name": "(R2) no police car leaves the station for a man who is hurt: the patrol is with him",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 1 #1"
+   }
+  },
+  {
+   "name": "(R3) no fire engine for a man who is hurt",
+   "never": {
+    "on": "exists",
+    "who": "Fire station strike 1 #1"
+   }
+  },
+  {
+   "name": "(R4) he does not phone the instant he sees him: his own shock first",
+   "never": {
+    "on": "field",
+    "who": "*Shopper",
+    "path": "WitnessCall.Called",
+    "op": "==",
+    "value": 1
+   },
+   "before": 5.0
+  },
+  {
+   "name": "(F6) an ambulance medic comes to him",
+   "on": "close",
+   "who": "*Paramedic",
+   "from": "The man down",
+   "m": 3
+  },
+  {
+   "name": "(F7) he is laid in the ambulance",
+   "on": "aboard",
+   "who": "The man down",
+   "of": "Hospital strike 1 #1",
+   "how": "seated"
+  },
+  {
+   "name": "(F8) it drives him to the hospital",
+   "on": "near",
+   "who": "Hospital strike 1 #1",
+   "point": [
+    382,
+    300,
+    0
+   ],
+   "within": 40,
+   "after": "seated"
+  },
+  {
+   "name": "(R5) he does not die waiting",
+   "never": {
+    "on": "field",
+    "who": "The man down",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}

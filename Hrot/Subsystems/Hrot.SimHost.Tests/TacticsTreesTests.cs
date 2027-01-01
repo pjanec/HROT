@@ -2876,6 +2876,8 @@ namespace Hrot.SimHost.Tests
         [InlineData(Fdp.Toolkit.Combat.GestureKind.Talking, false)]   // ⭐ CE-13405
         [InlineData(Fdp.Toolkit.Combat.GestureKind.Pointing, false)]
         [InlineData(Fdp.Toolkit.Combat.GestureKind.Yelling, false)]
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.Sitting, false)]   // ⭐ CE-13406
+        [InlineData(Fdp.Toolkit.Combat.GestureKind.SittingTalking, false)]
         public void CE18132_AManBusyWithHisHands_TakesNoIdleStep(Fdp.Toolkit.Combat.GestureKind act, bool steps)
         {
             var w = new World();

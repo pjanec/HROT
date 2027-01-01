@@ -185,6 +185,25 @@ class Walk:
         self.press(self.field(label))
         self.type_number(value)
 
+    def set_task_number(self, label, value):
+        """A number of the open TASK: a drag number, so Ctrl+click types into it. The published rectangle is the box, or (a number with a unit) the UNIT at the row's end."""
+        f = self.field("task: " + label)
+        self.post("/ui/input", {"events": [{"keyDown": "Ctrl"}, {"click": {"x": f["x"] - 120 if f["x2"] - f["x"] < 60 and f["x"] > self.slots("list.body")[0]["centreX"] else f["x"] + 5, "y": (f["y"] + f["y2"]) / 2, "button": 0}}, {"keyUp": "Ctrl"}]})
+        self.frames(8)
+        self.type_number(value)
+        self.frames(8)
+
+    def task_row(self, index):
+        """Folds every task, then unfolds the plan's index-th (0 = first): folded rows stand 24 px apart under the first."""
+        fold = lambda: any(f["label"].startswith("task:") for f in self.panel("scenario_details")["fields"])
+        if fold():
+            self.press(self.slots("list.body")[0])
+            self.frames(8)
+        last = self.slots("list.body")[0]
+        tasks = len(self.component(self.get("/selection")["primary"], "MissionPlan")["PlanData"]["tasks"])
+        self.click((last["x"] + last["x2"]) / 2, last["centreY"] - 24 * (tasks - 1 - index))
+        self.until("the task to unfold", fold, 10)
+
     def then_minutes(self, minutes):
         """The open task's 'after N min': a drag number beside the 'then' combo - Ctrl+click types into it. An open popup would eat the click."""
         f = self.field("then: after")
@@ -419,6 +438,9 @@ class Walk:
 
 def launch(port):
     env = dict(os.environ, HROT_DEBUG_API_PORT=str(port), HROT_HIDDEN_WINDOW=os.environ.get("HROT_HIDDEN_WINDOW", "1"))   # "0": visible on the virtual screen, for a picture of it
+    # measured 2027-01-01 (T119): on some cloud VMs Mesa's software renderer dies with "Illegal instruction" when a terrain's first picture is drawn; this switch keeps it alive (~10 fps).
+    # GALLIUM_DRIVER=softpipe also survives, at 1 fps: no good for a walk.
+    env.setdefault("GALLIVM_PERF", "no_aos_sampling")
     log = open(os.environ.get("HROT_WALK_LOG", "/tmp/hrot-walk.log"), "w")
     p = subprocess.Popen(["xvfb-run", "-a", "--server-args=-screen 0 2200x1200x24", "dotnet", RUNNER, "--mode", "editor", "--no-wait"],
                          cwd=ROOT, env=env, stdout=log, stderr=log, start_new_session=True)

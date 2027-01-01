@@ -385,7 +385,21 @@ namespace Hrot.Editor.DebugApi
         private readonly IGeographicTransform? _geoTransform;
 
         // Group G — Breakpoints
-        private readonly IDataBreakpointManager? _bpManager;
+        // ⭐⭐ CE-13431 (G9) — resolves like the AI sessions: the EDITOR's own manager, else the ACTIVE perspective's node's (its AI debug surface carries
+        //   the one DataBreakpointComposition manager, CE-3938). 🔴 The cluster ctor took none, so on --mode all POST /breakpoints and journal/break answered
+        //   NOT_SUPPORTED_HERE while the CGF node held a manager for its own UI. Its hits are wired once per manager, on first use.
+        private readonly IDataBreakpointManager? _bpManagerValue;
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IDataBreakpointManager, object> _bpHitsWired = new();
+        private IDataBreakpointManager? _bpManager
+        {
+            get
+            {
+                if (_bpManagerValue is not null) return _bpManagerValue;
+                var manager = ActiveAiDebugSurface?.Breakpoints;
+                if (manager is not null && !_bpHitsWired.TryGetValue(manager, out _)) { _bpHitsWired.Add(manager, manager); WireBreakpointHits(manager); }
+                return manager;
+            }
+        }
         private BreakpointId _lastHitBreakpointId;
         private int         _lastHitNetworkId;
 
@@ -662,7 +676,7 @@ namespace Hrot.Editor.DebugApi
             _editorMaster = master;
             _editorTkbDb       = tkbDb            ?? new TkbDatabase();   // ⭐ the editor DOES pass one; kept non-null so its shape is unchanged
             _geoTransform      = geoTransform;   // ⭐ CE-236: no origin-less default — see GeoTransform
-            _bpManager         = bpManager;
+            _bpManagerValue    = bpManager;
             _behaviorRegistryValue  = behaviorRegistry;
             _missionService    = missionService;
             _blueprintRegistryValue = blueprintRegistry;
@@ -676,18 +690,19 @@ namespace Hrot.Editor.DebugApi
             _injectedAttributeCompiler = attributeCompiler;   // CE-236: else built lazily from GeoTransform
             _componentEditSvc  = componentEditSvc  ?? new ComponentEditServiceBuilder().Build();
             _primitiveBuffer   = primitiveBuffer;
-            if (_bpManager != null)
-            {
-                _bpManager.OnBreakpointHit += (bp, entity) =>
-                {
-                    _lastHitBreakpointId = bp.Id;
-                    _lastHitName = bp.DisplayName;
-                    _lastHitSummary = BreakpointConditionSummarizer.Summarize(bp.Condition);
-                    _lastHitWhat = _bpManager.LastHitDetail;   // ⭐ CE-1323 — "entered Withdrawing" for a behaviour step
-                    _entityMap.TryGetNetworkId(entity, out _lastHitNetworkId);
-                };
-            }
+            if (_bpManagerValue != null) { _bpHitsWired.Add(_bpManagerValue, _bpManagerValue); WireBreakpointHits(_bpManagerValue); }
         }
+
+        /// <summary>The last hit, as GET /breakpoints/hits reports it — ⭐ CE-13431: the ONE subscription for the editor's manager and a cluster node's alike.</summary>
+        private void WireBreakpointHits(IDataBreakpointManager manager)
+            => manager.OnBreakpointHit += (bp, entity) =>
+            {
+                _lastHitBreakpointId = bp.Id;
+                _lastHitName = bp.DisplayName;
+                _lastHitSummary = BreakpointConditionSummarizer.Summarize(bp.Condition);
+                _lastHitWhat = manager.LastHitDetail;   // ⭐ CE-1323 — "entered Withdrawing" for a behaviour step
+                _entityMap.TryGetNetworkId(entity, out _lastHitNetworkId);
+            };
 
         /// <summary>
         /// ⭐⭐⭐ <b>THE CLUSTER SHAPE — <c>--mode all</c>.</b> Everything that differs per node is resolved

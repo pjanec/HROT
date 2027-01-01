@@ -45,6 +45,7 @@ namespace Hrot.Map.Definitions.Tkb
             [TkbEntityTypes.Engineer_MineClearer] = 1.2f,   // an M1 hull (M1150) — not in §4 ③; its chassis's figure
             // ⭐ CE-13187 — each its source type's figure
             [TkbEntityTypes.Spaag_Zsu234] = 1.0f, [TkbEntityTypes.Recon_Fennek] = 1.0f, [TkbEntityTypes.Car_DefenderPolice] = 0.5f, [TkbEntityTypes.Car_ArmedResponse] = 0.5f,   // ⭐ CE-19040 — public figures, rounded
+            [TkbEntityTypes.Apc_Vab] = 1.2f,          // ⭐ CE-13418 — it floats; no swimming here, so a deep ford
             [TkbEntityTypes.IFV_Puma] = 1.07f,        // the Bradley's
             [TkbEntityTypes.Tank_T72B3] = 1.2f,       // the T-72's
             [TkbEntityTypes.Car_GazTigr] = 0.76f,     // the HMMWV's

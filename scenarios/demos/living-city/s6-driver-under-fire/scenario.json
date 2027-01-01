@@ -1,0 +1,72 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: Living City (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md; CE-13419) - DRIVERS UNDER FIRE. Ordinary traffic runs through the town. On the pavement of the east-west street a gunman fires across the road, a round every four seconds. A driver who hears it close by, or whose car is hit, stops, opens his door, gets out over a few seconds and runs away from the shots, leaving the car where it stands. Judge: every driver is first seen IN his car and leaves it through its door; he then runs, and away from the gunman. Fail: a man appears out of nothing beside a car, or runs through the shooting."
+  },
+  "entities": {
+    "13419000-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 30,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    },
+    "13419000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          100,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Gunman",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Behavior": {
+        "Name": "FireAtPoint",
+        "Origin": "Superior",
+        "Params": {
+          "x": 100,
+          "y": 158,
+          "z": 1.0,
+          "mount": 0,
+          "rounds": 20,
+          "cooldownSeconds": 4
+        }
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

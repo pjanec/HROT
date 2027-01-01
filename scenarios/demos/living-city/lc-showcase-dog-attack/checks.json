@@ -1,0 +1,123 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17 (CE-13379), shown in the nice city (CE-13425). R-3130: realism rows; who is hurt, and how badly, is not judged.",
+ "runFor": 360,
+ "golden": {
+  "every": 20
+ },
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Police station strike 2",
+  "Hospital strike 1",
+  "SecurityPatrol"
+ ],
+ "expect": [
+  {
+   "name": "somebody is hurt by it",
+   "on": "field",
+   "who": "*Passer-by",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100
+  },
+  {
+   "name": "people run from it or take cover",
+   "on": "field",
+   "who": "*Passer-by",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Panic",
+    "Shelter",
+    "Inside",
+    "Cower"
+   ],
+   "quantifier": "atLeast:3"
+  },
+  {
+   "name": "somebody phones it in: a dangerous animal",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.Kind",
+   "op": "==",
+   "value": "DangerousAnimal"
+  },
+  {
+   "name": "an officer is sent to deal with it",
+   "on": "task",
+   "who": "SecurityPatrol",
+   "is": "AnimalControl"
+  },
+  {
+   "name": "he shoots at it",
+   "on": "shot",
+   "by": "SecurityPatrol",
+   "at": "Stray dog"
+  },
+  {
+   "name": "the dog is stopped",
+   "on": "field",
+   "who": "Stray dog",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 30
+  },
+  {
+   "name": "and both policemen sit in the car again",
+   "on": "aboard",
+   "who": "SecurityPatrol",
+   "of": "Police station strike 1 #1",
+   "quantifier": "all",
+   "after": "the dog is stopped"
+  },
+  {
+   "name": "the car brings them back to the police station",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": "@police",
+   "within": 30,
+   "after": "and both policemen sit in the car again"
+  },
+  {
+   "name": "REALISM: one car is enough",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 2"
+   }
+  },
+  {
+   "name": "REALISM: the police hit nobody but the animal",
+   "never": {
+    "on": "shot",
+    "by": "SecurityPatrol",
+    "hit": "*Passer-by"
+   }
+  },
+  {
+   "name": "REALISM: nobody carries the animal off as a wounded man",
+   "never": {
+    "on": "embark",
+    "who": "Stray dog",
+    "is": true
+   }
+  },
+  {
+   "name": "REALISM: no policeman is badly hurt (a bite is the dog's, behind a door frame)",
+   "never": {
+    "on": "field",
+    "who": "SecurityPatrol",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 60
+   }
+  },
+  {
+   "name": "REALISM: only the police come, no ambulance",
+   "never": {
+    "on": "exists",
+    "who": "Hospital strike 1"
+   }
+  }
+ ]
+}

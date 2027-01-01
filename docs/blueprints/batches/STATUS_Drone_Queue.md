@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 23:20)* — idle — waiting for a handoff
+## 0. Now *(`2027-01-01` 03:35)* — CE-13430, tutorial T119 the instructor's injects ([handoff](HANDOFF_Coordinator_To_Drone_T119_Instructor_Injects.md)), started at the merge of `coordinator` 45f447e7d4
 
 | row | state |
 |---|---|

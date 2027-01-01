@@ -1,19 +1,21 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31 (§10 CE-13405 people talk and argue — READY-TO-BUILD, ui) · 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
-build-state: §10 (CE-13405 talk and argue) BUILT (ui; as built §10.12) · S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
-current-answer: §10 CE-13405 people talk and argue, with §10.12 as built (ui) · §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
+updated: 2027-01-01 (§11 CE-13406 park benches — READY-TO-BUILD, ui) · 2026-12-31 (§10 CE-13405 people talk and argue — READY-TO-BUILD, ui) · 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
+build-state: §11 (CE-13406 park benches) READY-TO-BUILD (ui) · §10 (CE-13405 talk and argue) BUILT (ui; as built §10.12) · S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
+current-answer: §11 CE-13406 park benches (ui) · §10 CE-13405 people talk and argue, with §10.12 as built (ui) · §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
 related-designs:
+  - DESIGN_City_Director.md — OWNS which incidents start on their own in this town, and how often (CE-13429)
   - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches); ⭐ §18 there: the background crimes, the first part of this design's life that runs
   - DESIGN_Living_City_Everyday_Calls.md §13 — OWNS the street fight (StreetFight, CE-13378); §10 here adds its Quarrel front phase (the argument)
-  - ../../DESIGN_People_Display.md — OWNS how a person is drawn and the gesture vocabulary's meaning; §10 here appends Talking / Pointing / Yelling and the Partner
+  - ../../DESIGN_People_Display.md — OWNS how a person is drawn and the gesture vocabulary's meaning; §10 here appends Talking / Pointing / Yelling and the Partner; §11 appends Sitting / SittingTalking
   - ../IG/DRAFT_Unreal_Image_Generator.md — OWNS the IG's clips (U-83 / U-84 today guess talk from the mood); §10.8 lists what it needs
   - ../../DESIGN_Scenario_Macros.md — §19.3: the protest and market-day macros (LC-3, LC-4) this design's crowds use
   - PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
-  - ../../DESIGN_Terrain_From_OSM.md — §16 OWNS the OSM import of the activity spots (the `poi` features in world.geojson) and of a garage with a Garage door
+  - ../../DESIGN_Terrain_From_OSM.md — §16 OWNS the OSM import of the activity spots (the `poi` features in world.geojson) and of a garage with a Garage door; §11 here adds a spot's `facing` / `capacity` and asks it to import them (T-2)
+  - ../../DESIGN_Peek_And_Fire.md — §10.7 OWNS `CoverClaim` and the "first claim wins" order; §11 here appends `ClaimUse.Seat` for a bench's seat place
   - DESIGN_Living_Town.md — OWNS the S1 templates that build §8's car parks and garages, and the living-town terrain
   - ../../DESIGN_Civilians_And_Crowd_Control.md — OWNS the civilian state machine (Routine, fear, panic, shelter, onlookers, watch, protest, riot) and the 300-civilian ceiling (R-3029); this design adds what a CALM civilian does
   - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO node, its walkers and cars, the conversion of frightened walkers into civilians (§15) and panicking cars (P8, not built); this design adds time-of-day demand and the calm hand-back
@@ -850,3 +852,306 @@ posture on the wire — CE-13406 decides its form), stays a while, and stands an
 `Talk` state and `Conversation`**: pairing (mutual nearest seeker, now among the seated), the floor rule, `Partner`, the gestures and the goodbye are
 unchanged; only the APPROACH step is replaced by "already seated" (no walk, no turn-step — the bench gives the facing, the IG turns the head to `PartnerId`).
 ⇒ step ④ writes the approach as one replaceable step, so CE-13406 adds a seat strategy, never a second conversation.
+
+⭐ **Designed in §11** (`2027-01-01`) — the sketch above holds, with one correction: as built (§10.12) the floor rule also turns the speaker's BODY to the one he
+addresses (`Conversation.Speak` → `LookRequest`), which a seated man must not do — §11 PB-6 adds the seated variant.
+
+## 11. CE-13406 — PARK BENCHES *(ui, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ui_Talk_Argue_And_Park_Benches.md) frozen at `cd8632a5fa`; [steer R-4473](../../blueprints/batches/STEER_Coordinator_To_Ui_Incident_And_Stability_First.md); [tracker CE-13406](../../blueprints/Blueprint_Issues_Tracker.md); build-state: **BUILT** except step ⑧, blocked on terrain T-1 — as-built §11.11)*
+
+> 🔒 User, `2026-12-31` (via the handoff): *"sitting. So for city parks with benches, we can simulate the people walking in park and sitting on benches. And also
+> talking when sitting. So please make sure HROT supports those."*
+
+**Done when:** `lc-park-benches-mini` (feature test, minimal terrain) and `lc-park-benches` (on `demo-city-green`) pass — walkers stroll, take a FREE seat,
+sit a while, two on one bench talk seated, they get up and walk on; a fright ⇒ everyone seated stands and runs. Realism rows: one person per seat place,
+nobody stays sitting in a fright, a seated body does not spin. Civilians only; `benchShare` and `talkShare` default **0** ⇒ no existing scenario changes (R-4473).
+
+### 11.1 INVENTORY *(`2027-01-01`, at `08b442ef98`; graph AND grep; ⚠ `check_index_coverage` is not available through the CLI — absences are "not found", not proven)*
+
+Graph queries (`scripts/cbm.sh search_graph`): `^(TerrainPoi|PedPoi|PedPoiKind|ActivitySpot|SpotKind|SpotSource|PoiFeature|PoiRules)$` → **2** (`PedPoi`,
+`PedPoiKind` — ⚠ the record `TerrainPoi` is NOT in the graph; grep found it) · `.*(BodyStance|Posture|StanceKind|Seated|Sitting|SitDown).*` → 55 (design
+sections; no seated posture in code) · `.*(SeatClaim|SeatPlace|Bench).*` → 80 (all benchmarks — **no bench code**) · `.*(Eqs|EQS).*(Runway|Pad|Spot|Poi|Station|Hole|Query)s?$`
+`label: Class` → 1 (`EqsRunway`) · `.*Claims?$` `label: Class` → 2 (`RunwayClaims`, `StationClaims`) · `.*Seats?$` `label: Class` → 4 (vehicle / cabin / training
+seats) · `^(Conversation|Partners|Partner|Gestures|RestlessHolds|LookRequest|BlockFigure)$` → 8 (⚠ `Conversation`, `Partners`, `LookRequest` missing from the
+graph — grep found them). `scripts/find.sh TerrainPoi` (graph 2 files, grep 3). Grep: `\.Pois\b`, `StanceId` (87 non-test files, 79 `StanceId.Prone` sites),
+`Seated|Sitting`, `CoverClaim` readers, `PersonState` in `tools/unreal`; the terrain data read with a script (`kind` counts per `world.geojson`).
+
+| need | ⭐ what exists (measured) |
+|---|---|
+| benches in the terrain | ⭐ **`TerrainWorld.Pois`** (`TerrainWorld.cs:513`) of **`TerrainPoi(Kind, At, Tag, Name, Entrance)`** (`TerrainPoi.cs:8`), parsed from `poi` features (`TerrainWorldParser.cs:438-446`), carried by the overlay merge and the obstacle bake; the OSM import maps `amenity=bench` → `DwellSpot` (Terrain_From_OSM §16). ⛔ **no facing, no seat count**; ⛔ **nothing reads `Pois`** (only merge / bake copy them) |
+| SumoSharp's spot vocabulary | `PedPoiKind` BuildingEntrance · Venue · DwellSpot · TransitStop · ParkingAccess · ParkingLot · Park, and ⭐ **`PedPoi.Facing` (Vec2?) and `Capacity` (int?)** (`PedPoi.cs:14-41`) — the names PL-1's one vocabulary takes |
+| ⛔ **demo-city-green's benches** | ⛔ **none**: its world is 169 buildings · 76 surfaces · 1369 trees · **0 `poi`**. It is NOT an OSM import — `scripts/demo-city-green.py` builds parks, lawns, a pond, trees; its **park paths are SUMO-only pedestrian edges** (`demo-city-green.py:10`), not in the HROT walk graph (`roads.json` leaves footways out — its `terrain.json` CE-13397 comment). `living-town` has one `poi` (a café) |
+| a terrain fact reaching the brain | ⭐ an EQS query solved on the SimHost — **R-3151 / R-2037**; precedent for a terrain TABLE read by a generator and answered as PAIRS of results: `RunwayEndsGenerator` / `EqsRunway.TryReadPair` (`Runways.cs:16-63`, R-4431); a civilian's EQS: `PostureNodes.Keep(…, FindEnterableShelter.BlueprintId …)` + `EqsCognitiveBuffer` (`CivilianBehavior.cs:964-978`) |
+| "first claim wins" between brains, deterministic | ⭐ **`CoverClaim`** (`CoverClaim.cs:20`: `Hide`, `Peek`, `Until`, `Since`, `Use`) with F-9's total order (older `Since`, then lower index — `PeekAndFireNodes.cs:1514`, `RunwayClaims.cs:16`); `ClaimUse` Cover 0 · Parked 1 · TakeOff 2 · Landing 3; brain-local, `NoScenario`, declared cross read (`BrainReads.cs:35`). Readers: PeekAndFire (force filter, **no `Use` filter**, `:1521-1527`), ReturnToBase / AirfieldUse / RunwayClaims (filter by `Use`) |
+| a sitting posture on the wire | ⛔ **none outside a vehicle**: DPS `PersonState` carries `Stance` Standing · Crouched · Prone and `Gesture` (`HrotDpsPeople.h:16, 45-48`); `bInSeat` comes only from `SeatVehicleId` (`HrotDpsWorld.cpp:1714`). HROT `StanceId` has 3 values (`StanceId.cs:17`), read in 87 files |
+| the conversation | ⭐ `Conversation` (CE-13405, `Conversation.cs`): `MutualSeeker` / `ChosenBy` / `PairToJoin` over `Partner.Seeking` within 6 m, `Ring`, `Speak` (Talking gesture, turns to the addressee by `LookRequest` first) — §10.12 |
+| facing without walking | `LookRequest.AtPoint` / `AtEntity` / `Release` (`LookRequest.cs:22-62`) — turns a standing man's head AND body (§10.12) |
+| idle life over a sitter | `RestlessHolds` Busy for Treating · PhoneCall · HandsUp · Talking · Pointing · Yelling, or a `Partner` (`RestlessSystem.cs:100-102`) |
+| the 3-D map | `ShapeKits.Seated(legsOut, soldier)` (`ShapeKit.cs:2032`, a vehicle rider today); `Gestured` draws a gesture only for a FREE carriage (`EntityBodyLayer3D.cs:1064-1076`) |
+| the gate / golden cost | `talkShare` 0 gates CE-13405; step ⓪ of §10.5 measured that fields appended at the END of `CivilianBlackboard` and a state declared LAST move no golden |
+
+### 11.2 The proven solution, and what we take *(CLAUDE.md "start from the proven solution")*
+
+| piece | what it is (open-world "scenario points" / smart objects) | ⭐ we… | why here |
+|---|---|---|---|
+| **a seat SLOT per place, reserved** | a bench is N slots; a ped reserves one before walking; a reserved slot is skipped by others | ✅ adopt — a seat claim per place, the F-9 total order breaks a same-tick tie | two walkers for one seat is the classic race; a reservation read a tick late plus a total order is deterministic at any thread count |
+| **an entry point in front, aligned by the slot's facing** | the ped walks to the slot's entry, then plays the sit clip aligned to the slot | ✅ adopt — a FRONT point 0.7 m ahead, a short step onto the place, the body turned to the facing | the clip alignment is the IG's; HROT owns where he is and which way he faces |
+| **interrupt ⇒ quick exit** | panic aborts the activity at once, exit clip blended into the run | ✅ adopt — a fright leaves the Bench state by the edges Routine has; the stand-up clip is the IG's | R-4473: the fear machine is untouched |
+| smart-object layer on the navmesh | slots live in the nav data | ⛔ reject | HROT has no smart-object layer; an EQS answer is the equivalent, and R-3151 says so |
+| per-slot animation / IK in the sim | — | ⛔ reject | nothing in training reads it; HROT is the trigger (DESIGN_IG_Squad_Radio) |
+
+### 11.3 The picture
+
+```mermaid
+classDiagram
+  class TerrainPoi { <<existing record>> Kind · At · Tag · Name · Entrance · Facing NEW · Capacity NEW }
+  class PedPoi { <<existing SumoSharp>> Kind · Pos · Facing · Capacity }
+  class SpotKind { <<NEW enum, Fdp.Toolkit.Terrain>> PedPoiKind names · Bench APPENDED }
+  class ActivitySpots { <<NEW static>> KindOf(poi) : SpotKind }
+  class BenchSeats { <<NEW static, ONE rule>> Count · Place(poi, i) · Front(poi, i) }
+  class BenchSeatsGenerator { <<NEW IEqsGenerator>> seat + front PAIRS, nearest first }
+  class FindBenchSeats { <<NEW EqsTemplate>> reachable, nearest }
+  class EqsBench { <<NEW static>> Seat · Front flags · TryReadSeat }
+  class EqsRunway { <<existing>> the pair pattern }
+  class CivilianHsm { <<existing>> Routine · ... · Talk · Bench NEW, declared LAST }
+  class BenchState { <<NEW blackboard slice, after Talk>> Share · TalkShare · Phase · Sensor · Seat · Front · SitUntil · LastEnded · talk fields }
+  class SeatClaims { <<NEW static, shaped as RunwayClaims>> Taken · LostTie · Claim · Refresh · Release }
+  class CoverClaim { <<existing component>> + ClaimUse.Seat = 4 APPENDED }
+  class Conversation { <<existing>> seated filter NEW · Speak seated NEW · Chat extracted }
+  class Gestures { <<existing door>> + Sitting 18 · SittingTalking 19 APPENDED }
+  class RestlessHolds { <<existing>> Busy += Sitting, SittingTalking }
+  class EntityBodyLayer3D { <<existing, ui>> bench box · seated civilian }
+  TerrainPoi ..> PedPoi : same field names
+  ActivitySpots ..> TerrainPoi
+  ActivitySpots ..> SpotKind
+  BenchSeats ..> TerrainPoi
+  BenchSeatsGenerator ..> ActivitySpots
+  BenchSeatsGenerator ..> BenchSeats
+  FindBenchSeats --> BenchSeatsGenerator
+  EqsBench ..> EqsRunway : same shape
+  CivilianHsm --> BenchState
+  CivilianHsm ..> FindBenchSeats : asks
+  CivilianHsm ..> EqsBench : reads the answer
+  CivilianHsm ..> SeatClaims
+  SeatClaims --> CoverClaim : own entity only
+  CivilianHsm ..> Conversation : seated talk
+  CivilianHsm --> Gestures
+  EntityBodyLayer3D ..> BenchSeats
+  EntityBodyLayer3D ..> Gestures
+```
+*What the picture shows that prose hid: NO new component and NO new wire topic — the bench is terrain data (two optional fields named as SumoSharp names them),
+the seat place comes from ONE rule every reader shares (the EQS, the 3-D map, the IG), the reservation is the existing claim with one appended `Use`, and the
+posture is two appended gestures.*
+
+```mermaid
+sequenceDiagram
+  participant A as walker A (index 7)
+  participant B as walker B (index 9)
+  participant V as tick-start view
+  participant M as SimHost EQS
+  A->>M: FindBenchSeats around me
+  B->>M: FindBenchSeats around me
+  M-->>A: seat pairs, nearest first
+  M-->>B: seat pairs, nearest first
+  Note over A,B: tick t: both see seat S free in the view
+  A->>A: CoverClaim Seat on S, Since t
+  B->>B: CoverClaim Seat on S, Since t
+  Note over A,B: tick t+1: both read each other's claim
+  A->>V: LostTie on S? B is as old, index 9 > 7: no
+  B->>V: LostTie on S? A is as old, index 7 < 9: yes
+  B->>B: release, next free seat S2 (skips S: a live claim)
+  A->>A: walks to S's front point, steps on, faces the bench's facing
+  A->>V: still holds S? yes
+  A->>A: gesture Sitting, sits 60 to 240 s, refreshes the lease
+```
+*What the picture shows: nobody writes anybody else, and the winner is decided by a TOTAL order on what both read — so two people can never sit on one seat
+place, at any thread count: the loser finds out one tick later, seconds before he could arrive, and a man sits only while he still holds the claim.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Ask
+  Ask --> Walk : a free seat in the answer, claimed
+  Ask --> Over : no answer in 5 s, or no free seat
+  Walk --> Walk : lost the tie, claims the next free seat
+  Walk --> Settle : at the front point, stepped onto the seat place
+  Walk --> Over : no seat left, or the way fails
+  Settle --> Sit : facing the bench's facing, gesture Sitting
+  Sit --> Rise : his time is up
+  Rise --> Over : goodbye said if in a talk, gesture None, claim released
+  Over --> [*]
+  note right of Sit
+    seated talk: the same Conversation,
+    seated seekers within 1.5 m only,
+    SittingTalking on his turn, no body turn
+  end note
+```
+*What the picture shows: the bench is ONE state with its own phases; a fright is not drawn here because it is not a phase — every edge `Routine` has leaves
+`Bench` from any phase, and `Deactivate_Bench` stands him up (gesture cleared, claim and partner released).*
+
+```mermaid
+graph TD
+  subgraph ALL["every node, at terrain load"]
+    TL[TerrainWorldParser: poi with facing, capacity] --> TP[TerrainWorld.Pois]
+  end
+  subgraph SH["SimHost, every frame"]
+    EQ[EQS solve: BenchSeatsGenerator reads TerrainWorld.Pois via ActivitySpots and BenchSeats]
+  end
+  subgraph CGF["CGF node, every frame"]
+    FS[CivilianFearSystem, serial] --> CR[CrowdSystem, serial]
+    CR --> BP[BrainPhase, PARALLEL per entity]
+    BP --> BS[CivilianHsm Bench state]
+    BP --> RS[RestlessSystem, serial: Busy while seated]
+  end
+  TP --> EQ
+  BS -->|EqsSensor request| EQ
+  EQ -->|EqsCognitiveBuffer answer| BS
+  BS -->|own CoverClaim Seat, own gesture, own Partner, own Utterance| EG[egress: dtDemeanour gesture, dtPartner, dtUtterance]
+  EG --> GW[SimNetGateway: PersonState Gesture 18 and 19]
+  GW --> UE[Unreal IG: bench mesh, sit clips, head to PartnerId]
+  TP -.->|Map3D reads the same rule| M3[EntityBodyLayer3D: bench box, seated figure]
+  SW[SUMO walkers] -.->|never sit: not HROT civilians| BS
+  CRA[CivilianReact: a civilian under an order] -.->|never enters Bench| BS
+  style SW fill:#fdd,stroke:#c00,stroke-dasharray: 5 5
+  style CRA fill:#fdd,stroke:#c00,stroke-dasharray: 5 5
+```
+*What the picture shows: the brain never reads the terrain — it ASKS the SimHost (R-3151) and decides over the answer; the seat claim never leaves the CGF node
+(it needs no wire: every civilian brain is there — step ⓪ measures it); the only wire change is two gesture values. Dead edges, red: SUMO's walkers (they
+dwell only inside SumoSharp) and `CivilianReact` never sit — named, not silently skipped.*
+
+### 11.4 Decisions *(leans; each rests on the claim table §11.5)*
+
+| # | decision | ⭐ lean | rejected — one line each |
+|---|---|---|---|
+| **PB-1** | where the sitting lives | a **`Bench` state of `CivilianHsm`**, declared LAST (after `Talk`), entered from `Routine` by a read-only guard `BenchDue` (`benchShare` > 0, standing, rested `BenchCooldownSeconds` 120 s, his per-man draw per 30 s slot), with **every edge `Talk` has** (fear, Watch, Gather, Fetch, Protest, Casualty, Calling, Surrender, Dispersing); `BenchState` appended LAST to `CivilianBlackboard` | inside `Talk` — a talk walks and faces, a sit does neither · inside the `Routine` activity — new params shift the blackboard (goldens) · a new behaviour — a second civilian machine (PL-4) |
+| **PB-2** | how benches reach the brain | an **EQS template `FindBenchSeats`**: `BenchSeatsGenerator` emits each seat as a PAIR (seat place, front point) nearest first, `NavmeshReachableTest`, `DistanceScoreTest`; read by `EqsBench.TryReadSeat` — the runway pattern (`EqsRunway`) | the brain reads `TerrainWorld.Pois` — R-2037 / R-3151 · a bench ENTITY with carrier seats — static terrain made replicated entities, and the embark machinery stops a walker · a component the muscle precomputes — R-3151 |
+| **PB-3** | bench data | `TerrainPoi` gains optional **`Facing` (Vector2?) and `Capacity` (int?)** — SumoSharp `PedPoi`'s own names (PL-1 one vocabulary), read from the `poi` feature's `facing` [x, y] and `capacity`; **`SpotKind`** = `PedPoiKind`'s names in its order + `Bench` appended, refined by `ActivitySpots.KindOf` (DwellSpot + `amenity=bench` ⇒ Bench); ⛔ no facing ⇒ not a bench spot (never guessed at load); capacity default 3; **seat places by ONE rule `BenchSeats`**: 0.6 m apart along the bench, centred on `At`, the front point 0.7 m ahead | the facing packed into `Tag` — a second parser of a string · guessing the facing at load on every node — derived once, at import (terrain ask) |
+| **PB-4** | ⭐ **the seat claim** | **`CoverClaim` with `ClaimUse.Seat = 4` APPENDED**: `Hide` = seat place, `Peek` = front, `Since` = first claim, `Until` = a 10 s lease renewed when < 5 s is left (a write every 5 s, not every tick). A pick SKIPS any live Seat claim within 0.3 m; **`LostTie`**: another live Seat claim on my seat that is older, or as old with a lower index ⇒ release and re-pick; he **sits only while he holds it** (checked again at Settle) | a new `SeatClaim` component — a second "first claim wins" for one concept (ruling 9) · the EQS filtering taken seats — the muscle cannot see brain-local claims, and the decision is the brain's · a serial matchmaker / a lock — the parallel table forbids both |
+| **PB-5** | ⭐ **sitting on the wire** | **`GestureKind.Sitting = 18`, `SittingTalking = 19` APPENDED** (merge `coordinator` right before; `wire-id-check`); held the whole time he sits; `SittingTalking` on his turn in a seated talk | ⭐ `StanceId.Seated` — the right concept but 87 files, the muscle's stance transitions, the hit tables and the IG's stance enum: a wide blast radius under R-4473 (asked: [DECISIONS_Ui](../../blueprints/batches/DECISIONS_Ui.md)) · a new `Seated` component + topic — more wire than a gesture for the same fact · a seat flag in `Partner` — not what `Partner` means |
+| **PB-6** | seated talk | **the same `Conversation`**: a seated seeker pairs only with a seated seeker within **1.5 m**, a standing one only with standing ones (`NearestSeeker` / `PairToJoin` filter on the other's gesture — `Demeanour` is a declared stable read); `Speak(…, seated: true)` says `SittingTalking` / drops back to `Sitting` and **never turns the body** (no `LookRequest` while seated — the IG turns the head to `PartnerId`); the Chat tick is extracted as `Conversation.Chat`, used by `Talk` and `Bench` | a second conversation — ruling 9 · sending a seated man into `Talk` — `Talk` walks and faces |
+| **PB-7** | facing | he walks to the FRONT point, steps onto the seat place (a move under 1.5 m never turns the body, CE-2528), then **`LookRequest.AtPoint(front + 5 m)`** until within 15° (or 3 s), then `Release` — a standing man keeps his heading (§10.5 step ⓪) | a heading request on the locomotion channel — `MoveToParams` is full, every mover (R-4473) |
+| **PB-8** | a fright | `Bench` carries every way out `Routine` has; **`Deactivate_Bench`** clears `Sitting` / `SittingTalking` / `Waving`, releases the claim, the partner and the look, drops the EQS sensor ⇒ the next state runs him upright; the stand-up clip is the IG's (ask) | a stand-up delay in HROT — a frightened man gets up at once; the fear machine stays as it is (R-4473) |
+| **PB-9** | strolling | his `Home` in the park (authored centre, `WanderRadius` over the park) and Routine's wander; benches on the path side make bench-to-bench walks follow the paths; **walker paths in the HROT walk graph are a terrain ask** (§11.8) — until then a stroll may cross a lawn | the brain steering along path geometry — R-2037 · SUMO walkers dwelling at SumoSharp's spots — not HROT civilians (no fear, no posture path); PL-1 stage B |
+| **PB-10** | the gate | `benchShare` **default 0**, `talkShare` default 0 unchanged ⇒ no existing scenario changes | a default share — every town scenario's civilians start sitting (the CE-13405 DECISIONS row's reasoning) |
+| **PB-11** | the 3-D map (ui) | a bench box at every bench spot (`BenchSeats`), a civilian with `Sitting*` drawn by `ShapeKits.Seated` at seat height 0.45 m, facing his body's yaw | nothing drawn — a man sitting on air |
+| **PB-12** | known limit, named | the hit model keeps a sitter's STANDING boxes (`PersonPose` follows `StanceId`); his perceived height too | fixing it needs PB-5's stance alternative |
+
+### 11.5 Claim table — what the leans rest on
+
+| the lean rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the proven solution is a reserved slot per seat, an entry point, a quick panic exit | — | §11.2 (open-world scenario points); PL-1 §2 here |
+| benches reach `TerrainWorld.Pois` on every node; nothing reads them | ✅ `TerrainWorldParser.cs:438-446`, `TerrainPoi.cs:8`; `.Pois` readers: merge / bake only | ✅ Terrain_From_OSM §16, §16.1 |
+| `demo-city-green` has no bench and is not an OSM import | ✅ measured: 0 `poi` of 1614 features; `scripts/demo-city-green.py` | ✅ its docstring: parks, paths, trees, lawns, a pond |
+| park paths are SUMO-only | ✅ `demo-city-green.py:10`; `terrain.json` CE-13397 comment | ✅ same |
+| a terrain fact reaches the brain by EQS, answered as pairs | ✅ `Runways.cs:16-63`, `EnterableShelter.cs:160` | ✅ R-2037, R-3151, R-4431 |
+| SumoSharp's spot has `Facing` and `Capacity` | ✅ `PedPoi.cs:31-41` | ✅ PL-1 "one vocabulary" |
+| "first claim wins" has a total order that is deterministic at any thread count | ✅ `CoverClaim.cs:28-31` (F-9), `PeekAndFireNodes.cs:1514-1531`, `RunwayClaims.cs:33-41` | ✅ Peek_And_Fire §10.7; Airfields AF-13 extended `Use` the same way |
+| `CoverClaim` is a declared cross read | ✅ `BrainReads.cs:35` | ✅ CLAUDE.md parallel table row 2 |
+| a Seat claim bothers no cover picker | ✅ PeekAndFire counts only its OWN force's claims (`:1521-1527`); civilians are Neutral; ReturnToBase / Airfield / Runway readers filter `Use` | ⛔ searched Peek_And_Fire §10.7: no rule for other uses — ⚠ a Neutral-force unit fighting from cover within 3 m of a seat would skip that point (named, harmless) |
+| every civilian brain runs on the CGF node (a claim is brain-local) | ⛔ **assumed — step ⓪ measures it** (`CgfLogicPack.cs:250-257` registers the civilian systems; where `CivilianHsm` brains live in the cluster); if false ⇒ STOP, the claim must travel (coordinator) | ⛔ searched Civilians §5d–§5f: not found |
+| no seated posture on the wire today; a stance value is wide | ✅ `HrotDpsPeople.h:16, 45-55`, `HrotDpsWorld.cpp:1714`; `StanceId` in 87 files | ✅ DRAFT_Unreal_IG U-17j (vehicle / animal seats only); STEER R-4473 |
+| the conversation pairs any seeker within 6 m and turns the body | ✅ `Conversation.cs:32-62`, `:159-197` | ✅ §10.4 TA-2, §10.12 |
+| the 3-D map has a seated figure | ✅ `ShapeKit.cs:2032`; `EntityBodyLayer3D.cs:1064` | ✅ Map_3D §6m |
+| a standing man keeps his heading after `AtPoint` + `Release` | ✅ arrival heading kept (§10.5 step ⓪); ⛔ **after a released look: assumed — step ⓪** (fallback: keep the look at the front point while seated, head and body) | ⛔ searched Look_Direction: not found |
+| two still men 0.6 m apart are not pushed apart | ⛔ **assumed — step ⓪** (if false: an ask to terrain's CE-13408, personal space by mode) | ✅ CE-13408 owns personal space |
+| appending `BenchState` and a LAST state moves no golden | ✅ the same mechanism §10.5 step ⓪ measured — re-proved by the zero-churn gate | ⛔ searched Scenario_Regression: none |
+
+### 11.6 The parallel rule, per new step *(CLAUDE.md "BEHAVIOUR CODE RUNS IN PARALLEL")*
+
+| step | reads (other entities — tick-start view) | writes (own entity only) | rule it meets |
+|---|---|---|---|
+| ask | — | own EQS sensor (`PostureNodes.Keep`, the shelter's path) | the existing sensor door |
+| pick / claim | others' `CoverClaim` (declared) | own `CoverClaim {Use Seat}` — ADDED with its final value when missing | add WITH the value (D-31); no write to another |
+| ⭐ tie | others' `CoverClaim` on my seat | own claim released (`Until` = now), re-pick | ⭐ total order (Since, then index) on last tick's claims: the same winner at 1 / 4 / 8 threads; the loser learns it one tick later, seconds before arrival; he sits only while holding |
+| walk / settle | — | own `LocomotionMoveTo`, own `LookRequest` | — |
+| sit | — | own gesture (`Gestures.Set`), claim lease every 5 s | a recorded write only on change |
+| seated talk | ring members' `Partner`, `Utterance`, `Demeanour` (declared) | own `Partner`, `Utterance`, gesture | as §10.6 |
+| rise / fright | — | own gesture None, own claim released, own `Partner` cleared (component kept) | no structural change mid-phase |
+| seeds | — | — | `SimRng.FromSim(self.Index, 0x134060 + …)`; no `static` mutable state, no wall clock, no lock |
+
+⚠ Serial (`-m all`, live reads) the second claimant sees the first claim the same tick and picks another seat at once; parallel he finds it a tick later — the
+seated result is the same, one tick apart. `stepped-hash.py --threads 1,4,8` compares parallel runs and is unaffected. ⭐ Hot path (R-2084): the claim scan is a
+`for` over the `CoverClaim` query (only claimants), the answer a `ReadOnlySpan`; zero allocation over a steady seated tick is a rail (step ④).
+
+### 11.7 Scenarios *(R-4277; realism rows R-3130; feature test on MINIMAL data, showcase on demo-city-green)*
+
+**`lc-park-benches-mini`** (`scenarios/tests/`, terrain **`park-yard`** — NEW, minimal: a 120 × 80 m lawn, a few trees, **Bench 1** (capacity 2) and **Bench 2**
+(capacity 3) facing each other 6 m apart, `terrain.json` + `park-yard.world.geojson` only, as `solid-yard`; runFor 240). *What:* six walkers
+(`Park walker A…F`, `CivilianHsm`, `BenchShare: 1`, `BenchMinSeconds: 40`, `BenchMaxSeconds: 90`, E and F also `TalkShare: 1`, `Home` the lawn's centre,
+`WanderRadius: 25`) stroll; five seats for six people, so they compete; two passers-by (`benchShare` 0); at 180 s a `Rifleman` fires at a `Target`
+(authored in the scenario — a Trigger, never a `do` row, CE-2618). *Judge:* they sit on free seats only, never two on one place, E and F talk seated one at a
+time, nobody sits forever, everybody seated stands and runs at the shot.
+
+| # | row | checks.json |
+|---|---|---|
+| a | anchor | `"anchors": {"first shot": {"on": "shot", "by": "Rifleman"}}` |
+| 1 | someone sits | `{"on":"gesture","who":"*Park walker","is":"Sitting"}` |
+| 2 | the benches fill | `{"on":"gesture","who":"*Park walker","is":"Sitting","quantifier":"atLeast:3","before":"first shot"}` |
+| 3 | E talks seated | `{"on":"gesture","who":"Park walker E","is":"SittingTalking"}` |
+| 4 | F answers | `{"on":"gesture","who":"Park walker F","is":"SittingTalking","after":"E talks seated"}` |
+| 5 | **REALISM** one talks at a time, seated | `{"never":{"on":"gesture","who":"*Park walker","is":"SittingTalking","quantifier":"atLeast:2"}}` |
+| 6 | **REALISM** one person per seat place — one row per place (5) | `{"never":{"on":"near","who":"*Park walker","point":[x,y],"within":0.35,"quantifier":"atLeast:2"}}` — `[x,y]` = `BenchSeats.Place(bench, i)` |
+| 7 | **REALISM** a seated body does not spin | `{"never":{"on":"flicker","who":"*Park walker","what":"heading","changes":4,"over":10}}` |
+| 8 | **REALISM** nobody sits forever | `{"never":{"on":"still","who":"*Park walker","m":1,"for":150},"before":"first shot"}` |
+| 9 | the gate: a passer-by never sits | `{"never":{"on":"gesture","who":"*Passer-by","is":"Sitting"}}` |
+| 10 | the fright reaches them | `{"on":"field","who":"*Park walker","path":"CivilianState.Mode","op":"in","value":["Alarmed","Panic","Shelter","Cower"],"quantifier":"all","after":"first shot","before":"first shot+3"}` |
+| 11 | **REALISM** nobody stays sitting in a fright | `{"never":{"on":"gesture","who":"*Park walker","is":"Sitting"},"after":"first shot+2","before":"first shot+40"}` · same for `SittingTalking` |
+| 12 | they run from the benches | `{"on":"grows","who":"*Park walker","from":[cx,cy],"since":"first shot","by":8,"quantifier":"atLeast:3"}` — `[cx,cy]` the benches' middle |
+
+**`lc-park-benches`** (the handoff's Done-when; `scenarios/demos/living-city/`, `demo-city-green`, runFor 300; ⏳ needs the terrain ask T-1) — *What:* 16
+walkers in `park-west` (the landscape park with the pond), `Home` its centre, `WanderRadius` over the park, `BenchShare: 0.6`, four with `TalkShare: 1`;
+six passers-by; at 220 s a blast on the street east of the park (`inject/incident-bomb`, far enough to frighten, not to hurt — the build measures its
+parameters). Rows: 1, 2 (`atLeast:6`), 3–5 with the talkers' names, 6 per seat place of the park's benches (generated from `BenchSeats`), 7, 8, 9, 10–12 with
+`"first shot"` replaced by a `blast` anchor; a golden and a preview. ⭐ The same story as the mini, no new behaviour (the CE-13424 rule).
+
+### 11.8 What is asked of others *(through the coordinator — R-4469)*
+
+| to | ask |
+|---|---|
+| **terrain — T-1** (`scripts/demo-city-green.py`) | emit benches as `poi` features: `{"kind":"poi","poiKind":"DwellSpot","tag":"amenity=bench","facing":[fx,fy],"capacity":3}` (unit facing = the sitter's view, terrain-local); placement: along each park's perimeter walk and round its central round every 35–50 m, set back 1.0 m from the path edge and FACING the path; at the landscape park's pond a few facing the water; ≥ 2 m from a trunk, clear of a path; ~6–10 per park |
+| **terrain — T-2** (OSM `PoiRules`) | carry `facing` from OSM `direction` (degrees or a cardinal, the viewing direction) and `capacity` from `seats`; a bench with no `direction`: face the nearest `highway=footway/path` within 5 m (derived once at import), else leave `facing` out (then it is no bench spot) |
+| **terrain — T-3** (later, not blocking) | the park paths as walkers' ways in the HROT walk graph, so a stroll keeps to the paths (PB-9) |
+| **terrain — CE-13408** | only if step ⓪ shows it: two seated neighbours 0.6 m apart are not pushed apart by personal space |
+| **gateway** (SimNetGateway, `DpsTypes.idl`) | name `GestureKind` **18 Sitting · 19 SittingTalking** (an older build drops the whole `PersonState` on an undeclared value — R-191: rebuild all parties) |
+| **unreal-ig** | ① a bench mesh at every `poi` with `tag: amenity=bench`, by **the one seat rule**: centred on its point, its front = `facing`, length `capacity` × 0.6 m, seat height 0.45 m (via `hrot-ig-export`); ② `Sitting` ⇒ the seated idle clip, hips over the person's position, body yaw = HROT's; `SittingTalking` ⇒ the seated talking clip; `Sitting` with `PartnerId` ⇒ seated listening, the head to the partner, the body still; ③ a sit-down transition when `Sitting` starts, a stand-up when it ends — in a fright blended straight into the run |
+| **coordinator** | the DECISIONS_Ui row (sitting as gestures, not a stance); CE-13424 reuses `lc-park-benches`' story |
+
+### 11.9 Rails and the gate *(each red-proved by a compiling mutation; each with its no-situation case)*
+
+| suite (the feature's own — T-1) | rails |
+|---|---|
+| `TerrainWorldParserTests` · NEW `BenchSeatsTests` (Fdp.Toolkits.Tests) | `facing` / `capacity` read; absent ⇒ null; a poi without facing is no bench; places 0.6 m apart, centred, the front 0.7 m ahead; `SpotKind` mirrors `PedPoiKind` by name and order |
+| NEW `BenchSeatsGeneratorTests` | pairs nearest first within the radius; `TryReadSeat` refuses a split pair; no terrain / no bench ⇒ empty; the template's `BlueprintId` pinned |
+| NEW `SeatClaimsTests` (Hrot.SimHost.Tests, beside the runway rails) | the order is total (exactly one of Beats(x,y) / Beats(y,x)); a same-tick race ⇒ exactly one keeps the seat; an expired lease frees it; a Cover claim never counts as a seat |
+| `CivilianHsmTests` (+ a park fixture of 2–6 men, a fake answer) | `benchShare` 0 never enters Bench · two walkers, one seat ⇒ one sits, the other takes another or leaves · nobody sits without holding · sits facing the facing (within 15°) · gets up at `SitUntil` · a fright from every phase ⇒ gesture cleared, claim released · `Bench` carries every edge `Talk` has (enumerated from the built HSM) · seated pair talk, one at a time, never pairs with a standing seeker, body rotation unchanged · zero allocation over a steady seated tick · ⭐ under `HROT_PARALLEL_SIM=1` with 1 / 4 / 8 threads: the same seat owners |
+| `GestureTests` · `PeopleDisplayWireTests` | 18 / 19 pinned, no earlier value moved |
+| `TacticsTreesTests` (RestlessSystem) | a seated man is Busy |
+| `Map3DTests` (xvfb) | one key rail: a Sitting civilian is drawn seated at 0.45 m on a bench box (proportionate: visual) |
+| gate | the above under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` · `scripts/scenario-regression.sh lc-park-benches-mini lc-park-benches` · `python3 scripts/stepped-hash.py --threads 1,4,8` on the mini · ⭐ **zero churn**: `lc-street-talk`, `lc-street-argument`, `ua-civ-routine-alarm`, `pl-witness` — the same golden diff as the baseline · `wire-id-check.py` · `--smoke` once before hand-back |
+
+### 11.10 Build order — one step at a time *(each a Sonnet brief; success = its rails green + red-proved)*
+
+| step | do | seam (file:line) | success |
+|---|---|---|---|
+| ⓪ | MEASURE, no code: `BenchState` fits `CivilianBlackboard`'s block; where `CivilianHsm` brains live in a cluster (one node?); two still men 0.6 m apart stay put 60 s; heading kept after `LookRequest.AtPoint` + `Release`; EQS flag bits `1 << 13`, `1 << 14` free; `GestureKind` 18 / 19 and `ClaimUse` 4 free on every pushed lane (`git show origin/<lane>:…`); the zero-churn set's baseline diff | `CivilianBehavior.cs:277`; `CgfLogicPack.cs:250`; `LookRequest.cs:22-62`; `Runways.cs:21`; `Gestures.cs:49`; `CoverClaim.cs:61` | numbers in the report; a false premise ⇒ STOP that item, tell the coordinator (R-106) |
+| ① | `TerrainPoi` + `Facing`, `Capacity` (optional, defaults null); parse `facing` / `capacity`; `SpotKind`, `ActivitySpots.KindOf`, `BenchSeats` beside `TerrainPoi` | `TerrainPoi.cs:8`; `TerrainWorldParser.cs:438-446` | parser + `BenchSeatsTests` |
+| ② | `BenchSeatsGenerator` + `FindBenchSeats` + `EqsBench`, shaped as `RunwayEndsGenerator` / `FindRunways` / `EqsRunway` | new `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/BenchSeats.cs`; `Runways.cs:16-63`, `:282` | `BenchSeatsGeneratorTests` |
+| ③ | merge `coordinator`; append `Sitting = 18`, `SittingTalking = 19`; `RestlessHolds` Busy; append `ClaimUse.Seat = 4`; `SeatClaims` (Taken · LostTie · Claim · Refresh · Release) | `Gestures.cs:49`; `RestlessSystem.cs:100`; `CoverClaim.cs:61`; new `Hrot.AI.Behaviors/Brains/SeatClaims.cs` (shape: `RunwayClaims.cs`) | `GestureTests`, `SeatClaimsTests`, the Busy rail; `wire-id-check` |
+| ④ | `BenchState` LAST in `CivilianBlackboard`; DTO `BenchShare` / `BenchMinSeconds` / `BenchMaxSeconds` / `BenchSearchM` + `Resolve` (copies `TalkShare` into `BenchState`); `Bench` state declared LAST with `Talk`'s edges; `BenchDue`, `BenchOver`; phases Ask · Walk · Settle · Sit · Rise; `Deactivate_Bench` | `CivilianBehavior.cs:291`, `:338`, `:383-446`; `CivilianParamsJsonDto.cs:96` | the `CivilianHsmTests` CE13406 rails (no talk yet); ⭐ the zero-churn goldens |
+| ⑤ | seated talk: the seated filter in `NearestSeeker` / `PairToJoin`; `Speak(…, seated)`; extract `Conversation.Chat`, used by `Talk` and `Bench` | `Conversation.cs:32-103`, `:159-197`; `CivilianBehavior.cs:678-691` | the seated talk rails; `lc-street-talk` golden unchanged |
+| ⑥ | the 3-D map: bench boxes, the seated civilian | `EntityBodyLayer3D.cs:1064`; `ShapeKit.cs:2032` | one `Map3DTests` rail (xvfb) |
+| ⑦ | terrain `park-yard` (new folder; preview by `scripts/thumbnails.py`) + `lc-park-benches-mini` with §11.7's rows + golden; stepped hash 1 / 4 / 8 | new `assets/terrain/park-yard/`, `scenarios/tests/lc-park-benches-mini/` | the scenario passes; 1 / 4 / 8 agree |
+| ⑧ | once T-1 is in: `lc-park-benches` on `demo-city-green` + golden + preview | `scenarios/demos/living-city/lc-park-benches/` | the scenario passes |
+| ⑨ | fold the as-built into §11; `CAPABILITIES.md`; the NOTE to the coordinator with §11.8; `--smoke` | this file | the gate table with its SMOKE row |
+
+### 11.11 As built *(`2027-01-01`, ui; steps ⓪–⑦ and ⑨)*
+
+| where the design said | what was built, and why |
+|---|---|
+| step ⓪ (three assumptions) | civilian brains run on one node (`CognitiveRuntimeModule` in the CGF pack) — ⚠ **with two CGF nodes a seat claim would not cross the wire** (the crowds' accepted limit, Civilians §5d ②) · a standing man keeps his heading after a released look · ⛔ **FALSE: two still civilians 0.6 m apart were pushed to 2.75 m** ⇒ next row |
+| *(new)* | ⚠ **cross-lane, terrain's CE-13408:** a pedestrian with a `Sitting*` gesture skips his own avoidance (`CarKinematicsSystem`, beside the waiting wounded); others still walk round him |
+| `FindBenchSeats` | no `DistanceScoreTest` — it would sort a seat and its front apart; the generator already emits nearest first |
+| `Bench` in the HSM | declared last; its `routine → Bench` edge is declared BEFORE `routine → Talk` (a man who wants to sit sits first and talks there) |
+| `BenchState` | also holds the seated talk (`Talking`, `TalkUntil`, `TalkShare`); phases `Ask · Walk · Settle · Sit · Over` |
+| 3-D map | `EntityBodyLayer3D.Benches.cs`: plank and back by `BenchSeats`, built once per terrain; `BlockFigure.Seated(…, talking)` lifts one hand; `Gestured` leaves a seated figure alone |
+| §11.7 rows | any walker may talk (rows "someone talks seated", one at a time); the shot is a `FireAtPoint` burst of 30 rounds from 14 m (a neutral target is not fired at, and one pistol-distance shot did not make them run); "a seated body does not spin" is one row per walker, `while` he sits (a walk round the sitters legitimately turns) |
+| gate | `lc-park-benches-mini` all rows + golden; stepped hash STATE EQUAL at 1 / 4 / 8 threads |

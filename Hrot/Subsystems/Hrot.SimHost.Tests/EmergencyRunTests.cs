@@ -487,6 +487,32 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-16046</c> — nor over a WOUNDED civilian who stands waiting for help: he steps aside for nobody (CE-18124). One who walks, and a wounded soldier on his feet, give way as ever.
+        /// 🔴 Red-proofs (compile): the waiting man not asked ⇒ row 1 · his standing not asked ⇒ row 2 · the civilian not asked ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(true, 0f, true)]
+        [InlineData(true, 1.2f, false)]
+        [InlineData(false, 0f, false)]
+        public void CE16046_AWoundedManWaitingInItsWay_ItStopsShortOfHim(bool civilian, float walks, bool stops)
+        {
+            var w = World();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) w.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            var v = Vehicle(w, new Vector3(180f, 0, 0));
+            w.AddComponent(v, new CarKinem.Core.VehicleParams { Length = 5.9f, Width = 2.2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+            var man = w.CreateEntity();
+            w.AddComponent(man, new SimTransform { Position = new Vector3(185.5f, 0, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(man, new SimVelocity { Linear = new Vector3(0, walks, 0) });
+            w.AddComponent(man, new CarKinem.Core.VehicleParams { Length = 0.6f, Width = 0.4f, Class = CarKinem.Core.VehicleClass.Pedestrian });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = 45f, Max = 100 });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            if (civilian) w.AddComponent(man, new Fdp.Toolkit.Civilians.CivilianState());
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-13371</c> — a run that comes no nearer to its stand for <c>HeldSeconds</c> ends its drive there, whatever holds it, though it shuffles back and forth looking for a way; one that
         /// still gains ground, or is held too far off, drives on. 🔴 Red-proofs (compile): HeldForGood answers false ⇒ row 1 · it counts from the first moment near ⇒ row 2 · neither distance bound (it starts counting, and it ends, only within StopShortM) ⇒ row 3.</summary>
         [Theory]
@@ -506,6 +532,28 @@ namespace Hrot.SimHost.Tests
                 w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.5f, TimeScale = 1f });
                 float shuffle = nearerPerSecond > 0f ? 0f : 1.5f + 1.5f * MathF.Sin((float)t);
                 w.GetComponentRW<SimTransform>(v).Position = new Vector3(200f - metresOff - shuffle + nearerPerSecond * (float)(t - 1d), 0, 0);
+                w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+                EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+                if (t < EmergencyRunBehavior.HeldSeconds) Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);   // never before its time
+            }
+            Assert.Equal(ends ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-16046</c> — one that stands STILL on scene (60 m) but beyond 30 m is held too, after <c>HeldSeconds</c>: not after the 6 s that count nearer by, and never from farther off.
+        /// 🔴 Red-proofs (compile): the bound back at 30 m ⇒ row 1 · 6 s for every distance ⇒ "never before its time".</summary>
+        [Theory]
+        [InlineData(39f, true)]    // behind two police cars in a one-lane street
+        [InlineData(75f, false)]
+        public void CE16046_StandingStillOnScene_ItsCrewWalks(float metresOff, bool ends)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new SimVelocity());
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            for (double t = 1d; t <= 5d + EmergencyRunBehavior.HeldSeconds && s.Leg == (byte)EmergencyRunBehavior.Leg.ToStand; t += 0.5d)
+            {
+                w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.5f, TimeScale = 1f });
                 w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
                 EmergencyRunBehavior.Tick(ref p, ref s, v, w);
                 if (t < EmergencyRunBehavior.HeldSeconds) Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);   // never before its time

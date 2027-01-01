@@ -1,0 +1,301 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "demo-city-green",
+    "description": "What: A POLICEMAN ON HIS BEAT FINDS A MAN DOWN, IN THE NICE CITY (CE-13403; the feature tests are ir-patrol-finds and pl-witness-sees) - on the pavement of the shopping street a man lies badly hurt. There was no bang and nobody is scripted to help. Two shoppers near him see him, get over their shock and phone it in; a police car on its beat comes down the street, its crew see him too, stop there, report him themselves, and the officer gets out and gives first aid until the ambulance comes. The dispatch HQ takes all the calls for one incident and sends one ambulance; its medics treat him, carry him to it and drive him to the hospital. Judge, watching: the shoppers stand with the phone to the ear; the patrol car stops by itself where he lies; ONE ambulance comes; no second car, no helicopter, no fire engine. Look from the east pavement at (656, 500). Check: scripts/scenario-regression.sh lc-showcase-patrol-notices"
+  },
+  "entities": {
+    "2194c50b-8837-58e7-ad4b-41c2f3cc8276": {
+      "SimTransform": {
+        "Position": [
+          382,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 660
+      },
+      "EntityInfo": {
+        "Name": "Hospital",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "9c4f963c-a1a2-5aea-a683-6588f10a6de6": {
+      "SimTransform": {
+        "Position": [
+          250.8,
+          673.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 662
+      },
+      "EntityInfo": {
+        "Name": "Police station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "police"
+      },
+      "DroneStock": {
+        "Type0": 178,
+        "Type1": 428,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 1,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "9ed3fc7a-980c-5995-b994-c60d9f4dfdb1": {
+      "SimTransform": {
+        "Position": [
+          300.0,
+          560.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Emergency services"
+      },
+      "MacroInstance": {
+        "Macro": "services/emergency-services",
+        "Args": {}
+      }
+    },
+    "3fc215e0-d11e-5843-b23c-fb73548e4264": {
+      "SimTransform": {
+        "Position": [
+          645.2,
+          600.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          -0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 178
+      },
+      "EntityInfo": {
+        "Name": "Patrol 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CityPatrol",
+        "Params": {
+          "PatrolRadiusMetres": 400
+        },
+        "Origin": "Superior"
+      }
+    },
+    "d53928c2-0fba-5644-85fe-526367d78951": {
+      "SimTransform": {
+        "Position": [
+          643.6,
+          492.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Shopper 1",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 1.0,
+          "PauseMinSeconds": 20,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "ef0b3e6a-b0c8-508c-aff2-aa841f276236": {
+      "SimTransform": {
+        "Position": [
+          643.6,
+          508.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          -0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Shopper 2",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 1.0,
+          "PauseMinSeconds": 20,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "cb8cce78-fd31-5da9-bc99-bd407ddedc0e": {
+      "SimTransform": {
+        "Position": [
+          656.4,
+          504,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Shopper 3",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 1.0,
+          "PauseMinSeconds": 20,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "ff000e08-34ab-5c58-bf6a-699faa4f0ac2": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 100,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 20
+      }
+    },
+    "880a82c5-939d-59d4-b1f6-ea23ebe5c38c": {
+      "SimTransform": {
+        "Position": [
+          643.6,
+          500.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "The man down",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 29.0,
+        "Max": 100.0
+      }
+    }
+  }
+}
