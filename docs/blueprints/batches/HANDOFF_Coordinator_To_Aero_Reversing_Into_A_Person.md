@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → aero: CE-13438 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13434**. From [windebug's measurement](NOTE_Windebug_To_Coordinator_Lc_Showcase_Square_Todays_Recording.md) of today's `lc-showcase-square` recording. Realism defects (R-3130): fix the behaviour, ⛔ never bend a row.
+Dispatched at `0871b35731`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13434**. From [windebug's measurement](NOTE_Windebug_To_Coordinator_Lc_Showcase_Square_Todays_Recording.md) of today's `lc-showcase-square` recording. Realism defects (R-3130): fix the behaviour, ⛔ never bend a row.
 
 | row | what |
 |---|---|
