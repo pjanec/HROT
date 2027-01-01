@@ -946,6 +946,7 @@ CHOOSER that drives built parts through one order seam.*
 | **FR-3** | a casualty within a fire's danger radius is carried out **by firefighters** | ⚠ *"medics never enter"* is **already MD-2's**, through SP-2's `HazardTest` — ⛔ this row does not re-implement it, and must not |
 | **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
 | **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
+| **FR-2a / FR-3a** *(as built, `2027-01-01`, tutorial, CE-13436; the user, watching `lc-showcase-square`: "no firefighters on scene, only the fire truck")* | a STATION's engine brings its OWN crew: its type's seats start with a driver and three firefighters, as the ambulance's and the police car's do. Its group is the engine alone, so the rescuers are read from the engine (`FireResponseState.Crew*`, the driver left out): with a man lying in the fire the engine goes AT ONCE, the first man out fetches him, and a man back from a rescue takes up his hose (`Extinguish`). The driver stays at the pump. On the way it drives through the traffic with right of way, beacon and siren on; the last 80 m are its own careful drive | 📐 before: no seat had a starting occupant ⇒ every station's engine drove out EMPTY, at 8 m/s, dark and silent, and with a casualty in the fire it was HELD at its station until somebody else had carried him out. An engine whose commander has his own men keeps FR-2 as it was: they go in first, the engine waits |
 
 ### ✅ `FR-4` AS BUILT — **the water order lives in the ROOM PICK, not in the play** *(ship, `2026-12-29`)*
 
@@ -2642,7 +2643,7 @@ sequenceDiagram
 | the second medic was left standing in the street | `GoBack` | `MedicalResponseBehavior` |
 
 ⭐ C4 holds: a walking man never takes the place while a living man lies down within the medic's search radius (`SomebodyIsWorse`).
-⛔ Still open, not this row's: a man beside the hull is sent to two corners in turn (CE-13421), and the ambulance waits for him.
+⭐ **CE-15057** *(same day)*: the admission at the hospital (`HospitalAdmission.AdmitFrom`: it unloads and deletes the patient and takes a bed) is a follow-up of the brains' phase (`EmergencyRunBehavior.AdmitAfterPhase`), as the handover of prisoners is.
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
 

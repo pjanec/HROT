@@ -502,7 +502,7 @@ classDiagram
   OpeningDto --> "2" BoardingClipDto
   BoardingDoors ..> BoardingClipDto : ClipOf(door, out)
   class VehicleOpeningsCatalog { <<existing>> ServingMask by SEAT · + DoorServing(vehicle, seat) · + DoorPoint(vehicle, door) }
-  class LinkTraversal { <<existing, + fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · not on the wire: + Vehicle · + Moves, Turns, Yaw }
+  class LinkTraversal { <<existing, + fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · + Vehicle (wire: VehicleId, CE-13433) · + Moves, Turns, Yaw }
   class TraversalKind { <<existing, appended>> EnterVehicle 9 · ExitVehicle 10 }
   class LinkTraversals { <<existing>> At(): + ONE arm of its own for 9 and 10, the lab clip · the trench arm untouched }
   class BoardingDoors { <<NEW static>> TryEnter · TryExit · PointFor(man, vehicle) · Busy(vehicle, seat) · StillGettingIn · InDoorwayOf(man, vehicle) }
