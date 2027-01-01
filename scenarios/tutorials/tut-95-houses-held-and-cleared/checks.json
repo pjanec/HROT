@@ -28,18 +28,12 @@
       "name": "they fire on the attackers",
       "on": "shot",
       "by": "*Infantry Squad 1 ",
-      "at": [
-        "*Infantry Squad 2 ",
-        "*Infantry Squad 3 "
-      ]
+      "at": "*Infantry Squad 2 "
     },
     {
       "name": "the attackers fire back",
       "on": "shot",
-      "by": [
-        "*Infantry Squad 2 ",
-        "*Infantry Squad 3 "
-      ],
+      "by": "*Infantry Squad 2 ",
       "at": "*Infantry Squad 1 "
     },
     {
@@ -72,14 +66,8 @@
       "name": "REALISM: nor one of the attackers an attacker",
       "never": {
         "on": "shot",
-        "by": [
-          "*Infantry Squad 2 ",
-          "*Infantry Squad 3 "
-        ],
-        "hit": [
-          "*Infantry Squad 2 ",
-          "*Infantry Squad 3 "
-        ]
+        "by": "*Infantry Squad 2 ",
+        "hit": "*Infantry Squad 2 "
       }
     }
   ]

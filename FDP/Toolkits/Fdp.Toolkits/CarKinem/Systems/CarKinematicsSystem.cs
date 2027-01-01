@@ -90,6 +90,15 @@ namespace CarKinem.Systems
                 foreach (var man in repo.Query().With<Fdp.Toolkit.Navigation.LinkTraversal>().Build())
                     if (repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(man) is { Kind: Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle or Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle } door)
                         _boarding.Add(door.Vehicle);
+            _waiting.Clear();
+            if (repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.IsComponentTypeRegistered<EntityInfo>())   // ⭐ CE-13434 — the civilian vehicles people hold up: built here (serial), only read in the parallel update
+                foreach (var v in repo.Query().With<FrustrationTicks>().With<VehicleParams>().With<SimTransform>().Build())
+                {
+                    ref readonly var held = ref repo.GetComponentRO<FrustrationTicks>(v);
+                    if ((float)held.YieldingSeconds < StepAsideAfterSeconds || held.YieldingToAnimal == 0 || !HasHull(repo, v) || !IsCivil(repo, v)) continue;
+                    var at = repo.GetComponentRO<SimTransform>(v).Position;
+                    _waiting.Add((HullOf(repo, v, new Vector2(at.X, at.Y)), at.Z));
+                }
             if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
             if (_climbs && _terrainWorld != null) Fdp.Toolkit.Navigation.ClimbReach.LinksOf(_terrainWorld);   // ⭐ CE-13062 (VT-12) — the player's climb links, built here (serial), never lazily in the parallel move
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
@@ -902,6 +911,8 @@ namespace CarKinem.Systems
             //   The others still walk round him; only his own avoidance is off.
             bool seated = targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian
                           && Fdp.Toolkit.Combat.Gestures.Of(repo, entity) is Fdp.Toolkit.Combat.GestureKind.Sitting or Fdp.Toolkit.Combat.GestureKind.SittingTalking;
+            // ⭐⭐ CE-13434 — and a civilian who stands in the way of a civilian vehicle that has waited for him steps aside
+            if (_waiting.Count != 0 && targetSpeed <= 0f && !down && !waitsHurt && !seated && StepsAside(repo, entity, pos2D, tf.Position.Z, in @params, out var aside)) desiredVelocity = aside;
             Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || seated || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
@@ -1065,6 +1076,7 @@ namespace CarKinem.Systems
             //   ran its tail into the same wall. 📐 lc-showcase-square: a police car 20 cm beside a shop front stood 100 s with the street ahead of it free. A nose at a wall has no free step: held as before
             // ⭐⭐ CE-18137 — and so is one whose tail would swing over SOMEBODY beside it (a civilian vehicle); no free step: it stands
             bool slowTurn = !person && recoverable && dt > 0f && speedSign > 0f && MathF.Abs(steerAngle) > TailSwingSteerRad && MathF.Abs(state0.Speed) < TailSwingMaxMps;
+            bool heldBySomeone = false;   // ⭐ CE-13434 — no step it can take misses him: it backs out, as from a wall
             bool atSomeone = slowTurn && IsCivil(repo, entity) && SwingsOverSomeone(repo, entity, pos0, fwd0, pos2D, fwd2D, in @params, spatialGrid);
             if (slowTurn && (atSomeone || _terrain != null
                 && HullClearance.StepBlocked(_terrain, pos0, fwd0, tf.Position.Z, pos2D, fwd2D, _terrain.HullSurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z), @params.Length, @params.Width)))
@@ -1081,7 +1093,7 @@ namespace CarKinem.Systems
                     pos2D = gp; fwd2D = gf; state = gs; yawRate = gy; gentler = true;
                     break;
                 }
-                if (atSomeone && !gentler) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
+                if (atSomeone && !gentler) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; heldBySomeone = true; }
             }
 
             // ⭐ CE-2304 — an AI WALKER's step stays on the walkable mesh too (CE-3181's rule for an operator's, ManualMotion.KeepOnNavmesh):
@@ -1180,7 +1192,7 @@ namespace CarKinem.Systems
             }
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D,
                 keptPlanar ?? (facingMove ? (state.Speed > 0f ? planarOut : Vector2.Zero) : fwd2D * state.Speed), yawRate, person, dt,
-                bentWalker: person && bent, hull: @params) || bumped;
+                bentWalker: person && bent, hull: @params) || bumped || heldBySomeone;
 
             // ⭐⭐ CE-3286 — the wall held this hull: at its move's end it has ARRIVED (the nose met the wall); else, held HoldSeconds, it backs out
             if (recoverable)
@@ -1203,6 +1215,7 @@ namespace CarKinem.Systems
                 }
                 else
                 {
+                    if (heldBySomeone) { ft.YieldingToAnimal = 1; ft.YieldingSeconds = (SimDuration)((float)ft.YieldingSeconds + dt); }   // ⭐ CE-13434 — it waits for him: he steps aside, and the watchdog does not fail the move meanwhile
                     ft.WallHeldSeconds += dt;
                     if (ft.WallHeldSeconds >= HullRecovery.HoldSeconds && ft.Recoveries < HullRecovery.MaxRecoveries)
                     {
@@ -1302,7 +1315,7 @@ namespace CarKinem.Systems
         {
             // ⭐ CE-13369 — the vehicles standing about: it backs into none of them, and its way on is judged against them as against the walls
             Span<ParkedHull> parked = stackalloc ParkedHull[MaxParked];
-            parked = parked[..StandingAbout(repo, entity, pos2D, tf.Position.Z, grid, parked)];
+            parked = parked[..StandingAbout(repo, entity, pos2D, tf.Position.Z, grid, parked, people: IsCivil(repo, entity))];
             Vector2 pos0 = pos2D, fwd0 = fwd2D;
             float target = HullRecovery.Speed(in p, ft.RecoverDir);
             // ⭐⭐⭐ CE-13438 — somebody on foot behind it (before it, pulling out): it stands until he is clear, and gives this try up when he stays. ⛔ Was: a try looked at walls and vehicles only. 📐 The user's run of
@@ -1896,6 +1909,7 @@ namespace CarKinem.Systems
 
         [Fdp.Core.FrameScratch("cleared and filled in the serial pre-pass")]
         private readonly System.Collections.Generic.HashSet<Entity> _boarding = new();   // ⭐ CE-13409
+        private readonly System.Collections.Generic.List<(ParkedHull Hull, float Z)> _waiting = new();   // ⭐ CE-13434
 
         [Fdp.Core.WorldDerived("the lift cars as the riders see them: rebuilt in the serial pre-pass when the world or the cars change")]
         private readonly Fdp.Toolkit.Navigation.LiftRide.Table _lifts = new();
@@ -2944,7 +2958,8 @@ namespace CarKinem.Systems
             float reach = MathF.Min(40f, p.Length * 0.5f + AnimalYieldGapM + cap * cap / (2f * decel) + 2f);
             bool civil = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(self) && repo.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
             // ⭐ CE-18128 — a driver waits for those who pass, but not for ever: 📐 a police car stood 25 s at a street corner for a stream of people and cars, and the two men it came for bled out
-            bool patienceOver = civil && repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.HasComponent<FrustrationTicks>(self) && (float)repo.GetComponentRO<FrustrationTicks>(self).YieldingSeconds >= PatienceSeconds;
+            float waited = repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.HasComponent<FrustrationTicks>(self) ? (float)repo.GetComponentRO<FrustrationTicks>(self).YieldingSeconds : 0f;
+            bool patienceOver = civil && waited >= PatienceSeconds;
             if (civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < PullOutBelowMps) reach = MathF.Max(reach, PullOutLookM);   // ⭐ CE-18128 — who comes past?
             bool stands = civil && repo.HasComponent<VehicleState>(self) && MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) < VehicleStandingMps;
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
@@ -2955,7 +2970,9 @@ namespace CarKinem.Systems
                 var (other, at) = near[i];
                 if (other.IsNull || other == self) continue;
                 // ⭐⭐ CE-18137 — it stands and somebody stands at it, within its outline: it does not set off before he has stepped clear (no patience: nobody stays there)
-                if (stands && SomeoneAtIt(repo, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; continue; }
+                //   ⭐ CE-13434 — but one who stays BESIDE it for AtItPatienceSeconds is no longer waited for: driving straight on it does not touch him
+                if (stands && SomeoneAtIt(repo, other, at, pos, travel, in p)
+                    && !(waited >= AtItPatienceSeconds && MathF.Abs((at - pos).X * travel.Y - (at - pos).Y * travel.X) > 0.5f * p.Width)) { best = 0f; forAnimal = false; continue; }
                 // ⭐⭐ CE-13438 — on its way round a parked one the avoidance is off, so nothing steers it round a man who STANDS there: it stops short of him
                 if (passing && StandsInTheWay(repo, self, other, at, pos, travel, in p, out float free2))
                 {
@@ -3069,6 +3086,65 @@ namespace CarKinem.Systems
 
         /// <summary>⭐ <c>CE-13434</c> — two vehicles that overlap by less than this (m) as they meet steer clear of each other without stopping.</summary>
         public const float BrushM = 0.3f;
+
+        /// <summary>⭐ <c>CE-13434</c> — a civilian vehicle waits this long (s) for people standing in its way, then goes round them as round a parked car, backing out first if it must; and this long for one who stands at its side.</summary>
+        public const float RoundPeopleSeconds = 6f, AtItPatienceSeconds = 10f;
+        private const float PeopleAboutM = 15f, PersonHalfM = 0.3f;
+
+        /// <summary>⭐ <c>CE-13434</c> — a civilian vehicle has waited this long (s) for those about it before they step aside; how far before its nose and beside it they do (m), and how fast (m/s).</summary>
+        public const float StepAsideAfterSeconds = 3f, StepAsideAheadM = 5f, StepAsideBesideM = 1.6f, StepAsideMps = 1.2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13434</c> — onlookers make way: this civilian stands on his feet, his hands free (he treats nobody, he is not on the phone), within the way of a civilian vehicle that has waited
+        /// <see cref="StepAsideAfterSeconds"/>; he steps straight away from its line. 📌 drone's T119 note: two onlookers and a driver stood about the loaded ambulance and it never left. Reads the list built before the parallel
+        /// phase. 0 B.
+        /// </summary>
+        private bool StepsAside(EntityRepository repo, Entity self, Vector2 pos, float z, in VehicleParams p, out Vector2 velocity)
+        {
+            velocity = default;
+            if (p.Class != VehicleClass.Pedestrian || !_civilians || !repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(self)
+                || Fdp.Toolkit.Combat.Gestures.Of(repo, self) is Fdp.Toolkit.Combat.GestureKind.Treating or Fdp.Toolkit.Combat.GestureKind.PhoneCall or Fdp.Toolkit.Combat.GestureKind.HandsUp) return false;
+            for (int i = 0; i < _waiting.Count; i++)
+            {
+                var (hull, at) = _waiting[i];
+                if (MathF.Abs(at - z) > AvoidanceStoreyGapM) continue;
+                var to = pos - hull.At;
+                float along = Vector2.Dot(to, hull.Fwd), side = hull.Fwd.X * to.Y - hull.Fwd.Y * to.X;
+                if (along < -hull.HalfLength - 1f || along > hull.HalfLength + StepAsideAheadM || MathF.Abs(side) > hull.HalfWidth + StepAsideBesideM) continue;
+                velocity = new Vector2(-hull.Fwd.Y, hull.Fwd.X) * (side >= 0f ? StepAsideMps : -StepAsideMps);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>A living person, no enemy, on foot and standing.</summary>
+        private static bool StandsOnFoot(EntityRepository repo, Entity self, Entity other)
+        {
+            if (!repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(other)
+                && repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(other).Current <= 0f) return false;
+            return !Foes(repo, self, other);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13434</c> — the nearest person standing in this vehicle's path (<see cref="StandsInTheWay"/>); <paramref name="past"/> = how far on the hull is past him, tail and all (m). 📌 drone's T119 note: with
+        /// onlookers about it and a house beside it, the way out was backwards first, and the loaded ambulance never tried it. 0 B.</summary>
+        private static bool PersonAhead(EntityRepository repo, Entity self, Vector2 pos, Vector2 travel, SpatialHashGrid grid, in VehicleParams p, out float past)
+        {
+            past = 0f;
+            float first = float.MaxValue;
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
+            int n = grid.QueryNeighbors(pos, p.Length * 0.5f + VehicleYieldGapM + 4f, near);
+            for (int i = 0; i < n; i++)
+            {
+                var (other, at) = near[i];
+                if (other.IsNull || other == self || !StandsInTheWay(repo, self, other, at, pos, travel, in p, out _)) continue;
+                first = MathF.Min(first, Vector2.Dot(at - pos, travel));
+            }
+            if (first == float.MaxValue) return false;
+            past = first + 0.5f * p.Length + PersonHalfM + 2f * ParkedMarginM;
+            return true;
+        }
 
         /// <summary>⭐ <c>CE-13434</c> — the one of two that waits goes round after all when the other has not managed it for this long (s).</summary>
         public const float MutualPatienceSeconds = 20f;
@@ -3254,13 +3330,18 @@ namespace CarKinem.Systems
         }
 
         /// <summary>⭐ <c>CE-13369</c> — the vehicles standing within <see cref="ParkedReachM"/> on this storey, as boxes. 0 B: stack spans.</summary>
-        private static int StandingAbout(EntityRepository repo, Entity self, Vector2 pos, float z, SpatialHashGrid grid, Span<ParkedHull> into)
+        private static int StandingAbout(EntityRepository repo, Entity self, Vector2 pos, float z, SpatialHashGrid grid, Span<ParkedHull> into, bool people = false)
         {
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[64];
             int n = grid.QueryNeighbors(pos, ParkedReachM, near), k = 0;
             for (int i = 0; i < n && k < into.Length; i++)
             {
                 var (other, at) = near[i];
+                if (people && other != self && !other.IsNull && Vector2.DistanceSquared(at, pos) < PeopleAboutM * PeopleAboutM && StandsOnFoot(repo, self, other))
+                {
+                    into[k++] = new ParkedHull(at, Vector2.UnitX, PersonHalfM + ParkedMarginM, PersonHalfM + ParkedMarginM);   // ⭐ CE-13434
+                    continue;
+                }
                 if (other.IsNull || other == self || !IsStandingVehicle(repo, other) || !HasHull(repo, other) || !repo.HasComponent<SimTransform>(other)) continue;
                 if (MathF.Abs(repo.GetComponentRO<SimTransform>(other).Position.Z - z) > AvoidanceStoreyGapM) continue;
                 var box = HullOf(repo, other, at);
@@ -3307,9 +3388,11 @@ namespace CarKinem.Systems
             ft.BehindParkedSeconds += dt;
             if (ft.BehindParkedSeconds < HullRecovery.GoRoundAfterSeconds) return;
             ft.BehindParkedSeconds = HullRecovery.GoRoundAfterSeconds - HullRecovery.LookAgainSeconds;
-            if (ft.Recoveries >= HullRecovery.MaxRecoveries || !ParkedAhead(repo, entity, pos, fwd, grid, in p, out float past)) return;
+            if (ft.Recoveries >= HullRecovery.MaxRecoveries) return;
+            if (!ParkedAhead(repo, entity, pos, fwd, grid, in p, out float past)
+                && !((float)ft.YieldingSeconds >= RoundPeopleSeconds && IsCivil(repo, entity) && PersonAhead(repo, entity, pos, fwd, grid, in p, out past))) return;   // ⭐ CE-13434
             Span<ParkedHull> parked = stackalloc ParkedHull[MaxParked];
-            parked = parked[..StandingAbout(repo, entity, pos, z, grid, parked)];
+            parked = parked[..StandingAbout(repo, entity, pos, z, grid, parked, people: IsCivil(repo, entity))];
             ft.PastParkedM = past;
             ft.RecoverMetres = 0f;
             if (!HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in nav, in p, ref ft, pos, fwd, z, parked))

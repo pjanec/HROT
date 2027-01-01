@@ -401,7 +401,7 @@ namespace CarKinem.Systems
                 //   to resolve; a shadow that is really gone ends the mode itself (TrafficShadowFollowSystem). 📌 cv-blocked-road (traced): FailedBlocked
                 //   6 s behind a broken truck with the shadow still driving — and every re-issue then lost the new shadow.
                 if (repo.HasComponent<NavState>(entity) && (repo.GetComponent<NavState>(entity).IsBlocked != 0 || repo.GetComponent<NavState>(entity).Mode == KinematicsMode.Traffic)
-                    || frustration.RecoverDir != 0 || frustration.YieldingToAnimal != 0   // ⭐ CE-3457 — standing for an animal in the way
+                    || frustration.RecoverDir != 0 || frustration.YieldingToAnimal != 0 && !HasTriedItAll(in frustration)   // ⭐ CE-3457 — standing for an animal in the way
                     || OnACrossing(repo, entity)   // ⭐ CE-3721 (DESIGN_Link_Traversal §5) — climbing a ladder / a trench wall is the move going on, not stuck
                     || Fdp.Toolkit.Combat.Effects.IsDown(repo, entity))   // ⭐ CE-3810 — knocked down or stunned he lies still (the walker's own gate): waiting for him to get up is not stuck
                 {
@@ -610,6 +610,13 @@ namespace CarKinem.Systems
                 RouteHandle = intent.RouteHandle,
             });
         }
+
+        /// <summary>⭐⭐ <c>CE-13434</c> — it gives way, has used up its tries to get round what holds it, and has stood this long (s) since: the move is blocked, and whoever ordered it learns so. 📌 drone's T119 note: the loaded
+        /// ambulance stood 100 s, its move "in progress". ⛔ One that only waits (a queue, a barrier, a herd) has tried nothing and waits on.</summary>
+        public const float GivesUpAfterSeconds = 20f;
+
+        private static bool HasTriedItAll(in FrustrationTicks f)
+            => f.Recoveries >= CarKinem.Controllers.HullRecovery.MaxRecoveries && (float)f.YieldingSeconds >= GivesUpAfterSeconds;
 
         /// <summary>⭐ The move cannot go on: <see cref="NavResult.FailedBlocked"/> and its <see cref="MoveCompletedEvent"/>.</summary>
         public static void FailBlocked(EntityRepository repo, Entity entity, in NavigationIntent intent, ref NavigationStatus status)
