@@ -23,7 +23,7 @@ namespace Hrot.AI.Behaviors.Brains
         public float StandOffMetres, SearchMetres, Seconds;
     }
 
-    /// <summary>⭐ <c>CE-2615</c> — what the engine keeps: the stage (0 plan · 1 drive · 2 crew out · 3 fight), when it began, when the stage began, where it stops, its
+    /// <summary>⭐ <c>CE-2615</c> — what the engine keeps: the stage (0 plan · 1 drive · 2 crew out · 3 fight · 4 crew back in), when it began, when the stage began, where it stops, its
     /// crew (the riders it set out with — at most <see cref="FirefightBehavior.MaxCrew"/>), and the roof monitor's own fire-at-point node state.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct FirefightState
@@ -51,6 +51,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float DefaultStandOffMetres = 25f, DefaultSearchMetres = 25f, DefaultSeconds = 900f, DriveSpeed = 8f, ArriveMetres = 3f;
         /// <summary>⭐ <c>CE-13436</c> — farther than this from where it stops, it drives through the traffic with right of way (beacon and siren) at this speed; the last metres are its own careful drive.</summary>
         public const float RespondBeyondM = 80f, RespondSpeed = 14f;
+        /// <summary>⭐ <c>CE-13436</c> — how long the crew may take getting back in (s).</summary>
+        public const float BoardSeconds = 60f;
         /// <summary>How long the crew may take getting out (s) before the engine gives the orders to whoever is out.</summary>
         public const float DismountSeconds = 15f;
 
@@ -138,14 +140,29 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Stage = 3; s.Since = (SimInstant)now;
                     return NodeStatus.Running;
                 }
+                case 4:   // ⭐ CE-13436 — the fire is out: the hoses are packed and the crew climbs back in. 📐 Before, each man lay where he had sprayed from, to the end (lc-showcase-square)
+                {
+                    bool all = true;
+                    for (int i = 0; i < s.CrewCount; i++)
+                    {
+                        var man = CrewAt(ref s, i);
+                        if (man.IsNull || !world.IsAlive(man) || !CombatLife.IsAlive(world, man) || Riding(world, self, man)) continue;
+                        all = false;
+                        if (!Embarkation.LoadOf(world, man).IsNull) continue;   // he brings a casualty out first
+                        if (!CommandOrders.LastOrder(world, self, man, out var last, out _) || last != BehaviorNames.Embark) SquadManeuverRunner.Board(world, self, man, self, 0f);
+                    }
+                    if (!all && now - (double)s.Since < BoardSeconds) return NodeStatus.Running;
+                    EmergencyRunBehavior.SetBeacon(world, self, false);
+                    return NodeStatus.Success;
+                }
                 default:  // fight: every man out gets Extinguish; the monitor plays on the nearest fire
                 {
                     // ⭐ CE-13331 FR-4 — the MONITOR follows the same water order as the crew
                     if (!ExtinguishBehavior.PrioritySpot(world, now, p.Target, p.SearchMetres, at, out Vector4 fire))   // ⭐ CE-13350 — W is the spot radius
                     {
-                        EmergencyRunBehavior.SetBeacon(world, self, false);
                         ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor);
-                        return NodeStatus.Success;
+                        s.Stage = 4; s.Since = (SimInstant)now;   // the fire is out: the crew back aboard
+                        return NodeStatus.Running;
                     }
                     string json = ExtinguishJson(world, p);
                     for (int i = 0; i < s.CrewCount; i++)
