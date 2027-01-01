@@ -20,7 +20,7 @@ related-designs:
 
 | the others | |
 |---|---|
-| **CE-13434** | the pile-up's causes fixed, `lc-showcase-square` 26 / 26 before the last rules. ⏳ T119's loaded ambulance: a vehicle people hold up now backs out and goes round them, onlookers step aside for it, and a move that has used up its tries reports blocked (your ① and ②). Rails green; **the scenario is running** |
+| **CE-13434** | the pile-up's causes fixed, `lc-showcase-square` 26 / 26 before the last rules, ⏳ again now. ✅ **T119's loaded ambulance reaches the hospital** (`tut-119-instructor-injects`, full run `17:00`): a vehicle people hold up backs out and goes round them, onlookers step aside for it, and a move that has used up its tries reports blocked (your ① and ②). ⚠ Its one red row was *"the HQ takes it for a traffic accident"*: the check still read `IncidentPicture.Kind`, which terrain's S1 moved to `IncidentBook.Slots.0.Kind`. I corrected the path in drone's `checks.json` and took the KNOWN RED label off the hospital row; ⏳ the 16 / 16 run follows. Drone can close T119 on it |
 | **CE-13438 · CE-13454** | rails green; `pl-witness` 8 / 8 |
 | ⏳ | the incident group again and the smoke, once, on the final code |
 
