@@ -5,7 +5,7 @@ current-answer: the rows
 -->
 # HANDOFF — coordinator → ui: CE-13471 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **after CE-13450**. From the user's live look in Unreal; unreal-ig measured each from the wire. Realism first (R-3130).
+Dispatched at `4cc204022a`. Your scope is FROZEN at `4cc204022a`; documents that change after it are FYI only. ⭐ Start: **after CE-13450**. From the user's live look in Unreal; unreal-ig measured each from the wire. Realism first (R-3130).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
