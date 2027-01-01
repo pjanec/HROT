@@ -24,6 +24,11 @@ namespace Hrot.AI.Behaviors.Brains
         public const float SpacingM = 1.7f, HearingM = 2.6f;
         /// <summary>The most in one talk.</summary>
         public const int MostInIt = 3;
+        /// <summary>⭐ <c>CE-13406</c> — a seated man talks only with seated ones, this near (m): the same bench.</summary>
+        public const float SeatedWithinM = 1.5f;
+
+        /// <summary>⭐ <c>CE-13406</c> — is he sitting on a bench? The seated talk and the standing talk never mix.</summary>
+        public static bool Seated(EntityRepository world, Entity man) => Gestures.Of(world, man) is GestureKind.Sitting or GestureKind.SittingTalking;
         public const float TurnMinSeconds = 3f, TurnMaxSeconds = 8f, GapMinSeconds = 0.3f, GapMaxSeconds = 1.5f;
         public const float LongMinSeconds = 40f, LongMaxSeconds = 120f, GoodbyeSeconds = 1.5f, GatherSeconds = 20f;
         private const float ApproachSpeed = 1.2f, ArriveM = 0.25f;
@@ -39,9 +44,10 @@ namespace Hrot.AI.Behaviors.Brains
         public static Entity ChosenBy(EntityRepository world, Entity self)
         {
             var at = Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3);
+            bool seated = Seated(world, self);
             foreach (var e in world.Query().With<Partner>().With<SimTransform>().Build())
-                if (e != self && world.GetComponentRO<Partner>(e).Other == self
-                    && Vector2.Distance(at, Flat(world.GetComponentRO<SimTransform>(e).Position.AsVector3)) <= PairWithinM) return e;
+                if (e != self && world.GetComponentRO<Partner>(e).Other == self && Seated(world, e) == seated
+                    && Vector2.Distance(at, Flat(world.GetComponentRO<SimTransform>(e).Position.AsVector3)) <= (seated ? SeatedWithinM : PairWithinM)) return e;
             return Entity.Null;
         }
 
@@ -50,10 +56,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<SimTransform>(man)) return Entity.Null;
             var at = Flat(world.GetComponentRO<SimTransform>(man).Position.AsVector3);
             var best = Entity.Null;
-            float nearest = PairWithinM;
+            bool seated = Seated(world, man);
+            float nearest = seated ? SeatedWithinM : PairWithinM;
             foreach (var e in world.Query().With<Partner>().With<SimTransform>().Build())
             {
-                if (e == man || world.GetComponentRO<Partner>(e).Seeking == 0) continue;
+                if (e == man || world.GetComponentRO<Partner>(e).Seeking == 0 || Seated(world, e) != seated) continue;
                 float m = Vector2.Distance(at, Flat(world.GetComponentRO<SimTransform>(e).Position.AsVector3));
                 if (m > nearest || (m == nearest && !best.IsNull && e.Index > best.Index)) continue;
                 nearest = m; best = e;
@@ -88,15 +95,17 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var at = Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3);
             Span<Entity> ring = stackalloc Entity[MostInIt + 1];
+            bool seated = Seated(world, self);
+            float within = seated ? SeatedWithinM : JoinWithinM;
             foreach (var e in world.Query().With<Partner>().With<SimTransform>().Build())
             {
-                if (world.GetComponentRO<Partner>(e).Other.IsNull) continue;
+                if (world.GetComponentRO<Partner>(e).Other.IsNull || Seated(world, e) != seated) continue;
                 if (Ring(world, e, ring) != 2 || ring[0] != e) continue;
                 var middle = (Flat(world.GetComponentRO<SimTransform>(ring[0]).Position.AsVector3) + Flat(world.GetComponentRO<SimTransform>(ring[1]).Position.AsVector3)) * 0.5f;
-                if (Vector2.Distance(at, middle) > JoinWithinM) continue;
+                if (Vector2.Distance(at, middle) > within) continue;
                 foreach (var s in world.Query().With<Partner>().With<SimTransform>().Build())
-                    if (s != self && s.Index < self.Index && world.GetComponentRO<Partner>(s).Seeking != 0
-                        && Vector2.Distance(Flat(world.GetComponentRO<SimTransform>(s).Position.AsVector3), middle) <= JoinWithinM) return Entity.Null;
+                    if (s != self && s.Index < self.Index && world.GetComponentRO<Partner>(s).Seeking != 0 && Seated(world, s) == seated
+                        && Vector2.Distance(Flat(world.GetComponentRO<SimTransform>(s).Position.AsVector3), middle) <= within) return Entity.Null;
                 return ring[0];
             }
             return Entity.Null;
@@ -153,12 +162,28 @@ namespace Hrot.AI.Behaviors.Brains
             => LocomotionMoveTo.Issue(world, self, to, ApproachSpeed, ArriveM, MoveGait.Upright, onSurface: true, source: MoveSource.Wander);
 
         /// <summary>
+        /// ⭐ <c>CE-13406</c> — one tick of a talk under way, standing or seated: the ring, then <see cref="Speak"/>. False when it is over (nobody left, he is a fourth, or
+        /// <paramref name="until"/> has come). A standing man turns to whom he attends to; a seated one never turns his body.
+        /// </summary>
+        public static bool Chat(Entity self, EntityRepository world, double until, double now)
+        {
+            Span<Entity> ring = stackalloc Entity[MostInIt + 1];
+            int n = Ring(world, self, ring);
+            if (n < 2 || (n > MostInIt && ring[MostInIt] == self) || now >= until) return false;
+            Speak(self, world, ring[..Math.Min(n, MostInIt)], now);
+            if (!Seated(world, self)) Face(world, self, Partners.Of(world, self));
+            return true;
+        }
+
+        /// <summary>
         /// One tick of the talk itself for <paramref name="self"/> among <paramref name="ring"/>: he speaks when the floor is his, attends to whoever speaks, and lets
         /// his hands fall when his turn is over.
         /// </summary>
         public static void Speak(Entity self, EntityRepository world, ReadOnlySpan<Entity> ring, double now)
         {
-            if (Utterances.Of(world, self, now, out _) == UtteranceKind.UtterNone && Gestures.Of(world, self) == GestureKind.Talking) Gestures.Set(world, self, GestureKind.None);
+            bool seated = Seated(world, self);
+            if (Utterances.Of(world, self, now, out _) == UtteranceKind.UtterNone && Gestures.Of(world, self) is GestureKind.Talking or GestureKind.SittingTalking)
+                Gestures.Set(world, self, seated ? GestureKind.Sitting : GestureKind.None);
 
             var at = Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3);
             var speaker = Entity.Null;
@@ -185,9 +210,9 @@ namespace Hrot.AI.Behaviors.Brains
             var whom = ring[0] == self ? ring[1] : ring[0];
             if (ring.Length > 2 && mine.NextSingle() < 0.5f) whom = ring[2] == self ? ring[1] : ring[2];
             Partners.Set(world, self, whom);
-            if (LookRequest.CanCarry(world, self) && !Faces(world, self, whom)) { Face(world, self, whom); return; }   // he turns to him first, then speaks
+            if (!seated && LookRequest.CanCarry(world, self) && !Faces(world, self, whom)) { Face(world, self, whom); return; }   // he turns to him first, then speaks
             Utterances.Say(world, self, UtteranceKind.Talk, whom, now, TurnMinSeconds + mine.NextSingle() * (TurnMaxSeconds - TurnMinSeconds));
-            Gestures.Set(world, self, GestureKind.Talking);
+            Gestures.Set(world, self, seated ? GestureKind.SittingTalking : GestureKind.Talking);
         }
 
         private static bool Has(ReadOnlySpan<Entity> set, int count, Entity e)

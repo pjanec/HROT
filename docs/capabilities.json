@@ -7122,7 +7122,9 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/demos/living-city/s6-dog-attack",
-      "scenarios/demos/living-city/s6-buffalo"
+      "scenarios/demos/living-city/s6-buffalo",
+      "scenarios/demos/living-city/lc-showcase-dog-attack",
+      "scenarios/demos/living-city/lc-showcase-buffalo"
      ]
     },
     {
