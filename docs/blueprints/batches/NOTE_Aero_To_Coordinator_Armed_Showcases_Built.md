@@ -10,8 +10,8 @@ related-designs:
 
 | showcase | rows | |
 |---|---|---|
-| `lc-showcase-carjacking` | CARJACK | |
-| `lc-showcase-weapon-in-view` | WEAPON | |
+| `lc-showcase-carjacking` | ✅ 11 of 11, golden, preview | one row reworded: the driver leaves on his own feet, whichever way (it named a side) |
+| `lc-showcase-weapon-in-view` | ✅ 26 of 26, golden, preview | |
 | `lc-showcase-armed-response` | ⛔ 10 of 11 | red: *"(F5) only then an ambulance comes in"*: CE-19055, below. No golden until it passes |
 
 ## 🔴 For the user: one change in SumoSharp (CE-19055)
@@ -38,6 +38,8 @@ index 5fb3551f2c..64b2ef6fbd 100644
 ```
 
 The rail to go with the sync (`AVehicleHandedToSumoArrivesTests`): a priority handover from (-60, 398.4) heading east to (148.4, 380) on demo-city arrives within 60 s.
+
+No smoke run for this row: only scenarios and documents changed since CE-13419's 78 of 78.
 
 ## Two more defects, filed for you to assign
 
