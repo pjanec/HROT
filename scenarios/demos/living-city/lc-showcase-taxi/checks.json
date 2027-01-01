@@ -1,0 +1,118 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.6 (CE-13444). R-3130: realism rows strict. · the taxis' contact is judged at 0.5 m: SUMO's own turning path cuts the corner past a car waiting at the line (NOTE_Drone_To_Coordinator_Taxi_Service_Built)",
+  "runFor": 600,
+  "golden": false,
+  "expect": [
+    {
+      "name": "fare 1 gets into a taxi",
+      "on": "crossing",
+      "who": "Fare 1",
+      "is": "EnterVehicle"
+    },
+    {
+      "name": "fare 1 gets out at the other end",
+      "on": "crossing",
+      "who": "Fare 1",
+      "is": "ExitVehicle",
+      "after": "fare 1 gets into a taxi"
+    },
+    {
+      "name": "fare 2 gets into a taxi",
+      "on": "crossing",
+      "who": "Fare 2",
+      "is": "EnterVehicle"
+    },
+    {
+      "name": "fare 2 gets out at the other end",
+      "on": "crossing",
+      "who": "Fare 2",
+      "is": "ExitVehicle",
+      "after": "fare 2 gets into a taxi"
+    },
+    {
+      "name": "fare 3 gets into a taxi",
+      "on": "crossing",
+      "who": "Fare 3",
+      "is": "EnterVehicle"
+    },
+    {
+      "name": "fare 3 gets out at the other end",
+      "on": "crossing",
+      "who": "Fare 3",
+      "is": "ExitVehicle",
+      "after": "fare 3 gets into a taxi"
+    },
+    {
+      "name": "fare 4 gets into a taxi",
+      "on": "crossing",
+      "who": "Fare 4",
+      "is": "EnterVehicle"
+    },
+    {
+      "name": "fare 4 gets out at the other end",
+      "on": "crossing",
+      "who": "Fare 4",
+      "is": "ExitVehicle",
+      "after": "fare 4 gets into a taxi"
+    },
+    {
+      "name": "fare 5 gets into a taxi",
+      "on": "crossing",
+      "who": "Fare 5",
+      "is": "EnterVehicle"
+    },
+    {
+      "name": "fare 5 gets out at the other end",
+      "on": "crossing",
+      "who": "Fare 5",
+      "is": "ExitVehicle",
+      "after": "fare 5 gets into a taxi"
+    },
+    {
+      "name": "fare 6 gets into a taxi",
+      "on": "crossing",
+      "who": "Fare 6",
+      "is": "EnterVehicle"
+    },
+    {
+      "name": "fare 6 gets out at the other end",
+      "on": "crossing",
+      "who": "Fare 6",
+      "is": "ExitVehicle",
+      "after": "fare 6 gets into a taxi"
+    },
+    {
+      "name": "a taxi comes out of the station's garage",
+      "on": "door",
+      "building": "taxi-station-1",
+      "door": "bay",
+      "is": "Open"
+    },
+    {
+      "name": "and the door is shut behind it",
+      "on": "door",
+      "building": "taxi-station-1",
+      "door": "bay",
+      "is": "Closed",
+      "after": "a taxi comes out of the station's garage"
+    },
+    {
+      "name": "REALISM: nobody is run over",
+      "never": {
+        "on": "field",
+        "who": "*Fare",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "REALISM: no taxi runs into another",
+      "never": {
+        "on": "touch",
+        "who": "*Taxi",
+        "m": 0.5
+      }
+    }
+  ]
+}

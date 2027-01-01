@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.5 (CE-13444 stage 2). R-3130: realism rows strict.",
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.5 (CE-13444 stage 2). R-3130: realism rows strict. The junction rows are for a taxi that STAYS where its leg ended; a left turn waits for its gap in the junction (measured 22 s, one order, 2027-01-01), hence 30 s.",
   "runFor": 300,
   "golden": true,
   "expect": [
@@ -115,7 +115,7 @@
       }
     },
     {
-      "name": "REALISM: no taxi stands in the junction at (150, 55)",
+      "name": "REALISM: no taxi stays standing in the junction at (150, 55)",
       "never": {
         "on": "near",
         "who": "*Taxi",
@@ -124,11 +124,11 @@
           55.0
         ],
         "within": 7,
-        "for": 15
+        "for": 30
       }
     },
     {
-      "name": "REALISM: no taxi stands in the junction at (150, 150)",
+      "name": "REALISM: no taxi stays standing in the junction at (150, 150)",
       "never": {
         "on": "near",
         "who": "*Taxi",
@@ -137,11 +137,11 @@
           150.0
         ],
         "within": 7,
-        "for": 15
+        "for": 30
       }
     },
     {
-      "name": "REALISM: no taxi stands in the junction at (150, 245)",
+      "name": "REALISM: no taxi stays standing in the junction at (150, 245)",
       "never": {
         "on": "near",
         "who": "*Taxi",
@@ -150,11 +150,11 @@
           245.0
         ],
         "within": 7,
-        "for": 15
+        "for": 30
       }
     },
     {
-      "name": "REALISM: no taxi stands in the junction at (55, 150)",
+      "name": "REALISM: no taxi stays standing in the junction at (55, 150)",
       "never": {
         "on": "near",
         "who": "*Taxi",
@@ -163,11 +163,11 @@
           150.0
         ],
         "within": 7,
-        "for": 15
+        "for": 30
       }
     },
     {
-      "name": "REALISM: no taxi stands in the junction at (245, 150)",
+      "name": "REALISM: no taxi stays standing in the junction at (245, 150)",
       "never": {
         "on": "near",
         "who": "*Taxi",
@@ -176,7 +176,7 @@
           150.0
         ],
         "within": 7,
-        "for": 15
+        "for": 30
       }
     }
   ]
