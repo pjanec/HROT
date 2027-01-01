@@ -2818,7 +2818,7 @@ namespace Hrot.Map.Definitions.Tkb
             Station(TkbEntityTypes.Station_Fire, "Fire station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, pad: false,
                     (TkbEntityTypes.Truck_FireEngine, 3));
             Station(TkbEntityTypes.Station_Police, "Police station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, pad: true,
-                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
+                    (TkbEntityTypes.Car_PoliceCruiser, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
             Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
                     (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
             Station(TkbEntityTypes.Station_Taxi, "Taxi station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Taxi, pad: false,

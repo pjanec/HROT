@@ -1323,6 +1323,22 @@ namespace Hrot.SimHost.Tests
             return car;
         }
 
+        /// <summary>⭐ <c>CE-13441</c> — the police cruiser carries its two officers in FRONT (the driver, seat 4; his partner, seat 0) and a prisoner in the BACK (seat 3).
+        /// 🔴 Red-proof: the custody rule dropped ⇒ the prisoner takes the partner's seat.</summary>
+        [Fact]
+        public void CE13441_TheCruiser_SeatsTheOfficersInFront_AndAPrisonerInTheBack()
+        {
+            var car = Cruiser();
+            var officer = Soldier(Vector3.Zero);
+            var prisoner = Soldier(Vector3.Zero);
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Custody>()) _w.RegisterComponent<Fdp.Toolkit.Civilians.Custody>();
+            _w.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Restrained = 1 });
+
+            Assert.Equal(0, Fdp.Toolkit.Behavior.Embarkation.SeatFor(_w, officer, car, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
+            Assert.Equal(4, Fdp.Toolkit.Behavior.Embarkation.SeatFor(_w, officer, car, Fdp.Toolkit.Behavior.Components.SeatRole.Driver));
+            Assert.Equal(3, Fdp.Toolkit.Behavior.Embarkation.SeatFor(_w, prisoner, car, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
+        }
+
         private Vector3 DoorPoint(Entity car, Fdp.Toolkit.Tkb.Domain.DoorName name)
         {
             Assert.True(Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(_w, car, out var type));

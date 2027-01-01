@@ -25,6 +25,11 @@ related-designs:
 | `lc-showcase-square` | RED, golden none. The failing rows are those of CE-13434 / 13435 / 13436 / 3936 (being built), plus "no policeman is lost" (SecurityPatrol, 193 s — not run at base: one run takes 35 min) |
 | smoke | after CE-13441 |
 
+## "no policeman is lost" (193 s), looked at
+Reproduced at the CE-13439 commit in a worktree (the verify run discards its recording and a kept live one would not open): officer `2079` (a `SecurityPatrol`), standing still for 2.5 s at (653.3, 520.9) under
+`HoldTheLine`, goes from health 100 to 0 in one step at t 193.0, with the fire engine (`Fire post strike 1 #1`, crew aboard) centred 2.8 m from him, inside its hull. ⇒ read as a vehicle hitting a man on foot
+(CE-13438, reversing into a person; CE-13434, vehicles at the square); that the engine was moving is **inferred**, not sampled. Nothing in it keys on the group's type. With CE-13441's fleet change the row passes.
+
 ## Older reds, for routing (each the same at the commit before this change, in a worktree)
 | rail | failure |
 |---|---|
