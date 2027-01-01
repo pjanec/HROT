@@ -27,7 +27,7 @@ related-designs:
 | 9 | CE-13420 — the player's use key boards by the door he stands at | ✅ BUILT (rails + scenario red-proved, stepped-hash 1/4/8 equal, smoke 76/76) — [note](NOTE_Terrain_To_Coordinator_CE13420_Player_Boards_By_His_Door.md) |
 | 10 | CE-3938 — one data-breakpoint composition for the editor and the CGF node | ✅ BUILT (rails red-proved, parallel checks, stepped-hash equal, smoke 78/78) — [note](NOTE_Terrain_To_Coordinator_CE3938_One_Breakpoint_Composition.md) |
 | 11 | CE-13431 — breakpoints over HTTP on a cluster node (G9) | ✅ BUILT (rail red-proved, parallel checks, smoke 78/78) — [note](NOTE_Terrain_To_Coordinator_CE13431_G9_Cluster_Breakpoints.md) |
-| ⭐ | next | **idle — waiting for a handoff** |
+| ⭐ | next | **idle — waiting for a handoff** (checked 07:37 UTC: nothing new addressed to terrain; merged `coordinator@d5272dded6` — case ④ narrowed per the CE-13431 note) |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |
