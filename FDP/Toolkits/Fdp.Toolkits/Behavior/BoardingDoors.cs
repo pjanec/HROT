@@ -69,6 +69,53 @@ namespace Fdp.Toolkit.Behavior
             return v.Position.AsVector3 + Vector3.Transform(local, v.Rotation);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13420</c> (📄 docs/DESIGN_Entity_Control.md §8t D-1) — the door <paramref name="man"/> stands at: of the doors of <paramref name="vehicle"/> that declare where a man stands and
+        /// the seats they serve, the one whose point is nearest him. False: the type declares none. Allocation-free (the station's HUD asks it every frame).
+        /// </summary>
+        public static bool DoorAt(EntityRepository repo, Entity man, Entity vehicle, out OpeningDto door)
+        {
+            door = null!;
+            if (!repo.IsAlive(vehicle) || !repo.HasComponent<SimTransform>(vehicle) || !repo.HasComponent<SimTransform>(man)
+                || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, vehicle, out var type)) return false;
+            var openings = VehicleOpeningsCatalog.Of(type);
+            var at = repo.GetComponentRO<SimTransform>(man).Position.AsVector3;
+            float best = float.MaxValue;
+            for (int i = 0; i < openings.Length; i++)
+            {
+                if (openings[i].Kind != OpeningKind.Door || !openings[i].HasPoint || openings[i].Seats.Count == 0) continue;
+                float d = Vector3.DistanceSquared(at, PointOf(repo, vehicle, openings[i]));
+                if (d < best) { best = d; door = openings[i]; }
+            }
+            return door is not null;
+        }
+
+        /// <summary>The role of <paramref name="seat"/> of <paramref name="vehicle"/> (a list with no declared seats: Passenger).</summary>
+        public static SeatRole RoleOf(EntityRepository repo, Entity vehicle, int seat)
+            => repo.HasComponent<CarrierSeats>(vehicle) && seat >= 0 && seat < PassengerBuffer.Capacity ? repo.GetComponentRO<CarrierSeats>(vehicle).Roles[seat] : SeatRole.Passenger;
+
+        /// <summary>The first free seat <paramref name="door"/> serves whose role is <paramref name="role"/> (any role when null), in the door's own order; −1: none.</summary>
+        public static int FreeSeatOf(EntityRepository repo, Entity vehicle, OpeningDto door, SeatRole? role = null)
+        {
+            if (!repo.HasComponent<PassengerBuffer>(vehicle)) return -1;
+            ref readonly var list = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
+            for (int i = 0; i < door.Seats.Count; i++)
+            {
+                int seat = door.Seats[i];
+                if (seat < 0 || seat >= PassengerBuffer.Capacity || !list.Passengers[seat].IsNull) continue;
+                if (role is { } r && RoleOf(repo, vehicle, seat) != r) continue;
+                return seat;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13420</c> (§8t D-4) — the seat a PLAYER boarding as <paramref name="role"/> takes: a free one of that role served by the door he stands at (<see cref="DoorAt"/>); −1: none
+        /// there (or no doors). <see cref="Embarkation.SeatFor"/> asks it first for a possessed man, so the menu, his walk and the owner's seat agree by construction.
+        /// </summary>
+        public static int SeatAtDoor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role)
+            => DoorAt(repo, man, vehicle, out var door) ? FreeSeatOf(repo, vehicle, door, role) : -1;
+
         /// <summary>Where <paramref name="man"/> walks to board <paramref name="vehicle"/> as <paramref name="role"/>: the door of the seat he would get; false ⇒ <see cref="Embarkation.BoardingPoint"/>.</summary>
         public static bool TryPointFor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role, out Vector3 point)
         {

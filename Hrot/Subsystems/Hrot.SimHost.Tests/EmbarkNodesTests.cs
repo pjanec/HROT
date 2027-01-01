@@ -1309,6 +1309,86 @@ namespace Hrot.SimHost.Tests
             Assert.True(Offer() < 0, "nobody at the wheel");
         }
 
+        // ── ⭐⭐ CE-13420 — the player's use key boards by the door he stands at (docs/DESIGN_Entity_Control.md §8t) ──
+
+        /// <summary>The police cruiser (178) standing at the origin, facing +x: its four doors (front left: the driver, seat 4 · front right: seat 0 · rear left: seat 3 · rear right: seats 1 and 2).</summary>
+        private Entity Cruiser()
+        {
+            var db = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            _w.SetSingletonManaged<ITkbDatabase>(db);
+            var car = Vehicle(Vector3.Zero);
+            _w.AddComponent(car, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Car_PoliceCruiser });
+            _w.AddComponent(car, new SimVelocity());
+            new CarrierTkbTranslator().Inject(_w, car, db.GetByType(Hrot.Map.Common.TkbEntityTypes.Car_PoliceCruiser)!);
+            return car;
+        }
+
+        private Vector3 DoorPoint(Entity car, Fdp.Toolkit.Tkb.Domain.DoorName name)
+        {
+            Assert.True(Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(_w, car, out var type));
+            foreach (var d in Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(type)) if (d.Name == name && d.HasPoint) return BoardingDoors.PointOf(_w, car, d);
+            throw new Xunit.Sdk.XunitException($"no {name} door");
+        }
+
+        private Entity Player(Vector3 at)
+        {
+            var op = Operator(at);
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Possession.PossessedBy>()) _w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
+            _w.AddComponent(op, new Fdp.Toolkit.Behavior.Possession.PossessedBy { Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1 });
+            return op;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13420</c> — a player at a door of the cruiser is offered THAT door ("Get in (rear left)", "Drive (front left)"), and the seat every node picks for him is the one it serves: his walk goes to
+        /// the door he stands at (no walk round the car) and his crossing goes through it. An AI man at the same door is untouched (he walks to the first free seat's door, as before).
+        /// 🔴 Red-proofs (compiling): the player's seat by role only (the door not asked in <c>SeatFor</c>) ⇒ seat 0, the far side · the door entry left out of the menu ⇒ "Board" / "Drive".
+        /// </summary>
+        [Fact]
+        public void CE13420_ThePlayerAtADoor_IsOfferedThatDoor_AndGetsInThroughIt_NotRoundTheCar()
+        {
+            var car = Cruiser();
+            var rearLeft = DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft);
+            var op = Player(rearLeft + new Vector3(0f, 0.3f, 0f));
+            var first = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car)[0];
+            Assert.Equal(("Get in (rear left)", Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, true), (first.Label, first.Verb, first.Available));
+            Assert.Equal(3, Embarkation.SeatFor(_w, op, car, SeatRole.Passenger));
+            Assert.True(BoardingDoors.TryPointFor(_w, op, car, SeatRole.Passenger, out var walkTo));
+            Assert.True(Vector3.Distance(walkTo, rearLeft) < 0.01f, "he walks to the door he stands at");
+            Assert.True(BoardingDoors.TryEnter(_w, op, car, 3, out var crossing));
+            Assert.Equal((byte)(3 + 1), crossing.OpeningIdPlus1);   // through the rear left door (id 3)
+
+            // the driver's door: Drive, into the driver's seat
+            _w.GetComponentRW<SimTransform>(op).Position = DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft);
+            first = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car)[0];
+            Assert.Equal(("Drive (front left)", Fdp.Toolkit.Behavior.Possession.UseVerbKind.Drive, SeatRole.Driver, true), (first.Label, first.Verb, first.Role, first.Available));
+            Assert.Equal(4, Embarkation.SeatFor(_w, op, car, SeatRole.Driver));
+
+            // an AI man at the rear left door: the first free passenger seat, as before
+            var ai = Man(rearLeft, 100f);
+            Assert.Equal(0, Embarkation.SeatFor(_w, ai, car, SeatRole.Passenger));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13420</c> — at a door whose seats are all taken the entry is REFUSED with the reason (the seat is taken — go to another door), and nothing boards him into another seat from there;
+        /// one of its two seats free ⇒ he gets that one. 🔴 Red-proof (compiling): the door's seats not asked (its first seat only) ⇒ refused while the middle seat is free.
+        /// </summary>
+        [Fact]
+        public void CE13420_ADoorWhoseSeatsAreTaken_IsRefusedWithTheReason()
+        {
+            var car = Cruiser();
+            var op = Player(DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight));
+            ref var list = ref _w.GetComponentRW<PassengerBuffer>(car);
+            list.Passengers[1] = Man(Vector3.Zero, 100f); list.Count++;
+            var first = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car)[0];
+            Assert.Equal(("Get in (rear right)", true), (first.Label, first.Available));
+            Assert.Equal(2, Embarkation.SeatFor(_w, op, car, SeatRole.Passenger));   // the middle seat, by the same door
+
+            ref var list2 = ref _w.GetComponentRW<PassengerBuffer>(car);
+            list2.Passengers[2] = Man(Vector3.Zero, 100f); list2.Count++;
+            first = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car)[0];
+            Assert.Equal(("Get in (rear right)", false, Fdp.Toolkit.Behavior.Possession.UseReason.SeatTaken), (first.Label, first.Available, first.Reason));
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13410</c> — the robber's <c>StealCar</c>: an occupied car is left alone unless he is told to carjack; then he lets a moving car come to him, pulls the driver out once it stands, and gets in only when everybody is
         /// out of it. 🔴 Red-proofs (compiling): the flag not asked ⇒ every car thief is a carjacker · the wait for the others left out ⇒ he sits down beside the driver · the chase not limited ⇒ he runs after a car in the street.

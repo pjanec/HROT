@@ -861,6 +861,10 @@ namespace Fdp.Toolkit.Behavior
             return passengerSeat;
         }
 
+        /// <summary>⭐ <c>CE-13420</c> — a man a player holds (<see cref="Fdp.Toolkit.Behavior.Possession.PossessedBy"/>, replicated: every node agrees).</summary>
+        private static bool IsPlayer(EntityRepository repo, Entity man)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Possession.PossessedBy>() && repo.HasComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(man);
+
         /// <summary>⭐ <c>CE-13409</c> — a person who cannot sit up by himself.</summary>
         private static bool LaidInTheBack(EntityRepository repo, Entity man)
             => repo.IsAlive(man) && !Fdp.Toolkit.Combat.Items.IsMountable(repo, man) && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, man);
@@ -871,6 +875,9 @@ namespace Fdp.Toolkit.Behavior
         /// </summary>
         public static int SeatFor(EntityRepository repo, Entity passenger, Entity vehicle, SeatRole role = SeatRole.Passenger)
         {
+            // ⭐⭐ CE-13420 (docs/DESIGN_Entity_Control.md §8t D-4) — a PLAYER takes the seat of the door he stands at (the use menu named it); an AI man is untouched
+            if ((role == SeatRole.Driver || role == SeatRole.Passenger) && IsPlayer(repo, passenger)
+                && BoardingDoors.SeatAtDoor(repo, passenger, vehicle, role) is var byDoor && byDoor >= 0) return byDoor;
             // ⭐ CE-13409 (Vehicle Appearance §6h) — and a man who is DOWN: he is laid in the back, through the rear doors, never put in the seat beside the driver
             if (role != SeatRole.Passenger || !(Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger) || LaidInTheBack(repo, passenger))
                 || !repo.IsAlive(vehicle) || !Has<PassengerBuffer>(repo, vehicle)) return FreeSeat(repo, vehicle, role);
