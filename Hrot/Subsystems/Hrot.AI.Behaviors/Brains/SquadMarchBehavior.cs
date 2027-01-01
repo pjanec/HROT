@@ -269,6 +269,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (lag > SquadManeuverRunner.MoverArrivalMetres) allAtSlots = false;
                 if (!silent && Flat(slot - ordered) >= ReorderMetres)
                 {
+                    if (FilesRoundHull(ctx.World, ref march, i, t, slot) && !Slot(in p, ref march, leadAt, at, forward, rank - 1, i, t, out slot)) continue;
                     SquadManeuverRunner.Move(ctx.World, ctx.Commander, m, slot, FollowerSpeed(in p, lag), SquadManeuverRunner.MoverArrivalMetres,
                         march.Works == 3 ? (byte)1 : (byte)0);   // ⭐ CE-6605 — a re-order in the works keeps to them too
                     Aim(ref ws, i, slot, at, t);
@@ -351,6 +352,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (lead < 0) return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleFollower };
             var leadAt = ctx.At(ctx.Roster.SubordinateEntities[lead]);
             if (!Slot(in p, ref ws.March, leadAt, at, Forward(in p, ref ws.March, leadAt), rank, member, t, out var slot))
+                return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleFollower };
+            if (FilesRoundHull(ctx.World, ref ws.March, member, t, slot) && !Slot(in p, ref ws.March, leadAt, at, Forward(in p, ref ws.March, leadAt), rank, member, t, out slot))
                 return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleFollower };
             return new MemberOrder
             {
@@ -528,6 +531,17 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool ConsiderWater(ref MarchMemory march, int member, float t, bool slotWet, bool objectiveWet)
         {
             if (!slotWet || objectiveWet || march.FileUntil[member] > t) return false;
+            march.FileUntil[member] = t + FileSeconds;
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-16047</c> (Motion Domains §5n) — the same for a slot inside a VEHICLE THAT STANDS: he walks on the lead's trail. 📐 hv-squad-rear-ramp: a section formed up behind the Puma it had got out of, two of the
+        /// wedge's places lay in its hull, and two men walked into it. Asked when a slot is ordered, never per frame.
+        /// </summary>
+        public static bool FilesRoundHull(EntityRepository world, ref MarchMemory march, int member, float t, Vector3 slot)
+        {
+            if (march.FileUntil[member] > t || !Fdp.Toolkit.Navigation.VesselBoxes.InStanding(world, slot, CarKinem.Systems.CarKinematicsSystem.VehicleStandingMps, CarKinem.Controllers.HullRound.HalfManM)) return false;
             march.FileUntil[member] = t + FileSeconds;
             return true;
         }

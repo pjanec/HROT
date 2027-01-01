@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../motion-models/DESIGN_Motion_Domains.md — §5n: a walker goes round ANY vehicle that stands (CE-16047); takes over §6h.2's way round when built
   - ../motion-models/DESIGN_Link_Traversal.md — OWNS the timed crossing (`LinkTraversal`, its kinds and paths) that getting in and out of a vehicle is (§6h)
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — a Beacon light kind and a siren bit on VehicleLights for emergency vehicles
   - ../naval/DESIGN_Gangway.md — a ship's gangway as one more opening (a side ramp)
