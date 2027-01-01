@@ -37,4 +37,4 @@ Filed `CE-2638` (who-has: no row). I did not take it — this row had run long; 
 | DEFEND-AREA (both) | 5 / 11 + VOID `stechovice-battle`; reds = base (pc-corridor-fight realism, tut-4 outcome, village CE-8320) + village CE-8322 (→ CE-2638); `tut-100b` green |
 | HOUSE-DEFENCE (both) | 8 / 10 = base (bd-sixth-sense-clear, rf-wall-hugger older) |
 | HOUSE-CLEARING (both) | 10 / 13 = base (bd-sixth-sense-clear-known, pc-ambush-bypass, pc-urban-ambush) |
-| smoke | after this push (next note / status file) |
+| smoke | ⭐ 78 / 78, 0 VOID, 71 min (`scripts/smoke-run.sh`, tree `9019c16a7`) |
