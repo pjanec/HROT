@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: CE-13445 Q4 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.4 Q4, C-4) - the open-lot bay grants. living-town's 'Shop lot' (200-212 x 133-144, an amenity=parking surface across the road from shop-b) has 4 bays. Six parked cars south of it (Car 1 ... Car 6, x 185-235, y 125) each ask for a bay at once (the ReserveBay behaviour, a stub planner). Judge: every car gets exactly one answer; Car 1-4 (the lowest entity ids) are granted bays 0-3, one bay each; Car 5 and Car 6 are refused (there is no second lot on this map, so they are sent nowhere). The grants are the muscle's (BayGrantSystem), never a brain's. A refused car sent to the next lot, and a bay freed when its car leaves, are proven by BayGrantSystemTests (one lot here)."
+    "description": "What: CE-13445 Q4 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.4 Q4, C-4) - the open-lot bay grants. living-town's 'Shop lot' (200-212 x 133-144, an amenity=parking surface across the road from shop-b) has 4 bays. Six parked cars south of it (Car 1 ... Car 6, x 185-235, y 125) each ask for a bay at once (the ReserveBay behaviour, a stub planner). Judge: every car gets exactly one answer; Car 1-4 (the lowest entity ids) are granted bays 0-3, one bay each; Car 5 and Car 6 are refused by the full Shop lot and sent on to the next lot with a free bay, the Corner lot (226-238 x 133-144, 4 bays), where they are granted bays 0 and 1 (row 6). The grants are the muscle's (BayGrantSystem), never a brain's. A bay freed when its car leaves, are proven by BayGrantSystemTests (one lot here)."
   },
   "entities": {
     "13445000-0000-4000-8000-000000000001": {

@@ -61,6 +61,32 @@
     "Macro": "inject/traffic-accident",
     "Args": {}
    }
+  },
+  "13450003-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Town life",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "towns/living-town/life",
+    "Args": {}
+   }
   }
  }
 }
