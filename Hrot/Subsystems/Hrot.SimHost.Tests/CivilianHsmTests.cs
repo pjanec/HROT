@@ -759,7 +759,9 @@ namespace Hrot.SimHost.Tests
             public readonly World W = new();
             public readonly System.Collections.Generic.List<Entity> Men = new();
 
-            public Town(float[] shares, params Vector3[] at)
+            public Town(float[] shares, params Vector3[] at) : this(shares, "", at) { }
+
+            public Town(float[] shares, string more, params Vector3[] at)
             {
                 for (int i = 0; i < at.Length; i++)
                 {
@@ -780,7 +782,7 @@ namespace Hrot.SimHost.Tests
                 W.Tick();
                 for (int i = 0; i < Men.Count; i++)
                     W.Repo.Bus.PublishManaged(new AssignBehaviorEvent { Entity = Men[i], BehaviorName = BehaviorNames.CivilianHsm,
-                        JsonParams = System.FormattableString.Invariant($"{{\"WanderRadius\":0.5,\"TalkShare\":{shares[i]}}}"), Origin = BehaviorOrigin.Superior });
+                        JsonParams = System.FormattableString.Invariant($"{{\"WanderRadius\":0.5,\"TalkShare\":{shares[i]}{more}}}"), Origin = BehaviorOrigin.Superior });
                 Run(0.1);
             }
 
@@ -880,6 +882,110 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>Answers every man's seat search with these seats, as the SimHost's <c>FindBenchSeats</c> would (each a seat and its front, 0.7 m ahead).</summary>
+        private static void AnswerSeats(Town t, params Vector3[] seats)
+        {
+            foreach (var e in t.W.Repo.Query().With<Fdp.Toolkit.Spatial.Eqs.EqsSensor>().With<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>().Build())
+            {
+                if (t.W.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(e).BlueprintId != Fdp.Toolkit.Spatial.Eqs.FindBenchSeats.BlueprintId) continue;
+                ref var buffer = ref t.W.Repo.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(e);
+                var span = buffer.GetSpanRW();
+                for (int i = 0; i < seats.Length; i++)
+                {
+                    var front = seats[i] + new Vector3(0f, 0.7f, 0f);
+                    span[2 * i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = seats[i].X, PositionY = seats[i].Y, Flags = Fdp.Toolkit.Spatial.Eqs.EqsBench.Seat, FlagsMeaningful = Fdp.Toolkit.Spatial.Eqs.EqsBench.Seat, Score = -2 * i };
+                    span[2 * i + 1] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = front.X, PositionY = front.Y, Flags = Fdp.Toolkit.Spatial.Eqs.EqsBench.Front, FlagsMeaningful = Fdp.Toolkit.Spatial.Eqs.EqsBench.Front, Score = -2 * i - 1 };
+                }
+                buffer.Count = 2 * seats.Length;
+                buffer.LastUpdateTick = 1;
+            }
+        }
+
+        private static bool Sits(Town t, int i) => t.Gesture(i) is GestureKind.Sitting or GestureKind.SittingTalking;
+
+        private static void Step(Town t, params Vector3[] seats) { AnswerSeats(t, seats); t.Tick(); }
+
+        private const string Sitters = ",\"BenchShare\":1,\"BenchMinSeconds\":20,\"BenchMaxSeconds\":30";
+        private static readonly Vector3 SeatA = new(105, 200, 0), SeatB = new(105.6f, 200, 0);
+
+        /// <summary>⭐ <c>CE-13406</c> — the gate: a man with no <c>benchShare</c> never looks for a seat. 🔴 Red-proof: the share not read.</summary>
+        [Fact]
+        public void CE13406_AManWithNoBenchShare_NeverSits()
+        {
+            var t = new Town(new[] { 0f, 0f }, new Vector3(100, 200, 0), new Vector3(101, 200, 0));
+            for (int i = 0; i < 4000; i++) { Step(t, SeatA, SeatB); Assert.NotEqual("Bench", t.W.State()); Assert.False(Sits(t, 0) || Sits(t, 1)); }
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — two men, one seat: one sits on it, never both, and nobody sits without holding it; when his time is up he gets up and gives it up.
+        /// 🔴 Red-proofs: a taken seat not skipped · the tie not checked · he never gets up.</summary>
+        [Fact]
+        public void CE13406_TwoMen_OneSeat_OnlyOneSits_AndGetsUpAfterHisTime()
+        {
+            var t = new Town(new[] { 0f, 0f }, Sitters, new Vector3(100, 200, 0), new Vector3(101, 201, 0));
+            int sitter = -1;
+            double since = 0, rose = 0;
+            for (int i = 0; i < 4000; i++)
+            {
+                Step(t, SeatA);
+                Assert.False(Sits(t, 0) && Sits(t, 1), "two on one seat");
+                for (int m = 0; m < 2; m++)
+                {
+                    if (!Sits(t, m)) continue;
+                    Assert.True(SeatClaims.Holds(t.W.Repo, t.Men[m], t.W.Repo.SimulationTime), "sits without holding");
+                    if (sitter < 0) { sitter = m; since = t.W.Repo.SimulationTime; Assert.InRange(Vector3.Distance(t.At(m), SeatA), 0f, 0.2f); }
+                }
+                if (sitter >= 0 && rose == 0 && !Sits(t, sitter)) rose = t.W.Repo.SimulationTime;
+            }
+            Assert.True(sitter >= 0, "nobody sat");
+            Assert.InRange(rose - since, 19.9, 30.5);
+            Assert.False(SeatClaims.Taken(t.W.Repo, Entity.Null, SeatA, t.W.Repo.SimulationTime));
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — two seats: both sit, each on his own. A fright takes a sitter off his seat: he stands, and it is free. 🔴 Red-proofs: the gesture left on ·
+        /// the claim not released.</summary>
+        [Fact]
+        public void CE13406_TwoSeats_BothSit_AndAFright_StandsThemUpAndFreesTheSeat()
+        {
+            var t = new Town(new[] { 0f, 0f }, Sitters, new Vector3(100, 200, 0), new Vector3(101, 201, 0));
+            for (int i = 0; i < 1000 && !(Sits(t, 0) && Sits(t, 1)); i++) Step(t, SeatA, SeatB);
+            Assert.True(Sits(t, 0) && Sits(t, 1));
+            Assert.True(Vector3.Distance(t.At(0), t.At(1)) > 0.4f, "the same place");
+
+            var seat = t.At(0);
+            t.W.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(t.Men[0]).Value = 3f;
+            for (int i = 0; i < 30; i++) Step(t, SeatA, SeatB);
+            Assert.False(Sits(t, 0));
+            Assert.False(SeatClaims.Taken(t.W.Repo, t.Men[1], seat, t.W.Repo.SimulationTime));
+        }
+
+        /// <summary>⭐ <c>CE-13406</c> — every way out a talk has is a way out of the bench, read from the built machine; and sitting allocates nothing.
+        /// 🔴 Red-proofs: an edge left off <c>Bench</c> · a list built in the tick.</summary>
+        [Fact]
+        public void CE13406_TheBench_HasEveryWayOut_ATalkHas_AndSittingAllocatesNothing()
+        {
+            var machine = CivilianBehavior.BuildCivilianMachine();
+            System.Collections.Generic.HashSet<string> Out(string from)
+            {
+                var set = new System.Collections.Generic.HashSet<string>();
+                foreach (var st in machine.States.Values)
+                    foreach (var tr in st.Transitions)
+                        if (st.Name == from && tr.Target.Name != "Routine") set.Add($"{tr.Target.Name}:{(tr.GuardFunction ?? "").Split('@')[0]}");
+                return set;
+            }
+            var talk = Out("Talk");
+            Assert.True(talk.Count > 5);
+            Assert.Empty(System.Linq.Enumerable.Except(talk, Out("Bench")));
+
+            var t = new Town(new[] { 0f }, Sitters, new Vector3(100, 200, 0));
+            for (int i = 0; i < 1000 && !Sits(t, 0); i++) Step(t, SeatA);
+            var p = CivilianBehavior.Defaults();
+            var ws = new CivilianBehavior.BenchState { Phase = (byte)CivilianBehavior.BenchPhase.Sit, Until = (SimInstant)1000, Seat = SeatA };
+            CivilianBehavior.Bench(ref p, ref ws, t.Men[0], t.W.Repo);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) CivilianBehavior.Bench(ref p, ref ws, t.Men[0], t.W.Repo);
+            Assert.Equal(0, System.GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
         /// <summary>⭐ <c>CE-13405</c> — the last one left says goodbye and goes back to his day; nothing is allocated while a talk runs.
         /// 🔴 Red-proofs: a partner who left still counted · a list built in the talk's tick.</summary>
         [Fact]
@@ -925,6 +1031,7 @@ namespace Hrot.SimHost.Tests
             var routine = Out("Routine");
             var talk = Out("Talk");
             Assert.True(routine.RemoveWhere(e => e.StartsWith("Talk:")) == 1 && routine.Count > 8);
+            routine.RemoveWhere(e => e.StartsWith("Bench:"));   // ⭐ CE-13406 — a talker does not sit down from his talk
             Assert.True(talk.RemoveWhere(e => e.StartsWith("Routine:")) == 1);
             Assert.Empty(System.Linq.Enumerable.Except(routine, talk));
         }
