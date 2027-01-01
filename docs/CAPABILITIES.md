@@ -1037,6 +1037,7 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | | what | proved by |
 |---|---|---|
 | ✅ | attack macros placed anywhere — car ram then blast, bomb, car bomb — hurt the people where they go off | `ir-ram-then-blast`, `ir-bomb-macros` |
+| ✅ | the instructor drops an incident (street fight, accident, bomb, car bomb, ram then blast, civilian car) into the RUNNING exercise from the Game master (or `POST /incidents/insert`); it plays its own story — the car bomb bursts and calls the HQ (CE-13428) | `ii-instructor-car-bomb` |
 | ✅ | civilians after a blast: they hear it, drop flat, one in five freezes, the rest run clear and take shelter away from the blast and the fire; the walking wounded walk to the casualty collection point | `ir-blast-civilians` |
 | ✅ | a witness calls it in (a phone-call gesture) | `pl-witness` |
 | ✅ | a dispatch HQ (one macro) takes the town's stations under it, answers the call, sends the nearest ambulance or police car, keeps one incident picture; the police lead reaches its stand and the HQ orders the cordon; a small crew secures the posts it can hold; the scene is secured and the staged ambulance is called in | `ir-dispatch` (10 / 10, backend `f5397c09`), `ir-command-handover` |

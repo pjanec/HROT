@@ -43,6 +43,21 @@ public sealed class ScenarioChecksTests
         Assert.Contains(problems, x => x.Contains("ask is"));
     }
 
+    /// <summary>⭐ CE-13428 — an <c>incident</c> row (the instructor's input, the POST /incidents/insert body) parses with no unit named; a body with no
+    /// place is a named problem. 🔴 Red-proof: drop "incident" from the known keys ⇒ "unknown key".</summary>
+    [Fact]
+    public void CE13428_AnIncidentRow_Parses_AndOneWithNoPlaceIsNamed()
+    {
+        var ok = Parse("""{"do":[{"name":"drop","at":3,"incident":{"macro":"inject/incident-car-bomb","at":[200,118],"heading":90}}]}""", out var none);
+        Assert.DoesNotContain(none, x => x.Contains("incident") || x.Contains("do["));
+        var row = Assert.Single(ok.Do);
+        Assert.Equal("inject/incident-car-bomb", (string?)row.Incident!["macro"]);
+        Assert.Equal("", row.Who);
+
+        Parse("""{"do":[{"at":3,"incident":{"macro":"inject/incident-car-bomb"}}]}""", out var problems);
+        Assert.Contains(problems, x => x.Contains("incident is"));
+    }
+
     /// <summary>⭐ Every mistake is named (none guessed): an unknown key, an unknown cue, a field cue with no path, a time naming nothing.</summary>
     [Fact]
     public void CE4042_TheGrammar_NamesEveryMistake()

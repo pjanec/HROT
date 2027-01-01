@@ -424,6 +424,8 @@ namespace Hrot.Editor.Director
         public bool Resume { get; init; }
         /// <summary>⭐ CE-13143 — the unit REPORTS to its superior as its staff would (the <c>POST /entities/{id}/reports</c> body: kind, subtype, at …).</summary>
         public JsonObject? Report { get; init; }
+        /// <summary>⭐ CE-13428 — an <c>incident</c> row: the instructor inserts an incident (the <c>POST /incidents/insert</c> body).</summary>
+        public JsonObject? Incident { get; init; }
         /// <summary>⭐ CE-11061 — REVIVE the unit (the Unit form's Revive, <c>POST /entities/{id}/revive</c>): back in the fight, through the edit framework.</summary>
         public bool Revive { get; init; }
         /// <summary>⭐ Living City S1 — an operator's door command (<c>"door": {building, door, verb}</c>): one <c>DoorCommandEvent</c> with no actor, as an operator's.</summary>
@@ -560,7 +562,7 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null && a.DoorCommand == null && a.Ask == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null && a.DoorCommand == null && a.Ask == null && a.Incident == null).Select(a => a.Who))   // ⭐ CE-13428 — an incident row names no unit
                 .Concat(Do.Where(a => a.Ask != null).SelectMany(a => a.Ask!.Mark.Concat(a.Ask.Lane).Append(a.Ask.Asker ?? "").Append(a.Ask.Toward ?? "").Where(n => n.Length > 0)))   // ⭐ CE-13322 — a probe names its units; a door row (above) names a door, not a unit
                 .Concat(Do.Where(a => a.Ui?.Who != null).Select(a => a.Ui!.Who!))   // ⭐ CE-1996 — a ui menu row names its unit; the other ui rows name none   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
@@ -665,12 +667,12 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report" or "door" or "lights" or "ask")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report" or "door" or "lights" or "ask" or "incident")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
                               + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1) + (a["report"] is null ? 0 : 1)
-                              + (a["door"] is null ? 0 : 1) + (a["lights"] is null ? 0 : 1) + (a["ask"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report, door, lights, ask"); continue; }
+                              + (a["door"] is null ? 0 : 1) + (a["lights"] is null ? 0 : 1) + (a["ask"] is null ? 0 : 1) + (a["incident"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report, door, lights, ask, incident"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -766,6 +768,13 @@ namespace Hrot.Editor.Director
                     {
                         if (MalfunctionActionOf(a["malfunction"]!, where, problems) is not { } mal) continue;
                         Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = mal.Who, Malfunction = mal.Body });
+                        continue;
+                    }
+                    if (a["incident"] is not null)   // ⭐ CE-13428 — {"incident": {macro, at, heading?}}: the INSTRUCTOR inserts an incident (the POST /incidents/insert body)
+                    {
+                        if (a["incident"] is not JsonObject inc || inc["macro"] is null || inc["at"] is not JsonArray)
+                        { problems.Add($"{where}: incident is {{macro, at: [x, y(, z)], heading?}} — a POST /incidents/insert body"); continue; }
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Incident = (JsonObject)inc.DeepClone() });
                         continue;
                     }
                     if (a["report"] is not null)   // ⭐ CE-13143 — {"report": {who, kind, subtype?, at?, …}}: the unit's staff reports to its superior (the POST /entities/{id}/reports body)
