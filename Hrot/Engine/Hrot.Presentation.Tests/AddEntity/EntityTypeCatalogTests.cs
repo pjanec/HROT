@@ -842,6 +842,10 @@ public sealed class EntityTypeCatalogTests
         305 Infantry Platoon | dis 11.1.225.1.4.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         306 Infantry Company | dis 11.1.225.1.5.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         307 Aircraft Flight | dis 11.2.225.1.3.1.0 | family Unit | folder Units/Air/United States/Aircraft | icon _unit
+        308 Police patrol | dis 11.1.0.50.1.1.0 | family Unit | folder Units/Land/Police | icon _unit
+        309 Fire crew | dis 11.1.0.70.1.1.0 | family Unit | folder Units/Land/Fire Service | icon _unit
+        310 Ambulance crew | dis 11.1.0.120.1.1.0 | family Unit | folder Units/Land/Medical | icon _unit
+        311 News crew | dis 11.1.0.130.1.1.0 | family Unit | folder Units/Land/Civil | icon _unit
         400 UH-60A Black Hawk | dis 1.2.225.21.2.1.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
         401 F-16C Fighting Falcon | dis 1.2.225.1.3.3.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
         402 C-130H Hercules | dis 1.2.225.4.1.23.0 | family CargoPlane | folder Platform/Air/United States/Cargo/Tanker | icon -
@@ -1118,6 +1122,10 @@ public sealed class EntityTypeCatalogTests
         11.1.*.3 Mechanized Infantry
         11.1.*.4 Artillery
         11.1.*.5 Reconnaissance
+        11.1.*.50 Police
+        11.1.*.70 Fire Service
+        11.1.*.120 Medical
+        11.1.*.130 Civil
         11.2 Air
         11.2.*.1 Aircraft
         country 1 Afghanistan

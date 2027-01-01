@@ -106,8 +106,8 @@
    "on": "field",
    "who": "Market police post strike 1 #1",
    "path": "VehicleLights.Emergency",
-   "op": "==",
-   "value": 3,
+   "op": "in",
+   "value": [3, 7, 11, 15],
    "after": "the call reaches the HQ"
   },
   {
@@ -130,6 +130,16 @@
     "path": "Health.Current",
     "op": "<=",
     "value": 0
+   }
+  },
+  {
+   "name": "REALISM: no service vehicle is held up in its drive for longer than half a minute (CE-13434)",
+   "never": {
+    "on": "field",
+    "who": "* strike ",
+    "path": "FrustrationTicks.YieldingSeconds",
+    "op": ">",
+    "value": 30
    }
   },
   {

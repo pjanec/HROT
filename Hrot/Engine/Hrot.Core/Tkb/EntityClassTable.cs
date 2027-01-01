@@ -320,6 +320,11 @@ namespace Hrot.Core.Tkb
             yield return C("MechanizedInfantryUnit", "Mechanized Infantry", "11.1.*.3");
             yield return C("ArtilleryUnit", "Artillery", "11.1.*.4");
             yield return C("ReconnaissanceUnit", "Reconnaissance", "11.1.*.5");
+            // ⭐ CE-13439 — the civil services' crews
+            yield return C("PoliceUnit", "Police", "11.1.*.50");
+            yield return C("FireServiceUnit", "Fire Service", "11.1.*.70");
+            yield return C("MedicalUnit", "Medical", "11.1.*.120");
+            yield return C("CivilUnit", "Civil", "11.1.*.130");
             yield return C("InfantrySquad", "Infantry Squad", "11.1.*.1.2");
             // ⭐ CE-8307 (agg-behaviors, R-8386; DESIGN_Split_One_Level.md §6 Q-e, X2-I) — the platoon and the company, so a split platoon / company
             //   re-resolves its order at Physical through the routing table's fallback rows (UnitEchelon Platoon 4, Company 5)

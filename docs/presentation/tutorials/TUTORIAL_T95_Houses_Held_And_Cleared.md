@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R85 (this row, CE-13265)
   - docs/OVERVIEW_Behaviour_Building_Blocks.md — the library behaviours this draws on
@@ -10,6 +11,22 @@ related-designs:
   - docs/DESIGN_Simulated_User_Input.md — the walk's traps
 -->
 # T95 — Houses held and cleared  *(batch 10 row 3, CE-13265)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-95-houses-held-and-cleared` on `bt-range`: KEY95
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 95.1 | 🖥 | **bt-range** ▸ Hostile **Infantry Squad**, *with its men*, north of the house ▸ **Defend**, *Position* on the house ▸ **Apply** | Nine men. One house. |
+| 95.2 | 🖥 | Friendly **Infantry Squad** south-west of it ▸ **Clear building**, *Building* the same house ▸ **Apply** | Nine more want it. |
+| 95.3 | 🎬 | Preview: the defenders run in and up; then they fire from the windows | A held house answers. |
+| 95.4 | 🎬 | the attackers fall, close in, and go through the door | Getting in is half of it. |
+| 95.5 | 🎬 | shots inside | The other half is worse. |
+
+**Weak spots — shown, not hidden:** who wins is not judged: one run is no outcome. A lone man is not offered *Defend* or *Clear building*: both are a squad's.
+
+**Editor gaps found:** none. Two models of this row are red and reported: `bd-sixth-sense-clear`, `rf-wall-hugger`.
 
 ## 1 · ⭐ What it teaches — **a house is fought from BOTH sides**
 

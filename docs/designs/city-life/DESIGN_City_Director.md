@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2027-01-01
-build-state: READY-TO-BUILD once the user has answered §6 (⛔ no build before the stabilization ends, R-4473)
-current-answer: §3 the picture · §4 the rules · §6 the decisions for the user
+build-state: §6 APPROVED by the user `2027-01-01` (Q1–Q6 + everyday-life plays); §9 architecture APPROVED by the user `2027-01-01` ("Yes, approved."); ⛔ no build before CD-0 (CE-13432) and the stabilization (⛔ no build before the stabilization ends, R-4473)
+current-answer: §9 the architecture across the city planners (brain, muscle, data, scale) · §3 the picture · §4 the rules · §6 the decisions for the user
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -160,3 +160,73 @@ graph TD
 | 3 | the player's verbs | `cd-player-bomb`, `cd-player-car-bomb` (the operator's input IS the test) |
 
 ⛔ Not here: gangs (parked, R-4473) · a search for a stolen car · any UI of its own (the marker is edited in its Details form; the live list is CE-13428's).
+
+## 9. Architecture across the city planners — brain, muscle, data, scale *(coordinator, `2027-01-01`; the user: "Who will be the brain of it? Where the data for that brain will be stored? … also for the taxi planner … separate the brain and muscle rows properly … how big area this can handle")*
+
+⭐ **The rule applied** (R-3151, R-180, R-172): the BRAIN (the AI nodes' brain phase) holds decisions, coordination and behaviour state; the MUSCLE (the SimHost
+that owns the terrain, and the traffic node that runs SUMO) answers every question ABOUT the terrain by an EQS ask and owns state that IS terrain (a lot's bays,
+a garage's door). A request that must CHANGE muscle state crosses as a request component (brain group) answered by a status component (muscle group) — never a
+brain writing terrain state, never the muscle deciding behaviour.
+
+```mermaid
+graph TD
+  subgraph BRAIN["BRAIN - the brain phase on the AI nodes (parallel, per entity)"]
+    DIR["CityDirector (control marker) - plays, pacing, cooldowns"]
+    TRIPS["HouseholdPlanner (control marker) - when a household drives, where to"]
+    TD["TaxiDispatch (taxi station) - fare queue, nearest free taxi"]
+    HQ["SupportCommand (dispatch HQ) - IncidentBook, 8 slots"]
+    ACT["the actors' brains - CarTrip, TaxiDriver, Civilian (RideState, crimes), responders"]
+    CORE["CityPacing (SHARED, pure) - seed + count of picks, hourly curve, cooldowns, caps"]
+    DIR --> CORE
+    TRIPS --> CORE
+  end
+  subgraph MUSCLE["MUSCLE - the SimHost (terrain) and the traffic node (SUMO)"]
+    EQS["EQS answers - spots (S-1), road / kerb points, garages, out-of-sight test"]
+    BAYS["OpenLot bay tables - the only allocated place"]
+    DOORS["doors (garage, vehicle), creation and removal"]
+    SUMO["SUMO - road legs, background traffic, the hourly demand"]
+  end
+  DIR -->|ask| EQS
+  TRIPS -->|ask| EQS
+  TD -->|ask| EQS
+  TRIPS -->|reserve request| BAYS
+  BAYS -->|granted status| TRIPS
+  ACT -->|door / move / board commands| DOORS
+  ACT -->|hand-over| SUMO
+  DIR -->|recruit order or InsertMacro| ACT
+  ACT -->|witness call| HQ
+  TRIPS -->|creation request in a hidden place| DOORS
+```
+*What the picture shows that prose hid: every planner is a BRAIN behaviour on an entity; the muscle never plans — it answers asks, grants bays and moves things;
+and the one thing the three planners share is a pure pacing core, not a common owner.*
+
+| planner | its brain (entity · behaviour) | its authored data | its runtime state (where, how stored) | what it asks / asks for from the muscle |
+|---|---|---|---|---|
+| **City Director** | a control marker placed by the author (`macros/directors/CityDirector`) · `CityDirectorBehavior` | the plays table (≤ 16 rows: name, size, weight, hourly curve, cooldown, needs, `Do`), the circle, the pace — macro params → the behaviour's blackboard | next due time, picks count, per-play cooldowns, the open-major rest — the marker's blackboard (unmanaged, recorded ⇒ replay / AAR); each pick or refusal in the brain journal | EQS: a place that fits the play, out of sight (no person within 80 m sees it) · reads the HQ's `IncidentBook` (brain, last tick) for "can they cope" · ⛔ `CityPlaces` in §3 becomes these EQS asks (R-3151), not a brain-side terrain read |
+| **Taxi** ([design](DESIGN_Taxi_Service.md)) | the taxi station · `TaxiDispatch`; each taxi · `TaxiDriver`; each rider · `CivilianBehavior.RideState` | the station's fleet (TKB), cruising radius, idle time | the fare queue — an unmanaged buffer on the station (recorded); each taxi's fare (its blackboard); the rider's ride state (his blackboard) | EQS: the destination spot, the kerb road point · SUMO drives the road legs (hand-over) · the garage door and the birth / removal (S-2) |
+| **Household trips** ([Pattern of Life §8](DESIGN_City_Pattern_Of_Life.md)) | ⭐ **proposed here:** a control marker · `HouseholdPlanner` decides WHEN a household drives and WHERE to; each car · `CarTrip` | households on `Home` (PL-18), the ONE hourly profile (shared with SUMO's demand) | the trip table by car id — the planner's entity (unmanaged, recorded) | EQS: the garage, its driveway road point, the destination spot, the nearest lot with a free bay · ⭐ a bay RESERVE request → the muscle's lot grants it (status) · creation in a hidden place |
+| **Dispatch HQ** (exists) | the HQ · `SupportCommand` | the stations under it | `IncidentBook` — 8 incident slots × 8 units (CE-13432) | EQS for stands, cordons |
+
+⭐ **The overlap the user asked about — director and household trips:** both are SEEDED, TIME-PACED planners over the town: a due time, a draw by weight and by
+an hourly curve, a place asked of the muscle, a cap, a record of each pick. ⇒ ⭐ **one shared pure core, `CityPacing`** (seed + count of picks ⇒ the same draw at
+any thread count and on replay, CD-5; the hourly curve — PL-5's profile generalises the play's `NightFactor`; cooldowns; caps), used by both; and ONE set of place
+asks (S-1 spots, hidden places, out of sight). ⛔ **Not one planner:** the director draws a few incidents an hour per district and reads the HQ's load; the
+household planner draws hundreds of trips an hour and owns a trip table and bay reservations — different state, different rates. Later the taxi's CALLS can be
+paced by the same core (a trip whose mode is "taxi"), and everyday-life plays (a taxi call, a quarrel) can sit in the director's table.
+
+| ⚠ correction this makes | |
+|---|---|
+| §3's `CityPlaces <<pure>>` | ⇒ EQS asks answered on the SimHost (R-3151): the terrain is the muscle's |
+| Pattern of Life §8.2 C-1 put the WHOLE `TripGenerator` on the muscle | ⇒ split: the PLANNING (when, who, where to) is a brain behaviour; the muscle keeps what the user gave it on `2026-12-29` — *"the car allocation and query resolution should be handled by muscle who knows the terrain"*: the EQS answers and the bay table with its grants. ✅ approved `2027-01-01`: the planner is drone's CE-13446 (`HouseholdPlanner` + `CityPacing`), backend keeps the muscle half — steered |
+
+**Scale and limits** *(measured where a number is given; the rest are design caps)*
+
+| what | limit | where it comes from |
+|---|---|---|
+| full civilians at once (ours, with brains) | ~300 per node at ≤ 100 ms a frame | R-3029 (the perf gate); SUMO walkers beyond it are cheap |
+| SUMO cars | ~1 000 in a town (the IG draws those within 800 m) | AQ93; the IG's U-18j measurement |
+| incidents per HQ at once | 8, with 8 units each | CE-13432's `IncidentBook` |
+| plays per director | ≤ 16 rows | §3 (a fixed table on the blackboard — no allocation, recorded) |
+| area | one director marker = one district circle with its own HQ; a big town gets several markers — no limit on markers; cost only when a draw is due (CD-6) | Q2 |
+| taxis | tens per station; a call costs one pass over the station's taxis | greedy dispatch (Taxi §2) |
+| household cars ours at once | a cap (off-road legs only); SUMO carries the rest on the road | §8.2 |

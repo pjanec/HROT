@@ -2824,6 +2824,21 @@ namespace Hrot.Map.Definitions.Tkb
             Station(TkbEntityTypes.Station_Taxi, "Taxi station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Taxi, pad: false,
                     (TkbEntityTypes.Car_Taxi, 4));   // ⭐ CE-13444 (T-3)
             tkbDb.GetByType(TkbEntityTypes.Station_Hospital)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = 4, BedsP2 = 8, BedsP3 = 20 });
+
+            // ⭐ CE-13439 — the groups a civil station launches: a body-less commander like a squad, of a CIVIL DIS type (11.1.0.<service>.1.1), with no slots (the station
+            //   hands it its vehicles) and no squad drills (InertSop: its orders come from the HQ).
+            void Crew_(long type, string name, Hrot.Core.Tkb.UnitArm arm)
+                => builder
+                    .DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.IconName = "infantry_squad"; v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#8A2BE2"; v.Scale = 1.2f; })
+                    .WithFaction(type, Civil)
+                    .WithBehavior(type, defaultSop: Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop)
+                    .AsComposite(type, comp => { comp.Echelon = "Team"; comp.AutoCreateChildren = false; })
+                    .AsLandUnit(type, arm, Fdp.Core.DisCodes.Country.Other);
+            Crew_(TkbEntityTypes.Unit_PolicePatrol, "Police patrol", Hrot.Core.Tkb.UnitArm.Police);
+            Crew_(TkbEntityTypes.Unit_FireCrew, "Fire crew", Hrot.Core.Tkb.UnitArm.FireService);
+            Crew_(TkbEntityTypes.Unit_AmbulanceCrew, "Ambulance crew", Hrot.Core.Tkb.UnitArm.Medical);
+            Crew_(TkbEntityTypes.Unit_NewsCrew, "News crew", Hrot.Core.Tkb.UnitArm.CivilOrganisation);
         }
 
         /// <summary>
@@ -4230,7 +4245,7 @@ namespace Hrot.Map.Definitions.Tkb
                     ElevationMinDeg = -15f, ElevationMaxDeg = 75f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f })
                 .WithCarrier(TkbEntityTypes.Truck_FireEngine, engine)
                 .WithFaction(TkbEntityTypes.Truck_FireEngine, 3)
-                .WithBehavior(TkbEntityTypes.Truck_FireEngine, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithBehavior(TkbEntityTypes.Truck_FireEngine)   // ⭐ CE-13436 — no fighting vehicle's reflexes, as the ambulance and the police car: 📐 scraped at the scene with its crew aboard, it "pushed through the ambush" and drove 150 m away
                 .WithSignatures(TkbEntityTypes.Truck_FireEngine, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Truck_FireEngine, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Truck_FireEngine));
 

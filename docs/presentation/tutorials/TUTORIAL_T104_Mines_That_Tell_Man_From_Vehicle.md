@@ -1,13 +1,29 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R94 (this row, CE-13280)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_11.md — batch 11 row 2 (dispatched at `c3f1a9ee94`)
   - docs/presentation/tutorials/TUTORIAL_T103_Slopes_And_Steep_Ground.md — the other "the ground decides" row of this batch
 -->
 # T104 — Mines that tell man from vehicle  *(batch 11 row 2, CE-13280)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-104-mines-that-tell-man-from-vehicle` on `test-town`: KEY104
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 104.1 | 🖥 | *Map Graphics… ▸* **Minefield**, four corners, **Enter** | Eighty-one mines. |
+| 104.2 | 🖥 | Details ▸ **Minefield ▸ Type** *AT (anti-tank)*, **Spacing** 4 | What they are for is a choice. |
+| 104.3 | 🖥 | **InfantrySoldier** and **M1 Abrams** side by side west of it; each **Move** to the far side | One order. Two of them. |
+| 104.4 | 🎬 | Preview: the man walks across; the tank sets one off, backs out on its own tracks and stands | A man is not heavy enough. |
+
+**Weak spots — shown, not hidden:** a field is born *Mixed*, which hurts the man too: that is the field's own rule, not a fault.
+
+**Editor gaps found:** ⭐ [CE-18139](../../blueprints/Blueprint_Issues_Tracker.md): the Minefield form could not be read or driven from outside — fixed.
 
 ## 1 · ⭐ What it teaches — **a mine CHOOSES, and what each side KNOWS is separate**
 

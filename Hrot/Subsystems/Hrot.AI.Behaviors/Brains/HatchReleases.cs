@@ -113,7 +113,7 @@ namespace Hrot.AI.Behaviors.Brains
             int nid = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, hq);
             var stock = world.GetComponentRO<DroneStock>(hq);
             if (nid == 0 || !DroneStocks.TryTake(ref stock, p.DroneTypes[r.Asked], 1)) return Finish(world, hq, p, now, hatch);
-            if (r.Asked == 0) DroneStrikeGroups.AskForGroup(world, p.GroupName, mouth, tf.Rotation, force);
+            if (r.Asked == 0) DroneStrikeGroups.AskForGroup(world, hq, p.GroupName, mouth, tf.Rotation, force);
             var v = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(hq) ? world.GetComponentRO<SimVelocity>(hq).Linear : Vector3.Zero;
             DroneStrikeGroups.AskForItem(world, p.DroneTypes[r.Asked], p.DroneNames[r.Asked], nid, mouth, tf.Rotation, force, v + new Vector3(0f, 0f, ClimbMps), null);
             world.SetComponent(hq, stock);

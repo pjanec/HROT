@@ -564,6 +564,12 @@ namespace Hrot.Map.Common
         public const long Unit_InfantryCompany = 306;
         /// <summary>⭐ <c>CE-19004</c> (docs/designs/air-show/DESIGN_Air_Show.md) — an AIRCRAFT FLIGHT: a body-less commander over aircraft. ⛔ A permanent wire value.</summary>
         public const long Unit_AircraftFlight = 307;
+        /// <summary>⭐ <c>CE-13439</c> — the group a CIVIL station launches (a car and its crew), by its service: a police patrol, a fire crew, an ambulance crew, a news crew.
+        /// ⛔ Never an infantry squad: the DIS type is civil. Permanent wire values.</summary>
+        public const long Unit_PolicePatrol = 308;
+        public const long Unit_FireCrew = 309;
+        public const long Unit_AmbulanceCrew = 310;
+        public const long Unit_NewsCrew = 311;
 
         // Civilian & Insurgent Types
         // ⛔ CE-3220 part 2 — 501 (CivilianPedestrian) retired: a person is the civilian family (Hrot.Core.Tkb.CivilianTkbCatalog 1101–1104).
