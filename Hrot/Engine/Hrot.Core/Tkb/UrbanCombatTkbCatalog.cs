@@ -167,14 +167,20 @@ namespace Hrot.Core.Tkb
                 var t = new TkbTemplate("CivilianCar", TkbEntityTypes.Urban_CivilianCar);
                 Master(t, "CivilianCar");   // ⭐ CE-11042 — SISO-REF-010 Car › Generic
                 t.AddDescriptor(new CollisionShapeDto { ShapeKind = CollisionShapeKind.OrientedBox, ShapeHeight = 1.5f });
-                var car = CarrierDefDto.PassengerSeats(4);   // ⭐ CE-2151 (R-2009) — a car seats four beside its (abstract) driver
+                var car = CarrierDefDto.PassengerSeats(4);   // ⭐ CE-2151 (R-2009) — a car seats four: ⭐ CE-13466 the driver (seat 0, below) and three
                 // ⭐ CE-3233 (civilians B-11b, AW-12, §7.13 ST-9) — and its BOOT: one cargo station, stowed and concealed (a car bomb's load
                 //   is seen by nobody and fired by nobody), appended after the seats
                 car.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false });
                 // ⭐⭐ CE-13410 (S6 §19, CJ-4) — its four DOORS and where its people sit: seat 0 is at the FRONT LEFT (every saved scenario has its driver there), 1 beside him, 2 back left, 3 back right.
                 //   ⭐ CE-13418 — the numbers are the police cruiser's, measured in the IG's boarding lab, on this car's width
                 foreach (var (seat, x, y) in new[] { (0, 0.02f, 0.40f), (1, 0.02f, -0.40f), (2, -0.92f, 0.40f), (3, -0.92f, -0.40f) })
-                    car.Seats[seat] = car.Seats[seat] with { X = x, Y = y, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+                    car.Seats[seat] = car.Seats[seat] with
+                    {
+                        X = x, Y = y, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+                        // ⭐⭐ CE-13466 — and seat 0 IS the driver's (CJ-4), as on every other traffic car. ⛔ It was a Passenger seat behind a door that serves the Driver: a player who got in
+                        //   there was a passenger (no drive, no hand-over to the wheel), and the image generator drew him as one
+                        Role = seat == 0 ? Fdp.Toolkit.Behavior.Components.SeatRole.Driver : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger,
+                    };
                 t.AddDescriptor(new VehicleOpeningsDto
                 {
                     Openings =
