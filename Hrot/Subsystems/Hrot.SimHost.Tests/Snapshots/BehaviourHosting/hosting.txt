@@ -253,7 +253,7 @@ StretcherToVehicle | hostedInput=Hrot.Map.Definitions.Behavior.StretcherToVehicl
 SubmarineSop | hostedInput=- | inputBytes=0
 SubordinateForEachDemo | hostedInput=- | inputBytes=0
 SupportByFire | hostedInput=Hrot.Map.Definitions.Behavior.SupportByFireParamsJsonDto | inputBytes=2160
-SupportCommand | hostedInput=Hrot.AI.Behaviors.Orders.SupportCommandParamsJsonDto | inputBytes=232
+SupportCommand | hostedInput=Hrot.AI.Behaviors.Orders.SupportCommandParamsJsonDto | inputBytes=176
 Suppress | hostedInput=Hrot.Map.Definitions.Behavior.SuppressParamsJsonDto | inputBytes=320
 SuppressAndManeuver | hostedInput=Hrot.Map.Definitions.Behavior.SuppressAndManeuverParamsJsonDto | inputBytes=1472
 Surrender | hostedInput=Hrot.Map.Definitions.Behavior.SurrenderParamsJsonDto | inputBytes=16
