@@ -101,5 +101,19 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             Assert.True(MathF.Abs(up.Z - G(new Vector2(up.X, up.Y))) < VehicleEntrances.FootToleranceM, $"the car park's ramp foot is on the ground: {up}");
             Assert.InRange(up.X, 85f, 97f);
         }
+
+        /// <summary>⭐ <c>CE-13445</c> ③ — the HIDDEN places a car may be made or removed in: the car park's covered upper deck and a point below the ground are; the street, the car park's open roof and
+        /// a garage with no world to read its door from are not. The template id is pinned. 🔴 Red-proofs (compiling): the roof test dropped ⇒ the open roof reads hidden.</summary>
+        [Fact]
+        public void CE13445_AHiddenPlace_IsUnderTheGround_OrOnACoveredDeck_NeverOnTheRoofOrTheStreet()
+        {
+            Assert.Equal(EqsTemplateRegistry.BlueprintIdOf(Guid.Parse(IsHiddenPlace.AssetId)), IsHiddenPlace.BlueprintId);
+            float G(float x, float y) => Town.GroundHeightAt(x, y);
+            Assert.True(HiddenPlaces.IsHidden(null, Town, new Vector3(72f, 276.5f, G(72f, 276.5f) + 3f)), "the car park's upper deck, under its roof");
+            Assert.False(HiddenPlaces.IsHidden(null, Town, new Vector3(72f, 276.5f, G(72f, 276.5f) + 6f)), "the car park's roof is seen");
+            Assert.False(HiddenPlaces.IsHidden(null, Town, new Vector3(150f, 245f, G(150f, 245f))), "the street");
+            Assert.True(HiddenPlaces.IsHidden(null, Town, new Vector3(265f, 82f, G(265f, 82f) - 4f)), "below the ground");
+            Assert.False(HiddenPlaces.IsHidden(null, Town, new Vector3(192.8f, 261.5f, G(192.8f, 261.5f))), "a garage whose door nobody can read");
+        }
     }
 }

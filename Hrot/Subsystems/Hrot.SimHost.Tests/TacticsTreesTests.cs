@@ -1813,7 +1813,8 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-13464</c> — AN ANIMAL IS NO FIRE THREAT: an officer who remembers a DANGEROUS animal (a goring buffalo: hostile to everybody) or hears its
         /// growl is not threatened — he does not move by rushes; a hostile MAN he remembers still threatens him. 📐 lc-showcase-buffalo (the user, live): the
-        /// officers bounded crouched → prone → running towards the buffalo. 🔴 Red-proof: the animal test removed ⇒ the officer remembering the buffalo is threatened.
+        /// officers bounded crouched → prone → running towards the buffalo; lc-showcase-dog-attack: the BITTEN officer lay prone (the Hit alone). 🔴 Red-proofs: the animal
+        /// test removed ⇒ the officer remembering the buffalo is threatened · the bite test removed ⇒ the bitten officer is threatened.
         /// </summary>
         [Fact]
         public void CE13464_AnOfficerIsNotThreatenedByADangerousAnimal_NorItsGrowl_OnlyByAManWhoCanShoot()
@@ -1829,6 +1830,15 @@ namespace Hrot.SimHost.Tests
             Assert.False(Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(w.Repo, buffalo));                  // the premise: a dangerous animal IS an enemy
             w.Remember(buffalo);
             Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "an officer remembering a goring buffalo");
+            // ⭐ BITTEN: hurt (a Hit) with the animal at his side and no round near him — still no rushes; the same Hit with the animal far off is fire
+            w.Repo.AddComponent(buffalo, new SimTransform { Position = new Vector3(1.5f, 0f, 0f), Rotation = Quaternion.Identity });
+            var bite = new RecentSenses();
+            bite.Record(Fdp.Toolkit.Perception.Events.SensorChange.Hit, w.Repo.GetSingleton<GlobalTime>().TotalTime);
+            w.Repo.AddComponent(w.Unit, bite);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "an officer bitten by the animal at his side");
+            w.Repo.SetComponent(buffalo, new SimTransform { Position = new Vector3(40f, 0f, 0f), Rotation = Quaternion.Identity });
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "an officer hit with no animal near him: that was a round");
+            w.Repo.RemoveComponent<RecentSenses>(w.Unit);
             unsafe
             {
                 ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
