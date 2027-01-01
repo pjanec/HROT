@@ -6944,7 +6944,8 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/tests/s6-shoplifter",
-      "scenarios/tests/s6-shoplifter-unheld"
+      "scenarios/tests/s6-shoplifter-unheld",
+      "scenarios/demos/living-city/lc-showcase-shoplifter"
      ]
     },
     {
