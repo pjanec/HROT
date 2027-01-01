@@ -24,6 +24,7 @@ public static class StationBirth
         new("fire-station",   TkbEntityTypes.Station_Fire,     "Fire station",   "fire engines"),
         new("police-station", TkbEntityTypes.Station_Police,   "Police station", "patrol cars, helicopter"),
         new("news-station",   TkbEntityTypes.Station_News,     "News station",   "news vans, helicopter"),
+        new("taxi-station",   TkbEntityTypes.Station_Taxi,     "Taxi station",   "taxis"),   // ⭐ CE-13444
     };
 
     /// <summary>How far outside the bay door the post stands (m). Its vehicles appear <c>BayForwardM</c> further out, in the street.</summary>

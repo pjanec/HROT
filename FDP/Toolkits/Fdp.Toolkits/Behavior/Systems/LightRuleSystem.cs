@@ -141,7 +141,7 @@ namespace Fdp.Toolkit.Behavior.Systems
         {
             bool engine = sources && repo.HasComponent<HeatSource>(v) && repo.GetComponentRO<HeatSource>(v).State is HeatSourceState.Idle or HeatSourceState.Running;
             bool dark = Dark(repo, v);
-            return MaskOf(lights, discipline, dark, engine, (emergency & VehicleLights.BeaconBit) != 0);
+            return MaskOf(lights, discipline, dark, engine, (emergency & VehicleLights.BeaconBit) != 0, Fdp.Toolkit.Civilians.TaxiJob.FreeAt(repo, v));
         }
 
         /// <summary>⭐ VA-3 — a station's switch: set the discipline of a vehicle whose lights this node owns, and its mask by the rule at once (added with its
@@ -183,7 +183,8 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         /// <summary>⭐ The rule, pure (the test seam): which of <paramref name="lights"/> are on under <paramref name="discipline"/>, darkness and the engine.</summary>
         /// <param name="beacon">⭐ CE-13297 — the emergency beacon is lit: its group is on with the engine off too.</param>
-        public static uint MaskOf(LightDto[] lights, LightDiscipline discipline, bool dark, bool engine, bool beacon = false)
+        /// <param name="free">⭐ CE-13444 (T-7) — a taxi with no fare: its roof sign is lit, day and night.</param>
+        public static uint MaskOf(LightDto[] lights, LightDiscipline discipline, bool dark, bool engine, bool beacon = false, bool free = false)
         {
             uint mask = 0;
             if (discipline is LightDiscipline.Blackout or LightDiscipline.Off) return 0;
@@ -192,6 +193,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 bool on = lights[i].Kind switch
                 {
                     LightKind.EmergencyBeacon => beacon,
+                    LightKind.TaxiSign => free,
                     LightKind.Head or LightKind.Tail => engine && dark && discipline == LightDiscipline.Normal,
                     LightKind.Convoy => engine && dark && discipline == LightDiscipline.Convoy,
                     LightKind.Nav or LightKind.AntiCollision => engine,

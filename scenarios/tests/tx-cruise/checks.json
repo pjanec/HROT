@@ -1,0 +1,183 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.5 (CE-13444 stage 2). R-3130: realism rows strict.",
+  "runFor": 300,
+  "golden": true,
+  "expect": [
+    {
+      "name": "Taxi 1 drives about: well away from where it began",
+      "on": "far",
+      "who": "Taxi 1",
+      "point": [
+        200,
+        157
+      ],
+      "m": 60,
+      "before": 120
+    },
+    {
+      "name": "Taxi 1 is driven by SUMO",
+      "on": "field",
+      "who": "Taxi 1",
+      "path": "NavigationIntent.Mode",
+      "op": "==",
+      "value": "Traffic",
+      "before": 30
+    },
+    {
+      "name": "Taxi 1 still drives in the last minute",
+      "on": "field",
+      "who": "Taxi 1",
+      "path": "VehicleState.Speed",
+      "op": ">",
+      "value": 3,
+      "after": 240
+    },
+    {
+      "name": "Taxi 1 never leaves its district",
+      "never": {
+        "on": "far",
+        "who": "Taxi 1",
+        "point": [
+          200,
+          157
+        ],
+        "m": 420
+      }
+    },
+    {
+      "name": "Taxi 2 drives about: well away from where it began",
+      "on": "far",
+      "who": "Taxi 2",
+      "point": [
+        120,
+        200
+      ],
+      "m": 60,
+      "before": 120
+    },
+    {
+      "name": "Taxi 2 is driven by SUMO",
+      "on": "field",
+      "who": "Taxi 2",
+      "path": "NavigationIntent.Mode",
+      "op": "==",
+      "value": "Traffic",
+      "before": 30
+    },
+    {
+      "name": "Taxi 2 still drives in the last minute",
+      "on": "field",
+      "who": "Taxi 2",
+      "path": "VehicleState.Speed",
+      "op": ">",
+      "value": 3,
+      "after": 240
+    },
+    {
+      "name": "Taxi 2 never leaves its district",
+      "never": {
+        "on": "far",
+        "who": "Taxi 2",
+        "point": [
+          120,
+          200
+        ],
+        "m": 420
+      }
+    },
+    {
+      "name": "both signs are lit from the start",
+      "on": "field",
+      "who": "*Taxi",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "Free",
+      "quantifier": "all",
+      "before": 5
+    },
+    {
+      "name": "REALISM: no free taxi's sign goes dark",
+      "never": {
+        "on": "field",
+        "who": "*Taxi",
+        "path": "VehicleLights.OnMask",
+        "op": "==",
+        "value": 0
+      },
+      "after": 5
+    },
+    {
+      "name": "REALISM: no taxi runs into another vehicle",
+      "never": {
+        "on": "touch",
+        "who": "*Taxi",
+        "m": 0.2
+      }
+    },
+    {
+      "name": "REALISM: no taxi stands in the junction at (150, 55)",
+      "never": {
+        "on": "near",
+        "who": "*Taxi",
+        "point": [
+          150.0,
+          55.0
+        ],
+        "within": 7,
+        "for": 15
+      }
+    },
+    {
+      "name": "REALISM: no taxi stands in the junction at (150, 150)",
+      "never": {
+        "on": "near",
+        "who": "*Taxi",
+        "point": [
+          150.0,
+          150.0
+        ],
+        "within": 7,
+        "for": 15
+      }
+    },
+    {
+      "name": "REALISM: no taxi stands in the junction at (150, 245)",
+      "never": {
+        "on": "near",
+        "who": "*Taxi",
+        "point": [
+          150.0,
+          245.0
+        ],
+        "within": 7,
+        "for": 15
+      }
+    },
+    {
+      "name": "REALISM: no taxi stands in the junction at (55, 150)",
+      "never": {
+        "on": "near",
+        "who": "*Taxi",
+        "point": [
+          55.0,
+          150.0
+        ],
+        "within": 7,
+        "for": 15
+      }
+    },
+    {
+      "name": "REALISM: no taxi stands in the junction at (245, 150)",
+      "never": {
+        "on": "near",
+        "who": "*Taxi",
+        "point": [
+          245.0,
+          150.0
+        ],
+        "within": 7,
+        "for": 15
+      }
+    }
+  ]
+}

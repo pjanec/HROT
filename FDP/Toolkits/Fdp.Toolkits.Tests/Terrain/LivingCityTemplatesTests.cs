@@ -58,6 +58,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         [InlineData("fire-station", 2)]
         [InlineData("police-station", 1)]
         [InlineData("news-station", 1)]
+        [InlineData("taxi-station", 1)]
         [InlineData("underground-garage", 0)]
         public void CE13303_EveryTemplate_Expands_AndItsGarageDoorsAreD6(string template, int garages)
         {
@@ -90,6 +91,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         [InlineData("fire-station")]
         [InlineData("police-station")]
         [InlineData("news-station")]
+        [InlineData("taxi-station")]
         public void CE13303_EveryBayFloor_IsOnTheVehicleMesh(string template)
         {
             var w = Place(template);
