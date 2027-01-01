@@ -732,7 +732,7 @@ sequenceDiagram
 |---|---|
 | ⭐ `RampTraffic` holds the rule; `Off` and `On` for the brain, `Anyone` for the arbiter | one rule, so the two can never disagree about who is leaving |
 | ⭐ "on his way" = his move not ended, and he is `Aboard` with a goal outside the vehicle's body, or outside with a goal in THIS vehicle's frame | a man walking about the deck, and one who arrived or gave up, hold nothing |
-| ⭐ only where a ramp is a way off: the vehicle stands (< 0.5 m/s), not in the air, an open-sea hull at its berth, the ramp's foot in at most 1.2 m of water | else he goes as before (over the side, a swim) |
+| ⭐ only where a ramp is a way off: the vehicle stands (< 0.15 m/s over the ground; 📐 `nv-man-overboard`'s craft creeps at 0.4), not in the air, an open-sea hull at its berth, the ramp's foot in at most 1.2 m of water | else he goes as before (over the side, a swim) |
 | ⭐ `OpeningVerb.LowerToPass`: as `Lower`, but not held | `Lower` stays down until somebody raises it; nobody is left aboard to do that |
 | ⭐ a `Raise` is refused too while someone is leaving | the same as with a man ON it |
 | ⭐ CE-3794: a MAN ordered to a place on a vehicle whose ramp is up walks to his own spot at its foot, asks it down, waits, goes up (`DeckNodes.WaitsForTheRampOn`) | from 25 m off he cannot ask (the arbiter takes a request within 3 m); a vehicle does the same since CE-5123 |

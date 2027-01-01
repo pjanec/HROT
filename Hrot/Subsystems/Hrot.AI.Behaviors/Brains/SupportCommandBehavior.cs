@@ -315,6 +315,11 @@ namespace Hrot.AI.Behaviors.Brains
             int req = CommandPictureOps.FirstRequest(world, self, kind);
             if (req < 0) return;
             var at = world.GetComponentRO<CommandPicture>(self).Requests.Items[req].At;
+            if (service == EmergencyService.Ambulance && IncidentAt(world, self, at, out var known) && EnoughAmbulances(world, self, in known))
+            {
+                CommandPictureOps.Answered(world, self, req);   // ⭐⭐ CE-16044 (IR-2) — another call about the same hurt people: those on the way are enough
+                return;
+            }
             // ⭐ CE-13316 (SD-13) — the NEAREST free car that could reach the scene in PatrolAnswerSeconds; else the station launches one
             var vehicle = FreeVehicle(world, self, asset, (Vector3)at, answerWithinSeconds);
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
@@ -433,6 +438,29 @@ namespace Hrot.AI.Behaviors.Brains
                 return v;
             }
             return Entity.Null;
+        }
+
+        /// <summary>⭐ CE-16044 — the hurt people one ambulance is reckoned for when deciding whether another is needed (a design value).</summary>
+        public const int HurtPerAmbulance = 2;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16044</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md IR-2: one request for the scene with a COUNT, not one ambulance each) — the HQ's ambulances out on an order
+        /// can take everyone reported hurt. ⛔ Before, every caller brought his own: 📐 lc-showcase-patrol-notices, one man down, a patrol and two shoppers calling ⇒ a second ambulance.
+        /// </summary>
+        private static bool EnoughAmbulances(EntityRepository world, Entity self, in IncidentPicture picture)
+        {
+            if (picture.Wia == 0 || !world.HasComponent<UnitRoster>(self)) return false;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            int places = 0;
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != SupportAsset.Ambulance) continue;
+                var v = CarOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || IsAircraft(world, v)) continue;
+                if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v)) places += HurtPerAmbulance;
+            }
+            return places >= picture.Wia;
         }
 
         /// <summary>⭐ <c>CE-13315</c> slice C — a request at <paramref name="at"/> belongs to the HQ's incident (within its merge distance).</summary>

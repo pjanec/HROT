@@ -15,8 +15,9 @@ namespace Fdp.Toolkit.Behavior
     /// </summary>
     public static class RampTraffic
     {
-        /// <summary>The vehicle must be slower than this (m/s), and the ramp's foot in water no deeper than this (m): a craft under way or afloat offshore lowers nothing.</summary>
-        public const float StandsMps = 0.5f, WadeM = 1.2f;
+        /// <summary>The vehicle must be slower than this (m/s), and the ramp's foot in water no deeper than this (m): a craft under way or afloat offshore lowers nothing.
+        /// 📐 nv-man-overboard: a craft creeping at 0.4 m/s is under way — at 0.5 a swimmer made for a ramp that sailed on without him.</summary>
+        public const float StandsMps = 0.15f, WadeM = 1.2f;
 
         /// <summary>True when <paramref name="who"/> stands on the deck of a standing vehicle with a usable ramp and <paramref name="goal"/> lies off that vehicle.</summary>
         public static bool Off(EntityRepository repo, Entity who, Vector3 goal, out Entity vehicle, out int slot, out OpeningDto ramp)
@@ -38,7 +39,7 @@ namespace Fdp.Toolkit.Behavior
         public static bool Stands(EntityRepository repo, Entity vehicle)
         {
             if (!repo.HasComponent<SimTransform>(vehicle) || !Moored.MayOpenRamps(repo, vehicle)) return false;
-            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle) && repo.GetComponentRO<SimVelocity>(vehicle).Linear.Length() >= StandsMps) return false;
+            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle) && repo.GetComponentRO<SimVelocity>(vehicle).Linear is var way && way.X * way.X + way.Y * way.Y >= StandsMps * StandsMps) return false;   // over the ground: the waves lift a hull, they do not move it on
             return !repo.IsComponentTypeRegistered<FlightState>() || !repo.HasComponent<FlightState>(vehicle) || repo.GetComponentRO<FlightState>(vehicle).Airborne == 0;
         }
 
