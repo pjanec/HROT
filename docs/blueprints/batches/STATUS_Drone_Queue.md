@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2026-12-31` 23:35)* — CE-13418, the boarding lab's numbers into the TKB ([handoff](HANDOFF_Coordinator_To_Drone_Boarding_Numbers_Into_The_Tkb.md)); started at the merge of `coordinator` f0a2fc77a5; step ⓪ (the gateway) first
+## 0. Now *(`2027-01-01` 00:50)* — CE-13418 ([handoff](HANDOFF_Coordinator_To_Drone_Boarding_Numbers_Into_The_Tkb.md)): ⓪–⑤ built and pushed, rails red-proved; the incident scenarios, the thread check and smoke are running
 
 | row | state |
 |---|---|

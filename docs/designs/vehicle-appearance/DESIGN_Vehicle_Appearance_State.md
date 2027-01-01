@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31 (§6b the searchlight, CE-13411) · 2026-12-15 (§6f CE-2575: a fight may hold the crew's smoke, behaviors) · 2026-11-19
+updated: 2027-01-01 (§6h.1 the boarding numbers in the TKB, CE-13418) · 2026-12-31 (§6b the searchlight, CE-13411) · 2026-12-15 (§6f CE-2575: a fight may hold the crew's smoke, behaviors) · 2026-11-19
 build-state: READY-TO-BUILD — ✅ APPROVED by the user `2026-11-18` ("approved, fold both into the design", R-4296): VA-1…VA-12, LK-1…LK-7, with §3a (partial damage, how expressed) and LK-7 (effect categories + the DIS munition type); ids fixed at dispatch — `2026-11-18`: components 290 `VehicleOpenings` · 291 `VehicleLights`; descriptors 243 · 244 (`HANDOFF_Coordinator_To_Backend_Vehicle_Appearance.md`)
 current-answer: §1 inventory · §2 the proven solution · §3 decisions · §3a partial damage, how expressed · §4 components and TKB · §5 UML · §6 slices · §6a hatches, doors, ramps as built (VA-S2) · §6b lights as built (VA-S3) · §6c partial damage and the kill kind as built (VA-S1) · §6d rotors and engines as built (VA-S4) · §6e smoke dischargers as built (VA-S5) · §6f pop smoke as built (behaviors) · §7 the shared look library (CE-4671) · §7a effect categories · §7b LK-S1 as built (Hrot.Look, EffectRules) · §7d CE-4670 our 3-D map draws openings + lights, the station's H / U (ui, as built)
 stale-below: nothing
@@ -478,7 +478,7 @@ lights switch uses, so `LightRuleSystem` stays the only writer.*
 ⏳ **Proof:** rails `CE13297_*` (the rule, the translator byte, the request, the siren loop). The `lc-beacon` scenario is not built: its terrain `living-town` is on
 `coordinator` / `terrain`, not yet on `backend`, and it also needs an operator way to switch the beacon and a check that reads the byte.
 
-## 6h. Getting in and out through a DOOR *(CE-13409, drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md); build-state: BUILT `2026-12-31` — steps 0, 1 and 2 for the LOW car (`Sit`); `StepUp` and `Climb` use its set until the lab sends theirs)*
+## 6h. Getting in and out through a DOOR *(CE-13409, drone, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Vehicle_Doors_And_Boarding.md); build-state: BUILT `2026-12-31` — steps 0, 1 and 2; ⭐ CE-13418 the lab's numbers for EVERY vehicle are in the TKB, and the HMMWV, the VAB and the Puma joined: §6h.1, which overrides the numbers here)*
 
 🔒 User, `2026-12-31`: *"Unreal now has animation for entering the car … The same for exiting"* · *"cooperation between the character and the vehicle, so that the vehicle can open the doors"* ·
 *"the trenches were tuned to work pretty well. Be careful about changing it"*. The motion contract with the IG is [agreed](../../blueprints/batches/NOTE_Coordinator_To_Ship_Car_Doors_Contract_Agreed.md).
@@ -497,9 +497,12 @@ lights switch uses, so `LightRuleSystem` stays the only writer.*
 ```mermaid
 classDiagram
   direction LR
-  class OpeningDto { <<existing, + data>> Name · Seats · Style · PointX / PointY · ExitPointX / ExitPointY · Hinge }
+  class OpeningDto { <<existing, + data>> Name · Seats · Style · PointX / PointY · ExitPointX / ExitPointY · Hinge · + In · + Out }
+  class BoardingClipDto { <<NEW, CE-13418>> Seconds · Opens, Shuts at and over · Moves · Turns · Headings · Of(style, out) }
+  OpeningDto --> "2" BoardingClipDto
+  BoardingDoors ..> BoardingClipDto : ClipOf(door, out)
   class VehicleOpeningsCatalog { <<existing>> ServingMask by SEAT · + DoorServing(vehicle, seat) · + DoorPoint(vehicle, door) }
-  class LinkTraversal { <<existing, + 3 fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · + Vehicle, not on the wire }
+  class LinkTraversal { <<existing, + fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · not on the wire: + Vehicle · + Moves, Turns, Yaw }
   class TraversalKind { <<existing, appended>> EnterVehicle 9 · ExitVehicle 10 }
   class LinkTraversals { <<existing>> At(): + ONE arm of its own for 9 and 10, the lab clip · the trench arm untouched }
   class BoardingDoors { <<NEW static>> TryEnter · TryExit · PointFor(man, vehicle) · Busy(vehicle, seat) · StillGettingIn · InDoorwayOf(man, vehicle) }
@@ -569,17 +572,30 @@ graph TD
 | **DB-7** | a man who is carried, down, or lifted in (a casualty, a stretcher) does not cross: he is loaded as before, the rear doors held open. ⭐ A man who is DOWN gets a seat in the BACK, never the one beside the driver, and his bearer walks to THAT seat's door (`CarryNodes.LoadCasualty`): an ambulance's rear | a stretcher case stepping in |
 | **DB-8** | *(step 2)* the crossing plays the IG's MEASURED clip: he stands at the door until it is open, moves into the seat, sits while he pulls it shut; and out the same way back. Its own arm of `LinkTraversals.At` (⛔ the trench `Climb` untouched) | a straight line over the whole time: he slid through a closed door |
 
-**The measured set** *(step 2; the user scrubbed it in the IG's boarding lab, the cruiser's front left door; [note](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Boarding_Lab_Cruiser_Timings.md))*
+### 6h.1 The lab's numbers in the TKB, for every vehicle *(CE-13418, drone, `2027-01-01`; build-state: BUILT; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Boarding_Numbers_Into_The_Tkb.md))*
 
-| | in | out |
+🔒 User: *"All the door vehicle/entry/exit point and timing data should go to the tkb."* Source: [unreal-ig's all-vehicles note](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Boarding_Lab_All_Vehicles.md).
+
+📐 **The lab's door points are one offset from the seated man's hips per style** (all seven doors agree to the centimetre), so a door is built from its SEAT (`VehicleDoors`, the ONE builder both built-in catalogues use):
+
+| style | boards from (forward, out) | got out at | faces: in → out | in | out |
+|---|---|---|---|---|---|
+| Sit, StepUp | +0.29, +1.78 m | +0.39, +1.80 | −101° → +84° | 5.47 s | 5.80 s |
+| Climb | +0.14, +0.88 | +0.16, +0.89 | −82° → +85° | 4.37 s | 6.00 s |
+
+Each door carries its two clips (`OpeningDto.In` / `Out`, a `BoardingClipDto`): the length, when and how fast the leaf opens and shuts, when he moves, when he turns, the two headings. A door that states none has its style's.
+
+| id | decision | rejected: the one fact against it |
 |---|---|---|
-| length | 5.47 s | 5.80 s |
-| the door starts to open · to shut | 1.13 · 3.63 s | 0.40 · 3.30 s |
-| he moves between the door's point and the seat | 1.8 → 3.0 s | 2.0 → 3.0 s |
-| where he stands, from the seated man's hips | 1.78 m out, 0.29 m forward (`PointX/Y`) | 1.45 m out, 0.05 m forward (`ExitPointX/Y`) |
+| **DB-9** | the clip is DATA on the door; the crossing copies what it needs when it begins (shares and headings, not on the wire: a replica's place and heading are its transform) | a style byte on the crossing and a table in code: two owners of one number |
+| **DB-10** | a leaf swings at the clip's pace: `OpeningSlot.Seconds`, in the slot's padding, appended to topic 243; 0 = the type's `OpenSeconds` | the type's one `OpenSeconds`: the two ways differ (0.6 and 1.04 s in; 1.2 s out) |
+| **DB-11** | a CUFFED man opens nothing: his escort holds HIS door open (`HoldLoadingDoors` with a seat), and it shuts behind him although it was held | held until the car drives: the prisoner rides to the gate with the door open |
+| **DB-12** | door ids are the IG kits': front left 0, right 1, rear left 2, right 3 (the ambulance: rear leaves 0, 1, cab 2, 3) | HROT's 1 to 4: every renderer renumbers |
+| **DB-13** | a land vehicle with a ramp and no deck (`BoardingDoors.RampOf`: the Puma) is boarded from the ramp's foot once it is down; out, men stand beside the foot as from a landing craft | a walkable deck: nobody walks about in it, and the IG carries him from the foot to his seat |
+| **DB-14** | the man in the HMMWV's roof ring climbs in as before | a door clip that ends with him SEATED, though he stands |
 
-⚠ A leaf still takes its type's one `OpenSeconds` (1 s) each way; the lab's take 0.6 s and 1.04 s in, 1.2 s each way out: at most 0.4 s off at the end of a swing. ⏳ The heading at the end of getting out waits for the IG's number.
-The cruiser's seated hips are 0.60 m up (measured on its mesh; were 0.55).
+📐 **A man may start his clip up to 0.8 m from the door's point** (`AtDoorM`). 0.5 m was tried: three men who all wanted the seat beside the driver jammed at its door for 12 s. ⏳ The cause is that each walks to the seat free NOW, so men told together walk to one door.
+⏳ Estimates until the lab measures them: every door in a vehicle's BACK (the ambulance's, the VAB's), the Defender's and the Ural's back seats, the news van, the helicopters.
 
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 

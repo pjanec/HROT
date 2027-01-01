@@ -956,7 +956,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // there: asks, and puts him down
             Run(2);
             Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // open before he is in
-            Assert.Equal((0f, 0f), (Open(2), Open(4)));                                        // the cab's doors are not asked for
+            Assert.Equal((0f, 0f), (Open(2), Open(3)));                                        // the cab's doors are not asked for
             Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);   // ⭐ CE-3932 — laid down over 6.6 s
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Dispatch(carrier, new EmbarkExecutor());
@@ -1300,7 +1300,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Behavior.Possession.UseOutcome.Done, StatusOf(op).Outcome);
             var (gone, down, order) = Raised();
             Assert.Equal(new[] { driver, passenger }, gone);
-            Assert.Equal(BoardingDoors.ExitSeconds + Carjacking.LiesSeconds, down, 2);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.BoardingClipDto.Of(Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, @out: true).Seconds + Carjacking.LiesSeconds, down, 2);
             Assert.Equal(Hrot.Map.Definitions.Behavior.BehaviorNames.PlatformHold, order);
             Assert.Equal(Hrot.Map.Common.Components.CrimeActKind.CarTheft, _w.GetComponentRO<Hrot.Map.Common.Components.CrimeAct>(op).Kind);
 
