@@ -212,6 +212,8 @@ namespace CarKinem.Systems
                 // ⭐ CE-13369 — is the vehicle standing ahead PARKED or only waiting in its own drive: its intent (the brain's) and the watchdog's answer, both written before this phase
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationIntent>()
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationStatus>()
+                // ⭐ CE-13438 — is the person behind a backing hull an enemy (Foes): his side is set at spawn and by serial systems, never in this phase
+                .Unmanaged<EntityInfo>()
                 // ⭐ CE-3616 — a lift's rider reads his CAR's place and phase: written only by TrackMotionSystem, a serial system after this phase
                 .Unmanaged<Fdp.Toolkit.Terrain.Track>()
                 .Unmanaged<Fdp.Toolkit.Terrain.TrackState>();
