@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2027-01-01
-build-state: §6 APPROVED by the user `2027-01-01` (Q1–Q6 + everyday-life plays); §9 architecture awaits the user; ⛔ no build before CD-0 (CE-13432) and the stabilization (⛔ no build before the stabilization ends, R-4473)
+build-state: §6 APPROVED by the user `2027-01-01` (Q1–Q6 + everyday-life plays); §9 architecture APPROVED by the user `2027-01-01` ("Yes, approved."); ⛔ no build before CD-0 (CE-13432) and the stabilization (⛔ no build before the stabilization ends, R-4473)
 current-answer: §9 the architecture across the city planners (brain, muscle, data, scale) · §3 the picture · §4 the rules · §6 the decisions for the user
 stale-below: nothing
 known-rot: none
@@ -217,7 +217,7 @@ paced by the same core (a trip whose mode is "taxi"), and everyday-life plays (a
 | ⚠ correction this makes | |
 |---|---|
 | §3's `CityPlaces <<pure>>` | ⇒ EQS asks answered on the SimHost (R-3151): the terrain is the muscle's |
-| Pattern of Life §8.2 C-1 put the WHOLE `TripGenerator` on the muscle | ⇒ split: the PLANNING (when, who, where to) is a brain behaviour; the muscle keeps what the user gave it on `2026-12-29` — *"the car allocation and query resolution should be handled by muscle who knows the terrain"*: the EQS answers and the bay table with its grants. ⚠ Backend's CE-13445 ④ builds the generator — it gets a steer once the user approves |
+| Pattern of Life §8.2 C-1 put the WHOLE `TripGenerator` on the muscle | ⇒ split: the PLANNING (when, who, where to) is a brain behaviour; the muscle keeps what the user gave it on `2026-12-29` — *"the car allocation and query resolution should be handled by muscle who knows the terrain"*: the EQS answers and the bay table with its grants. ✅ approved `2027-01-01`: the planner is drone's CE-13446 (`HouseholdPlanner` + `CityPacing`), backend keeps the muscle half — steered |
 
 **Scale and limits** *(measured where a number is given; the rest are design caps)*
 
