@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-104-mines-that-tell-man-from-vehicle` on `test-town`: KEY104
+`scenarios/tutorials/tut-104-mines-that-tell-man-from-vehicle` on `test-town`: ⭐ **PASS 7 / 7**, golden recorded (`2027-01-01`): the man over eighty-one mines unhurt; the tank struck, its drill, not across
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|
