@@ -626,7 +626,7 @@ sequenceDiagram
 
 ⭐ Scenario `hv-squad-rear-ramp` (27 rows, small range): a Puma and a VAB. ⭐ CE-16047: the way round is now every walker's own, for any vehicle that stands ([Motion Domains §5n](../motion-models/DESIGN_Motion_Domains.md)); `BoardingDoors.RoundHull` is gone.
 
-### 6h.3 Nobody appears beside a vehicle that has doors *(CE-13447, ship, `2027-01-01`; build-state: READY-TO-BUILD; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Dismount_Through_Doors.md))*
+### 6h.3 Nobody appears beside a vehicle that has doors *(CE-13447, ship, `2027-01-01`; build-state: BUILDING (built, gates running); [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Dismount_Through_Doors.md))*
 
 🔒 User: *"make sure this feature works instead of the usual teleporting of the guys from inside the car next to the car"*.
 
@@ -647,7 +647,8 @@ classDiagram
   class EmbarkationSystem { <<exists>> +Execute ; -OutByTheDoors : each man for himself  CHANGED }
   class Embarkation { <<exists>> +Disembark : ramp crossing  CHANGED }
   class EmbarkedStateSystem { <<exists>> follower on the moving node  CHANGED }
-  class BoardingDoors { <<exists>> +Of ; +TryExit ; +TryEnter ; +WayFor(seat) NEW ; +Blocked(door) NEW }
+  class BoardingDoors { <<exists>> +Of CHANGED ; +TryExit ; +TryEnter ; +DoorFor(man, seat) NEW ; +WaitsForStop NEW ; +Crosses NEW }
+  class SeatPops { <<NEW>> +Note(world) who popped }
   class LinkTraversal { <<exists>> kinds 9 and 10 ; OpeningIdPlus1 ; Side }
   EmbarkationSystem --> BoardingDoors : may he go now?
   Embarkation --> BoardingDoors : his crossing
@@ -663,8 +664,10 @@ sequenceDiagram
   participant B as BoardingDoors
   participant L as the man
   M->>A: DisembarkEntityCommand
-  A->>B: WayFor(his seat): his door, else the nearest free one, else the ramp
-  alt it rolls, or every door is blocked or busy
+  A->>B: DoorFor(his seat): his door, else the nearest free one; or his ramp
+  alt it rolls, or a hull stands in every door
+    A-->>M: no, and why (he asks again himself, while his order lasts)
+  else another man is in that doorway
     A->>A: held, asked again next frame
   else
     A->>L: crossing 10 from his seat to that door's point (or the ramp's foot)
@@ -692,7 +695,13 @@ graph TD
 | **DB-22** | a seat no door serves takes the nearest door of his vehicle | |
 | **DB-23** | a door whose point has no room (no walkable ground, a standing hull over it) is passed over for the nearest other; none free ⇒ he waits | stepping out into a wall |
 
-⚠ **To measure before building DB-20:** how long a brain waits for a man who is held, and that a held order dies with its order (a man must not get out at the next halt for an order long given up).
+**As built** (`2027-01-01`):
+- DB-20: the owner REFUSES while it rolls; `DisembarkExecutor` sits and waits up to 15 s for it to stop, then asks (again, when it was told no). ⛔ Not held by the owner: a held command outlives its order, and a man would get out at the next halt for an order long given up. "Everyone out" is the vehicle's own, and is held until it stands.
+- DB-21: with anyone walking out, the vehicle's own fixed weapons and devices stay aboard (`EjectAll(butSeats)`); before, its machine gun was set down beside it.
+- DB-22: 📐 of 29 types with a door or a ramp, two seats had no door: the HMMWV's gunner (DB-19) and the cabin HMMWV's commander.
+- DB-23: no walkable ground at ANY door (a car on a ferry's deck) ⇒ he goes by his own.
+- DB-18 holds for the three ramps with no deck: Puma, Bradley, AAV7. At the top, or on the back seat, the vehicle's own carry takes him.
+- Checks: the scenarios' cue `pops` (`SeatPops`, [Scenario Regression](../../DESIGN_Scenario_Regression.md)). ⚠ Still at once: a man who boards from more than 2.5 m from his door (`NearDoorM`), and one half in when the car is driven off; the cue sees both.
 
 **Done when** (R-4277): a scenario per vehicle, out and back in: the HMMWV's four and its gunner · a VAB section · a Puma section. Rows: every man out or in has a crossing that names a door or the ramp of THAT vehicle, from his seat to its point; it opens before he steps out and shuts after. And in EVERY door scenario (`lc-car-doors`, `lc-army-doors`, `hv-squad-rear-ramp`, the new ones): ⭐ nobody goes from seated to standing beside a vehicle without a crossing. Rails red-proved, strict parallel, threads 1 / 4 / 8, smoke.
 
