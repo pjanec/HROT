@@ -1226,6 +1226,7 @@ namespace Hrot.Editor.Director
             public float Yaw; public bool HasYaw; public int Dir; public float Swing;
             public readonly Queue<double> Changes = new();
             public System.Numerics.Vector2 Was; public double WasAt = double.NaN; public bool Slow;
+            public readonly Queue<(double At, float Yaw)> Yaws = new();   // ⭐ CE-13468 — the gait rows' recent headings
         }
         private readonly Dictionary<(CheckCue Cue, int Unit), Track> _tracks = new();
         private Track TrackOf(CheckCue c, int id) { if (!_tracks.TryGetValue((c, id), out var t)) _tracks[(c, id)] = t = new Track(); return t; }
@@ -1257,6 +1258,13 @@ namespace Hrot.Editor.Director
                     if (c.Mask != 0) value = (Num(At(comps, c.Path!)) is { } bits ? (long)bits & c.Mask : 0L).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     if (t.Stance != null && t.Stance != value) t.Changes.Enqueue(_rel);
                     t.Stance = value;
+                }
+                else if (c.What is "backward" or "creep" or "snap" or "spin")   // ⭐ CE-13468 — the walking rows (DESIGN_Combat_Realism_Pack §4a)
+                {
+                    if (GaitSample(id) is not { } g) continue;
+                    units++;
+                    if (Lasted(c, id, GaitBreaks(c, t, g.Yaw, g.Velocity))) held++;
+                    continue;
                 }
                 else if (c.What == "turn")   // ⭐ CE-13461 — turned one way through more than deg without leaving the m metres it began to turn in: a circle about a junction's middle, never a corner nor the way round a block
                 {
@@ -1291,6 +1299,56 @@ namespace Hrot.Editor.Director
                 if (Lasted(c, id, t.Changes.Count >= c.Changes)) held++;
             }
             return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>⭐ <c>CE-13468</c> — a walker's heading (deg) and planar velocity this sample, from the live repository (the gait rows: editor tier).</summary>
+        private (float Yaw, System.Numerics.Vector2 Velocity)? GaitSample(int id)
+        {
+            if (_w.World is not { } world || YawOf(id, mount: false) is not { } yaw) return null;
+            var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+            if (e.IsNull || !world.IsAlive(e) || !world.HasComponent<SimVelocity>(e)) return null;
+            if (!world.HasComponent<CarKinem.Core.VehicleParams>(e) || world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class != CarKinem.Core.VehicleClass.Pedestrian) return null;   // a walker: never a car on the side
+            if (Fdp.Toolkit.Combat.Effects.IsDown(world, e) || world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e)) return null;   // down, or carried by a vehicle: not walking
+            var v = world.GetComponentRO<SimVelocity>(e).Linear;
+            return (yaw, new System.Numerics.Vector2(v.X, v.Y));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13468</c> (DESIGN_Combat_Realism_Pack §4a) — one sample of a gait row: <c>backward</c> — moving at <see cref="CheckCue.Speed"/> or more, more than
+        /// <see cref="CheckCue.Deg"/> off his heading · <c>creep</c> — moving, but slower than <see cref="CheckCue.Speed"/> (above 0.01 m/s: standing is velocity 0) ·
+        /// <c>snap</c> — walking (at <c>speed</c> or more), his heading changed more than <c>deg</c> within the last <see cref="CheckCue.Over"/> s · <c>spin</c> —
+        /// standing (below <c>speed</c>), his heading turned faster than <c>deg</c> degrees per second since the last sample. <c>for</c> (Lasted) holds it.
+        /// </summary>
+        private bool GaitBreaks(CheckCue c, Track t, float yaw, System.Numerics.Vector2 velocity)
+        {
+            float speed = velocity.Length();
+            static float Off(float a, float b) { float d = a - b; d -= 360f * MathF.Round(d / 360f); return MathF.Abs(d); }
+            switch (c.What)
+            {
+                case "backward":
+                {
+                    if (speed < c.Speed) return false;
+                    float moving = MathF.Atan2(velocity.X, velocity.Y) * 180f / MathF.PI;   // a compass bearing, as YawOf (0 = north, clockwise)
+                    return Off(moving, yaw) > c.Deg;
+                }
+                case "creep":
+                    return speed > 0.01f && speed < c.Speed;
+                default:
+                {
+                    double since = c.What == "snap" ? c.Over : 1d;
+                    while (t.Yaws.Count > 0 && t.Yaws.Peek().At < _rel - since - 1e-9) t.Yaws.Dequeue();
+                    bool breaks = false;
+                    if (c.What == "snap")
+                    {
+                        if (speed >= c.Speed) foreach (var (_, was) in t.Yaws) if (Off(yaw, was) > c.Deg) { breaks = true; break; }
+                    }
+                    else if (speed < c.Speed && t.HasYaw && _rel - t.WasAt > 1e-6)
+                        breaks = Off(yaw, t.Yaw) / (_rel - t.WasAt) > c.Deg;
+                    t.Yaws.Enqueue((_rel, yaw));
+                    t.Yaw = yaw; t.HasYaw = true; t.WasAt = _rel;
+                    return breaks;
+                }
+            }
         }
 
         /// <summary>
