@@ -10,8 +10,8 @@ namespace Hrot.SimHost.Tests
     /// </summary>
     public sealed class LocalGameplayHubTests
     {
-        private static DeployOfferTopic Offer(int unit, string name = "u") => new() { UnitNetId = unit, SlotName = name, Side = 1 };
-        private static PlayerSlotTopic Slot(int station, byte state = 1) => new() { StationNodeId = station, Name = "s", State = state };
+        private static DeployOfferMessage Offer(int unit, string name = "u") => new() { UnitNetId = unit, SlotName = name, Side = 1 };
+        private static PlayerSlotMessage Slot(int station, byte state = 1) => new() { StationNodeId = station, Name = "s", State = state };
         private static List<GameplaySample<T>> Take<T>(IGameplayIn<T> reader) { var l = new List<GameplaySample<T>>(); reader.TakeInto(l); return l; }
 
         /// <summary>Offers, status and slots BROADCAST: every client end reads every sample, each from its own queue (one end taking them does not take them from the other). 🔴 Mutation: delivered to only one end ⇒ red.</summary>
@@ -33,7 +33,7 @@ namespace Hrot.SimHost.Tests
             var hub = new LocalGameplayHub();
             var server = hub.ServerEnd();
             var a = hub.ClientEnd(); var b = hub.ClientEnd();
-            server.Offers!.Write(Offer(1)); server.Status!.Write(new DeployStatusTopic { StationNodeId = 7, RequestId = "r", Accepted = true }); server.SlotWriter!.Write(Slot(7));
+            server.Offers!.Write(Offer(1)); server.Status!.Write(new DeployStatusMessage { StationNodeId = 7, RequestId = "r", Accepted = true }); server.SlotWriter!.Write(Slot(7));
             foreach (var end in new[] { a, b })
             {
                 Assert.Equal(1, Assert.Single(Take(end.OfferReader!)).Data.UnitNetId);
@@ -50,7 +50,7 @@ namespace Hrot.SimHost.Tests
             var hub = new LocalGameplayHub();
             var server = hub.ServerEnd();
             var a = hub.ClientEnd(); var b = hub.ClientEnd();
-            a.RequestWriter!.Write(new DeployRequestTopic { RequestId = "x", StationNodeId = 5 });
+            a.RequestWriter!.Write(new DeployRequestMessage { RequestId = "x", StationNodeId = 5 });
             Assert.Null(a.Requests); Assert.Null(b.Requests);
             var got = Assert.Single(Take(server.Requests!));
             Assert.Equal(("x", 5), (got.Data.RequestId, got.Data.StationNodeId));
@@ -65,7 +65,7 @@ namespace Hrot.SimHost.Tests
             var hub = new LocalGameplayHub();
             var server = hub.ServerEnd();
             server.Offers!.Write(Offer(1, "old")); server.Offers.Write(Offer(1, "new")); server.Offers.Write(Offer(2)); server.Offers.DisposeInstance(Offer(2));
-            server.Status!.Write(new DeployStatusTopic { StationNodeId = 7, RequestId = "r1" }); server.Status.Write(new DeployStatusTopic { StationNodeId = 7, RequestId = "r2" });
+            server.Status!.Write(new DeployStatusMessage { StationNodeId = 7, RequestId = "r1" }); server.Status.Write(new DeployStatusMessage { StationNodeId = 7, RequestId = "r2" });
             server.SlotWriter!.Write(Slot(7)); server.SlotWriter.Write(Slot(8));
 
             var late = hub.ClientEnd();
@@ -83,7 +83,7 @@ namespace Hrot.SimHost.Tests
             var hub = new LocalGameplayHub();
             var server = hub.ServerEnd(); var a = hub.ClientEnd();
             server.SlotWriter!.Write(Slot(7)); Take(a.SlotReader!);
-            server.SlotWriter.DisposeInstance(new PlayerSlotTopic { StationNodeId = 7 });
+            server.SlotWriter.DisposeInstance(new PlayerSlotMessage { StationNodeId = 7 });
             var ended = Assert.Single(Take(a.SlotReader!));
             Assert.False(ended.Alive);
             Assert.Equal(7, ended.Data.StationNodeId);
@@ -119,8 +119,8 @@ namespace Hrot.SimHost.Tests
         {
             var hub = new LocalGameplayHub();
             var server = hub.ServerEnd(); var client = hub.ClientEnd();
-            var req = new List<GameplaySample<DeployRequestTopic>>(); var off = new List<GameplaySample<DeployOfferTopic>>();
-            var st = new List<GameplaySample<DeployStatusTopic>>(); var sl = new List<GameplaySample<PlayerSlotTopic>>();
+            var req = new List<GameplaySample<DeployRequestMessage>>(); var off = new List<GameplaySample<DeployOfferMessage>>();
+            var st = new List<GameplaySample<DeployStatusMessage>>(); var sl = new List<GameplaySample<PlayerSlotMessage>>();
             void Round() { server.Requests!.TakeInto(req); client.OfferReader!.TakeInto(off); client.StatusReader!.TakeInto(st); client.SlotReader!.TakeInto(sl); server.SlotReader!.TakeInto(sl); }
             for (int i = 0; i < 100; i++) Round();
             long before = System.GC.GetAllocatedBytesForCurrentThread();

@@ -7053,6 +7053,14 @@
      ]
     },
     {
+     "id": "CITY-DRIVERS-UNDER-FIRE",
+     "capability": "The driver of an ordinary traffic car that is hit, or stops right beside the shooting, gets out by his door and runs away from the shots into a building",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-driver-under-fire"
+     ]
+    },
+    {
      "id": "CITY-STREET-ROBBERY",
      "capability": "A robber takes a passer-by's bag at gunpoint, runs and hides; she phones, one police car comes, its officer searches for him, runs after him and arrests him",
      "mechanism": "living-city",
@@ -7093,6 +7101,15 @@
      "scenarios": [
       "scenarios/demos/living-city/s6-background-crime",
       "scenarios/demos/living-city/s6-unseen-crime"
+     ]
+    },
+    {
+     "id": "CITY-DANGEROUS-ANIMAL",
+     "capability": "A stray dog bites people in the street, an escaped buffalo tosses who is in its way; people run and phone it in, one patrol car comes and its officer deals with the animal",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-dog-attack",
+      "scenarios/demos/living-city/s6-buffalo"
      ]
     },
     {

@@ -635,8 +635,8 @@ namespace Hrot.Map.Common.Tests
             var seats = engine.GetDescriptor<CarrierDefDto>()!.Seats;
             Assert.Equal(5, seats.Count);
             Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, seats[4].Role);
-            Assert.Equal(new System.Numerics.Vector3(1.22f, 0.49f, 1.78f), new System.Numerics.Vector3(seats[4].X, seats[4].Y, seats[4].Z));
-            Assert.Equal(-0.40f, seats[0].Y, 3);   // the front passenger, on the right
+            Assert.Equal(new System.Numerics.Vector3(1.18f, 0.49f, 1.74f), new System.Numerics.Vector3(seats[4].X, seats[4].Y, seats[4].Z));
+            Assert.Equal(-0.49f, seats[0].Y, 3);   // the front passenger, on the right (CE-13418: the boarding lab's hips)
             var monitor = engine.GetDescriptor<TurretSuiteDto>()!.Turrets[0];
             Assert.Equal(0.98f, monitor.PivotX, 3); Assert.Equal(0f, monitor.PivotY, 3); Assert.Equal(2.6f, monitor.PivotZ, 3);
 
@@ -751,7 +751,7 @@ namespace Hrot.Map.Common.Tests
             var body = ambulance.GetDescriptor<BodyGeometryDto>()!;
             Assert.Equal((5.90f, 2.20f, 2.62f), (body.Length, body.Width, body.Height));
             var openings = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(ambulance);
-            Assert.Equal(new[] { (0, "door_rear_left"), (1, "door_rear_right"), (2, "door_front_right"), (4, "door_front_left") },
+            Assert.Equal(new[] { (0, "door_rear_left"), (1, "door_rear_right"), (2, "door_front_left"), (3, "door_front_right") },
                          openings.Select(o => ((int)o.Id, o.Socket!)));
             Assert.All(openings.Take(2), o => Assert.Equal((OpeningKind.Door, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger), (o.Kind, Assert.Single(o.Roles))));
             var crew = ambulance.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.StartWith != 0).Select(s => s.StartWith).ToArray();

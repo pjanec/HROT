@@ -15,10 +15,10 @@ namespace Hrot.Gameplay;
 [Fdp.Core.NotState("the editor's in-process gameplay transport (queues and last values per topic); rebuilt with the node")]
 public sealed class LocalGameplayHub
 {
-    private readonly Topic<DeployStatusTopic> _status = new(s => s.StationNodeId, null);
-    private readonly Topic<DeployOfferTopic> _offers = new(o => o.UnitNetId, o => o.Kits is { Count: > 0 } k ? WithKits(o, new List<string>(k)) : o);
-    private readonly Topic<PlayerSlotTopic> _slots = new(s => s.StationNodeId, null);
-    private readonly Inbox<DeployRequestTopic> _requests = new();
+    private readonly Topic<DeployStatusMessage> _status = new(s => s.StationNodeId, null);
+    private readonly Topic<DeployOfferMessage> _offers = new(o => o.UnitNetId, o => o.Kits is { Count: > 0 } k ? WithKits(o, new List<string>(k)) : o);
+    private readonly Topic<PlayerSlotMessage> _slots = new(s => s.StationNodeId, null);
+    private readonly Inbox<DeployRequestMessage> _requests = new();
     private LocalGameplayEnd? _server;
     private int _clients;
 
@@ -36,7 +36,7 @@ public sealed class LocalGameplayHub
         return PerWorld.GetValue(world, static _ => new LocalGameplayHub());
     }
 
-    private static DeployOfferTopic WithKits(DeployOfferTopic o, List<string> kits) { o.Kits = kits; return o; }
+    private static DeployOfferMessage WithKits(DeployOfferMessage o, List<string> kits) { o.Kits = kits; return o; }
 
     /// <summary>How many client ends are open.</summary>
     public int ClientEndCount => _clients;
@@ -63,12 +63,12 @@ public sealed class LocalGameplayHub
     }
 
     // ── what the ends call ──────────────────────────────────────────────────────────────────
-    internal Inbox<DeployRequestTopic> Requests => _requests;
-    internal Topic<DeployStatusTopic> Status => _status;
-    internal Topic<DeployOfferTopic> Offers => _offers;
-    internal Topic<PlayerSlotTopic> Slots => _slots;
+    internal Inbox<DeployRequestMessage> Requests => _requests;
+    internal Topic<DeployStatusMessage> Status => _status;
+    internal Topic<DeployOfferMessage> Offers => _offers;
+    internal Topic<PlayerSlotMessage> Slots => _slots;
 
-    internal void CloseServer(LocalGameplayEnd end, Inbox<PlayerSlotTopic> slotInbox)
+    internal void CloseServer(LocalGameplayEnd end, Inbox<PlayerSlotMessage> slotInbox)
     {
         if (!ReferenceEquals(_server, end)) return;
         _slots.RemoveReceiver(slotInbox);
@@ -153,23 +153,23 @@ public sealed class LocalGameplayEnd : IGameplayWire, IDisposable
     private readonly LocalGameplayHub _hub;
     private readonly bool _isServer;
     private bool _open = true;
-    private readonly Out<DeployStatusTopic>? _status;
-    private readonly Out<DeployOfferTopic>? _offers;
-    private readonly Out<PlayerSlotTopic>? _slotOut;
+    private readonly Out<DeployStatusMessage>? _status;
+    private readonly Out<DeployOfferMessage>? _offers;
+    private readonly Out<PlayerSlotMessage>? _slotOut;
     private readonly RequestOut? _requestOut;
 
-    internal LocalGameplayHub.Inbox<PlayerSlotTopic> SlotInbox { get; }
-    internal LocalGameplayHub.Inbox<DeployStatusTopic>? StatusInbox { get; set; }
-    internal LocalGameplayHub.Inbox<DeployOfferTopic>? OfferInbox { get; set; }
+    internal LocalGameplayHub.Inbox<PlayerSlotMessage> SlotInbox { get; }
+    internal LocalGameplayHub.Inbox<DeployStatusMessage>? StatusInbox { get; set; }
+    internal LocalGameplayHub.Inbox<DeployOfferMessage>? OfferInbox { get; set; }
 
-    internal LocalGameplayEnd(LocalGameplayHub hub, bool isServer, LocalGameplayHub.Inbox<PlayerSlotTopic> slotInbox)
+    internal LocalGameplayEnd(LocalGameplayHub hub, bool isServer, LocalGameplayHub.Inbox<PlayerSlotMessage> slotInbox)
     {
         _hub = hub; _isServer = isServer; SlotInbox = slotInbox;
         if (isServer)
         {
-            _status = new Out<DeployStatusTopic>(this, hub.Status);
-            _offers = new Out<DeployOfferTopic>(this, hub.Offers);
-            _slotOut = new Out<PlayerSlotTopic>(this, hub.Slots);
+            _status = new Out<DeployStatusMessage>(this, hub.Status);
+            _offers = new Out<DeployOfferMessage>(this, hub.Offers);
+            _slotOut = new Out<PlayerSlotMessage>(this, hub.Slots);
         }
         else _requestOut = new RequestOut(this, hub);
     }
@@ -180,14 +180,14 @@ public sealed class LocalGameplayEnd : IGameplayWire, IDisposable
     /// <summary>The hub this end belongs to (⭐ CE-11027 S12-4: a rail asks it is the one <see cref="LocalGameplayHub.Of"/> returns).</summary>
     public LocalGameplayHub Hub => _hub;
 
-    public IGameplayIn<DeployRequestTopic>? Requests => _isServer && _open ? _hub.Requests : null;
-    public IGameplayOut<DeployStatusTopic>? Status => _status;
-    public IGameplayOut<DeployOfferTopic>? Offers => _offers;
-    public IGameplayOut<PlayerSlotTopic>? SlotWriter => _slotOut;
-    public IGameplayOut<DeployRequestTopic>? RequestWriter => _requestOut;
-    public IGameplayIn<DeployStatusTopic>? StatusReader => StatusInbox;
-    public IGameplayIn<DeployOfferTopic>? OfferReader => OfferInbox;
-    public IGameplayIn<PlayerSlotTopic>? SlotReader => SlotInbox;
+    public IGameplayIn<DeployRequestMessage>? Requests => _isServer && _open ? _hub.Requests : null;
+    public IGameplayOut<DeployStatusMessage>? Status => _status;
+    public IGameplayOut<DeployOfferMessage>? Offers => _offers;
+    public IGameplayOut<PlayerSlotMessage>? SlotWriter => _slotOut;
+    public IGameplayOut<DeployRequestMessage>? RequestWriter => _requestOut;
+    public IGameplayIn<DeployStatusMessage>? StatusReader => StatusInbox;
+    public IGameplayIn<DeployOfferMessage>? OfferReader => OfferInbox;
+    public IGameplayIn<PlayerSlotMessage>? SlotReader => SlotInbox;
 
     public void Dispose()
     {
@@ -205,12 +205,12 @@ public sealed class LocalGameplayEnd : IGameplayWire, IDisposable
         public void DisposeInstance(in T key) { if (_end._open) _topic.Dispose(key); }
     }
 
-    private sealed class RequestOut : IGameplayOut<DeployRequestTopic>
+    private sealed class RequestOut : IGameplayOut<DeployRequestMessage>
     {
         private readonly LocalGameplayEnd _end;
         private readonly LocalGameplayHub _hub;
         public RequestOut(LocalGameplayEnd end, LocalGameplayHub hub) { _end = end; _hub = hub; }
-        public void Write(in DeployRequestTopic value) { if (_end._open) _hub.Requests.Pending.Add(new GameplaySample<DeployRequestTopic>(value, true)); }
-        public void DisposeInstance(in DeployRequestTopic key) { }   // a request is volatile: there is no instance to end
+        public void Write(in DeployRequestMessage value) { if (_end._open) _hub.Requests.Pending.Add(new GameplaySample<DeployRequestMessage>(value, true)); }
+        public void DisposeInstance(in DeployRequestMessage key) { }   // a request is volatile: there is no instance to end
     }
 }

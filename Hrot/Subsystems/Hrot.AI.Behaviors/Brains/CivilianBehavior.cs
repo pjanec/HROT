@@ -197,6 +197,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Fled;
             public Vector3 Shelter;
             public SimInstant HideUntil;
+            /// <summary>⭐ <c>CE-13419</c> — his way out of the car he sits in.</summary>
+            public DisembarkNodeParams Out;
         }
 
         /// <summary>⭐ <c>CE-2240</c> — the protester's working memory: his spot on the ring, when he steps again, and his gesture's clock.</summary>
@@ -930,6 +932,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             CivilianMind.SetMode(world, self, CivilianMode.Panic);
             RememberBlast(in p, self, world);   // ⭐ CE-15049 — a man the blast HIT panics before he "hears" it: he never drops, and must still remember what he will report
+            if (GetsOutOfTheCar(ref ws, self, world)) return NodeStatus.Running;   // ⭐ CE-13419 — first out by his door; then he runs
             double now = world.SimulationTime;
             if (ws.Since == 0)
             {
@@ -975,6 +978,27 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (ws.Answered == 0 && now - ws.Since >= ShelterWaitSeconds) ws.Answered = 1;   // no answer in time: none
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13419</c> (🔒 user: "panicked drivers … can now open vehicle door") — in a civilian vehicle that STANDS he gets out by his seat's door (<see cref="EmbarkNodes.Disembark"/>; a bus's driver by
+        /// the bus's). True while he is still in it, or in its doorway. ⛔ Not while it moves or flies, not a passenger with no door of his own (a coach full of people), not a man in custody, not one in
+        /// a police or an army vehicle: he is safer in it.</summary>
+        private static bool GetsOutOfTheCar(ref PanicState ws, Entity self, EntityRepository world)
+        {
+            if (BoardingDoors.On(world, self, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) return true;
+            if (!world.HasComponent<IsEmbarkedTag>(self) || !world.HasComponent<InteractionChannel>(self))
+            {
+                if (ws.Out.Started != 0 && world.HasComponent<InteractionChannel>(self)) return EmbarkNodes.Disembark(ref ws.Out, self, world) == NodeStatus.Running;   // out of the seat: the rest of the way (a cabin's door), or the end
+                return false;
+            }
+            var tag = world.GetComponentRO<IsEmbarkedTag>(self);
+            var car = tag.VehicleEntity;
+            if (!world.IsAlive(car) || !Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, car) || Fdp.Toolkit.Motion.Locomotions.Of(world, car) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled
+                || Fdp.Toolkit.Motion.Locomotions.SpeedOf(world, car) >= BoardingDoors.DrivingMps || CustodyRules.IsRestrained(world, self)
+                || !world.HasComponent<EntityInfo>(car) || world.GetComponentRO<EntityInfo>(car).ForceId != ForceId.Neutral
+                || tag.Seat != 0 && !BoardingDoors.Of(world, car, tag.Seat, out _, out _)) return false;
+            EmbarkNodes.Disembark(ref ws.Out, self, world);   // refused: asked again
+            return true;
         }
 
         /// <summary>Leaving the panic: the shelter query is dropped; the answer stays for Shelter.</summary>
@@ -1650,6 +1674,13 @@ namespace Hrot.AI.Behaviors.Brains
                 EmergencyDispatch.Call(world, self, who.IsNull ? RequestKind.Disturbance : RequestKind.Theft, from, subject: who);
                 return NodeStatus.Success;
             }
+            // ⭐⭐ CE-16046 — "a man is lying here": he SAW him and nothing else, so he asks for an ambulance. ⛔ As a Police call it was taken for a bomb: 📐 lc-showcase-patrol-notices, the ambulance
+            //   waited for the cordon to report the scene safe and the man bled to death 100 s after it set out
+            if (wia > 0 && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Seen)
+            {
+                EmergencyDispatch.Call(world, self, RequestKind.ManDown, from, wia);
+                return NodeStatus.Success;
+            }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
             //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
             EmergencyDispatch.Call(world, self, RequestKind.Police, from);
@@ -1702,9 +1733,12 @@ namespace Hrot.AI.Behaviors.Brains
             => world.HasComponent<CivilianState>(self) && world.GetComponentRO<CivilianState>(self) is { HasFocus: not 0, FocusFight: not 0 } && Share(self, 0x13378u) < FightCallShare;
 
         /// <summary>⭐ <c>CE-13379</c> — one of those who phone about an animal, fixed by who he is.</summary>
-        public static bool CallsAboutAnAnimal(Entity self) => Share(self, 0x13379u) < FightCallShare;
+        public static bool CallsAboutAnAnimal(Entity self) => Share(self, 0x13379u) < AnimalCallShare;
 
-        /// <summary>⭐ <c>CE-13379</c> — he sees an animal attacking (<see cref="AnimalInView"/>) and is one who calls (the share of <see cref="FightCallShare"/>): which, and where.</summary>
+        /// <summary>⭐ <c>CE-13379</c> — the share of those who see an animal attack who phone: more than at a fight, it is nobody's private quarrel (📐 s6-buffalo: five saw it, nobody called).</summary>
+        public const float AnimalCallShare = 0.6f;
+
+        /// <summary>⭐ <c>CE-13379</c> — he sees an animal attacking (<see cref="AnimalInView"/>) and is one who calls (<see cref="AnimalCallShare"/>, or it hurt him): which, and where.</summary>
         public static bool SeesAnAnimalWorthCalling(EntityRepository world, Entity self, out Entity animal, out Vector3 at)
         {
             animal = Entity.Null; at = default;

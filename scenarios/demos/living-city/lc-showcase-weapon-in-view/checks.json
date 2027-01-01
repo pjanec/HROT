@@ -1,0 +1,284 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 21 (CE-13422): the same story and rows as s6-weapon-in-view and s6-gunman-drops-his-pistol, on demo-city-green. R-3130: realism rows strict.",
+ "runFor": 170,
+ "golden": {
+  "every": 20
+ },
+ "expect": [
+  {
+   "name": "(F1) the man with the rifle walks the whole street",
+   "on": "near",
+   "who": "Gunman",
+   "point": [
+    396,
+    524
+   ],
+   "within": 6,
+   "before": 110
+  },
+  {
+   "name": "(F2.1) walker 1 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 1",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.2) walker 2 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 2",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.3) walker 3 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 3",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.4) walker 4 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 4",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.5) walker 5 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 5",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(F2.6) walker 6 gets out of his way (a fearful one runs)",
+   "on": "field",
+   "who": "Walker 6",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Dispersing",
+    "Panic",
+    "Shelter"
+   ],
+   "before": 75
+  },
+  {
+   "name": "(R1) nobody stands beside him or walks along with him",
+   "never": {
+    "on": "close",
+    "who": "*Walker",
+    "from": "Gunman",
+    "m": 3,
+    "for": 3
+   }
+  },
+  {
+   "name": "(R5) they do not walk up the street in front of him: when he is at its end most are behind him",
+   "on": "field",
+   "who": "*Walker",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 516,
+   "quantifier": "atLeast:5",
+   "after": "(F1) the man with the rifle walks the whole street",
+   "before": 75
+  },
+  {
+   "name": "(F3) somebody who saw him phones the police",
+   "on": "field",
+   "who": "*Walker",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1,
+   "also": [
+    {
+     "path": "WitnessCall.Cue",
+     "op": "==",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "(R2) but not the whole street",
+   "never": {
+    "on": "field",
+    "who": "*Walker",
+    "path": "WitnessCall.Called",
+    "op": "==",
+    "value": 1,
+    "quantifier": "atLeast:4"
+   }
+  },
+  {
+   "name": "(F4) when he is gone they go back to their day",
+   "on": "field",
+   "who": "*Walker",
+   "path": "CivilianState.Mode",
+   "op": "==",
+   "value": "Routine",
+   "quantifier": "atLeast:4",
+   "atEnd": true
+  },
+  {
+   "name": "(F5) the policeman walks past the others",
+   "on": "near",
+   "who": "Policeman",
+   "point": [
+    560,
+    392.6
+   ],
+   "within": 4,
+   "before": 70
+  },
+  {
+   "name": "(R3) a policeman with a gun frightens nobody",
+   "never": {
+    "on": "field",
+    "who": "*Bystander",
+    "path": "Fear.Value",
+    "op": ">",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R4) nobody is hurt",
+   "never": {
+    "on": "field",
+    "who": "*Walker",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "(D1) he draws the pistol",
+   "on": "field",
+   "who": "Man with a pistol",
+   "path": "WeaponPosture.HeldItem",
+   "op": "==",
+   "value": "Weapon",
+   "before": 4
+  },
+  {
+   "name": "(D2) he raises his hands",
+   "on": "gesture",
+   "who": "Man with a pistol",
+   "is": "HandsUp",
+   "before": 6
+  },
+  {
+   "name": "(D3) the pistol falls from his hand",
+   "on": "field",
+   "who": "Man with a pistol",
+   "path": "WeaponPosture.HeldItem",
+   "op": "==",
+   "value": "None",
+   "after": "(D2) he raises his hands",
+   "before": "(D2) he raises his hands+1"
+  },
+  {
+   "name": "(DR1) he never holds it again",
+   "never": {
+    "on": "field",
+    "who": "Man with a pistol",
+    "path": "WeaponPosture.HeldItem",
+    "op": "==",
+    "value": "Weapon"
+   },
+   "after": "(D3) the pistol falls from his hand"
+  },
+  {
+   "name": "(DR1b) nor does he carry it: it lies on the ground",
+   "never": {
+    "on": "aboard",
+    "who": "Pistol",
+    "of": "Man with a pistol",
+    "how": "seated"
+   },
+   "after": "(D3) the pistol falls from his hand+0.5"
+  },
+  {
+   "name": "(D5) the officer cuffs him",
+   "on": "field",
+   "who": "Man with a pistol",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "(D6) the officer has the pistol",
+   "on": "aboard",
+   "who": "Pistol",
+   "of": "Arresting officer",
+   "how": "seated",
+   "after": "(D5) the officer cuffs him"
+  },
+  {
+   "name": "(D7) and brings the man to the car",
+   "on": "aboard",
+   "who": "Man with a pistol",
+   "of": "Police car",
+   "how": "seated",
+   "after": "(D6) the officer has the pistol"
+  },
+  {
+   "name": "(DR2) nobody fires a shot",
+   "never": {
+    "on": "shot",
+    "n": 1
+   }
+  },
+  {
+   "name": "(DR) Gunman is not hurt",
+   "never": {
+    "on": "field",
+    "who": "Man with a pistol",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "(DR) Officer is not hurt",
+   "never": {
+    "on": "field",
+    "who": "Arresting officer",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  }
+ ]
+}

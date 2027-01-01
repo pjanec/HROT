@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ⭐ CE-3943 (docs/DESIGN_Player_Join.md §9.6, R-134) — the gameplay WIRE: the DDS types of the deploy / join flow and the GameplayWire that reads and
+       writes them. The engine (Hrot.Gameplay) sees only the plain messages in Hrot.Core; the node's network factory (NedNetworkFactory) builds this wire.
+       ⛔ Not part of Hrot.Network.NED: the gameplay wire is never part of the military-sim wire (R-4102). -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Engine\Hrot.Core\Hrot.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CycloneDDS.NET" Version="$(CycloneDdsNetVersion)" />
+  </ItemGroup>
+</Project>

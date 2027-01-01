@@ -39,6 +39,52 @@ namespace Fdp.Toolkit.Tkb.Domain
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-13418</c> (§6h; 🔒 user: <i>"All the door vehicle/entry/exit point and timing data should go to the tkb"</i>) — getting in or getting out by a door, as the IG's boarding lab MEASURED its clip:
+    /// how long it takes, when the leaf swings, when the man moves between the door's point and the seat, and which way he faces. Times are seconds from the crossing's start; headings are degrees
+    /// counter-clockwise from the vehicle's forward for a door on its LEFT (a right door mirrors them).
+    /// </summary>
+    public record BoardingClipDto
+    {
+        [Description("How long it takes (s).")]
+        public float Seconds { get; init; }
+        [Description("When the leaf starts to open (s).")]
+        public float OpensAt { get; init; }
+        [Description("How long the leaf takes to open (s).")]
+        public float OpenSeconds { get; init; }
+        [Description("When the leaf starts to shut (s).")]
+        public float ShutsAt { get; init; }
+        [Description("How long the leaf takes to shut (s).")]
+        public float ShutSeconds { get; init; }
+        [Description("When he starts to move between the door's point and the seat (s).")]
+        public float MovesFrom { get; init; }
+        [Description("When he is there (s).")]
+        public float MovesTo { get; init; }
+        [Description("When he starts to turn (s).")]
+        public float TurnsFrom { get; init; }
+        [Description("When he has turned (s).")]
+        public float TurnsTo { get; init; }
+        [Description("The way he faces at its start (degrees counter-clockwise from the vehicle's forward, for a door on the left; mirrored on the right).")]
+        public float HeadingFromDegrees { get; init; }
+        [Description("The way he faces at its end (degrees, as above).")]
+        public float HeadingToDegrees { get; init; }
+
+        // ⭐ the lab's numbers (NOTE_UnrealIg_To_Coordinator_Boarding_Lab_All_Vehicles §1, §2). StepUp has Sit's: the same clips at another height.
+        private static readonly BoardingClipDto s_stepIn = new()
+            { Seconds = 5.47f, OpensAt = 1.13f, OpenSeconds = 0.60f, ShutsAt = 3.63f, ShutSeconds = 1.04f, MovesFrom = 1.8f, MovesTo = 3.0f, TurnsFrom = 1.8f, TurnsTo = 3.0f, HeadingFromDegrees = -101f };
+        private static readonly BoardingClipDto s_stepOut = new()
+            { Seconds = 5.80f, OpensAt = 0.40f, OpenSeconds = 1.20f, ShutsAt = 3.30f, ShutSeconds = 1.20f, MovesFrom = 2.0f, MovesTo = 3.0f, TurnsFrom = 2.0f, TurnsTo = 5.8f, HeadingToDegrees = 84f };
+        // up the steps by 1.3 s, then into the seat before he shuts it · down on the ground by 4.37 s, facing the truck, then he turns round
+        private static readonly BoardingClipDto s_climbIn = new()
+            { Seconds = 4.37f, OpensAt = 0.10f, OpenSeconds = 0.60f, ShutsAt = 2.53f, ShutSeconds = 1.04f, MovesFrom = 0f, MovesTo = 2.53f, TurnsFrom = 1.3f, TurnsTo = 2.53f, HeadingFromDegrees = -82f };
+        private static readonly BoardingClipDto s_climbOut = new()
+            { Seconds = 6.00f, OpensAt = 0.80f, OpenSeconds = 1.04f, ShutsAt = 3.67f, ShutSeconds = 0.60f, MovesFrom = 1.84f, MovesTo = 4.37f, TurnsFrom = 4.37f, TurnsTo = 6.0f, HeadingFromDegrees = -82f, HeadingToDegrees = 85f };
+
+        /// <summary>The measured clip of <paramref name="style"/>, in or <paramref name="out"/>: what a door that states none has.</summary>
+        public static BoardingClipDto Of(BoardingStyle style, bool @out)
+            => style == BoardingStyle.Climb ? (@out ? s_climbOut : s_climbIn) : @out ? s_stepOut : s_stepIn;
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-4670</c> (VA-S2, VA-8; docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §4) — ONE opening of a vehicle type: its id (the
     /// renderer's key, stable per type), its kind, the SEAT ROLES it serves (a class template cannot know a type's seat indices — a man boarding a seat of a
     /// served role opens it), how long it takes to open, and the model socket a renderer maps it to.
@@ -80,6 +126,12 @@ namespace Fdp.Toolkit.Tkb.Domain
         public float ExitPointX { get; init; }
         [Description("Door: where he stands when he has got out by it: y (m, left).")]
         public float ExitPointY { get; init; }
+
+        // ⭐⭐ CE-13418 — the lab's timings and headings, per door and direction
+        [Description("Door: getting in by it. Empty = its style's measured one.")]
+        public BoardingClipDto? In { get; init; }
+        [Description("Door: getting out by it. Empty = its style's measured one.")]
+        public BoardingClipDto? Out { get; init; }
 
         /// <summary>Does it say where he stands after getting out?</summary>
         public bool HasExitPoint => ExitPointX != 0f || ExitPointY != 0f;

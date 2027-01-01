@@ -1,0 +1,227 @@
+{
+ "kit": "/Game/Hrot/Vehicles/NC/DA_Car_HMMWV",
+ "out": "C:/Users/pjane/AppData/Local/Temp/claude/4b71931bac983b08/6d8d978b-d70f-48e5-a522-00e463b21844/scratchpad/cars/kit_HMMWV/kit-out.json",
+ "flashSize": 6,
+ "damageFxScale": 1.0,
+ "engineDeck": [
+  180,
+  0,
+  110
+ ],
+ "lights": [],
+ "meshes": [
+  {
+   "mesh": "/Game/Hrot/Vehicles/NC/HMMWV/SM_HMMWV_Body",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "mesh": "/Game/Hrot/Vehicles/NC/HMMWV/SM_HMMWV_DoorFL",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "opening": 0,
+   "openAngle": 65,
+   "hingePivot": [
+    94,
+    -107,
+    0
+   ],
+   "hingeAxis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "mesh": "/Game/Hrot/Vehicles/NC/HMMWV/SM_HMMWV_DoorFR",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "opening": 1,
+   "openAngle": -65,
+   "hingePivot": [
+    94,
+    107,
+    0
+   ],
+   "hingeAxis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "mesh": "/Game/Hrot/Vehicles/NC/HMMWV/SM_HMMWV_DoorRL",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "opening": 2,
+   "openAngle": 65,
+   "hingePivot": [
+    9,
+    -107,
+    0
+   ],
+   "hingeAxis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "mesh": "/Game/Hrot/Vehicles/NC/HMMWV/SM_HMMWV_DoorRR",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "opening": 3,
+   "openAngle": -65,
+   "hingePivot": [
+    9,
+    107,
+    0
+   ],
+   "hingeAxis": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "seats": [
+  {
+   "name": "passenger",
+   "loc": [
+    -73,
+    -55,
+    26
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "pose": "/Game/Hrot/People/Anims_USSoldier/RTG_Driving_mixamo_com.RTG_Driving_mixamo_com"
+  },
+  {
+   "name": "passenger",
+   "loc": [
+    -73,
+    55,
+    26
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "pose": "/Game/Hrot/People/Anims_USSoldier/RTG_Driving_mixamo_com.RTG_Driving_mixamo_com"
+  },
+  {
+   "name": "passenger",
+   "loc": [
+    20,
+    55,
+    24
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "pose": "/Game/Hrot/People/Anims_USSoldier/RTG_Driving_mixamo_com.RTG_Driving_mixamo_com"
+  },
+  {
+   "name": "gunner",
+   "loc": [
+    -40,
+    0,
+    70
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "pose": "/Game/Hrot/People/Anims_USSoldier/RTG_Neutral_Idle_mixamo_com.RTG_Neutral_Idle_mixamo_com"
+  },
+  {
+   "name": "station",
+   "loc": [
+    5,
+    0,
+    200
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "pose": "/Game/Hrot/People/Anims_USSoldier/RTG_Neutral_Idle_mixamo_com.RTG_Neutral_Idle_mixamo_com"
+  },
+  {
+   "name": "driver",
+   "loc": [
+    20,
+    -55,
+    24
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "pose": "/Game/Hrot/People/Anims_USSoldier/RTG_Driving_mixamo_com.RTG_Driving_mixamo_com"
+  },
+  {
+   "name": "commander",
+   "loc": [
+    20,
+    55,
+    24
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "pose": "/Game/Hrot/People/Anims_USSoldier/RTG_Driving_mixamo_com.RTG_Driving_mixamo_com"
+  }
+ ]
+}

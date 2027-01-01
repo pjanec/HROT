@@ -203,6 +203,14 @@ public static class AttributeCompilerFactory
                 "AirCombat.Skill",
                 (ref Fdp.Toolkit.Motion.AirCombatState c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { if (FormAttributes.TryEnum<Fdp.Toolkit.Motion.PilotSkill>(ref r, out var skill)) c.Skill = skill; },
                 kind: KindOf("AirCombat.Skill"))
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(   // ⭐ CE-13419
+                "PresetSeat.Vehicle",
+                (ref Fdp.Toolkit.Behavior.Components.PresetSeatIntent c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.HostNetworkId = r.GetInt32(),
+                kind: KindOf("PresetSeat.Vehicle"))
+            .RegisterValuePath<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(
+                "PresetSeat.Index",
+                (ref Fdp.Toolkit.Behavior.Components.PresetSeatIntent c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Seat = (byte)Math.Clamp(r.GetInt32(), 0, 255),
+                kind: KindOf("PresetSeat.Index"))
             .RegisterValuePath<Hrot.Common.Playable>(
                 "Playable.Side",
                 (ref Hrot.Common.Playable c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Side = FormAttributes.Force(ref r),

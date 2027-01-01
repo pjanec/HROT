@@ -1,25 +1,27 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31
+updated: 2027-01-01
 current-answer: IN PROGRESS
 -->
-# STATUS — ship lane queue (`2026-12-31` 22:10)
+# STATUS — ship lane queue (`2027-01-01` 00:38)
 
-## IN PROGRESS — CE-13394 (men jam on a landing craft's bow ramp) · `🟡 BUILDING (ship)`
-⭐ **Cause NARROWED, nothing built.** From the recording (R-4475): every trooper who gets off has descended to `z ≈ −0.3`; both stalled men sit at
-`z +0.3`, same y, **0.6 m apart — abreast at the lip**. ⇒ the coordinator's lean, evidenced.
-⛔ **Ruled out by measurement:** the door path (`no DoorPassage component`) · the deck/ramp opt-in · the replan flag alone · the start height.
-⚠ **Not measured:** the MECHANISM (narrow navmesh edge vs two agent radii vs avoidance deadlock). ⭐ Next: the walkable width at `y ≈ 697.5` vs the infantry agent radius.
-📄 `NOTE_Ship_To_Coordinator_CE13394_Abreast_At_The_Lip.md` · ruling B WITHDRAWN by the coordinator after my correction.
+## IN PROGRESS
+| row | where it stands | next |
+|---|---|---|
+| **CE-13394 · CE-15028 · CE-3794 · CE-16043** (a ramp and those on their way over it) | BUILT, red-proved; every scenario that can run here passes; strict parallel 4 / 4; threads 1 / 4 / 8 equal (`mb-c130-board-ramp-up`; the ferry's second half running) · 📄 [§5q](../../designs/naval/DESIGN_Vehicles_With_Decks.md) | smoke; close the rows; fill the gates in [the note](NOTE_Ship_To_Coordinator_CE13394_The_Ramp_Closed_On_Them.md) |
+| **CE-16044 · CE-16046** (one ambulance for one man; a man down is its own small incident) | BUILT, rails pass; found by the showcase | red-proofs; `pl-witness-sees`, `ir-patrol-finds`, `pl-witness`, `ir-patrol`; the incident feature group |
+| **CE-13403** (`lc-showcase-patrol-notices`) | 4th run going: R1 (one ambulance) passes since CE-16044; he must now live (CE-16046) | golden (`--verify-capture`), `preview.jpg`, close |
 
-## ⛔ Two corrections of mine on this row, both pushed
-1. *"no production file knows both `DoorState` and `VehicleOpenings`"* — **FALSE** (`FrameDoors.cs` does; three production files do). An absence in a grep is not an absence in the repo.
-2. *"the ramp is a door, `DoorPassageSystem` blocks them"* — **FALSE** (the stuck man has no `DoorPassage` component).
+⚠ Checking: `CivilianHsmTests.CE13405_AThirdJoins…` is red, alone too; being run at the base `ff753c15f0`.
 
-## QUEUED
-- CE-13403 (ship's showcase) · `HANDOFF_Coordinator_To_Ship_S6_Showcase_Nice_City.md`
-- CE-13324 / CE-13325 (EmergencyRun, the way home) — the S4 batch
-- CE-16029 second defect (`PositionGeodetic` is all properties) — only if it breaks a scenario
+## NEXT
+**CE-13421** — a squad mounts and dismounts an APC by its rear ramp / doors ([handoff](HANDOFF_Coordinator_To_Ship_Apc_Rear_Ramps_And_Doors.md), on `coordinator`; merge it first). Waits for drone's CE-13418 step ⑤ for the types' data, or starts on a test type.
+
+## TO TELL THE COORDINATOR
+"Notices a FIRE" was never built (CE-13373 sees a man down, a fight, a crime) · a `Police` call still brings a car per caller · a later blast does not raise a small incident to MAJOR.
+
+## FILED, NOT TAKEN
+CE-16045 (a swimmer never gets back aboard a landing craft under way; older, CE-16039's family).
 
 ## PARKED
-CE-16038 (freeboard gate, hypothesis falsified) · CE-16039 (swim to a seat on a long hull, two fixes reverted) · CE-16028/29/30 (open for the user)
+CE-16038 · CE-16039 · CE-16028 / 29 / 30 (open for the user) · CE-16029's second defect only if it breaks a scenario. ⚠ `ar-ferry-jeep-and-passengers` cannot run here (terrain `arch-phawt` is not in the repo).

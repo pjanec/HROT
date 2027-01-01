@@ -16,6 +16,8 @@ namespace Fdp.Toolkit.Behavior
         Lower = 2,
         /// <summary>⭐ <c>CE-3745</c> — RAISE that ramp / close that door.</summary>
         Raise = 3,
+        /// <summary>⭐ <c>CE-15028</c> — LOWER the ramp for one who goes over it: as <see cref="Lower"/>, but it is not held down — unused, it comes up again by itself.</summary>
+        LowerToPass = 4,
     }
 
     /// <summary>

@@ -30,6 +30,7 @@
     <ProjectReference Include="..\Training\Hrot.Training\Hrot.Training.csproj" />   <!-- ⭐ CE-4732 — the deploy server's trainee rails run against FakeTrainingService -->
     <ProjectReference Include="..\Hrot.Player\Hrot.Player.csproj" />   <!-- CE-4208: the R-134 placement scan must reach IG's wire types -->
     <ProjectReference Include="..\..\Network\Hrot.Network.NED\Hrot.Network.NED.csproj" />
+    <ProjectReference Include="..\..\Network\Hrot.Network.Gameplay\Hrot.Network.Gameplay.csproj" />   <!-- ⭐ CE-3943 — the gameplay wire's DDS types and GameplayWire -->
     <ProjectReference Include="..\..\..\FDP\Engine\Fdp.Core\Fdp.Core.csproj" />
     <ProjectReference Include="..\..\..\FDP\Engine\Fdp.ModuleHost\Fdp.ModuleHost.csproj" />
     <!-- GZH-011: LayerControlGizmoTests need ComponentEditServiceBuilder -->

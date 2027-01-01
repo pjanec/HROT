@@ -1,6 +1,6 @@
 using CycloneDDS.Runtime;
 
-namespace Hrot.Gameplay;
+namespace Hrot.Gameplay;   // ⭐ kept (CE-3943): the class moved assemblies, its name did not
 
 /// <summary>
 /// ⭐ DESIGN_Player_Join.md §9 (S1-a) — the gameplay wire of ONE node: a LAZY <see cref="DdsReader{T}"/> / <see cref="DdsWriter{T}"/> per topic over the
@@ -25,16 +25,16 @@ public sealed class GameplayWire : IGameplayWire, IDisposable
     public GameplayWire(DdsParticipant? participant) => _participant = participant;
 
     // ⭐ S12-2 — the IGameplayWire view: thin adapters over the lazy DDS ends (an accessor still creates the end on first use, as before; cached so asking costs nothing)
-    private DdsIn<DeployRequestTopic>? _inRequests;   private DdsOut<DeployStatusTopic>? _outStatus;   private DdsOut<DeployOfferTopic>? _outOffers;   private DdsOut<PlayerSlotTopic>? _outSlot;
-    private DdsOut<DeployRequestTopic>? _outRequest;  private DdsIn<DeployStatusTopic>? _inStatus;     private DdsIn<DeployOfferTopic>? _inOffers;     private DdsIn<PlayerSlotTopic>? _inSlot;
-    IGameplayIn<DeployRequestTopic>? IGameplayWire.Requests => Requests is { } r ? _inRequests ??= new DdsIn<DeployRequestTopic>(r) : null;
-    IGameplayOut<DeployStatusTopic>? IGameplayWire.Status => Status is { } w ? _outStatus ??= new DdsOut<DeployStatusTopic>(w) : null;
-    IGameplayOut<DeployOfferTopic>? IGameplayWire.Offers => Offers is { } w ? _outOffers ??= new DdsOut<DeployOfferTopic>(w) : null;
-    IGameplayOut<PlayerSlotTopic>? IGameplayWire.SlotWriter => SlotWriter is { } w ? _outSlot ??= new DdsOut<PlayerSlotTopic>(w) : null;
-    IGameplayOut<DeployRequestTopic>? IGameplayWire.RequestWriter => RequestWriter is { } w ? _outRequest ??= new DdsOut<DeployRequestTopic>(w) : null;
-    IGameplayIn<DeployStatusTopic>? IGameplayWire.StatusReader => StatusReader is { } r ? _inStatus ??= new DdsIn<DeployStatusTopic>(r) : null;
-    IGameplayIn<DeployOfferTopic>? IGameplayWire.OfferReader => OfferReader is { } r ? _inOffers ??= new DdsIn<DeployOfferTopic>(r) : null;
-    IGameplayIn<PlayerSlotTopic>? IGameplayWire.SlotReader => SlotReader is { } r ? _inSlot ??= new DdsIn<PlayerSlotTopic>(r) : null;
+    private DdsIn<DeployRequestTopic, DeployRequestMessage>? _inRequests;   private DdsOut<DeployStatusTopic, DeployStatusMessage>? _outStatus;   private DdsOut<DeployOfferTopic, DeployOfferMessage>? _outOffers;   private DdsOut<PlayerSlotTopic, PlayerSlotMessage>? _outSlot;
+    private DdsOut<DeployRequestTopic, DeployRequestMessage>? _outRequest;  private DdsIn<DeployStatusTopic, DeployStatusMessage>? _inStatus;     private DdsIn<DeployOfferTopic, DeployOfferMessage>? _inOffers;     private DdsIn<PlayerSlotTopic, PlayerSlotMessage>? _inSlot;
+    IGameplayIn<DeployRequestMessage>? IGameplayWire.Requests => Requests is { } r ? _inRequests ??= new DdsIn<DeployRequestTopic, DeployRequestMessage>(r, GameplayWireConvert.ToMessage) : null;
+    IGameplayOut<DeployStatusMessage>? IGameplayWire.Status => Status is { } w ? _outStatus ??= new DdsOut<DeployStatusTopic, DeployStatusMessage>(w, GameplayWireConvert.ToTopic) : null;
+    IGameplayOut<DeployOfferMessage>? IGameplayWire.Offers => Offers is { } w ? _outOffers ??= new DdsOut<DeployOfferTopic, DeployOfferMessage>(w, GameplayWireConvert.ToTopic) : null;
+    IGameplayOut<PlayerSlotMessage>? IGameplayWire.SlotWriter => SlotWriter is { } w ? _outSlot ??= new DdsOut<PlayerSlotTopic, PlayerSlotMessage>(w, GameplayWireConvert.ToTopic) : null;
+    IGameplayOut<DeployRequestMessage>? IGameplayWire.RequestWriter => RequestWriter is { } w ? _outRequest ??= new DdsOut<DeployRequestTopic, DeployRequestMessage>(w, GameplayWireConvert.ToTopic) : null;
+    IGameplayIn<DeployStatusMessage>? IGameplayWire.StatusReader => StatusReader is { } r ? _inStatus ??= new DdsIn<DeployStatusTopic, DeployStatusMessage>(r, GameplayWireConvert.ToMessage) : null;
+    IGameplayIn<DeployOfferMessage>? IGameplayWire.OfferReader => OfferReader is { } r ? _inOffers ??= new DdsIn<DeployOfferTopic, DeployOfferMessage>(r, GameplayWireConvert.ToMessage) : null;
+    IGameplayIn<PlayerSlotMessage>? IGameplayWire.SlotReader => SlotReader is { } r ? _inSlot ??= new DdsIn<PlayerSlotTopic, PlayerSlotMessage>(r, GameplayWireConvert.ToMessage) : null;
 
     /// <summary>True when there is a participant to put topics on.</summary>
     public bool HasParticipant => _participant is not null;
@@ -75,29 +75,35 @@ public sealed class GameplayWire : IGameplayWire, IDisposable
 }
 
 /// <summary>⭐ S12-2 — a DDS reader as an <see cref="IGameplayIn{T}"/>: a valid sample is alive; an instance that ended (disposed, or its writer gone) is a not-alive sample whose <c>Data</c> is the KEY, decoded with <c>DdsTypeSupport.FromNative</c> (the one shape the four read loops share).</summary>
-internal sealed class DdsIn<T> : IGameplayIn<T> where T : struct
-{
-    private readonly DdsReader<T> _reader;
-    public DdsIn(DdsReader<T> reader) => _reader = reader;
+internal delegate TTo WireConvert<TFrom, TTo>(in TFrom from);
 
-    public int TakeInto(List<GameplaySample<T>> into)
+/// <summary>⭐ CE-3943 — one DDS reading end as an engine end: each sample's topic is converted to its message (a field copy; the strings and lists are
+/// handed over, not copied, so no allocation beyond what the DDS read already made).</summary>
+internal sealed class DdsIn<TTopic, TMsg> : IGameplayIn<TMsg> where TTopic : struct
+{
+    private readonly DdsReader<TTopic> _reader;
+    private readonly WireConvert<TTopic, TMsg> _convert;
+    public DdsIn(DdsReader<TTopic> reader, WireConvert<TTopic, TMsg> convert) { _reader = reader; _convert = convert; }
+
+    public int TakeInto(List<GameplaySample<TMsg>> into)
     {
         int before = into.Count;
         using var loan = _reader.Take();
         foreach (var s in loan)
         {
-            if (s.IsValid) into.Add(new GameplaySample<T>(s.Data, true));
-            else if (s.Info.InstanceState != DdsInstanceState.Alive) into.Add(new GameplaySample<T>(DdsTypeSupport.FromNative<T>(s.NativePtr), false));
+            if (s.IsValid) { var data = s.Data; into.Add(new GameplaySample<TMsg>(_convert(in data), true)); }
+            else if (s.Info.InstanceState != DdsInstanceState.Alive) { var key = DdsTypeSupport.FromNative<TTopic>(s.NativePtr); into.Add(new GameplaySample<TMsg>(_convert(in key), false)); }
         }
         return into.Count - before;
     }
 }
 
-/// <summary>⭐ S12-2 — a DDS writer as an <see cref="IGameplayOut{T}"/>.</summary>
-internal sealed class DdsOut<T> : IGameplayOut<T> where T : struct
+/// <summary>⭐ CE-3943 — one DDS writing end as an engine end: each message is converted to its topic, then written.</summary>
+internal sealed class DdsOut<TTopic, TMsg> : IGameplayOut<TMsg> where TTopic : struct
 {
-    private readonly DdsWriter<T> _writer;
-    public DdsOut(DdsWriter<T> writer) => _writer = writer;
-    public void Write(in T value) => _writer.Write(value);
-    public void DisposeInstance(in T key) => _writer.DisposeInstance(key);
+    private readonly DdsWriter<TTopic> _writer;
+    private readonly WireConvert<TMsg, TTopic> _convert;
+    public DdsOut(DdsWriter<TTopic> writer, WireConvert<TMsg, TTopic> convert) { _writer = writer; _convert = convert; }
+    public void Write(in TMsg value) => _writer.Write(_convert(in value));
+    public void DisposeInstance(in TMsg key) => _writer.DisposeInstance(_convert(in key));
 }

@@ -56,7 +56,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
 
             foreach (var e in repo.Query().With<Health>().With<InjuryThresholds>().With<SimTransform>().Build())
             {
-                if (e == self) continue;
+                if (e == self || Fdp.Toolkit.Animals.Animals.IsAnimal(repo, e)) continue;   // ⭐ CE-13379 — a shot animal is no casualty (📐 s6-buffalo: the officer's partner carried the buffalo to the ambulance point)
                 ref readonly var health = ref repo.GetComponentRO<Health>(e);
                 var state = Injury.StateOf(repo, e, in health);
                 // ⛔ the dead are passed by; a man who is Ok is no casualty

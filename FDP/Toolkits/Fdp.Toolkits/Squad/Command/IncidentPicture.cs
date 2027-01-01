@@ -26,6 +26,8 @@ namespace Fdp.Toolkit.Squad.Command
         DangerousAnimal = 5,
         /// <summary>⭐ <c>CE-13396</c> — a theft: small; the police look for the man by his description. Appended.</summary>
         Theft = 6,
+        /// <summary>⭐ <c>CE-16046</c> — somebody lies hurt and nobody knows why: small; the ambulance goes straight to him. Appended.</summary>
+        ManDown = 7,
     }
 
     /// <summary>
@@ -181,8 +183,9 @@ namespace Fdp.Toolkit.Squad.Command
         public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default)
         {
             var kind = (RequestKind)r.Subtype;
+            if (kind == RequestKind.ShotsFired && AreItsOwnShots(repo, toUnit, r.At)) return;   // ⭐ CE-13379
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
-                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft)) return;
+                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
             int suspect = (kind is RequestKind.ArmedMan or RequestKind.Theft) && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
@@ -213,18 +216,29 @@ namespace Fdp.Toolkit.Squad.Command
         /// </summary>
         public static void Split(EntityRepository repo, Entity toUnit, in CommandReport r, out bool police, out bool casevac)
         {
-            police = true; casevac = r.Wia > 0;
+            bool manDown = (RequestKind)r.Subtype == RequestKind.ManDown;   // ⭐ CE-16046 — nobody but an ambulance is asked for; a later caller adds one only when he reports more hurt
+            police = !manDown; casevac = r.Wia > 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return;
             ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) > merge) return;
             police = false;
-            casevac &= p.Wia == 0 && p.Casualties == 0;
+            casevac &= manDown ? r.Wia > p.Wia : p.Wia == 0 && p.Casualties == 0;
         }
 
         /// <summary>⭐ <c>CE-13391</c> — does this <see cref="RequestKind.ShotsFired"/> call still ask for the armed response team: the first one does. Called BEFORE <see cref="FoldRequest"/>.</summary>
-        public static bool FirstShots(EntityRepository repo, Entity toUnit)
-            => !repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit) || repo.GetComponentRO<IncidentPicture>(toUnit).ShotsFired == 0;
+        public static bool FirstShots(EntityRepository repo, Entity toUnit, Vector3 at)
+            => !AreItsOwnShots(repo, toUnit, at) && (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit) || repo.GetComponentRO<IncidentPicture>(toUnit).ShotsFired == 0);
+
+        /// <summary>⭐⭐ <c>CE-13379</c> — "they are shooting", heard where the HQ's own officer is dealing with a dangerous animal: it is he who shoots, and the call changes nothing.
+        /// 📐 <c>s6-buffalo</c>: a man in a shop called the officer's shots in 30 s later; the incident became a MAJOR one and his car was sent off without him.</summary>
+        public static bool AreItsOwnShots(EntityRepository repo, Entity toUnit, Vector3 at)
+        {
+            if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return false;
+            ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
+            return p.Kind == IncidentKind.DangerousAnimal && p.State >= IncidentState.Working
+                && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y)) <= (p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres);
+        }
 
         private static IncidentKind KindOf(RequestKind call) => call switch
         {
@@ -233,12 +247,13 @@ namespace Fdp.Toolkit.Squad.Command
             RequestKind.ArmedMan => IncidentKind.ArmedMan,
             RequestKind.Disturbance => IncidentKind.Disturbance,
             RequestKind.DangerousAnimal => IncidentKind.DangerousAnimal,
+            RequestKind.ManDown => IncidentKind.ManDown,
             RequestKind.Theft => IncidentKind.Theft,
             _ => IncidentKind.Major,
         };
 
         /// <summary>⭐ <c>CE-13375</c> — a SMALL incident (no attacker): straight to the stands, nothing to secure before work, nobody watching from the air.</summary>
-        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance or IncidentKind.DangerousAnimal or IncidentKind.Theft;
+        public static bool IsSmall(IncidentKind kind) => kind is IncidentKind.TrafficAccident or IncidentKind.Arrest or IncidentKind.ArmedMan or IncidentKind.Disturbance or IncidentKind.DangerousAnimal or IncidentKind.Theft or IncidentKind.ManDown;
 
         /// <summary>⭐ <c>CE-13375</c> / <c>CE-13378</c> / <c>CE-13381</c> — the police car comes for its OFFICER's job (an arrest, a man with a gun to find, a fight):
         /// it waits for him and drives home once he is back. ⭐ One predicate for all three (merged at the coordinator, `2026-12-31` — aero's <c>TakesAMan</c> and drone's
@@ -247,7 +262,7 @@ namespace Fdp.Toolkit.Squad.Command
 
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {
-            if (kind is not (RequestKind.Casevac or RequestKind.TrafficAccident)) return;
+            if (kind is not (RequestKind.Casevac or RequestKind.TrafficAccident or RequestKind.ManDown)) return;
             p.Casualties = Math.Max(p.Casualties, r.Count);
             p.Wia = Math.Max(p.Wia, r.Wia);
             p.Kia = Math.Max(p.Kia, r.Kia);

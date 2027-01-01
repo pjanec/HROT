@@ -1,0 +1,74 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5q (CE-15028, CE-13394)",
+ "runFor": 130,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the HMMWV reaches (200, 478) up the beach within 6 m",
+   "on": "near",
+   "who": "Blue Jeep",
+   "point": [
+    200,
+    478
+   ],
+   "within": 6,
+   "before": 90
+  },
+  {
+   "name": "(F2) all four troopers reach (200, 483) within 6 m",
+   "on": "near",
+   "who": "*Trooper",
+   "quantifier": "all",
+   "point": [
+    200,
+    483
+   ],
+   "within": 6,
+   "before": 110
+  },
+  {
+   "name": "(F3) the ramp is up, or coming up again, at the end",
+   "on": "field",
+   "who": "Blue Car ferry",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "atEnd": true
+  },
+  {
+   "name": "(R1) nobody gives up at the raised ramp",
+   "never": {
+    "on": "field",
+    "who": "*Blue ",
+    "path": "NavigationStatus.Result",
+    "op": "==",
+    "value": "FailedBlocked"
+   }
+  },
+  {
+   "name": "(R2) nobody swims",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R3) the HMMWV is never under the water (z below -0.5)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jeep",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  }
+ ]
+}
