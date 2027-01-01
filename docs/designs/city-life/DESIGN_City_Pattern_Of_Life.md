@@ -434,6 +434,44 @@ the car drives out, the door shuts; at 17:30 it returns and is removed inside) �
 **B′** (backend, shared with Urban Incident §17) — ⭐ PL-17 the vehicle layer through an open Garage-kind door; **C** (behaviors) — households and the car
 lifecycle; **A** (terrain) — OSM garages as garages with doors.
 
+### 8.3 The household trip — the build split, the module view and the scenarios *(coordinator, `2027-01-01`; the user: "dispatch the household trips … pick your implementation order"; rows CE-13445 / CE-13446)*
+
+⭐ **The order:** ① **backend — the engine half (CE-13445)**, after its CE-3936 and CE-13442 (CE-13442 fixes the one SUMO → ours conversion path this half reuses): the
+driveway road point (G2), the two switches keeping one id (C-2), the hidden places and the open lots' bay table derived at load (§8.2, C-4), the `TripGenerator`
+on the muscle (C-1, C-5, PL-5's one hourly profile). It touches `Hrot.Traffic` and the terrain load, ⛔ none of the taxi's files, so it runs in parallel with
+the taxi. ② **drone — the behaviour half (CE-13446)**, after the taxi (CE-13444), because it REUSES what the taxi builds in shared places
+([Taxi §8](DESIGN_Taxi_Service.md)): the garage end (drive in, close behind — G5 moved to one place —, remove behind the shut door, and the reverse), the person
+out by his door walking on to a spot, the spot query (PL-1). It builds the `CarTrip` brain: the off-net legs, the park move into a bay (G4), the household on
+`Home` (PL-18). ③ later, **terrain — OSM house garages with doors (PL-16)**, so the nice city (`demo-city-green`) has them for the showcase; the feature tests
+run on `living-town`, which has garages today.
+
+```mermaid
+graph TD
+  LOAD["terrain load (muscle)"] --> HP["hidden places + open lots with bays + each garage's driveway road point (NEW, backend)"]
+  MUSCLE["muscle serial step (SimHost / the node that owns the terrain)"] --> TG["TripGenerator (NEW, backend): PL-5 hourly profile, seeded, trip table (unmanaged, recorded)"]
+  TG -->|"car + driver, one creation request, inside the garage, door shut"| CAR["our car + driver: CarTrip brain (NEW, drone)"]
+  BRAIN["brain phase (parallel, every brain node)"] --> CAR
+  CAR -->|"garage door open, own path out (CE-13292)"| SW1["switch ours -> SUMO at the driveway road point, SAME id (NEW, backend)"]
+  SW1 --> SUMO["SUMO drives the city (existing, AQ93)"]
+  SUMO --> SW2["switch SUMO -> ours at the destination's road point, SAME id, type + paint kept (AQ93 hit-car path + CE-13442)"]
+  SW2 --> CAR2["our car: own path in, door closes behind (shared helper, G5), removed once shut (built with the taxi)"]
+  SW2 --> LOT["or: own path to a reserved bay in an open lot (G4); driver out by his door, walks to his spot (taxi's person step)"]
+```
+*What the module view shows that prose hid: the trip generator is a MUSCLE step (it needs the terrain) and the car's brain runs in the brain phase; the two meet
+only through the creation request and the trip table — and every off-road metre is ours while every road metre is SUMO's, with the switches at named road points.*
+
+**Scenarios** *(R-4277; `living-town`; each states its expectation in its `description` and as `checks.json` rows + a golden; realism rows strict (R-3130),
+timings are bands; the story authored in the scenario — ⛔ no `do` rows (CE-2618); a cue the grammar cannot say ⇒ extend the grammar)*
+
+| scenario | the story | machine rows — ALL must pass |
+|---|---|---|
+| **`pl-house-garage`** | at 07:40 a household's car leaves its house garage for work; at 17:30 a car comes home | ① the car and its driver are made INSIDE the garage with the door SHUT (the birth frame reads the door closed) · ② the door opens, the car drives out on our own path to the driveway road point · ③ the door closes behind it · ④ it switches to SUMO there with the SAME network id (no second entity, no gap > 1 s with neither) · ⑤ SUMO drives it (in traffic, never priority) · ⑥ coming home it leaves SUMO at THIS garage's driveway road point (≤ 5 m), same id, same type and paint · ⑦ the door opens, it drives in, the door closes · ⑧ car and driver removed only AFTER the door is shut, never in view · ⑨ no contact with any vehicle or person |
+| **`pl-underground`** | a car is made on an underground level, drives up the ramp and away; another comes in and is removed below | ① made and removed only on the underground level (never seen from the street) · ② up / down the ramp on our own path · ③ switches at the entrance road point, same id · ④ no contact |
+| **`pl-carpark-ramp`** | a car drives into a car park, up the inner ramp to an upper deck (a covered level) and is removed there | ① up the ramp on our own path · ② removed only on a covered level · ③ never through a wall or a closed door |
+| **`pl-open-lot`** | a shopper's car parks in a mall's open surface lot; later it leaves | ① a bay is RESERVED before the car sets off (the trip's lot and bay) and never given to a second car · ② the car stops IN its bay (≤ 0.5 m from the bay centre, heading along the bay axis ± 10°) · ③ the driver gets out by his door and walks to the mall's entrance · ④ the car stays (an entity, no brain running) until its departure time · ⑤ the driver walks back, gets in, the car leaves and the bay is freed · ⑥ a full lot sends the next car to the next lot with a free bay |
+| **`pl-rush-hour`** | the town from 06:00 to 10:00 | ① the trips follow the hourly profile (the 07:00–09:00 count above the 06:00 count, in the authored ratio band) · ② SUMO's background demand and the household trips share ONE profile — no trip counted twice · ③ cars ours at once stay under the cap (off-net legs only) · ④ the same world at 1, 4 and 8 threads (parallel safety — not the verdict) |
+| **`pl-regression`** | `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` and the taxi's `tx-go-home` | unchanged and green — the shared garage end, the switches and the bays change nothing they prove |
+
 ## 9. PL-8 — the witness call: the city reports its own incident *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Witness_Calls.md); PLAN_Living_City §13 WC-1…WC-5)*
 
 ### 9.1 INVENTORY — measured `2026-12-29` *(⚠ grep + call-site reads; the codebase-memory graph was not consulted — coverage is NOT graph-confirmed)*
