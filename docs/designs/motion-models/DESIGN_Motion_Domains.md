@@ -292,6 +292,8 @@ arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205
 | then | follow on from the first later point of the path ONE turn reaches, within 4 turning radii, entered along the path's way |
 | ⛔ never passed over | a wall or water on the straight way there; a leg of the path in water or over a link (📐 `CE-3867`'s 2 m shallow strip) ⇒ as before |
 
+⭐ The second cause, the PATH itself: at a crossing our lane route ran up to the middle of the junction and back — [Road Convoy S-4](../vehicle-tactics/DESIGN_Road_Convoy.md), `RoadGraphRouter.JoinLanes`.
+
 Rails `CarKinematicsSystemTests.CE13461_*` (4 rows, 430–490° without the rule). Scenario rows: `lc-showcase-armed-response` — no circle in a junction (`flicker what: turn`), no weaving.
 
 ## 5d. The rotorcraft: a flyer that IS its warhead strikes its point — never brakes, never arrives — `CE-2211` (`2026-10-16`, behaviors, cross-lane)
