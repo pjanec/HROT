@@ -2567,6 +2567,7 @@ graph TD
 | D-2 | its entry: the first free seat it serves; Driver ⇒ **Drive (…)** / **Pilot (…)**, Passenger ⇒ **Get in (…)**; all taken ⇒ refused, `SeatTaken` | the reason he can act on (go to another door) |
 | D-3 | a type with no door points, or a door serving neither role ⇒ today's Drive / Board | "no doors ⇒ unchanged" |
 | D-4 | `SeatFor` asks `SeatAtDoor` for a POSSESSED man only | ⛔ AI seating untouched while drone adds doors to many types (CE-13418) |
+| D-4a *(CE-13466, `2027-01-01`)* | the verb follows the SEAT's role, so a type's data must say it: the door that serves the Driver leads to a Driver seat | ⛔ not "he keeps the role he asked for" (the handoff's reading): the menu already takes the door's seat role; the civilian car's seat said Passenger |
 | D-5 | getting out: unchanged (`TryExit` by his seat's door, any man) | measured: `EmbarkedStateSystem.cs:96`, `Embarkation.cs:428` |
 | D-6 | labels are built once (a table by verb × `DoorName`) | ⛔ the HUD calls the rule every frame (R-2084) |
 

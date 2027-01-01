@@ -1,6 +1,6 @@
 {
- "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 14 (CE-13384; the showcase CE-13402) - the player takes a parked car in the nice city; a passer-by sees it and calls.",
- "$doOrdersAreOperatorInputs": "the player's possession, walk and use-key press ARE the test: a human player's input (CE-2618)",
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 14 (CE-13384; the showcase CE-13402) - and CE-13466 - the player takes a parked car by its driver's door and drives off; a passer-by sees it and calls.",
+ "$doOrdersAreOperatorInputs": "the player's possession, walk, use-key press and driving ARE the test: a human player's input (CE-2618)",
  "runFor": 90,
  "golden": {
   "every": 5
@@ -15,29 +15,94 @@
    }
   },
   {
-   "name": "walked",
+   "name": "behind the car",
    "at": "possessed+0.25",
    "body": {
     "station": 1,
-    "walk": "Parked car"
+    "walk": [
+     516.3,
+     643
+    ]
+   }
+  },
+  {
+   "name": "round it",
+   "at": "possessed+3",
+   "body": {
+    "station": 1,
+    "walk": [
+     516.3,
+     647
+    ]
+   }
+  },
+  {
+   "name": "at the driver's door",
+   "at": "possessed+6.5",
+   "body": {
+    "station": 1,
+    "walk": [
+     521,
+     647
+    ]
    }
   },
   {
    "name": "taken",
-   "at": "possessed+5",
+   "at": "possessed+11",
    "body": {
     "station": 1,
     "use": "Parked car"
+   }
+  },
+  {
+   "name": "foot down",
+   "at": "taken+0.25",
+   "body": {
+    "station": 1,
+    "drive": [
+     610,
+     645
+    ]
    }
   }
  ],
  "expect": [
   {
-   "name": "the thief is in the car's seat",
+   "name": "the thief is offered to a player as he is authored: no editor step (CE-13466)",
+   "on": "field",
+   "who": "Car thief",
+   "path": "Playable.SlotName",
+   "op": "==",
+   "value": "Car thief",
+   "before": 0.5
+  },
+  {
+   "name": "the thief is in the car",
    "on": "aboard",
    "who": "Car thief",
    "of": "Parked car",
    "how": "seated",
+   "after": "taken"
+  },
+  {
+   "name": "at the WHEEL, not beside it (CE-13466)",
+   "on": "field",
+   "who": "Car thief",
+   "path": "IsEmbarkedTag.Seat",
+   "op": "==",
+   "value": 0,
+   "after": "taken"
+  },
+  {
+   "name": "the car drives away on the player's input (CE-13466)",
+   "on": "near",
+   "who": "Parked car",
+   "point": [
+    610,
+    645
+   ],
+   "within": 12,
    "after": "taken"
   },
   {
@@ -78,6 +143,25 @@
     "op": "==",
     "value": 1
    }
+  },
+  {
+   "name": "a police car leaves its station",
+   "on": "exists",
+   "who": "Police station strike 1",
+   "after": "taken"
+  },
+  {
+   "name": "REALISM: he runs over nobody",
+   "never": {
+    "on": "field",
+    "who": "*Passer-by",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
   }
+ ],
+ "later": [
+  "Police station strike 1"
  ]
 }

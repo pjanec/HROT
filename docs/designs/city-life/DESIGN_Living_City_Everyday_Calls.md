@@ -1952,6 +1952,7 @@ graph TD
 | CJ-2 | ⭐ the blow comes AT the pull, long enough to last the crossing out | a blow after it: for 4.5 s his own brain would answer, and the IG could not tell a pull from a man getting out |
 | CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
 | CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
+| CJ-4a *(as built `2027-01-01`, CE-13466)* | ⭐ seat 0's ROLE is Driver, as on every other traffic car | ⛔ it stayed a Passenger seat behind a door that serves the Driver. Since the use key boards by the door (CE-13420) a player there got "Get in", not "Drive": no wheel, and no crime (only *Drive* is a car theft), so no witness and no police. Rail over every type: `VehicleDoorsTests.CE13466_*` |
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 

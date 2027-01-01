@@ -1313,6 +1313,34 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, _w.GetComponentRO<InteractionChannel>(op).ActiveAction);   // no executor was started
         }
 
+        /// <summary>⭐⭐ <c>CE-13466</c> — a player at the driver's door of a parked civilian car is offered Drive and sits in a DRIVER's seat (so his station takes the wheel); at a rear door he is a
+        /// passenger. 🔴 Before: seat 0 was a Passenger seat — "Get in", role Passenger, no drive.</summary>
+        [Fact]
+        public void CE13466_APlayerAtTheCivilianCarsDriverDoor_IsItsDriver_AtARearDoorAPassenger()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Core.Tkb.UrbanCombatTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<ITkbDatabase>(db);
+            var car = Vehicle(Vector3.Zero);
+            _w.AddComponent(car, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar });
+            Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar, out var type));
+            var declared = type!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>()!;
+            var seats = new CarrierSeats { SeatCount = (byte)declared.Seats.Count };
+            for (int i = 0; i < declared.Seats.Count; i++) seats.Roles[i] = declared.Seats[i].Role;
+            if (_w.HasComponent<CarrierSeats>(car)) _w.SetComponent(car, seats); else _w.AddComponent(car, seats);
+
+            var op = Player(DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft) + new Vector3(0f, 0.3f, 0f));
+            var first = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car)[0];
+            Assert.Equal((Fdp.Toolkit.Behavior.Possession.UseVerbKind.Drive, SeatRole.Driver, true), (first.Verb, first.Role, first.Available));
+            int seat = Embarkation.SeatFor(_w, op, car, first.Role);
+            Assert.Equal((0, SeatRole.Driver), (seat, BoardingDoors.RoleOf(_w, car, seat)));
+
+            _w.GetComponentRW<SimTransform>(op).Position = DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft);
+            first = Fdp.Toolkit.Behavior.Possession.OperatorUseActions.For(_w, op, car)[0];
+            Assert.Equal((Fdp.Toolkit.Behavior.Possession.UseVerbKind.Board, SeatRole.Passenger), (first.Verb, first.Role));
+            Assert.Equal(2, Embarkation.SeatFor(_w, op, car, first.Role));
+        }
+
         // ── ⭐⭐ CE-13410 — the carjacking (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §19) ──
 
         private Entity OccupiedCar(out Entity driver, out Entity passenger)
