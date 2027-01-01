@@ -743,7 +743,7 @@ public sealed class TheClusterControlRoutesTests
             {
                 var (result, error) = svc.SearchReplay(new JsonObject { ["condition"] = condition });
                 Assert.Null(error);
-                return result!["hits"]!.AsArray().Select(h => (h!["frame"]!.GetValue<int>(), h["networkId"]?.GetValue<int>())).ToArray();
+                return result!["hits"]!.AsArray().Select(h => (h!["frame"]!.GetValue<int>(), (int?)h["networkId"]?.GetValue<long>())).ToArray();
             }
 
             var alive = Hits(new JsonObject
@@ -758,7 +758,7 @@ public sealed class TheClusterControlRoutesTests
             Assert.Equal(new (int, int?)[] { (4, 2000) }, gone);
 
             var (spans, _) = svc.SearchReplay(new JsonObject { ["lifecycle"] = new JsonObject { ["IdentifierType"] = "NetworkId", ["TargetValue"] = "2000" } });
-            Assert.Equal(2000, Assert.Single(spans!["hits"]!.AsArray())!["networkId"]!.GetValue<int>());
+            Assert.Equal(2000, Assert.Single(spans!["hits"]!.AsArray())!["networkId"]!.GetValue<long>());
         }
         finally { try { System.IO.Directory.Delete(dir, true); } catch { } }
     }

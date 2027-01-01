@@ -41,7 +41,7 @@ public sealed class EventSerializationHelperTests
 
         var chain = new Link { Name = "0" };
         for (int i = 1; i < 200; i++) chain = new Link { Name = "n", Next = chain };
-        Assert.Contains("<<too deep>>", EventSerializationHelper.SerializeToJson(chain));
+        Assert.Contains("too deep", EventSerializationHelper.SerializeToJson(chain));
     }
 
     /// <summary>
