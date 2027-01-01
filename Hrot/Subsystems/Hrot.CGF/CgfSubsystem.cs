@@ -186,6 +186,7 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
 
     // ── Universal breakpoints (UBP-P10T2) ────────────────────────────────────
     private EntityRepository?       _bpPreTickSnapshot;
+    private EntityRepository?       _bpChangeBaseline;   // ⭐ CE-3938 — the "changed" baseline (DataBreakpointComposition), disposed with the snapshot
     private DebugSnapshotProvider?  _bpSnapshotProvider;
     private DataBreakpointManager?  _bpManager;
     private DataBreakpointSystem?   _bpSystem;
@@ -861,8 +862,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
         //    IMPLEMENTATION, not the intent: ruling 62 says a breakpoint hit on CGF freezes the WHOLE
         //    cluster, and being a slave is why the request travels as an INTENT rather than why it
         //    cannot happen.
-        _bpPreTickSnapshot = new EntityRepository();
-        CgfComponentRegistry.RegisterAll(_bpPreTickSnapshot);
+        // ⭐ CE-3938 — this host's recipe for a world that mirrors its own (the rewind snapshot AND the "changed" baseline: DataBreakpointComposition builds both)
+        static EntityRepository MirrorWorld() { var mirror = new EntityRepository(); CgfComponentRegistry.RegisterAll(mirror); return mirror; }
 
         // ⭐⭐ The halt actuator is the pair of togglable groups built at :461-462; the request path is
         //    the node's orchestration bus, which ClusterOpEgressTranslator already forwards to the
@@ -882,7 +883,15 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
         _facetEditService          = bpEditSvc;
         // See BP-29: without _blueprintRegistry, CompileBlueprintVariablePredicate returns a
         // constant-false delegate and blueprint conditional breakpoints silently never fire.
-        var bpPredicateCompiler    = new PredicateCompiler(bpEditSvc, _behaviorRegistry, _blueprintRegistry);
+        // ⭐⭐ CE-3938 (docs/DESIGN_Behaviour_Debugging.md §8c) — THE ONE composition, shared with the editor: the compilers, the rewind snapshot, the
+        //   manager and its check, CE-1284's "changed" baseline (PreFrame, before Input — 📌 this host had NONE, so a Changed breakpoint here compared with
+        //   the after-Input copy) and the staged-write drain (W3/W5, fed the kernel's publishing signal like the editor's). Registered here, at once.
+        var bpStack = Hrot.Diagnostics.Breakpoints.DataBreakpointComposition.Compose(
+            _context.World, MirrorWorld, bpTimeAdapter, bpEditSvc, _behaviorRegistry, _blueprintRegistry,
+            sys => _context.Kernel.RegisterGlobalSystem(sys), () => _context.Kernel.IsPublishingGlobalTime);
+        _bpPreTickSnapshot         = bpStack.PreTick;
+        _bpChangeBaseline          = bpStack.ChangeBaseline;
+        var bpPredicateCompiler    = bpStack.Predicates;
         // ⭐ Kept: the Blueprint node drawers need the SAME compiler (EQS design §17.8) — a production
         //   caller that HAS a dependency must pass it, not build a second one.
         _bpPredicateCompiler       = bpPredicateCompiler;
@@ -908,13 +917,10 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
                 BehaviourParamsType = Hrot.Editor.AiComposition.ChildInputTypes.Lookup(() => _behaviorRegistry),
                 SopParamsType       = Hrot.Editor.AiComposition.ChildInputTypes.ParamsDtoLookup(() => _behaviorRegistry),   // CE-2083
             });
-        var bpEventScannerCompiler = new EventScannerCompiler(bpEditSvc);
-        _bpSnapshotProvider        = new DebugSnapshotProvider(_bpPreTickSnapshot);
-        _bpManager                 = new DataBreakpointManager(
-            _context.World, _bpPreTickSnapshot, _bpSnapshotProvider,
-            bpTimeAdapter, bpPredicateCompiler, bpEventScannerCompiler);
+        _bpSnapshotProvider        = bpStack.Snapshots;
+        _bpManager                 = bpStack.Manager;
         bpTimeAdapter.SetManager(_bpManager);
-        _bpSystem                  = new DataBreakpointSystem(_bpManager, _context.World.Bus);
+        _bpSystem                  = bpStack.System;
 
         // ⭐⭐⭐ CE-052 (Axis-C E4) — THE INSPECTOR'S MUTATION INTERCEPTOR, which this host never set.
         // 📄 docs/DESIGN_Cgf_View_Inspector_Slice.md §1 / §4 ①.
@@ -992,20 +998,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
                 (Fdp.Toolkit.Orchestration.Assets.AssetTokens.Kinds.FromAssetKindName(c.Kind.ToString()), c.BaseFolder)),
             AssetAuthoring));
 
-        _context.Kernel.RegisterGlobalSystem(_bpSnapshotProvider);
-        _context.Kernel.RegisterGlobalSystem(_bpSystem);
-
-        // ⭐⭐⭐ W3/W5 — THE STAGED-WRITE DRAIN, and this host needs it for the same reason the editor
-        //    does. 📄 DESIGN_Staged_Live_Write.md §8.
-        // 🔴 W5 removed the drain from DataBreakpointManager.RequestStep/RequestContinue, because the
-        //    kernel's PreFrame pull is the one implementation (ruling 9) and a toolbar pause never
-        //    calls either method. ⇒ ⛔ WITHOUT THIS LINE a staged edit in a CGF world would queue and
-        //    never apply — 📌 exactly the "accepted and silently discarded" failure MIN was built to
-        //    end, moved to a second host.
-        // 📐 Measured: this is the ONLY other production site that constructs a DataBreakpointManager.
-        //    ⚠ Railed by WithNoDrainRegistered_AStagedEditNeverLands, which drives the negative.
-        _context.Kernel.RegisterGlobalSystem(
-            new Fdp.ModuleHost.Time.ResumeAndDrainSystem(_bpManager));
+        // ⭐ CE-3938 — the snapshot, the check, the "changed" baseline and the staged-write drain (DESIGN_Staged_Live_Write.md §8, W3/W5 — railed by
+        //   WithNoDrainRegistered_AStagedEditNeverLands) are all registered by the ONE composition above.
         // ─────────────────────────────────────────────────────────────────────────
     }
 
@@ -2867,6 +2861,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
         _bpManager = null;
         _bpPreTickSnapshot?.Dispose();
         _bpPreTickSnapshot = null;
+        _bpChangeBaseline?.Dispose();   // ⭐ CE-3938
+        _bpChangeBaseline = null;
         _physicsModule?.Dispose();
         _physicsModule = null;
         _bootstrapper?.DisposeTraining();   // ⭐ CE-4761 part 2 — the training HTTP host, if the port was set
