@@ -1,0 +1,100 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13445 ③ (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-carpark-ramp, §8.2 hidden places) - a shopper's car on the north loop road of living-town drives into the car park (62, 256.5), up its inner vehicle ramp along the east wall (x 91) to a bay on the upper deck (72, 276.5, 3 m up) - a COVERED level (the flat roof at 6 m over it) - and leaves the world there (the ParkHidden behaviour: it asks the muscle whether its spot is a hidden place, then is put away). Judge: it climbs the ramp on our own path, reaches the bay on the deck, and is gone only there; it is never removed on the street. A second car told the same on the open street (Street car, to (125, 240)) parks and STAYS: the street is seen, so nobody vanishes there."
+  },
+  "entities": {
+    "1c000002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          69,
+          245,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Shopper car",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445400-0000-4000-8000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "ParkHidden",
+              "behaviorParams": {
+                "spot": [
+                  72,
+                  276.5,
+                  3
+                ],
+                "speed": 4
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445400-0000-4000-8000-0000000000bb": {
+      "SimTransform": {
+        "Position": [
+          120,
+          240,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Street car",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445400-0000-4000-8000-000000000002",
+              "executingEngine": "",
+              "behaviorName": "ParkHidden",
+              "behaviorParams": {
+                "spot": [
+                  125,
+                  240,
+                  0
+                ],
+                "speed": 3
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-carpark-ramp, §8.2 (CE-13445)",
+  "runFor": 90,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the car starts below the deck",
+      "on": "field",
+      "who": "Shopper car",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 0.5,
+      "before": 1
+    },
+    {
+      "name": "① it climbs the inner ramp along the east wall on our own path (never through a wall: the ramp is the way up)",
+      "on": "field",
+      "who": "Shopper car",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 1.0,
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": 2.0
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 88.5
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 93.6
+        }
+      ],
+      "before": 60
+    },
+    {
+      "name": "② it reaches its bay on the upper deck (a covered level)",
+      "on": "near",
+      "who": "Shopper car",
+      "point": [
+        72,
+        276.5
+      ],
+      "within": 3,
+      "before": 60
+    },
+    {
+      "name": "② … on the upper deck (above 2.5 m there)",
+      "on": "field",
+      "who": "Shopper car",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 2.5,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 80
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 270
+        }
+      ]
+    },
+    {
+      "name": "② … and is removed there: gone by the end",
+      "never": {
+        "on": "exists",
+        "who": "Shopper car"
+      },
+      "after": 70
+    },
+    {
+      "name": "③ never removed on the street: it is still there while below the deck",
+      "on": "exists",
+      "who": "Shopper car",
+      "after": 5,
+      "before": 6
+    },
+    {
+      "name": "③ REALISM: a car told to vanish on the open street never does (it parks and stays)",
+      "on": "exists",
+      "who": "Street car",
+      "atEnd": true
+    },
+    {
+      "name": "③ … it did reach its street spot",
+      "on": "near",
+      "who": "Street car",
+      "point": [
+        125,
+        240
+      ],
+      "within": 3,
+      "before": 40
+    }
+  ]
+}

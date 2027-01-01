@@ -1,0 +1,95 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot 1 and 6, §8.4 Q4 (CE-13445)",
+  "runFor": 70,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "① Shopper 1's bay is RESERVED before it sets off (granted while it still stands where it started)",
+      "on": "field",
+      "who": "Shopper 1",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Granted",
+      "also": [
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 121.0
+        }
+      ],
+      "before": 3
+    },
+    {
+      "name": "① Shopper 1 is granted bay 0 of the Shop lot (never one bay to two cars)",
+      "on": "field",
+      "who": "Shopper 1",
+      "path": "BayGrant.Bay",
+      "op": "==",
+      "value": 0,
+      "also": [
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 0
+        }
+      ],
+      "atEnd": true
+    },
+    {
+      "name": "Shopper 1 then drives to the lot",
+      "on": "near",
+      "who": "Shopper 1",
+      "point": [
+        206.0,
+        141.0
+      ],
+      "within": 4,
+      "before": 60
+    },
+    {
+      "name": "① Shopper 2's bay is RESERVED before it sets off (granted while it still stands where it started)",
+      "on": "field",
+      "who": "Shopper 2",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Granted",
+      "also": [
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 121.0
+        }
+      ],
+      "before": 3
+    },
+    {
+      "name": "① Shopper 2 is granted bay 1 of the Shop lot (never one bay to two cars)",
+      "on": "field",
+      "who": "Shopper 2",
+      "path": "BayGrant.Bay",
+      "op": "==",
+      "value": 1,
+      "also": [
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 0
+        }
+      ],
+      "atEnd": true
+    },
+    {
+      "name": "Shopper 2 then drives to the lot",
+      "on": "near",
+      "who": "Shopper 2",
+      "point": [
+        209.0,
+        141.0
+      ],
+      "within": 4,
+      "before": 60
+    }
+  ]
+}

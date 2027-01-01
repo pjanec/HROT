@@ -118,7 +118,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             return (TerrainWorldMerge.Merge(flat, overlay), flat);
         }
 
-        /// <summary>⭐ <c>CE-13445</c> Q5 — the open lots are FOUND from the map: living-town's <c>amenity=parking</c> surface across the road from shop-b is one lot of 4 bays, each wholly in it, nose
+        /// <summary>⭐ <c>CE-13445</c> Q5 — the open lots are FOUND from the map: living-town's <c>amenity=parking</c> surfaces across the road from shop-b are two lots of 4 bays, each wholly in it, nose
         /// in from the aisle; a deeper lot gets a second row facing the other way across the same aisle. 🔴 Red-proofs (compiling): the tag not read ⇒ no lot · the inside test dropped ⇒ a bay sticking out.</summary>
         [Fact]
         public void CE13445_AnOsmParkingSurface_IsAnOpenLot_WithItsBaysDerived()
@@ -126,8 +126,9 @@ namespace Fdp.Toolkit.Terrain.Tests
             string root = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!;
             string def = Path.Combine(root, "assets", "terrain", "living-town", "terrain.json");
             var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "living-town")!;
-            var lot = Assert.Single(OpenLots.Of(w));
-            Assert.Equal("Shop lot", lot.Label);
+            Assert.Equal(new[] { "Shop lot", "Corner lot" }, OpenLots.Of(w).Select(l => l.Label).ToArray());   // ⭐ two: a full one sends a car on to the next (pl-lot-full ⑥)
+            Assert.Equal(4, OpenLots.Of(w)[1].Bays.Length);
+            var lot = OpenLots.Of(w)[0];
             Assert.Equal(4, lot.Bays.Length);
             var poly = w.Surfaces[lot.Surface].Polygon;
             foreach (var b in lot.Bays)
