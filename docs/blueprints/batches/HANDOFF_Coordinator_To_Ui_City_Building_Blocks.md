@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ui: city building blocks as macros — CE-13450 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **now**. Moved to you from aero (you went idle; aero is still on the stuck-ambulance work). ⭐ Aero's step ① is done and stays (`d141237f7`: a station two macro levels deep keeps its key) — start at step ②. Neighbours: drone CE-13444 (the taxi station type 664 — its block joins when the taxi is merged), drone CE-13446 / the director (their markers join the life kit later), your own CE-13449 (the control marker type 8862 — use it for the kits' markers).
+Dispatched at `7fc5578aaf`. Your scope is FROZEN at `7fc5578aaf`; documents that change after it are FYI only. ⭐ Start: **now**. Moved to you from aero (you went idle; aero is still on the stuck-ambulance work). ⭐ Aero's step ① is done and stays (`d141237f7`: a station two macro levels deep keeps its key) — start at step ②. Neighbours: drone CE-13444 (the taxi station type 664 — its block joins when the taxi is merged), drone CE-13446 / the director (their markers join the life kit later), your own CE-13449 (the control marker type 8862 — use it for the kits' markers).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
