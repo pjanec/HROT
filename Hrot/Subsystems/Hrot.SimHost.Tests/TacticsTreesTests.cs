@@ -3429,6 +3429,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13417</c> — a quiet frame post whose man stands at the OTHER frame side, 1.7 m from his anchor, is ON his post and leans out to
+        /// watch from where he is (both sides are "beside the frame", DA-80). 📐 ia-area-defend (traced): the occupy advance left the guard at frame A
+        /// 1.7 m from his anchor B; "on his post" needed 1.5 m of the anchor, so the occupy branch held him there for the whole watch, unleaned, blind.
+        /// 🔴 Red-proof: on-post measured from the anchor only ⇒ no lean.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13417_AQuietFramePost_AtTheOtherFrameSide_IsOnHisPost_AndLeansOut()
+        {
+            var w = new World();
+            w.Arm();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Lean>()) w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Lean>();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });   // at frame A, facing east
+            w.Order("CombatPosture", "{\"stay\":true,\"post\":{\"point\":[0,-1.7,0],\"radius\":4,\"window\":true,\"frame\":true,"
+                                     + "\"frameA\":[0,0,0],\"frameB\":[0,-1.7,0],\"opening\":[0.5,-0.85,0]}}");   // ⭐ his anchor is frame B
+            Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
+            for (int i = 0; i < 30; i++)
+            {
+                if (w.TaskName == "CombatPosture") Block(w, hash)->Choice.Winner = (byte)Fdp.Toolkit.Utility.Posture.AdvanceAndAttack;
+                w.Tick();
+            }
+            Assert.Equal("CombatPosture", w.TaskName);
+            Assert.NotEqual(Fdp.Toolkit.Combat.LeanSide.LeanNone, Fdp.Toolkit.Combat.Leans.Of(w.Repo, w.Unit));
+        }
+
+        /// <summary>
         /// ⭐⭐ D-13 (CE-4666, the prone half; Defend &amp; Attack §8f D-2n) — a man ON an OPEN post (his squad's dispersal spot: no cover in
         /// reach) lies PRONE there whatever the posture decision chose — quiet (Advance forced, which wins with no enemy) and with a threat (TakeCover
         /// forced). 🔴 Red-proof: the open branch removed ⇒ he never asks for prone. A plain cover post (not open) is not this branch.

@@ -1,0 +1,360 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: CE-13424 - THE CALM TOWN AT ITS EVERYDAY BUSINESS, on demo-city-green (the feature tests are lc-population, lc-street-talk, lc-street-argument). In the park thirty people stroll about their routine; two pairs and three friends stand talking; two men argue, yell and point, and part without a blow; traffic runs in the streets around. No benches: this terrain has none yet. Judge, watching: nobody stands frozen, no stance flickers, talkers face each other and take turns, nobody talks to empty air, nobody yells without a reason, and nothing turns into a fight. Look from the south of the park at (317, 440). Check: scripts/scenario-regression.sh lc-showcase-city-life"
+ },
+ "entities": {
+  "13424000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     317.0,
+     482.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 712
+   },
+   "EntityInfo": {
+    "Name": "Park crowd",
+    "ForceId": "Neutral"
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": -20,
+      "Y": -20
+     },
+     {
+      "X": 20,
+      "Y": -20
+     },
+     {
+      "X": 20,
+      "Y": 20
+     },
+     {
+      "X": -20,
+      "Y": 20
+     }
+    ],
+    "Version": 0
+   },
+   "AnimalArea": {
+    "Species": "Dog",
+    "Enclosed": 0,
+    "Count": 30,
+    "Seed": 13424,
+    "Kind": "Civilian",
+    "Type0": 1101,
+    "Type1": 1102,
+    "Behavior": "CivilianHsm"
+   }
+  },
+  "13424000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     304.0,
+     452,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Talker A1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "TalkShare": 1,
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13424000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     305.8,
+     452,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Talker A2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "TalkShare": 1,
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13424000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     316.0,
+     452,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Talker B1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "TalkShare": 1,
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13424000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     317.8,
+     452,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Talker B2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "TalkShare": 1,
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13424000-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     328.0,
+     452,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Talker C1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "TalkShare": 1,
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13424000-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     329.8,
+     452,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Talker C2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "TalkShare": 1,
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13424000-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     328.9,
+     454,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Talker C3",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "TalkShare": 1,
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13424000-0000-4000-8000-000000000040": {
+   "SimTransform": {
+    "Position": [
+     317.0,
+     512,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Argument"
+   },
+   "MacroInstance": {
+    "Macro": "inject/street-fight",
+    "Args": {
+     "quarrel": 60,
+     "blows": false,
+     "stubborn": false
+    }
+   }
+  },
+  "13424000-0000-4000-8000-000000000050": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 100,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 20
+   }
+  }
+ }
+}

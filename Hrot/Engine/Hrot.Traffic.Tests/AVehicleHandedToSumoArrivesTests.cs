@@ -115,6 +115,32 @@ public sealed class AVehicleHandedToSumoArrivesTests
         Assert.True(Vector2.Distance(last, off) > TrafficShadowFollowSystem.ArrivalSlackMetres, "the destination itself was off the road — the rail proves nothing");
     }
 
+    /// <summary>⭐⭐ <c>CE-19055</c> — a vehicle with its BLUE LIGHT on changes lane where its route turns off from another one: east along demo-city's y 398.4 in the left lane, then right at x 150, as an ordinary car does.
+    /// 📐 <c>lc-showcase-armed-response</c>: the ambulance missed that turn and drove round the block every 80 s for good. 🔴 Red-proof: SumoSharp's blue-light vehicle leaving the lane-change step at once ⇒ never arrives.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CE19055_AVehicleWithPriority_ChangesLaneForItsTurn(bool priority)
+    {
+        var cache = Load(out var world);
+        using var _ = world;
+        using var session = Session(cache);
+        session.StepTo(5.0);
+        var to = new Vector2(148.4f, 380f);
+        session.SetHandovers(new[] { Handover(cache, new Vector2(-60f, 398.4f), 0f, to, intent: 1) with { Priority = priority } });
+        bool seen = false;
+        Vector2 last = default;
+        double end = session.Time + 75.0;   // a red light's wait is in it
+        for (double t = session.Time + 0.5; t < end && (!seen || Shadow(session, cache) is not null); t += 0.5)
+        {
+            session.StepTo(t);
+            if (Shadow(session, cache) is { } p) { seen = true; last = new Vector2(p.X, p.Y); }
+        }
+        Assert.True(seen);
+        Assert.Null(Shadow(session, cache));
+        Assert.True(Vector2.Distance(last, to) < TrafficShadowFollowSystem.ArrivalSlackMetres, $"last seen at {last}");
+    }
+
     // A point to the RIGHT of the road at `at` (the side of its own lane), farther from every lane than the arrival slack, whose road point
     // is still on that road (within 12 m of `at`).
     private static (Vector2 Off, Vector2 Road) BesideTheRoad(TrafficNetCache cache, Vector2 at, float heading)
