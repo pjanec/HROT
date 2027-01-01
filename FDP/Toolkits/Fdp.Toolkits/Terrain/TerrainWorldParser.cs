@@ -442,7 +442,11 @@ namespace Fdp.Toolkit.Terrain
                         var at = ReadPositions(new JsonArray(geometry["coordinates"]?.DeepClone()), where)[0];
                         Vector2? entrance = props["entrance"] is JsonArray e && e.Count == 2
                             ? new Vector2(ReadFloat(e[0]!, where + ".entrance"), ReadFloat(e[1]!, where + ".entrance")) : null;
-                        pois.Add(new TerrainPoi(poiKind, new Vector2(at.X, at.Y), (string?)props["tag"] ?? "", (string?)props["name"], entrance));
+                        // ⭐ CE-13406 (PB-3) — which way a person using it looks, and how many it takes (SumoSharp PedPoi's names)
+                        Vector2? facing = props["facing"] is JsonArray fa && fa.Count == 2
+                            ? new Vector2(ReadFloat(fa[0]!, where + ".facing"), ReadFloat(fa[1]!, where + ".facing")) : null;
+                        int? capacity = props["capacity"] is JsonNode cap ? (int)ReadFloat(cap, where + ".capacity") : null;
+                        pois.Add(new TerrainPoi(poiKind, new Vector2(at.X, at.Y), (string?)props["tag"] ?? "", (string?)props["name"], entrance, facing, capacity));
                         break;
                     }
                     case "remove":

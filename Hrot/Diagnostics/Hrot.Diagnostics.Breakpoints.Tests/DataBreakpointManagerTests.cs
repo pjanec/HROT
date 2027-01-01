@@ -1,3 +1,4 @@
+using System.Linq;
 ﻿using System;
 using Fdp.Core;
 using Fdp.Toolkit.Combat.Components;
@@ -1116,5 +1117,42 @@ public sealed class TheChangedConditionIsPerEntityTests
         Assert.False(manager.IsPaused);
         Frame(() => live.GetComponentRW<Health>(a).Current = 7);
         Assert.True(manager.IsPaused, "a change written in Input must hit");
+    }
+
+    /// <summary>⭐⭐ <c>CE-3938</c> (Behaviour Debugging §8c) — THE ONE composition every host calls registers the "changed" baseline FIRST (PreFrame, before
+    /// Input), then the staged-write drain, the rewind snapshot and the check — so a change written in Input hits on every host that composes through it
+    /// (📌 the CGF node composed its own stack without the baseline, and there the same breakpoint compared with the after-Input copy).
+    /// 🔴 Red-proof: the baseline's registration left out of <see cref="DataBreakpointComposition.Compose"/> ⇒ both asserts red.</summary>
+    [Fact]
+    public void CE3938_TheOneComposition_RegistersTheBaselineFirst_AndAChangeWrittenInInputHits()
+    {
+        ComponentTypeRegistry.Clear();
+        EntityRepository World() { var w = new EntityRepository(); w.RegisterComponent<Health>(); return w; }
+        var live = World();
+        var a = live.CreateEntity(); live.AddComponent(a, new Health { Current = 10 });
+        var registered = new System.Collections.Generic.List<Fdp.ModuleHost.Abstractions.IEcsModuleSystem>();
+        var stack = DataBreakpointComposition.Compose(live, World, new MockDebugTimeController(), new ComponentEditServiceBuilder().Build(),
+            null, null, registered.Add, () => true);
+        Assert.Equal(new[] { typeof(ChangeBaselineSystem), typeof(Fdp.ModuleHost.Time.ResumeAndDrainSystem), typeof(DebugSnapshotProvider), typeof(DataBreakpointSystem) },
+                     registered.Select(s => s.GetType()).ToArray());
+
+        stack.Manager.AddBreakpoint(new PropertyMatchDto
+        {
+            ComponentType = typeof(Health), PropertyPath = nameof(Health.Current), Operator = SearchOperator.Changed,
+            Predicate = new NumericPredicateDto(),
+        }, a);
+        void Frame(System.Action? input)   // the kernel's phase order: PreFrame (the first two), Input, BeforeSync, PostSimulation
+        {
+            live.Tick();
+            registered[0].Execute(live, 0.016f);
+            registered[1].Execute(live, 0.016f);
+            input?.Invoke();
+            registered[2].Execute(live, 0.016f);
+            registered[3].Execute(live, 0.016f);
+        }
+        Frame(null);
+        Assert.False(stack.Manager.IsPaused);
+        Frame(() => live.GetComponentRW<Health>(a).Current = 7);
+        Assert.True(stack.Manager.IsPaused, "a change written in Input must hit on every host that composes through the one composition");
     }
 }

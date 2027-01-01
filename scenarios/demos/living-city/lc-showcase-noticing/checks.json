@@ -1,0 +1,193 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 18 (CE-13396) in the nice city (CE-13423, R-4472 / R-4477). R-3130: realism rows strict. The robber is whom the seed picks (Street 11, the same pick as the feature test).",
+  "runFor": 300,
+  "golden": false,
+  "later": [
+    "Dispatch",
+    "Police station strike 1",
+    "Police station strike 1 #1",
+    "Police station strike 2",
+    "Police station strike 2 #1",
+    "Hospital strike 1",
+    "Hospital strike 1 #1",
+    "Hospital strike 2",
+    "Hospital strike 2 #1",
+    "SecurityPatrol",
+    "SecurityPatrol #2",
+    "Street 1",
+    "Street 2",
+    "Street 3",
+    "Street 4",
+    "Street 5",
+    "Street 6",
+    "Street 7",
+    "Street 8",
+    "Street 9",
+    "Street 10",
+    "Street 11",
+    "Street 12",
+    "Street 13",
+    "Street 14",
+    "Street 15",
+    "Street 16"
+  ],
+  "expect": [
+    {
+      "name": "(U1) the place starts a theft by itself",
+      "on": "task",
+      "who": "Man on his way",
+      "is": "StealCar",
+      "before": 60
+    },
+    {
+      "name": "(U2) he sits in the car",
+      "on": "aboard",
+      "who": "Man on his way",
+      "of": "Parked car",
+      "how": "seated"
+    },
+    {
+      "name": "(U3) the car is gone",
+      "on": "far",
+      "who": "Parked car",
+      "from": "Quiet street",
+      "m": 40
+    },
+    {
+      "name": "(RU1) nobody phones the theft in: the dispatch never hears of a theft",
+      "never": {
+        "on": "field",
+        "who": "Dispatch",
+        "path": "IncidentPicture.Kind",
+        "op": "==",
+        "value": "Theft"
+      }
+    },
+    {
+      "name": "(RU2) the people far away know nothing of it",
+      "never": {
+        "on": "field",
+        "who": "*Far away",
+        "path": "WitnessCall.Called",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "name": "(S1) the place starts a robbery by itself",
+      "on": "task",
+      "who": "Street 11",
+      "is": "StreetRobbery",
+      "before": 60
+    },
+    {
+      "name": "(S2) he has her bag",
+      "on": "field",
+      "who": "Street 11",
+      "path": "WeaponPosture.HeldItem",
+      "op": "==",
+      "value": "Bag",
+      "before": 60
+    },
+    {
+      "name": "(S3) somebody who saw it phones: a man with a gun",
+      "on": "field",
+      "who": "Dispatch",
+      "path": "IncidentPicture.Kind",
+      "op": "==",
+      "value": "ArmedMan",
+      "after": "(S1) the place starts a robbery by itself"
+    },
+    {
+      "name": "(S4) the officer looks for him",
+      "on": "task",
+      "who": "SecurityPatrol",
+      "is": "Arrest"
+    },
+    {
+      "name": "(S5) he finds him by his looks and cuffs him",
+      "on": "field",
+      "who": "Street 11",
+      "path": "Custody.Restrained",
+      "op": "==",
+      "value": 1,
+      "after": "(S4) the officer looks for him"
+    },
+    {
+      "name": "(S6) he is seated in the police car",
+      "on": "aboard",
+      "who": "Street 11",
+      "of": "Police station strike 1 #1",
+      "how": "seated"
+    },
+    {
+      "name": "(S7) the car brings him to the police station",
+      "on": "near",
+      "who": "Police station strike 1 #1",
+      "point": "@police",
+      "within": 30,
+      "after": "seated"
+    },
+    {
+      "name": "(RS1) nobody fires a shot",
+      "never": {
+        "on": "shot",
+        "n": 1
+      }
+    },
+    {
+      "name": "(RS2) one police car, no ambulance",
+      "never": {
+        "on": "exists",
+        "who": "Police station strike 2"
+      }
+    },
+    {
+      "name": "(RS3) one crime, as asked: nobody else robs anybody",
+      "never": {
+        "on": "task",
+        "who": [
+          "Street 3",
+          "Street 7",
+          "Street 15"
+        ],
+        "is": "StreetRobbery"
+      }
+    },
+    {
+      "name": "(RS4) Street 3 is not taken away",
+      "never": {
+        "on": "aboard",
+        "who": "Street 3",
+        "of": "Police station strike 1 #1",
+        "how": "seated"
+      }
+    },
+    {
+      "name": "(RS4) Street 7 is not taken away",
+      "never": {
+        "on": "aboard",
+        "who": "Street 7",
+        "of": "Police station strike 1 #1",
+        "how": "seated"
+      }
+    },
+    {
+      "name": "(RS4) Street 15 is not taken away",
+      "never": {
+        "on": "aboard",
+        "who": "Street 15",
+        "of": "Police station strike 1 #1",
+        "how": "seated"
+      }
+    }
+  ],
+  "anchors": {
+    "seated": {
+      "on": "aboard",
+      "who": "Street 11",
+      "of": "Police station strike 1 #1",
+      "how": "seated"
+    }
+  }
+}

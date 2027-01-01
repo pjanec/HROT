@@ -2553,7 +2553,6 @@ namespace Hrot.Editor
                 Hrot.Map.Common.PresentationComponentRegistry.RegisterEffects(mirror);   // ⭐ CE-1042 E2 — mirror the effects
                 return mirror;
             }
-            _bpPreTickSnapshot = MirrorWorld();
 
             // ⭐ BATCH 84 / R-66: kept as a FIELD so RunStateSource's "is time frozen?" signal reads
             //   through this adapter -- the same one the breakpoint manager drives time with. ⛔ A
@@ -2566,19 +2565,18 @@ namespace Hrot.Editor
             // "Add Conditional Data Breakpoint..." synthesizes. Omitting it makes
             // CompileBlueprintVariablePredicate return a constant-false delegate, so blueprint
             // conditional breakpoints silently never fire (BP-29).
-            var bpPredicateCompiler     = new PredicateCompiler(bpEditSvc, _behaviorRegistry, _blueprintRegistry);
-            var bpEventScannerCompiler  = new EventScannerCompiler(bpEditSvc);
-            _bpSnapshotProvider         = new DebugSnapshotProvider(_bpPreTickSnapshot);
-            _bpManager                  = new DataBreakpointManager(
-                ctx.World, _bpPreTickSnapshot, _bpSnapshotProvider,   // ⭐ POC 3 C-1 — a breakpoint watches the SIMULATED world (the node's; = _world outside mode 3)
-                bpTimeAdapter, bpPredicateCompiler, bpEventScannerCompiler);
-            _bpSystem                   = new DataBreakpointSystem(_bpManager, ctx.World.Bus);
-
-            _kernel.RegisterGlobalSystem(_bpSnapshotProvider);
-            _kernel.RegisterGlobalSystem(_bpSystem);
-            // ⭐ CE-1284 (DBG-8) — "changed" compares against a copy taken BEFORE Input (where a task change lands), not the BeforeSync one
-            _bpChangeBaseline = MirrorWorld();   // ⭐ CE-6517 — kept, so Shutdown disposes it (it was never disposed: one leaked world per editor)
-            _kernel.RegisterGlobalSystem(new ChangeBaselineSystem(_bpManager, _bpChangeBaseline));
+            // ⭐⭐ CE-3938 (docs/DESIGN_Behaviour_Debugging.md §8c) — THE ONE composition, shared with the CGF node: the compilers, the rewind
+            //   snapshot (BeforeSync), the manager and its check (PostSimulation), CE-1284's "changed" baseline (PreFrame, before Input) and the
+            //   staged-write drain (PreFrame; DESIGN_Staged_Live_Write.md §8 — fed the kernel's publishing signal, AS-10's replay-prep residual)
+            var bpStack = Hrot.Diagnostics.Breakpoints.DataBreakpointComposition.Compose(
+                ctx.World, MirrorWorld, bpTimeAdapter, bpEditSvc, _behaviorRegistry, _blueprintRegistry,   // ⭐ POC 3 C-1 — a breakpoint watches the SIMULATED world (the node's; = _world outside mode 3)
+                s => _kernel.RegisterGlobalSystem(s), () => _kernel.IsPublishingGlobalTime);
+            var bpPredicateCompiler     = bpStack.Predicates;
+            _bpPreTickSnapshot          = bpStack.PreTick;
+            _bpSnapshotProvider         = bpStack.Snapshots;
+            _bpManager                  = bpStack.Manager;
+            _bpSystem                   = bpStack.System;
+            _bpChangeBaseline           = bpStack.ChangeBaseline;   // ⭐ CE-6517 — kept, so Shutdown disposes it
             // ⭐⭐ CE-1291 (DBG-7) — a breakpoint marked on a BTree node in an open document BREAKS: after the tick the armed units' trace
             //   rings are read and a marked node that ran is a hit through the manager (one breakpoint per marked node, in the one list)
             Hrot.Editor.AiShared.Shell.BrainStopWhen.Manager = () => _bpManager;
@@ -2644,12 +2642,7 @@ namespace Hrot.Editor
                 },
             };
 
-            // ⭐⭐⭐ THE STAGED-WRITE DRAIN WIRE. 📄 DESIGN_Staged_Live_Write.md §8.
-            //   The PreFrame drain (time lane's W1/W2) is fed the breakpoint manager AS IStagedWrites
-            //   (its W4 role) and the kernel's publishing signal (closes AS-10's replay-prep residual).
-            //   ⇒ a staged live edit is PULLED into the repo at the next advancing tick — R-126.
-            _kernel.RegisterGlobalSystem(new Fdp.ModuleHost.Time.ResumeAndDrainSystem(
-                _bpManager, () => _kernel.IsPublishingGlobalTime));
+            // ⭐ THE STAGED-WRITE DRAIN (DESIGN_Staged_Live_Write.md §8, R-126) is registered by the ONE breakpoint composition above (CE-3938).
 
             // ── Blueprint debug session bridge (UBP-P10T6) ───────────────────────────────────
             // ⭐ CE-476 — the ONE composition, shared with CGF (Attach makes it the DebugProbe sink).

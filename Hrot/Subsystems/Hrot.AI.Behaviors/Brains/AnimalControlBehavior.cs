@@ -83,7 +83,7 @@ namespace Hrot.AI.Behaviors.Brains
 
                 case Phase.Search:
                 {
-                    var seen = AnimalInView.SeenBy(world, self, out var at, any: true);
+                    var seen = AnimalInView.NoticedBy(world, self, out var at);
                     if (!seen.IsNull)
                     {
                         s.Animal = seen; s.LastSeen = at; s.CalmSince = default;
@@ -92,6 +92,7 @@ namespace Hrot.AI.Behaviors.Brains
                         return NodeStatus.Running;
                     }
                     if (now - (double)s.Since > SearchSeconds) return Done(ref s, self, world, now);
+                    if (s.Leg == 0 && !AnimalInView.KnownTo(world, self, out var heard).IsNull) s.LastSeen = heard;   // ⭐ CE-13425 — he goes to where he hears it
                     var to = SearchPoint(s.LastSeen, s.Leg);
                     if (Flat(Here(world, self), to) <= ReachM * 2f || s.Walking != 0 && LocomotionMoveTo.Status(world, self) == NodeStatus.Failure)
                     {
@@ -106,7 +107,7 @@ namespace Hrot.AI.Behaviors.Brains
                 case Phase.Deal:
                 {
                     if (!world.IsAlive(s.Animal) || !Injury.IsInTheFight(world, s.Animal)) { Halt(ref s, self, world); Go(ref s, Phase.Settle, now); return NodeStatus.Running; }
-                    var seen = AnimalInView.SeenBy(world, self, out var at, any: true);
+                    var seen = AnimalInView.NoticedBy(world, self, out var at);
                     if (seen.IsNull)   // out of sight: from where he last saw it
                     {
                         s.Leg = 0;
@@ -114,6 +115,14 @@ namespace Hrot.AI.Behaviors.Brains
                         return NodeStatus.Running;
                     }
                     s.Animal = seen; s.LastSeen = at;
+                    // ⭐ CE-13425 — he knows it is there and does not see it (behind the door frame, at his back): he turns to it and goes up to it until he does. 📐 lc-showcase-dog-attack: he stood
+                    //   outside the wall with his pistol up, and nothing to shoot at
+                    if (AnimalInView.SeenBy(world, self, out _, any: true).IsNull)
+                    {
+                        Hrot.MuscleCharacter.Animation.Look.LookRequest.AtEntity(world, self, seen);
+                        Walk(ref s, self, world, at, 1f);
+                        return NodeStatus.Running;
+                    }
                     float d = Flat(Here(world, self), at);
                     if (!Fdp.Toolkit.Animals.Animals.IsDangerous(world, seen))
                     {

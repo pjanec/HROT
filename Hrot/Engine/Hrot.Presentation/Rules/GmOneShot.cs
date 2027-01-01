@@ -17,6 +17,29 @@ public static class GmOneShot
     public const string GroupName = "Game master (live)";
     public const string EditModeRefusal = "the game master acts on a running exercise";
 
+    /// <summary>⭐ CE-13428 (DESIGN_Scenario_Macros §1.1) — the macro folder the instructor's incidents come from (<c>macros/inject/</c>).</summary>
+    public const string IncidentFolder = "inject/";
+
+    /// <summary>⭐ CE-13428 — an incident as a game-master step: <c>InsertMacro { Macro, At, Heading }</c> (the verb's own arg names, as a scenario stores
+    /// them). <paramref name="at"/> null ⇒ no place yet (the form's own map pick fills it).</summary>
+    public static ActionStep IncidentStep(string macro, System.Numerics.Vector3? at = null, float headingDeg = 0f)
+    {
+        var args = new JsonObject { ["Macro"] = macro };
+        if (at is { } p) args["At"] = new JsonArray(p.X, p.Y, p.Z);
+        args["Heading"] = headingDeg;
+        args["ArgsRef"] = -1;
+        return new ActionStep { Act = "InsertMacro", Args = args };
+    }
+
+    /// <summary>⭐ CE-13428 — the ONE way a one-shot is made: a TRANSIENT trigger with <paramref name="paramsJson"/> through the host's creation path.
+    /// Shared by the Rules bundle (the Game master's Run now, the instructor's End without a rule) and the debug service's <c>POST /incidents/insert</c>.</summary>
+    public static void Create(Hrot.Common.EntityCreation.EntityCreation creation, string paramsJson)
+    {
+        System.ArgumentNullException.ThrowIfNull(creation);
+        creation.RequestEntityCreation(RuleAdd.TkbOf(RuleAdd.TriggerKind), isTransient: true,
+            initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.UnitIntent { Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = RuleAdd.TriggerKind, Params = paramsJson } } });
+    }
+
     public static string TitleOf(string act) => TitlePrefix + (act.Contains('.') ? act[(act.LastIndexOf('.') + 1)..] : act);
 
     public static bool IsGmTitle(string? title) => title != null && title.StartsWith(TitlePrefix, StringComparison.Ordinal);

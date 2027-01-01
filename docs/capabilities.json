@@ -6904,6 +6904,14 @@
      ]
     },
     {
+     "id": "INSTRUCTOR-INJECTS",
+     "capability": "The instructor inserts an incident macro into the running exercise from the Game master (or POST /incidents/insert); it plays its own story",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ii-instructor-car-bomb"
+     ]
+    },
+    {
      "id": "CITY-BLAST-CIVILIANS",
      "capability": "Civilians after a blast hear it, drop flat, one in five freezes, the rest run 60 m clear and then take shelter away from it; the walking wounded walk to the collection point",
      "mechanism": "living-city",
@@ -6945,7 +6953,8 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/tests/s6-shoplifter",
-      "scenarios/tests/s6-shoplifter-unheld"
+      "scenarios/tests/s6-shoplifter-unheld",
+      "scenarios/demos/living-city/lc-showcase-shoplifter"
      ]
     },
     {
@@ -7075,7 +7084,8 @@
      "capability": "People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/tests/lc-car-doors"
+      "scenarios/tests/lc-car-doors",
+      "scenarios/tests/lc-army-doors"
      ]
     },
     {
@@ -7088,13 +7098,13 @@
      ]
     },
     {
-      "id": "CITY-ARMED-RESPONSE",
-      "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
-      "mechanism": "living-city",
-      "scenarios": [
-        "scenarios/demos/living-city/s6-armed-response",
+     "id": "CITY-ARMED-RESPONSE",
+     "capability": "Shots are phoned in; the patrols stay out of it, the police station's armed team goes in by halves under the police fire rule, reports the scene safe, and only then the ambulances come in",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-armed-response",
       "scenarios/demos/living-city/lc-showcase-armed-response"
-      ]
+     ]
     },
     {
      "id": "CITY-BACKGROUND-CRIME",
@@ -7128,7 +7138,8 @@
      "capability": "The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/ir-air-ambulance"
+      "scenarios/demos/living-city/ir-air-ambulance",
+      "scenarios/demos/living-city/lc-showcase-air-ambulance"
      ]
     },
     {

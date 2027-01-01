@@ -258,6 +258,8 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
     /// <summary>⭐ CE-11061 — the <c>POST /entities/{id}/revive</c> route.</summary>
     public string? Revive(int networkId) => Post($"/entities/{networkId}/revive", new JsonObject()).Error;
     public string? Report(int networkId, JsonObject body) => Post($"/entities/{networkId}/reports", body).Error;
+    /// <summary>⭐ CE-13428 — an <c>incident</c> row on the cluster: the same route.</summary>
+    public string? InsertIncident(JsonObject body) => Post("/incidents/insert", body).Error;
 
     /// <summary>⭐ CE-2505 — the instructor's malfunction request (<c>POST /entities/{id}/malfunction</c>) on the node this world talks to; its request id, or why not.</summary>
     public (Guid? RequestId, string? Error) Malfunction(int networkId, JsonObject body)

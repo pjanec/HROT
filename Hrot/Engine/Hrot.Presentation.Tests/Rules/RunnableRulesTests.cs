@@ -427,6 +427,43 @@ public sealed class RunnableRulesTests : IDisposable
         Assert.Contains("gm.palette", disabled.Refusal());
     }
 
+    /// <summary>⭐ CE-13428 (DESIGN_Scenario_Macros §1.1) — an incident is an InsertMacro one-shot: the Incidents button FILLS the form (act + macro),
+    /// Run now makes it through the window's ONE creation path, and the host's run rule (the instructor's End) gates it — a running exercise with NO
+    /// rule is still a running exercise (the window's own "a rule exists" proxy would refuse it). ✅ Red-proof (compiles): <c>Refusal()</c> ignoring
+    /// <c>RunRefusal</c> ⇒ the no-rule run is refused ⇒ red.</summary>
+    [Fact]
+    public void CE13428_AnIncident_FillsTheForm_RunsAsAnInsertMacroOneShot_GatedByTheRunNotByARule()
+    {
+        var step = GmOneShot.IncidentStep("inject/incident-car-bomb", new System.Numerics.Vector3(200, 118, 0), 90f);
+        var json = JsonNode.Parse(GmOneShot.TriggerParamsJson(step))!.AsObject();
+        var act = json["do"]!.AsArray().Single()!.AsObject();
+        Assert.Equal("InsertMacro", (string?)act["act"]);
+        Assert.Equal("inject/incident-car-bomb", (string?)act["args"]!["Macro"]);      // the verb's own arg names, as a scenario stores them
+        Assert.Equal(new[] { 200.0, 118.0, 0.0 }, act["args"]!["At"]!.AsArray().Select(n => (double)n!).ToArray());
+        Assert.Equal(90.0, (double)act["args"]!["Heading"]!);
+        Assert.Null(GmOneShot.IncidentStep("inject/street-fight").Args!["At"]);          // no place yet: the form's map pick fills it
+
+        var made = new List<string>();
+        string? run = "the exercise is not running";
+        var w = new GameMasterWindow(() => _world, "t_gm_inc", "Scenario", System.Numerics.Vector4.One,
+            new RuleEditorServices(() => null, () => null, (_, _, _) => true, new Hrot.Presentation.Edits.EditHistory(), _ => Array.Empty<RuleJournalEntry>()),
+            createOneShot: j => { made.Add(j); return true; })
+        { RunRefusal = () => run, Incidents = () => new[] { ("inject/incident-car-bomb", "Car bomb", "a parked car with a charge") } };
+        Assert.Equal("the exercise is not running", w.Refusal());
+        w.FillIncident("inject/incident-car-bomb", "Car bomb");
+        Assert.Equal("InsertMacro", w.Step!.Act);
+        Assert.Equal("inject/incident-car-bomb", (string?)w.Step.Args!["Macro"]);
+        Assert.False(w.Run(w.Step));                                                      // refused while not running
+        Assert.Empty(made);
+
+        run = null;                                                                       // Live and started — and NO rule exists yet
+        Assert.Null(w.Refusal());
+        Assert.True(w.Run(w.Step));
+        Assert.Single(made);
+        Assert.Contains("\"InsertMacro\"", made[0]);
+        Assert.Equal(new[] { "GM · InsertMacro" }, w.Made);
+    }
+
     [Fact]
     public void ThePalette_ShowsTheCurrentSkillOfEachSide_AndPrefillsTheSelection()
     {
