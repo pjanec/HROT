@@ -295,6 +295,12 @@
       "Health": {
         "Current": 29.0,
         "Max": 100.0
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0015,
+        "WoundedSpeedFactor": 0.6
       }
     }
   }
