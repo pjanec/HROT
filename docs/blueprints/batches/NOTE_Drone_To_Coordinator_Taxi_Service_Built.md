@@ -9,7 +9,7 @@ related-designs:
 
 | row | state |
 |---|---|
-| CE-13444 | built; `lc-showcase-taxi` 16 of 16. Left: the smoke, and `tx-cruise` green after the sync |
+| CE-13444 | built; `lc-showcase-taxi` 16 of 16. Left: `tx-cruise` green after the sync |
 | CE-13459 (the turning lane) | fixed and green in SumoSharp, ⛔ not in its `main` |
 | CE-15058 (a car vanishes when its order changes) | found in `tx-cruise`; fixed and green, ⛔ not in SumoSharp `main` |
 
@@ -22,7 +22,7 @@ related-designs:
 | with the sync: `tx-cruise` `tx-call-ride` `tx-go-home` `tx-person-ride` `tx-nearest-free` `tx-queue` `ir-patrol` `ir-dispatch` `cv-mode-1-to-2` `lc-showcase-taxi` | 10 / 10 |
 | without the sync | `tx-call-ride` `ir-patrol` `lc-showcase-taxi` pass; ⛔ `tx-cruise` red: two taxis touch at 285.75 s (CE-15058) |
 | the one car of CE-13459 | 139 s with a first version of the fix (rail: under 180 s), was 292 s. ⚠ The row's 100 s is not realistic: 81 s is the route with no lights |
-| SMOKE | ⏳ not run on this code |
+| SMOKE (`cff74849bc`, 85 min) | 76 / 78, 0 red; 2 NORESULT: `audio-glass`, `tr-station-screens-bad-pin` (need a display here; the same two before the taxi) |
 
 **To know**
 - ⭐ A vehicle of ours whose drive SUMO had ended was told to nobody until its next order; other cars drove into it. Fixed now, without the library (§9.8); every patrol and ambulance too.
