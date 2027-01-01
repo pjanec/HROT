@@ -6961,7 +6961,8 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/tests/ir-dispatch",
-      "scenarios/tests/ir-command-handover"
+      "scenarios/tests/ir-command-handover",
+      "scenarios/tests/ir-two-incidents"
      ]
     },
     {

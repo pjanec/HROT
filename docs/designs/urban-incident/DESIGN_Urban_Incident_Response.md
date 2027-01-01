@@ -2343,6 +2343,16 @@ graph TD
 | `FireReported` per slot ⇒ two near slots could each report one fire | `IncidentScene.ReportFire` | a fire joins the slot whose point it is nearest (D-2's compatible kind) |
 | as built S1: the sensors per slot use `EqsChildSensor`'s `key` argument (`key: slot`, slot 0 = today's key 0), not a site offset | `IncidentScene.Ask` | — |
 
+**As built S2** *(`2027-01-01`, terrain)* — D-2, D-3, D-6 and the table above, with these differences:
+
+| | as built |
+|---|---|
+| D-2 compatible | `IncidentPictureOps.SlotFor(book, at, RequestKind)`: the service calls are Casevac, FireService, Police, ShotsFired, ArmedResponse **and ManDown** (a casualty call: a second incident beside an accident would bring a second ambulance, CE-16044); a full book ⇒ the nearest open slot; a request of no slot within reach goes to the nearest |
+| D-3 "the slot's units" | `IncidentPicture.Units` = vehicle network ids (**32** = twice the roster; ⛔ the 8 of D-3 dropped units: `lc-showcase-square`'s ambulance was never called in). `RunAgain` and `CallIn` take the slot's own; the leads, police-expected, ambulance count, reports and the order loops take the slot's own **or free ones** (not held by another open slot), so one incident behaves as in S1 |
+| "once" guards | per unit and slot: `IncidentPicture.UnitOrders` (`IncidentOrders` flags) and the unit's last order |
+| D-6 | majors first, then call order; a request that cannot be served blocks only the later requests of its OWN slot; one served a tick (also the fire calls) |
+| CE-13451 | at a small incident a police car already among the slot's units answers every further police call |
+
 **Slices** (each its own commit, each incident `--group` green): **S1** the book, per-slot iteration and per-slot facts (D-1, D-4, D-7, D-8) — one incident identical ·
 **S2** the slot a call joins and the units it owns, majors first (D-2, D-3, D-6) — `ir-two-incidents` answers both · **S3** closing (D-5) — the first one's car is free again;
 drone's T119 case.
