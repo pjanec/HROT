@@ -1,0 +1,398 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "demo-city-green",
+    "description": "What: A CARJACKING IN THE NICE CITY (CE-13422; the feature test is s6-carjacking) - a car comes up the street and waits at the crossroads. A man steps off the pavement, walks round to the driver's door, pulls the driver out onto the road, gets in and drives away north. The driver lies a moment, gets up and runs from it. Somebody who saw it phones, and a police car sets out. Judge, watching: the car stands before anybody is pulled out; he comes out through his own door and falls beside the car; the thief gets in only after him; nobody is driven over. Look at the crossroads (400, 400) from the south. Check: scripts/scenario-regression.sh lc-showcase-carjacking"
+  },
+  "entities": {
+    "13422001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          172.0,
+          450.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 660
+      },
+      "EntityInfo": {
+        "Name": "Hospital",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13422001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          250.8,
+          673.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 662
+      },
+      "EntityInfo": {
+        "Name": "Police station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "police"
+      },
+      "DroneStock": {
+        "Type0": 178,
+        "Type1": 428,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 1,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13422001-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          300.0,
+          560.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Emergency services"
+      },
+      "MacroInstance": {
+        "Macro": "services/emergency-services",
+        "Args": {}
+      }
+    },
+    "13422001-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          401.75,
+          319.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Way to the junction",
+        "ForceId": "Neutral"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 401.75,
+            "Y": 319.5,
+            "Z": 0,
+            "TargetSpeed": 9,
+            "HeightAgl": 0
+          },
+          {
+            "X": 401.75,
+            "Y": 385.5,
+            "Z": 0,
+            "TargetSpeed": 9,
+            "HeightAgl": 0
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "13422001-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          401.75,
+          319.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car",
+        "ForceId": "Neutral"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "13422001-0000-4000-8000-000000000015"
+        ],
+        "Seats": [
+          0
+        ]
+      },
+      "Behavior": {
+        "Name": "FollowRoute",
+        "Params": {
+          "routeEntityId": "13422001-0000-4000-8000-000000000013",
+          "Speed": 9
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422001-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          401.75,
+          319.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Driver",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13422001-0000-4000-8000-000000000014",
+        "Seat": 0
+      }
+    },
+    "13422001-0000-4000-8000-000000000020": {
+      "SimTransform": {
+        "Position": [
+          408,
+          373.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Passer-by 1",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 1.0,
+          "PauseMinSeconds": 20,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422001-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          393,
+          380.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Passer-by 2",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 1.0,
+          "PauseMinSeconds": 20,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422001-0000-4000-8000-000000000022": {
+      "SimTransform": {
+        "Position": [
+          393,
+          363.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Passer-by 3",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 1.0,
+          "PauseMinSeconds": 20,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422001-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          407.5,
+          383.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Thief",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Behavior": {
+        "Name": "StealCar",
+        "Params": {
+          "car": "13422001-0000-4000-8000-000000000014",
+          "away": [
+            265,
+            397.5,
+            0
+          ],
+          "carjack": true
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422001-0000-4000-8000-0000000002ff": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 15,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 21 (CE-13422): the same story and rows as s6-carjacking, on demo-city-green. R-3130: realism rows strict.",
+ "runFor": 120,
+ "golden": {
+  "every": 20
+ },
+ "expect": [
+  {
+   "name": "(F1) the driver is pulled out by his own door",
+   "on": "crossing",
+   "who": "Driver",
+   "is": "ExitVehicle",
+   "before": 40
+  },
+  {
+   "name": "(F2) knocked down, not getting out by himself",
+   "on": "field",
+   "who": "Driver",
+   "path": "EffectState.KnockedDownUntil",
+   "op": ">",
+   "value": 0,
+   "before": "(F1) the driver is pulled out by his own door+0.5"
+  },
+  {
+   "name": "(F3) the thief gets in after him, by the same door",
+   "on": "crossing",
+   "who": "Thief",
+   "is": "EnterVehicle",
+   "after": "(F1) the driver is pulled out by his own door+4.5"
+  },
+  {
+   "name": "(F4) and drives away",
+   "on": "near",
+   "who": "Car",
+   "point": [
+    265,
+    397.5
+   ],
+   "within": 15,
+   "after": "(F3) the thief gets in after him, by the same door"
+  },
+  {
+   "name": "(F5) somebody who saw it phones: a police car comes",
+   "on": "exists",
+   "who": "Police station strike 1",
+   "after": "(F1) the driver is pulled out by his own door"
+  },
+  {
+   "name": "(R1) the car stands before he is pulled out: it does not move until the thief sits in it",
+   "never": {
+    "on": "field",
+    "who": "Car",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 387.0
+   },
+   "before": "(F3) the thief gets in after him, by the same door"
+  },
+  {
+   "name": "(R2) the driver is bruised, no more: nobody drives over him",
+   "never": {
+    "on": "field",
+    "who": "Driver",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 90
+   }
+  },
+  {
+   "name": "(R3) nobody else is hurt",
+   "never": {
+    "on": "field",
+    "who": "*Passer",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "(R4) the thief gets away in one piece",
+   "never": {
+    "on": "field",
+    "who": "Thief",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "(R5) the driver does not get back in: he is away from the junction at the end",
+   "on": "far",
+   "who": "Driver",
+   "from": "Car",
+   "m": 60,
+   "atEnd": true
+  },
+  {
+   "name": "(R6) and he left before that on his own feet",
+   "on": "field",
+   "who": "Driver",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 396,
+   "after": "(F1) the driver is pulled out by his own door"
+  }
+ ],
+ "later": [
+  "Police station strike 1"
+ ]
+}
