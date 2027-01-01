@@ -103,7 +103,7 @@ namespace Hrot.Core.Tkb
                                                         HearingRange = UrbanCombatTkbCatalog.CivilianHearingRange, FieldOfViewDegrees = 360f });
             t.AddDescriptor(new WeaponSuiteDto { Mounts =
             {
-                new WeaponMountDto { Category = WeaponCategory.WaterCannon, AmmoGuid = TkbEntityTypes.Munition_HoseWater, InitialAmmunition = HoseShots,
+                new WeaponMountDto { WeaponType = "Fire_Hose", Category = WeaponCategory.WaterCannon, AmmoGuid = TkbEntityTypes.Munition_HoseWater, InitialAmmunition = HoseShots,
                                      RateOfFire = HoseShotsPerMinute, Range = MunitionTkbCatalog.HoseStreamMps * MunitionTkbCatalog.HoseStreamMps / 9.81f,
                                      MuzzleVelocity = MunitionTkbCatalog.HoseStreamMps,
                                      // ⭐ CE-3908 (ui's NOTE_Ui_To_Backend_Water_Stream_Drawn) — the nozzle at his hands, not his eye: the stream (sim and drawn) leaves it
@@ -167,18 +167,18 @@ namespace Hrot.Core.Tkb
 
         private static WeaponMountDto StunGrenades() => new()
         {
-            InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = TkbEntityTypes.Munition_StunGrenade, Category = WeaponCategory.Grenade,
+            WeaponType = "Stun_Grenade", InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = TkbEntityTypes.Munition_StunGrenade, Category = WeaponCategory.Grenade,
         };
 
         /// <summary>⭐ <c>CE-3219</c> part 3 — two tear-gas grenades, thrown like the stun grenade (their cloud drifts on the wind).</summary>
         private static WeaponMountDto TearGasGrenades() => new()
         {
-            InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = TkbEntityTypes.Munition_TearGasGrenade, Category = WeaponCategory.Grenade,
+            WeaponType = "TearGas_Grenade", InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = TkbEntityTypes.Munition_TearGasGrenade, Category = WeaponCategory.Grenade,
         };
 
         private static WeaponMountDto BatonLauncher() => new()
         {
-            InitialAmmunition = 20, MagazineSize = 1, ReloadSeconds = 2.5f, MuzzleVelocity = 80f, Range = 50f, DamagePerHit = 5f,
+            WeaponType = "Baton_Launcher", InitialAmmunition = 20, MagazineSize = 1, ReloadSeconds = 2.5f, MuzzleVelocity = 80f, Range = 50f, DamagePerHit = 5f,
             DispersionMils = 6f, AmmoGuid = TkbEntityTypes.Munition_BatonRound, Category = WeaponCategory.SmallArms,
         };
 

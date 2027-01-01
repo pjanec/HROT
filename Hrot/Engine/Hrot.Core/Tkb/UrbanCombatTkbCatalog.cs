@@ -295,7 +295,7 @@ namespace Hrot.Core.Tkb
                 t.AddDescriptor(new WeaponSuiteDto { Mounts =
                 {
                     Rifle() /* ⭐ CE-4146 — the ONE rifle (it carries Category SmallArms; the inline copies did not, so their barrel heat was a tank gun's) */,
-                    new WeaponMountDto { InitialAmmunition = GrenadeCount, MuzzleVelocity = GrenadeThrowSpeed, Range = GrenadeRange, AmmoGuid = TkbEntityTypes.Munition_M67Grenade, Category = WeaponCategory.Grenade, Loadout = FragAndSmoke(GrenadeCount) },   // ⭐ CE-2278 — + smoke (entry 1)   // ⭐ WL-4 (W-5) — the category the weapon brain reads
+                    new WeaponMountDto { WeaponType = "M67_HandGrenade", InitialAmmunition = GrenadeCount, MuzzleVelocity = GrenadeThrowSpeed, Range = GrenadeRange, AmmoGuid = TkbEntityTypes.Munition_M67Grenade, Category = WeaponCategory.Grenade, Loadout = FragAndSmoke(GrenadeCount) },   // ⭐ CE-2278 — + smoke (entry 1)   // ⭐ WL-4 (W-5) — the category the weapon brain reads
                     Pistol(),   // ⭐ CE-3231 (B-9) — his sidearm, mount 2 AFTER the grenades (PI-2: the grenade stays mount 1; the hands go to 3)
                 } });
                 t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
@@ -317,7 +317,7 @@ namespace Hrot.Core.Tkb
                 t.AddDescriptor(CarrierDefDto.PersonCarrier());   // ⭐ CE-2152 (R-2011 C1) — carries or drags one casualty
                 t.AddDescriptor(new WeaponSuiteDto { Mounts =
                 {
-                    new WeaponMountDto { Category = WeaponCategory.Flamethrower, AmmoGuid = TkbEntityTypes.Munition_FlameFuel, InitialAmmunition = FlameFuelShots,
+                    new WeaponMountDto { WeaponType = "M7-6_flamethrower", Category = WeaponCategory.Flamethrower, AmmoGuid = TkbEntityTypes.Munition_FlameFuel, InitialAmmunition = FlameFuelShots,
                                          RateOfFire = FlameShotsPerMinute, Range = MunitionTkbCatalog.FlameReachM, MuzzleVelocity = 40f },
                 } });
                 t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
@@ -341,8 +341,8 @@ namespace Hrot.Core.Tkb
                 t.AddDescriptor(new WeaponSuiteDto { Mounts =
                 {
                     Rifle() /* ⭐ CE-4146 — the ONE rifle (it carries Category SmallArms; the inline copies did not, so their barrel heat was a tank gun's) */,
-                    new WeaponMountDto { InitialAmmunition = AssaultStunGrenades, MuzzleVelocity = GrenadeThrowSpeed, Range = GrenadeRange, AmmoGuid = TkbEntityTypes.Munition_StunGrenade, Category = WeaponCategory.Grenade },
-                    new WeaponMountDto { InitialAmmunition = AssaultFragGrenades, MuzzleVelocity = GrenadeThrowSpeed, Range = GrenadeRange, AmmoGuid = TkbEntityTypes.Munition_M67Grenade, Category = WeaponCategory.Grenade, Loadout = FragAndSmoke(AssaultFragGrenades) },   // ⭐ CE-2278 — + smoke (entry 1)
+                    new WeaponMountDto { WeaponType = "Stun_Grenade", InitialAmmunition = AssaultStunGrenades, MuzzleVelocity = GrenadeThrowSpeed, Range = GrenadeRange, AmmoGuid = TkbEntityTypes.Munition_StunGrenade, Category = WeaponCategory.Grenade },
+                    new WeaponMountDto { WeaponType = "M67_HandGrenade", InitialAmmunition = AssaultFragGrenades, MuzzleVelocity = GrenadeThrowSpeed, Range = GrenadeRange, AmmoGuid = TkbEntityTypes.Munition_M67Grenade, Category = WeaponCategory.Grenade, Loadout = FragAndSmoke(AssaultFragGrenades) },   // ⭐ CE-2278 — + smoke (entry 1)
                 } });   // ⚠ no pistol: the hands make mount 3, the last the replicated per-mount ammo carries (dtWeaponAmmo, 0…3)
                 t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
                 t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, RifleShotRange, SoundSourceClass.SmallArms));
@@ -360,7 +360,7 @@ namespace Hrot.Core.Tkb
                 t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = SoldierMaxHealth });
                 t.AddDescriptor(new InjuryDefDto());   // ⭐ CE-2155 (R-2011) — wounded, incapacitated, bleeds out
                 t.AddDescriptor(CarrierDefDto.PersonCarrier());   // ⭐ CE-2152 (R-2011 C1) — carries or drags one casualty
-                t.AddDescriptor(new WeaponSuiteDto { Mounts = { new WeaponMountDto { InitialAmmunition = MortarBombs, MuzzleVelocity = MortarMuzzleVelocity, Range = MortarRange, AmmoGuid = TkbEntityTypes.Munition_81mmMortarHe } } });
+                t.AddDescriptor(new WeaponSuiteDto { Mounts = { new WeaponMountDto { WeaponType = "81mm_M252", InitialAmmunition = MortarBombs, MuzzleVelocity = MortarMuzzleVelocity, Range = MortarRange, AmmoGuid = TkbEntityTypes.Munition_81mmMortarHe } } });
                 t.AddDescriptor(new PocketItemsDto { Binoculars = true });   // ⭐ CE-3234 (B-12, HI-3) — the crew watches its fall of shot
                 t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = SoldierVisionRange, HearingRange = SoldierHearingRange, FieldOfViewDegrees = 360f });
                 t.AddDescriptor(Sounds(FootstepsRange, SoundSourceClass.Footsteps, Mortar81ReportRange, SoundSourceClass.HeavyWeapon, Mortar81ReportRange, SoundFamily.Mortar));   // ⭐ CE-3283 / CE-3284 — an 81 mm, heard 5 km (was the RPG's 500 m)
@@ -369,10 +369,10 @@ namespace Hrot.Core.Tkb
             }
 
             // ⭐ M5 — JavelinTeam (2006) and NlawGunner (2007): an anti-tank weapon (mount 0) and a rifle (mount 1)
-            AntiTank(tkb, "JavelinTeam", TkbEntityTypes.Urban_JavelinTeam, JavelinRange, new WeaponMountDto { InitialAmmunition = JavelinMissiles, MuzzleVelocity = JavelinSpeed, Range = JavelinRange,
+            AntiTank(tkb, "JavelinTeam", TkbEntityTypes.Urban_JavelinTeam, JavelinRange, new WeaponMountDto { WeaponType = "Javelin_ATGM", InitialAmmunition = JavelinMissiles, MuzzleVelocity = JavelinSpeed, Range = JavelinRange,
                 DamagePerHit = JavelinDamage, AmmoGuid = TkbEntityTypes.Munition_JavelinMissile, Category = WeaponCategory.Atgm,
                 MagazineSize = 1, ReloadSeconds = JavelinReloadSeconds, AimSeconds = JavelinAimSeconds });
-            AntiTank(tkb, "NlawGunner", TkbEntityTypes.Urban_NlawGunner, NlawRange, new WeaponMountDto { InitialAmmunition = NlawTubes, MuzzleVelocity = NlawSpeed, Range = NlawRange,
+            AntiTank(tkb, "NlawGunner", TkbEntityTypes.Urban_NlawGunner, NlawRange, new WeaponMountDto { WeaponType = "NLAW", InitialAmmunition = NlawTubes, MuzzleVelocity = NlawSpeed, Range = NlawRange,
                 DamagePerHit = NlawDamage, AmmoGuid = TkbEntityTypes.Munition_NlawMissile, Category = WeaponCategory.Atgm,
                 MagazineSize = 1, ReloadSeconds = NlawReloadSeconds, AimSeconds = NlawAimSeconds });
 
@@ -461,7 +461,7 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ M5 — the insurgent's RPG (mount 0 where he has one): a one-round launcher, aimed, fired standing.</summary>
         private static WeaponMountDto RpgLauncher() => new()
         {
-            InitialAmmunition = RpgAmmo, MuzzleVelocity = RpgMuzzleVelocity, Range = RpgRange, Penetration = RpgPenetration, DamagePerHit = RpgDamage, AmmoGuid = TkbEntityTypes.Munition_Rpg7Rocket /* ⭐ LR-1 (R-271) */,
+            WeaponType = "RPG-7", InitialAmmunition = RpgAmmo, MuzzleVelocity = RpgMuzzleVelocity, Range = RpgRange, Penetration = RpgPenetration, DamagePerHit = RpgDamage, AmmoGuid = TkbEntityTypes.Munition_Rpg7Rocket /* ⭐ LR-1 (R-271) */,
             MagazineSize = 1, ReloadSeconds = RpgReloadSeconds, AimSeconds = RpgAimSeconds, FireOnMove = false,   // ⭐ M5
         };
 
@@ -555,7 +555,7 @@ namespace Hrot.Core.Tkb
         /// </summary>
         public static WeaponMountDto Bow() => new()
         {
-            Category = WeaponCategory.Bow, InitialAmmunition = 20, MagazineSize = 1, ReloadSeconds = 1.0f, AimSeconds = 1.0f, MuzzleVelocity = 60f, Range = 100f,
+            WeaponType = "Bow", Category = WeaponCategory.Bow, InitialAmmunition = 20, MagazineSize = 1, ReloadSeconds = 1.0f, AimSeconds = 1.0f, MuzzleVelocity = 60f, Range = 100f,
             Penetration = MunitionTkbCatalog.ArrowPenetrationMm, DamagePerHit = MunitionTkbCatalog.ArrowDamage, DispersionMils = 8f,
             AmmoGuid = TkbEntityTypes.Munition_Arrow, Arc = IndirectArc.LowOnly, FireOnMove = true,
         };
@@ -564,7 +564,7 @@ namespace Hrot.Core.Tkb
         /// 55 damage, 4 mils; its round is <see cref="TkbEntityTypes.Munition_CrossbowBolt"/>.</summary>
         public static WeaponMountDto Crossbow() => new()
         {
-            Category = WeaponCategory.Bow, InitialAmmunition = 15, MagazineSize = 1, ReloadSeconds = 6.0f, AimSeconds = 0.5f, MuzzleVelocity = 90f, Range = 120f,
+            WeaponType = "Crossbow", Category = WeaponCategory.Bow, InitialAmmunition = 15, MagazineSize = 1, ReloadSeconds = 6.0f, AimSeconds = 0.5f, MuzzleVelocity = 90f, Range = 120f,
             Penetration = MunitionTkbCatalog.BoltPenetrationMm, DamagePerHit = MunitionTkbCatalog.BoltDamage, DispersionMils = 4f,
             AmmoGuid = TkbEntityTypes.Munition_CrossbowBolt, Arc = IndirectArc.LowOnly, FireOnMove = true,
         };
@@ -585,6 +585,7 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ M5 — the infantry rifle (the InfantrySoldier's mount), as a second mount.</summary>
         internal static WeaponMountDto Rifle() => new()   // ⭐ CE-13391 — internal: the armed response officer carries the same rifle (one mount, not a copy)
         {
+            WeaponType = "M4_Carbine",   // ⭐ CE-13463 — the IG picks the gun's model by the name
             InitialAmmunition = RifleAmmo, MagazineSize = RifleMagazine, ReloadSeconds = RifleReloadSeconds, MuzzleVelocity = RifleMuzzleVelocity,
             Range = RifleRange, Penetration = RiflePenetration, AmmoGuid = TkbEntityTypes.Munition_556Ball, TracerAmmoGuid = TkbEntityTypes.Munition_556Tracer,
             TracerEvery = 5, DamagePerHit = RifleDamage, DispersionMils = RifleDispersionMils, Category = WeaponCategory.SmallArms,
@@ -596,6 +597,7 @@ namespace Hrot.Core.Tkb
         /// ranks it (PI-4): the rifle wins while it has ammo; the rifle empty, the pistol fires inside its range. Looks like a pistol (B-7).</summary>
         internal static WeaponMountDto Pistol() => new()   // ⭐ CE-13351 — internal: the patrol policeman carries the same sidearm (one mount, not a copy)
         {
+            WeaponType = "9mm_pistol",
             InitialAmmunition = PistolMagazine * 3, MagazineSize = PistolMagazine, ReloadSeconds = PistolReloadSeconds,
             MuzzleVelocity = PistolMuzzleVelocity, Range = PistolRange, Penetration = MunitionTkbCatalog.Pistol9mmPenetrationMm,
             DamagePerHit = MunitionTkbCatalog.Pistol9mmDamage, DispersionMils = PistolDispersionMils, AmmoGuid = TkbEntityTypes.Munition_Pistol9mm,
