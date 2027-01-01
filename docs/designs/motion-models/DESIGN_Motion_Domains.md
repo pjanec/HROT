@@ -295,6 +295,8 @@ arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205
 
 ⭐ The second cause, the PATH itself: at a crossing our lane route ran up to the middle of the junction and back — [Road Convoy S-4](../vehicle-tactics/DESIGN_Road_Convoy.md), `RoadGraphRouter.JoinLanes`.
 
+⭐⭐ The third, the WEAVING (*"trying to avoid something what was not standing in its way"*): the avoidance kept 2 × `AvoidanceRadius` (6 m) from the CENTRE of whatever stood near, so every service vehicle swung 5 m out at 41° round a patrol car parked in the next lane. ⇒ a vehicle's avoidance passes over what STANDS beside its way with 0.5 m to spare (a vehicle, as it is turned) or 0.7 m (a person) — `StandsBesideTheWay`, CE-6014's rule for a man down made general. What stands IN its way is braked for and gone round as before (§5f.3).
+
 Rails `CarKinematicsSystemTests.CE13461_*` (4 rows, 430–490° without the rule). Scenario rows: `lc-showcase-armed-response` — no circle in a junction (`flicker what: turn`), no weaving.
 
 ## 5d. The rotorcraft: a flyer that IS its warhead strikes its point — never brakes, never arrives — `CE-2211` (`2026-10-16`, behaviors, cross-lane)
