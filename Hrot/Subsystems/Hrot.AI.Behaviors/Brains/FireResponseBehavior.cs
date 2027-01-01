@@ -53,6 +53,9 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Phase;
             /// <summary>1 once the engine has been set to work (the <c>Firefight</c> order given).</summary>
             public byte EngineWorking;
+            /// <summary>⭐ <c>CE-13436</c> — the engine's own crew, the riders it came with less its driver (packed): a station's group is its engine alone, so nobody else can go in.</summary>
+            public byte CrewCount;
+            public long Crew0, Crew1, Crew2, Crew3;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -162,6 +165,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var phase = (Phase)s.Phase;
             if (phase == Phase.Done) return NodeStatus.Success;
+            if (p.EnginePacked != 0) TakeCrew(ref s, world, new Entity((ulong)p.EnginePacked));
 
             // NOTHING BURNING YET => wait. Never conclude "nobody is in danger" from a scene that is not alight: the casualty may be made
             //   by the fire itself a moment later (ir-blast-fire's charge bursts at 3 s, and a first build latched the engine at 0.25 s).
@@ -172,17 +176,22 @@ namespace Hrot.AI.Behaviors.Brains
             if (!casualty.IsNull)
             {
                 var crew = FreeCrewman(world, self, p.EnginePacked);
-                if (!crew.IsNull)
+                if (!crew.IsNull) OrderRescue(world, self, crew, casualty, p.Ccs);
+                else if (p.EnginePacked != 0 && s.CrewCount > 0)
                 {
-                    // ⭐ CE-13374 — a man on an upper storey is fetched through a window, over a ladder; the stairs of a burning house are the last way in
-                    bool upstairs = world.HasComponent<SimTransform>(crew) && world.GetComponentRO<SimTransform>(casualty).Position.Z - world.GetComponentRO<SimTransform>(crew).Position.Z > UpstairsM;
-                    string how = upstairs || CommandOrders.LastOrder(world, self, crew, out var last, out _) && last == BehaviorNames.LadderRescue ? BehaviorNames.LadderRescue : BehaviorNames.CarryCasualty;
-                    string json = how == BehaviorNames.LadderRescue ? LadderJson(world, casualty, p.Ccs) : CarryJson(world, casualty, p.Ccs);
-                    if (!CommandOrders.Gave(world, self, crew, how, json))
-                        CommandOrders.Assign(world, self, crew, how, json, newOrder: true);
+                    // ⭐ CE-13436 — the rescuers ride IN the engine: it goes now (Firefight drives up and lets them out), and the first one out goes in for him. ⛔ Before, the engine was held at its station until
+                    //   somebody else had carried the last casualty out of the fire
+                    SetToWork(ref p, ref s, self, world);
+                    for (int i = 0; i < s.CrewCount; i++)
+                    {
+                        var man = new Entity((ulong)CrewAt(in s, i));
+                        if (!FreeAndOut(world, man)) continue;
+                        OrderRescue(world, self, man, casualty, p.Ccs);
+                        break;
+                    }
                 }
                 s.Phase = (byte)Phase.Rescue;
-                return NodeStatus.Running;                     // ⛔ the engine is not set to work while a man lies in the fire
+                return NodeStatus.Running;                     // ⛔ an engine whose crew is not its own waits while a man lies in the fire
             }
 
             // ⭐ FR-1 — nobody left in danger: the engine fights the fire (Firefight drives it up, puts the crew out, plays the monitor)
@@ -193,14 +202,58 @@ namespace Hrot.AI.Behaviors.Brains
                 //   with him, upstairs, until the fire came
                 if (p.EnginePacked == 0 && Carrying(world, self)) { s.Phase = (byte)Phase.Rescue; return NodeStatus.Running; }
                 if (p.EnginePacked == 0) { s.Phase = (byte)Phase.Done; return NodeStatus.Success; }   // ⭐ no engine named: the play rescued, and that is all it was given
-                var engine = new Entity((ulong)p.EnginePacked);
-                string json = FirefightJson(p.Scene, p.SearchMetres);
-                if (!CommandOrders.Gave(world, self, engine, BehaviorNames.Firefight, json))
-                    CommandOrders.Assign(world, self, engine, BehaviorNames.Firefight, json, newOrder: true);
-                s.EngineWorking = 1;
+                SetToWork(ref p, ref s, self, world);
+            }
+            // ⭐ CE-13436 — a crewman back from a rescue takes up his hose again
+            for (int i = 0; i < s.CrewCount; i++)
+            {
+                var man = new Entity((ulong)CrewAt(in s, i));
+                if (!FreeAndOut(world, man) || !CommandOrders.LastOrder(world, self, man, out var last, out _) || last is not (BehaviorNames.CarryCasualty or BehaviorNames.LadderRescue)) continue;
+                CommandOrders.Assign(world, self, man, BehaviorNames.Extinguish, FirefightBehavior.ExtinguishJson(p.Scene, p.SearchMetres), newOrder: true);
             }
             return NodeStatus.Running;
         }
+
+        /// <summary>One crewman goes in for <paramref name="casualty"/> and carries him to <paramref name="ccs"/>.</summary>
+        private static void OrderRescue(EntityRepository world, Entity self, Entity crew, Entity casualty, Vector3 ccs)
+        {
+            // ⭐ CE-13374 — a man on an upper storey is fetched through a window, over a ladder; the stairs of a burning house are the last way in
+            bool upstairs = world.HasComponent<SimTransform>(crew) && world.GetComponentRO<SimTransform>(casualty).Position.Z - world.GetComponentRO<SimTransform>(crew).Position.Z > UpstairsM;
+            string how = upstairs || CommandOrders.LastOrder(world, self, crew, out var last, out _) && last == BehaviorNames.LadderRescue ? BehaviorNames.LadderRescue : BehaviorNames.CarryCasualty;
+            string json = how == BehaviorNames.LadderRescue ? LadderJson(world, casualty, ccs) : CarryJson(world, casualty, ccs);
+            if (!CommandOrders.Gave(world, self, crew, how, json)) CommandOrders.Assign(world, self, crew, how, json, newOrder: true);
+        }
+
+        private static void SetToWork(ref FireResponseParams p, ref FireResponseState s, Entity self, EntityRepository world)
+        {
+            if (s.EngineWorking != 0) return;
+            var engine = new Entity((ulong)p.EnginePacked);
+            string json = FirefightJson(p.Scene, p.SearchMetres);
+            if (!CommandOrders.Gave(world, self, engine, BehaviorNames.Firefight, json))
+                CommandOrders.Assign(world, self, engine, BehaviorNames.Firefight, json, newOrder: true);
+            s.EngineWorking = 1;
+        }
+
+        /// <summary>⭐ <c>CE-13436</c> — the riders the engine came with, its driver left out; read once, while they still sit in it.</summary>
+        private static void TakeCrew(ref FireResponseState s, EntityRepository world, Entity engine)
+        {
+            if (s.CrewCount > 0 || s.EngineWorking != 0 || !world.IsAlive(engine) || !world.HasComponent<PassengerBuffer>(engine)) return;
+            ref readonly var buf = ref world.GetComponentRO<PassengerBuffer>(engine);
+            for (int i = 0; i < PassengerBuffer.Capacity && s.CrewCount < FirefightBehavior.MaxCrew; i++)
+            {
+                var man = buf.Passengers[i];
+                if (man.IsNull || !world.IsAlive(man) || !Embarkation.IsPersonCarrier(world, man) || IncidentScene.IsDriver(world, engine, man)) continue;
+                long packed = (long)man.PackedValue;
+                switch (s.CrewCount++) { case 0: s.Crew0 = packed; break; case 1: s.Crew1 = packed; break; case 2: s.Crew2 = packed; break; default: s.Crew3 = packed; break; }
+            }
+        }
+
+        private static long CrewAt(in FireResponseState s, int i) => i switch { 0 => s.Crew0, 1 => s.Crew1, 2 => s.Crew2, _ => s.Crew3 };
+
+        /// <summary>Alive, out of the engine, his arms free.</summary>
+        private static bool FreeAndOut(EntityRepository world, Entity man)
+            => world.IsAlive(man) && Fdp.Toolkit.Combat.CombatLife.IsAlive(world, man) && !world.HasComponent<IsEmbarkedTag>(man)
+               && !(world.HasComponent<PassengerBuffer>(man) && world.GetComponentRO<PassengerBuffer>(man).Count > 0);
 
         /// <summary>
         /// ⭐ The <c>CarryCasualty</c> order json. ⚠ SERIALISED FROM THE REAL DTO, exactly as <c>SquadManeuverRunner:793</c> does it — ⛔ a first build

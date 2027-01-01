@@ -2868,10 +2868,13 @@ namespace CarKinem.Systems
                 // ⭐ EVERY vehicle, not only the emergency ones: this is the MUSCLE, so no host or behaviour can lack it.
                 bool animal = Fdp.Toolkit.Animals.Animals.IsAnimal(repo, other);
                 bool stopped = !animal && IsStandingVehicle(repo, other);
+                if (!animal && LeavesItRoom(repo, self, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; continue; }   // ⭐ CE-13434
                 if (!animal && !stopped)
                 {
                     float follow = FollowSpeed(repo, other, at, pos, travel, decel, in p);
                     if (follow < best) { best = follow; forAnimal = false; }
+                    float meet = MeetSpeed(repo, other, at, pos, travel, decel, in p);   // ⭐ CE-13434
+                    if (meet < best) { best = meet; forAnimal = false; }
                     float hold = patienceOver ? EdgeOnMps : 0f;
                     if (best > hold && civil && PassesFirst(repo, self, other, at, pos, travel, in p)) { best = hold; forAnimal = false; }
                     continue;
@@ -2917,6 +2920,78 @@ namespace CarKinem.Systems
             if (lead < 0.7f * MathF.Sqrt(v3.X * v3.X + v3.Y * v3.Y)) return float.MaxValue;   // across, or the other way: not a vehicle to follow
             float gap = along - 0.5f * (p.Length + o.Length) - FollowGapM;
             return gap <= 0f ? 0.8f * lead : MathF.Sqrt(lead * lead + 2f * decel * gap);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13434</c> — how fast this vehicle may drive toward <paramref name="other"/>, a DRIVING vehicle whose body is in its lane ahead: each stops within its half of the room between them, so they stand
+        /// apart (and one then goes round, <see cref="MutualBlock"/>). One that stands does not set off while another is still right before its nose. <see cref="float.MaxValue"/> = not in its way, or going its way.
+        /// 📌 The user, watching lc-showcase-square: the emergency vehicles "crash into each other and never get free": nothing braked for one that comes the other way. 0 B.
+        /// </summary>
+        private static float MeetSpeed(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, float decel, in VehicleParams p)
+        {
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || !HasHull(repo, other) || !repo.HasComponent<SimTransform>(other)
+                || !repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(other)) return float.MaxValue;
+            var to = at - pos;
+            float along = Vector2.Dot(to, travel);
+            if (along <= 0f) return float.MaxValue;
+            var v3 = repo.GetComponentRO<SimVelocity>(other).Linear;
+            float v = MathF.Sqrt(v3.X * v3.X + v3.Y * v3.Y), lead = v3.X * travel.X + v3.Y * travel.Y;
+            if (lead >= 0.7f * v) return float.MaxValue;   // it goes the same way: FollowSpeed's
+            var hull = HullOf(repo, other, at);
+            float across = MathF.Abs(hull.Fwd.X * travel.Y - hull.Fwd.Y * travel.X), with = MathF.Abs(Vector2.Dot(hull.Fwd, travel));
+            // two that would only brush each other are the avoidance's: each bends a little (CE-18128's rail: one coming the other way 14 cm into the lane slows nobody)
+            if (MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + hull.HalfLength * across + hull.HalfWidth * with - BrushM) return float.MaxValue;
+            float gap = along - 0.5f * p.Length - (hull.HalfLength * with + hull.HalfWidth * across) - VehicleYieldGapM;
+            bool oncoming = lead <= -0.7f * v;
+            if (!oncoming && gap > 0f) return float.MaxValue;   // it crosses farther on: it is gone by then
+            if (oncoming) gap -= VehicleYieldGapM;   // both roll on a little as they brake
+            return gap <= 0f ? 0f : MathF.Sqrt(2f * decel * 0.5f * gap);
+        }
+
+        /// <summary>⭐ <c>CE-13434</c> — the room (in its own lengths) one of two nose to nose leaves the other to back out and swing round in: as far as a try backs, and the gap (centre to centre).</summary>
+        public const float MeetRoomLengths = 4f;
+
+        /// <summary>⭐ <c>CE-13434</c> — two vehicles that overlap by less than this (m) as they meet steer clear of each other without stopping.</summary>
+        public const float BrushM = 0.3f;
+
+        /// <summary>⭐ <c>CE-13434</c> — the one of two that waits goes round after all when the other has not managed it for this long (s).</summary>
+        public const float MutualPatienceSeconds = 20f;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13434</c> — this vehicle stands nose to nose with <paramref name="other"/>, which has to get round it (<see cref="MutualBlock"/>): it keeps its place while the other backs out and swings round, for
+        /// <see cref="MutualPatienceSeconds"/> at most. 📐 The rail in a 10 m street: creeping after it, it took the room the other needed. 0 B.
+        /// </summary>
+        private static bool LeavesItRoom(EntityRepository repo, Entity self, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p)
+        {
+            if (self.Index > other.Index || !repo.HasComponent<VehicleState>(self) || MathF.Abs(repo.GetComponentRO<VehicleState>(self).Speed) >= PullOutBelowMps) return false;
+            if (!repo.IsComponentTypeRegistered<FrustrationTicks>() || !repo.HasComponent<FrustrationTicks>(self) || repo.GetComponentRO<FrustrationTicks>(self).YieldingToAnimal == 0
+                || (float)repo.GetComponentRO<FrustrationTicks>(self).YieldingSeconds >= MutualPatienceSeconds) return false;
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || !HasHull(repo, other) || !repo.HasComponent<SimTransform>(other)) return false;
+            var hull = HullOf(repo, other, at);
+            if (Vector2.Dot(hull.Fwd, travel) > -0.7f) return false;
+            var to = at - pos;
+            float along = Vector2.Dot(to, travel);
+            return along > 0f && along < MeetRoomLengths * p.Length && MathF.Abs(to.X * travel.Y - to.Y * travel.X) <= 0.5f * p.Width + ReachesAside(repo, other, at, travel) && !IsParked(repo, other);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13434</c> — <paramref name="other"/> stands on its own drive, but it stands for THIS vehicle: each is before the other's nose, so neither would ever drive on. One of them (the one created later; a rule
+        /// both see alike) treats the other as parked and goes round it; the other waits, and tries itself after <see cref="MutualPatienceSeconds"/>. In a queue the one behind is not before the other's nose: it waits its
+        /// turn as ever. 0 B.
+        /// </summary>
+        private static bool MutualBlock(EntityRepository repo, Entity self, Entity other, Vector2 pos, in VehicleParams p)
+        {
+            if (!repo.HasComponent<SimTransform>(other) || !repo.HasComponent<SimTransform>(self)) return false;
+            var t = repo.GetComponentRO<SimTransform>(other);
+            var o = HullOf(repo, other, new Vector2(t.Position.X, t.Position.Y));
+            var me = FacingOf(repo.GetComponentRO<SimTransform>(self).Rotation);
+            var to = pos - o.At;
+            float along = Vector2.Dot(to, o.Fwd);
+            float across = MathF.Abs(me.X * o.Fwd.Y - me.Y * o.Fwd.X), with = MathF.Abs(Vector2.Dot(me, o.Fwd));
+            if (along <= 0f || along - o.HalfLength - 0.5f * (p.Length * with + p.Width * across) > 2f * VehicleYieldGapM) return false;
+            if (MathF.Abs(to.X * o.Fwd.Y - to.Y * o.Fwd.X) > o.HalfWidth + MathF.Max(VehicleYieldSideM, 0.5f * (p.Length * across + p.Width * with) + FollowSideM)) return false;
+            return self.Index > other.Index
+                || repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.HasComponent<FrustrationTicks>(self) && (float)repo.GetComponentRO<FrustrationTicks>(self).YieldingSeconds >= MutualPatienceSeconds;
         }
 
         /// <summary>⭐ <c>CE-18128</c> — a vehicle slower than this (m/s) is pulling out; the speed it is read to pull out at (m/s); how far ahead both are read (s); the other counts from this speed on (m/s).</summary>
@@ -3117,7 +3192,7 @@ namespace CarKinem.Systems
                 if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + ReachesAside(repo, other, at, travel)) continue;
                 first = along; ahead = other;
             }
-            if (ahead.IsNull || !IsParked(repo, ahead)) return false;
+            if (ahead.IsNull || !(IsParked(repo, ahead) || MutualBlock(repo, self, ahead, pos, in p))) return false;
             past = first + 0.5f * (repo.GetComponentRO<VehicleParams>(ahead).Length + p.Length) + 2f * ParkedMarginM;   // its tail clear of the other's nose
             return true;
         }

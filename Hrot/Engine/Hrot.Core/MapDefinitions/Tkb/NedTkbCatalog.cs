@@ -4186,9 +4186,11 @@ namespace Hrot.Map.Definitions.Tkb
             //    ⭐ CE-3908 (NOTE_UnrealIg_To_Backend_Fire_Truck) — the IG's Ural AC-40 (6×6, double cab): 7.27 × 2.64 × 2.89; four passengers then the driver at the
             //    model's seats (z = the hips; the note's frame is HROT's: y LEFT, left-hand drive), the monitor's pivot on the cab-roof post (0.98, 0, 2.6)
             var engine = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
-            foreach (var (sx, sy) in new[] { (1.18f, -0.49f), (0.25f, 0.49f), (0.25f, -0.49f), (0.25f, 0f) })
-                engine.Seats.Add(new SeatDto { X = sx, Y = sy, Z = 1.74f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
-            engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 1.18f, Y = 0.49f, Z = 1.74f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            //    ⭐ CE-13436 (the user, watching lc-showcase-square: "no firefighters on scene, only the fire truck") — its crew rides with it from its station, as the ambulance's and the police car's do: a
+            //    driver, who stays at the pump, and three firefighters. ⛔ Before, no seat had anyone: a fire station's engine drove out EMPTY. The back middle seat stays free
+            foreach (var (sx, sy, man) in new[] { (1.18f, -0.49f, TkbEntityTypes.Civilian_Firefighter), (0.25f, 0.49f, TkbEntityTypes.Civilian_Firefighter), (0.25f, -0.49f, TkbEntityTypes.Civilian_Firefighter), (0.25f, 0f, 0L) })
+                engine.Seats.Add(new SeatDto { X = sx, Y = sy, Z = 1.74f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = man });
+            engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 1.18f, Y = 0.49f, Z = 1.74f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Civilian_Firefighter });
             builder
                 .DefineVehicle(TkbEntityTypes.Truck_FireEngine, "Fire engine")
                 .WithVisual(TkbEntityTypes.Truck_FireEngine, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#B22222"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.FireEngine); })

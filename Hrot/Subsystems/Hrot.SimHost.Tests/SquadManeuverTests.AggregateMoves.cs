@@ -118,6 +118,20 @@ namespace Hrot.SimHost.Tests
             Assert.True(s.Finished(out var result) || s.TaskName != ResolutionRoutingTable.Plays.Move, "the play ended");
         }
 
+        /// <summary>⭐ <c>CE-18140</c> — the Move order's road use reaches the unit's move (T96: a platoon told to prefer the roads marched over the open ground); an order that says nothing leaves it unset.</summary>
+        [Theory]
+        [InlineData("", Fdp.Toolkit.Navigation.RoadUse.Unspecified)]
+        [InlineData(",\"RoadUse\":\"StronglyPrefer\"", Fdp.Toolkit.Navigation.RoadUse.StronglyPrefer)]
+        [InlineData(",\"RoadUse\":\"Never\"", Fdp.Toolkit.Navigation.RoadUse.Never)]
+        public void CE18140_TheMoveOrdersRoadUse_GoesWithTheUnitsMove(string said, Fdp.Toolkit.Navigation.RoadUse expected)
+        {
+            var (s, mv, repo, u) = StochasticMover();
+            s.Order("{" + Loc("Location", new Vector3(0f, 500f, 0f)) + said + "}", ResolutionRoutingTable.Plays.Move);
+            for (int i = 0; i < 6 && MoveOf(repo, u) != UnitMoveState.AwaitingRoute; i++) s.Tick();
+            Assert.Equal(UnitMoveState.AwaitingRoute, MoveOf(repo, u));
+            Assert.Equal(expected, repo.GetComponentRO<AggregateUnit>(u).Roads);
+        }
+
         /// <summary>⭐ <c>ST-1</c> (R-8308) — a dropped route is RE-REQUESTED (the move goes back to AwaitingRoute) at most 3 times; the 4th drop ends the play in Failure and the commander
         /// is told PROGRESS TaskFailed (never Set). ✅ Red-proofs: no re-request ⇒ stays RouteFailed ⇒ red · the retry limit 4 ⇒ the 4th drop is re-requested ⇒ red.</summary>
         [Fact]

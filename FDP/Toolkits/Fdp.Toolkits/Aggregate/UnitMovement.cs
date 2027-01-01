@@ -173,7 +173,7 @@ namespace Fdp.Toolkit.Aggregate
         }
 
         /// <summary>Order the move: the unit re-plans from where it stands on the follower's next step.</summary>
-        public static void Order(ref AggregateUnit u, WorldPoint destination, UnitFormation formation, float depth, SimInstant now)
+        public static void Order(ref AggregateUnit u, WorldPoint destination, UnitFormation formation, float depth, SimInstant now, RoadUse roads = RoadUse.Unspecified)
         {
             u.Destination = destination;
             u.Formation = formation;
@@ -181,7 +181,17 @@ namespace Fdp.Toolkit.Aggregate
             u.Move = UnitMoveState.AwaitingRoute;
             u.RouteRequestedAt = now;
             u.PathDistanceM = 0f;
+            u.Roads = roads;
         }
+
+        /// <summary>⭐ <c>CE-18140</c> — the road use a unit's route is planned with: what its order said; said nothing ⇒ mounted prefers the roads (M-1), on foot the navmesh first (R-11018).
+        /// A unit is one point, never a car in the simulated traffic: <i>in traffic</i> reads as <i>prefer</i>.</summary>
+        public static RoadUse RoadUseOf(in AggregateUnit u, bool mounted) => u.Roads switch
+        {
+            RoadUse.Unspecified => mounted ? RoadUse.Prefer : RoadUse.NavmeshFirst,
+            RoadUse.InTraffic or RoadUse.InTrafficPriority => RoadUse.Prefer,
+            _ => u.Roads,
+        };
 
         /// <summary>Stop where it stands.</summary>
         public static void Stop(ref AggregateUnit u)
@@ -244,7 +254,7 @@ namespace Fdp.Toolkit.Aggregate
             {
                 RequestId = id, Start = from, End = u.Destination,
                 MobilityProfile = (byte)(!mounted ? 2 : mobility == HoldingMobility.Tracked ? 1 : 0),   // 0 wheeled · 1 tracked · 2 infantry
-                RoadUse = mounted ? RoadUse.Prefer : RoadUse.NavmeshFirst,   // ⭐ R-11018 — on foot: the navmesh first
+                RoadUse = UnitMoves.RoadUseOf(in u, mounted),
                 NavLayerMask = (int)(mounted ? VehicleLayer : InfantryLayer),
                 SourceNodeId = LocalNodeId,
             });
@@ -375,7 +385,7 @@ namespace Fdp.Toolkit.Aggregate
             using var lease = holder?.Borrow();
             var graph = lease?.Value ?? default;
             _planner.World = Fdp.Toolkit.World.WorldQuery.Of(repo);
-            var q = new RouteQuery(from, to, mounted ? RoadUse.Prefer : RoadUse.NavmeshFirst, NavigationBackend.Auto, mounted ? VehicleLayer : InfantryLayer);
+            var q = new RouteQuery(from, to, UnitMoves.RoadUseOf(in u, mounted), NavigationBackend.Auto, mounted ? VehicleLayer : InfantryLayer);
             Vector3[] pts;
             NavigationBackend? backend = null;
             if ((navmesh != null || RoadGraphRouter.HasRoads(graph))
