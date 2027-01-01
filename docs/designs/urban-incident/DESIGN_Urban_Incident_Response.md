@@ -2282,6 +2282,17 @@ graph TD
 | D-7 the per-HQ singletons | scene-plan sensor sites keyed by slot; the CCS marker named by the slot's unique `Id` (already); the cordon's road rings one per open Major slot | — |
 | D-8 one incident as today | slot 0 is the first call's: every existing scenario's single incident runs in slot 0 with today's logic; their checks' `IncidentPicture.X` become `IncidentBook.Slots.0.X` (20 scenarios, mechanical); goldens re-captured | — |
 
+**Found while building S1** *(the slice's own read, `2027-01-01`) — more places that assume one incident, all for S2:*
+
+| | where | S2 answer |
+|---|---|---|
+| "once" guards test the unit's LAST ORDER, not the incident — a group that cordoned incident 1 never cordons incident 2 | `OrderCordon`, `OrderLaneClosure`, `OrderArrest`, `OrderMedics`, `OrderArmedResponse` (IncidentScene) | the guard asks "is this unit in THIS slot's `Units` with that order" (D-3) |
+| a stale `ObjectiveSecure` row can secure a NEW incident at once; `ArmedTeamHasIt` accepts any armed team in the roster | `IncidentMachine.ArmedTeamHasIt` / `PoliceReportedSecure` | only a report made after the slot's `CalledAt`, by a unit of the slot |
+| `Split` and `FirstShots` run BEFORE `FoldRequest` — all three (and `AreItsOwnShots`) must pick the SAME slot | `StaffSystems.cs:802-809` | one `IncidentPictureOps.SlotFor(book, at, kind)` the four call |
+| `Emergency` takes only the oldest request of each kind and returns while its scene plan is not ready — it blocks later slots' requests | SupportCommandBehavior `Emergency` | per request, skip (not return) when ITS slot's plan is not ready; majors first (D-6) |
+| `FireReported` per slot ⇒ two near slots could each report one fire | `IncidentScene.ReportFire` | a fire joins the slot whose point it is nearest (D-2's compatible kind) |
+| as built S1: the sensors per slot use `EqsChildSensor`'s `key` argument (`key: slot`, slot 0 = today's key 0), not a site offset | `IncidentScene.Ask` | — |
+
 **Slices** (each its own commit, each incident `--group` green): **S1** the book, per-slot iteration and per-slot facts (D-1, D-4, D-7, D-8) — one incident identical ·
 **S2** the slot a call joins and the units it owns, majors first (D-2, D-3, D-6) — `ir-two-incidents` answers both · **S3** closing (D-5) — the first one's car is free again;
 drone's T119 case.
