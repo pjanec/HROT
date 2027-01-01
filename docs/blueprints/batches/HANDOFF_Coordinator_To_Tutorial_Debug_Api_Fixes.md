@@ -5,7 +5,7 @@ current-answer: the rows
 -->
 # HANDOFF — coordinator → tutorial: CE-13440, CE-13443 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **now**. Moved to you from windebug (silent since 11:52). Both are the debug API's own defects: the replay search returns `networkId: null` for most hits unfiltered, `GET /exercises` misses a copied-in recording, and `DtoDiagnosticMapper` calls a shared object circular. You use this API in every walk — fix it at the source, update the runbook (`docs/RUNBOOK_Replay_Analysis_Over_Http.md`) and `DESIGN_Replay_Browser_Debug_Http.md` §8. ⛔ Living City tutorials stay deferred until the city works (the user, 2026-12-29).
+Dispatched at `80eb338216`. Your scope is FROZEN at `80eb338216`; documents that change after it are FYI only. ⭐ Start: **now**. Moved to you from windebug (silent since 11:52). Both are the debug API's own defects: the replay search returns `networkId: null` for most hits unfiltered, `GET /exercises` misses a copied-in recording, and `DtoDiagnosticMapper` calls a shared object circular. You use this API in every walk — fix it at the source, update the runbook (`docs/RUNBOOK_Replay_Analysis_Over_Http.md`) and `DESIGN_Replay_Browser_Debug_Http.md` §8. ⛔ Living City tutorials stay deferred until the city works (the user, 2026-12-29).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|

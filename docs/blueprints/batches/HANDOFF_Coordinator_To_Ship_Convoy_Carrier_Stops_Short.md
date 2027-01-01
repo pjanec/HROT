@@ -5,7 +5,7 @@ current-answer: the rows
 -->
 # HANDOFF — coordinator → ship: CE-16034 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **now**. You found it; nobody took it. Look at CE-2351 (behaviors, the same scenario) and close both if it is one cause.
+Dispatched at `80eb338216`. Your scope is FROZEN at `80eb338216`; documents that change after it are FYI only. ⭐ Start: **now**. You found it; nobody took it. Look at CE-2351 (behaviors, the same scenario) and close both if it is one cause.
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
