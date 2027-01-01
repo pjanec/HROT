@@ -597,6 +597,33 @@ Each door carries its two clips (`OpeningDto.In` / `Out`, a `BoardingClipDto`): 
 📐 **A man may start his clip up to 0.8 m from the door's point** (`AtDoorM`). 0.5 m was tried: three men who all wanted the seat beside the driver jammed at its door for 12 s. ⏳ The cause is that each walks to the seat free NOW, so men told together walk to one door.
 ⏳ Estimates until the lab measures them: every door in a vehicle's BACK (the ambulance's, the VAB's), the Defender's and the Ural's back seats, the news van, the helicopters.
 
+### 6h.2 A squad goes in and out of an APC at its rear *(CE-13421, ship, `2027-01-01`; build-state: BUILT; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Apc_Rear_Ramps_And_Doors.md))*
+
+**INVENTORY** *(grep over `RampOf`, `WaitsForRamp`, `HoldForRamp`, `OpenWaterSteer`, `PointFor`; graph not run for this step)*: the ramp comes down before anyone goes in (DB-13) or out (CE-3746), and goes up by itself behind the last: ⛔ no second ramp rule. 📐 Two things were missing, measured live with six men in front of a Puma: they walked to its ramp THROUGH it, and all six were set down behind it in one instant.
+
+```mermaid
+sequenceDiagram
+  participant M as man (Embark)
+  participant B as BoardingDoors
+  participant W as OpenWaterSteer (the swimmers' detour)
+  participant A as arbiter (EmbarkationSystem)
+  M->>B: RoundHull(his door or ramp)
+  B->>W: one box, the vehicle he boards
+  W-->>M: the corner to go round by, or straight
+  M->>A: EmbarkEntityCommand at the ramp's foot
+  A->>A: ramp down? the last man 0.9 s ago?
+  A-->>M: seated, or the command again next frame
+```
+*What the picture shows: where he walks is his own step; whose turn it is on the ramp is the arbiter's, in and out alike.*
+
+| id | decision | rejected: the one fact against it |
+|---|---|---|
+| **DB-15** | he goes round the vehicle HE boards, by its corners (1 m off the hull), and straight on as soon as his line clears it | avoidance in the general walker: it knows a vehicle's middle only, and changing it touches every scenario (R-4473) |
+| **DB-16** | one man every 0.9 s over the ramp of a vehicle with no deck (`RampPaceSeconds`) | a crossing with a clip as through a door: DB-13 leaves the picture from the foot to the seat to the IG |
+| **DB-17** | nothing turns the APC's rear away from the threat | no design asks for it (searched `docs/` and `.dev/`) |
+
+⭐ Scenario `hv-squad-rear-ramp` (27 rows, small range): a Puma and a VAB. ⚠ **CE-16047, open:** a man walking anywhere else still goes through a parked vehicle: live vehicles are not cut from the walking mesh, only placed obstacles are (`StaticObstacleBake`).
+
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 
 🔒 Request (`2026-11-18`, the same lane): *"Move these rules (kinds, anchors, timings, which munition gives which effect) into a shared library with no
