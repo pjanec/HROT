@@ -1414,6 +1414,9 @@ scene to the nearest free patrol, his own, and launches no car for it.
 ⭐ **And the patrol's officer treats him** (R-4466, police first aid; `IncidentScene.OrderArrest`, the one place an officer gets a small incident's job): `MedicalResponse` without a vehicle, the medics' own behaviour, which then only
 treats. 📐 The patrol car stood 5 m from the man from 20 s on and he bled to death at 117 s, 15 s after the ambulance's medics had reached him. ⏳ The patrol stays on the scene afterwards (nothing sends it back to its beat).
 ⭐ A later plain `Police` call ("there has been an explosion") at the same place raises it to MAJOR and nobody works there until it is secured, as shots do. 📐 `ir-incident-medics` without it: a bystander who only SAW a victim phoned first and the medics walked into an unsecured bombing (4 of 11).
+⭐ **Raising it plans the scene AGAIN** (`IncidentPictureOps.Raise`, `IncidentScene.SendAgain`): the rendezvous, stands and collection point were planned round the one man, and the ambulance had its order to drive straight
+to him. They are asked again round the blast and every car on its way is sent to its new place, the ambulance to wait outside (⛔ not one with a casualty aboard). A man-down incident publishes no collection point.
+📐 With the kind alone raised: a paramedic within 40 m of the bomb at 66 s, before the police had it (7 of 11), and the police car at a stand of the old plan, 21.7 m off (`ir-incident-helicopters`, limit 20).
 
 ~~⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end.~~ The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.

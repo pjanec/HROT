@@ -5957,7 +5957,7 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-16046</c> (Everyday Calls, CE-13372) — "a man is lying here": a SMALL incident of its own kind. The ambulance goes straight to him (called in at once, no rendezvous), nobody sends the
         /// police, and a second caller about the same man adds nothing. 🔴 Red-proofs: ManDown out of <c>IsSmall</c> ⇒ the ambulance waits at the rendezvous · the station launched for it ⇒ a police car
-        /// leaves its station · the blast call not raising it ⇒ it stays small · the kind not mapped ⇒ Major, a bomb's response.
+        /// leaves its station · the blast call not raising it ⇒ it stays small · <c>SendAgain</c> not run ⇒ the ambulance drives on into it · the kind not mapped ⇒ Major, a bomb's response.
         /// </summary>
         [Fact]
         public void CE16046_AManDown_IsASmallIncident_TheAmbulanceGoesStraightToHim()
@@ -5985,7 +5985,12 @@ namespace Hrot.SimHost.Tests
             p.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(p).Kind);                                              // ★ a major incident after all
             Assert.True(Incident(p).State < Fdp.Toolkit.Squad.Command.IncidentState.Working && Incident(p).Secure == 0, "nobody works there until it is secured");
+            SceneTimesOut(p);   // planned again, round the blast
+            p.Ticks(8);
             Assert.Equal(1, p.OrdersTo(police, BehaviorNames.StationLaunch));
+            Assert.Equal((2, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), RunTo(p, ambulance).CalledIn));   // ★ the ambulance already on its way waits outside now
+            p.Ticks(8);
+            Assert.Equal(2, p.OrdersTo(ambulance, BehaviorNames.EmergencyRun));                                       // once
         }
 
         /// <summary>
