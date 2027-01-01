@@ -204,18 +204,6 @@ namespace Hrot.Editor.DebugApi
 
         private const string NoReplayRecording = Hrot.Editor.Review.OwnPartReplay.NoRecording;
 
-        private static NetworkEntityMap SandboxMap(EntityRepository repo)
-        {
-            var map = new NetworkEntityMap();
-            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) return map;
-            foreach (var e in repo.Query().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
-            {
-                int id = repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value;
-                if (!map.TryGetEntity(id, out _)) map.Register(id, e);
-            }
-            return map;
-        }
-
         /// <summary>A read-only reader over this node's replay recording, kept while the file is the same.</summary>
         private Fdp.Toolkit.ReplayBrowser.ReplayBrowserContext? ScanContext(out string? path) => OwnPart.ScanContext(out path);
 
@@ -303,8 +291,7 @@ namespace Hrot.Editor.DebugApi
             _recordingSearch ??= new Fdp.Toolkit.ReplayBrowser.Search.RecordingSearchService(
                 new Fdp.Toolkit.ReplayBrowser.Search.PredicateCompiler(_componentEditSvc, _behaviorRegistry, _blueprintRegistry),
                 new Fdp.Toolkit.ReplayBrowser.Search.EventScannerCompiler(_componentEditSvc));
-            var map = SandboxMap(ctx.SandboxRepo);
-            long? IdOf(Entity e) => e != Entity.Null && map.TryGetNetworkId(e, out var id) ? id : null;
+            static long? Id(long net) => net > 0 ? net : null;   // ⭐ CE-13440 — the scan's own, read at the hit's frame (⛔ not this reader's current one)
 
             // ⭐ RB-5 — the lifecycle mode: each matching unit's lifespan (first and last frame), as the Search panel lists it
             if (condition is Fdp.Toolkit.ReplayBrowser.Search.LifecyclePredicateDto lifecycle)
@@ -317,7 +304,7 @@ namespace Hrot.Editor.DebugApi
                     rows.Add(new JsonObject
                     {
                         ["startFrame"] = h.StartFrame, ["endFrame"] = h.EndFrame,
-                        ["networkId"] = IdOf(h.Entity), ["context"] = h.MatchContext,
+                        ["networkId"] = Id(h.NetworkId), ["context"] = h.MatchContext,
                     });
                 }
                 return (new JsonObject { ["mode"] = "lifecycle", ["count"] = spans.Count, ["truncated"] = spans.Count > limit, ["hits"] = rows }, null);
@@ -332,7 +319,7 @@ namespace Hrot.Editor.DebugApi
                 list.Add(new JsonObject
                 {
                     ["frame"] = h.FrameIndex,
-                    ["networkId"] = IdOf(h.Entity),
+                    ["networkId"] = Id(h.NetworkId),
                     ["context"] = h.ContextMessage,
                 });
             }
