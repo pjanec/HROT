@@ -2974,9 +2974,12 @@ namespace CarKinem.Systems
                 if (stands && SomeoneAtIt(repo, other, at, pos, travel, in p)
                     && !(waited >= AtItPatienceSeconds && MathF.Abs((at - pos).X * travel.Y - (at - pos).Y * travel.X) > 0.5f * p.Width)) { best = 0f; forAnimal = false; continue; }
                 // ⭐⭐ CE-13438 — on its way round a parked one the avoidance is off, so nothing steers it round a man who STANDS there: it stops short of him
-                if (passing && StandsInTheWay(repo, self, other, at, pos, travel, in p, out float free2))
+                //   ⭐ CE-13434 — judged by the bodies as they are, at a crawl beside him, as a parked car is (FreeAhead): the way it rehearsed misses him. 📐 tut-119: a hurt man lay 2.3 m before its nose, its way out turned off
+                //   before him, and the 3 m it keeps when it drives straight held it there for good
+                if (passing && StandsInTheWay(repo, self, other, at, pos, travel, in p, out _))
                 {
-                    float may2 = free2 < 0.25f ? 0f : MathF.Sqrt(2f * decel * free2);
+                    float free2 = Vector2.Dot(at - pos, travel) - 0.5f * p.Length - PersonHalfM;
+                    float may2 = free2 < NoseGapM - PersonHalfM ? 0f : MathF.Max(PassingCrawlMps, MathF.Sqrt(2f * decel * MathF.Max(0f, free2 - AnimalYieldGapM)));
                     if (may2 < best) { best = may2; forAnimal = false; }
                     continue;
                 }
