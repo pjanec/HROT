@@ -21,6 +21,6 @@ current-answer: the note
 | `lc-showcase-dog-attack` | ✅ PASS, incl. the new row "no officer goes PRONE" |
 | `lc-showcase-buffalo` | ⚠ the new row ✅; ONE red: the outcome row "the car brings them back to the police station" — both officers sit in the car at 55.5 s and it never reaches the station in the 365 s left: the drive home, not the gait. ⚠ not measured at a base without this change |
 | stepped-hash | not run |
-| smoke | ⏳ once, with CE-13462, before the hand-back |
+| smoke | ✅ **78 / 78 PASS, 0 VOID**, 22:42 → 23:52 (70 min), `scripts/smoke-run.sh` at `7859fbc93` |
 
 Ids allocated: none. The officer's whole animal response (the note's ⚠) untouched, as asked.
