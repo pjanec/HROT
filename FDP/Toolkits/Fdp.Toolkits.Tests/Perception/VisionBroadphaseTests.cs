@@ -76,9 +76,10 @@ namespace Fdp.Toolkit.Perception.Tests
         /// <summary>⭐⭐ <c>CE-13379</c> — a Neutral animal that ATTACKS is seen by the Neutral people about it; a calm one is not looked at. 📐 s6-dog-attack: a stray 3 m from a man for two minutes, and nobody saw
         /// it. 🔴 Red-proof: it kept on its side ⇒ nobody sees it.</summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void CE13379_AnAttackingAnimal_IsSeenByItsOwnSide(bool attacks)
+        [InlineData(true, false, true)]
+        [InlineData(false, false, false)]
+        [InlineData(false, true, true)]    // ⭐ CE-13425 — a stray that has calmed down: of a kind that attacks. 🔴 Red-proof: only the flag asked ⇒ nobody sees it
+        public void CE13379_AnAttackingAnimal_IsSeenByItsOwnSide(bool attacks, bool stray, bool seen)
         {
             var world = PerceptionTestWorldFactory.Create();
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) world.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
@@ -95,7 +96,16 @@ namespace Fdp.Toolkit.Perception.Tests
             world.AddComponent(she, new PerceptionReceptor { VisionRange = 30f, FieldOfViewCos = -1f });
             var dog = Neutral(new Vector3(103f, 100f, 0f));
             world.AddComponent(dog, new Fdp.Toolkit.Animals.AnimalState { Flags = attacks ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : 0 });
-            Assert.Equal(attacks ? new[] { dog } : Array.Empty<Entity>(), Selected(world, grid, she));
+            if (stray)
+            {
+                var type = new Fdp.Interfaces.TkbTemplate("StrayDog", 717);
+                type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AnimalTemperamentDto { Species = (byte)Fdp.Toolkit.Animals.AnimalSpecies.Dog, GoesForPeople = true });
+                var db = new Fdp.Toolkit.Tkb.TkbDatabase(); db.Register(type);
+                world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+                if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+                world.AddComponent(dog, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)717 });
+            }
+            Assert.Equal(seen ? new[] { dog } : Array.Empty<Entity>(), Selected(world, grid, she));
             grid.Dispose();
         }
 

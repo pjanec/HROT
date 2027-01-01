@@ -1737,6 +1737,7 @@ graph TD
 |---|---|
 | nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
 | it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
+| `lc-showcase-dog-attack` (police and dog both Neutral): the dog had let go of its man and was calm; the officer walked past it at 1.5 m, and it bit him | an animal of a KIND that attacks is seen by everyone, calm too |
 | nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
 | `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
 | a man in a shop phoned the officer's own shots in as a shooting: a MAJOR incident, and the car left without the officer | `AreItsOwnShots`: shots where the HQ's officer deals with an animal are his |
