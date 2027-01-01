@@ -72,6 +72,63 @@ saved); the file keeps only the instance and its args. A scenario with parameter
 ⭐ The module picture — who registers the Expander and who calls it (the creation path, at load and at runtime `InsertMacro`) — is
 `DESIGN_Scenario_Rules.md` §00.5; the Expander is composed wherever entities are created, ⛔ never behind any switch (there is no rules switch either — SR-145) (SR-144).
 
+### 1.1 S3b — the instructor inserts an incident into the running exercise *(CE-13428, backend, `2027-01-01`; `build-state: BUILDING`)*
+
+🔒 User `2027-01-01`: *"best if some incidents could be human player induced … also those stuff should be triggerable at runtime from UI (by instructor)"*.
+
+**INVENTORY** (graph + grep, `2027-01-01`): `search_graph` Class `.*(Inject|InsertMacro|MacroVerb|MacroPicker|Instructor).*` → 16 (none an instructor
+inject; the relevant ones: `MacroVerbs` / `MacroInsertion` — the ONE insertion path, `MacroPickerEntries` — the macro listing, `InstructorEndControl`)
+· Interface `.*(Inject|Macro|Instructor).*` → 2 (`IMacroLibrary`, `IInstructorService` — the training service, not this) · grep: ⭐ the
+**Game master** window (CE-4243, `DESIGN_Rules_View_UI.md` §8 GM-1…GM-5) already runs ANY shared action by hand as a one-shot rule
+(`GmOneShot` → a transient trigger through the host's creation path) — `InsertMacro` included, with its macro picker (CE-6637) and the point pick of
+its `At` (the map-pick broker). ⇒ ⭐ the instructor's inject is an **`InsertMacro` one-shot through the Game master** — what is missing is the
+shortcut (the incident list), an HTTP route and a `do` row. ⛔ No second insertion path.
+
+```mermaid
+classDiagram
+    direction LR
+    class GmOneShot { <<existing, Hrot.Presentation>> TriggerParamsJson(step) · +IncidentStep(macro, at, heading) NEW · +Create(creation, json) NEW (RulesBundle's body moved) }
+    class GameMasterWindow { <<existing>> Run(step) · +Incidents row NEW: one button per inject macro ⇒ the form holds InsertMacro }
+    class RulesBundle { <<existing>> CreateOneShot ⇒ GmOneShot.Create }
+    class IncidentCatalog { NEW, Hrot.Editor.AiShared · Injects() ⇒ macros/inject/*, with the macro's What line }
+    class DebugApiService { <<existing>> +InsertIncident(body) NEW · +Incidents() NEW }
+    class EditorVerifyWorld { <<existing>> +InsertIncident(body) NEW ⇒ the service }
+    class MacroVerbs { <<existing>> InsertMacro ⇒ MacroInsertion.Request }
+    GameMasterWindow --> GmOneShot : Run ⇒ createOneShot
+    RulesBundle --> GmOneShot : Create
+    DebugApiService --> GmOneShot : IncidentStep + Create
+    DebugApiService --> IncidentCatalog
+    GameMasterWindow --> IncidentCatalog : the buttons
+    EditorVerifyWorld --> DebugApiService : the do row
+    GmOneShot ..> MacroVerbs : the one-shot rule runs InsertMacro
+```
+*What the picture shows: every way in — the button, `POST /incidents/insert`, a `checks.json` `incident` do row — ends in the SAME one-shot rule
+(`GmOneShot.Create`), which runs the existing `InsertMacro` verb; the inserted incident expands through the creation path like any macro (SR-27).*
+
+```mermaid
+sequenceDiagram
+    participant I as Instructor (Game master ▸ Incidents) / POST /incidents/insert / do row
+    participant G as GmOneShot.Create
+    participant C as EntityCreation (the host's one path)
+    participant T as the one-shot trigger (Rules ▸ Game master (live))
+    participant V as InsertMacro → MacroInsertion.Request
+    participant X as the Expander (creation path)
+    I->>G: IncidentStep("inject/incident-car-bomb", at, heading)
+    G->>C: a TRANSIENT Trigger, when ScenarioTime ≥ 0, do [InsertMacro], maxFires 1
+    C->>T: created, fires on its next tick
+    T->>V: InsertMacro { Macro, At, Heading }
+    V->>X: MacroInstanceRequest
+    X-->>T: MacroExpansionStatus Done — the incident's own triggers run (the fuse, the emergency call)
+```
+
+**Mockup** (R-4143; scope: the new Incidents row only): [`docs/UX/instructor-injects-visual.svg`](UX/instructor-injects-visual.svg) — `scripts/gen-instructor-injects-mockup.py`.
+
+| decision | why |
+|---|---|
+| the gate is the **run** (`InstructorEnd.RunRefusal`: Live and started), as the instructor's End | ⛔ not "an objective exists" (the Game master's own gate): a scenario with no rule would refuse a legal inject |
+| `Incidents` lists `macros/inject/` only | the injects are the incident macros the instructor may drop in; any other macro stays in the full picker |
+| the do row `{"incident": {"macro", "at", "heading"}}` needs `"$doOrdersAreOperatorInputs"` | the instructor's input IS the test (CE-2618) |
+
 ## 2. INVENTORY
 
 ⭐ The measurements moved with their rows (dated as measured, `2026-10-31`); this split ran no new query — it moved text. ⚠ coverage unchecked —

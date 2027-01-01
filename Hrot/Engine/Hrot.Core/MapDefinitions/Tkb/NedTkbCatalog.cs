@@ -243,6 +243,9 @@ namespace Hrot.Map.Definitions.Tkb
         private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto HmmwvSeats(bool crewed, long ringWeapon = TkbEntityTypes.WeaponSystem_M2Hmg)
         {
             var dto = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(3);
+            // ⭐ CE-13418 — where they sit, as the IG measured it on its M1151: 0 back left · 1 back right · 2 beside the driver
+            foreach (var (seat, x, y, z) in new[] { (0, -0.63f, 0.55f, 0.93f), (1, -0.63f, -0.55f, 0.93f), (2, 0.30f, -0.55f, 0.91f) })
+                dto.Seats[seat] = dto.Seats[seat] with { X = x, Y = y, Z = z, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, StartWith = crewed ? TkbEntityTypes.Infantry_Rifleman : 0L, Exposed = true,
@@ -265,7 +268,7 @@ namespace Hrot.Map.Definitions.Tkb
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver,
-                X = 0.35f, Y = 0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+                X = 0.30f, Y = 0.55f, Z = 0.91f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
             });
             return dto;
         }
@@ -281,7 +284,7 @@ namespace Hrot.Map.Definitions.Tkb
             dto.Seats.Add(new SeatDto
             {
                 Role = Fdp.Toolkit.Behavior.Components.SeatRole.Commander,
-                X = 0.35f, Y = -0.45f, Z = 0.55f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+                X = 0.30f, Y = -0.55f, Z = 0.91f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
             });
             dto.Seats.Add(new SeatDto
             {
@@ -2591,65 +2594,38 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
 
             var ambulance = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
-            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.4f, 0.45f, 1.2f, Medic));
-            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1.4f, -0.45f, 1.2f, Medic));
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.31f, 0.48f, 1.08f, Medic));
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1.31f, -0.48f, 1.08f, Medic));   // ⭐ CE-13418 — the cab's two, as the IG measured them
             ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -0.8f, 0.4f, 1.0f));
             ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -0.8f, -0.4f, 1.0f));
             // ⭐ CE-3924 — unreal-ig's Type II van: 5.90 long, 2.62 high; the width stays the BODY's (their 2.76 is over the mirrors)
             Van(TkbEntityTypes.Truck_Ambulance, "Ambulance", "#F5F5F5", 3_800, 5.9f, 2.2f, 2.62f, ambulance);
             Emergency(TkbEntityTypes.Truck_Ambulance, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance);
-            // ⭐⭐ CE-13409 (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6h) — a type's DOORS: the name, the seats it serves, the hinge and the point where a man stands
-            //   (DoorClearM out from the hull's side), and how he gets in. Published to the IG's boarding lab: change a number only with a note.
-            const float DoorClearM = 0.7f;
-            static Fdp.Toolkit.Tkb.Domain.OpeningDto Door(byte id, Fdp.Toolkit.Tkb.Domain.DoorName name, float hingeX, float pointX, float width, Fdp.Toolkit.Tkb.Domain.BoardingStyle style, params int[] seats)
+            // ⭐⭐ CE-13409, CE-13418 (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6h) — a type's DOORS: the IG boarding lab's points, timings and headings (VehicleDoors), from its seats' places.
+            //   A car of PassengerSeats(4) + the driver: 0 beside him · 1 back right · 2 back middle · 3 back left · 4 the driver
+            void FourDoors(long type, float width, Fdp.Toolkit.Tkb.Domain.BoardingStyle style, float frontHinge, float rearHinge)
             {
-                bool left = name is Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft or Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft or Fdp.Toolkit.Tkb.Domain.DoorName.SideLeft;
-                bool front = name is Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft or Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight;
-                float side = left ? 1f : -1f;
-                var door = new Fdp.Toolkit.Tkb.Domain.OpeningDto
+                var seats = tkbDb.GetByType(type)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>()!.Seats;
+                tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
                 {
-                    Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Name = name, Style = style, OpenSeconds = 1f, Seats = new(seats),
-                    Socket = $"door_{(front ? "front" : name is Fdp.Toolkit.Tkb.Domain.DoorName.SideLeft or Fdp.Toolkit.Tkb.Domain.DoorName.SideRight ? "side" : "rear")}_{(left ? "left" : "right")}",
-                    HingeX = hingeX, HingeY = side * width * 0.5f, PointX = pointX, PointY = side * (width * 0.5f + DoorClearM),
-                };
-                if (name == Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft) door.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Driver);   // a reader by role: the driver's; the back doors the passengers'
-                else if (!front) door.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger);
-                return door;
-            }
-            // ⭐ CE-13409 step 2 — a LOW car (Sit), measured in the IG's boarding lab on the cruiser, from the seated man's hips: he boards from 1.78 m out and 0.29 m forward, and has got out 1.45 m out and
-            //   0.05 m forward (so 0.24 m behind the point he boards from). The default for every Sit door; StepUp and Climb wait for theirs
-            const float SitOutM = 1.78f, SitExitOutM = 1.45f, SitExitBackM = 0.24f;
-            static Fdp.Toolkit.Tkb.Domain.OpeningDto At(Fdp.Toolkit.Tkb.Domain.OpeningDto door, float? seatY)
-                => seatY is not { } y ? door : door with
-                {
-                    PointY = MathF.Sign(door.PointY) * (y + SitOutM), ExitPointX = door.PointX - SitExitBackM, ExitPointY = MathF.Sign(door.PointY) * (y + SitExitOutM),
-                };
-            void FourDoors(long type, float width, Fdp.Toolkit.Tkb.Domain.BoardingStyle style, float frontHinge, float frontPoint, float rearHinge, float rearPoint,
-                           (float frontSeatY, float rearSeatY)? sit = null)
-                => tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
-                {
-                    // the seats of PassengerSeats(4) + the driver: 0 beside him · 1 back right · 2 back middle · 3 back left · 4 the driver
                     Openings =
                     {
-                        At(Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, frontHinge, frontPoint, width, style, 4), sit?.frontSeatY), At(Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, frontHinge, frontPoint, width, style, 0), sit?.frontSeatY),
-                        At(Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, rearHinge, rearPoint, width, style, 3), sit?.rearSeatY), At(Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, rearHinge, rearPoint, width, style, 1, 2), sit?.rearSeatY),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontLeft, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, style, frontHinge, width, seats[4].X, seats[4].Y, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 4),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontRight, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, style, frontHinge, width, seats[0].X, seats[0].Y, null, 0),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.RearLeft, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, style, rearHinge, width, seats[3].X, seats[3].Y, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 3),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.RearRight, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, style, rearHinge, width, seats[1].X, seats[1].Y, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1, 2),
                     },
                 });
+            }
             // ⭐ CE-3924 (NOTE_UnrealIg_To_Backend_City_Models ②A) — its two REAR LEAVES: opening 0 the LEFT (+y), 1 the RIGHT, the IG's part ids. The class Car's openings are
-            //   1 (driver's door), 2 (front right), 3 (one rear door): the leaves take 0 and 1, the driver's door moves to 4, and 3 is dropped
-            var passengers = new[] { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger };
-            Fdp.Toolkit.Tkb.Domain.OpeningDto Leaf(byte id, string socket, float side)
-                => new() { Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new(passengers), OpenSeconds = 1.5f, Socket = socket,
-                           Name = Fdp.Toolkit.Tkb.Domain.DoorName.Rear, Style = Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, Seats = new() { 2, 3 },
-                           HingeX = -2.95f, HingeY = side * 1.0f, PointX = -2.95f - DoorClearM - 0.3f, PointY = side * 0.35f };
+            //   1 (driver's door), 2 (front right), 3 (one rear door): the leaves take 0 and 1, ⭐ CE-13418 the cab's two doors 2 (left) and 3 (right), the IG kit's
             tkbDb.GetByType(TkbEntityTypes.Truck_Ambulance)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings =
                 {
-                    Leaf(0, "door_rear_left", 1f), Leaf(1, "door_rear_right", -1f),
-                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 3, Remove = true },
-                    Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 1.95f, 1.65f, 2.2f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0),
-                    Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 1.95f, 1.65f, 2.2f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1),
+                    Hrot.Core.Tkb.VehicleDoors.RearLeaf(0, -2.95f, 1.0f, -3.95f, 0.35f, 1.5f, 2, 3), Hrot.Core.Tkb.VehicleDoors.RearLeaf(1, -2.95f, -1.0f, -3.95f, -0.35f, 1.5f, 2, 3),
+                    Hrot.Core.Tkb.VehicleDoors.Side(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1.95f, 2.2f, 1.31f, 0.48f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 0),
+                    Hrot.Core.Tkb.VehicleDoors.Side(3, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1.95f, 2.2f, 1.31f, -0.48f, null, 1),
                 },
             });
 
@@ -2662,20 +2638,21 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 Openings =
                 {
-                    Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 1.85f, 1.55f, 2.0f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0),
-                    Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 1.85f, 1.55f, 2.0f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1),
+                    Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontLeft, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1.85f, 2.0f, 1.3f, 0.45f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 0),
+                    Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontRight, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 1.85f, 2.0f, 1.3f, -0.45f, null, 1),
+                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 2, Remove = true },   // the class's front right: it is 1 here
                 },
             });
 
             // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
             var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
             // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
-            cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.25f, Y = -0.42f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13409 — he had no place; hips 0.60 m up (the IG measured the cushion on its mesh, step 2): at 0.75 a man's head was through a sedan's roof
+            cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.02f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13409 — he had no place; hips 0.60 m up (the IG measured the cushion on its mesh, step 2): at 0.75 a man's head was through a sedan's roof
             // ⭐ CE-13375 (D3) — the back seat: seats 1–3 sit behind the cage (a prisoner takes the last free one)
-            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.75f, Y = -0.45f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.75f, Y = 0f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.75f, Y = 0.45f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
+            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.92f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.92f, Y = 0f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.92f, Y = 0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.02f, Y = 0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
             builder
                 .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")
                 .WithVisual(TkbEntityTypes.Car_PoliceCruiser, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
@@ -2696,21 +2673,38 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(TkbEntityTypes.Car_PoliceCruiser, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Car_PoliceCruiser, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_PoliceCruiser));
             Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
-            FourDoors(TkbEntityTypes.Car_PoliceCruiser, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, 0.54f, -0.20f, -0.46f,            // ⭐ CE-13409
-                      sit: (frontSeatY: 0.42f, rearSeatY: 0.45f));
-            FourDoors(TkbEntityTypes.Car_DefenderPolice, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, 0.50f, -0.15f, -0.40f);
-            FourDoors(TkbEntityTypes.Car_ArmedResponse, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, 0.50f, -0.15f, -0.40f);
+            FourDoors(TkbEntityTypes.Car_PoliceCruiser, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, -0.20f);   // ⭐ CE-13409
+            FourDoors(TkbEntityTypes.Car_DefenderPolice, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
+            FourDoors(TkbEntityTypes.Car_ArmedResponse, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
             tkbDb.GetByType(TkbEntityTypes.Truck_FireEngine)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 // its own seat order (unreal-ig's fire truck note): 0 front right · 1 back left · 2 back right · 3 back middle · 4 the driver
                 Openings =
                 {
-                    Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 1.75f, 1.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 4),
-                    Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 1.75f, 1.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 0),
-                    Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, 0.75f, 0.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 1),
-                    Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, 0.75f, 0.40f, 2.64f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 2, 3),
+                    Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontLeft, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 1.75f, 2.64f, 1.18f, 0.49f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 4),
+                    Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontRight, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 1.75f, 2.64f, 1.18f, -0.49f, null, 0),
+                    Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.RearLeft, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 0.75f, 2.64f, 0.25f, 0.49f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1),
+                    Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.RearRight, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Climb, 0.75f, 2.64f, 0.25f, -0.49f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 2, 3),
                 },
             });
+            // ⭐ CE-13418 ⑤ — the HMMWV, every variant (DIS 1.1.225.6.1): its passenger seats 0 back left · 1 back right · 2 front right, 5 the driver, 6 an observer's front right. The man in the roof ring (3)
+            //   climbs in as before: he stands in the hatch, no door's clip fits him. He is let in on the right, so his role opens that door
+            foreach (long hmmwv in new[] { TkbEntityTypes.Truck_HMMWV, TkbEntityTypes.Truck_HMMWV_NoCrew, TkbEntityTypes.Truck_HMMWV_Observer, TkbEntityTypes.Truck_HMMWV_Rws, TkbEntityTypes.Truck_HMMWV_Cabin,
+                                          TkbEntityTypes.Truck_HMMWV_CabinRws, TkbEntityTypes.Ew_DroneJammer, TkbEntityTypes.Truck_DroneLauncher })
+            {
+                var backRight = Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.RearRight, Fdp.Toolkit.Tkb.Domain.DoorName.RearRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, -0.10f, 2.16f, -0.63f, -0.55f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1);
+                backRight.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner);
+                bool observer = hmmwv == TkbEntityTypes.Truck_HMMWV_Observer;
+                tkbDb.GetByType(hmmwv)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+                {
+                    Openings =
+                    {
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontLeft, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.95f, 2.16f, 0.30f, 0.55f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 5),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontRight, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.95f, 2.16f, 0.30f, -0.55f, Fdp.Toolkit.Behavior.Components.SeatRole.Commander, observer ? new[] { 2, 6 } : new[] { 2 }),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.RearLeft, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, -0.10f, 2.16f, -0.63f, 0.55f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 0), backRight,
+                    },
+                });
+            }
 
             // ⭐ CE-13296 — the police car, the fire engine (the CE-13296 emergency types that exist) and SUMO's type list (weight 0: never random demand)
             Emergency(TkbEntityTypes.Car_DefenderPolice, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
@@ -2766,17 +2760,14 @@ namespace Hrot.Map.Definitions.Tkb
             foreach (var type in new[] { TkbEntityTypes.Heli_AirAmbulance, TkbEntityTypes.Heli_Police, TkbEntityTypes.Heli_News })
             {
                 const Fdp.Toolkit.Tkb.Domain.BoardingStyle Step = Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp;
-                var pilot = Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, 2.1f, 1.6f, CabinWidthM, Step, 0);
-                pilot.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
-                var crewman = Door(3, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 2.1f, 1.6f, CabinWidthM, Step, 1);
-                crewman.Roles.Clear();
-                crewman.Roles.Add(Fdp.Toolkit.Behavior.Components.SeatRole.Commander);
+                var pilot = Hrot.Core.Tkb.VehicleDoors.Side(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Step, 2.1f, CabinWidthM, 1.6f, -0.45f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 0);
+                var crewman = Hrot.Core.Tkb.VehicleDoors.Side(3, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Step, 2.1f, CabinWidthM, 1.6f, 0.45f, Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 1);
                 tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
                 {
                     Openings =
                     {
-                        pilot, Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.SideLeft, 0.9f, 0.4f, CabinWidthM, Step, 2),
-                        crewman, Door(4, Fdp.Toolkit.Tkb.Domain.DoorName.SideRight, 0.9f, 0.4f, CabinWidthM, Step, 3),
+                        pilot, Hrot.Core.Tkb.VehicleDoors.Side(2, Fdp.Toolkit.Tkb.Domain.DoorName.SideLeft, Step, 0.9f, CabinWidthM, 0.4f, 0.5f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 2),
+                        crewman, Hrot.Core.Tkb.VehicleDoors.Side(4, Fdp.Toolkit.Tkb.Domain.DoorName.SideRight, Step, 0.9f, CabinWidthM, 0.4f, -0.5f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 3),
                     },
                 });
             }
@@ -3969,6 +3960,54 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(TkbEntityTypes.IFV_Puma, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
                 .WithSignatures(TkbEntityTypes.IFV_Puma, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, CannonReport))
                 .WithDisType(TkbEntityTypes.IFV_Puma, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.IFV_Puma));
+            // ⭐ CE-13418 ⑤ — its REAR RAMP as the IG cut it: opening 0, hinged on its bottom edge (−3.03, 0.53 up), down to the ground at x −4.5 (a 19° slope: 109.8° from upright; the IG's leaf, which leans when
+            //   shut, turns 82.5°). The class's unshaped ramp (1) goes. Men walk to its foot and are seated; out, they stand beside it — it has no deck to walk on
+            tkbDb.GetByType(TkbEntityTypes.IFV_Puma)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings =
+                {
+                    new() { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 4f, Socket = "ramp_rear",
+                            HingeX = -3.03f, HingeZ = 0.53f, LengthM = 1.56f, WidthM = 1.8f, DownDegrees = 109.8f, FacingDegrees = 180f },
+                    new() { Id = 1, Remove = true },
+                },
+            });
+
+            // ── ⭐ CE-13418 ⑤ — the VAB, the French 4×4 armoured personnel carrier (5.98 × 2.49 × 2.06 m, 13.8 t): a driver, a commander and ten men on two benches who leave by its two REAR DOORS; unarmed ──
+            var vab = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            for (int row = 0; row < 5; row++)   // 0, 2, 4 … on the left bench, 1, 3, 5 … on the right, the nearest to the doors first
+                foreach (float y in new[] { 0.65f, -0.65f })
+                    vab.Seats.Add(new SeatDto { X = -2.2f + row * 0.55f, Y = y, Z = 1.05f, FacingDegrees = y > 0f ? -90f : 90f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            vab.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 1.55f, Y = 0.55f, Z = 1.20f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            vab.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Commander, X = 1.55f, Y = -0.55f, Z = 1.20f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            builder
+                .DefineVehicle(TkbEntityTypes.Apc_Vab, "VAB armoured personnel carrier")
+                .WithVisual(TkbEntityTypes.Apc_Vab, v => { v.SymbolCode = "SFGPUCIZ-------"; v.ColorHex = "#4B5A3A"; v.ShowLabel = true; })
+                .WithPhysics(TkbEntityTypes.Apc_Vab, p =>
+                {
+                    p.Mass = 13_800; p.Length = 5.98f; p.Width = 2.49f; p.Height = 2.06f;
+                    p.MaxSpeed = 25f; p.Acceleration = 2.5f; p.TurnRate = 25f; p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(TkbEntityTypes.Apc_Vab, c =>
+                {
+                    c.ArmorFront = 15; c.ArmorSide = 10; c.ArmorRear = 10; c.ArmorTop = 6; c.ArmorBottom = 10;
+                    c.MaxHealth = 350; c.BlastSusceptibility = 0.3f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.9f; c.SensorRange = 1000;
+                })
+                .WithFaction(TkbEntityTypes.Apc_Vab, 1)
+                .WithCarrier(TkbEntityTypes.Apc_Vab, vab)
+                .WithBehavior(TkbEntityTypes.Apc_Vab)
+                .WithSignatures(TkbEntityTypes.Apc_Vab, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(TkbEntityTypes.Apc_Vab, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Apc_Vab));
+            tkbDb.GetByType(TkbEntityTypes.Apc_Vab)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                // the two leaves, one bench's men each, so two get out at a time · the cab's two doors. ⏳ The IG is still cutting its rear doors: the points are the hull's rear and one man's room
+                Openings =
+                {
+                    Hrot.Core.Tkb.VehicleDoors.RearLeaf(0, -2.99f, 0.75f, -3.90f, 0.45f, 1.2f, 0, 2, 4, 6, 8), Hrot.Core.Tkb.VehicleDoors.RearLeaf(1, -2.99f, -0.75f, -3.90f, -0.45f, 1.2f, 1, 3, 5, 7, 9),
+                    Hrot.Core.Tkb.VehicleDoors.Side(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 2.1f, 2.49f, 1.55f, 0.55f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 10),
+                    Hrot.Core.Tkb.VehicleDoors.Side(3, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 2.1f, 2.49f, 1.55f, -0.55f, Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 11),
+                    new() { Id = 4, Remove = true },   // the class's gunner's hatch: it has no gunner
+                },
+            });
 
             // ── the T-72B3 — the T-72's copy under its own DIS; the note's turret ring, trunnion and muzzle (the cage is drawing only) ──
             builder
@@ -4110,11 +4149,11 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── the police DEFENDER 110: an unarmed car, a driver and four; the civilian car's soft skin ──
             var police = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
-            // ⭐ CE-13409 — every seat has a place: two in front, three on the bench; a Land Rover's hips are 0.95 m up
-            foreach (var (seat, sx, sy) in new[] { (0, 0.25f, -0.42f), (1, -0.65f, -0.45f), (2, -0.65f, 0f), (3, -0.65f, 0.45f) })
-                police.Seats[seat] = police.Seats[seat] with { X = sx, Y = sy, Z = 0.95f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+            // ⭐ CE-13409 — every seat has a place: two in front, three on the bench; ⭐ CE-13418 the front ones and the hips' height as the IG measured them
+            foreach (var (seat, sx, sy) in new[] { (0, 0.22f, -0.40f), (1, -0.65f, -0.40f), (2, -0.65f, 0f), (3, -0.65f, 0.40f) })
+                police.Seats[seat] = police.Seats[seat] with { X = sx, Y = sy, Z = 1.10f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
             police.Seats[0] = police.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13351 (§19.1) — his partner, a patrol policeman (was a civilian until the type existed, CE-13296)
-            police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.95f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
+            police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.22f, Y = 0.40f, Z = 1.10f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
                 StartWith = TkbEntityTypes.Security_Patrol });
             void Defender(long type, string name, Fdp.Toolkit.Tkb.Domain.CarrierDefDto seats) => builder
                 .DefineVehicle(type, name)
@@ -4147,9 +4186,9 @@ namespace Hrot.Map.Definitions.Tkb
             //    ⭐ CE-3908 (NOTE_UnrealIg_To_Backend_Fire_Truck) — the IG's Ural AC-40 (6×6, double cab): 7.27 × 2.64 × 2.89; four passengers then the driver at the
             //    model's seats (z = the hips; the note's frame is HROT's: y LEFT, left-hand drive), the monitor's pivot on the cab-roof post (0.98, 0, 2.6)
             var engine = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
-            foreach (var (sx, sy) in new[] { (1.22f, -0.40f), (0.25f, 0.45f), (0.25f, -0.45f), (0.25f, 0f) })
-                engine.Seats.Add(new SeatDto { X = sx, Y = sy, Z = 1.78f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
-            engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 1.22f, Y = 0.49f, Z = 1.78f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            foreach (var (sx, sy) in new[] { (1.18f, -0.49f), (0.25f, 0.49f), (0.25f, -0.49f), (0.25f, 0f) })
+                engine.Seats.Add(new SeatDto { X = sx, Y = sy, Z = 1.74f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 1.18f, Y = 0.49f, Z = 1.74f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
             builder
                 .DefineVehicle(TkbEntityTypes.Truck_FireEngine, "Fire engine")
                 .WithVisual(TkbEntityTypes.Truck_FireEngine, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#B22222"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.FireEngine); })

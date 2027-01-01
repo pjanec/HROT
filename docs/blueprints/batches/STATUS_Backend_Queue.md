@@ -12,7 +12,7 @@ Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46eh
 ## 1. Now
 
 ⭐ **`2026-12-31` 21:00 — the queue, in order:**
-🟡 **CE-3943** — the gameplay wire out of the engine ([handoff](HANDOFF_Coordinator_To_Backend_Gameplay_Wire_Out_Of_The_Engine.md)) — BUILDING 22:10.
+🟡 **CE-13428** — the instructor inserts an incident live ([handoff](HANDOFF_Coordinator_To_Backend_Instructor_Injects_Live.md)) — BUILDING 00:25 · next: **CE-13423** the noticing showcase ([handoff](HANDOFF_Coordinator_To_Backend_Noticing_Showcase_Nice_City.md)).
 ✅ done today: CE-3935 (replay-analysis machinery), CE-3940 (headless 60 Hz, regular tick), CE-3939 (the recorder hole behind the replay crash), CE-13414 (two red rails). Filed: CE-3936, CE-3937, CE-3938, CE-3941 (unreal-ig: Windows timing), CE-3942.
 
 ⭐⭐⭐ `2026-12-21` OVERNIGHT — THE DRONE WAR (user: *"build all of them one by one. Work autonomously overnight. Do not stop. If you get stuck on some item or

@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-build-state: BUILT (§12 seats on one node, Q114 — S12-1…S12-4 built 2026-11-21; as-built §12.4) · BUILT (S1, §9.4/§9.5 — run live) · BUILT (S2, §10.4/§10.5 — run live) — the architecture APPROVED by the user 2026-10-31 (§2 R-4101…R-4103; §5 D-1…D-16 "Accepted")
+build-state: BUILT (§9.6 the wire out of the engine, CE-3943, 2026-12-31) · BUILT (§12 seats on one node, Q114 — S12-1…S12-4 built 2026-11-21; as-built §12.4) · BUILT (S1, §9.4/§9.5 — run live) · BUILT (S2, §10.4/§10.5 — run live) — the architecture APPROVED by the user 2026-10-31 (§2 R-4101…R-4103; §5 D-1…D-16 "Accepted")
 updated: 2026-11-21 (§12 seats on one node — the build design of Q114 rev 2) · 2026-11-05 (§9 S1 technical design, §7 answered there) · 2026-10-31 (rev 2 — gameplay as PACKS composed by choice, never in the orchestrator; the name DEPLOY; a Player with no gameplay server observes) · 2026-10-31 (rev 1 — superseded, see HISTORY)
 current-answer: ⭐ §12 seats on one node (Q114, R-11011; BUILT — the as-built is §12.4) · §10 S2 design (roles, spawn areas, death, respawn) · §9 S1 technical design (classes, sequence, who ticks what; §7's three answers) · §2 the rulings · §4 the diagrams · §5 decisions D-1…D-16 · §6 slices · §7a the AUDIT of hard-wired gameplay (G1…G7, B1/B2; candidates await the user)
 stale-below: §8 HISTORY (rev 1: the join on the master's ClusterOpRequest, a ReservedFor component — superseded)

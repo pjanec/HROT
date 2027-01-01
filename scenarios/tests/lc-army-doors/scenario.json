@@ -1,0 +1,509 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: an infantry section uses the doors of two army vehicles (docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md section 6h; CE-13418). Four soldiers get into a parked HMMWV, each by the door beside his seat: the driver at the front left, his mate at the front right, one man at each back door. Beside it four men get out of a VAB carrier by its two rear doors, one from each bench at a time, the next man after him. Judge: each door opens before its man goes through, only the doors in use open, no two men are in one doorway, and every man who has got out stands facing away from the vehicle. Fail: a man vanishes at the kerb or appears beside the hull, or two men pass through each other. Check: scripts/scenario-regression.sh lc-army-doors"
+ },
+ "entities": {
+  "13418000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     60,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 111
+   },
+   "EntityInfo": {
+    "Name": "Jeep",
+    "ForceId": "Friend"
+   },
+   "SeatPresetsFilled": {},
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": []
+   }
+  },
+  "13418000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     78,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 180
+   },
+   "EntityInfo": {
+    "Name": "Vab",
+    "ForceId": "Friend"
+   },
+   "SeatPresetsFilled": {},
+   "PassengerBuffer": {
+    "Count": 4,
+    "Passengers": [
+     "13418000-0000-4000-8000-000000000011",
+     "13418000-0000-4000-8000-000000000012",
+     "13418000-0000-4000-8000-000000000013",
+     "13418000-0000-4000-8000-000000000014"
+    ],
+    "Seats": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  "13418000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     52,
+     144,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Driver",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000030",
+       "executingEngine": "",
+       "behaviorName": "Embark",
+       "behaviorParams": {
+        "vehicle": "13418000-0000-4000-8000-000000000001",
+        "speed": 1.4,
+        "role": "Driver"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "13418000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     64,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 1",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000031",
+       "executingEngine": "",
+       "behaviorName": "Embark",
+       "behaviorParams": {
+        "vehicle": "13418000-0000-4000-8000-000000000001",
+        "speed": 1.4
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "13418000-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     54,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 2",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000032",
+       "executingEngine": "",
+       "behaviorName": "Embark",
+       "behaviorParams": {
+        "vehicle": "13418000-0000-4000-8000-000000000001",
+        "speed": 1.4
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "13418000-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     55,
+     143,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Rifleman 3",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000033",
+       "executingEngine": "",
+       "behaviorName": "Embark",
+       "behaviorParams": {
+        "vehicle": "13418000-0000-4000-8000-000000000001",
+        "speed": 1.4
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "13418000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     78,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Squad 1",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000061",
+       "executingEngine": "",
+       "behaviorName": "Disembark",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13418000-0000-4000-8000-000000000002",
+    "Seat": 0
+   }
+  },
+  "13418000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     78,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Squad 2",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000062",
+       "executingEngine": "",
+       "behaviorName": "Disembark",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13418000-0000-4000-8000-000000000002",
+    "Seat": 1
+   }
+  },
+  "13418000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     78,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Squad 3",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000063",
+       "executingEngine": "",
+       "behaviorName": "Disembark",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13418000-0000-4000-8000-000000000002",
+    "Seat": 2
+   }
+  },
+  "13418000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     78,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Squad 4",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13418000-0000-4000-8000-000000000064",
+       "executingEngine": "",
+       "behaviorName": "Disembark",
+       "behaviorParams": {},
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13418000-0000-4000-8000-000000000002",
+    "Seat": 3
+   }
+  }
+ }
+}

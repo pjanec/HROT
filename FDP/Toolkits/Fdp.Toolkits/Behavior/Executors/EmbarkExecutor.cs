@@ -88,6 +88,8 @@ namespace Fdp.Toolkit.Behavior.Executors
             if (s.Sent != 0)
             {
                 if (BoardingDoors.InUse(world, p.VehicleEntity, who)) s.SinceSent = 0f;   // ⭐ CE-13409 — his turn at the door comes
+                if (BoardingDoors.WaitsForRamp(world, who, p.VehicleEntity, Embarkation.SeatFor(world, who, p.VehicleEntity, p.Role), out int ramp, out _) && world.IsComponentTypeRegistered<VehicleOpenings>()
+                    && world.HasComponent<VehicleOpenings>(p.VehicleEntity) && world.GetComponentRO<VehicleOpenings>(p.VehicleEntity).IsOpenOrOpening(ramp)) s.SinceSent = 0f;   // ⭐ CE-13418 — it is coming down for him
                 channel.Status = (s.SinceSent += dt) > ResultTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
             }
             else

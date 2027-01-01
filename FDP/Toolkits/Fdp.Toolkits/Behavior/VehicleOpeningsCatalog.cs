@@ -98,6 +98,13 @@ namespace Fdp.Toolkit.Behavior
             return new System.Numerics.Vector3(ramp.HingeX + reach * ox - lane * oy, ramp.HingeY + reach * oy + lane * ox, ramp.HingeZ + ramp.LengthM * dirZ);
         }
 
+        /// <summary>⭐ <c>CE-13418</c> ⑤ — the middle of the lowered <paramref name="ramp"/>'s lip and <paramref name="beyondM"/> on, on the ground, in the vehicle's frame: where a man on foot starts up it.</summary>
+        public static System.Numerics.Vector3 RampLipLocal(OpeningDto ramp, float beyondM)
+        {
+            float reach = ramp.LengthM * MathF.Sin(ramp.DownDegrees * (MathF.PI / 180f)) + beyondM, facing = ramp.FacingDegrees * (MathF.PI / 180f);
+            return new System.Numerics.Vector3(ramp.HingeX + reach * MathF.Cos(facing), ramp.HingeY + reach * MathF.Sin(facing), 0f);
+        }
+
         /// <summary>⭐ <c>CE-13409</c> (§6h) — the openings serving <paramref name="seat"/>: those that NAME it; when none does, those serving its <paramref name="role"/> (a class template knows no seat indices).</summary>
         public static int ServingMask(OpeningDto[] openings, int seat, SeatRole role)
         {

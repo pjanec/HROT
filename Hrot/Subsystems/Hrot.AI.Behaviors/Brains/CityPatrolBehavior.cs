@@ -125,11 +125,12 @@ namespace Hrot.AI.Behaviors.Brains
             // ⛔⛔ The scene is marked reported ONLY once the call actually went to an HQ. 📐 `EmergencyDispatch.Call` returns FALSE when this man has
             //   no HQ yet (`HqFor` is null) — marking it first would leave a policeman who drove past before his HQ existed silently never reporting
             //   it at all. ⇒ he keeps noticing until a call lands.
+            byte hurt = EmergencyDispatch.WoundedHeNoticed(world, self, at, CivilianBehavior.WitnessSeenWithinM);
+            // ⭐ CE-16046 — first WHAT it is (a man down: a small incident, its ambulance), then that he himself stays with him (the nearest free police car is his)
+            if (hurt > 0 && !EmergencyDispatch.Call(world, self, RequestKind.ManDown, at, hurt)) return false;
             if (!EmergencyDispatch.Call(world, self, RequestKind.Police, at)) return false;   // ⭐ THE SAME piece the civilian calls
             ws.Reported = at;
             ws.HasReported = 1;
-            byte hurt = EmergencyDispatch.WoundedHeNoticed(world, self, at, CivilianBehavior.WitnessSeenWithinM);
-            if (hurt > 0) EmergencyDispatch.Call(world, self, RequestKind.Casevac, at, hurt);
             return true;
         }
 
