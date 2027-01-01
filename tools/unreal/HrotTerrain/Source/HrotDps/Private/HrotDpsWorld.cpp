@@ -1065,10 +1065,20 @@ bool UHrotDpsWorld::CivilSpeaker(int32 Id)
 	if (const bool* B = CivilSpeakers.Find(Id)) return *B;
 	const FEnt* E = Id ? Ents.Find(Id) : nullptr;
 	if (!E || E->Dis.IsEmpty()) return false;
-	TArray<FString> F; E->Dis.ParseIntoArray(F, TEXT("."));
-	const bool bCivil = F.Num() >= 3 && (F[2] == TEXT("0") || (F[0] == TEXT("3") && F.Num() >= 4 && FCString::Atoi(*F[3]) >= 130));
+	auto Civil = [](const FString& Dis)
+	{
+		TArray<FString> F; Dis.ParseIntoArray(F, TEXT("."));
+		return F.Num() >= 3 && (F[2] == TEXT("0") || (F[0] == TEXT("3") && F.Num() >= 4 && FCString::Atoi(*F[3]) >= 130));
+	};
+	bool bCivil = Civil(E->Dis);
+	FString Why = TEXT("its DIS");
+	// ⚠ live 2027-01-01: the responder UNITS ("Fire post strike 1", "Market police post strike 1") are aggregates, DIS 11.1.225.1.2.1.0 - an aggregate's
+	// DIS says nothing civil (HROT: told in NOTE_UnrealIg_To_Coordinator_Lc_Showcase_Square_Live_Findings) ⇒ an aggregate is civil when a MEMBER is
+	if (!bCivil && E->Dis.StartsWith(TEXT("11.")))
+		for (const TPair<int32, FEnt>& M : Ents)
+			if (M.Value.ParentId == Id && Civil(M.Value.Dis)) { bCivil = true; Why = FString::Printf(TEXT("member %d (%s) DIS %s"), M.Key, *M.Value.Name, *M.Value.Dis); break; }
 	CivilSpeakers.Add(Id, bCivil);
-	UE_LOG(LogHrotDpsWorld, Display, TEXT("voice: speaker %d (%s) DIS %s - %s"), Id, *E->Name, *E->Dis, bCivil ? TEXT("CIVIL, no military lines") : TEXT("military voice"));
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("voice: speaker %d (%s) DIS %s - %s (%s)"), Id, *E->Name, *E->Dis, bCivil ? TEXT("CIVIL, no military lines") : TEXT("military voice"), *Why);
 	return bCivil;
 }
 
@@ -4458,7 +4468,8 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			// the carrier's WALK clip (Carry Walking) holds him across its front, the standing one (Carrying) as Being Carried was taken - turned while
 			// the carrier moves (lab S/crowdfix/carry: +90 lies across his arms, -90 does not; -HrotIgCarryWalkYaw=<deg> to tune it live)
 			static const float WalkYaw = [] { float Y = 90.f; FParse::Value(FCommandLine::Get(), TEXT("HrotIgCarryWalkYaw="), Y); return Y; }();
-			if (C->Person.Speed > 0.3f) Pose.Q = Pose.Q * FQuat4d(FVector3d::UpVector, FMath::DegreesToRadians(double(WalkYaw)));
+			E.CarryTurnDeg = C->Person.Speed > 0.3f ? WalkYaw : 0.f;
+			if (E.CarryTurnDeg != 0.f) Pose.Q = Pose.Q * FQuat4d(FVector3d::UpVector, FMath::DegreesToRadians(double(WalkYaw)));
 		}
 	if (E.BlendStart >= 0 && Real - E.BlendStart >= HrotDpsMotion::BlendSeconds) E.BlendStart = -1;
 	// U-86: getting in / out of a car - he faces the car's way for the clip, and is MIRRORED when the gateway's side is not the one the clip goes to
@@ -4499,6 +4510,22 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
 		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
 		if (!E.CrossShift.IsZero()) T.AddToTranslation(E.CrossShift);             // U-46: a trench climb-out drawn at the wall (ApplyPerson)
+		// U-90 (user 2027-01-01: "carried-in-hands person oriented ok just way to far from the carrier"): the walking turn is about his ROOT, but the
+		// Being Carried clip holds his body ~50 cm off it - turned, the body swung out of the arms. ⇒ turned about his PELVIS instead: the pelvis's
+		// place in his actor (measured on his drawn bones, last frame) is put back where the unturned pose had it
+		if (E.CarryTurnDeg != 0.f && E.Person.CarryRole == HrotDpsPeople::CarryRoleCarried)
+			if (const UHrotPersonState* PS = A->FindComponentByClass<UHrotPersonState>())
+				if (const USkeletalMeshComponent* Lead = PS->FindLeader())
+				{
+					const FName Pel = Lead->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE ? FName(TEXT("pelvis")) : FName(TEXT("Hips"));
+					if (Lead->GetBoneIndex(Pel) != INDEX_NONE)
+					{
+						FVector Local = A->GetActorTransform().InverseTransformPositionNoScale(Lead->GetBoneLocation(Pel));
+						Local.Z = 0;
+						const FQuat Unturned = T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(-E.CarryTurnDeg));
+						T.AddToTranslation(Unturned.RotateVector(Local) - T.GetRotation().RotateVector(Local));
+					}
+				}
 		if (const float* Drop = RestDropCm.Find(E.TypeId)) T.AddToTranslation(T.GetRotation().RotateVector(FVector(0, 0, *Drop)));   // a CG body: its feet
 		T.SetScale3D(A->GetActorScale3D());   // ⚠ measured (U-18e): the full transform reset a sized body (a grenade, the unknown-type box) to scale 1
 		if (E.bHasPerson)   // U-86: a mirrored car clip - a negative scale across his OWN left-right axis (the actor's Y, or X when the model is turned 90 deg)
