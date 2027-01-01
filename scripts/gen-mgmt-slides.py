@@ -110,7 +110,7 @@ def m04_coverage():
     groups = [("THE FIGHT", BLUE, [("Individual soldier", 7, 0, 0), ("Squad and platoon", 6, 0, 0), ("Built-up areas", 6, 1, 0),
                                    ("Vehicles and armour", 8, 0, 0), ("Air and air defence", 7, 0, 0), ("Fires and obstacles", 6, 0, 0),
                                    ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3), ("Sea and rivers", 11, 4, 0),
-                                   ("Modern front", 6, 1, 0), ("Living City", 7, 0, 0)]),
+                                   ("Modern front", 6, 1, 0), ("Living City", 15, 2, 0)]),
               ("THE EXERCISE", GREEN, [("Running an exercise", 8, 0, 0), ("Mission planning", 6, 1, 0), ("Evaluation and scoring", 5, 1, 0),
                                       ("Authoring", 6, 0, 0)]),
               ("PEOPLE", PURPLE, [("Serious gaming", 10, 0, 0), ("Individual training", 12, 4, 0)]),
