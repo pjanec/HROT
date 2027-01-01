@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: the buffalo shot from a helicopter — CE-13465 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **after CE-13444 and CE-13459**. Neighbours: behaviors CE-13464 (an animal is no fire threat — the officer's gait; not yours), terrain CE-13432 (the incident closes).
+Dispatched at `0a08e8d73e`. Your scope is FROZEN at `0a08e8d73e`; documents that change after it are FYI only. ⭐ Start: **after CE-13444 and CE-13459**. Neighbours: behaviors CE-13464 (an animal is no fire threat — the officer's gait; not yours), terrain CE-13432 (the incident closes).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
