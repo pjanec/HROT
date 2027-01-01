@@ -79,6 +79,34 @@ namespace Hrot.AI.Behaviors.Brains
             public byte CrewAboard, CrewWentOut;
             /// <summary>Since when it stands still near its stand; 0 = it moves.</summary>
             public double StillAt;
+            /// <summary>⭐ <c>CE-15056</c> — one of its medics is on his way to get in (1), and when it looks again.</summary>
+            public byte MedicComing;
+            public double NextMedicLookAt;
+        }
+
+        /// <summary>How often a loaded ambulance looks whether its medics are still coming (s).</summary>
+        public const float MedicLookSeconds = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6i) — a medic is getting into THIS ambulance (his <see cref="Fdp.Toolkit.Combat.Components.CasualtyClaim"/>
+        /// names it): it does not drive off. The claim lapses by itself, so nobody holds it for good. 📐 T119: it left the tick the hurt man was in, and ran over the medic who had just seated him.
+        /// </summary>
+        private static bool MedicComes(ref EmergencyRunState s, EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.CasualtyClaim>()) return false;
+            double now = world.SimulationTime;
+            if (now < s.NextMedicLookAt) return s.MedicComing != 0;
+            s.NextMedicLookAt = now + MedicLookSeconds;
+            s.MedicComing = 0;
+            foreach (var medic in world.Query().With<Fdp.Toolkit.Combat.Components.CasualtyClaim>().Build())
+            {
+                ref readonly var claim = ref world.GetComponentRO<Fdp.Toolkit.Combat.Components.CasualtyClaim>(medic);
+                if (claim.Boards != self || claim.Until <= now || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, medic)) continue;
+                if (world.HasComponent<IsEmbarkedTag>(medic) && world.GetComponentRO<IsEmbarkedTag>(medic).VehicleEntity == self) continue;   // he is in
+                s.MedicComing = 1;
+                break;
+            }
+            return s.MedicComing != 0;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -215,7 +243,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
                 //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
                 //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
-                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && (!CarriesCasualty(world, self) || MedicComes(ref s, world, self))) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
                 {
                     SetBeacon(world, self, BeaconOn(leg, false));
                     return NodeStatus.Running;

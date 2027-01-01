@@ -1555,7 +1555,8 @@ namespace CarKinem.Tests.Systems
         [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Brawl, Fdp.Toolkit.Civilians.CivilianMode.Brawl, true)]
         [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Riot, Fdp.Toolkit.Civilians.CivilianMode.None, true)]   // ⭐ CE-15052 — a rioter at a policeman (📐 ua-civ-melee). 🔴 Red-proof: the rule dropped
         [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Routine, Fdp.Toolkit.Civilians.CivilianMode.Routine, false)]
-        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(Fdp.Toolkit.Civilians.CivilianMode walks, Fdp.Toolkit.Civilians.CivilianMode standing, bool fighting)
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.None, Fdp.Toolkit.Civilians.CivilianMode.Casualty, true, true)]   // ⭐ CE-15056 — a medic at the hurt man he has taken (📐 T119). 🔴 Red-proof: either half of the rule dropped
+        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(Fdp.Toolkit.Civilians.CivilianMode walks, Fdp.Toolkit.Civilians.CivilianMode standing, bool fighting, bool medic = false)
         {
             var repo = new EntityRepository();
             repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
@@ -1585,6 +1586,12 @@ namespace CarKinem.Tests.Systems
             pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f) }, 100);
             repo.AddComponent(walker, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100, TargetSpeed = 1.4f, ArrivalRadius = 1f, FinalDestination = new Vector3(4f, 0f, 0f) });
             repo.AddComponent(stands, new NavState());
+            if (medic)
+            {
+                repo.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+                repo.AddComponent(walker, new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = (long)stands.PackedValue, Until = 1000 });
+                repo.SetComponent(walker, VehiclePresets.GetPreset(VehicleClass.Pedestrian));   // ⭐ a paramedic keeps a civilian's distance (0.8 m), not the forces'
+            }
             var spatial = new SpatialHashSystem();
             var kin = new CarKinematicsSystem(pool);
             float nearest = float.MaxValue;
@@ -1599,7 +1606,7 @@ namespace CarKinem.Tests.Systems
             if (fighting)
             {
                 Assert.True(nearest < Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
-                if (standing == Fdp.Toolkit.Civilians.CivilianMode.Brawl) Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
+                if (standing == Fdp.Toolkit.Civilians.CivilianMode.Brawl || medic) Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
             }
             else Assert.True(nearest > Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
         }

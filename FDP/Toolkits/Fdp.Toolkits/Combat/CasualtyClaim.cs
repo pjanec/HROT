@@ -25,5 +25,9 @@ namespace Fdp.Toolkit.Combat.Components
 
         /// <summary>Sim time it was made, for the tie-break when two medics claim in the same tick.</summary>
         public double Since;
+
+        /// <summary>⭐ <c>CE-15056</c> — the ambulance the medic told him to get into (a hurt man who can walk goes there himself); Null = he is only coming to him, or treating him. Appended.
+        /// The casualty's own brain reads it (<c>CivilianBehavior.Casualty</c>): claimed, he stays where he is; told, he walks to it and takes a seat.</summary>
+        public Fdp.Core.Entity Boards;
     }
 }
