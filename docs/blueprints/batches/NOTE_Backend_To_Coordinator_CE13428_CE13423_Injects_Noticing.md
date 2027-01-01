@@ -24,6 +24,6 @@ Root cause (measured over HTTP): the blast's crater lowered the macro instance M
 ## CE-13423 — the noticing showcase ⏸ BLOCKED on CE-3945
 `scenarios/demos/living-city/lc-showcase-noticing` (demo-city-green): the UNSEEN half passes every row; the SEEN half passes the robbery, the call, the hunt, no shot, one car — and FAILS (S5)–(S7) + (RS4) Street 15: the officer stops an ARMED LOOKALIKE (another robber-type man with a hidden pistol), takes him away by the design's own rule (§18 "let go: neither a weapon nor somebody's bag"), and the robber keeps the bag. ⛔ Not bent to pass (R-3130). **Decision needed — CE-3945, my lean:** a robbery's proof is the stolen thing — an armed lookalike without the bag is held for the weapon (a second car for him) and the officer hunts on. Golden + preview once it passes.
 
-SMOKE: see the row below (run once after these changes).
+SMOKE (after CE-13428 + CE-3944, rebuilt after the coordinator merge): **76 / 76**, 0 VOID; GOLDEN different on 25 (this morning 31).
 
 Ids allocated: CE-3944, CE-3945.
