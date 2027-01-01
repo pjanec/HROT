@@ -568,6 +568,14 @@ Rails: `AVehicleHandedToSumoArrivesTests.CE13445_APlainHandover_…` (the sessio
 (end to end: ours ended, SUMO drives it under OUR id, back at its end with the same id, type and paint, no driver; red-proved: the paint not passed). Traffic 132/132, the wiring rails
 505/505. ⏳ The brain's side (a node that puts the `TripLeg` on its car and drives it in traffic) and the garage / ramp scenarios are next.
 
+**The brain's switch + `pl-house-garage` ④ ⑥ as built `2027-01-01`** — `TripNodes.AskTheSwitch` + the curated `TripBySumo` (ask the switch, then the order move in traffic; the stub
+planner). Measured on the way, both fixed where they live: ① a garage apron lies INSIDE SUMO's 10 m snap radius, so it was sent as-is and SUMO took the FAR carriageway (a U-turn it
+refuses, every step) ⇒ `TrafficRoadPoint.Near(byDirection)` — an entrance's road point is always the lane the car approaches on (the hand-over and the return both); ② the returning car was
+silently dropped by `NetworkSpawningSystem`'s duplicate guard — the id still mapped to OUR dead car (its entry not yet pruned) ⇒ a mapping to a DEAD entity is freed (logged), a live one still
+blocks. The returning car is made AT its end road point (SUMO's last frame saw it up to a step short). ⚠ The checks grammar's `near` takes one unit by exact name or network id, not a wildcard —
+row ⑥ names the id `1001` (which also proves "the same id"). `pl-house-garage` PASS 4/4 + golden, stepped-hash 1/4/8 STATE EQUAL (read check + world guard). Rails:
+`SpawnSystemTests.CE13445_AnIdWhoseEntityIsDead_…` (red-proved); traffic 132/132.
+
 **Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
 (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
 curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id
