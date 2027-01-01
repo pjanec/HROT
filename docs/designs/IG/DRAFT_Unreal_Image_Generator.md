@@ -1442,6 +1442,20 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## 📋 U-101 The civilians' look — the crowd's own clips, props, standing turns, small talk *(unreal-ig, `2027-01-01`; build-state: DESIGN → next)*
+
+> 🔒 **User (live `lc-showcase-city-life`):** *"overall the civilian movement is looking quite bad and unbelievable"* — the idle *"still tilted, claw like fingers, bent feet … dont they come from unreal sample, so why cant we play them as they were meant to be?"* · *"the turning animations are not using any of provided standing-turning clips"* · *"some civilians having 2 bags (or 2 different items) in the same hand"* · *"no voice (can you prepare some small talk sentences, man/woman voice …)"*
+
+| the IG's part (measured) | the plan |
+|---|---|
+| the crowd bodies play our MIXAMO clips retargeted onto the City Sample skeleton (claws, tilt, bent feet) — while the pack ships its OWN: `CitySampleCrowd/Character/Anims/Loco/{FTN,FTU,FTO,MTN,MTU,MTO}_Set` (per body build) with idles (5 variants), walks (variants, quickly), **backward and diagonal walks** (`Walk_B`, `45FL/FR/BL/BR`), phone talk / look-at, cup / briefcase / backpack holds | ⭐ **A** — a crowd body plays its build's own set for idle / walk / quick walk / phone; the walk by the angle between HROT's velocity and heading (a backward step drawn as the backward walk — the wire as sent, not masked); the Mixamo clips stay for the acts the set has not (gestures, boarding, carry) |
+| the outfits carry their own props (cup, phone, thermos) — with HROT's bag the hand holds two | **B** — an outfit prop hidden while HROT's HeldItem puts something in that hand; kept otherwise, with its own hold clip (the cup idle) |
+| the standing turn loops (U-76) are the ARMED man's only | **C** — an unarmed man turning on the spot plays the user's `Left / Right Turn 90 / 180` |
+| creeping (0.02 – 0.3 m/s, HROT's) drawn as the idle | **D** — a slow walk at its rate |
+| no voice | **E** — small-talk lines (a man's, a woman's voice; generated once, offline, with the Windows speech voices) played now and then near a phone call; near talkers once HROT sends a conversation signal ([NOTE_UnrealIg_To_Coordinator_City_Life_Movement](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_City_Life_Movement.md) row 5) |
+
+⭐ HROT's part (measured live, the note above): walking backwards 4 %, creeping 13 %, heading jitter 15 %, heading snaps > 90° in 0.5 s 7 % of the steps; no conversation signal.
+
 ## 📋 U-100 PLANNED — one person actor layout for every body, and a body conformance lab *(unreal-ig, planned `2027-01-01` by the user: "we can plan it but not do now"; build-state: DESIGN)*
 
 > 🔒 **User:** *"is it feasible to unify the skeletons & models instead of adding exceptions to many character types to handle all of them in the same way?"*

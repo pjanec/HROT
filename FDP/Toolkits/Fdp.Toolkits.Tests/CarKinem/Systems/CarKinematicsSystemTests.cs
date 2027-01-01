@@ -3995,14 +3995,14 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-6014</c> — a vehicle does not swerve for a man DOWN who lies clear of its hull's way (2.5 m off its line, the tank 3.5 m wide):
+        /// ⭐⭐ <c>CE-6014</c> — a vehicle does not swerve for a man DOWN who lies clear of its hull's way (2.3 m off its line, the tank 3.5 m wide):
         /// it drives straight past; the same man STANDING there is still given way to, and a man down IN its way still makes it swerve.
         /// 📌 RoadblockBlastScenarioTests: the IFV swerved 7 m round a body at the gate's jamb into the wall. 🔴 Red-proof: drop the
         /// <c>InHullsWay</c> skip ⇒ the down row swerves like the standing one.
         /// </summary>
         [Theory]
-        [InlineData(-2.6f, 0f, false)]    // down, clear of the hull: no swerve
-        [InlineData(-2.6f, 100f, true)]   // the same man standing: give way
+        [InlineData(-2.3f, 0f, false)]    // down, clear of the hull: no swerve
+        [InlineData(-2.3f, 100f, true)]   // the same man standing: give way (⭐ CE-13461: as far as he needs; 2.6 m off he needs nothing)
         [InlineData(0.5f, 0f, true)]      // down in its way: swerve round him
         public void CE6014_AVehicle_SwervesForAManDown_OnlyWhenHeLiesInItsWay(float manY, float health, bool swerves)
         {
@@ -5142,6 +5142,36 @@ namespace CarKinem.Tests.Systems
             pool.Dispose(); repo.Dispose();
             Assert.True(there, "it never got there");
             Assert.True(off < 0.2f && swing < 5f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees"));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13461</c> — a man who stands 0.8 m into its lane: it goes round him, touches him not, and swings no wider than that takes (3.5 m and 39° before). 🔴 Red-proof: the push of the avoidance taken whole ⇒ too wide.</summary>
+        [Theory]
+        [InlineData(0.8f)]
+        [InlineData(-0.8f)]
+        public void CE13461_AManHalfInItsLane_IsPassedWithNoMoreThanNeeded(float aside)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            var man = new Vector2(0f, -40f + aside);
+            repo.SetComponent(StandingCar(repo, new Vector3(man, 0f)), VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float off = 0f, swing = 0f, nearest = float.MaxValue;
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = new Vector2(f3.X, f3.Y);
+                off = MathF.Max(off, MathF.Abs(t.Position.Y + 40f)); swing = MathF.Max(swing, MathF.Abs(MathF.Atan2(f.Y, f.X)) * 57.3f);
+                var d = man - new Vector2(t.Position.X, t.Position.Y);
+                float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(there, "it never got there");
+            Assert.True(nearest > 0.3f, System.FormattableString.Invariant($"it passed {nearest:F2} m from him ({off:F1} m out, {swing:F0} degrees)"));
+            Assert.True(off < 2.5f && swing < 27f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees ({nearest:F2} m from him)"));
         }
 
         /// <summary>⭐ <c>CE-13461</c> — what is never passed over: on open ground the progress goes on past the unreachable point; with a pond on the straight way there, or with the path's own leg in water or over a link, it stays.

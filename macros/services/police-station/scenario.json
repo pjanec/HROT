@@ -118,7 +118,7 @@
   "13450001-0000-4000-8000-000000000002": {
    "SimTransform": {
     "Position": [
-     12,
+     19,
      0,
      0
     ],
@@ -133,7 +133,7 @@
     "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Patrol",
+    "Name": "Beat option",
     "ForceId": "Neutral"
    },
    "MacroInstance": {
