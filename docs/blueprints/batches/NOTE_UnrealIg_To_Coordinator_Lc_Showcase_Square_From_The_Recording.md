@@ -23,7 +23,7 @@ This follows up [the live findings](NOTE_UnrealIg_To_Coordinator_Lc_Showcase_Squ
 So the blast halves its health once, and the car stays for the rest of the run, not destroyed.
 
 - ⚠ My first note said "HROT had already removed it (2058)". That query was against the live editor after a reload, not this run. Sorry: it set up the wrong premise.
-- ⇒ If a later commit removes the ram vehicle at its blast, it isn't in `14413f1406`. Please check the commit that is meant to do it. The IG draws the car damaged because HROT keeps it and says damaged.
+- ⇒ The user: the recording predates the removal fix, which is not built yet, so this is expected. It confirms the starting state the fix changes. Once it lands, the IG just applies the despawn (the check: the car gone, the crater drawn).
 
 ## The medics' crouch / prone: it's their FEAR
 
