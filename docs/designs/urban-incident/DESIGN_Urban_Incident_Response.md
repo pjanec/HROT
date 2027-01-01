@@ -1505,6 +1505,14 @@ needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (th
 
 
 
+#### 20.1c The civil medic on a secured scene — as built *(behaviors, `2027-01-01`; CE-13435, unreal-ig's live `lc-showcase-square`)*
+
+| 📐 measured (ir-incident-medics) | ⭐ as built | rail |
+|---|---|---|
+| the medics ran the soldiers' BOUND (crouched → prone → crouched every 1.5 s): `TacticalGait.Threatened` counted the police they saw and the crowd's footsteps they heard | a NEUTRAL man is threatened only by FIRE — a hit, a near miss, a heard shot / blast / flame (`IsFire`); the men he knows are no threat to him. ⭐ And nobody is threatened by a NEUTRAL he remembers — the one enemy test's rule (`SquadContacts.IsEnemy`, CE-2353) | `TacticsTreesTests.CE13435_ANeutralMan_*` |
+| one medic per casualty | ⭐ drone's CE-15056 (the farther of two medics lets go) — ⛔ not built twice here (coordinator STEER `CE13435_Not_Fear_Side_Blind_Threat`) | — |
+| the scenario rows | ⭐ the coordinator's two CE-13435 realism rows (no stance flicker, 4 changes in 10 s · one medic treats a casualty — `close` + `gesturing`, CE-13436's grammar), in `lc-showcase-square` and now `ir-incident-medics`. ⚠ A treatment re-kneel (kneel, rise as the man shifts, kneel again: 3 changes in 6 s) is within the row — measured, not a defect | — |
+
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
