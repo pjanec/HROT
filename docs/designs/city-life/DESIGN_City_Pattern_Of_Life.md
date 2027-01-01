@@ -366,6 +366,8 @@ holds it at 14.75 s; with the drive-on off, the road point is reached at 20 s an
 
 ### 8.2 Cars made on demand; only VISIBLE parking is allocated *(2026-12-29; the user's model — SUPERSEDES §8.1 G3, G6, G7)*
 
+⭐ **`2027-01-01` — planned together with the taxi** ([DESIGN_Taxi_Service §8](DESIGN_Taxi_Service.md)): the taxi is built first and builds the shared pieces this trip reuses — the spot query (PL-1), the person in / out by the door and walking on to a spot, the station-garage birth and removal; the blink measurement below is now the IG's (U-92, the user). The one difference kept: a household car is a plain SUMO vehicle on the net (C-2), a taxi stays an entity (it takes orders on the road).
+
 > 🔒 **User, `2026-12-29`, verbatim:** *"cars for pattern of life especially those in garages should not stay there idle - that would increase the number of
 > invisible and uninteresting entities - they need to be created on demand and removed when back home or in invisible place like garage bay behind a garage door.
 > moreover the scenario is not defining all cars up front - they need to be added on demand depending on the rush hours etc. underground garages can be fake

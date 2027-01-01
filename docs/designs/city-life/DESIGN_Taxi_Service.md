@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2027-01-01 (coordinator — T-9 set by the user: SUMO drives every road leg; the switch's look is the IG's) · 2027-01-01 (first draft; leans T-1…T-10 await the user)
-build-state: DESIGN
-current-answer: §3 the picture · §4 decisions with leans · §5 claim table · §6 scenarios · §7 stages
+build-state: READY-TO-BUILD (approved by the user `2027-01-01`; drone)
+current-answer: §8 shared with the household car trips · §3 the picture · §4 decisions with leans · §5 claim table · §6 scenarios · §7 stages
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -180,3 +180,28 @@ cleverer pointless, and it is deterministic at any thread count.
 | **3** | `TaxiDispatch` (queue, greedy, launch when none free) · `TaxiDriver` fare legs with the kerb stop | `tx-nearest-free`, `tx-queue` |
 | **4** | `CivilianBehavior.RideState` (want, phone, wait, board, ride, alight, resume round the drop-off) | `tx-call-ride` |
 | **5** | go home + remove in the garage; the showcase | `tx-go-home`, `lc-showcase-taxi`; the smoke |
+
+## 8. Shared with the household car trips — Pattern of Life §8.1 / §8.2 / PL-18 *(`2027-01-01`; the user: "check if there are any similarity, or if planning this together with the taxis brings some advantage")*
+
+📐 **Measured:** the household trip (a civilian drives his own car from home to work or the shops, PL-18, §8.1 / §8.2) is DESIGNED, not built — no
+`TripGenerator` / `CarTrip` in code (grep); only §8.1's G1 drive-on to the road is built (CE-13309). ⇒ the taxi is the first of the two to be built, so
+it builds the shared pieces in their SHARED home, and the household trip reuses them.
+
+| piece | taxi | household trip | ⭐ one implementation, built by |
+|---|---|---|---|
+| **where to go** — an activity spot (café, shop, work entrance), found from the map | T-5 | PL-1 / PL-2 / PL-3 (schedule: work, shop) | ⭐ ONE spot query on the muscle (EQS over SumoSharp's `PedPoiKind` vocabulary, PL-1); the taxi builds its first slice (Venue, BuildingEntrance + the road-point fallback) |
+| **SUMO drives the road legs** | T-9 (hand-over) | §8.1 (hand-over, G1 built) / §8.2 C-2 (a plain SUMO vehicle) | ⭐ SUMO in both; see the one necessary difference below |
+| **a person gets out by his door and walks on to a spot; gets in by a door** | RideState Board / Alight | the driver at a visible open lot (§8.2 C-6), and getting in for the return | ⭐ ONE civilian step (walk to a door → `BoardingDoors` → seat; out by the door → walk to the spot); the taxi builds it |
+| **a car made / removed out of sight** | T-4 (taxi goes home) | §8.2 hidden places | ⭐ §8.2's hidden-place rule; the taxi uses the station garage (the rule already exists for stations); the door-shut helper G5 is shared |
+| **the look across the SUMO ↔ HROT switch** | — | §8.2's "measure the blink first" | ⭐ the IG's (U-92, the user) — ⇒ §8.2's open measurement is no longer a blocker |
+| **demand by the hour** | phase 2: taxi calls follow PL-5's hourly profile | PL-5 | ⭐ one profile; a trip's MODE — walk / own car / taxi — is chosen per trip (a civilian with no car or a long trip takes a taxi) |
+
+⭐ **The one necessary difference, stated:** a TAXI must take a new order at any moment and be found by the dispatcher ⇒ it stays an entity with a brain while
+SUMO drives it (the hand-over). A HOUSEHOLD car takes no order on the road and there are hundreds ⇒ §8.2 C-2's plain SUMO vehicle is cheaper (no entity
+unless near our bodies). Both are "SUMO drives it"; they differ only in whether an entity exists during the road leg — ⛔ not two driving models.
+⚠ §8.2's SUMO → ours switch at the far end reuses AQ93's hit-car path (`TrafficPanic.RequestCar`) — the path that drops the paint today (**CE-13442**):
+fixing that fixes it for the household cars too.
+
+⭐ **Build order:** taxi first (approved), building the spot query, the person in/out-and-walk-on step and the kerb stop in shared places; the household trip
+(PL-18 with §8.1's G2 / G4 / G5 and §8.2) follows and reuses them. ⭐ Later the trip MODE joins them: one schedule produces trips, a trip picks walk / own
+car / taxi.
