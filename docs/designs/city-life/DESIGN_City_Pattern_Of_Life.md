@@ -589,6 +589,11 @@ under its building's top level (`StoreyZ`, ⛔ an open roof is seen) · a garage
 8/8 + golden (a REALISM car told the same on the open street stays — red-proved: the check dropped ⇒ it vanishes in sight), stepped-hash 1/4/8 STATE EQUAL. ⚠ Grammar gap: no cue for "a
 car never passes through a building wall" (`throughwall` is a person in a vehicle's layout) — the ramp row stands in for it.
 
+**`pl-open-lot` ① ⑥ as built `2027-01-01`** — a second lot, **"Corner lot"** (226–238 × 133–144, 4 bays), so a full lot can send a car on: `pl-lot-full` ⑥ now grants the two refused
+cars bays 0 and 1 of the Corner lot (their second request). Curated **`ParkInLot`** (reserve FIRST, then the order move — never set off for a lot with no bay: the user's *"so that we do not plan a
+trip to an already occupied parking lot"*). `pl-open-lot` 6/6 + golden (each shopper granted while still where it started, different bays, then at the lot), stepped-hash 1/4/8 STATE EQUAL.
+⏳ Rows ②–⑤ (the park move into the bay, the driver out, the stay, the leave) are drone's CE-13446.
+
 **Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
 (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
 curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id
