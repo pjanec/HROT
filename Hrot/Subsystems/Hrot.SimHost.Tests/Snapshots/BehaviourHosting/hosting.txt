@@ -6,6 +6,7 @@ AirPlatformAttack | hostedInput=Hrot.AI.Behaviors.Orders.AttackOrder | inputByte
 AirPlatformMove | hostedInput=Hrot.AI.Behaviors.Orders.MoveOrder | inputBytes=24
 AirPlatformStrike | hostedInput=Hrot.AI.Behaviors.Orders.StrikeOrder | inputBytes=344
 AirborneJump | hostedInput=Hrot.Map.Definitions.Behavior.AirborneJumpParamsJsonDto | inputBytes=24
+AlightAndWalk | hostedInput=Hrot.AI.Behaviors.Brains.AlightAndWalkParams | inputBytes=96
 AllMustPass | hostedInput=- | inputBytes=144
 AmphibiousAssault | hostedInput=Hrot.Map.Definitions.Behavior.AmphibiousAssaultParamsJsonDto | inputBytes=40
 AnimalControl | hostedInput=Hrot.Map.Definitions.Behavior.AnimalControlParamsJsonDto | inputBytes=200

@@ -278,3 +278,30 @@ sequenceDiagram
 | G5 | `GarageNodes.Shut` is the one "shut it behind you"; the station's bay door (`ShipToShore.ShutBayDoorWhenAnswered`) uses it, and `ShipToShore.RemoveWithRiders` is the one removal of a vehicle with its people |
 | ⏳ | the stations of the other services still take a car back at a bay point BEFORE the door (CE-13295); only the taxi's bay is inside (stage 5) |
 
+### 9.4 S-3 — the person step *(`2027-01-01`, BUILT; `tx-person-ride`)*
+
+```mermaid
+sequenceDiagram
+  participant P as the person's brain (RideNodes)
+  participant E as EmbarkNodes (existing)
+  participant V as the vehicle's owner
+  participant L as his legs (LocomotionMoveTo)
+  Note over P: GetIn(vehicle, role)
+  P->>E: Embark: to the door of the seat he gets, in through it
+  E->>V: may he board? (one boarding system, unchanged)
+  V-->>P: he is seated: Success
+  Note over P: GetOutAndWalkOn(spot)
+  P->>E: Disembark by his own door (refused while it moves: asked again)
+  V-->>P: let go, he steps out
+  Note over P: no walk while he is still crossing the door
+  P->>L: walk to the spot
+  L-->>P: there: Success
+```
+*What the picture shows: nothing here boards or unboards anybody. The step only orders the existing nodes, so a taxi's fare and a household's driver cannot get in differently.*
+
+| | |
+|---|---|
+| T-6, a fare sits in the back | the taxi's front seat has the role Commander, so no PASSENGER seat is beside the driver; the first free one is the kerb side (rear right). The seat's place and door are unchanged |
+| as an order | getting in is the existing `Embark`; out and on is the library behaviour `AlightAndWalk { spot }` |
+| retries | a refusal (door in use, way blocked) is asked again, 4 times for the way in and for the walk; getting OUT is asked for as long as it takes |
+
