@@ -57,7 +57,7 @@
    "name": "the HQ takes it for what it is, a traffic accident",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.Kind",
+   "path": "IncidentBook.Slots.0.Kind",
    "op": "==",
    "value": "TrafficAccident"
   },
@@ -123,7 +123,7 @@
    "name": "somebody on scene SEES the fire and reports it",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.FireReported",
+   "path": "IncidentBook.Slots.0.FireReported",
    "op": "==",
    "value": 1,
    "after": "the car burns"

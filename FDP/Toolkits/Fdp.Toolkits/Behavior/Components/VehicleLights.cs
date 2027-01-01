@@ -44,6 +44,10 @@ namespace Fdp.Toolkit.Behavior.Components
         /// other type. APPENDED: nothing before it moves.</summary>
         public byte Emergency;
 
+        /// <summary>⭐ <c>CE-3936</c> — since when (sim s) a responding car that has stopped mid-drive has kept its siren (0 = not holding): a stop of
+        /// <c>LightRuleSystem.SirenQuietAfterSeconds</c> or more is being stuck, and the siren goes quiet. The owner's bookkeeping — ⛔ not on the wire. APPENDED.</summary>
+        public double SirenHeldSince;
+
         public const byte BeaconBit = 1, SirenBit = 2, BeaconSwitchBit = 4;
         /// <summary>⭐ <c>CE-3936</c> — the crew's SIREN switch: a vehicle RESPONDING (<c>EmergencyRunBehavior.SetBeacon</c>) sounds its siren whenever it moves, a priority
         /// move or not; standing (stuck, on scene) it is beacon only. A crew's manual beacon (<see cref="BeaconSwitchBit"/> alone) stays silent. APPENDED bit.</summary>

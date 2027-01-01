@@ -587,6 +587,22 @@ namespace CarKinem.Tests.Systems
             system.Execute(repo, 0.016f);
             Assert.Equal(1, repo.GetComponent<FrustrationTicks>(entity).Ticks);
         }
+        /// <summary>⭐⭐ <c>CE-13434</c> — a vehicle that gives way has tried everything to get round what holds it and has stood on: its move is blocked, and whoever ordered it learns so. One that only waits (a queue, a barrier), or has
+        /// not stood long since, waits on. 📌 drone's T119 note: 100 s at speed 0, "in progress". 🔴 Red-proofs: the exemption unconditional ⇒ row 1 · its tries or its time not asked ⇒ rows 2, 3.</summary>
+        [Theory]
+        [InlineData(3, 25f, true)]
+        [InlineData(0, 25f, false)]
+        [InlineData(3, 5f, false)]
+        public void CE13434_AVehicleThatHasTriedItAll_IsBlocked(byte tries, float waited, bool blocked)
+        {
+            using var repo = CreateWorld();
+            var system = new NavigationExecutionSystem();
+            var entity = AddNavigatingEntity(repo, position: new Vector2(0f, 0f), destination: new Vector2(100f, 0f), arrivalRadius: 5f, velocityX: 0f);
+            repo.SetComponent(entity, new FrustrationTicks { YieldingToAnimal = 1, YieldingSeconds = (Fdp.Core.SimDuration)waited, Recoveries = tries });
+            for (int i = 0; i < FrustrationFrames + 5; i++) system.Execute(repo, 0.016f);
+            Assert.Equal(blocked ? NavResult.FailedBlocked : NavResult.InProgress, repo.GetComponent<NavigationStatus>(entity).Result);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-3286</c> (R-3025; Motion Domains §5f) — a hull BACKING OUT of a wall (<see cref="FrustrationTicks.RecoverDir"/> ≠ 0) is not stuck:
         /// standing still well past <see cref="NavigationExecutionSystem.FrustrationTickLimit"/>, it stays <c>InProgress</c> — no replan, no

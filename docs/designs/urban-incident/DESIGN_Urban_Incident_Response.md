@@ -1513,6 +1513,18 @@ needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (th
 | one medic per casualty | ⭐ drone's CE-15056 (the farther of two medics lets go) — ⛔ not built twice here (coordinator STEER `CE13435_Not_Fear_Side_Blind_Threat`) | — |
 | the scenario rows | ⭐ the coordinator's two CE-13435 realism rows (no stance flicker, 4 changes in 10 s · one medic treats a casualty — `close` + `gesturing`, CE-13436's grammar), in `lc-showcase-square` and now `ir-incident-medics`. ⚠ A treatment re-kneel (kneel, rise as the man shifts, kneel again: 3 changes in 6 s) is within the row — measured, not a defect | — |
 
+#### 20.1d The bearer at the ambulance's rear — as built *(behaviors, `2027-01-01`; CE-13455, ship's `ir-triage-transport` 4 / 7)*
+
+⭐ `CarryNodes.LoadCasualty` (the loading step of `StretcherToVehicle`, `CarryCasualty`'s load and `MedicalResponse`'s own) walks the bearer to the CASUALTY's door —
+an ambulance's rear (CE-13409) — then puts the man down and seats him. 📐 Measured from the deterministic verify run (debug trace): two gaps ended the order at the rear,
+the man still in his arms.
+
+| 📐 measured | ⭐ as built | rail |
+|---|---|---|
+| "in reach" was only the CIRCLE round the centre (`HullRadius + 2.5`, 5.45 m); the rear door stands 5.6 m from the middle | at the casualty's door (within `LoadAtDoorM`, 1.5 m) counts as in reach — the same rule `Embark` keeps for a man's own door (CE-13409); the seating's range is measured from where he stands (`SeatRange`) | `EmbarkNodesTests.CE13455_AtTheAmbulancesRearDoor_*` |
+| he set off while the ambulance was still settling into its stand; its door came to rest 1.7 m on — inside `RewalkMetres`, so no re-walk — and his walk ended 1.7 m short, outside both the circle and the door | a walk that ends with the door MOVED since he set off (> `DoorMovedM`, 0.5 m) is walked again, to where it is now. ⛔ A door that stood still and was not reached still fails the node, as before — no endless walk | `EmbarkNodesTests.CE13455_TheDoorMovedWhileHeWalked_*` |
+| `ir-triage-transport`'s admission row counted from a FIXED 110 s (the arrival then 96 s, + 14) | R-3130: counted from his own arrival at the hospital (`heReachesHospital+14`) — the load now waits for the ambulance to settle, and the arrival moved to 112 s | — |
+
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
@@ -2291,6 +2303,17 @@ graph TD
 | D-6 short of units | pending requests are served major slots first, then the rest in call order; a request nobody can take stays in the picture (as today) — ⛔ never dropped | first come first served — a fight would take the last car from a bombing |
 | D-7 the per-HQ singletons | scene-plan sensor sites keyed by slot; the CCS marker named by the slot's unique `Id` (already); the cordon's road rings one per open Major slot | — |
 | D-8 one incident as today | slot 0 is the first call's: every existing scenario's single incident runs in slot 0 with today's logic; their checks' `IncidentPicture.X` become `IncidentBook.Slots.0.X` (20 scenarios, mechanical); goldens re-captured | — |
+
+**Found while building S1** *(the slice's own read, `2027-01-01`) — more places that assume one incident, all for S2:*
+
+| | where | S2 answer |
+|---|---|---|
+| "once" guards test the unit's LAST ORDER, not the incident — a group that cordoned incident 1 never cordons incident 2 | `OrderCordon`, `OrderLaneClosure`, `OrderArrest`, `OrderMedics`, `OrderArmedResponse` (IncidentScene) | the guard asks "is this unit in THIS slot's `Units` with that order" (D-3) |
+| a stale `ObjectiveSecure` row can secure a NEW incident at once; `ArmedTeamHasIt` accepts any armed team in the roster | `IncidentMachine.ArmedTeamHasIt` / `PoliceReportedSecure` | only a report made after the slot's `CalledAt`, by a unit of the slot |
+| `Split` and `FirstShots` run BEFORE `FoldRequest` — all three (and `AreItsOwnShots`) must pick the SAME slot | `StaffSystems.cs:802-809` | one `IncidentPictureOps.SlotFor(book, at, kind)` the four call |
+| `Emergency` takes only the oldest request of each kind and returns while its scene plan is not ready — it blocks later slots' requests | SupportCommandBehavior `Emergency` | per request, skip (not return) when ITS slot's plan is not ready; majors first (D-6) |
+| `FireReported` per slot ⇒ two near slots could each report one fire | `IncidentScene.ReportFire` | a fire joins the slot whose point it is nearest (D-2's compatible kind) |
+| as built S1: the sensors per slot use `EqsChildSensor`'s `key` argument (`key: slot`, slot 0 = today's key 0), not a site offset | `IncidentScene.Ask` | — |
 
 **Slices** (each its own commit, each incident `--group` green): **S1** the book, per-slot iteration and per-slot facts (D-1, D-4, D-7, D-8) — one incident identical ·
 **S2** the slot a call joins and the units it owns, majors first (D-2, D-3, D-6) — `ir-two-incidents` answers both · **S3** closing (D-5) — the first one's car is free again;

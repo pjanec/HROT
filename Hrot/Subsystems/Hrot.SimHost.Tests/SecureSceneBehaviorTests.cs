@@ -314,7 +314,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ §22.1d — the cordon's result reaches its COMMANDER'S COMPONENT, which is what a <c>checks.json</c> row reads and what
-        /// behaviors' <c>IncidentPicture</c> (CE-13315) will read: the post count, how many are held, and the secure flag.
+        /// behaviors' incident (an <c>IncidentBook</c> slot, CE-13315) will read: the post count, how many are held, and the secure flag.
         /// 🔴 Red-proof (compiles): drop the <c>Publish</c> call from <c>Man</c> and the component stays at zero while the state says secure.
         /// </summary>
         [Fact]

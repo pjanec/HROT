@@ -476,6 +476,85 @@ timings are bands; the story authored in the scenario — ⛔ no `do` rows (CE-2
 | **`cd-pacing-rail`** *(drone — `CityPacing`, a rail, not a scenario)* | the pure core on its own | ① the same (seed, count of picks, hour) gives the same draw in any call order · ② the hourly curve scales the rate as authored · ③ a cooldown holds a kind out for its time · ④ a cap refuses past its count · ⑤ no allocation in a steady draw (`GC.GetAllocatedBytesForCurrentThread` == 0) |
 | **`pl-regression`** | `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` and the taxi's `tx-go-home` | unchanged and green — the shared garage end, the switches and the bays change nothing they prove |
 
+### 8.4 CE-13445 — the engine half, as designed *(backend, `2027-01-01`; build-state: DESIGN — G2 BUILDING, the rest waits on §8.4 Q1–Q3)*
+
+**Proven solution** (mixed traffic co-simulation — SUMO's TraCI co-sim, CARLA–SUMO): a vehicle lives in ONE simulator at a time; a hand-off removes it from one
+and inserts it into the other at the same pose under the same id, and the far end is a named road point, never "the road nearest the goal". Adopted; adapted: the
+id is our network id, which SUMO already carries as the vehicle's name (`TrafficMirror.cs:75` parses the name back to the id).
+
+**INVENTORY** *(grep only — the graph index was not ready in this VM, `scripts/cbm.sh search_code` returned 0; `check_index_coverage` not in the CLI)*:
+`TrafficHandover.Gather` (`:72-74`, the SUMO destination = `TrafficRoadPoint.Near(dest)`) · `TrafficShadowFollowSystem` (`:102-137`, the arrival test against the
+same `dest`) · `TrafficSession.ApplyHandovers` (`:247`, `SpawnExternalVehicle(id, …)` — an external vehicle ARRIVES and leaves the sim at its destination,
+`LiveCitySim.cs:1490`) · `TrafficSession.ConvertHit` + `TrafficPanic.RequestCar` (SUMO → ours, same id, type + paint — CE-13442) · `GarageEnds.TryFind`
+(drone, S-2: a garage's door, inside and OUTSIDE points) · `TripSpots.Find` / `FindTripSpots` (drone, S-1) · `IRoadNetSnap` / `TrafficRoadSnap` (G1, §8.1.1) ·
+vehicle ramps are Ramp walkables from `vehicleRamps` (`TerrainBuildingExpander.cs:237`), the underground garage's ramp `UndergroundFeatures.cs:415` ·
+⛔ searched, none found: a vehicle-entrance record, a bay table, a switch that removes our entity for a plain SUMO vehicle.
+
+```mermaid
+classDiagram
+  class VehicleEntrance { <<NEW, Fdp.Toolkit.Terrain>> +Of(world, dest) Vector2 — a garage's apron, a ramp's foot, else dest }
+  class GarageEnds { <<existing, drone S-2>> +TryFind() Outside }
+  class TrafficHandover { <<existing>> Gather: dest = VehicleEntrance.Of, then TrafficRoadPoint.Near }
+  class TrafficShadowFollowSystem { <<existing>> arrival: the SAME VehicleEntrance.Of }
+  class TrafficSwitch { <<NEW, Hrot.Traffic, muscle serial step>> ours to SUMO: remove entity, SpawnExternalVehicle named by the id · SUMO to ours: the arrival, then RequestCar }
+  class TripLeg { <<NEW, unmanaged, recorded, on the traffic node>> network id · end kind (garage / bay / hidden) · end point · type }
+  class OpenLot { <<NEW entity, muscle-owned>> BayTable unmanaged, recorded }
+  class BayRequest { <<NEW, brain group>> lot · asker }
+  class BayGrant { <<NEW, muscle group>> asker · bay or refused }
+  VehicleEntrance ..> GarageEnds
+  TrafficHandover ..> VehicleEntrance
+  TrafficShadowFollowSystem ..> VehicleEntrance
+  TrafficSwitch --> TripLeg
+  TrafficSwitch ..> TrafficPanic : RequestCar (CE-13442)
+  BayRequest ..> OpenLot
+  OpenLot ..> BayGrant
+```
+*What the class view shows that prose hid: both sides of a hand-over read the end through ONE function (agreement by construction), and the switch keeps the trip's
+end in a recorded row on the node that owns SUMO — the only place that sees the car while it is a plain SUMO vehicle.*
+
+```mermaid
+sequenceDiagram
+  participant C as our car (CarTrip brain, drone)
+  participant X as TrafficSwitch (muscle)
+  participant S as SUMO
+  participant P as TrafficPanic.RequestCar
+  C->>X: at the driveway road point, InTraffic to the end (a garage or a lot)
+  X->>X: TripLeg row written (id, end kind, end point, type)
+  X->>S: SpawnExternalVehicle(name = network id, dest = VehicleEntrance.Of(end) road point)
+  X->>C: our entity removed (the same frame SUMO has it)
+  S-->>X: arrived - the vehicle leaves the sim at the end road point
+  X->>P: RequestCar(same id, pose, type + paint) with the TripLeg end
+  P-->>C: our car again, CarTrip drives on through the door or to the bay
+```
+*The picture shows the one gap a frame could open: removal and insertion happen in the same serial step, so no frame has neither form.*
+
+```mermaid
+graph TD
+  SER["muscle serial step (the node that owns the terrain and SUMO)"] --> X["TrafficSwitch (NEW)"]
+  SER --> G["BayTable grants, entity-id order (NEW)"]
+  BR["brain phase (parallel, every brain node)"] --> CT["CarTrip / HouseholdPlanner (drone, CE-13446)"]
+  CT -->|"BayRequest (brain group)"| G
+  G -->|"BayGrant (muscle group)"| CT
+  LOAD["terrain load"] --> VE["VehicleEntrance / hidden places / open lots (NEW, derived)"]
+  HO["TrafficHandover.Gather, each SUMO step"] --> VE
+  SF["TrafficShadowFollowSystem, each frame"] --> VE
+```
+*Who calls each piece each frame: the switch and the grants only in the muscle's serial step; the brain only writes requests.*
+
+**G2 as built `2027-01-01`** — `VehicleEntrances.Of` (`FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/VehicleEntrances.cs`), no deviation from the class view. A garage is "in" when the point is
+behind the door plane AND inside the door's building footprint; a deck's ramp is its own building's, else (the underground garage's shaft is a separate building) the
+nearest ramp within 80 m whose far end is at the destination's level. Called by `TrafficHandover.Gather` and `TrafficShadowFollowSystem` (the arrival). Rails:
+`GarageEndsTests.CE13445_…` (house garage, car-park deck, street point unchanged), `LivingCityTemplatesTests.CE13445_…` (underground deck; red-proved); traffic 129/129.
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **G2** | where a trip to a garage / car park ends | `VehicleEntrance.Of(world, dest)`: a destination in a garage (`GarageEnds`, the car deeper than the door) ⇒ its apron (`Outside`); on a deck / below ground with a vehicle ramp ⇒ the ramp's ground foot; else `dest` — called by BOTH the hand-over and the arrival test | a stored per-building record — derived from the door / ramp the terrain already has |
+| **Q1** | the switch ours → SUMO | remove our entity and `SpawnExternalVehicle` a PLAIN vehicle named by the network id in the same serial step (the user's C-2) | keep the shadow hand-over — the body stays an entity all trip, which C-2 rejects |
+| **Q2** | where the trip's end lives while SUMO drives | a recorded `TripLeg` row on the traffic node, keyed by the id | on the SUMO vehicle — SUMO keeps no payload and a replay would lose it |
+| **Q3** | SUMO → ours | the external vehicle's arrival (it leaves the sim at its end) ⇒ `RequestCar` with the same id, pose, type + paint (CE-13442), the brain named by the `TripLeg` | a second conversion path — ruling 9 |
+| **Q4** | the bay channel | `BayRequest` in the brain group, `BayGrant` in the muscle group (R-180), grants in entity-id order in the serial step; a brain-side write of the table throws | the brain writes the table — C-4 |
+| **Q5** | where an open lot and its bays come from — ⛔ measured `2027-01-01`: NONE exist (living-town's only `surface` is the paved square; `SpotKind.ParkingLot` has no reader; no bay data anywhere) | a `surface` polygon tagged `amenity=parking` (OSM's own tag) is an open lot; its bays are DERIVED at load — rows of 2.5 × 5 m along its longest edge with a 6 m aisle, each bay its centre + axis; ⭐ living-town gets one lot (4 bays, for `pl-lot-full`) next to the shops | bays authored one by one — every map would need them · OSM `parking_space` ways only — most maps lack them (a later override, not the base) |
+
 ## 9. PL-8 — the witness call: the city reports its own incident *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Witness_Calls.md); PLAN_Living_City §13 WC-1…WC-5)*
 
 ### 9.1 INVENTORY — measured `2026-12-29` *(⚠ grep + call-site reads; the codebase-memory graph was not consulted — coverage is NOT graph-confirmed)*

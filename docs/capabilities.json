@@ -6521,6 +6521,14 @@
      ]
     },
     {
+     "id": "GROUND-SQUAD-APC-REAR",
+     "capability": "A squad mounts and dismounts an APC at its rear: round the hull, over the ramp or through the doors one at a time",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/vehicles/hv-squad-rear-ramp"
+     ]
+    },
+    {
      "id": "GROUND-CONVOY-DISMOUNT",
      "capability": "Troops in a halted carrier dismount through its ramp and fight",
      "mechanism": "vehicles-riding",

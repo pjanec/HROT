@@ -100,7 +100,15 @@ namespace Fdp.Toolkit.Behavior.Systems
                     var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[s] : SeatRole.Passenger;
                     int serving = VehicleOpeningsCatalog.ServingMask(openings, s, role);
                     // ⭐⭐ CE-13409 (§6h, the IG's timing) — a man gets in or out through a door by himself: its leaf opens and closes INSIDE his crossing, so that his hand meets it
-                    if (BoardingDoors.Of(repo, v, s, out var his, out _) && repo.IsAlive(whom) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, whom)
+                    Fdp.Toolkit.Tkb.Domain.OpeningDto his = null!;
+                    bool doored = repo.IsAlive(whom) && BoardingDoors.DoorFor(repo, whom, v, s, out his, out _, out _);
+                    if (doored)   // ⭐ CE-13447 (DB-22, DB-23) — the door he USES, when it is not the one that names his seat
+                    {
+                        int bit = 0;
+                        for (int i = 0; i < openings.Length; i++) if (ReferenceEquals(openings[i], his)) bit = 1 << i;
+                        if ((serving & bit) == 0) serving = bit;
+                    }
+                    if (doored && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, whom)
                         && (leaves ? BoardingDoors.On(repo, whom, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) || !Embarkation.OwnsPosition(repo, whom) : BoardingDoors.StillGettingIn(repo, whom, v)))
                     {
                         // ⭐⭐ CE-13418 — when and how fast: the door's own data. A CUFFED man opens nothing: his escort has, or does it now

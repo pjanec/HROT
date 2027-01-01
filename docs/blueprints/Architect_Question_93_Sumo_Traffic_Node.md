@@ -1426,6 +1426,8 @@ speed and TKB type, its despawn on the wire at once). A hit on a SUMO car replic
 TKB type, else civilian car 1002), keeping its id and taking the held hit; its driver gets out beside it a civilian in panic (a new id).
 Rail `K7_AHitCar_…`. Traffic 55/55.
 
+⭐ **K7 keeps the car's LOOK — CE-13442 (`2027-01-01`, backend; the user in Unreal: *"it stops, turns into some other vehicle by the look"*).** The converted car is created with the SAME paint the traffic car was drawn with — `TrafficPaint.Of(SUMO id, type)`, the function every node paints the replica with — as an `EntityAppearance` component (kept where the request is processed) AND the new `Appearance.Colour` creation attribute (id 525; a forwarded request keeps its attributes, not its components). Was: no `EntityAppearance` ⇒ `PresentationTkbTranslator` stamped the TYPE's default colour. A car of a mapped type comes back as that type (rail). ⚠ Open, not built here: `EntityAppearance` has NO NED descriptor, so a node that did not create the car still stamps the type default (a wire change, raised with the coordinator); the MODEL change was the IG's (U-92) and the 1.2 s transition is the IG's to cover. Rails: `K7_AHitCar_…` (paint), `CE13419_…` (type), the four routing tables.
+
 **Above the cap, a frightened pedestrian FLEES inside SUMO, as built `2026-10-18` (CE-4027, §8 P7's second half)** — SumoSharp **H16**
 (`7da452b`, `FleePedestrian(name, fromX, fromY, minDistance, speedFactor)`: a new running leg away from the incident to a walkable point at
 least `minDistance` off, at `speedFactor` × his normal speed, same id, the leg on the wire at once; `IsPedestrianFleeing`). `TrafficSession.Convert`

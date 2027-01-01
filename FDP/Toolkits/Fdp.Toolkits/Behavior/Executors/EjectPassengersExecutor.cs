@@ -42,7 +42,7 @@ namespace Fdp.Toolkit.Behavior.Executors
         public unsafe void Execute(Entity entity, ref InteractionChannel channel, EntityRepository world, float dt)
         {
             if (!world.HasComponent<PassengerBuffer>(entity)) { channel.Status = NodeStatus.Failure; return; }
-            if (world.GetComponentRO<PassengerBuffer>(entity).Count == 0) { channel.Status = NodeStatus.Success; return; }
+            if (!Embarkation.AnyoneAboard(world, entity)) { channel.Status = NodeStatus.Success; return; }
             EjectState s;
             fixed (byte* p = channel.State) s = *(EjectState*)p;
             if (s.Sent == 0)

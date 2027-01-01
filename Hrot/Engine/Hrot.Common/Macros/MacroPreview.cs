@@ -51,7 +51,7 @@ public static class MacroPreview
         foreach (var c in children)
         {
             long type = c.TkbType;
-            if (type == Hrot.Map.Common.TkbEntityTypes.ScenarioMacro || type == Hrot.Map.Common.TkbEntityTypes.Objective || type == Hrot.Map.Common.TkbEntityTypes.Trigger) { hidden++; continue; }
+            if (type == Hrot.Map.Common.TkbEntityTypes.ScenarioMacro || type == Hrot.Map.Common.TkbEntityTypes.Objective || type == Hrot.Map.Common.TkbEntityTypes.Trigger || type == Hrot.Map.Common.TkbEntityTypes.ControlMarker) { hidden++; continue; }
             var comps = c.InitialComponents;
             var tf = comps?.OfType<SimTransform>().Select(t => (SimTransform?)t).FirstOrDefault();
             if (tf == null) { hidden++; continue; }   // positionless: nothing to draw

@@ -20,7 +20,7 @@
    "name": "(F1) somebody phones that they are shooting",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.ShotsFired",
+   "path": "IncidentBook.Slots.0.ShotsFired",
    "op": "==",
    "value": 1,
    "before": 60
@@ -47,7 +47,7 @@
    "name": "(F4) the team reports the scene safe",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.Secure",
+   "path": "IncidentBook.Slots.0.Secure",
    "op": "==",
    "value": 1,
    "after": "(F3) an officer of the team is at the place"
