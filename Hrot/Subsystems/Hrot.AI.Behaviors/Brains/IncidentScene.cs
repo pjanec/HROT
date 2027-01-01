@@ -115,7 +115,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13370</c> — how far from the rendezvous its other waiting places may be, and how far apart any two places of the table are: a fire engine's length and room to
         /// open its doors (m).</summary>
-        public const float WaitingSpreadM = 80f, PlaceApartM = 12f;
+        public const float WaitingSpreadM = 160f, PlaceApartM = 12f;   // ⭐ CE-13434 — was 80: the nice city's square got 4 places for 8 vehicles, the rest were all sent to the first one
 
         /// <summary>⭐ <c>CE-13370</c> — the query's answers as places, the nearest <paramref name="to"/> first, within <paramref name="within"/> of it, each <see cref="PlaceApartM"/> from every
         /// place already in the table.</summary>
