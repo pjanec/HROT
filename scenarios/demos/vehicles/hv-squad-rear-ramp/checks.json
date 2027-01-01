@@ -60,7 +60,7 @@
    }
   },
   {
-   "name": "(R2) nobody walks through the Puma's hull (x -1.4)",
+   "name": "(R2) nobody walks through the Puma's hull on his way to the ramp (x -1.4)",
    "never": {
     "on": "near",
     "in": "Puma",
@@ -71,7 +71,23 @@
      0
     ],
     "within": 1.4
-   }
+   },
+   "before": 12
+  },
+  {
+   "name": "(R2) nobody walks through the Puma's hull on his way on (x -1.4)",
+   "never": {
+    "on": "near",
+    "in": "Puma",
+    "who": "*Puma Soldier",
+    "point": [
+     -1.4,
+     0,
+     0
+    ],
+    "within": 1.4
+   },
+   "after": 129
   },
   {
    "name": "(R2) soldier 1 does not walk through the VAB's front",
