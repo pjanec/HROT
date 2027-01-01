@@ -1,6 +1,7 @@
 using Fdp.Core;
 using Fbt;
 using Fdp.Toolkit.Behavior.Components;
+using System.Runtime.CompilerServices;
 
 namespace Fdp.Toolkit.Behavior.Executors
 {
@@ -30,6 +31,9 @@ namespace Fdp.Toolkit.Behavior.Executors
         /// <summary>How long the passenger waits for the owner's answer after raising the command (s).</summary>
         public const float ResultTimeoutSeconds = 5f;
 
+        /// <summary>⭐ <c>CE-13447</c> DB-20 — how long he waits for a vehicle that still drives to stop (s) before his order fails.</summary>
+        public const float StopTimeoutSeconds = 15f;
+
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         private struct DisembarkState
         {
@@ -51,6 +55,15 @@ namespace Fdp.Toolkit.Behavior.Executors
             if (!world.HasComponent<IsEmbarkedTag>(entity)) { channel.Status = NodeStatus.Success; return; }
             DisembarkState s;
             fixed (byte* p = channel.State) s = *(DisembarkState*)p;
+            var vehicle = world.GetComponentRO<IsEmbarkedTag>(entity).VehicleEntity;
+            // ⭐⭐ CE-13447 (Vehicle Appearance §6h.3 DB-20) — it drives: he sits and waits for it to stop, and asks then (again, when the owner said no because it had not yet)
+            if (Unsafe.As<byte, DisembarkParams>(ref channel.Params[0]).Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && BoardingDoors.WaitsForStop(world, entity, vehicle, Embarkation.SlotOf(world, entity, vehicle)))
+            {
+                if (s.Sent != 0) { s.Sent = 0; s.SinceSent = 0f; }
+                channel.Status = (s.SinceSent += dt) > StopTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
+                fixed (byte* p = channel.State) *(DisembarkState*)p = s;
+                return;
+            }
             if (s.Sent == 0)
             {
                 DisembarkParams how;
@@ -61,6 +74,7 @@ namespace Fdp.Toolkit.Behavior.Executors
                     Exit = how.Exit, AnchorIndex = how.AnchorIndex, Target = how.Landing,   // ⭐ H-1 (D-18)
                 });
                 s.Sent = 1;
+                s.SinceSent = 0f;
                 s.Limit = ResultTimeoutSeconds + RampSeconds(world, entity);
                 channel.Status = NodeStatus.Running;
             }

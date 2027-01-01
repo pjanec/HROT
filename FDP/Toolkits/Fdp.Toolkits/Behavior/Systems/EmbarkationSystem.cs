@@ -92,6 +92,14 @@ namespace Fdp.Toolkit.Behavior.Systems
                     ref readonly var c = ref leaves[i];
                     var vehicle = VehicleOf(repo, c.Passenger, c.Vehicle);
                     if (!Embarkation.OwnsVehicle(repo, vehicle)) continue;
+                    // ⭐⭐ CE-13447 (§6h.3 DB-20, DB-23) — it still drives, or every door has a hull standing in it: ⛔ never set down beside it. He is told no and asks again himself (DisembarkExecutor), so an
+                    //   order given up dies with him who gave it, never acted on at the next halt
+                    if (c.Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && NotNow(repo, c.Passenger, vehicle, out string why))
+                    {
+                        Count(false);
+                        Fdp.Toolkit.Replication.Edits.InteractionOutcomes.Refused(repo, c.RequestId, vehicle, why);
+                        continue;
+                    }
                     if (c.Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && BoardingDoors.Busy(repo, vehicle, Embarkation.SlotOf(repo, c.Passenger, vehicle), c.Passenger))   // ⭐ CE-13409 (DB-3)
                     {
                         var again = c;
@@ -128,33 +136,50 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     ref readonly var c = ref ejects[i];
                     if (!Embarkation.OwnsVehicle(repo, c.Vehicle)) continue;
-                    if (OutByTheDoors(repo, c.Vehicle)) continue;   // ⭐ CE-13419 — by their doors, one after another
-                    Embarkation.EjectAll(repo, c.Vehicle);
+                    if (AnyWaitsForStop(repo, c.Vehicle)) { repo.Bus.Publish(c); Held++; continue; }   // ⭐ CE-13447 DB-20 — "everyone out" stays true until it stands
+                    OutByTheDoors(repo, c.Vehicle);   // ⭐ CE-13419 / CE-13447 DB-21 — each who can, by his door, one after another; the others as before
                     Applied++;
                 }
             }
         }
 
-        /// <summary>
-        /// ⭐⭐ <c>CE-13419</c> — "everyone out" of a vehicle whose people have DOORS: each is told to get out (<see cref="DisembarkEntityCommand"/>, one after another at a shared door), never set down beside
-        /// the hull. False — nobody told — when anyone aboard cannot walk out by a door (no door for his seat, it moves, he is down): then all leave as before.
-        /// </summary>
-        private bool OutByTheDoors(EntityRepository repo, Entity vehicle)
+        /// <summary>⭐ <c>CE-13447</c> — he cannot get out now, and why.</summary>
+        private static bool NotNow(EntityRepository repo, Entity man, Entity vehicle, out string why)
+        {
+            int seat = Embarkation.SlotOf(repo, man, vehicle);
+            why = "";
+            if (seat < 0) return false;
+            if (BoardingDoors.WaitsForStop(repo, man, vehicle, seat)) { why = "the vehicle is still driving"; return true; }
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && !Embarkation.IsBoat(repo, vehicle) && !BoardingDoors.RampOf(repo, vehicle, seat, out _, out _)
+                && BoardingDoors.Walks(repo, man) && BoardingDoors.DoorFor(repo, man, vehicle, seat, out _, out _, out bool blocked) && blocked) { why = "another vehicle stands in its doors"; return true; }
+            return false;
+        }
+
+        private static bool AnyWaitsForStop(EntityRepository repo, Entity vehicle)
         {
             if (!repo.IsAlive(vehicle) || !repo.HasComponent<Components.PassengerBuffer>(vehicle)) return false;
             var list = repo.GetComponentRO<Components.PassengerBuffer>(vehicle);
-            var stations = repo.IsComponentTypeRegistered<Components.CarrierStations>() && repo.HasComponent<Components.CarrierStations>(vehicle) ? repo.GetComponentRO<Components.CarrierStations>(vehicle) : default;
-            int told = 0;
-            for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < Components.PassengerBuffer.Capacity; i++)
+            for (int i = 0; i < Components.PassengerBuffer.Capacity; i++)
+                if (!list.Passengers[i].IsNull && BoardingDoors.WaitsForStop(repo, list.Passengers[i], vehicle, i)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13419</c> / <c>CE-13447</c> DB-21 — "everyone out": each who can walk out by a door or a ramp is told to (<see cref="DisembarkEntityCommand"/>, one after another at a shared one); only those who cannot
+        /// (down, no door on the type) are set down beside the hull, as before. ⛔ Before: one wounded man aboard, and all were.
+        /// </summary>
+        private static void OutByTheDoors(EntityRepository repo, Entity vehicle)
+        {
+            if (!repo.IsAlive(vehicle) || !repo.HasComponent<Components.PassengerBuffer>(vehicle)) return;
+            var list = repo.GetComponentRO<Components.PassengerBuffer>(vehicle);
+            uint walk = 0;
+            for (int i = 0; i < Components.PassengerBuffer.Capacity; i++)
+                if (!list.Passengers[i].IsNull && repo.IsAlive(list.Passengers[i]) && BoardingDoors.TryExit(repo, list.Passengers[i], vehicle, i, out _))
                 {
-                    var man = list.Passengers[i];
-                    if (man.IsNull || !repo.IsAlive(man) || stations.IsStowed(i)) continue;   // a boot's load stays aboard (CE-3459)
-                    if (pass == 0) { if (!BoardingDoors.TryExit(repo, man, vehicle, i, out _)) return false; told++; }
-                    else repo.Bus.Publish(new DisembarkEntityCommand { Passenger = man, Vehicle = vehicle });
+                    walk |= 1u << i;
+                    repo.Bus.Publish(new DisembarkEntityCommand { Passenger = list.Passengers[i], Vehicle = vehicle });
                 }
-            if (told > 0) Applied++;
-            return told > 0;
+            Embarkation.EjectAll(repo, vehicle, butSeats: walk);
         }
 
         private static bool ByRamp(EntityRepository repo, Entity vehicle, int seat) => repo.HasSingletonUnmanaged<GlobalTime>() && BoardingDoors.RampOf(repo, vehicle, seat, out _, out _);

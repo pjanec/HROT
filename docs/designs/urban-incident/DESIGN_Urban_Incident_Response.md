@@ -1513,6 +1513,18 @@ needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (th
 | one medic per casualty | ⭐ drone's CE-15056 (the farther of two medics lets go) — ⛔ not built twice here (coordinator STEER `CE13435_Not_Fear_Side_Blind_Threat`) | — |
 | the scenario rows | ⭐ the coordinator's two CE-13435 realism rows (no stance flicker, 4 changes in 10 s · one medic treats a casualty — `close` + `gesturing`, CE-13436's grammar), in `lc-showcase-square` and now `ir-incident-medics`. ⚠ A treatment re-kneel (kneel, rise as the man shifts, kneel again: 3 changes in 6 s) is within the row — measured, not a defect | — |
 
+#### 20.1d The bearer at the ambulance's rear — as built *(behaviors, `2027-01-01`; CE-13455, ship's `ir-triage-transport` 4 / 7)*
+
+⭐ `CarryNodes.LoadCasualty` (the loading step of `StretcherToVehicle`, `CarryCasualty`'s load and `MedicalResponse`'s own) walks the bearer to the CASUALTY's door —
+an ambulance's rear (CE-13409) — then puts the man down and seats him. 📐 Measured from the deterministic verify run (debug trace): two gaps ended the order at the rear,
+the man still in his arms.
+
+| 📐 measured | ⭐ as built | rail |
+|---|---|---|
+| "in reach" was only the CIRCLE round the centre (`HullRadius + 2.5`, 5.45 m); the rear door stands 5.6 m from the middle | at the casualty's door (within `LoadAtDoorM`, 1.5 m) counts as in reach — the same rule `Embark` keeps for a man's own door (CE-13409); the seating's range is measured from where he stands (`SeatRange`) | `EmbarkNodesTests.CE13455_AtTheAmbulancesRearDoor_*` |
+| he set off while the ambulance was still settling into its stand; its door came to rest 1.7 m on — inside `RewalkMetres`, so no re-walk — and his walk ended 1.7 m short, outside both the circle and the door | a walk that ends with the door MOVED since he set off (> `DoorMovedM`, 0.5 m) is walked again, to where it is now. ⛔ A door that stood still and was not reached still fails the node, as before — no endless walk | `EmbarkNodesTests.CE13455_TheDoorMovedWhileHeWalked_*` |
+| `ir-triage-transport`'s admission row counted from a FIXED 110 s (the arrival then 96 s, + 14) | R-3130: counted from his own arrival at the hospital (`heReachesHospital+14`) — the load now waits for the ambulance to settle, and the arrival moved to 112 s | — |
+
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
@@ -2668,7 +2680,6 @@ sequenceDiagram
 | the exit road is the rendezvous: 📐 the loaded ambulance drove 130 m north and back through the scene to a hospital in the west, bumping a parked one | straight home when the exit road makes the way more than 40 m longer |
 | two that meet: nothing braked for one coming the other way, and two nose to nose each waited for the other | Motion Domains §5f.3 |
 | a run on its own way stood still with its move on and nothing noticed: 📐 drone's `tut-119` | after 20 s still it asks for the move again, with fresh tries to get free |
-| `CE-13448`: a bearer gave up at a vehicle that had rolled on while he walked: 📐 `ir-triage-transport`, 15 cm out of reach, the casualty died in his arms | he walks on to where its door is now (`CarryNodes.LoadCasualty`); one that has not moved and is out of reach still fails |
 
 ⏳ Not here: an empty ambulance nobody needs stays on its stand until the incident closes (CE-13432, §21.5a slice S3). ⚠ The user's full jam was never reproduced headless; each cause above was.
 

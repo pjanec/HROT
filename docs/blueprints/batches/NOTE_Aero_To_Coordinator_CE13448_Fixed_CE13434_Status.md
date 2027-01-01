@@ -16,7 +16,7 @@ related-designs:
 | `s6-shoplifter` · `lc-showcase-shoplifter` *"brings him to the police station"* | ✅ 16 / 16 · ✅ 16 / 16 | green with the same change; ⚠ not taken apart further |
 | `lc-beacon` *"never drives without its siren"* | ✅ 9 / 9 | SUMO takes a car into its lane, 1.75 m aside, in one step; the policeman in his seat was left behind for a tick and "got in" again for 5.5 s, the car driving off with him in its door. Those aboard now move with it, and SUMO stands while somebody is in a door |
 
-⭐ **Terrain's other scenarios with the same symptom** (`lc-showcase-street-fight`, `s6-street-fight`, `s6-street-fight-patrol`, `s6-street-robbery`, `lc-showcase-street-robbery`, `s6-background-crime`, `lc-showcase-noticing`, `ir-triage-transport`): ⏳ run next. `ir-triage-transport` was still red (4 / 7: the casualty is never seated) before the last fixes.
+⭐ **Terrain's other scenarios with the same symptom:** ✅ `s6-street-fight` 21 / 21 · `s6-street-fight-patrol` 16 / 16 · `s6-street-robbery` 25 / 25 · `s6-background-crime` 13 / 13 · ⏳ `lc-showcase-street-fight`, `lc-showcase-street-robbery`, `lc-showcase-noticing` running · `ir-triage-transport` is behaviors' CE-13455 (⚠ I built the same fix a second time before I saw theirs; mine is taken out, theirs kept).
 
 | the others | |
 |---|---|

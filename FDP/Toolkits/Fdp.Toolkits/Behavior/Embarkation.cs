@@ -425,7 +425,7 @@ namespace Fdp.Toolkit.Behavior
             Vector3 seat = overSide ? repo.GetComponentRO<SimTransform>(passenger).Position : default;
             // ⭐⭐ CE-13409 (Vehicle Appearance §6h) — out of a car through his seat's DOOR: from the seat to the ground beside it, over time
             Fdp.Toolkit.Navigation.LinkTraversal outBy = default;
-            bool byDoor = exit == ExitKind.StepOut && !overRamp && !overSide && !fromArms && BoardingDoors.TryExit(repo, passenger, vehicle, slot, out outBy);
+            bool byDoor = exit == ExitKind.StepOut && !overSide && !fromArms && BoardingDoors.TryExit(repo, passenger, vehicle, slot, out outBy);
             if (byDoor) { seat = outBy.From; at = outBy.To; }
             if (overSide) at = WaterSide(repo, vehicle, slot, buffer.Count, target);
             buffer.Passengers[slot] = Entity.Null;   // ⭐ CE-2151 B-b — the seat empties in place (no compaction: a slot IS a seat)
@@ -479,9 +479,20 @@ namespace Fdp.Toolkit.Behavior
                 repo.Bus.Publish(new StartDescentCommand { Passenger = passenger, Anchor = vehicle, Exit = exit, AnchorIndex = anchorIndex, Target = target, RaisedAt = raisedAt });
         }
 
+        /// <summary>⭐ <c>CE-13447</c> — is a PERSON (or anything that is no fixed weapon or device of its own) still aboard?</summary>
+        public static bool AnyoneAboard(EntityRepository repo, Entity vehicle)
+        {
+            ref readonly var list = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
+            if (list.Count == 0) return false;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+                if (!list.Passengers[i].IsNull && !(repo.IsAlive(list.Passengers[i]) && Fdp.Toolkit.Combat.Items.IsMountable(repo, list.Passengers[i]))) return true;
+            return false;
+        }
+
         /// <summary>Every live passenger leaves <paramref name="vehicle"/>, in a column beside the hull (CE-321); the dead stay where
         /// they are. Returns how many left.</summary>
-        public static int EjectAll(EntityRepository repo, Entity vehicle)
+        /// <param name="butSeats">⭐ <c>CE-13447</c> DB-21 — bit i: the man in seat i leaves by himself (he has been told to); then the vehicle's own fixed weapons and devices stay aboard too.</param>
+        public static int EjectAll(EntityRepository repo, Entity vehicle, uint butSeats = 0)
         {
             if (!repo.IsAlive(vehicle) || !repo.HasComponent<PassengerBuffer>(vehicle)) return 0;
             ref var buffer = ref repo.GetComponentRW<PassengerBuffer>(vehicle);
@@ -499,6 +510,7 @@ namespace Fdp.Toolkit.Behavior
                 var passenger = buffer.Passengers[i];
                 if (passenger.IsNull) continue;
                 if (stations && st.IsStowed(i) && repo.IsAlive(passenger)) { kept++; keptModes |= buffer.Modes & (0b11u << (2 * i)); continue; }
+                if ((butSeats & (1u << i)) != 0 || butSeats != 0 && repo.IsAlive(passenger) && Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger)) { kept++; keptModes |= buffer.Modes & (0b11u << (2 * i)); continue; }
                 buffer.Passengers[i] = Entity.Null;
                 if (!repo.IsAlive(passenger)) continue;   // killed aboard — skipped, not an error
                 Leave(repo, passenger, LeavePoint(repo, vehicle, passenger, i, aboardCount));
@@ -506,6 +518,7 @@ namespace Fdp.Toolkit.Behavior
             }
             buffer.Count = kept;
             buffer.Modes = keptModes;
+            if (butSeats != 0) return left;   // not empty yet: each man's own leaving does the rest
             DropAssistant(repo, vehicle);   // ⭐ T-a (T6) — the load put down, the link dropped
             ReleaseCarrier(repo, vehicle);
             return left;
