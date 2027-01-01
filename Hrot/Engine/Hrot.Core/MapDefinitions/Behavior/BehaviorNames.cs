@@ -430,6 +430,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DroneLaunchSwarm = "DroneLaunchSwarm";
         /// <summary>⭐ <c>CE-13295</c> — a station post sends vehicles of one type out with their crews (Urban Incident §19.2).</summary>
         public const string StationLaunch = "StationLaunch";
+        /// <summary>⭐ <c>CE-13444</c> S-2 (docs/designs/city-life/DESIGN_Taxi_Service.md §9.3) — a car leaves the garage it stands in, the door shutting behind it; a car drives into a garage and is gone once its door is shut.</summary>
+        public const string LeaveGarage = "LeaveGarage", EnterGarage = "EnterGarage";
         /// <summary>⭐ <c>CE-2347</c> (R-2069, Defend &amp; Attack §11a) — the platoon rides a route: the squads in their vehicles, a halt on
         /// contact, secure when it is quiet, remount and carry on.</summary>
         public const string PlatoonConvoy = "PlatoonConvoy";
