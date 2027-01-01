@@ -11,6 +11,12 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-01` 01:50** — user: delegate what is independent of stabilization ⇒ backend **CE-13428** (the instructor inserts an incident macro into a running exercise from the UI, on the existing `InsertMacro` path) after CE-3943 · aero **CE-13429** (the city director's DESIGN only, on the director already designed in Scenario Rules SR-99 / Macros S3b) after CE-13419.
+
+⭐ **`2027-01-01` 01:40** — user: incidents also caused by the human player (plant a bomb, drive a car bomb) and triggered at run time by the instructor from the UI — added to CE-13427 (the city director idea); ⛔ not started: *"first stabilize"*.
+
+⭐ **`2027-01-01` 01:30** — user: no true showcase without the nice city, incidents and city life too (R-4477) ⇒ five showcase rows queued behind each lane's current row: aero CE-13422 (armed response, carjacking, weapon in view) · backend CE-13423 (noticing) · ui CE-13424 (city life: population, talk / argue, benches) · tutorial CE-13425 (dog / buffalo) · drone CE-13426 (air ambulance at night). 💡 user's idea: a city director (random, seeded, paced) ⇒ CE-13427, recorded as design-first; lean: grow `BackgroundCrimesBehavior` into it, no second planner.
+
 ⭐ **`2027-01-01` 01:05** — user correction: GTA V / VI inspires the KINDS of incidents / interactions / city life, not its effects (R-4476) ⇒ the genre-feel extras on CE-13420 WITHDRAWN (steer to terrain; the clip ask to unreal-ig withdrawn); CE-13420 = normal enter / exit by the door he stands at.
 
 ⭐ **`2027-01-01` 00:55** — user: *"GTA 5/6 is our inspiration"* for the player's vehicle handling ⇒ CE-13420 extended (one key / driver preferred, slide across, carjack built, bail out and roll when fast, door stays open, no entry while fast) — steer to terrain; the two clips (slide, bail-out) asked of unreal-ig.
