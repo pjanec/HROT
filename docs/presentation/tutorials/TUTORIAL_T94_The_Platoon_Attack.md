@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY and the model verdicts · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R84 (this row, CE-13264)
   - docs/OVERVIEW_Behaviour_Building_Blocks.md — groups, commanders, orders and manoeuvres (read before the INVENTORY)
@@ -10,6 +11,21 @@ related-designs:
   - docs/DESIGN_Simulated_User_Input.md — the walk's traps
 -->
 # T94 — The platoon attack  *(batch 10 row 2, CE-13264)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-94-the-platoon-attack` on `test-town`: KEY94
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 94.1 | 🖥 | **test-town** ▸ Friendly **Infantry Platoon**, *with its men* | Three squads. One click. |
+| 94.2 | 🖥 | the platoon ▸ **Orders ▸ Bound**, *Support point* (195, 120), *Position* (195, 170) ▸ **Apply** | Two places. Nothing more. |
+| 94.3 | 🎬 | Preview: one squad goes to the support point; the other stands | One moves. One watches. |
+| 94.4 | 🎬 | the first is set; now the second goes past it | Only then. |
+
+**Weak spots — shown, not hidden:** the fight itself is the models' (`cc-platoon-bound`, `of-platoon-flank-contact`, `village-street-mg-flank`: all green); `platoon-attack` does not finish loading its big terrain in a headless run (CE-18101).
+
+**Editor gaps found:** none.
 
 ## 1 · ⭐ What it teaches — **a bound is a SEQUENCE, and the platoon owns it**
 

@@ -115,6 +115,9 @@ namespace Hrot.AI.Behaviors.Brains
                     {
                         if (moving == NodeStatus.Running && Flat(at, s.Stand) > RespondBeyondM) return NodeStatus.Running;
                         s.Responding = 0;   // near the scene, or the traffic let go of it: the rest it drives itself
+                        // from the side it came by: 📐 the stand chosen at the station lay beyond the fire from where the streets brought it (lc-showcase-square)
+                        s.Stand = StandOff(at, p.Target, ClearOfFires(world, now, at, p.Target, p.SearchMetres, p.StandOffMetres));
+                        if (Flat(at, s.Stand) <= ArriveMetres) { s.Stage = 2; s.Since = (SimInstant)now; return NodeStatus.Running; }
                         return LocomotionMoveTo.Issue(world, self, s.Stand, DriveSpeed, ArriveMetres, onSurface: true) ? NodeStatus.Running : NodeStatus.Failure;
                     }
                     if (moving == NodeStatus.Running) return NodeStatus.Running;
