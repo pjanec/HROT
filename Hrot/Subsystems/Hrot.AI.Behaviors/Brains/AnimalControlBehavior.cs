@@ -115,6 +115,14 @@ namespace Hrot.AI.Behaviors.Brains
                         return NodeStatus.Running;
                     }
                     s.Animal = seen; s.LastSeen = at;
+                    // ⭐ CE-13425 — he knows it is there and does not see it (behind the door frame, at his back): he turns to it and goes up to it until he does. 📐 lc-showcase-dog-attack: he stood
+                    //   outside the wall with his pistol up, and nothing to shoot at
+                    if (AnimalInView.SeenBy(world, self, out _, any: true).IsNull)
+                    {
+                        Hrot.MuscleCharacter.Animation.Look.LookRequest.AtEntity(world, self, seen);
+                        Walk(ref s, self, world, at, 1f);
+                        return NodeStatus.Running;
+                    }
                     float d = Flat(Here(world, self), at);
                     if (!Fdp.Toolkit.Animals.Animals.IsDangerous(world, seen))
                     {

@@ -171,7 +171,28 @@ namespace Hrot.SimHost.Tests
             s.W.GetComponentRW<SimTransform>(s.Officer).Position = new Vector3(0f, 23f, 0f);
             s.Run(1.0);
             Assert.Equal((byte)Phase.Deal, s.S.Phase);
+            Assert.False(s.Shoots, "he does not see it yet");
+            Assert.True(s.S.Walking == 1 && Vector3.Distance(s.S.WalkTo, new Vector3(0f, 25f, 0f)) < 0.5f, $"up to it: {s.S.WalkTo}");
+            s.Sees(true);
+            s.Run(1.0);
             Assert.True(s.Shoots);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13425</c> — a stand in a park is driven to over the scene's place on the ROAD, one beside a road directly. 🔴 Red-proof: always the stand ⇒ the first row (📐 round the
+        /// block for four minutes).</summary>
+        [Theory]
+        [InlineData(90f, true)]
+        [InlineData(5f, false)]
+        public void CE13425_AStandOffTheRoad_IsReachedOverTheRoad(float off, bool overTheRoad)
+        {
+            using var w = new EntityRepository();
+            var b = new CarKinem.Road.RoadNetworkBuilder();
+            b.AddNode(new Vector2(0f, 0f)); b.AddNode(new Vector2(200f, 0f));
+            b.AddSegment(new Vector2(0f, 0f), new Vector2(100f, 0f), new Vector2(200f, 0f), new Vector2(100f, 0f), startNodeIdx: 0, endNodeIdx: 1);
+            w.SetSingletonManaged(new CarKinem.Road.RoadNetworkHolder(b.Build(cellSize: 20f, gridWidth: 10, gridHeight: 10), takeOwnership: true));
+            var picture = new Fdp.Toolkit.Squad.Command.IncidentPicture { HasRvp = 1, Rvp = new Vector3(20f, 0f, 0f) };
+            var stand = new Vector3(100f, off, 0f);
+            Assert.Equal(overTheRoad ? picture.Rvp : stand, IncidentScene.FirstStop(w, in picture, stand));
         }
 
         /// <summary>⭐ He never sees it: he looks where it was reported and round it, and gives up in the end. 🔴 Red-proof: the time limit dropped ⇒ he looks for ever.</summary>
