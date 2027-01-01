@@ -599,7 +599,7 @@ Each door carries its two clips (`OpeningDto.In` / `Out`, a `BoardingClipDto`): 
 
 ### 6h.2 A squad goes in and out of an APC at its rear *(CE-13421, ship, `2027-01-01`; build-state: BUILT; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Apc_Rear_Ramps_And_Doors.md))*
 
-**INVENTORY** *(grep over `RampOf`, `WaitsForRamp`, `HoldForRamp`, `OpenWaterSteer`, `PointFor`; graph not run for this step)*: the ramp comes down before anyone goes in (DB-13) or out (CE-3746), and goes up by itself behind the last: ⛔ no second ramp rule. 📐 Two things were missing, measured live with six men in front of a Puma: they walked to its ramp THROUGH it, and all six were set down behind it in one instant.
+**INVENTORY** *(`search_graph` Class `.*(Detour|RoundHull|HullClear|Parked|WaterSteer|ObstacleBake|WalkRound|Boarding|VehicleOpenings|Embarkation).*`: 35 results, the one detour round a hull for a man is `OpenWaterSteer` (`LaneDetour` is a traffic car's); then grep over `RampOf`, `WaitsForRamp`, `HoldForRamp`, `PointFor`; coverage cannot be checked through the CLI)*: the ramp comes down before anyone goes in (DB-13) or out (CE-3746), and goes up by itself behind the last: ⛔ no second ramp rule. 📐 Two things were missing, measured live with six men in front of a Puma: they walked to its ramp THROUGH it, and all six were set down behind it in one instant.
 
 ```mermaid
 sequenceDiagram

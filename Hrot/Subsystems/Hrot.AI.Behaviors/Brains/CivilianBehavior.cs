@@ -1979,6 +1979,16 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool HearsShots(EntityRepository world, Entity self)
             => world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).LastClass is (byte)SoundSourceClass.SmallArms or (byte)SoundSourceClass.HeavyWeapon;
 
+        /// <summary>⭐ <c>CE-16046</c> — the last thing that frightened him was an explosion he HEARD, near enough to report (<see cref="CivilianParams.WitnessHeardWithinM"/>).</summary>
+        private static bool HeardABlastNear(in CivilianParams p, EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return false;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HeardAt <= 0 || fear.HasFrightFrom == 0 || fear.Seen != 0) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            return new System.Numerics.Vector2(at.X - fear.FrightFrom.X, at.Y - fear.FrightFrom.Y).Length() <= p.WitnessHeardWithinM;
+        }
+
         public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
         {
             if (p.WitnessHeardWithinM <= 0f) return;
@@ -1988,6 +1998,10 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13391 — but a man with a gun who has begun to SHOOT is another call, if he has not made it yet
                 if (world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self) is { Called: 0, Cue: (byte)Hrot.Map.Common.Components.WitnessCue.Weapon } && HearsShots(world, self))
                     world.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(self).Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Gunfire;
+                // ⭐ CE-16046 — and one who saw a man go down and THEN heard the bang (it reaches him a tick after it hurt people) says "there has been an explosion", not "a man is lying here".
+                //   📐 lc-showcase-square, ir-incident-medics: the first caller at a bombing reported one man down, and its scene was planned round that man
+                if (world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self) is { Called: 0, Cue: (byte)Hrot.Map.Common.Components.WitnessCue.Seen } && HeardABlastNear(in p, world, self))
+                    world.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(self).Cue = (byte)Hrot.Map.Common.Components.WitnessCue.Explosion;
                 return;
             }
             if (!world.HasComponent<SimTransform>(self)) return;
