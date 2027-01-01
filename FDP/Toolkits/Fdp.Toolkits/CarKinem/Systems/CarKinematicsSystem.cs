@@ -212,6 +212,10 @@ namespace CarKinem.Systems
                 // ⭐ CE-13369 — is the vehicle standing ahead PARKED or only waiting in its own drive: its intent (the brain's) and the watchdog's answer, both written before this phase
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationIntent>()
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationStatus>()
+                // ⭐ CE-13434 — is anybody aboard the damaged vehicle ahead: written by the serial embarkation, never in this phase
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()
+                // ⭐ CE-13438 — is the person behind a backing hull an enemy (Foes): his side is set at spawn and by serial systems, never in this phase
+                .Unmanaged<EntityInfo>()
                 // ⭐ CE-3616 — a lift's rider reads his CAR's place and phase: written only by TrackMotionSystem, a serial system after this phase
                 .Unmanaged<Fdp.Toolkit.Terrain.Track>()
                 .Unmanaged<Fdp.Toolkit.Terrain.TrackState>();
@@ -3188,11 +3192,20 @@ namespace CarKinem.Systems
         internal static bool IsParked(EntityRepository repo, Entity e)
         {
             if (!IsStandingVehicle(repo, e)) return false;
+            if (LeftDamaged(repo, e)) return true;   // ⭐ CE-13434
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || !repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)
                 || repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Mode == Fdp.Toolkit.Navigation.NavigationMode.None) return true;
             return repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationStatus>() && repo.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(e)
                    && repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(e).Result != Fdp.Toolkit.Navigation.NavigationResult.InProgress;
         }
+
+        /// <summary>⭐⭐ <c>CE-13434</c> — damaged, and nobody is aboard: it drives nowhere, whatever order it still holds. 📐 tut-119: the pickup that had rammed the other car, its driver out, still held its move; the loaded
+        /// ambulance stood behind it as behind a queue, for good. ⛔ Not the empty seats alone: most vehicles carry no modelled crew. 0 B.</summary>
+        private static bool LeftDamaged(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(e)
+               && repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(e) is var h && h.Current < h.Max
+               && repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)
+               && repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e).Count == 0;
 
         /// <summary>
         /// ⭐⭐ <c>CE-13369</c> (Motion Domains §5f.3) — a vehicle that has stood <see cref="HullRecovery.GoRoundAfterSeconds"/> behind one PARKED on its line goes round it: the recovery's own search

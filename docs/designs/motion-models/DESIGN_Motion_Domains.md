@@ -549,7 +549,7 @@ stateDiagram-v2
 
 | rule | why |
 |---|---|
-| **parked** = standing, and its `NavigationIntent` is none or its `NavigationStatus` is no longer in progress | a car in a queue will drive on; overtaking it is wrong |
+| **parked** = standing, and its `NavigationIntent` is none or its `NavigationStatus` is no longer in progress (or it stands for THIS vehicle: `CE-13434` below) | a car in a queue will drive on; overtaking it is wrong |
 | the way on must clear the walls AND every vehicle standing within 30 m, with 0.2 m kept round each beside the hull's own 0.1 m, to where the hull is past the parked one, tail and all, and no farther | what stands beyond is met when it is met: 📌 `ir-dispatch`'s junction is full of abandoned cars, and asked for the way beyond as well the ambulance never passed the first |
 | it backs **straight** first | on full lock its tail met the house front of a 10 m street and every try was spent |
 | it backs into no vehicle | the wall guard knows only walls |
@@ -568,6 +568,10 @@ stateDiagram-v2
 | ⭐⭐ `CE-18137`: a CIVILIAN vehicle that stands does not set off while somebody on his feet, not aboard, stands within its outline (`SomeoneAtIt`, 0.2 m more); a man down there does not hold it | 📐 `lc-showcase-square`: the ambulance had its casualty and drove off that instant over the paramedic at its rear doors |
 | ⭐⭐ `CE-18137`: a CIVILIAN vehicle's slow turn whose side or tail would swing over a living person (0.35 m kept) is taken gentler too, as beside a wall (`SwingsOverSomeone`); no free step: it stands | 📐 the same place, 322 s: he had stepped out of the outline, the ambulance turned hard away and its tail swung over him |
 | ⭐ `CE-18127`: a CIVILIAN vehicle stands for a man walking into its lane (`PersonCrossing`); one who stands is steered round as before; a combat vehicle keeps its own rule | 📐 an ambulance ran over a paramedic crossing the street |
+| ⭐⭐⭐ `CE-13434`: one coming the OTHER way with its body in this lane is braked for: each stops in its half of the room (`MeetSpeed`; an overlap under 0.3 m is steered past) | nothing braked for it. 📐 the rail: two cars at 8 m/s in one lane clipped each other |
+| ⭐⭐⭐ `CE-13434`: two nose to nose are no queue (`MutualBlock`): the one created later treats the other as parked and goes round; the other keeps its place (`LeavesItRoom`) and tries itself after 20 s | each was "on its own drive", so both waited for good (📌 the user: *"never get free"*). 📐 in a 10 m street the one that waited crept after the other and took its room |
+| ⭐⭐ `CE-13434`: a DAMAGED vehicle with nobody aboard is parked, whatever order it still holds (`LeftDamaged`) | 📐 `tut-119` (drone's note): the pickup that had rammed the other car, its driver out, still held its move; the loaded ambulance waited behind it as behind a queue, for good. ⛔ Not empty seats alone: most vehicles carry no modelled crew |
+| ⭐⭐⭐ `CE-13438`: a try to back out (or pull out) stands for a living person within 2.5 m in its way, no enemy, and is given up after 8 s; on the way round a parked one it stops short of a man who stands there (`StandsInTheWay`) | 📐 the user's run, 357–360 s: an ambulance backing at 2 m/s killed the paramedic who followed it. The tries looked at walls and vehicles only, and `Passing` has no avoidance |
 | the nudge is for **animals only** | a car is not pushed aside |
 | no way: it stays behind the parked one | ⛔ never a push |
 

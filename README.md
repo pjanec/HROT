@@ -55,6 +55,7 @@ from real places (a coarse outer land and sea carrying high-resolution insets su
 | | |
 |---|---|
 | **Ready-made behaviours, for the battlefield and the city** | Not an empty shell: about 190 behaviours, plays and standing orders ship ready to assign — infantry, armour, air, sea, the modern front with its drones and trenches, crowds and riots, and a living city with its police, medics and firefighters. Each is tuned for the situations it meets and proven by scenarios the machine judges, so a scenario is authored by placing people and giving them tasks, not by programming them. |
+| **A city that lives on its own** | A town going about its day rather than waiting for the exercise: people walk their routines, stop to talk, argue and sit in the park; cars drive in live traffic that keeps the rules at every junction; now and then a crime or an accident happens among them, and the police come only if somebody saw it and phoned. 🚧 Taxis answering calls, several incidents at once · 📐 household cars out of their garages to work and the shops, and a city director that paces the incidents from a menu the author sets. |
 | **Groups that act together** | People coordinate the way their organisations do: a squad covers and bounds, a commander's staff reports up and orders down, a platoon flanks; at a city incident a dispatch HQ answers the call and police secure the scene, medics triage and carry, firefighters rescue first and then put the fire out — each service handing over to the next, nothing scripted. |
 | **AI that fights like soldiers** | Behaviour is driven by what each soldier perceives and how much stress he is under, not by scripts. A suppressed man goes to cover; a squad bounds from cover to cover; a defence that breaks rallies, reports and does not walk back into the ground it lost. |
 | **A world that changes** | Breaches, craters, collapsing buildings, fires that spread from room to room and house to house until firefighters put them out, felled trees, laid and blown bridges and cleared minefield lanes change sight, fire and movement for every unit in the same tick, and survive save, replay and seek. |
@@ -187,23 +188,41 @@ from real places (a coarse outer land and sea carrying high-resolution insets su
 | ✅ **Hostile intent** | "is he armed?" judged per observer; a man who aimed and hid his weapon is remembered; celebratory fire, suicide bombers, command-wire IEDs, vehicle-borne threats |
 | ✅ **Regional dress** | people dressed from a catalogue of garments per region and role, with seeded variety |
 
-### The Living City — a town and its emergency services
+### The Living City — a town that lives, and answers its incidents
+
+**The town going about its day**
 
 | | |
 |---|---|
 | ✅ **The town** | stations (police, fire, hospital, news), ambulances, fire engines, police cars and helicopters; single, double and garage doors; car parks and underground garages; population areas that fill a district with people |
-| ✅ **An incident** | a car ram, a bomb or a car bomb placed anywhere — or a traffic accident in live traffic (a smaller response: one lane closed, an ambulance, the engine if a car burns); people drop, freeze or run and take shelter; the walking wounded make for the casualty collection point; a witness phones it in |
-| ✅ **The dispatch** | one HQ takes the town's stations under it, answers the call and sends the nearest vehicles — beacon and siren on, through live traffic that gives way; they wait at the rendezvous until called in |
-| ✅ **Police** | a cordon with a post on every road into the scene, the inside cleared and closed to traffic; officers give the most urgent casualties first aid and carry them to the collection point; patrol cars working their district answer the nearest call |
-| ✅ **Medics** | triage — the most urgent first; treatment on the spot; a stretcher to the waiting ambulance; the air ambulance lands on the hospital roof; the hospital admits him, and the dead are brought in after the living |
-| ✅ **Firefighters** | the engine at its stand 15 m off, its monitor and the crews putting the house out; water on the house knocks the fire down wherever it lands; rescue first — no water while a man is trapped, and a firefighter goes in and carries him out |
-| ✅ **In the air** | police and news helicopters circle the scene |
-| ✅ **Everyday city life** | people going about their routines, stopping to talk and argue, sitting on park benches; a quarrel can grow into a street fight |
-| ✅ **Street crime and the police** | shoplifting, a street robbery at gunpoint, a carjacking, a car theft, a man with a rifle in view, an armed gang and the police's armed response team — answered only when somebody saw it and phoned it in, the suspect found by his description |
-| ✅ **Doors** | people get in and out of vehicles through the right door, timed as Unreal's boarding clips; the player boards by the door he stands at; a squad uses an APC's rear ramp |
+| ✅ **Everyday life** | people going about their routines, stopping to talk and argue, sitting on park benches; a quarrel can grow into a street fight |
+| ✅ **Traffic** | cars driven by SUMO, keeping the rules at every junction in dense traffic; emergency vehicles with beacon and siren that traffic gives way to |
+| ✅ **Doors** | people get in and out of vehicles through the right door, timed as Unreal's boarding clips; the player boards by the door he stands at |
+| 🚧 **Taxis** | a passer-by phones a taxi; the nearest free one comes, picks him up by the rear door, drives him across town in the traffic and drops him at a café or a front door, its roof sign lit while free |
+| 📐 **Household cars** | cars leave their house garages for work and the shops at rush hour, drive in the traffic, park in the car parks — a reserved bay in an open lot — and come home; made and removed only behind a shut garage door |
+
+**Incidents — from the street, the instructor, the player**
+
+| | |
+|---|---|
+| ✅ **Street crime** | shoplifting, a street robbery at gunpoint, a carjacking, a car theft, a man with a rifle in view, an armed gang — answered only when somebody saw it and phoned it in, the suspect found by his description |
+| ✅ **Background crimes** | now and then a mugging or a car theft starts among the people already there, at a rate the scenario sets |
+| ✅ **Accidents and attacks** | a traffic accident in live traffic; a car ram, a bomb or a car bomb; people drop, freeze or run and take shelter; the walking wounded make for the casualty collection point |
 | ✅ **Animals and rescue** | a dog or an escaped buffalo attacking people; a man fetched from a burning upstairs window by ladder; a crowd in panic at a gate |
 | ✅ **The instructor's hand** | any incident dropped into the running exercise from the UI — a fight, an accident, a bomb, a car bomb |
-| ✅ **Showcased on the nice city** | every incident has its showcase on `demo-city-green`; 🚧 several incidents at once; 📐 a city director that starts them on its own |
+| 📐 **A city director** | starts incidents on its own from a menu the scenario author sets — how often, by hour, small or major, one major at a time per district, then a rest — and records why it picked each one or stayed quiet |
+| 📐 **The player's own acts** | a player on the other side plants a bomb, sets its timer or drives a car bomb |
+
+**The response**
+
+| | |
+|---|---|
+| ✅ **The dispatch** | one HQ takes the town's stations under it, answers the call and sends the nearest vehicles, beacon and siren on; they wait at the rendezvous until called in · 🚧 several incidents at once, each closed when its scene is done |
+| ✅ **Police** | a cordon with a post on every road into the scene; patrol cars working their district; an officer challenges, cuffs, searches and drives a suspect to the station; the armed response team when shots are phoned in |
+| ✅ **Medics** | triage — the most urgent first; treatment on the spot; a stretcher to the waiting ambulance; the air ambulance; the hospital admits him, and the dead are brought in after the living |
+| ✅ **Firefighters** | the engine at its stand, its monitor and crews putting the house out; rescue first — no water while a man is trapped, and a firefighter goes in and carries him out |
+| ✅ **In the air** | police and news helicopters circle the scene, the police searchlight on it by night |
+| ✅ **Showcased on the nice city** | every incident and the everyday life have their showcase on `demo-city-green` |
 
 ### Sensors and the environment
 | | |

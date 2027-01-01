@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_City_Director.md — §9 OWNS the architecture across the city planners (brain, muscle, data, scale) this design's TaxiDispatch is one row of
   - DESIGN_City_Pattern_Of_Life.md — OWNS what a calm civilian does (routine, activity spots PL-1/PL-2, benches §11, the witness call §9) and the car trip model §8.2 (SUMO on the net, ours off it); a taxi ride is one more thing a calm civilian does
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS stations, their fleets and launch (§19), the dispatch HQ (`SupportCommand`) and the patrol car (§24 `CityPatrol`) this design reuses; a fare is NOT an incident (T-3)
   - DESIGN_Living_City_Everyday_Calls.md — OWNS the traffic stop's kerb stop (§E17) the taxi's pick-up stop reuses
@@ -207,3 +208,100 @@ fixing that fixes it for the household cars too.
 ⭐ **Build order:** taxi first (approved), building the spot query, the person in/out-and-walk-on step and the kerb stop in shared places; the household trip
 (PL-18 with §8.1's G2 / G4 / G5 and §8.2) follows and reuses them. ⭐ Later the trip MODE joins them: one schedule produces trips, a trip picks walk / own
 car / taxi.
+
+## 9. As built
+
+⭐ Order changed by the coordinator's [steer](../../blueprints/batches/STEER_Coordinator_To_Drone_Taxi_Shared_Pieces_First.md) *(user: the shared parts first)*: S-1, S-2, S-3, then the taxi's own stages.
+
+### 9.1 S-1 — where to go *(`2027-01-01`, BUILT)*
+
+```mermaid
+classDiagram
+  class TripSpots { <<static, SHARED>> Find(world, roads, from, nearest, farthest, kinds, seed, into) · TryKerb() }
+  class TripSpot { Kind · At · Kerb }
+  class TripSpotsGenerator { <<IEqsGenerator>> }
+  class FindTripSpots { <<EqsTemplate>> }
+  class ActivitySpots { <<existing, CE-13406>> KindOf(poi) }
+  class EnterableDoorGenerator { <<existing, CE-2236>> TryInside(door) }
+  class RoadWalk { <<existing>> }
+  class TripGenerator { <<household, backend>> }
+  class RideState { <<taxi passenger>> }
+  TripSpots --> TripSpot
+  TripSpots --> ActivitySpots : marked places
+  TripSpots --> EnterableDoorGenerator : front doors
+  TripSpots --> RoadWalk : the kerb
+  TripSpotsGenerator --> TripSpots
+  FindTripSpots --> TripSpotsGenerator
+  TripGenerator ..> TripSpots : on the terrain's node
+  RideState ..> FindTripSpots : through EQS
+```
+*What the picture shows: one search with two doors into it; the brain asks by EQS, the node that owns the terrain calls it.*
+
+| | |
+|---|---|
+| ⚠ **T-5's "café first" cannot hold on today's maps** | 📐 `demo-city-green` has 169 buildings and NO marked venue, `living-town` one café. So FRONT DOORS are a kind of their own, equal in the draw; a road point only when there is neither |
+| each spot carries its KERB | the taxi's and the household car's stop is found in the same search; a place no road reaches within 60 m is never offered |
+| a draw, not the nearest | everybody in one street would go to the same café |
+
+### 9.2 Stage 1 — the types *(`2027-01-01`, BUILT; its pictures follow)*
+
+`Car_Taxi` (181): ONE `CityCar` body shared with the police cruiser; seats 1–3 in the back, 4 the driver, 0 beside him. `Station_Taxi` (664), four taxis. `LightKind.TaxiSign` (10, socket `light_taxi`). ⛔ The taxi carries NO `EmergencyServiceDto`
+(no beacon, siren or priority): `EmergencyService.Taxi` (5) names the STATION only. To SUMO it is a `passenger` car (SumoSharp knows no `taxi` class), weight 0.
+
+### 9.3 S-2 — the garage end *(`2027-01-01`, BUILT; `tx-garage-end`)*
+
+```mermaid
+sequenceDiagram
+  participant C as the car's brain (GarageNodes)
+  participant T as the terrain's node (FindGarageEnd)
+  participant M as the mover (DoorPassageSystem, existing)
+  participant D as the door's owner
+  Note over C: OUT, made behind the shut door, facing it
+  C->>T: this garage, for this car?
+  T-->>C: the door, a place inside, a place outside
+  C->>M: drive to the place outside
+  M->>D: open (it holds the car until the door is open)
+  C->>D: its tail 0.4 m clear of the door line: shut
+  Note over C: IN
+  C->>M: to the place outside, then straight in
+  M->>D: open
+  C->>D: the whole car past the door line: shut, and again every 3 s while it is not
+  D-->>C: DoorState Closed
+  C->>C: after the phase: driver, riders and car gone, a station has its car back
+```
+*What the picture shows: nobody waits on a timer. The car leaves the world on the door's own STATE, so it never vanishes in view.*
+
+| | |
+|---|---|
+| any car, any garage | a garage is named by a POINT in it. `GarageEnds.TryFind(world, garage, carLength)` for the node that owns the terrain (a car to be MADE: at `Inside`, facing `Out`); the EQS template `FindGarageEnd` for a brain |
+| the nodes | `GarageNodes.Out` / `GarageNodes.In` over one `GarageState`; also two library behaviours, `LeaveGarage` and `EnterGarage { garage }` (an operator, a mission plan) |
+| G5 | `GarageNodes.Shut` is the one "shut it behind you"; the station's bay door (`ShipToShore.ShutBayDoorWhenAnswered`) uses it, and `ShipToShore.RemoveWithRiders` is the one removal of a vehicle with its people |
+| ⏳ | the stations of the other services still take a car back at a bay point BEFORE the door (CE-13295); only the taxi's bay is inside (stage 5) |
+
+### 9.4 S-3 — the person step *(`2027-01-01`, BUILT; `tx-person-ride`)*
+
+```mermaid
+sequenceDiagram
+  participant P as the person's brain (RideNodes)
+  participant E as EmbarkNodes (existing)
+  participant V as the vehicle's owner
+  participant L as his legs (LocomotionMoveTo)
+  Note over P: GetIn(vehicle, role)
+  P->>E: Embark: to the door of the seat he gets, in through it
+  E->>V: may he board? (one boarding system, unchanged)
+  V-->>P: he is seated: Success
+  Note over P: GetOutAndWalkOn(spot)
+  P->>E: Disembark by his own door (refused while it moves: asked again)
+  V-->>P: let go, he steps out
+  Note over P: no walk while he is still crossing the door
+  P->>L: walk to the spot
+  L-->>P: there: Success
+```
+*What the picture shows: nothing here boards or unboards anybody. The step only orders the existing nodes, so a taxi's fare and a household's driver cannot get in differently.*
+
+| | |
+|---|---|
+| T-6, a fare sits in the back | the taxi's front seat has the role Commander, so no PASSENGER seat is beside the driver; the first free one is the kerb side (rear right). The seat's place and door are unchanged |
+| as an order | getting in is the existing `Embark`; out and on is the library behaviour `AlightAndWalk { spot }` |
+| retries | a refusal (door in use, way blocked) is asked again, 4 times for the way in and for the walk; getting OUT is asked for as long as it takes |
+

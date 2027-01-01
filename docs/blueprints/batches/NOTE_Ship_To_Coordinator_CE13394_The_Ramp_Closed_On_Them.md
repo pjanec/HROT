@@ -22,4 +22,4 @@ Your step 1 (measure the lip) settled it. ⛔ **I did not build single file:** t
 
 ⚠ Cross-lane, said: behaviors' `CgfNodes` (one line in the move, one in the move aboard), `DeckNodes`, `EmbarkNodes`. ⚠ My two earlier causes in that design (the door, the replan flag) are in its HISTORY now.
 
-⏳ gates running: strict parallel, 1 / 4 / 8 threads, smoke
+✅ Gates: strict parallel 4 / 4 · threads 1 / 4 / 8 equal (`mb-c130-board-ramp-up`, `nv-ferry-ramp-up-drives-off`) · smoke 78 / 78.

@@ -1,0 +1,138 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13444 S-2 (docs/designs/city-life/DESIGN_Taxi_Service.md §9.3) - a car's two ends at a house garage on living-town (house-garage-1, its bay behind a shut 4.8 m Garage door). The car (a taxi, its driver comes with it) stands in the bay facing the door and its plan is: leave the garage, drive to a point 30 m down the street, come back into the garage. Judge: the door is shut until the car comes to it, opens, and shuts behind the car once it is out; coming home the car drives in, the door shuts, and only then are the car and its driver gone; nobody is ever seen vanishing behind an open door."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          260.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Car",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "car"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13444000-0000-4000-8000-000000000901",
+              "executingEngine": "",
+              "behaviorName": "LeaveGarage",
+              "behaviorParams": {},
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "13444000-0000-4000-8000-000000000902",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "target": "@street-point",
+                "speed": 5,
+                "arrivalRadius": 3
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "13444000-0000-4000-8000-000000000903",
+              "executingEngine": "",
+              "behaviorName": "EnterGarage",
+              "behaviorParams": {
+                "garage": "@garage-bay"
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "13444000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          261.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Garage bay",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "garage-bay"
+      }
+    },
+    "13444000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          226.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Street point",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "street-point"
+      }
+    }
+  }
+}

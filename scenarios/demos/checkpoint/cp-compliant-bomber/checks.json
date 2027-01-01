@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-4622 K-7 the compliant bomber.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-4622 K-7 the compliant bomber.",
  "runFor": 90,
  "golden": {
   "every": 10
@@ -20,12 +20,12 @@
    "value": 1
   },
   {
-   "name": "the search starts",
-   "on": "field",
-   "who": "Checkpoint",
-   "path": "CheckpointWatch.SearchStage",
-   "op": "==",
-   "value": 1
+   "name": "a searcher goes to the car (he is beside it when it bursts)",
+   "on": "close",
+   "who": "*Searcher",
+   "from": "Car",
+   "m": 12,
+   "before": "burst+0.1"
   },
   {
    "name": "the charge bursts at the stop line",

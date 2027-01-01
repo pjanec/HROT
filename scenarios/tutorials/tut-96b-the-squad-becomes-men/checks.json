@@ -1,0 +1,60 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T96_Units_On_The_March.md - the answer key of tutorial T96 (CE-13266), part 2, built in the editor UI only on cqb-village. What: an infantry squad placed AS ONE UNIT defends the three-storey house at [125,161]; three enemy soldiers stand 280 m north of it, near enough that a unit may not stay a counter. How to judge: the counter becomes nine men at once, and they are BORN on their posts - inside the house, some of them upstairs - not in a heap outside it.",
+  "runFor": 45,
+  "golden": true,
+  "expect": [
+    {
+      "name": "the squad becomes men at once",
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "AggregateUnit.Resolution",
+      "op": "==",
+      "value": "Physical",
+      "before": 5
+    },
+    {
+      "name": "nine of them",
+      "on": "exists",
+      "who": "*Infantry Squad 1/",
+      "quantifier": "atLeast:9",
+      "before": 6
+    },
+    {
+      "name": "all of them born in the house",
+      "on": "near",
+      "who": "*Infantry Squad 1/",
+      "point": [
+        121,
+        157
+      ],
+      "within": 9,
+      "quantifier": "atLeast:9",
+      "before": 6
+    },
+    {
+      "name": "at least three of them upstairs",
+      "on": "field",
+      "who": "*Infantry Squad 1/",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 2.5,
+      "quantifier": "atLeast:3",
+      "before": 6
+    },
+    {
+      "name": "REALISM: nobody leaves the house while it is held",
+      "never": {
+        "on": "far",
+        "who": "*Infantry Squad 1/",
+        "point": [
+          121,
+          157
+        ],
+        "m": 14
+      }
+    }
+  ],
+  "later": [
+    "*Infantry Squad 1/"
+  ]
+}

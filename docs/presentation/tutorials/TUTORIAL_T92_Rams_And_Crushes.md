@@ -1,13 +1,29 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R82 (this row, CE-13262)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md — batch 3 row 4 (dispatched at `fbda9ba9ad`; retargeted from drone)
   - docs/presentation/tutorials/TUTORIAL_T103_Slopes_And_Steep_Ground.md — the ground refusing a vehicle; here it is another VEHICLE in the way
 -->
 # T92 — Rams and crushes  *(batch 3 row 4, CE-13262)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-92-rams-and-crushes` on `bt-range`: ⭐ **PASS 9 / 9**, golden recorded (`2027-01-01`): one car flat under the tank, one shoved 15 m and more by the blade; neither driver scratched, nobody fires
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 92.1 | 🖥 | *New scenario…* ▸ **bt-range**. Neutral **Pickup (Toyota)** at (150, 150); Hostile **T-72** 25 m south of it, dragged north | A parked car. And forty-one tonnes. |
+| 92.2 | 🖥 | T-72 ▸ **Orders ▸ + Add task ▸ Ram target**, *Target* the car, **Speed** 6 ▸ **Apply** | Drive at it. Not round it. |
+| 92.3 | 🖥 | the same pair again 28 m east: **Pickup (Toyota)** and **Bulldozer (D9-class)**, **Ram target**, **Speed** 3 | The same order, another machine. |
+| 92.4 | 🎬 | Preview: the tank drives onto its car and leaves it flat; the blade takes the other one along | One goes over. One pushes. |
+
+**Weak spots — shown, not hidden:** the cars are neutral on purpose: beside an enemy car the tank answers the enemy first and the ram waits (`vv-tank-crushes-car` has the same pair as enemies, without a second one near).
+
+**Editor gaps found:** none.
 
 ## 1 · ⭐ What it teaches — **the vehicle is a WEIGHT, and every model pins HOW the thing died**
 
