@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Aggregate;
+using Fdp.Toolkit.Navigation;
 using Xunit;
 
 namespace Fdp.Toolkits.Tests.Aggregate
@@ -120,6 +121,40 @@ namespace Fdp.Toolkits.Tests.Aggregate
                 Assert.Equal(y, w.GetComponent<UnitRoute>(e).Points[0].Y, 2);              // re-planned from where it stands
                 Assert.Equal(UnitMoveState.OnRoute, w.GetComponentRO<AggregateUnit>(e).Move);
             }
+        }
+
+        /// <summary>⭐ <c>CE-18140</c> — the route is planned with the road use its ORDER said; an order that said nothing keeps the movement's own rule (mounted prefers the roads, on foot the navmesh first).
+        /// ✅ Red-proof: <see cref="UnitMoves.RoadUseOf"/> answering the default always ⇒ the "never" unit walks round by the road ⇒ red.</summary>
+        [Fact]
+        public void CE18140_TheRoute_UsesTheRoads_AsTheOrderSaid()
+        {
+            var u = new AggregateUnit();
+            Assert.Equal((RoadUse.Prefer, RoadUse.NavmeshFirst), (UnitMoves.RoadUseOf(in u, mounted: true), UnitMoves.RoadUseOf(in u, mounted: false)));
+            foreach (var said in new[] { RoadUse.Never, RoadUse.Neutral, RoadUse.Prefer, RoadUse.StronglyPrefer })
+            {
+                u.Roads = said;
+                Assert.Equal((said, said), (UnitMoves.RoadUseOf(in u, true), UnitMoves.RoadUseOf(in u, false)));
+            }
+            u.Roads = RoadUse.InTraffic;
+            Assert.Equal(RoadUse.Prefer, UnitMoves.RoadUseOf(in u, true));                     // a unit is a point, never a car in the traffic
+
+            float LengthWith(RoadUse said)
+            {
+                var (w, e) = World(Vector3.Zero, new AggregateUnit { Resolution = AggregateResolution.Stochastic });
+                using (w)
+                {
+                    var b = new global::CarKinem.Road.RoadNetworkBuilder();                   // a road that goes round: 100 m north, 300 m east, 100 m south
+                    b.AddRoadSegment(new Vector2(0, 0), new Vector2(0, 50), new Vector2(0, 50), new Vector2(0, 100), 8f, 10f);
+                    b.AddRoadSegment(new Vector2(0, 100), new Vector2(150, 100), new Vector2(150, 100), new Vector2(300, 100), 8f, 10f);
+                    b.AddRoadSegment(new Vector2(300, 100), new Vector2(300, 50), new Vector2(300, 50), new Vector2(300, 0), 8f, 10f);
+                    w.SetSingletonManaged(new global::CarKinem.Road.RoadNetworkHolder(b.Build(5f, 100, 100), takeOwnership: true));
+                    UnitMoves.Order(ref w.GetComponentRW<AggregateUnit>(e), new WorldPoint(300, 0, 0), UnitFormation.Column, 0f, SimInstant.Zero, said);
+                    new StochasticUnitMovementSystem().Execute(w, 0.1f);
+                    return w.GetComponent<UnitRoute>(e).Length;
+                }
+            }
+            Assert.InRange(LengthWith(RoadUse.StronglyPrefer), 400f, 520f);                    // round by the road
+            Assert.InRange(LengthWith(RoadUse.Never), 299f, 301f);                              // straight across
         }
 
         /// <summary>
