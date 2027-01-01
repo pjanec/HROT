@@ -1,0 +1,97 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 (docs/designs/city-life/DESIGN_Living_Town.md section 6) - a FIRE STATION post: the station entity with its stock; 'building' = the label of the building it stands at (its @Key). Place it at the building's bay. Judge: the station takes calls and its vehicles leave from its bay.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "name",
+    "TypeId": "string",
+    "Default": "Fire station"
+   },
+   {
+    "Name": "side",
+    "TypeId": "ForceId",
+    "Default": "Neutral"
+   },
+   {
+    "Name": "building",
+    "TypeId": "string",
+    "Default": "fire-station"
+   },
+   {
+    "Name": "cars",
+    "TypeId": "int",
+    "Default": 3
+   }
+  ]
+ },
+ "entities": {
+  "13450003-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 661
+   },
+   "EntityInfo": {
+    "Name": "Fire station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "fire-station"
+   },
+   "DroneStock": {
+    "Type0": 170,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 3,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "EntityInfo.Name": "name",
+     "EntityInfo.ForceId": "side",
+     "RefKey.Value": "building",
+     "DroneStock.Count0": "cars"
+    }
+   }
+  }
+ }
+}

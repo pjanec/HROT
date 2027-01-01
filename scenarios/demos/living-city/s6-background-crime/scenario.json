@@ -25,34 +25,21 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 660
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
+    "Name": "services/hospital",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "hospital"
-   },
-   "DroneStock": {
-    "Type0": 176,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Neutral",
+     "building": "hospital",
+     "cars": 2,
+     "helicopters": 0
+    }
    }
   },
   "13396000-0000-4000-8000-000000000002": {
@@ -70,34 +57,22 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 662
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
+    "Name": "services/police-station",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "police"
-   },
-   "DroneStock": {
-    "Type0": 178,
-    "Type1": 428,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 1,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police",
+     "cars": 2,
+     "drones": 1,
+     "armed": 0
+    }
    }
   },
   "13396000-0000-4000-8000-000000000003": {

@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: CE-13316 (IR-26 / SD-13; \ud83d\udcc4 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a724) \u2014 THE POLICE WHO ARE ALREADY OUT. Two police cars patrol living-town from the start (CityPatrol, a 400 m district round where they came on duty); each leg is a road point from an EQS ask, driven in traffic. At 120 s a call comes in at @Scene (120, 200) and the dispatch HQ answers it. Judge: both cars DRIVE their district and neither leaves it, and the call IS answered \u2014 a police car reaches the scene. \u26a0 The two start on DIFFERENT streets on purpose: \ud83d\udcd0 measured, two cars 12 m apart on one street block each other and both sit still \u2014 traffic being realistic, not a defect. \u26a0 The answering car is one the STATION launches, not one of the two on the beat: \ud83d\udcd0 measured (CE-15038), a launched car does not take a CityPatrol order, and an authored patrol car is not on the HQ's roster, so the HQ cannot send it. Check: scripts/scenario-regression.sh ir-patrol"
+  "description": "What: CE-13316 (IR-26 / SD-13; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24) — THE POLICE WHO ARE ALREADY OUT. Two police cars patrol living-town from the start (CityPatrol, a 400 m district round where they came on duty); each leg is a road point from an EQS ask, driven in traffic. At 120 s a call comes in at @Scene (120, 200) and the dispatch HQ answers it. Judge: both cars DRIVE their district and neither leaves it, and the call IS answered — a police car reaches the scene. ⚠ The two start on DIFFERENT streets on purpose: 📐 measured, two cars 12 m apart on one street block each other and both sit still — traffic being realistic, not a defect. ⚠ The answering car is one the STATION launches, not one of the two on the beat: 📐 measured (CE-15038), a launched car does not take a CityPatrol order, and an authored patrol car is not on the HQ's roster, so the HQ cannot send it. Check: scripts/scenario-regression.sh ir-patrol"
  },
  "entities": {
   "13315000-0000-4000-8000-000000000001": {
@@ -25,34 +25,21 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 660
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
+    "Name": "services/hospital",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "hospital"
-   },
-   "DroneStock": {
-    "Type0": 176,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Neutral",
+     "building": "hospital",
+     "cars": 2,
+     "helicopters": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000002": {
@@ -70,46 +57,52 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 662
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
+    "Name": "services/police-station",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "police"
-   },
-   "DroneStock": {
-    "Type0": 178,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police",
+     "cars": 2,
+     "drones": 0,
+     "armed": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000003": {
-   "TkbIdentity": {
-    "TkbType": 8850
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
    },
-   "TrafficDemand": {
-    "TargetCars": 25,
-    "Seed": 1,
-    "StepSeconds": 0.5,
-    "TargetPedestrians": 0,
-    "CarSpawnPerStep": 5
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/traffic",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/traffic",
+    "Args": {
+     "cars": 25,
+     "perStep": 5,
+     "seed": 1
+    }
    }
   },
   "13315000-0000-4000-8000-000000000004": {

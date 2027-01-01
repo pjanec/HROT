@@ -1,0 +1,248 @@
+From 4e22c9ebb9f57dad6ca8294870a08df3ef558ffa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 20:16:08 +0000
+Subject: [PATCH 2/2] HROT CE-15058: a host vehicle gets a new destination and
+ stays the same vehicle (RetargetExternalVehicle)
+
+Taken out and spawned anew, it was gone from the traffic for a step: a car waiting
+at the junction for it pulled out. Additive; nothing calls it but a host.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFZqNjKd1mh2saRMu7ua9V
+---
+ src/Sim.Core/Engine.cs                        |  27 +++-
+ src/Sim.Core/VehicleRuntime.cs                |   3 +
+ src/Sim.LiveCity/LiveCitySim.cs               |  15 ++
+ tests/Sim.LiveCity.Tests/HrotRetargetTests.cs | 128 ++++++++++++++++++
+ 4 files changed, 171 insertions(+), 2 deletions(-)
+ create mode 100644 tests/Sim.LiveCity.Tests/HrotRetargetTests.cs
+
+diff --git a/src/Sim.Core/Engine.cs b/src/Sim.Core/Engine.cs
+index 48df218..c56c092 100644
+--- a/src/Sim.Core/Engine.cs
++++ b/src/Sim.Core/Engine.cs
+@@ -3156,6 +3156,29 @@ public sealed partial class Engine : IEngine
+         return true;
+     }
+ 
++    // HROT CE-15058: SetDestination to a PLACE on the edge. The vehicle stays in the traffic all along (taken out and spawned anew it is gone for a step, and
++    // whoever waited for it drives). False, changing nothing, when stale / not active / inside a junction / no route / a place behind it on its own edge.
++    public bool Retarget(VehicleHandle handle, string toEdge, double arrivalPos)
++    {
++        if (!TryResolveActive(handle, out var v))
++        {
++            return false;
++        }
++
++        if (_network!.LanesByHandle[v.LaneHandle].EdgeId == toEdge && arrivalPos <= v.Kinematics.Pos)
++        {
++            return false;
++        }
++
++        if (!SetDestination(handle, toEdge))
++        {
++            return false;
++        }
++
++        v.RetargetArrivalPos = arrivalPos;
++        return true;
++    }
++
+     // Dense-edge-handle overloads (SUMOSHARP-API.md §9) of the destination/reroute API.
+     public bool SetDestination(VehicleHandle handle, int toEdge) =>
+         SetDestination(handle, GetEdgeId(toEdge));
+@@ -12828,7 +12851,7 @@ public sealed partial class Engine : IEngine
+         // past it.
+         var arrivalLane = _network!.LanesByHandle[v.LaneHandle];
+         // H13: an explicit arrivalPos reports MIN2(arrivalPos, laneLength), SUMO's own clamp; null = the lane length.
+-        var arrivalPos = v.Def.ArrivalPos is { } explicitArrival
++        var arrivalPos = (v.RetargetArrivalPos ?? v.Def.ArrivalPos) is { } explicitArrival
+             ? Math.Min(explicitArrival, arrivalLane.Length)
+             : arrivalLane.Length;
+ 
+@@ -13091,7 +13114,7 @@ public sealed partial class Engine : IEngine
+                     // every pre-H13 spawn, so the added term is false and this is byte-identical.
+                     var atFinalEdgeEnd = v.LaneSeqIndex + 1 >= v.LaneSeqLen
+                         && (v.Kinematics.Pos >= currentLane.Length
+-                            || (v.Def.ArrivalPos is { } arrivalAt && v.Kinematics.Pos >= arrivalAt));
++                            || ((v.RetargetArrivalPos ?? v.Def.ArrivalPos) is { } arrivalAt && v.Kinematics.Pos >= arrivalAt));
+                     if (!atFinalEdgeEnd)
+                     {
+                         break;
+diff --git a/src/Sim.Core/VehicleRuntime.cs b/src/Sim.Core/VehicleRuntime.cs
+index a01121c..e40c878 100644
+--- a/src/Sim.Core/VehicleRuntime.cs
++++ b/src/Sim.Core/VehicleRuntime.cs
+@@ -195,6 +195,9 @@ internal sealed class VehicleRuntime
+     public float JunctionYieldFoeSpeed = -1f;
+     public bool KeepRightStaySuppress;
+ 
++    // HROT CE-15058: where it ends on its final edge after Engine.Retarget; null = Def.ArrivalPos.
++    public double? RetargetArrivalPos;
++
+     // HROT CE-13459: stays in the only lane its route turns from (Engine.SetKeepsTurnLane).
+     public bool KeepsTurnLane;
+ 
+diff --git a/src/Sim.LiveCity/LiveCitySim.cs b/src/Sim.LiveCity/LiveCitySim.cs
+index de92a59..c189162 100644
+--- a/src/Sim.LiveCity/LiveCitySim.cs
++++ b/src/Sim.LiveCity/LiveCitySim.cs
+@@ -1577,6 +1577,21 @@ public sealed class LiveCitySim : IDisposable
+         return true;
+     }
+ 
++    // HROT CE-15058: a live host vehicle gets a new destination and stays the SAME vehicle, where it is and as fast as it is. False (nothing changed) when it is
++    // not live, cannot be re-routed from where it is (inside a junction, no route, a place behind it on its own edge), or the host's own vehicle (x, y) is not
++    // within `reach` of it (the host moved it: it must start from there) -- the host then despawns and spawns.
++    public bool RetargetExternalVehicle(string id, double x, double y, double reach, double destX, double destY)
++    {
++        if (_externalVehicles is null || !_externalVehicles.TryGetValue(id, out var handle)
++            || !_engine.TryGetVehicle(handle, out var at) || Math.Abs(at.X - x) > reach || Math.Abs(at.Y - y) > reach
++            || NearestVehicleLane(destX, destY, 0.0, 0.0, useHeading: false) is not { } d)
++        {
++            return false;
++        }
++
++        return _engine.Retarget(handle, d.Lane.EdgeId, Math.Clamp(d.Offset, 0.0, d.Lane.Length));
++    }
++
+     // HROT addition (T-7b, CE-4423): close / re-open an edge of the car engine's net at run time (a fallen bridge) -- Engine.CloseEdge re-routes the cars whose route crosses it. Stepping thread, between steps.
+     public int CloseEdge(string edgeId) => _engine.CloseEdge(edgeId);
+     public void OpenEdge(string edgeId) => _engine.OpenEdge(edgeId);
+diff --git a/tests/Sim.LiveCity.Tests/HrotRetargetTests.cs b/tests/Sim.LiveCity.Tests/HrotRetargetTests.cs
+new file mode 100644
+index 0000000..a85b20d
+--- /dev/null
++++ b/tests/Sim.LiveCity.Tests/HrotRetargetTests.cs
+@@ -0,0 +1,128 @@
++using System;
++using System.IO;
++using System.Linq;
++using Xunit;
++
++namespace Sim.LiveCity.Tests;
++
++// HROT CE-15058 -- a host vehicle given a new order on the road is the SAME vehicle at every step. Taken out and spawned anew it was gone for a step: in HROT a
++// car waiting at the junction for it pulled out, and they touched.
++public class HrotRetargetTests
++{
++    // v1 east -> B -> v3 straight on (lane 0) or v2 to the left (lane 1); no lights.
++    private const string NetXml = """
++        <net>
++          <edge id=":B_0" function="internal"><lane id=":B_0_0" index="0" speed="13.9" length="5.00" shape="350.00,98.40 355.00,98.40"/></edge>
++          <edge id=":B_1" function="internal"><lane id=":B_1_0" index="0" speed="13.9" length="8.00" shape="350.00,101.60 353.00,103.00 355.20,110.00"/></edge>
++          <edge id=":C_0" function="internal"><lane id=":C_0_0" index="0" speed="13.9" length="5.00" shape="358.40,310.00 360.00,313.00 363.00,315.00"/></edge>
++          <edge id="v1" from="A" to="B">
++            <lane id="v1_0" index="0" speed="13.9" length="250.0" shape="100.00,98.40 350.00,98.40"/>
++            <lane id="v1_1" index="1" speed="13.9" length="250.0" shape="100.00,101.60 350.00,101.60"/>
++          </edge>
++          <edge id="v2" from="B" to="C">
++            <lane id="v2_0" index="0" speed="13.9" length="200.0" shape="358.40,110.00 358.40,310.00"/>
++            <lane id="v2_1" index="1" speed="13.9" length="200.0" shape="355.20,110.00 355.20,310.00"/>
++          </edge>
++          <edge id="v3" from="B" to="D"><lane id="v3_0" index="0" speed="13.9" length="200.0" shape="355.00,98.40 555.00,98.40"/></edge>
++          <edge id="v4" from="C" to="E"><lane id="v4_0" index="0" speed="13.9" length="200.0" shape="363.00,315.00 563.00,315.00"/></edge>
++          <junction id="A" type="dead_end" x="100.00" y="100.00" incLanes="" intLanes="" shape=""/>
++          <junction id="B" type="priority" x="353.00" y="100.00" incLanes="v1_0 v1_1" intLanes=":B_0_0 :B_1_0" shape=""/>
++          <junction id="C" type="priority" x="358.00" y="312.00" incLanes="v2_0 v2_1" intLanes=":C_0_0" shape=""/>
++          <junction id="D" type="dead_end" x="555.00" y="98.00" incLanes="v3_0" intLanes="" shape=""/>
++          <junction id="E" type="dead_end" x="563.00" y="315.00" incLanes="v4_0" intLanes="" shape=""/>
++          <connection from="v1" to="v3" fromLane="0" toLane="0" via=":B_0_0" dir="s" state="M"/>
++          <connection from="v1" to="v2" fromLane="1" toLane="1" via=":B_1_0" dir="l" state="M"/>
++          <connection from="v2" to="v4" fromLane="0" toLane="0" via=":C_0_0" dir="r" state="M"/>
++          <connection from=":B_0" to="v3" fromLane="0" toLane="0" dir="s" state="M"/>
++          <connection from=":B_1" to="v2" fromLane="0" toLane="1" dir="s" state="M"/>
++          <connection from=":C_0" to="v4" fromLane="0" toLane="0" dir="s" state="M"/>
++        </net>
++        """;
++
++    [Fact]
++    public void ANewDestination_TheSameCarDrivesOn_AndEndsThere()
++    {
++        Run((sim, cars) =>
++        {
++            Assert.True(sim.SpawnExternalVehicle("hrot:1", 120.0, 98.4, 0.0, 10.0, 540.0, 98.4));
++            for (var i = 0; i < 20; i++) sim.Step();
++            var before = cars();
++            Assert.NotNull(before);
++
++            Assert.True(sim.RetargetExternalVehicle("hrot:1", before!.Value.X, before.Value.Y, 20.0, 430.0, 98.4));
++            var last = before.Value.X;
++            for (var i = 0; i < 400 && sim.IsExternalVehicleLive("hrot:1"); i++)
++            {
++                sim.Step();
++                if (!sim.IsExternalVehicleLive("hrot:1")) break;
++                var now = cars();
++                Assert.True(now is not null, $"step {i}: it vanished from the traffic");
++                Assert.InRange(now!.Value.X - last, 0.0, 8.0);   // it drives on: no standing copy, no hop
++                last = now.Value.X;
++            }
++
++            Assert.True(sim.ExternalVehicleArrived("hrot:1"));
++            Assert.InRange(last, 415.0, 432.0);                  // the NEW place, not the first one (540)
++        });
++    }
++
++    [Fact]
++    public void AnotherTurn_IsTaken()
++    {
++        Run((sim, cars) =>
++        {
++            Assert.True(sim.SpawnExternalVehicle("hrot:1", 120.0, 98.4, 0.0, 10.0, 540.0, 98.4));
++            for (var i = 0; i < 10; i++) sim.Step();
++            var at = cars()!.Value;
++            Assert.True(sim.RetargetExternalVehicle("hrot:1", at.X, at.Y, 20.0, 500.0, 315.0));
++            var y = 0.0;
++            for (var i = 0; i < 600 && sim.IsExternalVehicleLive("hrot:1"); i++)
++            {
++                sim.Step();
++                y = cars()?.Y ?? y;
++            }
++
++            Assert.True(sim.ExternalVehicleArrived("hrot:1"));
++            Assert.InRange(y, 310.0, 320.0);
++        });
++    }
++
++    [Fact]
++    public void WhereItCannot_NothingChanges()
++    {
++        Run((sim, cars) =>
++        {
++            Assert.False(sim.RetargetExternalVehicle("hrot:1", 200.0, 98.4, 20.0, 430.0, 98.4));      // no such car
++            Assert.True(sim.SpawnExternalVehicle("hrot:1", 200.0, 98.4, 0.0, 10.0, 430.0, 98.4));
++            for (var i = 0; i < 4; i++) sim.Step();
++            var at = cars()!.Value;
++            Assert.False(sim.RetargetExternalVehicle("hrot:1", at.X, at.Y, 20.0, 120.0, 98.4));      // behind it on its own road
++            Assert.False(sim.RetargetExternalVehicle("hrot:1", at.X - 60.0, at.Y, 20.0, 430.0, 98.4)); // the host's vehicle stands elsewhere
++            for (var i = 0; i < 400 && sim.IsExternalVehicleLive("hrot:1"); i++) sim.Step();
++            Assert.True(sim.ExternalVehicleArrived("hrot:1"));
++        });
++    }
++
++    private static void Run(Action<LiveCitySim, Func<(double X, double Y)?>> body)
++    {
++        var dir = Path.Combine(Path.GetTempPath(), "livecity-ce15058-" + Guid.NewGuid().ToString("N"));
++        Directory.CreateDirectory(dir);
++        File.WriteAllText(Path.Combine(dir, "net.xml"), NetXml);
++        var cfg = LiveCityConfig.ForDataset(dir);
++        cfg.X0 = 0; cfg.Y0 = 0; cfg.X1 = 700; cfg.Y1 = 500;
++        cfg.CarTargetConcurrent = 0;
++        try
++        {
++            using var sim = new LiveCitySim(cfg);
++            body(sim, () =>
++            {
++                foreach (var car in sim.SampleCars().Where(c => c.Name == "hrot:1")) return ((double)car.X, (double)car.Y);
++                return null;
++            });
++        }
++        finally
++        {
++            Directory.Delete(dir, recursive: true);
++        }
++    }
++}
+-- 
+2.43.0
+

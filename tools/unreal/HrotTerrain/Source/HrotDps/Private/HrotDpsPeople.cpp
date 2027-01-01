@@ -168,6 +168,9 @@ namespace HrotDpsPeople
 		if (L.bTransition && L.Stance == Prone && In.StanceFrom != Prone)
 		{
 			L.Base = TEXT("Transition.CrouchToProne"); L.bLoops = false;
+			// U-99 (user, live lc-showcase-buffalo: "the policeman when going prone shown the lyra rifle (instead of pistol) for a short time"): the
+			// transition returned before the pistol's test - his pistol stays in his hand through it
+			if (bArmed && In.HeldLook == HeldLookPistol) L.bPistol = true;
 			return L;
 		}
 		// U-71 (user 2026-12-30: "on the boats, the soldiers standing at gunner or driver seats play running animation when the boat moves"): a man in an

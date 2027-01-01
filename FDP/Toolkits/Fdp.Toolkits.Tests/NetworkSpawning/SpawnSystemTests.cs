@@ -121,6 +121,29 @@ namespace Fdp.Toolkit.NetworkSpawning.Tests
             Assert.Equal(100L, identity.Value);
         }
 
+        /// <summary>⭐ <c>CE-13445</c> — an id whose entity is DEAD (torn down, its map entry not pruned yet) is free again: the spawn goes on under it (a car switched to SUMO comes back under its
+        /// own id). A LIVE one still blocks a duplicate. 🔴 Red-proof (compiling): the liveness test dropped ⇒ the respawn is silently lost (📐 pl-house-garage).</summary>
+        [Fact]
+        public void CE13445_AnIdWhoseEntityIsDead_IsSpawnedAgain_ALiveOneIsNot()
+        {
+            var repo        = CreateWorld();
+            var tkb         = CreateTkb();
+            var elm         = CreateElm(tkb);
+            var networkMap  = new NetworkEntityMap();
+            var system      = CreateSystem(repo, networkMap, new StubIdAllocator(startId: 100), tkb, elm);
+            var cmd = new SpawnEntityCommand { NetworkId = 1001, TkbType = (Fdp.Core.TkbTypeId)(DefaultTkbType), OwnerNodeId = (Fdp.Core.NodeId)(2) };
+            RunSpawn(repo, system, cmd);
+            Assert.True(networkMap.TryGetEntity(1001, out var first));
+            RunSpawn(repo, system, cmd);   // live: not again
+            Assert.True(networkMap.TryGetEntity(1001, out var still));
+            Assert.Equal(first, still);
+            repo.DestroyEntity(first);     // dead, its entry not pruned yet
+            RunSpawn(repo, system, cmd);
+            Assert.True(networkMap.TryGetEntity(1001, out var again));
+            Assert.NotEqual(first, again);
+            Assert.True(repo.IsAlive(again));
+        }
+
         [Fact]
         public void Spawn_WithExplicitNetworkId_UsesProvidedIdWithoutAllocating()
         {

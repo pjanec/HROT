@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: CE-13318 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.4, PD-3, IR-27) - the AIR AMBULANCE RUN. The air ambulance (427) stands on the hospital's roof pad and flies its route to the helicopter landing site (the Point marker 'HLS' @hls at (150, 110)), sets down and WAITS: a Pickup hold on the route, released only when the party it names is aboard. A Trigger sends the bearer in once the machine is down; he picks the casualty up, carries him to the helicopter, seats him in it and boards himself (StretcherToVehicle). The helicopter then flies back to the hospital ROOF pad (7 m), lands, and holds on an Unload hold until everyone live is off. \u2b50 NOTHING here is new flying code - the route, the two holds and their release are the engine's own (AirHolds.ShouldRelease, wired into every FollowRoute). \u26a0 The casualty is at 20 of 100 HP on purpose: at 8 HP he BLED OUT before the bearer was sent, and a dead man cannot be picked up - that, not any engine defect, was CE-15035. Judge: it lands AT the site and not short of it, it does NOT leave before the party is aboard, the bearer carries the casualty aboard, and it returns and sets down on the ROOF and not in the street. Fail: it leaves the site empty, never lands, lands in the street, the casualty is never carried, or it never returns. Check: scripts/scenario-regression.sh ir-air-ambulance"
+  "description": "What: CE-13318 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.4, PD-3, IR-27) - the AIR AMBULANCE RUN. The air ambulance (427) stands on the hospital's roof pad and flies its route to the helicopter landing site (the Point marker 'HLS' @hls at (150, 110)), sets down and WAITS: a Pickup hold on the route, released only when the party it names is aboard. A Trigger sends the bearer in once the machine is down; he picks the casualty up, carries him to the helicopter, seats him in it and boards himself (StretcherToVehicle). The helicopter then flies back to the hospital ROOF pad (7 m), lands, and holds on an Unload hold until everyone live is off. ⭐ NOTHING here is new flying code - the route, the two holds and their release are the engine's own (AirHolds.ShouldRelease, wired into every FollowRoute). ⚠ The casualty is at 20 of 100 HP on purpose: at 8 HP he BLED OUT before the bearer was sent, and a dead man cannot be picked up - that, not any engine defect, was CE-15035. Judge: it lands AT the site and not short of it, it does NOT leave before the party is aboard, the bearer carries the casualty aboard, and it returns and sets down on the ROOF and not in the street. Fail: it leaves the site empty, never lands, lands in the street, the casualty is never carried, or it never returns. Check: scripts/scenario-regression.sh ir-air-ambulance"
  },
  "entities": {
   "13318000-0000-4000-8000-000000000001": {
@@ -25,14 +25,19 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 660
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
+    "Name": "services/hospital",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "hospital"
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Neutral",
+     "building": "hospital"
+    }
    }
   },
   "13318000-0000-4000-8000-000000000002": {

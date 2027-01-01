@@ -25,34 +25,21 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 660
+        "TkbType": 8813
       },
       "EntityInfo": {
-        "Name": "Hospital",
+        "Name": "services/hospital",
         "ForceId": "Neutral"
       },
-      "RefKey": {
-        "Value": "hospital"
-      },
-      "DroneStock": {
-        "Type0": 176,
-        "Type1": 0,
-        "Type2": 0,
-        "Type3": 0,
-        "Type4": 0,
-        "Type5": 0,
-        "Type6": 0,
-        "Type7": 0,
-        "Count0": 2,
-        "Count1": 0,
-        "Count2": 0,
-        "Count3": 0,
-        "Count4": 0,
-        "Count5": 0,
-        "Count6": 0,
-        "Count7": 0,
-        "Launched": 0,
-        "Recovered": 0
+      "MacroInstance": {
+        "Macro": "services/hospital",
+        "Args": {
+          "name": "Hospital",
+          "side": "Neutral",
+          "building": "hospital",
+          "cars": 2,
+          "helicopters": 0
+        }
       }
     },
     "9c4f963c-a1a2-5aea-a683-6588f10a6de6": {
@@ -70,34 +57,22 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 662
+        "TkbType": 8813
       },
       "EntityInfo": {
-        "Name": "Police station",
+        "Name": "services/police-station",
         "ForceId": "Neutral"
       },
-      "RefKey": {
-        "Value": "police"
-      },
-      "DroneStock": {
-        "Type0": 178,
-        "Type1": 428,
-        "Type2": 0,
-        "Type3": 0,
-        "Type4": 0,
-        "Type5": 0,
-        "Type6": 0,
-        "Type7": 0,
-        "Count0": 2,
-        "Count1": 1,
-        "Count2": 0,
-        "Count3": 0,
-        "Count4": 0,
-        "Count5": 0,
-        "Count6": 0,
-        "Count7": 0,
-        "Launched": 0,
-        "Recovered": 0
+      "MacroInstance": {
+        "Macro": "services/police-station",
+        "Args": {
+          "name": "Police station",
+          "side": "Neutral",
+          "building": "police",
+          "cars": 2,
+          "drones": 1,
+          "armed": 0
+        }
       }
     },
     "9ed3fc7a-980c-5995-b994-c60d9f4dfdb1": {
@@ -260,15 +235,33 @@
       }
     },
     "ff000e08-34ab-5c58-bf6a-699faa4f0ac2": {
-      "TkbIdentity": {
-        "TkbType": 8850
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
       },
-      "TrafficDemand": {
-        "TargetCars": 100,
-        "Seed": 1,
-        "StepSeconds": 0.5,
-        "TargetPedestrians": 0,
-        "CarSpawnPerStep": 20
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "services/traffic",
+        "ForceId": "Neutral"
+      },
+      "MacroInstance": {
+        "Macro": "services/traffic",
+        "Args": {
+          "cars": 100,
+          "perStep": 20,
+          "seed": 1
+        }
       }
     },
     "880a82c5-939d-59d4-b1f6-ea23ebe5c38c": {
