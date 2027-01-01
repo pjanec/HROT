@@ -30,4 +30,4 @@ related-designs:
 | `Hrot.SimHost.Tests` `~CivilianHsmTests` (serial and parallel) | 89 / 89 |
 | `Hrot.Editor.Tests` fit / picker / macro / seeable | 66 passed, 3 older reds, 11 skipped |
 | scenarios | 20 run; reds listed above; 7 goldens re-captured (police cruiser; marker type) |
-| smoke | SMOKE_ROW |
+| smoke (`--smoke`, on the tree merged at 18:27) | 76 / 76 headless + 2 / 2 windowed, 0 VOID, 71 min wall (other builds and runs shared the machine for part of it) |

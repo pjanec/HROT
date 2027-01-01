@@ -313,6 +313,7 @@ private:
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
 		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh; bool bRoundAlongFlight = false; FQuat RoundQ = FQuat::Identity; bool bRoundQ = false;   // U-97: an arrow / a bomb points along its flight   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		FVector SeatLocal = FVector::ZeroVector; int32 SeatLocalFor = 0;   // U-99: HROT's seat point for him (vehicle frame, cm), on that vehicle
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
 		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once

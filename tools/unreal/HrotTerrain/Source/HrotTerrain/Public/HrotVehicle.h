@@ -135,6 +135,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FTransform SkinnedTransform;
 	/** ⭐ where riders sit (U-17j: the dragon's driver and passenger), UHrotRiding::SitOn */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") TArray<FHrotSeat> Seats;
+	/** U-98 (live 2027-01-01, lc-showcase-armed-response: "rendered 1 meter below they should normally sit"): the BODY these seats were fitted on
+	 *  (its kit's YawOffset / ZOffset); another body sits turned and offset by the difference. None = the US soldier (the horses' fitting, U-75) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") TSoftObjectPtr<class UHrotPersonKit> SeatsFittedOn;
 	/** U-18i — where a PAINT colour goes: the material slot of the body paint and its colour parameter (the City Sample cars:
 	 *  veh_carPaint / BaseColor, measured); a kit without that slot is not repainted */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FName PaintSlot = TEXT("veh_carPaint");

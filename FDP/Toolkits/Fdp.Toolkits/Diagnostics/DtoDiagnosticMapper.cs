@@ -24,7 +24,7 @@ namespace Fdp.Toolkit.Diagnostics
         /// <summary>
         /// Maps <paramref name="obj"/> of <paramref name="type"/> into a plain CLR graph.
         /// Pass an empty <see cref="HashSet{T}"/> (with <see cref="ReferenceEqualityComparer.Instance"/>)
-        /// as <paramref name="visited"/> to guard against circular references.
+        /// as <paramref name="visited"/>: it holds the objects on the current path, which guards against circular references.
         /// </summary>
         private static string NonFinite(double v) => double.IsNaN(v) ? "NaN" : v > 0 ? "Infinity" : "-Infinity";
 
@@ -56,11 +56,25 @@ namespace Fdp.Toolkit.Diagnostics
             if (type == typeof(FixedString32) || type == typeof(FixedString64) || type == typeof(FixedString128))
                 return obj.ToString();
 
-            if (!type.IsValueType && !visited.Add(obj))
-            {
-                return "<<circular reference>>";
-            }
+            // ⭐ CE-13443 — reflection is a name, not a graph to walk (a Type reaches its whole assembly)
+            if (obj is MemberInfo or Assembly or Module or Delegate) return obj.ToString();
 
+            if (type.IsValueType) return MapMembers(obj, type, visited);
+
+            // ⭐⭐ CE-13443 — `visited` is the PATH from the root to here, not everything ever written: an object reached twice side by side is SHARED and is
+            //   written twice; only one that contains itself is a cycle. 🔴 It was never popped: two doors sharing their boarding clips, an empty array shared by
+            //   ~60 DTOs and two components holding one object all read "<<circular reference>>".
+            if (visited.Count >= MaxDepth) return "<<too deep>>";
+            if (!visited.Add(obj)) return "<<circular reference>>";
+            try { return MapMembers(obj, type, visited); }
+            finally { visited.Remove(obj); }
+        }
+
+        /// <summary>How many objects deep the graph is followed (the JSON writer itself stops at 64 levels).</summary>
+        public const int MaxDepth = 24;
+
+        private static object? MapMembers(object obj, Type type, HashSet<object> visited)
+        {
             if (obj is IEnumerable enumerable)
             {
                 var list = new List<object?>();

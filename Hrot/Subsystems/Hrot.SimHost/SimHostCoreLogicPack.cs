@@ -157,6 +157,8 @@ namespace Hrot.SimHost
             simList.Add(new Fdp.Toolkit.Motion.DroneBatterySystem(gateOnAuthority: true));   // ⭐ CE-13077 (R-4) — the battery is the motion node's model: drained where the drone moves
             // ⭐ CE-4624 (MS-T1) — the mine trigger runs AFTER the ground movers moved (it tests each owned body's step from its last position to this one)
             simList.Add(new Fdp.Toolkit.Terrain.MineTriggerSystem());
+            // ⭐ CE-13445 Q4 (C-4) — the open-lot bay grants: the muscle's serial step is the one writer of the bay table, answers in entity-id order
+            simList.Add(new Fdp.Toolkit.Terrain.BayGrantSystem());
             // CE-221: UnitHierarchySystem + EqsResultUpdateSystem were appended here.
 
             foreach (var s in _combatModule.PostSimulationSystems)             postSimList.Add(s);

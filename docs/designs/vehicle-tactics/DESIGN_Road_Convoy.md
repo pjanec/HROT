@@ -8,6 +8,7 @@ known-rot: none
 known-conflict: none
 supersedes: DRAFT_Road_Convoy.md (the direction; every row of it is carried here)
 related-designs:
+  - ../motion-models/DESIGN_Motion_Domains.md — OWNS how a hull follows the route: §5c.1 a path point inside its turning circle (CE-13461)
   - ../city-life/DESIGN_City_Pattern_Of_Life.md — background cars pulling over for a siren, honking, panicking (PL-7)
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — emergency vehicles driving to an incident with priority, and the beacon/siren lit by it
   - ../naval/DESIGN_Small_Boat_Raids.md — a river COLUMN of boats (SR-12) uses this column follow (§6, 2026-12-23)

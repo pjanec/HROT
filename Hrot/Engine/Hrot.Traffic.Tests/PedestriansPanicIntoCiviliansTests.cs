@@ -201,6 +201,56 @@ public sealed class PedestriansPanicIntoCiviliansTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-13445</c> Q1–Q3 (📄 DESIGN_City_Pattern_Of_Life.md §8.4; C-2) — THE TWO SWITCHES, end to end on the traffic node: our car with a <c>TripLeg</c> and an in-traffic intent becomes a PLAIN
+    /// SUMO car under its id (ours ended, a record kept), SUMO drives it, and at its end the one request makes it ours again — the SAME id, type and paint, and no panicking driver (that is K7's).
+    /// 🔴 Red-proofs (compiling): the Plain hand-over dropped ⇒ a shadow, ours never ended · the record's paint not passed ⇒ the id's paint, not the car's.
+    /// </summary>
+    [Fact]
+    public void CE13445_OurCarBecomesSumos_UnderItsId_AndComesBackAtItsEnd_WithItsTypeAndPaint()
+    {
+        static int Records(EntityRepository w) { int n = 0; foreach (var _ in w.Query().With<Fdp.Toolkit.Traffic.TripLeg>().Build()) n++; return n; }
+        using var h = Harness.Start(0);
+        h.Handover = new TrafficHandoverSystem(h.Runtime);
+        h.Switch = new TrafficSwitchSystem(h.Runtime);
+        if (!h.World.IsComponentTypeRegistered<Fdp.Toolkit.Traffic.TripLeg>()) h.World.RegisterComponent<Fdp.Toolkit.Traffic.TripLeg>();
+        if (!h.World.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>()) h.World.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+        if (!h.World.IsComponentTypeRegistered<EntityAppearance>()) h.World.RegisterComponent<EntityAppearance>();
+        if (!h.World.IsComponentTypeRegistered<TkbIdentity>()) h.World.RegisterComponent<TkbIdentity>();
+        h.Run(60.0);
+        // a route a SUMO car really drove: where each car is now, and where it is 20 s later
+        var before = h.Mirror.Cars.Where(c => c.NetworkId > 0 && !TrafficReplicas.IsShadow(c)).ToList();
+        h.Run(20.0);
+        TrafficCarPose from = default, to = default;
+        foreach (var b in before)
+            if (h.Mirror.Cars.FirstOrDefault(c => c.NetworkId == b.NetworkId) is { Id: not null } a && Vector2.Distance(new(a.X, a.Y), new(b.X, b.Y)) > 100f) { from = b; to = a; break; }
+        Assert.True(from.Id is not null, "no car drove 100 m in 20 s — the rail proves nothing");
+        const int Ours = 77777;
+        const uint Paint = 0x3366CCFFu;
+        var car = h.World.CreateEntity();
+        h.World.AddComponent(car, new SimTransform { Position = new Vector3(from.X + 0.5f, from.Y, 0f), Rotation = SimMath.FromYaw(from.YawRad) });
+        h.World.AddComponent(car, new NetworkIdentity { Value = Ours });
+        h.World.AddComponent(car, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar });
+        h.World.AddComponent(car, new EntityAppearance { ColorRgba = Paint });
+        var end = new Vector3(to.X, to.Y, 0f);
+        h.World.AddComponent(car, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, FinalDestination = end, IntentId = 1 });
+        h.World.AddComponent(car, new Fdp.Toolkit.Traffic.TripLeg { State = Fdp.Toolkit.Traffic.TripLegState.Asked, End = end, Taker = 5 });
+
+        h.Run(2.0);
+        Assert.False(h.World.IsAlive(car), "ours is ended once SUMO has it");
+        Assert.Equal(1, Records(h.World));   // the record
+        Assert.Contains(h.Mirror.Cars, c => c.NetworkId == Ours && !TrafficReplicas.IsShadow(c));   // SUMO drives it under OUR id
+
+        var back = new List<EntityCreationRequest>();
+        for (int i = 0; i < 100 && !back.Any(r => r.PreAllocatedNetworkId == Ours); i++) back.AddRange(h.RunCollecting(2.0));
+        var ours = Assert.Single(back, r => r.PreAllocatedNetworkId == Ours);
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar, (long)ours.TkbType);
+        Assert.Equal(Paint, Assert.Single(ours.InitialComponents!.OfType<EntityAppearance>()).ColorRgba);   // the car's own paint, kept
+        Assert.True(Vector3.Distance((Vector3)((SimTransform)ours.InitialComponents![0]).Position, end) < 40f, "made ours again at its end");
+        Assert.DoesNotContain(back, r => r.InitialAttributesJson?.Contains("Driver " + Ours) == true);   // no panicking driver: that is K7's
+        Assert.Equal(0, Records(h.World));   // the record dropped
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-13419</c> (🔒 user: "panicked drivers going out of sumo vehicle … can now open vehicle door") — the driver of a car SUMO gives up is created IN it: at the driver's seat, with the seat he is boarded into; and
     /// every road-traffic type has that seat and a door for it. 🔴 Red-proofs (compiling): the seat not asked ⇒ he stands 1.8 m beside it, no PresetSeat · only a seat CALLED Driver taken ⇒ the CivilianCar's driver stands beside it.
     /// </summary>
@@ -386,6 +436,9 @@ public sealed class PedestriansPanicIntoCiviliansTests
         public TrafficRuntime Runtime = null!;
         public TrafficMirrorSystem Mirror = null!;
         public TrafficPanicSystem Panic = null!;
+        /// <summary>⭐ CE-13445 — the hand-over and the switch, run each frame when set (the switch rail).</summary>
+        public TrafficHandoverSystem? Handover;
+        public TrafficSwitchSystem? Switch;
         public NetworkEntityMap Map = new();
         public int LastId => Interlocked.CompareExchange(ref _next, 0, 0);
 
@@ -461,6 +514,8 @@ public sealed class PedestriansPanicIntoCiviliansTests
                 got.AddRange(World.Bus.ReadManaged<EntityCreationRequest>());
                 Mirror.Execute(World, 0.25f);
                 Panic.Execute(World, 0.25f);
+                Handover?.Execute(World, 0.25f);
+                Switch?.Execute(World, 0.25f);
                 Runtime.SteppingTick();
             }
             World.Bus.SwapBuffers();
@@ -482,6 +537,8 @@ public sealed class PedestriansPanicIntoCiviliansTests
                 foreach (var hit in World.Bus.Read<DamageAssessedEvent>()) got.Add(hit);
                 Mirror.Execute(World, 0.25f);
                 Panic.Execute(World, 0.25f);
+                Handover?.Execute(World, 0.25f);
+                Switch?.Execute(World, 0.25f);
                 Runtime.SteppingTick();
             }
             World.Bus.SwapBuffers();

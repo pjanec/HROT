@@ -486,7 +486,8 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
         Entity Entity,
         int StartFrame,
         int EndFrame,
-        string MatchContext);
+        string MatchContext,
+        long NetworkId = 0);
 
     // ──────────────────────────────────────────────────────────────────────────
     // Spatial helper

@@ -5,7 +5,9 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — **idle — waiting for a handoff** *(`2027-01-01` 19:05)*
+## ⭐⭐⭐ NOW — [HANDOFF_Coordinator_To_Tutorial_Debug_Api_Fixes](HANDOFF_Coordinator_To_Tutorial_Debug_Api_Fixes.md): CE-13440, CE-13443 *(`2027-01-01` 19:30)*
+
+Before it:
 
 CE-13436 and the tutorials T89–T97, T103–T105 are done, smoke 78 / 78: [note](NOTE_Tutorial_To_Coordinator_CE13436_And_Tutorials_T89_T105_Done.md). Open: CE-18134. Worth one more run when aero's CE-13434 is in: `lc-showcase-square` (31 / 35 before the merge).
 
