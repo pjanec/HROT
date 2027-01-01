@@ -1,0 +1,36 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T91_Loading_Recovering_And_Range.md - the answer key of tutorial T91 (CE-13261), part 2, built in the editor UI only on coast. What: a speedboat on the lagoon is ordered to a lake in the hills that no water joins. How to judge: it says so at once (the move fails UNREACHABLE) and stays where it lies; it never steers for the lake and runs aground.",
+  "runFor": 40,
+  "golden": true,
+  "expect": [
+    {
+      "name": "it says there is no way",
+      "on": "field",
+      "who": "Speedboat 1",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "FailedUnreachable",
+      "before": 12
+    },
+    {
+      "name": "it stays where it lies",
+      "never": {
+        "on": "far",
+        "who": "Speedboat 1",
+        "point": [
+          725,
+          770
+        ],
+        "m": 20
+      }
+    },
+    {
+      "name": "and never runs aground",
+      "never": {
+        "on": "land",
+        "who": "Speedboat 1",
+        "is": "dry"
+      }
+    }
+  ]
+}
