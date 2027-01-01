@@ -97,6 +97,8 @@ assets/terrain/*
 !assets/terrain/farm/
 # CE-11116 (unreal-ig, R-11025) — the generated SOLID-YARD for the solid-collapse feature tests (scenarios/demos/buildings-and-doors/sc-*): garages, sheds, a solid house, written by scripts/gen-solid-yard.py — committed on purpose
 !assets/terrain/solid-yard/
+# CE-13406 (ui) — park-yard, the minimal two-bench lawn of lc-park-benches-mini — committed on purpose
+!assets/terrain/park-yard/
 # CE-5123, CE-5132 — the two generated smallest naval terrains (scripts/gen-naval-yards.py), for boat and ship scenarios — committed on purpose
 !assets/terrain/beach-yard/
 !assets/terrain/beach-deep/

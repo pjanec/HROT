@@ -144,6 +144,53 @@ namespace Fdp.Toolkit.Behavior
             return true;
         }
 
+        /// <summary>The room a man keeps off the hull he walks round, and his own half width (m).</summary>
+        public const float HullRoomM = 0.3f, HalfManM = 0.25f;
+        /// <summary>A walk ends within 0.5 m of its point, with others round it: this near a corner (itself 1 m off the hull), he has reached it (m).</summary>
+        public const float AtCornerM = 1f;
+
+        [System.ThreadStatic] private static Fdp.Toolkit.Navigation.VesselBoxes? t_hull;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13421</c> — where <paramref name="man"/>, on foot, heads for NOW on his way to <paramref name="point"/> at <paramref name="vehicle"/>: the point itself when the hull is not in the way, else the
+        /// corner he goes round it by. The swimmers' one detour (<see cref="Fdp.Toolkit.Navigation.OpenWaterSteer"/>) on dry ground, with the one vehicle he boards. ⛔ Only a standing land vehicle.
+        /// 📐 Six men in front of a Puma walked to its ramp THROUGH it, 0.6 m inside the hull: a live vehicle is not in the walking mesh, and avoidance knows only its middle.
+        /// </summary>
+        public static Vector3 RoundHull(EntityRepository repo, Entity man, Entity vehicle, Vector3 point)
+        {
+            if (Embarkation.IsBoat(repo, vehicle) || Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, vehicle) || Drives(repo, vehicle)
+                || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>() || !repo.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(vehicle)) return point;
+            ref readonly var t = ref repo.GetComponentRO<SimTransform>(vehicle);
+            var (length, width) = Fdp.Toolkit.Spatial.Eqs.VehicleCover.DimensionsOf(repo, vehicle, in repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(vehicle));
+            float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation);
+            var boxes = t_hull ??= new Fdp.Toolkit.Navigation.VesselBoxes();
+            boxes.Clear();
+            boxes.Add(new Fdp.Toolkit.Navigation.VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y), Axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), HalfLength = length * 0.5f, HalfWidth = width * 0.5f, Entity = vehicle });
+            var at = repo.GetComponentRO<SimTransform>(man).Position;
+            var from = new Vector2(at.X, at.Y);
+            var goal = new Vector2(point.X, point.Y);
+            var head = goal;
+            // ⭐ the straight line clears the hull by his own width ⇒ he goes: the corners are set further out than this test, so he never turns back to one. 📐 With one distance for both, a man 2 cm outside it
+            //   was sent to the corner and to the ramp in turn, each time a new walk, and never got aboard
+            if (HeadFor(from, goal, 0f) == goal) return point;
+            for (int corner = 0; corner < 4; corner++)   // a corner he is as good as at is behind him: from there to the next
+            {
+                head = HeadFor(from, goal, HullRoomM);
+                if (head == goal || Vector2.Distance(head, new Vector2(at.X, at.Y)) > AtCornerM) break;
+                from = head;
+            }
+            return head == goal ? point : new Vector3(head, point.Z);
+
+            Vector2 HeadFor(Vector2 a, Vector2 b, float room)
+            {
+                var detour = default(Fdp.Toolkit.Navigation.OpenWaterDetour);
+                return Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(new Fdp.Toolkit.Navigation.Mover { Position = a, Speed = 1.5f, HalfWidth = HalfManM, HalfLength = HalfManM, Pad = room, Self = man },
+                                                                     b, boxes, ref detour, new DryGround());
+            }
+        }
+
+        private readonly struct DryGround : Fdp.Toolkit.Navigation.IOpenWater { public bool IsOpen(Vector2 p) => true; }
+
         /// <summary>The boarding point of <paramref name="man"/>: his seat's door, else beside the hull.</summary>
         public static Vector3 PointFor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role = SeatRole.Passenger)
             => TryPointFor(repo, man, vehicle, role, out var point) ? point : Embarkation.BoardingPoint(repo, vehicle);

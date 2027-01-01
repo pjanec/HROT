@@ -77,7 +77,8 @@ namespace Fdp.Toolkit.Behavior.Executors
         {
             var vehicle = world.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity;
             int seat = Embarkation.SlotOf(world, man, vehicle);
-            return seat >= 0 && VehicleOpeningsCatalog.RampServing(world, vehicle, seat, out _, out var ramp) ? ramp.OpenSeconds : 0f;
+            return seat >= 0 && VehicleOpeningsCatalog.RampServing(world, vehicle, seat, out _, out var ramp)
+                ? ramp.OpenSeconds + Systems.EmbarkationSystem.RampPaceSeconds * world.GetComponentRO<PassengerBuffer>(vehicle).Count : 0f;   // ⭐ CE-13421 — and everybody before him over it
         }
 
         /// <inheritdoc/>

@@ -1743,7 +1743,7 @@ public static partial class BlockFigure
     public static KitPart[] GestureArms(KitPart[] parts, ArmGesture gesture, bool crouched, bool soldier, float t = 0f)
     {
         // ⭐ CE-13375 — a running or a kneeling man keeps his own arms (the IG animates those); ⛔ without this they fell to the wind-up
-        if (gesture is ArmGesture.None or ArmGesture.PanicRun or ArmGesture.Treating or ArmGesture.Sitting || parts.Length < TorsoIndex + 2 + 4) return parts;
+        if (gesture is ArmGesture.None or ArmGesture.PanicRun or ArmGesture.Treating or ArmGesture.Sitting or ArmGesture.SittingTalking || parts.Length < TorsoIndex + 2 + 4) return parts;
         var drop = crouched ? CrouchDrop : Vector3.Zero;
         var l = StandShoulderL + drop; var r = StandShoulderR + drop;
         float Swing(float degrees, float hz) => degrees * (MathF.PI / 180f) * MathF.Sin(2f * MathF.PI * hz * t);
@@ -1776,7 +1776,7 @@ public static partial class BlockFigure
             // ⭐ CE-13375 (PhoneCall, CE-13333) — the right hand at his ear, the left hanging
             ArmGesture.PhoneCall => [.. hangL, .. Arm(r, r + new Vector3(0.16f, -0.06f, -0.16f), new Vector3(0.04f, -0.12f, 1.62f) + drop, PartRole.Hull)],
             // ⭐ CE-13405 — talking: the right forearm raised, the hand moving as he speaks
-            ArmGesture.Talking or ArmGesture.SittingTalking => [.. hangL, .. Arm(r, r + new Vector3(0.10f, -0.06f, -0.24f), r + new Vector3(0.32f, -0.04f, -0.14f) + Forward(new Vector3(0f, 0f, 0.06f), Swing(30f, 1.2f)), PartRole.Hull)],
+            ArmGesture.Talking => [.. hangL, .. Arm(r, r + new Vector3(0.10f, -0.06f, -0.24f), r + new Vector3(0.32f, -0.04f, -0.14f) + Forward(new Vector3(0f, 0f, 0.06f), Swing(30f, 1.2f)), PartRole.Hull)],
             // ⭐ CE-13405 — pointing: the right arm straight at the other man, at shoulder height
             ArmGesture.Pointing => [.. hangL, .. Arm(r, r + new Vector3(0.30f, 0f, 0f), r + new Vector3(0.62f, 0f, 0.02f), PartRole.Hull)],
             // ⭐ CE-13405 — yelling: both arms thrown out to the sides
@@ -2029,7 +2029,7 @@ public static partial class BlockFigure
     /// to the floor; on a sill (true) legs hanging out over its edge. Upper body upright, hands on his thighs — a soldier holds his rifle
     /// upright between his knees.
     /// </summary>
-    public static KitPart[] Seated(bool legsOut, bool soldier)
+    public static KitPart[] Seated(bool legsOut, bool soldier, bool talking = false)
     {
         var legs = legsOut
             ? Legs(new(0f, 0.11f, 0f), new(0.30f, 0.13f, -0.80f), new(0f, -0.11f, 0f), new(0.30f, -0.13f, -0.80f), swings: false)
@@ -2045,7 +2045,8 @@ public static partial class BlockFigure
         ];
         if (!soldier)
             return [.. body, .. Arm(shoulderL, new(0.12f, 0.30f, 0.28f), new(0.30f, 0.16f, 0.05f), PartRole.Hull),
-                             .. Arm(shoulderR, new(0.12f, -0.30f, 0.28f), new(0.30f, -0.16f, 0.05f), PartRole.Hull)];
+                             .. Arm(shoulderR, new(0.12f, -0.30f, 0.28f),
+                                    talking ? new(0.36f, -0.26f, 0.42f) : new(0.30f, -0.16f, 0.05f), PartRole.Hull)];   // ⭐ CE-13406 — talking: one hand up
         return [.. body, .. Arm(shoulderL, new(0.16f, 0.26f, 0.30f), new(0.32f, 0.04f, 0.18f), PartRole.Hull),
                          .. Arm(shoulderR, new(0.16f, -0.26f, 0.24f), new(0.30f, -0.04f, 0.02f), PartRole.Hull),
                          Limb(new(0.28f, 0f, -0.32f), new(0.34f, 0f, 0.48f), 0.05f, 0.08f, ColourRole.Metal)];
