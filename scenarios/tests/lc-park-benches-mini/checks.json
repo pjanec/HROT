@@ -1,0 +1,271 @@
+{
+ "$doc": "lc-park-benches-mini (CE-13406; docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md \u00a711.7)",
+ "runFor": 240,
+ "golden": {
+  "every": 10
+ },
+ "anchors": {
+  "first shot": {
+   "on": "shot",
+   "by": "Rifleman"
+  }
+ },
+ "expect": [
+  {
+   "name": "someone sits",
+   "on": "gesture",
+   "who": "*Park walker",
+   "is": "Sitting"
+  },
+  {
+   "name": "the benches fill",
+   "on": "gesture",
+   "who": "*Park walker",
+   "is": "Sitting",
+   "quantifier": "atLeast:3",
+   "before": "first shot"
+  },
+  {
+   "name": "someone talks seated",
+   "on": "gesture",
+   "who": "*Park walker",
+   "is": "SittingTalking",
+   "before": "first shot"
+  },
+  {
+   "name": "REALISM: one talks at a time, seated",
+   "never": {
+    "on": "gesture",
+    "who": "*Park walker",
+    "is": "SittingTalking",
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 1 of the bench at y=37",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     60.3,
+     37.0
+    ],
+    "within": 0.35,
+    "quantifier": "atLeast:2"
+   },
+   "before": "first shot"
+  },
+  {
+   "name": "REALISM: one person on place 2 of the bench at y=37",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     59.7,
+     37.0
+    ],
+    "within": 0.35,
+    "quantifier": "atLeast:2"
+   },
+   "before": "first shot"
+  },
+  {
+   "name": "REALISM: one person on place 1 of the bench at y=43",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     59.4,
+     43.0
+    ],
+    "within": 0.35,
+    "quantifier": "atLeast:2"
+   },
+   "before": "first shot"
+  },
+  {
+   "name": "REALISM: one person on place 2 of the bench at y=43",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     60.0,
+     43.0
+    ],
+    "within": 0.35,
+    "quantifier": "atLeast:2"
+   },
+   "before": "first shot"
+  },
+  {
+   "name": "REALISM: one person on place 3 of the bench at y=43",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     60.6,
+     43.0
+    ],
+    "within": 0.35,
+    "quantifier": "atLeast:2"
+   },
+   "before": "first shot"
+  },
+  {
+   "name": "REALISM: a seated body does not spin (A)",
+   "never": {
+    "on": "flicker",
+    "who": "Park walker A",
+    "what": "heading",
+    "changes": 3,
+    "over": 4
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Park walker A",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "REALISM: a seated body does not spin (B)",
+   "never": {
+    "on": "flicker",
+    "who": "Park walker B",
+    "what": "heading",
+    "changes": 3,
+    "over": 4
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Park walker B",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "REALISM: a seated body does not spin (C)",
+   "never": {
+    "on": "flicker",
+    "who": "Park walker C",
+    "what": "heading",
+    "changes": 3,
+    "over": 4
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Park walker C",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "REALISM: a seated body does not spin (D)",
+   "never": {
+    "on": "flicker",
+    "who": "Park walker D",
+    "what": "heading",
+    "changes": 3,
+    "over": 4
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Park walker D",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "REALISM: a seated body does not spin (E)",
+   "never": {
+    "on": "flicker",
+    "who": "Park walker E",
+    "what": "heading",
+    "changes": 3,
+    "over": 4
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Park walker E",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "REALISM: a seated body does not spin (F)",
+   "never": {
+    "on": "flicker",
+    "who": "Park walker F",
+    "what": "heading",
+    "changes": 3,
+    "over": 4
+   },
+   "while": {
+    "on": "gesture",
+    "who": "Park walker F",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "REALISM: nobody sits forever",
+   "never": {
+    "on": "still",
+    "who": "*Park walker",
+    "m": 1,
+    "for": 150
+   },
+   "before": "first shot"
+  },
+  {
+   "name": "a passer-by never sits",
+   "never": {
+    "on": "gesture",
+    "who": "*Passer-by",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "the shot frightens them all",
+   "on": "field",
+   "who": "*Park walker",
+   "path": "CivilianState.Mode",
+   "op": "in",
+   "value": [
+    "Alarmed",
+    "Panic",
+    "Shelter",
+    "Cower"
+   ],
+   "quantifier": "all",
+   "after": "first shot",
+   "before": "first shot+3"
+  },
+  {
+   "name": "REALISM: nobody stays sitting in a fright",
+   "never": {
+    "on": "gesture",
+    "who": "*Park walker",
+    "is": "Sitting"
+   },
+   "after": "first shot+2",
+   "before": "first shot+40"
+  },
+  {
+   "name": "REALISM: nobody stays talking on the bench in a fright",
+   "never": {
+    "on": "gesture",
+    "who": "*Park walker",
+    "is": "SittingTalking"
+   },
+   "after": "first shot+2",
+   "before": "first shot+40"
+  },
+  {
+   "name": "they run from the benches",
+   "on": "grows",
+   "who": "*Park walker",
+   "from": [
+    60,
+    40
+   ],
+   "since": "first shot",
+   "by": 8,
+   "quantifier": "atLeast:3"
+  }
+ ]
+}
