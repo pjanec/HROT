@@ -2000,7 +2000,7 @@ graph TD
 
 Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own thread). Rails `CE13419_*`.
 
-## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: BUILT; no new behaviour, so no diagram)*
+## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: two BUILT, `lc-showcase-armed-response` waits for CE-19055; no new behaviour, so no diagram)*
 
 | showcase (`demo-city-green`) | the feature test it repeats | where to look |
 |---|---|---|
@@ -2008,4 +2008,4 @@ Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own 
 | `lc-showcase-armed-response` | `s6-armed-response` | the street of houses at (400, 275) |
 | `lc-showcase-weapon-in-view` | `s6-weapon-in-view` and `s6-gunman-drops-his-pistol` | (396, 480) the rifleman · (535, 393) the policeman · (404, 240) the arrest |
 
-⭐ Each is the small town's story turned onto the two-lane street x = 400, every place and every check row with it, plus ordinary traffic. The rows are the feature tests' own. One differs: the armed team may set out until 150 s (was 120), its station is farther away.
+⭐ Each is the small town's story turned onto the two-lane street x = 400, every place and every check row with it, plus ordinary traffic. The rows are the feature tests' own. Two differ: the armed team may set out until 150 s (was 120), its station is farther away; the robbed driver may leave on either side. ⚠ The pavements are 2 m wide, and our own cars swerve for a man on the one beside them (CE-19056): nobody stands on the carjacked car's side.
