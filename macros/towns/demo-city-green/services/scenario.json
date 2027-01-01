@@ -96,7 +96,7 @@
     "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
+    "Name": "services/hospital",
     "ForceId": "Neutral"
    },
    "MacroInstance": {
@@ -132,7 +132,7 @@
     "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Fire station",
+    "Name": "services/fire-station",
     "ForceId": "Neutral"
    },
    "MacroInstance": {
@@ -168,7 +168,7 @@
     "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
+    "Name": "services/police-station",
     "ForceId": "Neutral"
    },
    "MacroInstance": {
@@ -204,7 +204,7 @@
     "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "News station",
+    "Name": "services/news-station",
     "ForceId": "Neutral"
    },
    "MacroInstance": {
