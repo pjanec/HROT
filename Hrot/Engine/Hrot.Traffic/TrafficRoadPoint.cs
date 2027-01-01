@@ -36,7 +36,7 @@ public static class TrafficRoadPoint
     /// <param name="closed">⭐ CE-13298 — closed edge ids (<see cref="TrafficRuntime.ClosedEdges"/>): a lane of one is no destination. A destination nearer a
     /// closed lane than any open one is moved to the open one even inside <see cref="SnapRadius"/> (SUMO would take the closed lane).</param>
     public static bool Near(NetworkModel model, SumoNetPlacement placement, Vector2 local, out Vector2 road, out bool onNet, Vector2? from = null,
-                            IReadOnlyList<string>? closed = null)
+                            IReadOnlyList<string>? closed = null, bool byDirection = false)
     {
         road = local; onNet = true;
         var (nx, ny) = placement.ToNet(local.X, local.Y);
@@ -47,7 +47,9 @@ public static class TrafficRoadPoint
             hx = nx - fx; hy = ny - fy;
         }
         if (!NearestOnNet(model, nx, ny, 0, 0, out _, out _, out double nearest, closed)) { onNet = false; return false; }
-        if (nearest <= SnapRadius && !ClosedIsNearer(model, nx, ny, nearest, closed)) return true;   // on the net: sent as it is (SUMO's own nearest lane)
+        // ⭐ CE-13445 G2 — an ENTRANCE (a garage's apron) is never sent as it is, even inside the snap radius: SUMO would take its nearest lane — the far carriageway across the street,
+        //   reached only by a U-turn it refuses (📐 pl-house-garage: refused every step). The lane the car approaches on is chosen instead (the direction pass below); ours drives across.
+        if (nearest <= SnapRadius && !byDirection && !ClosedIsNearer(model, nx, ny, nearest, closed)) return true;   // on the net: sent as it is (SUMO's own nearest lane)
         onNet = false;
         NearestOnNet(model, nx, ny, hx, hy, out double rx, out double ry, out _, closed);
         var (lx, ly) = placement.ToLocal(rx, ry);

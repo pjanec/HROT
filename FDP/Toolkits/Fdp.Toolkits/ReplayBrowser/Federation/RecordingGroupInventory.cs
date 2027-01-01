@@ -41,7 +41,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Federation
             foreach (var dir in SafeDirectories(exercisesRoot))
             foreach (var fdp in SafeFiles(dir, "*.fdp"))
             {
-                var meta = ReadSidecar(fdp);
+                var meta = RecordingSidecar.Read(fdp);   // ⭐ CE-13467 — shared with a recorder still writing it
                 if (meta is null || meta.ExerciseId == Guid.Empty) continue;
                 if (!groups.TryGetValue(meta.ExerciseId, out var g))
                     g = (meta.Timestamp, meta.Duration, new SortedDictionary<int, string>());
@@ -68,14 +68,6 @@ namespace Fdp.Toolkit.ReplayBrowser.Federation
             foreach (var node in SafeDirectories(Path.Combine(stagingRoot, "nodes")))
                 yield return Path.Combine(node, OrchestrationConstants.ExercisesDirectoryName);
             yield return Path.Combine(OrchestrationConstants.GetSharedRoot(stagingRoot), OrchestrationConstants.ExercisesDirectoryName);
-        }
-
-        private static RecordingMetadata? ReadSidecar(string fdpPath)
-        {
-            var metaPath = fdpPath + ".meta.json";
-            if (!File.Exists(metaPath)) return null;
-            try { return MetadataSerializer.Deserialize(File.ReadAllText(metaPath)); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { return null; }
         }
 
         private static IEnumerable<string> SafeDirectories(string root)

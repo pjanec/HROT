@@ -1442,12 +1442,30 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## 📋 U-100 PLANNED — one person actor layout for every body, and a body conformance lab *(unreal-ig, planned `2027-01-01` by the user: "we can plan it but not do now"; build-state: DESIGN)*
+
+> 🔒 **User:** *"is it feasible to unify the skeletons & models instead of adding exceptions to many character types to handle all of them in the same way?"*
+
+| the cause of the special cases so far | the special cases it produced |
+|---|---|
+| ① the ACTOR layout differs per body — the US soldier is a Character (origin at the hips, mesh −90° yaw, `MeshZ` 90 cm); the other kits put the origin at the feet | the `MeshYaw` / `MeshZ` corrections, the seated rider's −90° / −90 cm correction and `SeatsFittedOn` (U-98), the 1 m-low boarding (U-98 actor-relative fix), the floating dropped gun (U-98) |
+| ② each skeleton's copy of a clip is retargeted DIFFERENTLY | the crowd bodies dropping the boarding clip's root travel (U-99), the police bodies' open pistol hands, the `Anims_<folder>` / `People/Anims` clip lookups (U-96) |
+
+| ⭐ the plan (lean) | |
+|---|---|
+| **A — one person actor layout**: every body in the same actor, its mesh attached at a fixed transform (feet on the origin, facing +X); the US soldier by its bare mesh, not its Character blueprint | removes ① by construction: seats, boarding rows, carry and gun offsets fit every body with one set of numbers; ⚠ then the U-98/U-99 corrections are re-measured and the ones that no longer fire removed (the labs re-run as the proof) |
+| **B — a body conformance lab** every kit passes at import: feet on the ground, facing, the boarding root travel drawn, the grip in the right hand (and the left hand on the handguard once U-98's hand IK exists), the seated hip height | catches ② when a body is ADDED, not in a showcase |
+| ⛔ rejected: one skeleton for all bodies | 24 kits from three sources (Mixamo rigs, the City Sample crowd, the US soldier pack): re-skinning is heavy and fragile; runtime retargeting costs every frame per crowd member; the offline per-body retarget we have gives the same once B holds it consistent |
+
+⭐ When: after the live showcase round, one batch, with the left-hand IK (U-98 ⏳) — ⛔ not before the user says so.
+
 ## ⭐ U-99 The Bell H-13; the seated-after-boarding man; inside-out meshes *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
 
 | the user (live `lc-showcase-buffalo` and asked) | cause (measured) | built |
 |---|---|---|
 | *"policeman stays in this pose out of a car stuck to the car when car drives away"* | ① the seat came on the wire BEFORE the crossing: he was seated (attached) at once, and after the clip `UpdateRiding` never re-seated him (already riding) — he stayed at the clip's last placement; ② HROT's seat 0 was the FRONT PASSENGER (the right door, the seat point 0.00 m off the passenger row), the cruiser kit's seat 0 the driver | no seating while a door crossing (9 / 10) runs; the drawn seat is the kit's NEAREST to HROT's own seat point for him (kept in the vehicle frame at the entry, `FEnt.SeatLocal`). Lab: in by the right front door → on the kit's passenger seat, inside |
 | the paramedic *"cap is turning depending on what side i am looking from, his hands … behind his back"* · the buffalo *"legs on the other side of the body are seen"* | both meshes' materials are OPAQUE and one-sided (measured) — their faces are wound inside out, so the FAR side was drawn | `scripts/unreal/hrot_two_sided.py`: their material instances overridden Two Sided (depth-sorted, each side shaded by its facing) |
+| the possessed thief: the get-in clip *"played in place before the car"*, the get-out *"fully INSIDE THE CAR"* | the boarding clips carry the walk into / out of the seat on the ROOT bone (178 cm across the door); the crowd bodies (SK_Base, playing the crowd copy) render the root's HEIGHT but DROP its travel — measured in the lab: clip root (−24.6, 52.3, 96.1) cm at 1 s, rendered (0, 0, 95.5) | `PlaceBoarding` adds the travel the body does not render (the clip root's horizontal place minus the rendered root's, > 2 cm), through the actor's scale — a mirrored row walks to its own side. Lab: DA_Person_Civ_12 into the City car's rear right door, seated inside |
 | *"Bell H-13 … i will need the side door removed so the guy will be visible"* · *"please make the heli glass transparent"* · *"tell hrot the parameters of the bell heli and seats"* | the glTF is split by material (no parts) | `hrot_gltf_kit.py` by material: body, glass (see-through), main / tail rotor (pivots (232, 0, 282) / (−410, 22, 181) cm, radius 458); the LEFT half of the bubble dropped (the gunner's door); seats pilot right / gunner left at hips 95 cm (lab ✅); `NC/DA_Air_BellH13`. HROT told: [NOTE_UnrealIg_To_Coordinator_Bell_H13_Helicopter](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Bell_H13_Helicopter.md) — a TKB type asked; the gunner aims by the seated rider's way (Upper.Aimed + the spine's yaw to HROT's aim) |
 
 ## ⭐ U-98 Live fixes from `lc-showcase-armed-response` *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*

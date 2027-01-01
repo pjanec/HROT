@@ -4514,7 +4514,11 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	if (bEnter) { E.SeatLocal = VA->GetActorTransform().InverseTransformPosition(Seat); E.SeatLocalFor = VehicleId; }
 	const double Off = FVector::Dist(Hips, Seat) / 100.0;
 	// U-95: a borrowed row is MOVED to HROT's seat point (the artifact the user accepts: the hands reach a little off the door); an own row must sit there
-	if (Off > (Dn ? 1.2 : 0.5)) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
+	// U-99 (user, live lc-showcase-carjacking: "the policeman from its cruiser just floats out, no nice animation"): getting OUT right after the car
+	// stopped, HROT's seat point lay 0.66 - 2.73 m off the car as DRAWN (its smoothing lags) - the clip plays from the drawn seat, so out is
+	// accepted within 3 m; in (the car standing) stays strict. A point farther off (22 m: a stale one) is still no clip
+	const double Tolerance = !bEnter ? 3.0 : Dn ? 1.2 : 0.5;
+	if (Off > Tolerance) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
 	E.Board = R; E.BoardVehicleId = VehicleId;
 	E.BoardShift = Dn ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
 	Count(FString(TEXT("boarding: ")) + R->Role);
@@ -4546,7 +4550,24 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	const FTransform Rel = Body->GetComponentTransform().GetRelativeTransform(A->GetActorTransform());
 	const FVector Sc = A->GetActorScale3D().GetAbs();
 	const FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();
-	const FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
+	FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
+	// U-99 (live 2027-01-01, lc-showcase-car-theft: the thief's "animation played but DID NOT MOVE himself in the car ... on the exit fully INSIDE
+	// THE CAR"): the boarding clips carry the walk into / out of the seat on the ROOT bone (measured: 178 cm across the door); the crowd bodies'
+	// skeleton (metahuman_base_skel) takes the root's translation from its reference pose, not the animation - so it was thrown away. On such a
+	// skeleton the clip's own root travel since its start is added here, in the body's frame
+	// measured (the lab, DA_Person_Civ_12 on SK_Base): at t 1 s the clip's root is (-24.6, 52.3, 96.1) cm, the rendered root (0, 0, 95.5) - its height
+	// kept, its travel DROPPED. So the travel the body does not render is added here, in the body's frame: the clip root's horizontal place minus
+	// the rendered root's (~0 on the bodies that render it, the soldier's and the police officers')
+	FVector MissingTravel = FVector::ZeroVector;   // in the body's own (component) frame
+	if (Body->GetSkinnedAsset())
+		if (const UHrotPersonState* Ps = St; Ps && Ps->BaseAnim)
+		{
+			FTransform RT;
+			Ps->BaseAnim->GetBoneTransform(RT, FSkeletonPoseBoneIndex(0), FAnimExtractContext(double(FMath::Min(T, Ps->BaseAnim->GetPlayLength()))), false);
+			const FVector Drawn = Body->GetBoneLocation(Body->GetBoneName(0), EBoneSpaces::ComponentSpace);
+			const FVector Missing(RT.GetTranslation().X - Drawn.X, RT.GetTranslation().Y - Drawn.Y, 0.0);
+			if (Missing.SizeSquared() > 4.0) MissingTravel = Missing;   // > 2 cm: not the soldier's one-frame lag
+		}
 	FVector S = Sc;
 	if (R.bMirror)   // across the body's left-right axis: the actor's Y, or its X when the body is turned 90 deg inside it (U-86's rule)
 	{
@@ -4554,6 +4575,8 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 		(FMath::Abs(Lat.X) > FMath::Abs(Lat.Y) ? S.X : S.Y) *= -1.0;
 	}
 	E.bCarMirror = false;
+	// the travel through the ACTOR's scale, mirror included - as the rendered root would go (a mirrored row's clip walks to the other side)
+	if (!MissingTravel.IsNearlyZero()) ActorP += ActorQ.RotateVector(Rel.GetRotation().RotateVector(MissingTravel) * S);
 	const FTransform To(ActorQ, ActorP, S);
 	if (HrotDpsMotion::NeedsPlace(A->GetActorTransform(), To)) { A->SetActorTransform(To); ++PlacedActors; }
 	return true;

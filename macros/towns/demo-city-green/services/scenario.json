@@ -1,0 +1,346 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - THE SERVICES OF DEMO-CITY-GREEN: the dispatch HQ and every station at its own building (the four station buildings are placed with it: this terrain bakes none). Insert at the terrain's origin, heading 90. Leave a station out with its arg = 'services/none'. Judge: every station stands at its building and the HQ takes them all.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "side",
+    "TypeId": "ForceId",
+    "Default": "Neutral"
+   },
+   {
+    "Name": "hospital",
+    "TypeId": "string",
+    "Default": "services/hospital"
+   },
+   {
+    "Name": "fire",
+    "TypeId": "string",
+    "Default": "services/fire-station"
+   },
+   {
+    "Name": "police",
+    "TypeId": "string",
+    "Default": "services/police-station"
+   },
+   {
+    "Name": "news",
+    "TypeId": "string",
+    "Default": "services/news-station"
+   }
+  ]
+ },
+ "entities": {
+  "13450009-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     300,
+     560,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side"
+    }
+   }
+  },
+  "13450009-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     426.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/hospital",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "building": "hospital-1",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "hospital"
+    }
+   }
+  },
+  "13450009-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     252.5,
+     179.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/fire-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/fire-station",
+    "Args": {
+     "name": "Fire station",
+     "building": "fire-station-1",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "fire"
+    }
+   }
+  },
+  "13450009-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     250.800003,
+     673,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/police-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "building": "police-station-1",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "police"
+    }
+   }
+  },
+  "13450009-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     344.799988,
+     673,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/news-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/news-station",
+    "Args": {
+     "name": "News station",
+     "building": "news-station-1",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "news"
+    }
+   }
+  },
+  "13450009-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     217,
+     427,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "hospital",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "hospital-1"
+   }
+  },
+  "13450009-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     240,
+     180,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "Fire station",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "fire-station",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "fire-station-1"
+   }
+  },
+  "13450009-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     230,
+     674,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "police-station",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "police-station-1"
+   }
+  },
+  "13450009-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     330,
+     674,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "EntityInfo": {
+    "Name": "News station",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "news-station",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "news-station-1"
+   }
+  }
+ }
+}

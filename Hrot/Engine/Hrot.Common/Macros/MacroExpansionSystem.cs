@@ -284,7 +284,8 @@ namespace Hrot.Common.Macros
                 foreach (var c in comps)
                 {
                     if (c is SimTransform st) at = st;
-                    else if (c is MacroInstance) marker = true;
+                    // ⭐ CE-13450 — authored geometry (a placed building, an area) is where its author put it, as a nested instance is no body
+                    else if (c is MacroInstance or Fdp.Toolkit.Terrain.TerrainFeature or Fdp.Toolkit.Terrain.IAreaOutline) marker = true;
                 }
                 if (at is not { } p || marker) continue;
                 var dis = new DISEntityType { Value = children[i].DisType };
@@ -295,6 +296,7 @@ namespace Hrot.Common.Macros
                     (1, 3) or (1, 4) => (Fdp.Toolkit.Navigation.PlacementLayer.Amphibious, 5f),
                     _ => (Fdp.Toolkit.Navigation.PlacementLayer.Infantry, 0.5f),
                 };
+                if (radius <= 0f) continue;   // ⭐ CE-13450 — a SITE with no body (LayerOf): it stands where it is authored
                 ask.Slots.Add(new Fdp.Toolkit.Navigation.PlacementSlot
                 {
                     Key = i, Point = new System.Numerics.Vector3(p.Position.X, p.Position.Y, p.Position.Z), Layer = layer, Radius = radius,
@@ -311,6 +313,9 @@ namespace Hrot.Common.Macros
         public (Fdp.Toolkit.Navigation.PlacementLayer Layer, float Radius)? LayerOf(EntityCreationRequest child)
         {
             if (_tkb is null || !_tkb.TryGetByType(child.TkbType, out var template)) return null;
+            // ⭐ CE-13450 — a station post stands at its building's bay and a control marker marks a spot: no body to free from a wall, never moved
+            if (template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() != null || (long)child.TkbType == Hrot.Map.Common.TkbEntityTypes.ControlMarker)
+                return (Fdp.Toolkit.Navigation.PlacementLayer.Infantry, 0f);
             var loco = template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LocomotionDto>();
             if (loco is null) return null;
             var vp = template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>();

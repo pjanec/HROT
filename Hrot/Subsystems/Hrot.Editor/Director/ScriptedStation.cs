@@ -95,6 +95,18 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ SD-S5e — a walk ends within this of its target (m, in the plane): inside a man's reach of a lying item (<c>PickUpExecutor.DefaultReach</c> 1.5 m).</summary>
         public const float ArriveM = 0.9f;
 
+        /// <summary>⭐ <c>CE-13466</c> — a drive ends within this of its target (m, in the plane).</summary>
+        public const float DriveArriveM = 5f;
+
+        // ⭐ CE-13466 — the wheel: the ONE hand-over every station owns (soldier rides, the vehicle is driven), and where he drives
+        private readonly Hrot.Common.Orders.DriveHandOver? _handOver;
+        private int _driveTo;
+        private Vector3? _drivePoint;
+        private int _driven;                 // the vehicle the last drive frame went to (0 = none yet)
+        private uint _driveSeq;
+        private (float Forward, float Steer) _sentDrive = (float.NaN, float.NaN);
+        private double _handRel = double.NaN;
+
         /// <param name="world">the brain world (where the device tick runs).</param>
         /// <param name="possess">the host's possess service (null when accepted, else why not).</param>
         /// <param name="hudFrame">⭐ SD-S5v — the published gizmo frame (null: this host cannot click a HUD button).</param>
@@ -102,9 +114,12 @@ namespace Hrot.Editor.Director
         /// this host cannot drive the body (<c>do: body</c>).</param>
         /// <param name="ownStation">⭐ §16 (cabins, user-approved 2026-11-30) — this station's OWN id (scripted station n = <c>StationId.Of(node, n − 1)</c>): without a
         /// body it operates the devices whose <c>Operated</c> row names it (<see cref="OperatedDevices.StationOf"/>). Null: body-only, as before.</param>
+        /// <param name="handOver">⭐ CE-13466 — this station's Drive hand-over; null: it boards, and never takes the wheel.</param>
         public ScriptedStation(Func<EntityRepository?> world, Func<int, string?> possess, HudFrameReader? hudFrame = null,
-                               Func<int, OperatorControlFrameEvent, string?>? control = null, Func<StationId?>? ownStation = null)
+                               Func<int, OperatorControlFrameEvent, string?>? control = null, Func<StationId?>? ownStation = null,
+                               Hrot.Common.Orders.DriveHandOver? handOver = null)
         {
+            _handOver = handOver;
             _ownStation = ownStation;
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _possess = possess ?? throw new ArgumentNullException(nameof(possess));
@@ -142,6 +157,24 @@ namespace Hrot.Editor.Director
                 if (id == 0) return $"no unit '{on}' to use";
                 _useTarget = id;
                 unchecked { _useSeq++; }
+                // ⭐ CE-13466 — as the player's station does after the press (EmbodiedDriver): the primary is Drive / Pilot ⇒ he rides once he sits at the wheel, and the vehicle is driven
+                if (_handOver != null && w.GetSingletonManaged<NetworkEntityMap>() is { } map && map.TryGetEntity(_body, out var me) && map.TryGetEntity(id, out var vehicle))
+                {
+                    var offers = new UseAction[OperatorUseActions.MaxActions];
+                    if (OperatorUseActions.For(w, me, vehicle, offers) > 0 && offers[0] is { Available: true, Verb: UseVerbKind.Drive or UseVerbKind.Pilot } at) _handOver.Arm(me, at.Target);
+                }
+            }
+            if (action.DriveTo is { } there)
+            {
+                if (_handOver is null) return "this host's station cannot take the wheel (no hand-over)";
+                int id = IdOf(w, there);
+                if (id == 0) return $"no unit '{there}' to drive to";
+                _driveTo = id; _drivePoint = null;
+            }
+            else if (action.DrivePoint is { } dp)
+            {
+                if (_handOver is null) return "this host's station cannot take the wheel (no hand-over)";
+                _drivePoint = dp; _driveTo = 0;
             }
             _drivesBody = true;
             return SendBody(w);
@@ -150,6 +183,7 @@ namespace Hrot.Editor.Director
         /// <summary>The body's frame this instant: forward while a walk is not there yet (facing the target), still once there; the use counter.</summary>
         private string? SendBody(EntityRepository w)
         {
+            if (_handOver != null && _handOver.HeldHere(out int held) is var wheel && !wheel.IsNull && held != _body) return SendDrive(w, wheel, held);   // ⭐ CE-13466 — he sits at the wheel: his keys are the vehicle's
             if (!w.HasSingletonManaged<NetworkEntityMap>() || !w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_body, out var body)
                 || !w.IsAlive(body) || !w.HasComponent<SimTransform>(body)) return "the possessed unit is gone";
             var at = w.GetComponentRO<SimTransform>(body).Position;
@@ -178,6 +212,33 @@ namespace Hrot.Editor.Director
                 UseSeq = _useSeq, UseVerb = 0, UseTarget = _useTarget,
                 Vertical = _climb ? 1f : 0f,   // ⭐ CE-13062 — the UP key (Space), as ui's station sends it for a man on foot (CE-13063)
             });
+        }
+
+        /// <summary>⭐ <c>CE-13466</c> — the vehicle's frame this instant: throttle and the wheel toward the target (+ = left), nothing once there. Sent on change only.</summary>
+        private string? SendDrive(EntityRepository w, Entity vehicle, int id)
+        {
+            if (!w.HasComponent<SimTransform>(vehicle)) return "the vehicle he drives is gone";
+            if (id != _driven) { _driven = id; _driveSeq = 0; _sentDrive = (float.NaN, float.NaN); }
+            Vector3? to = _drivePoint;
+            if (to is null && _driveTo != 0 && w.GetSingletonManaged<NetworkEntityMap>()!.TryGetEntity(_driveTo, out var t) && w.IsAlive(t) && w.HasComponent<SimTransform>(t))
+                to = w.GetComponentRO<SimTransform>(t).Position;
+            float forward = 0f, steer = 0f;
+            if (to is { } target)
+            {
+                ref readonly var at = ref w.GetComponentRO<SimTransform>(vehicle);
+                var d = new Vector2(target.X - at.Position.X, target.Y - at.Position.Y);
+                if (d.Length() <= DriveArriveM) { _driveTo = 0; _drivePoint = null; }
+                else
+                {
+                    var f = Vector3.Transform(Vector3.UnitX, (Quaternion)at.Rotation);
+                    float off = MathF.Atan2(f.X * d.Y - f.Y * d.X, f.X * d.X + f.Y * d.Y);   // + = the target is to the left
+                    steer = MathF.Round(Math.Clamp(off * 2f, -1f, 1f) * 20f) / 20f;
+                    forward = (_run ? 1f : 0.5f) * (MathF.Abs(off) > 0.8f ? 0.4f : 1f);      // slower through a sharp turn
+                }
+            }
+            if (_sentDrive.Forward == forward && _sentDrive.Steer == steer) return null;
+            _sentDrive = (forward, steer);
+            return _control!(id, new OperatorControlFrameEvent { Seq = ++_driveSeq, Forward = forward, Steer = steer });
         }
 
         // ⭐ SD-S5v (D-131) — the scripted trainee is one more PANEL IO source (the script kind)
@@ -227,7 +288,7 @@ namespace Hrot.Editor.Director
             if (why != null) return why;
             _body = networkId;
             _bound = 0; _handles.Clear();
-            _drivesBody = false; _run = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
+            _drivesBody = false; _run = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0); _driveTo = 0; _drivePoint = null; _driven = 0; _handOver?.Reset();
             return null;
         }
 
@@ -241,7 +302,7 @@ namespace Hrot.Editor.Director
         {
             _body = networkId;
             _bound = 0; _handles.Clear();
-            _drivesBody = false; _run = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0);
+            _drivesBody = false; _run = false; _walkTo = 0; _walkPoint = null; _bodySeq = 0; _useSeq = 0; _useTarget = 0; _sentBody = (float.NaN, float.NaN, 0); _driveTo = 0; _drivePoint = null; _driven = 0; _handOver?.Reset();
         }
 
         public string? View(long deviceNetworkId)
@@ -318,6 +379,11 @@ namespace Hrot.Editor.Director
         {
             if (_world() is not { } w) return;
             DeviceClock.Of(w).Advance(w, this);   // ⭐ R-3120 — a no-op unless nothing else advances this world's device clock (HTTP scripting, devices on another node)
+            if (_handOver != null && _drivesBody)
+            {
+                _handOver.Step(double.IsNaN(_handRel) || rel <= _handRel ? 0f : (float)(rel - _handRel));   // ⭐ CE-13466
+                _handRel = rel;
+            }
             if (_body != 0 && _drivesBody) SendBody(w);   // ⭐ SD-S5e — the walk's frames (only on change; only with a body)
             int n = Sources(w, out var station);
             if (n == 0) return;

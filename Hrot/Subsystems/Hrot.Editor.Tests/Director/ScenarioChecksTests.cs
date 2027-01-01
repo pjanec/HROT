@@ -781,6 +781,55 @@ public sealed class ScenarioChecksTests
         Assert.Equal(n, sent.Count);
     }
 
+    /// <summary>⭐ <c>CE-13466</c> (<c>do: body drive</c>) — once the station holds the vehicle its man drives, his frames go to the VEHICLE: throttle and the wheel toward the point (+ = left), nothing once
+    /// there; before that (on foot, or a host with no hand-over) none do.</summary>
+    [Fact]
+    public void CE13466_TheStationDrivesTheVehicleItsManSitsAtTheWheelOf()
+    {
+        var c = Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"station": 1, "drive": [100, 0]}}, {"at": 2, "body": {"drive": "Van"}}], "expect": [{"name": "x", "on": "exists", "who": "Van"}] }""", out var ok);
+        Assert.Empty(ok);
+        Assert.Equal((new Vector3(100f, 0f, 0f), "Van"), (c.Do[0].Station!.DrivePoint!.Value, c.Do[1].Station!.DriveTo));
+
+        using var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(); w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        Entity Make(int id, string name, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity { Value = id });
+            w.AddComponent(e, new EntityInfo { Name = name });
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            map.Register(id, e);
+            return e;
+        }
+        Make(1, "Man", Vector3.Zero);
+        var car = Make(2, "Car", Vector3.Zero);
+        var orders = new Hrot.Common.Orders.EntityOrders(w, map, geo: null);
+        var sent = new List<(int Id, Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent F)>();
+        string? Sent(int id, Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent f) { sent.Add((id, f)); return null; }
+        var drive = new StationAction { Kind = "body", DrivePoint = new Vector3(0f, 100f, 0f) };
+
+        var footOnly = new ScriptedStation(() => w, _ => null, control: Sent);
+        Assert.Null(footOnly.Possess(1));
+        Assert.Contains("cannot take the wheel", footOnly.Body(drive, 0)!);
+
+        var s = new ScriptedStation(() => w, _ => null, control: Sent, handOver: new Hrot.Common.Orders.DriveHandOver(() => w, () => orders));
+        Assert.Null(s.Possess(1));
+        Assert.Null(s.Body(drive, 0));
+        Assert.DoesNotContain(sent, x => x.Id == 2);   // he does not sit at the wheel
+
+        w.AddComponent(car, new Fdp.Toolkit.Behavior.Possession.PossessedBy { Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1, StationNodeId = (StationId)orders.StationFor(car) });
+        s.Frame(0.1);
+        Assert.Equal(2, sent[^1].Id);
+        Assert.True(sent[^1].F.Forward > 0f);
+        Assert.Equal(1f, sent[^1].F.Steer);            // the point is to his left
+        w.GetComponentRW<SimTransform>(car).Position = new Vector3(0f, 97f, 0f);
+        s.Frame(0.2);
+        Assert.Equal((2, 0f, 0f), (sent[^1].Id, sent[^1].F.Forward, sent[^1].F.Steer));   // there: he lets go
+    }
+
     /// <summary>
     /// ⭐⭐ SD-S5v (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13e D-122 / D-125 / D-130, the grammar's <c>do: click</c>) — the scripted trainee CLICKS a HUD
     /// button by its element NAME through the panel's one click path: the button's rectangle is found in the HUD run a view bound to the device keeps (the chip's
@@ -4024,6 +4073,43 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("around and gesturing belong", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("around is a whole count", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("needs path with what field", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ <c>CE-13461</c> — <c>flicker what turn</c>: a vehicle that circles in a junction (5 m radius, 240°) holds; one turning a corner (90°), one that goes 270° round a city block and one weaving ±60° do not.
+    /// 🔴 Red-proofs: the place not asked ⇒ the block · the way it turns not asked ⇒ the weaver.</summary>
+    [Fact]
+    public void CE13461_Flicker_Turn_ACircleInAJunction_NotACornerNorABlock()
+    {
+        string Row(string who) => "{\"name\": \"" + who + "\", \"on\": \"flicker\", \"what\": \"turn\", \"who\": \"" + who + "\", \"deg\": 200, \"m\": 15}";
+        var checks = Parse("{ \"runFor\": 30, \"expect\": [" + string.Join(",", new[] { "Circler", "Corner", "Block", "Weaver" }.Select(Row)) + "] }", out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<SimTransform>();
+        var w = new FakeWorld { World = world };
+        var bodies = new Dictionary<int, Entity>();
+        void Car(string name, int id, float x, float y, float yawDeg)
+        {
+            if (!bodies.TryGetValue(id, out var e)) { e = world.CreateEntity(); world.AddComponent(e, new NetworkIdentity { Value = id }); world.AddComponent(e, new SimTransform()); bodies[id] = e; }
+            world.SetComponent(e, new SimTransform { Position = new System.Numerics.Vector3(x, y, 0f), Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, yawDeg * MathF.PI / 180f) });
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 }, ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, y, 0) } };
+        }
+        var book = new ConditionBook(checks, w, 0);
+        for (int t = 0; t <= 12; t++)
+        {
+            float a = t * 20f * MathF.PI / 180f;
+            Car("Circler", 1, 5f * MathF.Sin(a), 5f - 5f * MathF.Cos(a), t * 20f);
+            Car("Corner", 2, t * 3f, t > 6 ? (t - 6) * 3f : 0f, Math.Clamp((t - 4) * 30f, 0f, 90f));
+            Car("Block", 3, 40f * MathF.Sin(a), 40f - 40f * MathF.Cos(a), t * 22f);
+            Car("Weaver", 4, t, 0f, t % 2 == 0 ? 0f : 60f);
+            book.Observe(t);
+        }
+        book.Finish(13);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.Equal((true, false, false, false), (v["Circler"].Ok, v["Corner"].Ok, v["Block"].Ok, v["Weaver"].Ok));
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "flicker", "who": "A", "what": "turn", "deg": 200}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("needs m", StringComparison.Ordinal));
     }
 
     /// <summary>
