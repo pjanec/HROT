@@ -1,5 +1,5 @@
 {
- "$doc": "lc-beacon — VehicleLights.Emergency bits: 1 beacon, 2 siren, 4 the crew's switch. 'Never drives without its siren' starts at 2 s: SUMO takes the drive at about 1 s and the light rule is evaluated every 0.5 s (CE-5524).",
+ "$doc": "lc-beacon — VehicleLights.Emergency bits: 1 beacon, 2 siren, 4 the crew's switch, 8 the crew's siren switch (CE-3936). 'Never drives without its siren' starts at 2 s: SUMO takes the drive at about 1 s and the light rule is evaluated every 0.5 s (CE-5524).",
  "runFor": 45,
  "$doOrdersAreOperatorInputs": "the operator switching a parked car's beacon on is the thing under test",
  "golden": {
@@ -23,12 +23,7 @@
     "who": "Police 1",
     "path": "VehicleLights.Emergency",
     "op": "in",
-    "value": [
-     1,
-     3,
-     5,
-     7
-    ]
+    "value": [1, 3, 5, 7, 9, 11, 13, 15]
    },
    "before": "switch"
   },
@@ -38,10 +33,7 @@
    "who": "Police 1",
    "path": "VehicleLights.Emergency",
    "op": "in",
-   "value": [
-    5,
-    7
-   ],
+   "value": [5, 7, 13, 15],
    "after": "switch",
    "before": "switch+3"
   },
@@ -52,12 +44,7 @@
     "who": "Police 1",
     "path": "VehicleLights.Emergency",
     "op": "in",
-    "value": [
-     2,
-     3,
-     6,
-     7
-    ]
+    "value": [2, 3, 6, 7, 10, 11, 14, 15]
    }
   },
   {
@@ -66,9 +53,7 @@
    "who": "Police 1",
    "path": "VehicleLights.Emergency",
    "op": "in",
-   "value": [
-    5
-   ],
+   "value": [5, 13],
    "atEnd": true
   },
   {
@@ -76,8 +61,8 @@
    "on": "field",
    "who": "Police 2",
    "path": "VehicleLights.Emergency",
-   "op": "==",
-   "value": 3,
+   "op": "in",
+   "value": [3, 7, 11, 15],
    "before": 20
   },
   {
@@ -87,12 +72,7 @@
     "who": "Police 2",
     "path": "VehicleLights.Emergency",
     "op": "in",
-    "value": [
-     0,
-     1,
-     4,
-     5
-    ],
+    "value": [0, 1, 4, 5, 8, 9, 12, 13],
     "also": [
      {
       "path": "SimVelocity.Linear.0",

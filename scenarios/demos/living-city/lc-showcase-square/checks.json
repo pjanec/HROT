@@ -97,8 +97,8 @@
    "on": "field",
    "who": "Market police post strike 1 #1",
    "path": "VehicleLights.Emergency",
-   "op": "==",
-   "value": 3,
+   "op": "in",
+   "value": [3, 7, 11, 15],
    "after": "the call reaches the HQ"
   },
   {

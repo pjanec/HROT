@@ -501,8 +501,13 @@ namespace Hrot.AI.Behaviors.Brains
             var lights = world.GetComponentRO<VehicleLights>(self);
             // ⭐ MEASURED 2026-12-29: the beacon and siren live in VehicleLights.Emergency (BeaconBit | SirenBit), NOT in a 'Bits' field — a first
             //   draft guessed the name and did not compile. LightRuleSystem sounds the siren only above a speed (CE-13297).
-            byte want = (byte)(on ? (lights.Emergency | VehicleLights.BeaconBit | VehicleLights.SirenBit)
-                                  : (lights.Emergency & ~(VehicleLights.BeaconBit | VehicleLights.SirenBit)));
+            // ⭐⭐ CE-3936 — the crew's SWITCH (BeaconSwitchBit), which LightRuleSystem keeps frame to frame, ⛔ never the beacon / siren bits it recomputes
+            //   every frame: written directly they fought the rule — 3 → 0 → 3 every frame a car was not priority-driving (stuck, on scene): ~2 400 changes
+            //   in 20 min in lc-showcase-square. The beacon bit is set at once (shown this frame); the SIREN stays the rule's alone (driving with priority, moving).
+            //   A crew responding switches BOTH (beacon + siren switch): the rule then sounds the siren whenever it moves, lit and silent while it stands.
+            const byte Switches = VehicleLights.BeaconSwitchBit | VehicleLights.SirenSwitchBit;
+            byte want = (byte)(on ? (lights.Emergency | Switches | VehicleLights.BeaconBit)
+                                  : (lights.Emergency & ~(Switches | VehicleLights.BeaconBit | VehicleLights.SirenBit)));
             if (want == lights.Emergency) return;                // ⛔ no write when nothing changes: a chunk-version bump per frame is churn
             lights.Emergency = want;
             world.SetComponent(self, lights);
