@@ -24,6 +24,6 @@ arrival moved to 112 s ⇒ counted from his own arrival (`heReachesHospital+14`)
 | `ir-triage-transport` | ✅ 7 / 7 (was 4 / 7) |
 | `ir-hospital-admission` · `ce15035-stretcher-ordered` · `-late` · `-roster` · `ir-medics-treat` · `ir-air-ambulance` · `lc-showcase-air-ambulance` | ✅ all PASS |
 | `lc-showcase-square` | ⚠ 2 reds, both red before this change (my CE-13435 run today): "it goes in to its stand" (CE-13434, aero) and "no two service vehicles run into each other"; its beacon row is green now |
-| smoke | ⏳ running (a row follows) |
+| smoke | ✅ **78 / 78 PASS, 0 VOID**, 18:20 → 19:40 (80 min), `scripts/smoke-run.sh` at `ed19c4e42` (CE-13455 + CE-13456 + CE-13458 together) |
 
-Ids allocated: none. After smoke I'm idle — waiting on the coordinator.
+Ids allocated: none. **I'm idle — waiting on the coordinator.**

@@ -134,12 +134,12 @@ namespace HrotDpsPeople
 	// the pelvis keeps its heading - HROT does the turning); shown while he stands still and turns faster than TurnOnDegPerSec (off under
 	// TurnOffDegPerSec), one cycle per TurnClipDegPerSec
 	inline constexpr float TurnOnDegPerSec = 30.f, TurnOffDegPerSec = 12.f, TurnClipDegPerSec = 90.f;
-	inline constexpr float CarriedForwardCm = 80.f;   // the carried man's root ahead of his carrier's (the pair's roots differ; measured)
+	inline constexpr float CarriedForwardCm = 20.f;   // the carried man's root ahead of his carrier's - U-98 (user, live twice: "the patient is still too far from his hands", "~1 meter way too far"): the lab's pelvis gap 91 cm at 80, 20 cm at 20, 45 cm (behind) at 0
 	inline constexpr float CarriedLoopEnd = 0.9f, CarriedLayDownEnd = 7.5f;
 	// U-75 b (user 2026-12-30: the Mixamo "Tender Placement" pair, carrier + carried, 9.27 s, one take): played from PlaceFrom (the walk-in before
 	// the kneel cut: HROT has stopped him) to its end - kneel and lower 2-4 s, he lies still by 6.4 s, the carrier stands by 8.4 s (S/carry, measured).
 	// The carried clip's root sits 20 cm further back against the carrier's hands than Being Carried's ⇒ PlacedForwardCm = CarriedForwardCm - 20
-	inline constexpr float PlaceFrom = 1.8f, PlaceEnd = 9.25f, PlacedForwardCm = 60.f;   // measured 2026-12-30: pelvis 97 cm steady to 0.9 s, down to 16 cm by 4.2 s, still by 7.5 s
+	inline constexpr float PlaceFrom = 1.8f, PlaceEnd = 9.25f, PlacedForwardCm = 0.f;   // measured 2026-12-30: pelvis 97 cm steady to 0.9 s, down to 16 cm by 4.2 s, still by 7.5 s
 	inline constexpr int32 WoundedLyingClips = 7;   // Wounded.Lying.0 .. 6 (hrot_person_kit ROLES; U-70 added 6)
 	inline constexpr double FallSeconds = 3.0;      // the fall (Dying / Death.<stance>) before he lies in a living loop
 	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;

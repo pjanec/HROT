@@ -120,7 +120,7 @@ public sealed class ReplaySearchPanel
                 if (_hitsVersion == _resultsVersion) return _hits;
                 var list = new SearchHit[_results.Count + _lifecycleResults.Count];
                 int n = 0;
-                for (int i = 0; i < _results.Count; i++) list[n++] = new SearchHit(_results[i].FrameIndex, _results[i].Entity, _results[i].ContextMessage, _results[i].NetworkId);
+                for (int i = 0; i < _results.Count; i++) list[n++] = new SearchHit(_results[i].FrameIndex, _results[i].Entity, _results[i].ContextMessage, FederatedId(_results[i]));
                 for (int i = 0; i < _lifecycleResults.Count; i++) list[n++] = new SearchHit(_lifecycleResults[i].StartFrame, _lifecycleResults[i].Entity, _lifecycleResults[i].MatchContext);
                 _hitsVersion = _resultsVersion;
                 return _hits = list;
@@ -151,6 +151,9 @@ public sealed class ReplaySearchPanel
 
     /// <summary>⭐ G-7 S5 (I6) — a click on a FEDERATED hit (a network id): the host seeks its frame (a frame of the primary node's recording) and selects the unit BY NETWORK ID — the hit's <c>Entity</c> is a handle in one participant's file, not in the shown world. Null ⇒ falls back to the match callback.</summary>
     public Action<int, long>? FederatedMatchSelected { get; set; }
+
+    /// <summary>A FEDERATED hit's network id, else 0. ⭐ CE-13440: a single-file hit carries its id too now, but its frame is that file's — it keeps the host's own match path.</summary>
+    private static long FederatedId(SearchResultDto r) => r.NodeId >= 0 ? r.NetworkId : 0;
 
     private void Match(int frame, Entity entity, long networkId)
     {
@@ -787,10 +790,10 @@ public sealed class ReplaySearchPanel
                 ImGuiApi.TableNextRow();
                 ImGuiApi.TableSetColumnIndex(0);
                 if (ImGuiApi.SmallButton($"Frame {r.FrameIndex}##seek{i}"))
-                    Match(r.FrameIndex, r.Entity, r.NetworkId);
+                    Match(r.FrameIndex, r.Entity, FederatedId(r));
                 ImGuiApi.TableSetColumnIndex(1);
                 if (ImGuiEntityLink.Draw(r.NetworkId > 0 ? $"net {r.NetworkId}" : r.Entity.ToString()))
-                    Match(r.FrameIndex, r.Entity, r.NetworkId);
+                    Match(r.FrameIndex, r.Entity, FederatedId(r));
                 ImGuiApi.TableSetColumnIndex(2);
                 ImGuiApi.TextUnformatted(r.ContextMessage);
                 ImGuiApi.PopID();

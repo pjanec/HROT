@@ -20,6 +20,30 @@ namespace Hrot.ClusterRunner.Integration.Tests;
 /// </summary>
 public sealed class EventSerializationHelperTests
 {
+    private sealed class Link { public string Name = ""; public Link? Next; public Link? Other; public System.Type? Kind; }
+
+    /// <summary>⭐ <c>CE-13443</c> — an object reached twice side by side is SHARED: written twice. One that contains itself is a cycle: cut. A chain deeper than the JSON
+    /// writer takes is cut too, and a <c>Type</c> is its name. 🔴 Before: everything ever written counted as "circular".</summary>
+    [Fact]
+    public void CE13443_ASharedObject_IsWrittenTwice_ACycleIsCut()
+    {
+        var clips = new Link { Name = "clips", Kind = typeof(string) };
+        var door = new Link { Name = "door", Next = clips, Other = clips };
+        string json = EventSerializationHelper.SerializeToJson(door);
+        Assert.DoesNotContain("circular", json);
+        using (var doc = JsonDocument.Parse(json))
+            Assert.Equal(("clips", "clips", "System.String"), (doc.RootElement.GetProperty("Next").GetProperty("Name").GetString(),
+                doc.RootElement.GetProperty("Other").GetProperty("Name").GetString(), doc.RootElement.GetProperty("Other").GetProperty("Kind").GetString()));
+
+        clips.Next = door;   // now a real cycle
+        using (var doc = JsonDocument.Parse(EventSerializationHelper.SerializeToJson(door)))
+            Assert.Equal("<<circular reference>>", doc.RootElement.GetProperty("Next").GetProperty("Next").GetString());
+
+        var chain = new Link { Name = "0" };
+        for (int i = 1; i < 200; i++) chain = new Link { Name = "n", Next = chain };
+        Assert.Contains("too deep", EventSerializationHelper.SerializeToJson(chain));
+    }
+
     /// <summary>
     /// A SpawnEntityCommand carrying a boxed EntityInfo in InitialComponents must
     /// serialize with the EntityInfo.Name (a FixedString64) readable as a string.

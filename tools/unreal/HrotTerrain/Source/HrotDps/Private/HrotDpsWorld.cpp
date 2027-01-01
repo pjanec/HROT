@@ -2189,7 +2189,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			if (GunSM && Skin)
 			{
 				FVector Hand = Skin->DoesSocketExist(K->WeaponSocket) ? Skin->GetSocketLocation(K->WeaponSocket) : Body->GetActorLocation();
-				Hand.Z = Body->GetActorLocation().Z + (E.bWasPistol ? 1.5 : 3.0);   // on the ground under his hand
+				Hand.Z = Body->GetActorLocation().Z - E.MeshZ + (E.bWasPistol ? 1.5 : 3.0);   // on the ground under his hand (U-98 live: the US soldier actor stands MeshZ 90 cm above his feet - the gun floated)
 				const float Yaw = Body->GetActorRotation().Yaw + float((FMath::Abs(E.Person.EntityId) * 37) % 120 - 60);
 				UStaticMeshComponent* G = NewObject<UStaticMeshComponent>(Body);
 				G->SetStaticMesh(GunSM); G->SetMobility(EComponentMobility::Movable); G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -4508,6 +4508,10 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	if (!K || !K->Clip(FName(R->Role))) return No(TEXT("the body has no clip for it"));
 	const FVector Hips = VA->GetActorTransform().TransformPosition(FVector(R->Hips[0] * 100.f, -R->Hips[1] * 100.f, R->Hips[2] * 100.f));
 	const FVector Seat = HrotDpsMotion::ToUnreal(bEnter ? P.LinkTo : P.LinkFrom, OriginCm);
+	// U-99 (live 2027-01-01, lc-showcase-buffalo: the officer "stays in this pose out of a car stuck to the car when car drives away"): HROT's seat
+	// point for this man, in the vehicle's frame - his drawn seat is the kit's NEAREST to it (HROT's seat numbers are not the kit's: its seat 0 here
+	// was the front passenger, the cruiser kit's the driver)
+	if (bEnter) { E.SeatLocal = VA->GetActorTransform().InverseTransformPosition(Seat); E.SeatLocalFor = VehicleId; }
 	const double Off = FVector::Dist(Hips, Seat) / 100.0;
 	// U-95: a borrowed row is MOVED to HROT's seat point (the artifact the user accepts: the hands reach a little off the door); an own row must sit there
 	if (Off > (Dn ? 1.2 : 0.5)) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
@@ -4537,7 +4541,9 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	const FTransform VT(VA->GetActorQuat(), VA->GetActorLocation());
 	const FQuat BodyQ = VT.GetRotation() * Rot.Quaternion();
 	const FVector BodyP = VT.TransformPosition(Loc);
-	const FTransform Rel = Body->GetRelativeTransform();
+	// U-98 (live 2027-01-01, lc-showcase-armed-response: "rendered 1 meter below they should normally sit"): the body's place in the ACTOR, not in its
+	// parent - the US soldier's leader (SkeletalMesh_0) hangs under a component that carries his 90 cm origin height; its own relative missed it
+	const FTransform Rel = Body->GetComponentTransform().GetRelativeTransform(A->GetActorTransform());
 	const FVector Sc = A->GetActorScale3D().GetAbs();
 	const FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();
 	const FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
@@ -6141,14 +6147,22 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	bool bAnimal = false;
 	if (E.SeatVehicleId != 0) if (const FEnt* C = Ents.Find(E.SeatVehicleId)) { Mount = C->Actor.Get(); bAnimal = C->bAnimal; }
 	const TArray<FHrotSeat> Seats = Mount ? UHrotRiding::SeatsOf(Mount) : TArray<FHrotSeat>();
-	const int32 Seat = E.SeatIndex == 255 ? 0 : E.SeatIndex;
+	int32 Seat = E.SeatIndex == 255 ? 0 : E.SeatIndex;
+	if (!bAnimal && Mount && E.SeatLocalFor == E.SeatVehicleId && Seats.Num() > 0)   // U-99: the kit seat nearest HROT's own seat point for him
+	{
+		double Best = 1e30;
+		for (int32 I = 0; I < Seats.Num(); ++I)
+			if (const double D = FVector::DistSquared(Seats[I].Offset.GetLocation(), E.SeatLocal); D < Best) { Best = D; Seat = I; }
+	}
 	// a kit names only OPEN seats (an animal's saddle, a motorcycle's driver and pillion — U-17j / U-17l); a closed seat (an APC's) has
 	// none, so its man stays hidden inside. ⚠ HROT's SeatExposed is per seat RULE, not "visible": a pillion's firing seat says it, a
 	// motorcycle driver's need not — the kit's seat list decides
 	// U-43 (HROT CE-3737): aboard a boat from the water HROT SEATS him first and then plays OverSide up to the seat - he sits only when it ends
 	const bool bClimbingAboard = E.Person.LinkKind == HrotDpsPeople::LinkOverSide && E.Person.LinkDuration > 0;
 	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat) && !Seats[Seat].bModelled;   // U-96: a modelled occupant's seat hides HROT's man
-	const bool bCan = bSeatDrawn && !bClimbingAboard;
+	// U-99: never seated while a door crossing runs (in or out) - the boarding clip places him; seated only once it has ended
+	const bool bCrossing = (E.Person.LinkKind == HrotDpsPeople::LinkEnterVehicle || E.Person.LinkKind == HrotDpsPeople::LinkExitVehicle) && E.Person.LinkDuration > 0;
+	const bool bCan = bSeatDrawn && !bClimbingAboard && !bCrossing;
 	// live 2026-12-11 (user's picture: "funny legs peeking out at the bottom" of the HMMWV - its RWS gunner, an EXPOSED seat): a vehicle model with no
 	// such seat cannot show him where HROT seats him - he stood at HROT's point, inside the stand-in, legs out below ⇒ drawn as inside (hidden)
 	E.bNoDrawnSeat = Mount && !bAnimal && !bSeatDrawn;   // (not bCan: a man climbing aboard has a seat - he is not hidden inside)
@@ -6171,13 +6185,17 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	{
 		static TWeakObjectPtr<UHrotPersonKit> RefKit;
 		if (!RefKit.IsValid()) RefKit = LoadObject<UHrotPersonKit>(nullptr, TEXT("/Game/Hrot/People/DA_Person_USSoldier.DA_Person_USSoldier"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (const UHrotPersonKit* Ref = RefKit.Get(); Ref && E.Kit.IsValid() && E.Kit.Get() != Ref)
+		// U-98: the body this mount's seats were fitted on (a vehicle kit says it; none = the US soldier)
+		const UHrotPersonKit* Fit = RefKit.Get();
+		if (const AHrotVehicle* MV = Cast<AHrotVehicle>(Mount); MV && MV->Kit && !MV->Kit->SeatsFittedOn.IsNull())
+			if (const UHrotPersonKit* F = MV->Kit->SeatsFittedOn.LoadSynchronous()) Fit = F;
+		if (const UHrotPersonKit* Ref = Fit; Ref && E.Kit.IsValid() && E.Kit.Get() != Ref)
 		{
 			BodyYaw = E.MeshYaw - (-90.f - Ref->YawOffset);
 			BodyZ = E.MeshZ - (-Ref->ZOffset);
 			if (FMath::Abs(BodyYaw) > 1.f || FMath::Abs(BodyZ) > 1.f)
-				UE_LOG(LogHrotDpsWorld, Display, TEXT("rider %d (%s, body %s): seated turned %.0f deg, %.0f cm against the US soldier the seats fit"),
-					int32(EntityOfActor(A)), *E.Name, *E.Kit->GetName(), BodyYaw, BodyZ);
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("rider %d (%s, body %s): seated turned %.0f deg, %.0f cm against %s, the body the seats fit"),
+					int32(EntityOfActor(A)), *E.Name, *E.Kit->GetName(), BodyYaw, BodyZ, *Ref->GetName());
 		}
 	}
 	if (!E.bRiding && bCan && UHrotRiding::SitOn(A, Mount, Seat, BodyYaw, BodyZ))
