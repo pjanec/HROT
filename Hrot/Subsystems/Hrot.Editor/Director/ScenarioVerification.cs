@@ -1234,7 +1234,7 @@ namespace Hrot.Editor.Director
         /// ⭐ <c>CE-2539</c> (DESIGN_Combat_Realism_Pack §4) — <c>flicker</c>: for the LIVE units <see cref="AnchorSpec.Who"/> names, a unit holds when within the last
         /// <see cref="CheckCue.Over"/> s his stance ORDER changed (<c>what: stance</c> — <c>StanceIntent.TargetStance</c>; 📐 the body's <c>StanceStatus</c> reads Standing in
         /// the headless editor) or his yaw REVERSED direction after a swing of more than <see cref="CheckCue.Deg"/> (<c>what: heading</c>) at least
-        /// <see cref="CheckCue.Changes"/> times. 📌 The car shootout's crouch-stand-crouch and left-right turning (user, `2026-12-12`).
+        /// <see cref="CheckCue.Changes"/> times; <c>what: turn</c> (CE-13461) — he turned one way through more than <c>deg</c> within <c>m</c> metres. 📌 The car shootout's crouch-stand-crouch and left-right turning (user, `2026-12-12`).
         /// </summary>
         private bool FlickerHolds(CheckCue c)
         {
@@ -1257,6 +1257,19 @@ namespace Hrot.Editor.Director
                     if (c.Mask != 0) value = (Num(At(comps, c.Path!)) is { } bits ? (long)bits & c.Mask : 0L).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     if (t.Stance != null && t.Stance != value) t.Changes.Enqueue(_rel);
                     t.Stance = value;
+                }
+                else if (c.What == "turn")   // ⭐ CE-13461 — turned one way through more than deg without leaving the m metres it began to turn in: a circle about a junction's middle, never a corner nor the way round a block
+                {
+                    if (YawOf(id, mount: false) is not { } yaw || PositionOf(id) is not { } p) continue;
+                    var at = new System.Numerics.Vector2(p.X, p.Y);
+                    float d = t.HasYaw ? yaw - t.Yaw : 0f; d -= 360f * MathF.Round(d / 360f);
+                    int dir = d > 0.5f ? 1 : d < -0.5f ? -1 : 0;
+                    if (!t.HasYaw || (dir != 0 && dir != t.Dir) || System.Numerics.Vector2.Distance(t.Was, at) > c.M) { t.Was = at; t.Swing = 0f; t.Dir = dir; }
+                    if (dir != 0) t.Swing += MathF.Abs(d);
+                    t.Yaw = yaw; t.HasYaw = true;
+                    units++;
+                    if (Lasted(c, id, t.Swing > c.Deg)) held++;
+                    continue;
                 }
                 else
                 {

@@ -1,0 +1,194 @@
+From ee24a5a12ad0685b5af7a654497aa12959a5fd8b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 19:03:17 +0000
+Subject: [PATCH 1/2] HROT CE-13459: a host's vehicle keeps the only lane its
+ route turns from (Engine.SetKeepsTurnLane)
+
+A lane that is best on its own edge carries the DOWNSTREAM lane's bestLaneOffset, which
+switches off the keep-right stay rules: a left-turner standing at a red light left its
+only turn lane, missed the turn and was re-routed, at light after light. Per vehicle and
+off by default; LiveCitySim.SpawnExternalVehicle sets it. City demand is unchanged.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFZqNjKd1mh2saRMu7ua9V
+---
+ src/Sim.Core/Engine.cs                        | 28 +++++++
+ src/Sim.Core/VehicleRuntime.cs                |  3 +
+ src/Sim.LiveCity/LiveCitySim.cs               |  2 +
+ .../HrotTurnLaneAtRedTests.cs                 | 77 +++++++++++++++++++
+ 4 files changed, 110 insertions(+)
+ create mode 100644 tests/Sim.LiveCity.Tests/HrotTurnLaneAtRedTests.cs
+
+diff --git a/src/Sim.Core/Engine.cs b/src/Sim.Core/Engine.cs
+index 64b2ef6..48df218 100644
+--- a/src/Sim.Core/Engine.cs
++++ b/src/Sim.Core/Engine.cs
+@@ -2902,6 +2902,23 @@ public sealed partial class Engine : IEngine
+         return new VTypeHandle(_vTypeIds.Count - 1);
+     }
+ 
++    // HROT CE-13459: this vehicle stays in the only lane its route turns from (no keep-right out of it), whatever lane the NEXT edge wants -- what SUMO gets
++    // by zeroing an edge's best lane's offset (MSVehicle.cpp:6134). PER VEHICLE and off by default: given to a whole dense city it changes the queues of every
++    // junction (measured over an hour of demo_city: with the junction gates off the city gridlocked, 2997 -> 1136 arrivals). False for a stale handle.
++    public bool SetKeepsTurnLane(VehicleHandle handle, bool keeps)
++    {
++        var idx = (int)handle.Index; // not TryResolveActive: a host sets it at the spawn, while the vehicle is still pending
++        if (idx < 0 || idx >= _vehicles.Count || idx >= _vehicleGeneration.Length || _vehicleGeneration[idx] != handle.Generation)
++        {
++            return false;
++        }
++
++        var v = _vehicles[idx];
++        v.KeepsTurnLane = keeps;
++        v.KeepRightStayCacheLane = -1; // the memo was made under the other rule
++        return true;
++    }
++
+     // H17 (HROT road convoy): a live vehicle's current maximum speed (its resolved vType's, or a SetVehicleParams override) -- read-only, so a
+     // host that caps it can restore exactly what was there. False when the handle is not an active vehicle.
+     public bool TryGetVehicleMaxSpeed(VehicleHandle handle, out double maxSpeed)
+@@ -15049,6 +15066,7 @@ public sealed partial class Engine : IEngine
+ 
+         var bestLanes = BestLanesCached(routeId, route.Edges, fromLane.EdgeId);
+         var currContinues = false;
++        var ownLaneContinues = false;
+         var rightLeavesRoute = false;
+         var rightSoon = false;
+         foreach (var continuation in bestLanes)
+@@ -15057,6 +15075,7 @@ public sealed partial class Engine : IEngine
+             {
+                 // SUMO's `bestLaneOffset == 0`: ego's own lane is on the best (route) path.
+                 currContinues = continuation.BestLaneOffset == 0;
++                ownLaneContinues = continuation.AllowsContinuation;
+                 // Entry 34: ego's own continuation length (SUMO's curr.length) rides along in the
+                 // same memoized pass -- feeds thisLaneVSafe in the right-direction LC block.
+                 currContLength = continuation.Length;
+@@ -15074,6 +15093,15 @@ public sealed partial class Engine : IEngine
+             }
+         }
+ 
++        // HROT CE-13459 (SetKeepsTurnLane, this vehicle only): ego's lane goes on and the right lane leaves the route HERE, yet the offset points
++        // right -- it is the DOWNSTREAM lane's, carried up by BackwardPassEdge (MSVehicle.cpp:6134 zeroes it for an edge's best lane). Read as
++        // "right is toward best" it skipped every stay rule: a car standing at the red light keep-righted out of its only turn lane.
++        if (v.KeepsTurnLane && ownLaneContinues && rightLeavesRoute && currOffset < 0)
++        {
++            currOffset = 0;
++            currContinues = true;
++        }
++
+         return currContinues && rightLeavesRoute && rightSoon;
+     }
+ 
+diff --git a/src/Sim.Core/VehicleRuntime.cs b/src/Sim.Core/VehicleRuntime.cs
+index 4b1baf5..a01121c 100644
+--- a/src/Sim.Core/VehicleRuntime.cs
++++ b/src/Sim.Core/VehicleRuntime.cs
+@@ -195,6 +195,9 @@ internal sealed class VehicleRuntime
+     public float JunctionYieldFoeSpeed = -1f;
+     public bool KeepRightStaySuppress;
+ 
++    // HROT CE-13459: stays in the only lane its route turns from (Engine.SetKeepsTurnLane).
++    public bool KeepsTurnLane;
++
+     // Turn-lane segregation fix (docs/GETBESTLANES-RESUME.md follow-up): the position-INDEPENDENT
+     // components of SUMO's stayOnBest rule 2 (MSLCM_LC2013.cpp:1410-1418: `bestLaneOffset == 0 &&
+     // neighLeftPlace * 2 < laDist`), cached alongside the VARIANT_21 memo above (same LaneHandle key,
+diff --git a/src/Sim.LiveCity/LiveCitySim.cs b/src/Sim.LiveCity/LiveCitySim.cs
+index a276233..de92a59 100644
+--- a/src/Sim.LiveCity/LiveCitySim.cs
++++ b/src/Sim.LiveCity/LiveCitySim.cs
+@@ -1565,6 +1565,8 @@ public sealed class LiveCitySim : IDisposable
+             return false; // a live vehicle (demand's or a previous shadow's) already has this id
+         }
+ 
++        _engine.SetKeepsTurnLane(handle, true); // HROT CE-13459: a host's vehicle at the red light keeps the lane it turns from
++
+         _externalVehicles ??= new Dictionary<string, VehicleHandle>(StringComparer.Ordinal);
+         _externalVehicleIds ??= new Dictionary<VehicleHandle, string>();
+         _externalArrived ??= new HashSet<string>(StringComparer.Ordinal);
+diff --git a/tests/Sim.LiveCity.Tests/HrotTurnLaneAtRedTests.cs b/tests/Sim.LiveCity.Tests/HrotTurnLaneAtRedTests.cs
+new file mode 100644
+index 0000000..c161ead
+--- /dev/null
++++ b/tests/Sim.LiveCity.Tests/HrotTurnLaneAtRedTests.cs
+@@ -0,0 +1,77 @@
++using System;
++using System.IO;
++using System.Linq;
++using Xunit;
++
++namespace Sim.LiveCity.Tests;
++
++// HROT CE-13459 -- a car routed LEFT from the only lane that turns left, and RIGHT at the junction after, stands at a red light: it keeps its lane.
++// MSVehicle::updateBestLanes ends with "else bestLaneOffset = 0" for an edge's best lane (MSVehicle.cpp:6134); here the lane inherits the
++// DOWNSTREAM lane's offset (-1: "go one right", meant for the next edge), which switched off every keep-right STAY rule (a host vehicle now asks the lane itself: Engine.SetKeepsTurnLane), so the standing car
++// keep-righted out of its turn lane, missed the turn, and was re-routed -- at light after light.
++public class HrotTurnLaneAtRedTests
++{
++    // v1 (two lanes east, 250 m) -> B, a light that is always red: lane 1 turns left into v2 (two lanes north), lane 0 goes straight into v3.
++    // v2 -> C: only its RIGHT lane (0) goes on, right into v4.
++    private const string NetXml = """
++        <net>
++          <edge id=":B_0" function="internal"><lane id=":B_0_0" index="0" speed="13.9" length="5.00" shape="350.00,98.40 355.00,98.40"/></edge>
++          <edge id=":B_1" function="internal"><lane id=":B_1_0" index="0" speed="13.9" length="8.00" shape="350.00,101.60 353.00,103.00 355.20,110.00"/></edge>
++          <edge id=":C_0" function="internal"><lane id=":C_0_0" index="0" speed="13.9" length="5.00" shape="358.40,310.00 360.00,313.00 363.00,315.00"/></edge>
++          <edge id="v1" from="A" to="B">
++            <lane id="v1_0" index="0" speed="13.9" length="250.0" shape="100.00,98.40 350.00,98.40"/>
++            <lane id="v1_1" index="1" speed="13.9" length="250.0" shape="100.00,101.60 350.00,101.60"/>
++          </edge>
++          <edge id="v2" from="B" to="C">
++            <lane id="v2_0" index="0" speed="13.9" length="200.0" shape="358.40,110.00 358.40,310.00"/>
++            <lane id="v2_1" index="1" speed="13.9" length="200.0" shape="355.20,110.00 355.20,310.00"/>
++          </edge>
++          <edge id="v3" from="B" to="D"><lane id="v3_0" index="0" speed="13.9" length="200.0" shape="355.00,98.40 555.00,98.40"/></edge>
++          <edge id="v4" from="C" to="E"><lane id="v4_0" index="0" speed="13.9" length="200.0" shape="363.00,315.00 563.00,315.00"/></edge>
++          <tlLogic id="B" type="static" programID="0" offset="0"><phase duration="99999" state="rr"/></tlLogic>
++          <junction id="A" type="dead_end" x="100.00" y="100.00" incLanes="" intLanes="" shape=""/>
++          <junction id="B" type="traffic_light" x="353.00" y="100.00" incLanes="v1_0 v1_1" intLanes=":B_0_0 :B_1_0" shape=""/>
++          <junction id="C" type="priority" x="358.00" y="312.00" incLanes="v2_0 v2_1" intLanes=":C_0_0" shape=""/>
++          <junction id="D" type="dead_end" x="555.00" y="98.00" incLanes="v3_0" intLanes="" shape=""/>
++          <junction id="E" type="dead_end" x="563.00" y="315.00" incLanes="v4_0" intLanes="" shape=""/>
++          <connection from="v1" to="v3" fromLane="0" toLane="0" via=":B_0_0" tl="B" linkIndex="0" dir="s" state="O"/>
++          <connection from="v1" to="v2" fromLane="1" toLane="1" via=":B_1_0" tl="B" linkIndex="1" dir="l" state="O"/>
++          <connection from="v2" to="v4" fromLane="0" toLane="0" via=":C_0_0" dir="r" state="M"/>
++          <connection from=":B_0" to="v3" fromLane="0" toLane="0" dir="s" state="M"/>
++          <connection from=":B_1" to="v2" fromLane="0" toLane="1" dir="s" state="M"/>
++          <connection from=":C_0" to="v4" fromLane="0" toLane="0" dir="s" state="M"/>
++        </net>
++        """;
++
++    [Fact]
++    public void ACarStandingAtTheRed_KeepsTheLaneItTurnsFrom()
++    {
++        var dir = Path.Combine(Path.GetTempPath(), "livecity-ce13459-" + Guid.NewGuid().ToString("N"));
++        Directory.CreateDirectory(dir);
++        File.WriteAllText(Path.Combine(dir, "net.xml"), NetXml);
++        var cfg = LiveCityConfig.ForDataset(dir);
++        cfg.X0 = 0; cfg.Y0 = 0; cfg.X1 = 700; cfg.Y1 = 500;
++        cfg.CarTargetConcurrent = 0;
++        try
++        {
++            using var sim = new LiveCitySim(cfg);
++            Assert.True(sim.SpawnExternalVehicle("hrot:1", 120.0, 101.6, 0.0, 10.0, 500.0, 315.0));
++            double x = 0.0;
++            for (var i = 0; i < 400; i++)
++            {
++                sim.Step();
++                foreach (var car in sim.SampleCars().Where(c => c.Name == "hrot:1"))
++                {
++                    x = car.X;
++                    Assert.True(car.Y > 100.5, $"step {i}: it left its turn lane at x {car.X:F1} (y {car.Y:F1})");
++                }
++            }
++
++            Assert.InRange(x, 340.0, 350.0);   // it did stand at the line all that time
++        }
++        finally
++        {
++            Directory.Delete(dir, recursive: true);
++        }
++    }
++}
+-- 
+2.43.0
+

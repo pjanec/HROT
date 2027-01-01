@@ -1,0 +1,71 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-underground, §8.4 (CE-13445)",
+  "runFor": 200,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "① the car starts under the ground (made below, never seen from the street)",
+      "on": "field",
+      "who": "Underground car",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": -3.0,
+      "before": 1
+    },
+    {
+      "name": "② it climbs the ramp out of the garage on our own path",
+      "on": "field",
+      "who": "Underground car",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": -3.0,
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": -1.0
+        }
+      ]
+    },
+    {
+      "name": "② … and reaches the ground",
+      "on": "field",
+      "who": "Underground car",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": -0.5,
+      "before": 60
+    },
+    {
+      "name": "③ on the road it is SUMO's: ours is ended (a plain SUMO car under its id)",
+      "never": {
+        "on": "exists",
+        "who": "Underground car"
+      },
+      "after": 120
+    },
+    {
+      "name": "④ it never drops through the deck",
+      "never": {
+        "on": "field",
+        "who": "Underground car",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": -4.6
+      }
+    },
+    {
+      "name": "③ it comes back OURS under the SAME id (1001) at house-garage-2's driveway road point (the lane it came on: 217.8, 246.8; ≤ 5 m)",
+      "on": "near",
+      "who": "1001",
+      "point": [
+        217.8,
+        246.8
+      ],
+      "within": 5,
+      "after": 20
+    }
+  ]
+}

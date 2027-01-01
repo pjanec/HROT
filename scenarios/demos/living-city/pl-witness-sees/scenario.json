@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "WHAT: no bomb, no bang \u2014 a man lies badly hurt on the square and the bystanders are going about their day. One of them SEES him and phones it in himself (CE-13372: the blast is one cue among many). JUDGE: a bystander remembers something he never heard, his call reaches the HQ, and nobody was scripted to notice."
+  "description": "WHAT: no bomb, no bang — a man lies badly hurt on the square and the bystanders are going about their day. One of them SEES him and phones it in himself (CE-13372: the blast is one cue among many). JUDGE: a bystander remembers something he never heard, his call reaches the HQ, and nobody was scripted to notice."
  },
  "entities": {
   "13315000-0000-4000-8000-000000000001": {
@@ -25,34 +25,21 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 660
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
+    "Name": "services/hospital",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "hospital"
-   },
-   "DroneStock": {
-    "Type0": 176,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Neutral",
+     "building": "hospital",
+     "cars": 2,
+     "helicopters": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000002": {
@@ -70,46 +57,52 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 662
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
+    "Name": "services/police-station",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "police"
-   },
-   "DroneStock": {
-    "Type0": 178,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police",
+     "cars": 2,
+     "drones": 0,
+     "armed": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000003": {
-   "TkbIdentity": {
-    "TkbType": 8850
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
    },
-   "TrafficDemand": {
-    "TargetCars": 25,
-    "Seed": 1,
-    "StepSeconds": 0.5,
-    "TargetPedestrians": 0,
-    "CarSpawnPerStep": 5
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/traffic",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/traffic",
+    "Args": {
+     "cars": 25,
+     "perStep": 5,
+     "seed": 1
+    }
    }
   },
   "13315000-0000-4000-8000-000000000004": {

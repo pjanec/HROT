@@ -9,6 +9,7 @@ known-rot: §5l's separate `NavLayerMask.Amphibious` layer is SUPERSEDED by ../n
   · §5f's premise "the path is kept; it was never wrong — the hull's heading was" is observed FAILING (user, 2026-11-23, CE-5048): a hull recovers, then drives almost the same way back into the building — the path itself can be the problem; an investigation is filed (CE-5048). 📐 MEASURED 2026-11-23 (terrain, CE-5052): in the Stechovice wedge the path was clear — the GUARD leaked: a recovery reversing while turning swung the long side onto a house's convex corner, which `StepBarrier` (centre, 4 corners, nose / tail) never traces; the premise stands for that case, ⇒ ✅ BUILT the same day: the guard also traces the hull's four EDGES at the new pose (§5f table, the CE-5052 row).
 known-conflict: docs/designs/navig-2/Navigation_Design_v2_0.md §7.1 routes Naval / Flying as extra KinematicsMode values INSIDE CarKinematics ("impl TBD", never built); this proposal gives each domain its own module instead (MD-B) — reconcile on approval.
 related-designs:
+  - ../vehicle-tactics/DESIGN_Road_Convoy.md — OWNS the lane our own routes drive in (S-4) and how two lanes are joined at a crossing (CE-13461, §5c.1)
   - ../naval/DESIGN_Vehicles_In_Water.md — OWNS how an amphibian PLANS (on the VEHICLE layer, VW-11 — supersedes §5l's separate layer) and how MD-F is composed (CarKinematics + `HullFloat`, VW-10); and vehicle fords / brooks (CE-3837, CE-3815)
   - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — the SAME principle for a man in the water (one mover size, one mesh, water a priced area); §5l here applies it to amphibians
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings carried by a body of any domain, and the rider carry that runs after every motion module (CE-3592)
@@ -275,6 +276,28 @@ arc reaches it. Neither reversing nor a looser arrival is needed.
 
 ⭐ Rail: `CarKinematicsSystemTests.CE2206_AHullSentToAPointInsideItsTurningCircle_Arrives` (an M1 sent 2.3 m to its left, both modes:
 arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205 (the cycle's 4 m arrival) stays: it serves that caller.
+
+### 5c.1 Amended — the same rule for the MIDDLE of a path — `CE-13461` (`2027-01-01`, aero; the user, watching `lc-showcase-armed-response`; build-state: BUILT)
+
+🔒 The user: *"instead of turning right on a crossroad the ambulance made 270 left turn around the center of the same crossroad (still within it)"*.
+
+| 📐 measured (the run traced at 0.15 s) | |
+|---|---|
+| whose driving | HROT's own (`NavigationIntent.Mode` = `PathToPoint`), just after SUMO handed the ambulance over askew, 5 m from its lane |
+| what it did | full left lock for 360° and more, progress on the path standing still (5.4 m) — five times in one run; the weaving is the same circle cut short |
+| why | the path's next point lay INSIDE the hull's smallest turning circle; pure pursuit circles such a point. §5c covered only a path's end and a direct move |
+
+| rule (`HullClearance.PastTheUnreachable`, asked by the follower AND by the rehearsal `WayOnClear`) | |
+|---|---|
+| when | the aim is more than 60° off the nose and inside the turning circle — ⛔ not in a tight curve being followed |
+| then | follow on from the first later point of the path ONE turn reaches, within 4 turning radii, entered along the path's way |
+| ⛔ never passed over | a wall or water on the straight way there; a leg of the path in water or over a link (📐 `CE-3867`'s 2 m shallow strip) ⇒ as before |
+
+⭐ The second cause, the PATH itself: at a crossing our lane route ran up to the middle of the junction and back — [Road Convoy S-4](../vehicle-tactics/DESIGN_Road_Convoy.md), `RoadGraphRouter.JoinLanes`.
+
+⭐⭐ The third, the WEAVING (*"trying to avoid something what was not standing in its way"*): the avoidance kept 2 × `AvoidanceRadius` (6 m) from the CENTRE of whatever stood near, so every service vehicle swung 5 m out at 41° round a patrol car parked in the next lane. ⇒ a vehicle's avoidance passes over what STANDS beside its way with 0.5 m to spare (a vehicle, as it is turned) or 0.7 m (a person) — `StandsBesideTheWay`, CE-6014's rule for a man down made general. What stands IN its way is braked for and gone round as before (§5f.3).
+
+Rails `CarKinematicsSystemTests.CE13461_*` (4 rows, 430–490° without the rule). Scenario rows: `lc-showcase-armed-response` — no circle in a junction (`flicker what: turn`), no weaving.
 
 ## 5d. The rotorcraft: a flyer that IS its warhead strikes its point — never brakes, never arrives — `CE-2211` (`2026-10-16`, behaviors, cross-lane)
 

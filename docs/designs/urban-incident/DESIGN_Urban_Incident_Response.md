@@ -2236,7 +2236,7 @@ and the police car reaches it; the ambulance's own arrival waits on CE-2633 or s
 | ⚠ **known limit**: `CommandPicture` holds 6 subordinate rows | a police group arriving with all 6 taken gets no row ⇒ its `ObjectiveSecure` is not seen and only the standoff applies |
 | one state step per tick | Called → Dispatched → Assessing → Securing can pass in a few ticks when police are on scene at once (this scenario) — the rows check the states that last |
 
-### 21.5a CD-0 — the HQ answers SEVERAL incidents and CLOSES each one (CE-13432, terrain, `2027-01-01`) — build-state: DESIGN (building slice by slice, below)
+### 21.5a CD-0 — the HQ answers SEVERAL incidents and CLOSES each one (CE-13432, terrain, `2027-01-01`) — build-state: BUILT (S1–S3; as built below)
 
 🔒 User: *"do CD-0 now with terrain"*. Asked by [City Director CD-0](../city-life/DESIGN_City_Director.md) (the director is worth nothing while the HQ answers one incident per run),
 [Scenario Macros §1.1](../../DESIGN_Scenario_Macros.md) (the instructor's live incident) and drone's T119 walk (two incidents 300 m apart were folded into one; the ambulance
@@ -2353,6 +2353,22 @@ graph TD
 | "once" guards | per unit and slot: `IncidentPicture.UnitOrders` (`IncidentOrders` flags) and the unit's last order |
 | D-6 | majors first, then call order; a request that cannot be served blocks only the later requests of its OWN slot; one served a tick (also the fire calls) |
 | CE-13451 | at a small incident a police car already among the slot's units answers every further police call |
+
+**As built S3** *(`2027-01-01`, terrain)* — D-5:
+
+| | as built |
+|---|---|
+| states | `Closing` (6), `Closed` (7) appended. Only a live slot (`Called`…`Working`, `IncidentPictureOps.IsLive`) is joined, asked for, dispatched or ordered |
+| Working → Closing (`IncidentMachine.Close`, after the tick's orders) | no call of the slot unanswered · no order younger than `OrderGraceSeconds` (an order has to land; ⛔ no timer on the incident) · no job left: a group on `FireResponse` / `ArmedResponse`, a man the HQ sent out on `Arrest` / `MedicalResponse` / `BreakUpFight` / `AnimalControl`, a vehicle on `MoveToLocation` / `Firefight`, or a vehicle on `EmergencyRun` that is not just **holding** |
+| holding (not a job) | standing within `HeldOnSceneM` of its place, no casualty aboard, and what it came for already ordered (ambulance: its medics; officer's job: the officer; armed team: the team). A cordon, a lane closure and a watching helicopter are no job either. "Still on an order" includes PAUSED under a reaction (`CommandOrders.Running`) |
+| Closing (`IncidentScene.StandDown`) | a cordon is cleared (`CommandOrders.Clear`; `SecureScene`'s deactivator now resets `CordonState`, so its road ring goes) and the men it took out are told to `Embark` · a parked car gets `EmergencyRun` again with `Rvp = Stand = ExitRoad =` where it stands, `HoldsStand = 0` · a helicopter gets `WatchOrbit` with the new `GoHome` / `Home`. Closed once nothing is left to send |
+| ⛔ not stood down | a **lane closure** and its car: the wrecks are still in the road and nothing tows them yet; the group stays on the traffic |
+| who is free | `HeldElsewhere` ignores **Closed** only: while Closing the units are still being stood down. A car a closed incident sent home is free on its way (`IncidentBook.GoingHome`) — until the slot is reused, then it is busy until it is home |
+| his own shots | `AreItsOwnShots` also asks the closing and closed animal incidents, and `Split` then asks for no police: 📐 `s6-dog-attack`, the officer's shots phoned in 34 s after his incident closed brought a second car |
+| a man in custody aboard | the car is still delivering him — not "holding" (📐 `ir-two-incidents`: the incident closed between the prisoner sitting down and the car pulling away) |
+| measured, D-6 gap | the picture's 4 pending requests drop the oldest: 10 drops in `ir-incident-medics` (repeated `Police` / `Casevac` calls of the one bomb), 0 in the six other gate scenarios. Not grown: `CommandPicture` is the command chain's, and every queued call of a major incident brings another ambulance |
+| reuse | `HoldSeconds` (60 s) after `ClosedAt` the slot is zeroed and its scene sensors dropped; a full book takes the oldest Closed slot first |
+| the slot's new facts | `LastOrderAt`, `ClosedAt`, `Crew[32]` + `CrewUnit[32]` (the men sent out of each unit's car) |
 
 **Slices** (each its own commit, each incident `--group` green): **S1** the book, per-slot iteration and per-slot facts (D-1, D-4, D-7, D-8) — one incident identical ·
 **S2** the slot a call joins and the units it owns, majors first (D-2, D-3, D-6) — `ir-two-incidents` answers both · **S3** closing (D-5) — the first one's car is free again;

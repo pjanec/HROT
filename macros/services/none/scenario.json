@@ -1,0 +1,78 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 - NOTHING. The value a kit's or block's optional part takes when it is left out. Judge: inserts no entity.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "radius",
+    "TypeId": "float",
+    "Default": 0
+   },
+   {
+    "Name": "side",
+    "TypeId": "ForceId",
+    "Default": "Neutral"
+   },
+   {
+    "Name": "name",
+    "TypeId": "string",
+    "Default": ""
+   },
+   {
+    "Name": "building",
+    "TypeId": "string",
+    "Default": ""
+   },
+   {
+    "Name": "patrol",
+    "TypeId": "string",
+    "Default": ""
+   },
+   {
+    "Name": "cars",
+    "TypeId": "int",
+    "Default": 0
+   },
+   {
+    "Name": "drones",
+    "TypeId": "int",
+    "Default": 0
+   },
+   {
+    "Name": "armed",
+    "TypeId": "int",
+    "Default": 0
+   },
+   {
+    "Name": "helicopters",
+    "TypeId": "int",
+    "Default": 0
+   },
+   {
+    "Name": "perStep",
+    "TypeId": "int",
+    "Default": 0
+   },
+   {
+    "Name": "seed",
+    "TypeId": "int",
+    "Default": 0
+   }
+  ]
+ },
+ "entities": {}
+}

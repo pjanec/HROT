@@ -1,0 +1,107 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13445 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-underground, §8.4) - a car made on the LOWER DECK of the underground garage on living-town (the 'underground-garage' ground feature at (265, 82), its ramp north; the deck 4 m under the ground) drives up the ramp on our own path and away to house-garage-2 (TripBySumo, the stub planner): at the ramp's road point it becomes a plain SUMO car under the SAME id, and at garage-2's driveway road point it is ours again. Judge: it starts below the ground and is never seen below from the street; it climbs the ramp on our path; it is SUMO's on the road; it comes back ours under the same id; no contact."
+  },
+  "entities": {
+    "1c000003-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 13,
+        "Template": "underground-garage",
+        "HeadingDeg": 0,
+        "Pad": 1,
+        "Seed": 13033
+      },
+      "SimTransform": {
+        "Position": [
+          265,
+          82,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      },
+      "EntityInfo": {
+        "Name": "Underground garage",
+        "ForceId": "Neutral"
+      }
+    },
+    "1c000003-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          260,
+          80,
+          -4.0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 178
+      },
+      "EntityInfo": {
+        "Name": "Underground car",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445300-0000-4000-8000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "TripBySumo",
+              "behaviorParams": {
+                "end": [
+                  217.8,
+                  261.5,
+                  0
+                ],
+                "speed": 4
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445300-0000-4000-8000-0000000000aa": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 10,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    }
+  }
+}
