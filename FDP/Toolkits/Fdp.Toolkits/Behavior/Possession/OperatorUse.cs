@@ -8,6 +8,7 @@ using Fdp.Toolkit.Behavior.Executors;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Terrain;
+using Fdp.Toolkit.Tkb.Domain;
 
 namespace Fdp.Toolkit.Behavior.Possession
 {
@@ -305,8 +306,10 @@ namespace Fdp.Toolkit.Behavior.Possession
             bool pull = !air && Carjacking.CanPullOut(world, actor, vehicle);
             var pullAction = new UseAction(UseVerbKind.PullOut, "Pull the driver out", 0, true, UseReason.Ok, vehicle, Carjacking.AtDoorM);
             if (pull && !CarryStations.WeaponInHands(world, actor).IsNull) { into[n++] = pullAction; pull = false; }
+            // ⭐⭐ CE-13420 (docs/DESIGN_Entity_Control.md §8t) — a vehicle with doors: the ONE entry of the door he stands at, labelled by it; its seats taken ⇒ refused (go to another door)
+            if (DoorEntry(world, actor, vehicle, air, reach, otherSide, me, out var byDoor)) { if (n < into.Length) into[n++] = byDoor; }
             // O-4 — a second human boards as a passenger: the free seat goes first
-            if (driveAction.Available || !boardAction.Available) { if (n < into.Length) into[n++] = driveAction; if (n < into.Length) into[n++] = boardAction; }
+            else if (driveAction.Available || !boardAction.Available) { if (n < into.Length) into[n++] = driveAction; if (n < into.Length) into[n++] = boardAction; }
             else { if (n < into.Length) into[n++] = boardAction; if (n < into.Length) into[n++] = driveAction; }
             if (pull && n < into.Length) into[n++] = pullAction;
             return ManStations(world, actor, vehicle, reach, otherSide, into, n);   // ⭐ CE-11103 — then the empty crew weapons
@@ -341,6 +344,45 @@ namespace Fdp.Toolkit.Behavior.Possession
                 into[n++] = action with { Gun = gun };
             }
             return n;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13420</c> (§8t D-1…D-3, D-6) — the entry of the door <paramref name="actor"/> stands at (<see cref="BoardingDoors.DoorAt"/>): its first free seat's role decides the verb
+        /// (Driver ⇒ Drive / Pilot, Passenger ⇒ Get in), the door's name the label; every seat it serves taken ⇒ refused, <see cref="UseReason.SeatTaken"/>. False: no doors, or a door
+        /// serving neither role (⇒ the Drive / Board entries as before). The seat itself is chosen again by <see cref="Embarkation.SeatFor"/> from the same door, on every node.
+        /// </summary>
+        private static bool DoorEntry(EntityRepository world, Entity actor, Entity vehicle, bool air, bool reach, bool otherSide, int? me, out UseAction action)
+        {
+            action = default;
+            if (!BoardingDoors.DoorAt(world, actor, vehicle, out var door)) return false;
+            int seat = BoardingDoors.FreeSeatOf(world, vehicle, door);
+            var role = BoardingDoors.RoleOf(world, vehicle, seat >= 0 ? seat : door.Seats[0]);
+            if (role is not (SeatRole.Driver or SeatRole.Passenger)) return false;
+            var result = seat < 0 ? EmbarkResult.Full : Embarkation.CanEmbark(world, actor, vehicle, role);
+            if (role == SeatRole.Driver && result == EmbarkResult.Applied && StationClaims.TryHeldByOther(world, vehicle, me, out _)) result = EmbarkResult.Full;   // R-4096
+            var kind = role == SeatRole.Passenger ? UseVerbKind.Board : air ? UseVerbKind.Pilot : UseVerbKind.Drive;
+            action = Seat(kind, DoorLabel(kind, door.Name), vehicle, role, result, reach, otherSide);
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13420</c> (D-6) — "Get in (front right)", "Drive (front left)": built once, never per frame.</summary>
+        private static string DoorLabel(UseVerbKind kind, DoorName name)
+        {
+            int row = kind == UseVerbKind.Board ? 0 : kind == UseVerbKind.Drive ? 1 : 2, col = (int)name;
+            if (col < 0 || col >= DoorLabels.GetLength(1)) col = 0;
+            return DoorLabels[row, col];
+        }
+
+        private static readonly string[,] DoorLabels = BuildDoorLabels();
+
+        private static string[,] BuildDoorLabels()
+        {
+            string[] verbs = { "Get in", "Drive", "Pilot" };
+            string[] doors = { "", "front left", "front right", "rear left", "rear right", "rear", "left side", "right side" };
+            var labels = new string[verbs.Length, doors.Length];
+            for (int v = 0; v < verbs.Length; v++)
+                for (int d = 0; d < doors.Length; d++) labels[v, d] = d == 0 ? verbs[v] : $"{verbs[v]} ({doors[d]})";
+            return labels;
         }
 
         private static bool DriverSeatFree(EntityRepository world, Entity vehicle)

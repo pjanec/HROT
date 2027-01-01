@@ -291,12 +291,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// doors a passenger goes in by (an ambulance's two rear leaves). A request on the bus, never a write; nothing is asked for a door already held, or of an
         /// aircraft. The arbiter shuts them when the vehicle drives off. Allocation-free.
         /// </summary>
-        internal static void HoldLoadingDoors(EntityRepository world, Entity vehicle, Entity asker)
+        internal static void HoldLoadingDoors(EntityRepository world, Entity vehicle, Entity asker, int seat = -1)
         {
             if (!world.Bus.IsRegistered<OpeningRequestEvent>() || Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, vehicle)
                 || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var type)) return;
             var openings = VehicleOpeningsCatalog.Of(type);
-            int mask = VehicleOpeningsCatalog.ServingMask(openings, SeatRole.Passenger);
+            int mask = seat >= 0 ? VehicleOpeningsCatalog.ServingMask(openings, seat, SeatRole.Passenger) : VehicleOpeningsCatalog.ServingMask(openings, SeatRole.Passenger);
             bool known = world.IsComponentTypeRegistered<VehicleOpenings>() && world.HasComponent<VehicleOpenings>(vehicle);
             for (int i = 0; i < openings.Length; i++)
             {

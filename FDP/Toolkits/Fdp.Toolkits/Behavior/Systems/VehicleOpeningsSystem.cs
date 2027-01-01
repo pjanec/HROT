@@ -36,6 +36,9 @@ namespace Fdp.Toolkit.Behavior.Systems
             public readonly double[] LastUse = new double[VehicleOpenings.Capacity];
             /// <summary>⭐ CE-13409 (§6h) — a door used by a man getting in or out: when its leaf starts to open and to close (sim s; 0 = nothing planned).</summary>
             public readonly double[] OpenAt = new double[VehicleOpenings.Capacity], CloseAt = new double[VehicleOpenings.Capacity];
+            /// <summary>⭐ CE-13418 — how long that swing takes, each way (s), and whether it shuts a door that was held open (a cuffed man's: the escort opened it).</summary>
+            public readonly float[] OpenOver = new float[VehicleOpenings.Capacity], CloseOver = new float[VehicleOpenings.Capacity];
+            public int ShutsHeld;
             public double LiesSince = -1;   // ⭐ CE-19038 — since when the gangway may be down; −1 = it may not
         }
 
@@ -97,15 +100,19 @@ namespace Fdp.Toolkit.Behavior.Systems
                     var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[s] : SeatRole.Passenger;
                     int serving = VehicleOpeningsCatalog.ServingMask(openings, s, role);
                     // ⭐⭐ CE-13409 (§6h, the IG's timing) — a man gets in or out through a door by himself: its leaf opens and closes INSIDE his crossing, so that his hand meets it
-                    if (BoardingDoors.Of(repo, v, s, out _, out _) && repo.IsAlive(whom) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, whom)
+                    if (BoardingDoors.Of(repo, v, s, out var his, out _) && repo.IsAlive(whom) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, whom)
                         && (leaves ? BoardingDoors.On(repo, whom, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) || !Embarkation.OwnsPosition(repo, whom) : BoardingDoors.StillGettingIn(repo, whom, v)))
                     {
-                        double span = leaves ? BoardingDoors.ExitSeconds : BoardingDoors.EnterSeconds;
+                        // ⭐⭐ CE-13418 — when and how fast: the door's own data. A CUFFED man opens nothing: his escort has, or does it now
+                        var clip = BoardingDoors.ClipOf(his, leaves);
+                        bool cuffed = Fdp.Toolkit.Civilians.CustodyRules.IsRestrained(repo, whom);
                         for (int i = 0; i < openings.Length; i++)
                             if ((serving & (1 << i)) != 0)
                             {
-                                track.OpenAt[i] = now + (leaves ? BoardingDoors.ExitOpenAt : BoardingDoors.EnterOpenAt) * span;
-                                track.CloseAt[i] = now + (leaves ? BoardingDoors.ExitCloseAt : BoardingDoors.EnterCloseAt) * span;
+                                track.OpenAt[i] = cuffed ? now : now + clip.OpensAt;
+                                track.CloseAt[i] = now + clip.ShutsAt;
+                                track.OpenOver[i] = clip.OpenSeconds; track.CloseOver[i] = clip.ShutSeconds;
+                                if (cuffed) track.ShutsHeld |= 1 << i; else track.ShutsHeld &= ~(1 << i);
                             }
                         continue;
                     }
@@ -126,7 +133,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                     else if (track.LiesSince < 0) track.LiesSince = now;
                     if (gangwayDown && now - track.LiesSince >= GangwayAfterSeconds) used |= 1 << gw;
                 }
-                for (int i = 0; i < openings.Length; i++) if (track.OpenAt[i] > 0d && now >= track.OpenAt[i]) { used |= 1 << i; track.OpenAt[i] = 0d; }   // ⭐ CE-13409
+                int byHand = 0;   // ⭐ CE-13418 — swung by a man getting in or out: at his clip's pace
+                for (int i = 0; i < openings.Length; i++) if (track.OpenAt[i] > 0d && now >= track.OpenAt[i]) { used |= 1 << i; track.OpenAt[i] = 0d; byHand |= 1 << i; }   // ⭐ CE-13409
                 for (int i = 0; i < openings.Length; i++) if ((used & (1 << i)) != 0) track.LastUse[i] = now;
 
                 // ② open what is used; close what has been idle past its open time + the hold
@@ -146,7 +154,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                     {
                         if (now < track.CloseAt[i]) continue;
                         track.CloseAt[i] = 0d;
-                        if (open && !cur.Slots[i].CrewExposed) toClose |= 1 << i;
+                        if (open && (!cur.Slots[i].CrewExposed || (track.ShutsHeld & (1 << i)) != 0)) { toClose |= 1 << i; byHand |= 1 << i; }
+                        track.ShutsHeld &= ~(1 << i);
                     }
                     else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds)
                     {
@@ -164,8 +173,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     // his seat changed hands: nobody's head is out now. ⭐ CE-13308 — a DOOR held open is no head: it stays held while men are loaded through it
                     if ((used & (1 << i)) != 0 && openings[i].Kind is not (OpeningKind.Door or OpeningKind.CargoDoor)) rw.Slots[i].CrewExposed = false;
-                    if ((toOpen & (1 << i)) != 0) { rw.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now }; Opened++; }
-                    else if ((toClose & (1 << i)) != 0) rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };
+                    if ((toOpen & (1 << i)) != 0) { rw.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now, Seconds = (byHand & (1 << i)) != 0 ? track.OpenOver[i] : 0f }; Opened++; }
+                    else if ((toClose & (1 << i)) != 0) rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now, Seconds = (byHand & (1 << i)) != 0 ? track.CloseOver[i] : 0f };
                 }
             }
         }

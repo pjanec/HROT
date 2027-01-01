@@ -77,14 +77,14 @@
    }
   },
   {
-   "name": "(R2) no police car leaves the station: one was on the spot",
+   "name": "(R2) no police car leaves the station for a man who is hurt: the patrol is with him",
    "never": {
     "on": "exists",
     "who": "Police station strike 1 #1"
    }
   },
   {
-   "name": "(R3) no fire engine and no helicopter for a man who is ill",
+   "name": "(R3) no fire engine for a man who is hurt",
    "never": {
     "on": "exists",
     "who": "Fire station strike 1 #1"
@@ -121,8 +121,8 @@
    "on": "near",
    "who": "Hospital strike 1 #1",
    "point": [
-    172,
-    450,
+    382,
+    300,
     0
    ],
    "within": 40,

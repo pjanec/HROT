@@ -12,6 +12,7 @@ known-rot: ⚠ the moved rows keep their ORIGINAL section references (§8.0, §9
   numbers; §13 maps each to its section here (the rules doc's stubs forward them too). Every related design links back (2026-11-01).
 known-conflict: none
 related-designs:
+  - docs/designs/city-life/DESIGN_City_Director.md — inserts the inject macros on its own (CE-13429); CE-13428 is the instructor's list of the same
   - designs/city-life/DESIGN_City_Pattern_Of_Life.md — population by zone and time; its crowds use §19.5's population area (ML-G4)
   - DESIGN_Civilians_And_Crowd_Control.md — OWNS CivilianHsm, the protest states and the crowd (by proximity) the protest population area uses
   - designs/animals/DESIGN_Animals.md — OWNS AnimalArea (AR-16, AB-9), the area population §19.5 generalises (ML-G4)

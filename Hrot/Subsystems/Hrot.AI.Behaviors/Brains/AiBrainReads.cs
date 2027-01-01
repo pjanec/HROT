@@ -60,6 +60,8 @@ namespace Hrot.AI.Behaviors.Brains
             //   replication, custody, the follow-ups): a vehicle's speed and replicated motion, its stations (the concealed boot), its hostile act, custody
             ParallelReadCheck.DeclareUnmanaged<global::CarKinem.Core.VehicleState>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.VehicleLights>();   // ⭐ CE-13385 — a patrol skips a car whose beacon is on (another emergency run); written in the phase by each car's own brain (SetBeacon)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Core.EntityAppearance>();                         // ⭐ CE-13419 — a suspect's description is his clothes (SuspectLook, PersonLook.ColourOf); no brain writes either. 📐 s6-carjacking threw under HROT_READ_CHECK=1
+            ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Definitions.Tkb.VisualData>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Replication.Components.NetworkVelocity>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Replication.Components.NetworkTransform>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.CarrierStations>();
