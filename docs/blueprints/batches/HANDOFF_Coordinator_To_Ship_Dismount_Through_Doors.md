@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: dismounts through the doors, never a teleport — CE-13447 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-16047**. 🔒 User (through unreal-ig): *"make sure this feature works instead of the usual teleporting of the guys from inside the car next to the car, which was the previous implementation of the same concept."*
+Dispatched at `7e71e817c1`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-16047**. 🔒 User (through unreal-ig): *"make sure this feature works instead of the usual teleporting of the guys from inside the car next to the car, which was the previous implementation of the same concept."*
 
 | row | what |
 |---|---|
