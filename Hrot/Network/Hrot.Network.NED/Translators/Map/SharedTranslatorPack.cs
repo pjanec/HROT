@@ -148,6 +148,12 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityVehicleOpeningsIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             yield return new EntityVehicleLightsEgressTranslator(participant);   // ⭐ CE-4670 (VA-S3) — lights
             yield return new EntityVehicleLightsIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
+            yield return new EntityBayRequestEgressTranslator(participant);   // ⭐ CE-13445 Q4 — the bay asked / granted (R-180)
+            yield return new EntityBayRequestIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
+            yield return new EntityBayGrantEgressTranslator(participant);
+            yield return new EntityBayGrantIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
+            yield return new EntityTripLegEgressTranslator(participant);   // ⭐ CE-13445 Q1 — the switch asked
+            yield return new EntityTripLegIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             // ⭐ CE-3136 P-7a — a static obstacle's box, creator → every node (its ghost waits for it, [PerInstanceValue]).
             yield return new EntityObstacleShapeEgressTranslator(participant);
             yield return new EntityObstacleShapeIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);

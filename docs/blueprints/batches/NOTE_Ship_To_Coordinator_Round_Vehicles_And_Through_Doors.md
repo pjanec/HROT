@@ -18,7 +18,7 @@ Every walker goes round a land vehicle that stands and (your 16:50 note) an airc
 |---|---|
 | it rolled | they wait until it stands; an order given up is not carried out at the next halt |
 | "everyone out" with one who cannot walk: all of them | only he |
-| over a ramp with no deck (Puma, Bradley, AAV7) | a crossing 9 / 10 with the ramp's opening id, side 0, at a walk |
+| over the Puma's ramp (⛔ corrected: NOT the Bradley's, the AAV7's or the demo APC's, TKB 2001: their ramps have no shape, their men still appear beside the hull, CE-16050) | a crossing 9 / 10 with the ramp's opening id, side 0, at a walk |
 | the HMMWV's gunner, the cabin HMMWV's commander: no door named their seat | the back right door; the nearest |
 | a helicopter took off as soon as the last man had his SEAT, he still at the door (found by the new check on `lc-showcase-air-ambulance`) | an aircraft on the ground waits for whoever is in its doorway |
 | a wall or a parked hull in the door | another door; with a hull in every one he stays in |
@@ -48,4 +48,4 @@ Every walker goes round a land vehicle that stands and (your 16:50 note) an airc
 | `lc-showcase-square` 32 / 35 (not run again on the final build) | the same three rows at the same seconds |
 | `uf-car-shootout` 17 / 22 | 18 / 22. The extra one: a crouched grenadier walks the same line at the same speed in both; whether an enemy sees him then differs |
 
-Ids: none new.
+Ids: CE-16050 (filed after, with CE-16034).

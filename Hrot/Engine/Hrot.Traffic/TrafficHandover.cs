@@ -11,7 +11,8 @@ namespace Hrot.Traffic;
 /// <summary>⭐ AQ93 §14 G3 — one of our vehicles handed to SUMO, as the stepping thread spawns its shadow: NET coordinates; (X, Y) is the
 /// FRONT BUMPER (SumoSharp H13's position convention); heading in radians, 0 = east, counter-clockwise (atan2).</summary>
 public readonly record struct TrafficHandover(int NetworkId, uint IntentId, double X, double Y, double Heading, double Speed,
-                                              double DestX, double DestY, string? VType, bool Priority = false, double? MaxSpeed = null);
+                                              double DestX, double DestY, string? VType, bool Priority = false, double? MaxSpeed = null,
+                                              bool Plain = false);   // ⭐ CE-13445 Q1 — a PLAIN SUMO car named by the id (the switch), never a shadow
 
 /// <summary>
 /// ⭐ AQ93 §14 G2/G3 (R-4023) — each frame on a SERVING node's main thread: every body whose <see cref="NavigationIntent"/> says
@@ -56,6 +57,7 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
         bool typed = world.IsComponentTypeRegistered<TkbIdentity>();
         bool columns = world.IsComponentTypeRegistered<CarKinem.Formation.FormationController>() && world.IsComponentTypeRegistered<CarKinem.Formation.FormationFollower>();
         var terrain = world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;   // ⭐ CE-13445 G2
+        bool trips = world.IsComponentTypeRegistered<Fdp.Toolkit.Traffic.TripLeg>();   // ⭐ CE-13445 Q1
         EntityQuery? followers = null;
         foreach (var e in world.Query().With<NavigationIntent>().With<SimTransform>().With<NetworkIdentity>().Build())
         {
@@ -103,8 +105,10 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
             }
             // ⭐⭐ CE-13448 (CE-13409 DB-4) — a man is getting in or out through its door: it stands for him, as the mover's own drive does. 📐 lc-beacon: SUMO drove a police car off with a man 5.5 s in its door
             if (Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e)) cap = 0.0;
+            // ⭐ CE-13445 Q1 — a car whose brain asked for the switch (a TripLeg on it) goes to SUMO as a PLAIN car named by its id: TrafficSwitchSystem then ends ours
+            bool plain = trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e);
             into.Add(new TrafficHandover(world.GetComponentRO<NetworkIdentity>(e).Value, intent.IntentId,
-                nx, ny, Math.Atan2(ay - ny, ax - nx), speed, dx, dy, vType, priority, cap));
+                nx, ny, Math.Atan2(ay - ny, ax - nx), speed, dx, dy, vType, priority, cap, plain));
         }
         return into.ToArray();
     }
