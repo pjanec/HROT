@@ -245,6 +245,51 @@ change) through the tab's one `OpenGraph`, and *Copy*. ⛔ Deviation: *Break on 
 arms every kind (the HTTP route takes `kinds`); a per-kind row item waits for the controller seam to take kinds. *Why* (DBG-10 first clause) was
 already one line per decision since CE-1325 W5 (`CE-1280` closed as superseded).
 
+## 8c. AS-BUILT — ONE data-breakpoint composition for the editor and the CGF node (`CE-3938`, terrain, `2027-01-01`)
+
+🔒 User: *"the editor and the CGF likely share the init code (or should to avoid duplication)"* (ruling 9). 📌 The two hosts built the stack line for line and had
+already DRIFTED: only the editor registered DBG-8's `ChangeBaselineSystem`, so a `Changed` breakpoint on a CGF node compared with the BeforeSync copy (after Input) and
+a task change never broke there. Neighbours: [DESIGN_Replay_Browser_Debug_Http](DESIGN_Replay_Browser_Debug_Http.md) §8 G9 (breakpoints over HTTP on a cluster node — not built here) ·
+[DESIGN_Staged_Live_Write](blueprints/DESIGN_Staged_Live_Write.md) §8 (the drain).
+
+**INVENTORY** *(grep over both hosts for the five types; the frozen host goldens `CompositionSnapshots/{editor,cgf,server-fused}.json`)*: the editor registers
+`ChangeBaselineSystem` PreFrame 000 · `ResumeAndDrainSystem` PreFrame 001 · `DebugSnapshotProvider` BeforeSync · `DataBreakpointSystem` PostSimulation; `cgf` and
+`server-fused` the same less the baseline.
+
+```mermaid
+classDiagram
+  class DataBreakpointComposition { +Compose(world, mirror, time, edit, behaviours, blueprints, register, isPublishing) DataBreakpointStack }
+  class DataBreakpointStack { PredicateCompiler; EventScannerCompiler; DebugSnapshotProvider; DataBreakpointManager; DataBreakpointSystem; PreTick; ChangeBaseline }
+  class ChangeBaselineSystem { PreFrame }
+  class ResumeAndDrainSystem { PreFrame }
+  class DebugSnapshotProvider { BeforeSync }
+  class DataBreakpointSystem { PostSimulation }
+  DataBreakpointComposition ..> DataBreakpointStack : builds
+  DataBreakpointComposition ..> ChangeBaselineSystem : registers
+  DataBreakpointComposition ..> ResumeAndDrainSystem : registers
+  DataBreakpointComposition ..> DebugSnapshotProvider : registers
+  DataBreakpointComposition ..> DataBreakpointSystem : registers
+  EditorSubsystem ..> DataBreakpointComposition : Compose
+  CgfSubsystem ..> DataBreakpointComposition : Compose
+```
+*What the picture shows that the two blocks hid: the four systems are ONE set, registered in one place — a host can no longer hold three of them.*
+
+```mermaid
+graph TD
+  E["EditorSubsystem — mirror: SimHost + CGF + presentation; time: the editor's adapter"] --> C["DataBreakpointComposition.Compose"]
+  G["CgfSubsystem (cgf, server-fused) — mirror: CGF; time: CgfClusterDebugTimeController"] --> C
+  C --> K["the host's kernel: PreFrame baseline → drain · BeforeSync snapshot · PostSimulation check"]
+  G -.->|"G9 — the cluster debug API does not reach this manager: NOT built"| API["DebugApiService"]
+```
+*The dashed edge is the open gap G9: the node's manager is now built by the same code as the editor's, so handing it to the debug API is one wire, not a second composition.*
+
+| host-specific, and why | |
+|---|---|
+| the mirror recipe | each host's world registers a different component set (the editor's includes presentation) |
+| the time adapter | the editor drives its own clock; a CGF node asks the cluster (`CgfClusterDebugTimeController`, ruling 62) |
+| the edit service | ⚠ the editor passes a plain `ComponentEditServiceBuilder` service, CGF the AI-facet one (a superset) — kept as each host had it: unifying it could change which predicate paths compile; reported, not changed |
+| ⭐ no longer host-specific | the baseline (CGF had none) and the drain's "is the clock being published" probe (CGF passed none: now every host asks its kernel, so a staged edit is not drained into a world a replay is about to overwrite) |
+
 ## 7. Slices → tracker rows *(order = the lean; each its own commit, rails red-proved)*
 
 | slice | rows | why this order |
