@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: household trips — CE-13446 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after the taxi (CE-13444), all five stages**. 🔒 User: *"Sumo can drive the car in front of the garage, but I guess the HROT needs to take over, drive the car into the garage, and remove the car after the garage door has closed, so that removal is not visually distracting, and the reverse operation when we are creating the car."*
+Dispatched at `069ab8c06d`. Your scope is FROZEN at that sha. ⭐ Start: **after the taxi (CE-13444), all five stages**. 🔒 User: *"Sumo can drive the car in front of the garage, but I guess the HROT needs to take over, drive the car into the garage, and remove the car after the garage door has closed, so that removal is not visually distracting, and the reverse operation when we are creating the car."*
 
 | row | what |
 |---|---|
