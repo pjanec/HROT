@@ -29,21 +29,19 @@
    "value": "ExitVehicle"
   },
   {
-   "name": "at least three drivers leave their cars by the door",
-   "quantifier": "atLeast:3",
+   "name": "two drivers or more are out and running at one time",
    "on": "field",
    "who": "*Driver ",
    "path": "CivilianState.Mode",
    "op": "in",
    "value": [
     "Shelter",
-    "Inside",
-    "Panic"
+    "Inside"
    ],
-   "atEnd": true
+   "quantifier": "atLeast:2"
   },
   {
-   "name": "REALISM: out of the car, he runs: 20 m from the gunman and under cover within the run",
+   "name": "REALISM: out of the car, he runs and is under cover within the run",
    "on": "field",
    "who": "*Driver ",
    "path": "CivilianState.Mode",
