@@ -91,7 +91,7 @@ namespace Fdp.Toolkit.Behavior
         {
             point = default;
             int seat = Embarkation.SeatFor(repo, man, vehicle, role);
-            if (repo.HasComponent<SimTransform>(vehicle) && RampOf(repo, vehicle, seat, out _, out var ramp)) { point = ToWorld(repo, vehicle, VehicleOpeningsCatalog.RampLipLocal(ramp, VehicleOpeningsCatalog.StepOffM)); return true; }
+            if (repo.HasComponent<SimTransform>(vehicle) && RampOf(repo, vehicle, seat, out _, out var ramp)) { point = ToWorld(repo, vehicle, VehicleOpeningsCatalog.RampLipLocal(ramp, 0f)); return true; }
             if (!Of(repo, vehicle, seat, out var door, out _) || !repo.HasComponent<SimTransform>(vehicle)) return false;
             point = PointOf(repo, vehicle, door);
             return true;

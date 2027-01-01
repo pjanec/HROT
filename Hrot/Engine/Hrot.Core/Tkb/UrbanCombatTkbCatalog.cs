@@ -641,7 +641,33 @@ namespace Hrot.Core.Tkb
             t.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = vClass, Weight = weight });
             t.AddDescriptor(new VisualDefinitionDto { ColorHex = "", BodyStyle = bodyStyle });   // ⭐ CE-1457 — no type colour (each car is painted per car), a body style
             t.AddDescriptor(SoftSkinCar());   // ⭐ CE-4030 — it can be hit
+            // ⭐ CE-13419 — a car SUMO gives up has a driver, who gets out by his door: every car its seats and doors, as the CivilianCar has (CE-13410); the bus's are its cabin's, the truck's its cab's (VehicleInteriors)
+            if (vClass == "passenger") FrontCab(t, width, 0.25f, 0.42f, 0.55f, BoardingStyle.Sit, 1, backX: -0.75f);
+            else if (vClass == "delivery") FrontCab(t, width, 1.15f, 0.48f, 0.95f, BoardingStyle.StepUp, 1);
             tkb.Register(t);
+        }
+
+        /// <summary>⭐ <c>CE-13419</c> — the front seats of a road vehicle (0 at the wheel, 1 beside him) and, with <paramref name="backX"/>, the back two, each with its own door on its side. ⏳ ESTIMATES
+        /// from the type's drawn size: the boarding lab has not measured these models.</summary>
+        private static void FrontCab(TkbTemplate t, float width, float seatX, float seatY, float seatZ, BoardingStyle style, byte firstId, float? backX = null)
+        {
+            var carrier = new CarrierDefDto();
+            var doors = new List<OpeningDto>();
+            for (int seat = 0; seat < (backX is null ? 2 : 4); seat++)
+            {
+                bool left = seat % 2 == 0, front = seat < 2;
+                float side = left ? 1f : -1f, x = front ? seatX : backX!.Value;
+                var role = seat == 0 ? Fdp.Toolkit.Behavior.Components.SeatRole.Driver : Fdp.Toolkit.Behavior.Components.SeatRole.Passenger;
+                carrier.Seats.Add(new SeatDto { Role = role, X = x, Y = side * seatY, Z = seatZ, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+                doors.Add(new OpeningDto
+                {
+                    Id = (byte)(firstId + seat), Kind = OpeningKind.Door, Style = style, OpenSeconds = 1f, Seats = new() { seat }, Roles = new() { role },
+                    Name = front ? left ? DoorName.FrontLeft : DoorName.FrontRight : left ? DoorName.RearLeft : DoorName.RearRight,
+                    Socket = $"door_{(front ? "front" : "rear")}_{(left ? "left" : "right")}", HingeX = x + 0.70f, HingeY = side * width * 0.5f, PointX = x + 0.25f, PointY = side * (width * 0.5f + 0.7f),
+                });
+            }
+            t.AddDescriptor(carrier);
+            t.AddDescriptor(new VehicleOpeningsDto { Openings = doors });
         }
 
         /// <summary>
@@ -654,7 +680,9 @@ namespace Hrot.Core.Tkb
             {
                 truck.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "box-truck-cargo" });
                 // ⭐ CE-16006 — its two rear leaves are ONE opening: one state, which the image generator swings them by
-                truck.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Door, OpenSeconds = 2f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } } } });
+                var rear = new OpeningDto { Id = 0, Kind = OpeningKind.Door, OpenSeconds = 2f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } };
+                FrontCab(truck, 2.5f, 4.20f, 0.60f, 1.45f, BoardingStyle.Climb, 1);   // ⭐ CE-13419 — its cab: two seats, two doors
+                truck.GetDescriptor<VehicleOpeningsDto>()!.Openings.Insert(0, rear);
             }
             if (!tkb.TryGetByType(TkbEntityTypes.Urban_TrafficBus, out var bus)) return;
             bus.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "bus-saloon" });

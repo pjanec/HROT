@@ -284,7 +284,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             var ifv = Vehicle(Ifv, SeatRole.Passenger, SeatRole.Passenger);
             _w.AddComponent(ifv, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
             _w.AddComponent(ifv, new SimVelocity());
-            var foot = VehicleOpeningsCatalog.RampLipLocal(VehicleOpeningsCatalog.Of(type).First(o => o.Kind == OpeningKind.Ramp), VehicleOpeningsCatalog.StepOffM);
+            var foot = VehicleOpeningsCatalog.RampLipLocal(VehicleOpeningsCatalog.Of(type).First(o => o.Kind == OpeningKind.Ramp), 0f);
             Entity a = man(foot), b = man(foot + new System.Numerics.Vector3(-1, 0, 0));
             run(0.2);
             Assert.True(BoardingDoors.TryPointFor(_w, a, ifv, SeatRole.Passenger, out var at));
@@ -325,6 +325,31 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(1f, Leaf(car, 1));
             run(1.6);
             Assert.Equal((OpeningState.Closing, false, 0f), (Slot(car, 1).State, Slot(car, 1).CrewExposed, Leaf(car, 1)));   // ★ shut, though it was held
+        }
+
+        /// <summary>⭐⭐ <c>CE-13419</c> — "everyone out" of a car with doors: each by his own, one after another where two share one, nobody set down beside the hull; from a car that still
+        /// rolls all leave at once, as before. 🔴 Red-proof (compiling): the doors not asked ⇒ all three stand outside at once.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13419_EveryoneOut_GoesByTheDoors(bool rolling)
+        {
+            var (car, man, run) = Car();
+            _w.RegisterEvent<Fdp.Toolkit.Behavior.Events.EjectPassengersCommand>();
+            var men = new[] { man(default), man(default), man(default) };
+            for (int i = 0; i < 3; i++) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, men[i], car, i));
+            foreach (var m in men) Embarkation.PlaceInSeat(_w, m);
+            run(0.3);
+            if (rolling) _w.GetComponentRW<SimVelocity>(car).Linear = new System.Numerics.Vector3(3f, 0f, 0f);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EjectPassengersCommand { Vehicle = car });
+            run(1);
+            bool Out(Entity m) => !_w.HasComponent<IsEmbarkedTag>(m);
+            if (rolling) { Assert.All(men, m => Assert.True(Out(m))); return; }
+            Assert.True(Crossing(men[0], Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) && Crossing(men[1], Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
+            Assert.False(Out(men[2]));                                                                    // ★ his door is in use
+            run(12);
+            Assert.All(men, m => Assert.True(Out(m)));
+            Assert.True(Local(men[0]).Y > 1.5f && Local(men[1]).Y < -1.5f && Local(men[2]).Y < -1.5f);    // each on his door's side
         }
 
         /// <summary>⭐ <c>CE-13409</c> — the car drives off with him half in: he is in his seat at once; a man who is down is loaded, he does not step in; one who stands on the far side is put in, as before.</summary>
@@ -719,12 +744,13 @@ namespace Fdp.Toolkit.Behavior.Tests
             intent.IntentId = 9; intent.Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint; intent.RouteEntityId = 3749; intent.FinalDestination = new System.Numerics.Vector3(-3f, 0f, 0.27f);
             Lowered();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ nor a walk to a place in the craft's OWN frame (never read as a map point)
+            Ask(OpeningVerb.LowerToPass);
             _w.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(man);
-            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(110.6f, 50f, 0f);
-            Lowered();
+            _w.GetComponentRW<SimTransform>(man).Position = new System.Numerics.Vector3(112f, 50f, 0f);
+            for (int i = 0; i < 20; i++) Step();
             Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // ★ CE-3794: the same move from the beach is a man coming aboard: it stays down
             _w.GetComponentRW<SimVelocity>(v).Linear = new System.Numerics.Vector3(2f, 0f, 0f);
-            Lowered();
+            for (int i = 0; i < 20; i++) Step();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);                                      // ★ a craft under way holds nothing
         }
 

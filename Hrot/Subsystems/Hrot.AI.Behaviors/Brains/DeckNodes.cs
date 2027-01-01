@@ -43,13 +43,15 @@ namespace Hrot.AI.Behaviors.Brains
                 && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp);
         }
 
-        /// <summary>⭐ <c>CE-16043</c> (§5q) — a BOAT lying with its ramp's foot on the beach or in the wash (<see cref="RampTraffic.Usable"/>): a man on his feet boards it over the ramp, seat or no seat.
-        /// ⛔ Never at her side, a swimmer's way (CE-16039): 📐 nv-board-and-stand, five men on the sand before her bow waded 30 m to a point abeam of her middle and none got aboard.</summary>
-        public static bool OverABeachedRamp(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
+        /// <summary>⭐ <c>CE-16043</c> (§5q) — a BOAT with a ramp to its deck that lies still, on the beach or afloat (not an open-sea hull: <see cref="OverTheRamp"/>): it is boarded over the ramp, seat or no
+        /// seat, by men on their feet and by swimmers. ⛔ Never at her side (CE-16039's rule, for a hull with no such ramp): 📐 nv-board-and-stand, five men on the sand before her bow waded 30 m to a point abeam
+        /// of her middle and none got aboard; tut-81-swimmers, three swimmers sent to a landing craft's 1.6 m gunwale.</summary>
+        public static bool OverABoatsRamp(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
         {
             slot = -1; ramp = null!;
             return Fdp.Toolkit.Behavior.Embarkation.IsBoat(world, vehicle) && world.IsComponentTypeRegistered<FramedBuilding>() && world.HasComponent<FramedBuilding>(vehicle)
-                && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp) && !ramp.Gangway && RampTraffic.Usable(world, vehicle, ramp);
+                && VehicleOpeningsCatalog.RampServing(world, vehicle, -1, out slot, out ramp) && !ramp.Gangway && RampTraffic.Stands(world, vehicle)
+                && !(Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var type) && type.GetDescriptor<HullParamsDto>() is { } hull && hull.DraughtM > Fdp.Toolkit.Navigation.NavalClasses.ShipDraughtM);
         }
 
         /// <summary>Does the ramp's foot lie on land (a quay) — is there anywhere to walk aboard from?</summary>

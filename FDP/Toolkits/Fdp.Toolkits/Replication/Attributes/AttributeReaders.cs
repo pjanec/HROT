@@ -219,6 +219,8 @@ public static class AttributeReaders
         D<Fdp.Toolkit.Motion.DroneBattery>(AttributeIds.EnergyLeft, static c => c.Remaining01);   // ⭐ CE-18051
         D<Fdp.Toolkit.Motion.CargoRig>(AttributeIds.CargoDeRigSeconds, static c => c.Seconds);   // ⭐ CE-18061 — the effective time (0 stored = the default)
         I<Fdp.Toolkit.Motion.AirCombatState>(AttributeIds.AirCombatSkill, static c => (int)c.Skill);   // ⭐ CE-18067
+        I<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(AttributeIds.PresetSeatVehicle, static c => c.HostNetworkId);   // ⭐ CE-13419
+        I<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(AttributeIds.PresetSeatIndex, static c => c.Seat);
         Of<Playable>(AttributeIds.PlayableSide, (EntityRepository _, Entity _, in Playable c, int _, out AttributeValue v) => { v = AttributeValue.FromText(ForceToken(c.Side)); return true; });
         Of<Playable>(AttributeIds.PlayableSlotName, (EntityRepository _, Entity _, in Playable c, int _, out AttributeValue v) => { v = AttributeValue.FromText(Widen(c.SlotName)); return true; });
         Of<SpawnArea>(AttributeIds.SpawnAreaSide, (EntityRepository _, Entity _, in SpawnArea c, int _, out AttributeValue v) => { v = AttributeValue.FromText(ForceToken(c.Side)); return true; });

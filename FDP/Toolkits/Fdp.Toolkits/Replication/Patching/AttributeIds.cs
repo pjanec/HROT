@@ -297,6 +297,12 @@ public static class AttributeIds
     /// <summary>⭐ <c>WeatherConditions.WaveFromDeg</c> — the direction the swell comes FROM, degrees. <c>Float64</c>.</summary>
     public const ushort WeatherWaveFromDeg = 522;
 
+    /// <summary>⭐ CE-13419 (aero) — <c>PresetSeat.Vehicle</c>: the NETWORK id of the vehicle a man is created aboard of (<c>PresetSeatIntent</c>, applied by the creating node's <c>SeatPresetSystem</c>):
+    /// how a creation request that crosses to another node says "seated in that car". 523–524 measured free on every fetched branch <c>2026-12-31</c>. <c>Int32</c>.</summary>
+    public const ushort PresetSeatVehicle = 523;
+    /// <summary>⭐ CE-13419 — <c>PresetSeat.Index</c>: which of its seats (0 = at the wheel). <c>Int32</c>.</summary>
+    public const ushort PresetSeatIndex = 524;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 
