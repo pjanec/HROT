@@ -2004,7 +2004,7 @@ graph TD
 
 Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own thread). Rails `CE13419_*`.
 
-## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: two BUILT, `lc-showcase-armed-response` waits for CE-19055; no new behaviour, so no diagram)*
+## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: BUILT; no new behaviour, so no diagram)*
 
 | showcase (`demo-city-green`) | the feature test it repeats | where to look |
 |---|---|---|
