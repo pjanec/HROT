@@ -718,6 +718,9 @@ void UHrotDpsWorld::OnStrike(const FHrotDpsSample& S)
 	if (FEnt* A = D.StrikerId ? Ents.Find(D.StrikerId) : nullptr) if (A->bHasPerson) A->PunchAt = Real;
 	if (FEnt* T = D.TargetId ? Ents.Find(D.TargetId) : nullptr) if (T->bHasPerson) T->PunchedAt = Real;
 	Count(FString::Printf(TEXT("strike: weapon %d"), int32(D.Weapon)));
+	// U-102 (user, live lc-showcase-street-fight: "i think i could not see any fight" - no punch was drawn, and nothing said whether a blow came)
+	static int32 Told = 0;
+	if (++Told <= 40) UE_LOG(LogHrotDpsWorld, Display, TEXT("strike: %d hits %d (weapon %d) at sim %.2f"), D.StrikerId, D.TargetId, int32(D.Weapon), D.SimTime);
 }
 
 void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)

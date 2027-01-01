@@ -9,5 +9,7 @@ related-designs:
 
 | # | the user (verbatim) | ask |
 |---|---|---|
-| 1 | *"the incoming police car went over 'Shopper 1' and killed him"* | ❓ a patrol car arriving at an incident does not drive through people on the pavement / the scene — it stops short, or steers round them (the IG draws the car's and the shopper's poses as sent) |
+| 1 | *"the incoming police car went over 'Shopper 1' and killed him"* · then: *"police came and crossed over the 'Fighter B' (ended up wounded) and killed 'Shopper 1'"* (the IG drew Fighter B's trip → wounded walk) | ❓ a patrol car arriving at an incident does not drive through people on the pavement / the scene — it stops short, or steers round them (the IG draws the car's and the shopper's poses as sent) |
 | 2 | *"i would also expect the escorted prisoner to go next to the policeman escorting him, not 2 meters behind"* | ❓ the escort walks the prisoner AT the officer's side (a hand on his arm, ~0.5 m), not following 2 m behind |
+| 3 | *"it was an argument, fighters were both just gesturing (no violence)"* | ❓ the description says the two men *"quarrel, fists raised, then come to blows"* — no blow came: Fighter A (1519) fist-shake / yell, Fighter B (1520) yell; the IG draws each blow from the gateway's `Strike` (the punch, the hit reaction) and played none. Either the fight's blows are missing, or the description should say an argument |
+| 4 | *"Police then arrested just 'Fighter A', leaving 'Fighter B' alone"* | ❓ both parties of a fight are detained (or the wounded Fighter B is attended) — B was left standing, wounded (by the police car, row 1) |
