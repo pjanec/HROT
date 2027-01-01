@@ -980,7 +980,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
         _hsmDebugSession   = aiDebug.Hsm;
         AiDebugSurface     = new Hrot.Editor.AiComposition.AiDebugSurface(
             _context.World, _btreeDebugSession, _hsmDebugSession, _blueprintDebugSession,
-            _blueprintRegistry);
+            _blueprintRegistry,
+            Breakpoints: _bpManager);
 
         // ⭐⭐ CE-476 — THE ASSET CATALOGUE IS COMPOSED HERE TOO, because it is what SYMBOLICATES the BTree session:
         //    its BTreeAssetContributor calls SetDebugMetadata on `_btreeDebugSession` (CE-345). 🔴 Composed only in

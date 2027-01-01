@@ -286,4 +286,36 @@ public sealed class TheClusterAiDebugSurfaceAnswersTests
             Assert.Equal(node == "Scenario", ownsIntent);    // Brain kept by the CGF creator
         }
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13431</c> (G9, docs/DESIGN_Replay_Browser_Debug_Http.md §8) — a data breakpoint set OVER HTTP on the cluster's CGF perspective reaches the node's ONE manager
+    /// (DataBreakpointComposition, CE-3938, carried on its AI debug surface) and STOPS the run at the frame it names — here "a unit named G9 target appears": the
+    /// first frame after it is created, and the brain's groups halt there (ruling 62).
+    /// 🔴 Before: the cluster ctor had no manager ⇒ <c>POST /breakpoints</c> answered NOT_SUPPORTED_HERE. Red-proof: the surface built without <c>Breakpoints</c>.
+    /// ⚠ Measured while building it: a VALUE condition cannot be driven from a test this way — the component scan reads chunks written after its last scan
+    /// (<c>QueryDelta</c>), and a write made BETWEEN frames lands at the version that scan already covered. The sim writes inside the tick; the lifecycle
+    /// tracker walks every entity each tick.
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public void CE13431_G9_ABreakpointSetOverHttp_OnTheCgfNode_StopsTheRunAtTheFrameItNames()
+    {
+        using var rig = Boot(() => "Scenario");
+        var w = rig.H.Cgf!.World!;
+        rig.H.PumpFrames(5);
+
+        var added = rig.Api.AddBreakpoint(System.Text.Json.Nodes.JsonNode.Parse(
+            """{"condition":{"$type":"Lifecycle","IdentifierType":"NameSubstring","TargetValue":"G9 target","NameComponentType":"Fdp.Core.EntityInfo","NamePropertyPath":"Name"},"name":"G9 target appears"}"""));
+        Assert.NotNull(added["breakpointId"]);
+        bool Paused() => rig.Api.GetBreakpointStatus()["isPaused"]!.GetValue<bool>();
+
+        rig.H.PumpFrames(10);
+        Assert.False(Paused(), "no such unit yet: the run goes on");
+        Assert.True(rig.H.Cgf!.DebugTimeController!.SimGroupsEnabled);
+
+        var unit = w.CreateEntity();   // the frame the condition names
+        w.AddComponent(unit, new Fdp.Core.EntityInfo { Name = new Fdp.Core.FixedString64("G9 target") });
+        Assert.True(rig.H.PumpUntil(Paused, timeoutFrames: 5), "the next frame's check stops the run");
+        Assert.Equal("G9 target appears", rig.Api.GetBreakpointStatus()["lastHit"]!["name"]!.GetValue<string>());
+        Assert.False(rig.H.Cgf!.DebugTimeController!.SimGroupsEnabled, "the brain halted at the hit frame");
+    }
 }

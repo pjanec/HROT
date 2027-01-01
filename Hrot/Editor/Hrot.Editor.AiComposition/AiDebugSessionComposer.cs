@@ -45,7 +45,10 @@ public sealed record AiDebugSurface(
     Hrot.BTree.Editor.Debug.BTreeDebugSession? BTree,
     Hrot.Hsm.Editor.Debug.HsmDebugSession? Hsm,
     Hrot.Blueprints.Core.Debug.BlueprintDebugSession? Blueprint,
-    Fdp.Toolkit.Blueprints.BlueprintRegistry? Blueprints);
+    Fdp.Toolkit.Blueprints.BlueprintRegistry? Blueprints,
+    // ⭐⭐ CE-13431 (G9, docs/DESIGN_Replay_Browser_Debug_Http.md §8) — the node's data-breakpoint manager (built by DataBreakpointComposition, CE-3938), so
+    //   POST /breakpoints and journal/break reach it on a cluster node; null ⇒ the routes answer NOT_SUPPORTED_HERE as before
+    Hrot.Diagnostics.Breakpoints.IDataBreakpointManager? Breakpoints = null);
 
 public static class AiDebugSessionComposer
 {
