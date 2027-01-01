@@ -1,0 +1,337 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "demo-city-green",
+    "description": "What: CE-13444 (docs/designs/city-life/DESIGN_Taxi_Service.md) - the taxi service at work in the nice city. A taxi station stands in the south-west with four taxis in its garage; two more cruise the main street among 70 cars. Six people on the pavements phone for a taxi one after another; each goes somewhere a few streets away. Judge: every one of them is picked up at the kerb, rides in the back and gets out at the other end; a taxi's roof sign is lit only while it is free; taxis come out of the garage through a door that shuts behind them; nobody is run over and no taxi touches another."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000901": {
+      "SimTransform": {
+        "Position": [
+          240,
+          180,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Taxi house",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 1,
+        "Template": "taxi-station",
+        "HeadingDeg": 0,
+        "Pad": 0,
+        "Seed": 0,
+        "Target": "taxi-station-1"
+      }
+    },
+    "13444000-0000-4000-8000-000000000902": {
+      "SimTransform": {
+        "Position": [
+          252.8,
+          179,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 664
+      },
+      "EntityInfo": {
+        "Name": "Taxi station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "taxi-station-1"
+      },
+      "DroneStock": {
+        "Type0": 181,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 4,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13444000-0000-4000-8000-000000000903": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 70,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    },
+    "13444000-0000-4000-8000-000000000904": {
+      "SimTransform": {
+        "Position": [
+          230,
+          396.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "13444000-0000-4000-8000-000000000905": {
+      "SimTransform": {
+        "Position": [
+          470,
+          396.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi 2",
+        "ForceId": "Neutral"
+      }
+    },
+    "13444000-0000-4000-8000-000000000906": {
+      "SimTransform": {
+        "Position": [
+          300,
+          391,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Fare 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 5,
+          "TaxiShare": 0.5,
+          "TaxiMinMetres": 250,
+          "TaxiMaxMetres": 700
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000907": {
+      "SimTransform": {
+        "Position": [
+          440,
+          409,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Fare 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 5,
+          "TaxiShare": 0.5,
+          "TaxiMinMetres": 250,
+          "TaxiMaxMetres": 700
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000908": {
+      "SimTransform": {
+        "Position": [
+          560,
+          391,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Fare 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 5,
+          "TaxiShare": 0.5,
+          "TaxiMinMetres": 250,
+          "TaxiMaxMetres": 700
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000909": {
+      "SimTransform": {
+        "Position": [
+          610,
+          409,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Fare 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 5,
+          "TaxiShare": 0.5,
+          "TaxiMinMetres": 250,
+          "TaxiMaxMetres": 700
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000910": {
+      "SimTransform": {
+        "Position": [
+          360,
+          409,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Fare 5",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 5,
+          "TaxiShare": 0.5,
+          "TaxiMinMetres": 250,
+          "TaxiMaxMetres": 700
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000911": {
+      "SimTransform": {
+        "Position": [
+          700,
+          391,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Fare 6",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 5,
+          "TaxiShare": 0.5,
+          "TaxiMinMetres": 250,
+          "TaxiMaxMetres": 700
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

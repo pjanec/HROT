@@ -171,7 +171,10 @@ public sealed class TrafficSession : IDisposable
     public double StepSeconds => _sim.Dt;
 
     /// <summary>⭐ AQ93 §13 — our bodies for SUMO's next step (stepping thread, between steps).</summary>
-    public void SetBodies(TrafficBody[] bodies) => _bodies = bodies ?? Array.Empty<TrafficBody>();
+    /// <param name="handed">⭐ <c>CE-13444</c> — our vehicles handed to SUMO, where they stand. One whose drive SUMO has ENDED (its shadow arrived or was taken out) or REFUSED is a body like any other until it is handed over
+    /// again. 📐 <c>lc-showcase-taxi</c>: a taxi stood at the lights a minute after its drive ended, nobody told SUMO, and another taxi drove into it.</param>
+    public void SetBodies(TrafficBody[] bodies, TrafficBody[]? handed = null) { _bodies = bodies ?? Array.Empty<TrafficBody>(); _handed = handed ?? Array.Empty<TrafficBody>(); }
+    private TrafficBody[] _handed = Array.Empty<TrafficBody>();
     private TrafficBody[] _bodies = Array.Empty<TrafficBody>();
 
     /// <summary>The bodies SUMO was last told about.</summary>
@@ -308,6 +311,26 @@ public sealed class TrafficSession : IDisposable
         }
     }
 
+    /// <summary>The bodies, and the handed-over vehicles SUMO does not drive now and will not take over in this step.</summary>
+    private TrafficBody[] WithTheStanding(TrafficBody[] bodies)
+    {
+        _standing.Clear();
+        foreach (var b in _handed)
+        {
+            uint? intent = null;
+            foreach (var h in _handovers) if (h.NetworkId == b.NetworkId) { intent = h.IntentId; break; }
+            bool ended = intent is { } i && _shadows.TryGetValue(b.NetworkId, out var had) && had == i && !_sim.IsExternalVehicleLive(TrafficShadowFollowSystem.ShadowIdOf(b.NetworkId));
+            bool refused = _refused.TryGetValue(b.NetworkId, out var at) && _sim.Time - at < RetrySeconds;
+            if (ended || refused) _standing.Add(b);
+        }
+        if (_standing.Count == 0) return bodies;
+        var all = new TrafficBody[bodies.Length + _standing.Count];
+        bodies.CopyTo(all, 0);
+        _standing.CopyTo(all, bodies.Length);
+        return all;
+    }
+    private readonly List<TrafficBody> _standing = new();
+
     private TrafficBody[]? _applied;
     private Sim.Core.Bridge.ExternalBody[] _external = Array.Empty<Sim.Core.Bridge.ExternalBody>();
 
@@ -316,8 +339,9 @@ public sealed class TrafficSession : IDisposable
     private void ApplyBodies()
     {
         var bodies = _bodies;
-        if (ReferenceEquals(bodies, _applied)) return;
+        if (_handed.Length == 0 && ReferenceEquals(bodies, _applied)) return;
         _applied = bodies;
+        if (_handed.Length > 0) bodies = WithTheStanding(bodies);
         if (_external.Length != bodies.Length) _external = new Sim.Core.Bridge.ExternalBody[bodies.Length];
         for (int i = 0; i < bodies.Length; i++)
         {
