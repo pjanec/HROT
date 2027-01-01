@@ -1,0 +1,53 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.6 (CE-13444). R-3130: realism rows strict.",
+  "runFor": 240,
+  "golden": true,
+  "expect": [
+    {
+      "name": "the near one gets the fare",
+      "on": "field",
+      "who": "Taxi A",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "ToPickup"
+    },
+    {
+      "name": "he is picked up by it",
+      "on": "aboard",
+      "who": "Caller",
+      "of": "Taxi A",
+      "how": "seated",
+      "after": "the near one gets the fare"
+    },
+    {
+      "name": "the far one never has a fare",
+      "never": {
+        "on": "field",
+        "who": "Taxi B",
+        "path": "TaxiJob.Phase",
+        "op": "!=",
+        "value": "Free"
+      }
+    },
+    {
+      "name": "and its sign stays lit",
+      "never": {
+        "on": "field",
+        "who": "Taxi B",
+        "path": "VehicleLights.OnMask",
+        "op": "==",
+        "value": 0
+      },
+      "after": 5
+    },
+    {
+      "name": "the far one cruises on",
+      "on": "field",
+      "who": "Taxi B",
+      "path": "VehicleState.Speed",
+      "op": ">",
+      "value": 3,
+      "after": "he is picked up by it"
+    }
+  ]
+}

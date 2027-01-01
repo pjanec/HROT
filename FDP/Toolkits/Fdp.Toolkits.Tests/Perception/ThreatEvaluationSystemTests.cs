@@ -257,6 +257,9 @@ namespace Fdp.Toolkit.Perception.Tests
             public void Execute(Entity e, int index, Fdp.Core.Jobs.BatchContext ctx)
             {
                 s_pinned = Alerts.Pin(Repo, Other, Id, 100.0);                   // a squad's play pins its MEMBER — another entity
+                // ⭐ CE-13458 — the rail's OWN probe reads the member in the phase; under HROT_READ_CHECK=1 that undeclared cross-entity read threw (seen by aero).
+                //   ⭐ The job claims him for the probe only (F-11), AFTER the pin: Pin defers on the phase itself (Defers), not on ownership, so the check is unchanged
+                if (Fdp.Core.ParallelReadCheck.Active) Fdp.Core.ParallelReadCheck.OwnAlso(Other);
                 s_idInPhase = Repo.GetComponent<Alerted>(Other).Id0;              // what the member holds during the phase
             }
             public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }

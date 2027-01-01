@@ -613,7 +613,7 @@ namespace CarKinem.Systems
 
         /// <summary>⭐⭐ <c>CE-13434</c> — it gives way, has used up its tries to get round what holds it, and has stood this long (s) since: the move is blocked, and whoever ordered it learns so. 📌 drone's T119 note: the loaded
         /// ambulance stood 100 s, its move "in progress". ⛔ One that only waits (a queue, a barrier, a herd) has tried nothing and waits on.</summary>
-        public const float GivesUpAfterSeconds = 20f;
+        public const float GivesUpAfterSeconds = 5f;
 
         private static bool HasTriedItAll(in FrustrationTicks f)
             => f.Recoveries >= CarKinem.Controllers.HullRecovery.MaxRecoveries && (float)f.YieldingSeconds >= GivesUpAfterSeconds;

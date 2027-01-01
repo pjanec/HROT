@@ -305,3 +305,80 @@ sequenceDiagram
 | as an order | getting in is the existing `Embark`; out and on is the library behaviour `AlightAndWalk { spot }` |
 | retries | a refusal (door in use, way blocked) is asked again, 4 times for the way in and for the walk; getting OUT is asked for as long as it takes |
 
+### 9.5 Stage 2 — cruising and the sign *(`2027-01-01`, BUILT; `tx-cruise`)*
+
+| | |
+|---|---|
+| `CruiseLegs` | the police car's legs, moved out of `CityPatrolBehavior` (one implementation, T-3). ⭐ Changed for both: a leg is over when its MOVE is over. 📐 `tx-cruise`: SUMO ends a leg whose goal lies in a junction 14 m short of it, and a leg can fail as blocked; the car then waited to be within 12 m and stood there for good |
+| `TaxiJob` (502) | on the taxi, written by its brain and by the fare order: customer, station, kerb points, fare number, phase |
+| the sign (T-7) | `LightRuleSystem` lights `LightKind.TaxiSign` while the job is free (Free, GoingHome): derived, no switch to forget |
+
+### 9.6 Stages 3–5 — the call, the fare, home *(`2027-01-01`, BUILT; `tx-call-ride`, `tx-nearest-free`, `tx-queue`, `tx-go-home`)*
+
+```mermaid
+classDiagram
+  class TaxiCall { <<on the caller, id 503>> Station Pickup Dropoff Since }
+  class TaxiJob { <<on the taxi, id 502>> Customer Station Pickup Dropoff Fare Phase }
+  class TaxiDispatchBehavior { <<the station type's SOP>> oldest caller · nearest free taxi · launch }
+  class TaxiDriverBehavior { <<the taxi type's default task>> the phases }
+  class TaxiRide { <<state "Taxi" of CivilianHsm>> Due Ride Done }
+  class CruiseLegs { <<shared with CityPatrol>> Next() }
+  class GarageNodes { <<S-2>> Out() In() }
+  class RideNodes { <<S-3>> GetIn() GetOutAndWalkOn() }
+  class EmergencyDispatch { <<existing>> HqFor(self, behaviour) }
+  TaxiRide --> TaxiCall : writes his own
+  TaxiRide ..> TaxiJob : reads whether his taxi has come
+  TaxiRide --> RideNodes
+  TaxiRide ..> EmergencyDispatch : which station
+  TaxiDispatchBehavior ..> TaxiCall : reads
+  TaxiDispatchBehavior ..> TaxiJob : reads, orders after the phase
+  TaxiDriverBehavior --> TaxiJob : writes its own
+  TaxiDriverBehavior --> CruiseLegs
+  TaxiDriverBehavior --> GarageNodes
+```
+*What the picture shows: nobody writes anybody else in the phase. The two records are the whole conversation.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Free : on duty, or out of the garage it was made in
+  Free --> ToPickup : a fare order
+  GoingHome --> ToPickup : a fare order
+  ToPickup --> Waiting : stands at his kerb (SUMO ends its shadow)
+  ToPickup --> Free : he no longer calls
+  Waiting --> ToDropoff : he sits and his door is shut
+  Waiting --> Free : he does not come in 120 s
+  ToDropoff --> Dropping : stands at the other kerb
+  Dropping --> Free : he is out, 2 s later
+  Free --> GoingHome : 600 s with no fare (authored)
+  GoingHome --> Parking : in the street before its garage
+  Parking --> [*] : inside, the door shut, one more in stock
+```
+
+| deviation from §3 / §4 | why |
+|---|---|
+| no queue at the station, no `CommandReport`: the caller carries his own call (`TaxiCall`) | the claim pattern (`CasualtyClaim`): nothing to lose, nothing to serve twice, it goes with the man who made it. ⚠ So a taxi call is not in the HQ's report list |
+| a taxi is launched ALONE, with no crew group | a group is for the HQ's orders; `StationLaunch` of a taxi goes the same way (one per order: the garage holds one) |
+| the dispatcher is the station type's SOP, the driving the taxi type's default task | placed in a city, both work with nothing authored. ⭐ An SOP is ticked now and then (it decides); what a unit DOES all the time is its default task: 📐 as an SOP the taxi never left the garage |
+| `HqFor` also finds a station dispatching by its SOP | 📐 it read only the ordered slot, so nobody found the taxi station |
+| a waiting man is not drawn off by what is merely interesting (a crowd, something to watch) | fear, a wound, a weapon, a policeman's warning still end it; seated, he keeps his taxi and goes on with the ride when calm |
+| the drop-off is 100–300 m off in the feature tests | `living-town` is 200 m across (the default stays 300–1500 m) |
+| a taxi station's bay is INSIDE its garage (`taxi-station.building.json`, 16 × 12 m) | T-4, the user's garage end |
+
+**Authoring:** `TaxiShare` on a civilian (0 = never, per half minute he stands about), `TaxiMinMetres`, `TaxiMaxMetres`; `homeAfterSeconds` on `TaxiDriver`.
+
+### 9.7 Which side of the street *(`2027-01-01`, BUILT; `StreetSide`, `Hrot.Traffic`)*
+
+📐 `lc-showcase-taxi`: a taxi 120 m from its caller took over three minutes. SUMO snaps a destination to the nearest lane; a road-graph point lies on the street's middle line, so the tie fell on the far side half the time, and with no U-turn
+that is a drive round the edge of the city (80 s against 14 s on one street).
+
+⭐ **A destination in the middle of the street is reached on the quicker side** (`TrafficSession.ApplyHandovers` → `StreetSide.Quicker`, once per hand-over): every direction whose lane is as near as the nearest (0.75 m) is compared by free-flow
+time. A destination nearer to one direction stays there, and so does a PRIORITY vehicle's.
+
+⚠ **It is the traffic layer's rule, not the taxi's:** the police patrol's legs and a convoy's unhurried lead get it too. They drive the same places by a shorter way.
+
+📐 **Where he waits** (the same run): a fixed 5.5 m from the middle line stood people IN the outer lane of the city's four-lane streets; the cars queued behind them and SUMO sent everybody round the ring road (a pick-up in 500 s, the free way is 81 s).
+⇒ the waiting place is the terrain's answer (`TripSpots.WaitingPlace`, the last result of `FindTripSpots`): on his side, 1.2 m beyond the road's own edge.
+
+⭐ **Whose side** (the same showcase): reached on the quicker side, a taxi stood across the street and its fare walked over four lanes of traffic. ⇒ a place a person goes to or waits at names ITS side (`TripSpots.KerbSide`, the kerb of every
+`FindTripSpots` answer): the taxi comes up that side, and if that means round the block, it drives round the block. The quicker side is for a point of the road itself: a cruising leg, a patrol's.
+

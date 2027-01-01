@@ -438,6 +438,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(straight ? (byte)EmergencyRunBehavior.Leg.Home : (byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
         }
 
+        /// <summary>⭐⭐ <c>CE-13434</c> — within 60 m of a big incident's stand it drives at the scene's speed, in and out; farther off at its own; a move issued at the other speed is asked for again as it crosses over.
+        /// 📐 ir-incident-medics: two ambulances met head-on there at 10 m/s and the man aboard died of it. 🔴 Red-proofs: the scene's speed not asked ⇒ rows 1, 3 · the crossing not looked for ⇒ the last two.</summary>
+        [Theory]
+        [InlineData(EmergencyRunBehavior.Leg.ToStand, 40f, 0, true, EmergencyRunBehavior.SceneSpeed)]
+        [InlineData(EmergencyRunBehavior.Leg.ToStand, 90f, 0, true, 12f)]
+        [InlineData(EmergencyRunBehavior.Leg.Home, 40f, 0, true, EmergencyRunBehavior.SceneSpeed)]
+        [InlineData(EmergencyRunBehavior.Leg.ToStand, 50f, 1, false, 0f)]   // driving in at full speed: asks again
+        [InlineData(EmergencyRunBehavior.Leg.Home, 70f, 2, false, 0f)]      // driving out slowly: asks again
+        public void CE13434_OnTheScene_ItDrivesSlowly(EmergencyRunBehavior.Leg leg, float off, int issued, bool issues, float speed)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - off, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(0, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(0, 0, 0), Home = new Vector3(-400, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)leg, Issued = (byte)(issued == 0 ? 0 : 1), Slowly = (byte)(issued == 2 ? 1 : 0) };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(issues ? 1 : 0, s.Issued);
+            if (!issues) return;
+            unsafe { ref var c = ref w.GetComponentRW<LocomotionChannel>(v); fixed (byte* at = c.Params) Assert.Equal(speed, ((MoveToParams*)at)->Speed); }
+        }
+
         /// <summary>⭐⭐ <c>CE-13434</c> — leaving on its own way, it stands still with its move on: after <c>HeldSeconds</c> it asks for the move again (fresh tries to get free). It drives, or the traffic has it: not.
         /// 🔴 Red-proof: the rule dropped ⇒ row 1 · its two conditions dropped ⇒ rows 2, 3.</summary>
         [Theory]
@@ -451,7 +473,7 @@ namespace Hrot.SimHost.Tests
             w.AddComponent(v, new SimVelocity { Linear = new Vector3(speed, 0, 0) });
             w.AddComponent(v, new NavigationIntent { Mode = traffic ? NavigationMode.Traffic : NavigationMode.PathToPoint });
             var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(100, 0, 0), Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1 };
-            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Home, Issued = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Home, Issued = 1, Slowly = 1 };
             ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
             channel.Status = NodeStatus.Running;
             bool again = false;

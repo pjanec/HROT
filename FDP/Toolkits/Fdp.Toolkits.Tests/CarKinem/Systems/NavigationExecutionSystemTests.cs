@@ -592,7 +592,7 @@ namespace CarKinem.Tests.Systems
         [Theory]
         [InlineData(3, 25f, true)]
         [InlineData(0, 25f, false)]
-        [InlineData(3, 5f, false)]
+        [InlineData(3, 1f, false)]
         public void CE13434_AVehicleThatHasTriedItAll_IsBlocked(byte tries, float waited, bool blocked)
         {
             using var repo = CreateWorld();

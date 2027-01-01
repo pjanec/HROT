@@ -79,6 +79,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte CrewAboard, CrewWentOut;
             /// <summary>Since when it stands still near its stand; 0 = it moves.</summary>
             public double StillAt;
+            /// <summary>⭐ <c>CE-13434</c> — 1 = the issued move is driven at the scene's speed.</summary>
+            public byte Slowly;
             /// <summary>⭐ <c>CE-15056</c> — one of its medics is on his way to get in (1), and when it looks again.</summary>
             public byte MedicComing;
             public double NextMedicLookAt;
@@ -314,7 +316,8 @@ namespace Hrot.AI.Behaviors.Brains
                 var next = own ? WayRound(here, goal, in p) : goal;
                 s.Round = next != goal ? (byte)1 : (byte)0;
                 s.RoundAt = next;
-                if (!LocomotionMoveTo.Issue(world, self, next, own && p.RoundStep != Vector3.Zero ? MathF.Min(p.Speed, SceneSpeed) : p.Speed, s.Round != 0 ? RoundArriveM : p.RoundStep != Vector3.Zero && leg == Leg.ToStand ? OnStandM + 1f : ArriveM, MoveGait.Keep,
+                s.Slowly = own && OnScene(here, in p, slowly: false) ? (byte)1 : (byte)0;   // ⭐ CE-13434
+                if (!LocomotionMoveTo.Issue(world, self, next, own && p.RoundStep != Vector3.Zero || s.Slowly != 0 ? MathF.Min(p.Speed, SceneSpeed) : p.Speed, s.Round != 0 ? RoundArriveM : p.RoundStep != Vector3.Zero && leg == Leg.ToStand ? OnStandM + 1f : ArriveM, MoveGait.Keep,
                         source: LocomotionMoveTo.OrderSource(world, self), roadUse: use))
                 {
                     // ⭐ CE-9017's shape — a leg that cannot be issued is retried, not given up on: a queue or a closed road clears.
@@ -365,6 +368,14 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 LocomotionMoveTo.Stop(world, self);
                 Advance(ref s, Next(leg));
+                return NodeStatus.Running;
+            }
+
+            // ⭐⭐ CE-13434 — among the wounded and the other crews it drives slowly, in and out. 📐 ir-incident-medics, 289 s: one arriving at 10 m/s met the loaded one coming out head-on, and the knock killed the man aboard
+            if (leg is Leg.ToStand or Leg.ToExitRoad or Leg.Home && p.RoundStep == Vector3.Zero && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self)
+                && OnScene((Vector3)world.GetComponentRO<SimTransform>(self).Position, in p, s.Slowly != 0) != (s.Slowly != 0))
+            {
+                s.Issued = 0;
                 return NodeStatus.Running;
             }
 
@@ -478,6 +489,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-18123</c> — a vehicle not called in stops this far from its stand (m): the inner 50 m of a major incident and the room to stop in.</summary>
         public const float SceneEdgeM = 70f;
+
+        /// <summary>⭐ <c>CE-13434</c> — within <see cref="SceneNearM"/> of its stand at a big incident; once driving <paramref name="slowly"/>, until it is 5 m farther off.</summary>
+        private static bool OnScene(Vector3 here, in EmergencyRunParams p, bool slowly)
+            => p.RoundStep == Vector3.Zero && Flat(here, p.Stand) <= SceneNearM + (slowly ? 5f : 0f);
 
         /// <summary>⭐ <c>CE-13434</c> — the exit road is taken only when it makes the way home no longer than this (m).</summary>
         public const float ExitDetourM = 40f;

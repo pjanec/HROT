@@ -940,7 +940,7 @@ step — its own model owns its pace. A substep that begins a crossing, boards o
 substeps (the rest of that tick's motion is skipped; the next tick carries on). Rails: `CarKinematicsSystemTests.CE18079_*` (red-proved: no substeps ⇒ the
 measured weave; 0 extra allocation per frame).
 
-## 5n. A walker goes round a vehicle that stands — `CE-16047` (`2027-01-01`, ship; build-state: BUILDING)
+## 5n. A walker goes round a vehicle that stands — `CE-16047` (`2027-01-01`, ship; build-state: BUILT)
 
 📐 **Measured** (`hv-squad-rear-ramp`, live): a squad ordered on past the Puma it got out of 30 s before walks through the hull (132 s, 140 s). A live vehicle is not in the walking mesh (`StaticObstacleBake` cuts placed
 obstacle entities only), and a walker's avoidance keeps off its MIDDLE (`ApplyCollisionAvoidance`: a point), so along a 7 m hull he cuts the corners or crosses it.

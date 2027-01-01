@@ -186,6 +186,30 @@ namespace Fdp.Toolkit.Behavior.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13444</c> (T-7; 📄 docs/designs/city-life/DESIGN_Taxi_Service.md §9.5) — the roof sign says FREE: lit while the taxi has no fare (cruising or going home), by day, engine off too; dark from its
+        /// fare order until the fare is out; a taxi with no driver on duty shows nothing. 🔴 Red-proofs: the sign lit whatever the job ⇒ red · dark on the way home ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13444_TheTaxiSign_IsLitWhileItIsFree()
+        {
+            const long Taxi = 402;
+            _w.RegisterComponent<Fdp.Toolkit.Civilians.TaxiJob>();
+            var t = new TkbTemplate("Taxi", Taxi) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 1 } };
+            t.AddDescriptor(new VehicleLightsDto { Lights = { new LightDto { Id = 10, Kind = LightKind.TaxiSign, Socket = "light_taxi" } } });
+            ((TkbDatabase)_w.GetSingletonManaged<ITkbDatabase>()!).Register(t);
+            uint sign = 1u << Array.FindIndex(LightsOf(Taxi), l => l.Kind == LightKind.TaxiSign);
+            var car = Put(Taxi, HeatSourceState.Off);
+            bool Lit() { Step(); return (_w.GetComponentRO<VehicleLights>(car).OnMask & sign) != 0; }
+            Assert.False(Lit());
+            _w.AddComponent(car, new Fdp.Toolkit.Civilians.TaxiJob());
+            foreach (var phase in Enum.GetValues<Fdp.Toolkit.Civilians.TaxiPhase>())
+            {
+                _w.SetComponent(car, new Fdp.Toolkit.Civilians.TaxiJob { Phase = phase });
+                Assert.Equal(phase is Fdp.Toolkit.Civilians.TaxiPhase.Free or Fdp.Toolkit.Civilians.TaxiPhase.GoingHome, Lit());
+            }
+        }
+
         private Entity Drive(long type, RoadUse use, float speed)
         {
             var e = Put(type, HeatSourceState.Running);
