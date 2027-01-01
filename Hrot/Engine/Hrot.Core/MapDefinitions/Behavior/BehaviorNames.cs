@@ -95,6 +95,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string ReserveBay = "ReserveBay";
         /// <summary>⭐ CE-13445 Q1 — drive to a place as a plain SUMO car on the road (the switch there and back).</summary>
         public const string TripBySumo = "TripBySumo";
+        /// <summary>⭐ CE-13445 ③ — drive to a spot and leave the world there, only if it is a hidden place.</summary>
+        public const string ParkHidden = "ParkHidden";
 
         /// <summary>⭐ <c>CE-2123</c> S3 — the squad marches to a point in File / Wedge / Line, falling back to file on the lead's trail.</summary>
         public const string SquadMarch = "SquadMarch";

@@ -582,6 +582,13 @@ ground foot (`VehicleEntrances.TryRampFoot`) — ⛔ not a ground-level garage (
 `ir-station-run`, so the rule is off-ground only). The access leg now logs its road point and how it ended (`[Nav]`, once per move). `pl-underground` PASS 6/6 + golden, stepped-hash
 1/4/8 STATE EQUAL; `pl-house-garage`, `ir-station-run`, `tx-go-home`, `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` green; `MoveToExecutorTests` 17/17.
 
+**③ hidden places + `pl-carpark-ramp` as built `2027-01-01`** — `HiddenPlaces.IsHidden` (`FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/HiddenPlaces.cs`): below the ground · a deck above the ground
+under its building's top level (`StoreyZ`, ⛔ an open roof is seen) · a garage behind its SHUT door (the door entity's `DoorState`). The muscle answers (`IsHiddenPlace` EQS template,
+`0xC4A6C793`); the brain asks (`HiddenPlaceNodes.VanishWhereHidden`, R-3151) and is put away through the one removal (`GarageNodes.PutAway`, after the phase). Curated `ParkHidden`
+(move, then vanish) is the stub. Not derived at load as a list (§8.2 said "derived at load"): the test is asked of the terrain where the car stands — nothing to keep in step. `pl-carpark-ramp`
+8/8 + golden (a REALISM car told the same on the open street stays — red-proved: the check dropped ⇒ it vanishes in sight), stepped-hash 1/4/8 STATE EQUAL. ⚠ Grammar gap: no cue for "a
+car never passes through a building wall" (`throughwall` is a person in a vehicle's layout) — the ramp row stands in for it.
+
 **Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
 (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
 curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id
