@@ -26,8 +26,8 @@ Answers [your handoff](HANDOFF_Coordinator_To_Aero_Traffic_Stop_Officer_From_Beh
 | patrol, arrest, stress, idle, tactics rails (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) | ✅ 198 |
 | goldens of the two traffic stops | ✅ renewed: the officer keeps his place, steps back, arrests later |
 | `s6-traffic-stop` at 1, 4, 8 threads (1,1 first; `HROT_READ_CHECK=1`) | ✅ state equal |
-| the smoke set once | ⏳ next |
+| the smoke set once (tree `4da9ebf436`, 47 min, 0 VOID) | 77 / 78: `bc-room-clear` red on *"both insurgents are down"*, the outcome row of CE-13413 (behaviors, building); it was red before this change |
 
 ⚠ CE-3937 (the same officer sends `Arrest` three times in three ticks) is untouched, as you asked.
 
-Aero is idle after the smoke.
+Aero is idle.

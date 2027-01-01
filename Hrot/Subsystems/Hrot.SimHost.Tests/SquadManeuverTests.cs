@@ -6516,6 +6516,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(other).Kind);
         }
 
+        /// <summary>⭐⭐ <c>CE-13379</c> — shots heard where the HQ's own officer deals with a dangerous animal are HIS: no armed team, no major incident; heard far away they are somebody else's.
+        /// 🔴 Red-proof: <c>AreItsOwnShots</c> false ⇒ Major, and a second launch (📐 s6-buffalo: his car left without him).</summary>
+        [Theory]
+        [InlineData(0f, false)]
+        [InlineData(900f, true)]
+        public void CE13379_ShotsAtADangerousAnimal_AreThePolicesOwn(float away, bool major)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var station = Station(p, CallPoliceStation, CallArmed, new Vector3(0f, 1300f, 0f));
+            var (_, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.DangerousAnimal, Blast);
+            SceneTimesOut(p);
+            Drive(p, police, RunTo(p, police).Stand);
+            p.Ticks(8);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Fdp.Toolkit.Squad.Command.IncidentState.Working), (Incident(p).Kind, Incident(p).State));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ShotsFired, Blast + new Vector3(away, 0f, 0f));
+            p.Ticks(8);
+            Assert.Equal(major ? Fdp.Toolkit.Squad.Command.IncidentKind.Major : Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Incident(p).Kind);
+            Assert.Equal(major ? 1 : 0, p.OrdersTo(station, BehaviorNames.StationLaunch));
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13391</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — "a man with a gun", then "they are shooting": the small call grows into a major one that has to be secured AGAIN; the police
         /// station launches its armed vehicle for it once, never its patrol car's way; the team's group is ordered <c>ArmedResponse</c> once its car stands; the ambulance waits outside until the TEAM (⛔ not the

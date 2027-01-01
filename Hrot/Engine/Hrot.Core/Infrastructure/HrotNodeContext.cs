@@ -105,6 +105,10 @@ public sealed record HrotNodeContext : IDisposable
     /// <summary>The live DDS participant. <c>null</c> in headless/test contexts where DDS is disabled.</summary>
     public DdsParticipant? Participant { get; init; }
 
+    /// <summary>⭐ CE-3943 — the node's network factory (null on a host built without one): the ONE place a node-scoped pack gets a network end it may not
+    /// build itself (the gameplay wire, <see cref="Hrot.Core.Network.INetworkFactory.CreateGameplayWire"/>).</summary>
+    public Hrot.Core.Network.INetworkFactory? NetworkFactory { get; init; }
+
     /// <summary>The application event bus.</summary>
     public required FdpEventBus EventBus { get; init; }
 

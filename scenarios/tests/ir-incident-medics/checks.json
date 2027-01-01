@@ -68,10 +68,10 @@
       "before": "secure"
     },
     {
-      "name": "the medics load the police's P1 from the CCS into their ambulance (CE-13362)",
+      "name": "the medics load the police's P1 from the CCS into an ambulance (CE-13362; either of the two: which comes first is an outcome, CE-13419)",
       "on": "aboard",
       "who": "Casualty 1",
-      "of": "Hospital strike 1 #1",
+      "of": "*Hospital strike ",
       "how": "seated"
     },
     {
@@ -88,7 +88,7 @@
     {
       "name": "KNOWN RED: the ambulance takes him to the hospital",
       "on": "near",
-      "who": "Hospital strike 1 #1",
+      "who": "Casualty 1",
       "point": [
         92.8,
         73.5,
@@ -116,7 +116,8 @@
     "Police station strike 1",
     "Police station strike 1 #1",
     "SecurityPatrol",
-    "SecurityPatrol #2"
+    "SecurityPatrol #2",
+    "*Hospital strike "
   ],
   "anchors": {
     "secure": {
@@ -129,7 +130,7 @@
     "aboard": {
       "on": "aboard",
       "who": "Casualty 1",
-      "of": "Hospital strike 1 #1",
+      "of": "*Hospital strike ",
       "how": "seated"
     },
     "medicsAtCcs": {

@@ -21,17 +21,17 @@ public sealed class JoinedGameplayWire : IGameplayWire
     public IGameplayWire Local => _local;
 
     // the ends are looked up per use (the DDS wire creates its ends lazily and only when a participant exists), then cached by JoinedIn / JoinedOut's own lazy fields
-    private JoinedIn<DeployRequestTopic>? _rq; private JoinedOut<DeployStatusTopic>? _st; private JoinedOut<DeployOfferTopic>? _of; private JoinedOut<PlayerSlotTopic>? _sw; private JoinedIn<PlayerSlotTopic>? _sr;
-    public IGameplayIn<DeployRequestTopic>? Requests => _rq ??= JoinedIn<DeployRequestTopic>.Of(_dds.Requests, _local.Requests);
-    public IGameplayOut<DeployStatusTopic>? Status => _st ??= JoinedOut<DeployStatusTopic>.Of(_dds.Status, _local.Status);
-    public IGameplayOut<DeployOfferTopic>? Offers => _of ??= JoinedOut<DeployOfferTopic>.Of(_dds.Offers, _local.Offers);
-    public IGameplayOut<PlayerSlotTopic>? SlotWriter => _sw ??= JoinedOut<PlayerSlotTopic>.Of(_dds.SlotWriter, _local.SlotWriter);
-    public IGameplayIn<PlayerSlotTopic>? SlotReader => _sr ??= JoinedIn<PlayerSlotTopic>.Of(_dds.SlotReader, _local.SlotReader);
+    private JoinedIn<DeployRequestMessage>? _rq; private JoinedOut<DeployStatusMessage>? _st; private JoinedOut<DeployOfferMessage>? _of; private JoinedOut<PlayerSlotMessage>? _sw; private JoinedIn<PlayerSlotMessage>? _sr;
+    public IGameplayIn<DeployRequestMessage>? Requests => _rq ??= JoinedIn<DeployRequestMessage>.Of(_dds.Requests, _local.Requests);
+    public IGameplayOut<DeployStatusMessage>? Status => _st ??= JoinedOut<DeployStatusMessage>.Of(_dds.Status, _local.Status);
+    public IGameplayOut<DeployOfferMessage>? Offers => _of ??= JoinedOut<DeployOfferMessage>.Of(_dds.Offers, _local.Offers);
+    public IGameplayOut<PlayerSlotMessage>? SlotWriter => _sw ??= JoinedOut<PlayerSlotMessage>.Of(_dds.SlotWriter, _local.SlotWriter);
+    public IGameplayIn<PlayerSlotMessage>? SlotReader => _sr ??= JoinedIn<PlayerSlotMessage>.Of(_dds.SlotReader, _local.SlotReader);
 
     // the player's ends: none on a server
-    public IGameplayOut<DeployRequestTopic>? RequestWriter => null;
-    public IGameplayIn<DeployStatusTopic>? StatusReader => null;
-    public IGameplayIn<DeployOfferTopic>? OfferReader => null;
+    public IGameplayOut<DeployRequestMessage>? RequestWriter => null;
+    public IGameplayIn<DeployStatusMessage>? StatusReader => null;
+    public IGameplayIn<DeployOfferMessage>? OfferReader => null;
 
     private sealed class JoinedIn<T> : IGameplayIn<T>
     {

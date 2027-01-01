@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Engine\Hrot.Common\Hrot.Common.csproj" />
     <!-- NedStatusCode and orchestration message types (moved from GenericMessages.cs) -->
     <ProjectReference Include="..\Hrot.Network.Orchestration\Hrot.Network.Orchestration.csproj" />
+    <ProjectReference Include="..\Hrot.Network.Gameplay\Hrot.Network.Gameplay.csproj" />   <!-- ⭐ CE-3943 — the factory builds the gameplay wire -->
     <!-- Fdp engine: ECS, behavioral, geographic -->
     <ProjectReference Include="..\..\..\FDP\Engine\Fdp.Core\Fdp.Core.csproj" />
     <ProjectReference Include="..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />

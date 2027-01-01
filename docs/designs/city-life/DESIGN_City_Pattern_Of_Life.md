@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
 related-designs:
+  - DESIGN_City_Director.md — OWNS which incidents start on their own in this town, and how often (CE-13429)
   - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches); ⭐ §18 there: the background crimes, the first part of this design's life that runs
   - DESIGN_Living_City_Everyday_Calls.md §13 — OWNS the street fight (StreetFight, CE-13378); §10 here adds its Quarrel front phase (the argument)
   - ../../DESIGN_People_Display.md — OWNS how a person is drawn and the gesture vocabulary's meaning; §10 here appends Talking / Pointing / Yelling and the Partner

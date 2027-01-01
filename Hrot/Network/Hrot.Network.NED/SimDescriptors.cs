@@ -1354,6 +1354,8 @@ namespace Hrot.NED.Descriptors
         public double Since;
         /// <summary>⭐ VA-4 — 1 = a crewman's head is out of this hatch (it stays open; he rides exposed). APPENDED (R-169).</summary>
         public byte CrewExposed;
+        /// <summary>⭐ CE-13418 — how long this swing takes (s): a door a man opens or shuts goes at his pace. 0 = the type's open seconds. APPENDED.</summary>
+        public float Seconds;
     }
 
     // ⭐ CE-4670 (vehicle appearance VA-S2, VA-4 / VA-12; docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §4) — a vehicle's hatches, doors and

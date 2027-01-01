@@ -17,20 +17,17 @@ namespace Fdp.Toolkit.Behavior
     /// </summary>
     public static class BoardingDoors
     {
-        /// <summary>How long getting in takes, and getting out (s): the IG's clips, MEASURED in its boarding lab on the cruiser's front left door (Sit, 2026-12-31; NOTE_UnrealIg_To_Coordinator_Boarding_Lab_Cruiser_Timings).
-        /// ⏳ StepUp and Climb use the same set until the lab sends theirs.</summary>
-        public const float EnterSeconds = 5.47f, ExitSeconds = 5.80f;
+        /// <summary>⭐ <c>CE-13418</c> — getting in or <paramref name="out"/> by <paramref name="door"/>: its own data (the TKB), else its style's.</summary>
+        public static BoardingClipDto ClipOf(OpeningDto door, bool @out) => (@out ? door.Out : door.In) ?? BoardingClipDto.Of(door.Style, @out);
 
-        /// <summary>When the leaf starts to open and to close, as shares of the crossing: so that the hand meets it (in: 1.13 s and 3.63 s; out: 0.40 s and 3.30 s).</summary>
-        public const float EnterOpenAt = 1.13f / EnterSeconds, EnterCloseAt = 3.63f / EnterSeconds, ExitOpenAt = 0.40f / ExitSeconds, ExitCloseAt = 3.30f / ExitSeconds;
-
-        /// <summary>When he moves between the door's point and the seat, as shares of the crossing: he stands at the door until the first and is in the seat from the second (in: 1.8 → 3.0 s; out: 2.0 → 3.0 s).</summary>
-        public const float EnterMovesFrom = 1.8f / EnterSeconds, EnterMovesTo = 3.0f / EnterSeconds, ExitMovesFrom = 2.0f / ExitSeconds, ExitMovesTo = 3.0f / ExitSeconds;
+        /// <summary>How long a man takes to get out of <paramref name="seat"/> by its door (s); 0 when it has none.</summary>
+        public static float SecondsOut(EntityRepository repo, Entity vehicle, int seat) => Of(repo, vehicle, seat, out var door, out _) ? ClipOf(door, @out: true).Seconds : 0f;
 
         /// <summary>A man just given a seat crosses to it from within this of its door point (m); from farther he is put in it, as before.</summary>
         public const float NearDoorM = 2.5f;
 
-        /// <summary>He stands at the door within this of its point (m).</summary>
+        /// <summary>He stands at the door within this of its point (m). 📐 CE-13418: 0.5 was tried, for the IG draws his clip at the point — three men who all wanted the seat beside the driver then stood jammed at its door for
+        /// 12 s (<c>lc-car-doors</c>), each kept off the point by the others.</summary>
         public const float AtDoorM = 0.8f;
 
         /// <summary>He is in his seat within this of it (m).</summary>
@@ -69,11 +66,80 @@ namespace Fdp.Toolkit.Behavior
             return v.Position.AsVector3 + Vector3.Transform(local, v.Rotation);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13420</c> (📄 docs/DESIGN_Entity_Control.md §8t D-1) — the door <paramref name="man"/> stands at: of the doors of <paramref name="vehicle"/> that declare where a man stands and
+        /// the seats they serve, the one whose point is nearest him. False: the type declares none. Allocation-free (the station's HUD asks it every frame).
+        /// </summary>
+        public static bool DoorAt(EntityRepository repo, Entity man, Entity vehicle, out OpeningDto door)
+        {
+            door = null!;
+            if (!repo.IsAlive(vehicle) || !repo.HasComponent<SimTransform>(vehicle) || !repo.HasComponent<SimTransform>(man)
+                || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, vehicle, out var type)) return false;
+            var openings = VehicleOpeningsCatalog.Of(type);
+            var at = repo.GetComponentRO<SimTransform>(man).Position.AsVector3;
+            float best = float.MaxValue;
+            for (int i = 0; i < openings.Length; i++)
+            {
+                if (openings[i].Kind != OpeningKind.Door || !openings[i].HasPoint || openings[i].Seats.Count == 0) continue;
+                float d = Vector3.DistanceSquared(at, PointOf(repo, vehicle, openings[i]));
+                if (d < best) { best = d; door = openings[i]; }
+            }
+            return door is not null;
+        }
+
+        /// <summary>The role of <paramref name="seat"/> of <paramref name="vehicle"/> (a list with no declared seats: Passenger).</summary>
+        public static SeatRole RoleOf(EntityRepository repo, Entity vehicle, int seat)
+            => repo.HasComponent<CarrierSeats>(vehicle) && seat >= 0 && seat < PassengerBuffer.Capacity ? repo.GetComponentRO<CarrierSeats>(vehicle).Roles[seat] : SeatRole.Passenger;
+
+        /// <summary>The first free seat <paramref name="door"/> serves whose role is <paramref name="role"/> (any role when null), in the door's own order; −1: none.</summary>
+        public static int FreeSeatOf(EntityRepository repo, Entity vehicle, OpeningDto door, SeatRole? role = null)
+        {
+            if (!repo.HasComponent<PassengerBuffer>(vehicle)) return -1;
+            ref readonly var list = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
+            for (int i = 0; i < door.Seats.Count; i++)
+            {
+                int seat = door.Seats[i];
+                if (seat < 0 || seat >= PassengerBuffer.Capacity || !list.Passengers[seat].IsNull) continue;
+                if (role is { } r && RoleOf(repo, vehicle, seat) != r) continue;
+                return seat;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13420</c> (§8t D-4) — the seat a PLAYER boarding as <paramref name="role"/> takes: a free one of that role served by the door he stands at (<see cref="DoorAt"/>); −1: none
+        /// there (or no doors). <see cref="Embarkation.SeatFor"/> asks it first for a possessed man, so the menu, his walk and the owner's seat agree by construction.
+        /// </summary>
+        public static int SeatAtDoor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role)
+            => DoorAt(repo, man, vehicle, out var door) ? FreeSeatOf(repo, vehicle, door, role) : -1;
+
+        /// <summary>
+        /// ⭐ <c>CE-13418</c> ⑤ — the ramp men board <paramref name="seat"/> of <paramref name="vehicle"/> by, on foot from its lip: a LAND vehicle's, one with no deck men walk about on (an infantry fighting vehicle).
+        /// ⛔ Not a landing craft's, a ferry's or an aircraft's: those have a deck and their own way aboard (<c>DeckNodes</c>).
+        /// </summary>
+        public static bool RampOf(EntityRepository repo, Entity vehicle, int seat, out int slot, out OpeningDto ramp)
+        {
+            slot = -1; ramp = null!;
+            return seat >= 0 && repo.IsAlive(vehicle) && VehicleOpeningsCatalog.RampServing(repo, vehicle, seat, out slot, out ramp) && !Embarkation.IsBoat(repo, vehicle)
+                   && !Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, vehicle)
+                   && Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, vehicle, out var type) && type.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>() == null;
+        }
+
+        /// <summary>⭐ <c>CE-13418</c> ⑤ — a man on his feet waits for that ramp: it is not down yet. ⛔ Not for a vehicle that drives (he is put in, as through a door).</summary>
+        public static bool WaitsForRamp(EntityRepository repo, Entity man, Entity vehicle, int seat, out int slot, out OpeningDto ramp)
+        {
+            slot = -1; ramp = null!;
+            return repo.HasSingletonUnmanaged<GlobalTime>() && RampOf(repo, vehicle, seat, out slot, out ramp) && Walks(repo, man) && !Drives(repo, vehicle)
+                   && VehicleOpeningsCatalog.RampProgress(repo, vehicle, slot, ramp, repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime) < 1f;
+        }
+
         /// <summary>Where <paramref name="man"/> walks to board <paramref name="vehicle"/> as <paramref name="role"/>: the door of the seat he would get; false ⇒ <see cref="Embarkation.BoardingPoint"/>.</summary>
         public static bool TryPointFor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role, out Vector3 point)
         {
             point = default;
-            if (!Of(repo, vehicle, Embarkation.SeatFor(repo, man, vehicle, role), out var door, out _) || !repo.HasComponent<SimTransform>(vehicle)) return false;
+            int seat = Embarkation.SeatFor(repo, man, vehicle, role);
+            if (repo.HasComponent<SimTransform>(vehicle) && RampOf(repo, vehicle, seat, out _, out var ramp)) { point = ToWorld(repo, vehicle, VehicleOpeningsCatalog.RampLipLocal(ramp, 0f)); return true; }
+            if (!Of(repo, vehicle, seat, out var door, out _) || !repo.HasComponent<SimTransform>(vehicle)) return false;
             point = PointOf(repo, vehicle, door);
             return true;
         }
@@ -101,7 +167,7 @@ namespace Fdp.Toolkit.Behavior
             if (!Walks(repo, man) || Drives(repo, vehicle) || !Of(repo, vehicle, seat, out var door, out var place)) return false;
             var at = repo.GetComponentRO<SimTransform>(man).Position.AsVector3;
             if (Vector3.Distance(at, PointOf(repo, vehicle, door)) > NearDoorM) return false;
-            return Begin(TraversalKind.EnterVehicle, at, ToWorld(repo, vehicle, place), vehicle, door, out crossing);
+            return Begin(repo, TraversalKind.EnterVehicle, at, ToWorld(repo, vehicle, place), vehicle, door, out crossing);
         }
 
         /// <summary><paramref name="man"/> leaves <paramref name="seat"/>: the crossing out, from the seat's place to its door's point.</summary>
@@ -109,16 +175,24 @@ namespace Fdp.Toolkit.Behavior
         {
             crossing = default;
             return repo.IsComponentTypeRegistered<LinkTraversal>() && Walks(repo, man) && !Drives(repo, vehicle) && Of(repo, vehicle, seat, out var door, out var place)
-                   && Begin(TraversalKind.ExitVehicle, ToWorld(repo, vehicle, place), ExitPointOf(repo, vehicle, door), vehicle, door, out crossing);
+                   && Begin(repo, TraversalKind.ExitVehicle, ToWorld(repo, vehicle, place), ExitPointOf(repo, vehicle, door), vehicle, door, out crossing);
         }
 
-        private static bool Begin(TraversalKind kind, Vector3 from, Vector3 to, Entity vehicle, OpeningDto door, out LinkTraversal crossing)
+        private static bool Begin(EntityRepository repo, TraversalKind kind, Vector3 from, Vector3 to, Entity vehicle, OpeningDto door, out LinkTraversal crossing)
         {
             crossing = default;
             if (LinkTraversals.Begin(kind, from, to, 0, 0f) is not { } c) return false;
             c.OpeningIdPlus1 = (byte)(door.Id + 1);
             c.Side = (sbyte)MathF.Sign(door.PointY);
             c.Vehicle = vehicle;
+            var clip = ClipOf(door, kind == TraversalKind.ExitVehicle);
+            float full = MathF.Max(clip.Seconds, 0.01f), side = c.Side < 0 ? -1f : 1f, rad = side * MathF.PI / 180f;
+            c.Duration = full;
+            c.MovesFrom = clip.MovesFrom / full; c.MovesTo = MathF.Max(clip.MovesTo / full, 1e-4f);
+            c.TurnsFrom = clip.TurnsFrom / full; c.TurnsTo = clip.TurnsTo / full;
+            var ahead = Vector3.Transform(Vector3.UnitX, repo.GetComponentRO<SimTransform>(vehicle).Rotation);
+            c.YawFrom = MathF.Atan2(ahead.Y, ahead.X) + clip.HeadingFromDegrees * rad;
+            c.YawTurn = (clip.HeadingToDegrees - clip.HeadingFromDegrees) * rad;
             crossing = c;
             return true;
         }

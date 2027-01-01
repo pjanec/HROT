@@ -1,0 +1,73 @@
+{
+ "folder": "/Game/Hrot/People/Anims_PoliceOfficer",
+ "pose": "RTG_Driving_mixamo_com",
+ "poseAt": 0.0,
+ "clips": [
+  {
+   "src": "RTG_Car_Enter_Climb_mixamo_com",
+   "dst": "RTG_Car_Exit_Climb_mixamo_com",
+   "car": {
+    "standYaw": 4.5,
+    "standAt": [
+     146,
+     -227,
+     0
+    ],
+    "seatAt": [
+     161,
+     -227,
+     96
+    ],
+    "seatRot": [
+     0.8,
+     10.0,
+     4.6
+    ],
+    "blend": [
+     [
+      0,
+      1
+     ]
+    ],
+    "floor": {
+     "z": 0,
+     "x": [
+      -300,
+      300
+     ],
+     "halfY": 100
+    }
+   },
+   "compose": {
+    "A": {
+     "clip": "RTG_Car_Enter_Climb_mixamo_com",
+     "from": 0.0,
+     "to": 4.37,
+     "reverse": true
+    },
+    "B": {
+     "clip": "RTG_Turn_Left_180_mixamo_com",
+     "from": 0.0,
+     "to": 1.63,
+     "repeat": 1,
+     "addYaw": 0,
+     "place": {
+      "yaw": 0,
+      "at": [
+       135,
+       -138,
+       0
+      ]
+     }
+    },
+    "blend": 0.25
+   }
+  }
+ ],
+ "seat": {
+  "pelvisZ": 60,
+  "floorZ": 36,
+  "tiltDeg": 15
+ },
+ "out": "C:/Users/pjane/AppData/Local/Temp/claude/4b71931bac983b08/6d8d978b-d70f-48e5-a522-00e463b21844/scratchpad/board/lowcar-out.json"
+}

@@ -201,35 +201,59 @@ def compose(c, folder, names):
     A.place (yaw, at - the man facing the cab's side at the door, cm in the car's frame), then clip B from B.from (Car_Enter's stepping-in part) in
     B's SEATED frame (the lab's solve, c.car), the last `blend` seconds of A crossfaded into B. Every bone's LOCAL rotation is slerped; the hips
     (A's moved into B's frame by XB^-1 . XA) carry the travel. The result is written over a copy of B, its length A's part + B's rest"""
-    A = unreal.load_asset(f"{folder}/{c['compose']['A']['clip']}"); B = unreal.load_asset(f"{folder}/{c['src']}")
-    a0, a1 = float(c["compose"]["A"]["from"]), float(c["compose"]["A"]["to"]); bw = float(c["compose"].get("blend", 0.5))
-    b0 = float(c["compose"]["B"]["from"]); LB = B.get_play_length()
-    pl = c["compose"]["A"]["place"]
-    XA = unreal.Transform(unreal.Vector(*pl["at"]), unreal.Rotator(roll=0, pitch=0, yaw=float(pl.get("yaw", 0.0))), unreal.Vector(1, 1, 1))
+    # U-87h: either part is PLACED ("place": the man at the cab) or in the SEATED frame (no "place"; its clip defaults to the job's src) - the
+    # climb in is placed + seated, the climb down seated + placed
+    CA, CB = c["compose"]["A"], c["compose"]["B"]
+    A = unreal.load_asset(f"{folder}/{CA.get('clip', c['src'])}"); B = unreal.load_asset(f"{folder}/{CB.get('clip', c['src'])}")
+    # ⚠ live 2027-01-01 (the Ural's exit began OUTSIDE the cab): a composed clip's length is its keys' (4.367 s for a "4.37"), and a pose sampled past
+    # a clip's end is not its last frame ⇒ both parts' ends are clamped to their clips' real lengths
+    a0, a1 = float(CA["from"]), min(float(CA["to"]), A.get_play_length()); bw = float(c["compose"].get("blend", 0.5))
+    b0 = float(CB["from"]); LB = min(float(CB.get("to", B.get_play_length())), B.get_play_length())
     car = c["car"]; sr = car["seatRot"]
-    XB = unreal.Transform(unreal.Vector(*car["seatAt"]), unreal.Rotator(roll=sr[0], pitch=sr[1], yaw=sr[2]), unreal.Vector(1, 1, 1))
-    XAB = unreal.MathLibrary.compose_transforms(XA, unreal.MathLibrary.invert_transform(XB))
+    XS = unreal.Transform(unreal.Vector(*car["seatAt"]), unreal.Rotator(roll=sr[0], pitch=sr[1], yaw=sr[2]), unreal.Vector(1, 1, 1))
+    def to_seated(part):
+        if not part.get("place"): return None
+        pl = part["place"]
+        X = unreal.Transform(unreal.Vector(*pl["at"]), unreal.Rotator(roll=0, pitch=0, yaw=float(pl.get("yaw", 0.0))), unreal.Vector(1, 1, 1))
+        return unreal.MathLibrary.compose_transforms(X, unreal.MathLibrary.invert_transform(XS))
+    XA, XB = to_seated(CA), to_seated(CB)
     pick = lambda *cand: next((n for n in cand if n in names), None)
     hips = pick("Hips", "pelvis")
-    lenA = a1 - a0; N = int(round((lenA + (LB - b0)) * 30)) + 1
+    # U-87h: B may "repeat" (a turn clip stepped twice) and "addYaw" degrees to its hips, linearly over its whole run (the stand-turn clips step in
+    # place without turning - measured: their feet face the same way at the end)
+    rep = int(CB.get("repeat", 1)); per = LB - b0; add_yaw = float(CB.get("addYaw", 0.0))
+    lenA = a1 - a0; N = int(round((lenA + per * rep) * 30)) + 1
     keys = {n: ([], [], []) for n in names}
     for k in range(N):
         t = k / 30.0
         if t < lenA - bw: wa, ta, tb = 0.0, a0 + t, None
-        elif t < lenA: wa, ta, tb = (t - (lenA - bw)) / bw, a0 + t, b0 - lenA + t
-        else: wa, ta, tb = 1.0, None, min(LB, b0 + (t - lenA))
+        elif t < lenA: wa, ta, tb = (t - (lenA - bw)) / bw, a0 + t, max(b0, b0 - lenA + t)   # ⚠ never before B's start: an EMPTY pose there
+        else:
+            u = t - lenA
+            wa, ta, tb = 1.0, None, (LB if u >= per * rep - 1e-6 else b0 + (u % per))
+        # U-87h (user 2026-12-31: "play the getting-in sequence backwards, leaving the character facing the vehicle and then turning him"):
+        # a part with "reverse" plays from its "to" back to its "from"
+        if ta is not None and CA.get("reverse"): ta = a1 - (ta - a0)
+        if tb is not None and CB.get("reverse"): tb = (b0 + LB) - tb
         pa = pose(A, ta) if ta is not None else None
         pb = pose(B, tb) if tb is not None else None
         for n in names:
             la = AP.get_bone_pose(pa, n, unreal.AnimPoseSpaces.LOCAL) if pa else None
             lb = AP.get_bone_pose(pb, n, unreal.AnimPoseSpaces.LOCAL) if pb else None
-            if n == hips:
-                ref = pb or pose(B, b0)
+            if n == hips:   # the hips carry the travel: a placed part's moved into the seated frame (its parent: the static root)
+                ref = pb or pa
                 hw = AP.get_bone_pose(ref, n, unreal.AnimPoseSpaces.WORLD); hl = AP.get_bone_pose(ref, n, unreal.AnimPoseSpaces.LOCAL)
                 parent = unreal.MathLibrary.compose_transforms(unreal.MathLibrary.invert_transform(hl), hw)   # world = local . parent
-                if pa:
-                    aw = unreal.MathLibrary.compose_transforms(AP.get_bone_pose(pa, n, unreal.AnimPoseSpaces.WORLD), XAB)
-                    la = unreal.MathLibrary.compose_transforms(aw, unreal.MathLibrary.invert_transform(parent))
+                yaw_b = add_yaw * min(1.0, max(0.0, (t - lenA) / (per * rep))) if add_yaw else 0.0
+                for which, p_, X in (("a", pa, XA), ("b", pb, XB)):
+                    if p_ and X:
+                        hw_ = AP.get_bone_pose(p_, n, unreal.AnimPoseSpaces.WORLD)
+                        if which == "b" and yaw_b:   # the added turn: about the clip's own vertical axis, before it is placed
+                            hw_ = unreal.MathLibrary.compose_transforms(hw_, unreal.Transform(unreal.Vector(0, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=yaw_b), unreal.Vector(1, 1, 1)))
+                        w_ = unreal.MathLibrary.compose_transforms(hw_, X)
+                        l_ = unreal.MathLibrary.compose_transforms(w_, unreal.MathLibrary.invert_transform(parent))
+                        if which == "a": la = l_
+                        else: lb = l_
             if la and lb:
                 pos = la.translation + (lb.translation - la.translation) * wa
                 rot = slerp(la.rotation, lb.rotation, wa); scl = lb.scale3d
@@ -241,11 +265,14 @@ def compose(c, folder, names):
     anim = EAL.duplicate_asset(f"{folder}/{c['src']}", dst)
     ctrl = anim.get_editor_property("controller")
     ctrl.open_bracket("HROT compose", False)
+    # ⚠ live 2026-12-31: Car_Exit is stored at ~210 fps (Car_Enter at 30) - the keys are written at 30, so the rate is SET first (a 4.63 s
+    # climb down came out 0.66 s long)
+    ctrl.set_frame_rate(unreal.FrameRate(30, 1), False)
     ctrl.set_number_of_frames(unreal.FrameNumber(N - 1), False)
     for n, (p, r, sc) in keys.items(): ctrl.set_bone_track_keys(n, p, r, sc, False)
     ctrl.close_bracket(False)
     EAL.save_loaded_asset(anim, False)
-    log(f"{c['dst']}: composed {c['compose']['A']['clip']} {a0}..{a1} s + {c['src']} from {b0} s (blend {bw} s) = {anim.get_play_length():.2f} s, {N} keys")
+    log(f"{c['dst']}: composed {A.get_name()} {a0}..{a1} s + {B.get_name()} {b0}..{LB} s (blend {bw} s) = {anim.get_play_length():.2f} s, {N} keys")
     R["clips"][c["dst"]] = {"len": round(anim.get_play_length(), 2), "aPart": round(lenA, 2)}
 
 

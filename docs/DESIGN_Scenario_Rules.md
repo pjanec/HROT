@@ -19,6 +19,7 @@ known-conflict: none
 ui-mockup: ⭐ docs/designs/rules-view/ (4 standalone HTML boards + README) — the rules view, trigger / objective detail tabs, editing while live (SR-109); also on the claude.ai canvas https://claude.ai/artifact/VLfa5GxVGh3Z7nYsGbf65k (the committed copy wins)
 proof-of-concept: ⭐⭐ FDP/Toolkits/Fdp.Toolkits.Tests/Behavior/TriggerPoc/ — 38 rails PROVING the trigger machinery (runtime binding of shared actions, per-step occurrence slots, RunActions, BTree host, the when, restore); findings SR-108; the build rows CE-4160…CE-4166. ⛔ A builder STARTS FROM IT — lift its code into production, keep its rails; do not re-derive
 related-designs:
+  - docs/designs/city-life/DESIGN_City_Director.md — a director by SR-99's escape hatch: which city incident starts next, and when (CE-13429)
   - designs/malfunctions/DESIGN_Malfunctions.md — OWNS the Malfunction verb's target model (Malfunctions on any entity, the request to the owner)
   - designs/training/DESIGN_Drone_Operator_Training.md — USES triggers to fire drone malfunctions (the Malfunction verb) and adds two variant constructs, Pick groups and $between values (§9 DR-1, DR-2)
   - designs/training/DESIGN_Training_Data_And_Rules.md — §16: the EPISODE's final evaluation reuses §00.9's closing (SR-116/117/122) scoped by one PhaseOf(world, self), an EpisodeResult and an EndEpisode verb sharing EndExercise's code

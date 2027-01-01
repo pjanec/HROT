@@ -30,10 +30,10 @@ Both have realism rows, a golden and a `preview.jpg`. The feature tests stay whe
 | `lc-showcase-traffic-accident` · `lc-showcase-street-fight` | 20 / 20 · 16 / 16, goldens; the accident on 1 / 4 / 8 threads STATE EQUAL |
 | the feature tests | `ir-traffic-accident` 21 / 21 (golden renewed, one row reworded: above) · `ir-traffic-accident-fire` 15 / 15 · `s6-street-fight` 21 / 21 · `s6-street-fight-patrol` 16 / 16 |
 | neighbours | `ir-incident-medics` 11 / 11 · `ir-dispatch` 10 / 10 · `ir-fire-response` 7 / 7 · `s6-carjacking` 11 / 11 |
-| new rails | CE-15054: 4 rows; CE-15053: 2 rows; with the lane kept off the entry point both go red |
+| new rails | CE-15054: 4 rows; CE-15053: 2 rows; each fix switched off turns its rail red |
 | emergency run, incident and squad rails, parallel checks on | 632 / 632 |
 | toolkit rails, parallel checks on | 2253 / 2257: the two missing terrain folders, and one zero-allocation test that passes alone |
-| SMOKE | @@SMOKE@@ |
+| SMOKE | 75 / 78 in 71 min on the merged tree (01a0742526): `bc-room-clear` 4 / 5 (known, behaviors' CE-13413); `audio-glass`, `tr-station-screens-bad-pin` not judged (no screen here) |
 
 
 ## For whoever places `inject/traffic-accident` next

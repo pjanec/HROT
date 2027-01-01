@@ -197,6 +197,41 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13401</c> — the officer is out BEFORE the run calls itself Working (the HQ saw the car at its stand first): the car still knows it set out with two, holds
+        /// until he is back, then leaves. 🔴 Red-proof: the crew counted only once Working ⇒ it never leaves.
+        /// </summary>
+        [Fact]
+        public void CE13401_AnOfficerOutBeforeTheStand_IsStillWaitedFor_AndTheCarLeavesWithHim()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(150, 0, 0));
+            w.AddComponent(v, new PassengerBuffer());
+            var driver = w.CreateEntity();
+            var officer = w.CreateEntity();
+            void Aboard(params Entity[] riders)
+            {
+                var buffer = new PassengerBuffer { Count = (byte)riders.Length };
+                for (int i = 0; i < riders.Length; i++) buffer.Passengers[i] = riders[i];
+                w.SetComponent(v, buffer);
+            }
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCrew = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand };
+            Aboard(officer, driver);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);   // on its way
+            Aboard(driver);                                   // he is out before the run is Working
+            s.Leg = (byte)EmergencyRunBehavior.Leg.Working;
+            for (int i = 0; i < 5; i++) EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.Working, s.Leg);
+            Aboard(driver, officer);
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
         /// <summary>⭐⭐ <c>CE-13364</c> — a run STARTS in the traffic with right of way where SUMO drives: the way out of the bay is no trip of its own. 🔴 Red-proof (compiles): the
         /// OutOfBay pass dropped ⇒ the first move goes to the rendezvous with RoadUse Never (📐 live: the whole way across yards, siren dark). With no traffic: as before.</summary>
         [Theory]

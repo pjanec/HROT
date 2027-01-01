@@ -65,6 +65,7 @@
    "on": "aboard",
    "who": "SecurityPatrol",
    "of": "Police station strike 1 #1",
+   "quantifier": "all",
    "after": "the buffalo is stopped"
   },
   {
@@ -80,6 +81,14 @@
     "on": "shot",
     "by": "SecurityPatrol",
     "hit": "*Passer-by"
+   }
+  },
+  {
+   "name": "REALISM: nobody carries the animal off as a wounded man",
+   "never": {
+    "on": "embark",
+    "who": "Buffalo",
+    "is": true
    }
   },
   {
