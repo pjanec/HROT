@@ -1,0 +1,181 @@
+<!--STATUS
+state: LIVE
+updated: 2027-01-01 (coordinator — first draft from the user's request; leans T-1…T-10 await the user)
+build-state: DESIGN
+current-answer: §3 the picture · §4 decisions with leans · §5 claim table · §6 scenarios · §7 stages
+stale-below: nothing
+known-rot: none
+known-conflict: none
+related-designs:
+  - DESIGN_City_Pattern_Of_Life.md — OWNS what a calm civilian does (routine, activity spots PL-1/PL-2, benches §11, the witness call §9) and the car trip model §8.2 (SUMO on the net, ours off it); a taxi ride is one more thing a calm civilian does
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS stations, their fleets and launch (§19), the dispatch HQ (`SupportCommand`) and the patrol car (§24 `CityPatrol`) this design reuses; a fare is NOT an incident (T-3)
+  - DESIGN_Living_City_Everyday_Calls.md — OWNS the traffic stop's kerb stop (§E17) the taxi's pick-up stop reuses
+  - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — OWNS the doors (§6h) and the vehicle lights; the taxi sign is one more light kind here
+  - ../IG/DRAFT_Unreal_Image_Generator.md — OWNS the IG's kits: the taxi is the cruiser's body with a taxi livery and a roof sign (U-93 gives the plain rear-seat clip)
+  - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO node, its walkers, and the conversion of a walker into our civilian (§15); T-6 uses it in phase 2
+  - DESIGN_City_Director.md — OWNS which incidents start on their own; taxis are life, not incidents, but the director may later pace them
+-->
+
+# Taxi service — a civilian phones a taxi, it picks him up and drops him somewhere else
+
+> 🔒 **User, `2027-01-01`, verbatim:** *"I would like to implement taxi service in the city, meaning I would like the walkers, civilians in the city to be able
+> to call a taxi, and the taxi will come and pick them up. They will sit to the rear door and drive to some random location when they will go out. And keep
+> walking randomly, or go to a cafeteria or something. And for that taxi, the Unreal IG will reuse the same shape of the cruiser car, just it will provide
+> another texture, so it's a different TKB type. Not having police beacon, but instead having the taxi sign. … I think we can reuse the proven concept of having
+> a stack of cars either driving in the city or being created in the garage of the taxi station and the HQ, playing the dispatch role for them."*
+
+## 1. INVENTORY *(`2027-01-01`, coordinator; graph AND grep — ⚠ `check_index_coverage` is not available through the CLI, so no absence below is proven complete)*
+
+| query | result |
+|---|---|
+| grep `taxi` over `Hrot/ FDP/Toolkits docs` | ⛔ nothing — no taxi exists |
+| grep `taxi\|ride` over SumoSharp | ⛔ no SUMO taxi / ride device in SumoSharp |
+| `search_graph` `.*Patrol.*` Class | `CityPatrolBehavior` / `CityPatrolParams` / `CityPatrolState` (`Brains/CityPatrolBehavior.cs`) — the car that cruises its district, road point to road point, in traffic, until dispatch gives it a new order (§24.2: answering is not a second behaviour) |
+| `search_graph` `.*(Station\|Depot).*` Class | `StationDto` (`Tkb/Domain/EmergencyServiceDtos.cs`, `Gen.Station`: service, bay point, fleet via `DroneStockDto`) · `StationLaunchBehavior` + `StationLaunchPlan` (launch N of a type from the bay / garage, then a behaviour for the group, e.g. `CityPatrol`) · `StationBirth` (UI) |
+| `search_graph` `.*(Dispatch\|Callout\|Witness).*` Class | `EmergencyDispatch` (`Brains/EmergencyDispatch.cs`): `HqFor` = the nearest entity running `SupportCommand`; `Call` = a `CommandReport` Request injected to it after the phase (`ReportInjection`, `RuleAfterPhase`) |
+| `search_graph` `.*Routine.*` Class | `CivilianBehavior.RoutineState` — a calm civilian wanders round his `Home` centre with pauses; `BenchState` (§11), talk (§10) hang off it |
+| grep `TryEmbark` | `Embarkation.TryEmbark` (seat by role) · `EmbarkationSystem` (the command) · `BoardingDoors.TryEnter` (the door crossing, CE-13409/13420) · a walking hurt man walks to the ambulance and boards (`MedicalResponseBehavior`, CE-15056) |
+| TKB | `Car_PoliceCruiser` (178): four doors with Unreal's lab numbers (CE-13418), seats 0 driver · 1–3 rear; `VehicleLightsDto.LightKind` 0…9 (9 = `EmergencyBeacon`); `EmergencyService` enum Police / Fire / Ambulance / News / ArmedResponse |
+| SumoSharp | `PedPoiKind` BuildingEntrance / Venue / DwellSpot / TransitStop / ParkingAccess — the activity-spot vocabulary (Pattern of Life §2) |
+
+## 2. The proven solution, and what we take *(CLAUDE.md "start from the proven solution")*
+
+Ride-hailing dispatch (and SUMO's own `device.taxi`, which SumoSharp does not have) is: **a request queue at a dispatcher; each request goes to the nearest IDLE
+vehicle by travel time (greedy); the vehicle drives to the pick-up, waits, drives to the drop-off, then is idle again (cruising or at a rank).** City games add
+street hails (a raised hand to a passing free taxi) and the lit roof sign meaning "free".
+
+| piece | ⭐ we… | why here |
+|---|---|---|
+| a dispatcher with a request queue, greedy nearest-idle | ✅ adopt | one HQ, tens of taxis: greedy is optimal enough and deterministic; batch optimisation buys nothing at this scale |
+| idle taxis cruise, or wait in the garage | ✅ adopt — the user's *"stack of cars driving in the city or created in the garage"* | both halves exist: `CityPatrol` cruising, `StationLaunch` from the garage |
+| the roof sign lit = free | ✅ adopt | one light group on the type, switched by the driver's state — the same light rule as the beacon |
+| street hail | ⏳ phase 2 | needs the driver to see a raised hand; the phone call comes first |
+| distance by road travel time | ⚠ adapt — straight-line distance first, road distance if measured wrong | the road graph is read-only in the phase; straight-line is what `HqFor` / patrol already use |
+
+## 3. The picture
+
+```mermaid
+classDiagram
+  class StationDto { <<existing, TKB Gen.Station>> Service · bay point · fleet (DroneStockDto) }
+  class EmergencyService { <<existing enum, APPEND>> Police · Fire · Ambulance · News · ArmedResponse · Taxi (NEW) }
+  class StationLaunchBehavior { <<existing>> launch N of a type from the bay / garage; the group then takes a behaviour }
+  class CityPatrolBehavior { <<existing>> cruise legs: EQS road point round the station, in traffic }
+  class CruiseLegs { <<SHARED, extracted from CityPatrol>> the leg ask + arrival; one implementation for patrol and taxi }
+  class TaxiDispatch { <<NEW behaviour on the taxi station>> fare queue (unmanaged buffer) · greedy nearest free taxi · sends the fare order }
+  class TaxiDriver { <<NEW behaviour on each taxi>> Cruise · ToPickup · Wait · ToDropoff · Drop · back to Cruise or home }
+  class CivilianBehavior { <<existing>> Routine · Alarmed · Panic · Call(PL-8) · Bench · Talk }
+  class RideState { <<NEW state in CivilianBehavior>> Want · Phone · WaitAtKerb · Board · Ride · Alight · then Routine round the drop-off }
+  class EmergencyDispatch { <<existing>> HqFor(self) nearest SupportCommand · Call = CommandReport via ReportInjection }
+  class HqLookup { <<GENERALISED from HqFor>> nearest HQ running behaviour B }
+  class Embarkation { <<existing>> TryEmbark seat by role · BoardingDoors.TryEnter the door crossing }
+  class CarTaxi { <<NEW TKB type>> the cruiser's body, doors, seats · taxi livery · LightKind.TaxiSign (NEW, 10) · driver preset }
+  class StationTaxi { <<NEW TKB type>> StationDto Service=Taxi · fleet (CarTaxi, N) }
+  StationTaxi --> StationDto
+  StationDto --> EmergencyService
+  StationTaxi ..> StationLaunchBehavior : launches taxis from its garage
+  CityPatrolBehavior --> CruiseLegs
+  TaxiDriver --> CruiseLegs
+  TaxiDispatch ..> TaxiDriver : fare order (after the phase)
+  CivilianBehavior --> RideState
+  RideState ..> HqLookup : which taxi HQ
+  EmergencyDispatch --> HqLookup
+  RideState ..> TaxiDispatch : fare request = CommandReport Request(Taxi)
+  RideState ..> Embarkation : rear door, rear seat
+  TaxiDriver --> CarTaxi
+```
+*What the picture shows that prose hid: only three boxes are new behaviour (TaxiDispatch, TaxiDriver, RideState); the station, the launch, the cruising, the
+HQ lookup, the call and the boarding all exist — two of them are GENERALISED (CruiseLegs out of CityPatrol, HqLookup out of HqFor) so the taxi and the police
+share one implementation each (ruling 9).*
+
+```mermaid
+sequenceDiagram
+  participant C as Civilian (RideState)
+  participant H as Taxi station (TaxiDispatch)
+  participant T as Taxi (TaxiDriver)
+  participant E as Embarkation / BoardingDoors
+  C->>C: Want (routine leg far, or authored share) -> pick drop-off (EQS: a Venue / entrance 300-1500 m away)
+  C->>H: Phone gesture -> CommandReport Request(Taxi, at kerb point, to drop-off) (after the phase)
+  H->>H: queue, greedy: nearest FREE taxi (cruising or parked), none free -> launch one from the garage (StationLaunch)
+  H->>T: fare order (pick-up, drop-off, customer) (after the phase)
+  T->>T: sign OFF, ToPickup in traffic (not priority)
+  C->>C: WaitAtKerb at the kerb road point, facing the road
+  T->>T: pull over at the kerb beside him (the traffic stop's kerb stop)
+  T-->>C: arrived (his taxi, read from the order on the taxi)
+  C->>E: walk to a rear door -> TryEnter -> seat 1..3 (U-93 plain rear clip)
+  T->>T: ToDropoff in traffic
+  T->>T: pull over at the drop-off kerb
+  C->>E: TryExit by his door -> walks away
+  C->>C: Routine round the drop-off (Home anchor moved) or walk into the Venue
+  T->>T: sign ON, Cruise (or home to the garage and removed there, §8.2)
+```
+*What the sequence shows: every hand-over between entities is a report / order applied after the phase (R-4212), never a direct write; the civilian learns his
+taxi has come by READING the order the taxi carries, not by being written to.*
+
+```mermaid
+graph TD
+  TKB["TKB: Station_Taxi, Car_Taxi, LightKind.TaxiSign"] --> LAUNCH["StationLaunch (existing)"]
+  MACRO["LC macro: taxi station + TaxiDispatch SOP (authored in the scenario)"] --> DISP["TaxiDispatch — brain phase, per entity (the station)"]
+  BRAIN["Brain phase (parallel, every node with brains)"] --> DISP
+  BRAIN --> DRV["TaxiDriver — per taxi"]
+  BRAIN --> CIV["CivilianBehavior.RideState — per civilian"]
+  DRV --> LOCO["LocomotionMoveTo in traffic -> TrafficHandover to SUMO (existing)"]
+  CIV --> EMB["EmbarkationSystem (existing, serial)"]
+  AFTER["RuleAfterPhase / ReportInjection (existing)"] --> DISP
+  LIGHT["LightRuleSystem (existing): TaxiSign lit while the driver is free"] --> IG["Gateway -> Unreal: taxi kit + sign"]
+```
+*What the module view shows: every new piece runs in the brain phase that already exists on every brain node, and reaches the world through systems that already
+tick there (locomotion → traffic hand-over, embarkation, the light rule) — nothing new has to be registered on a host to run, so no host can lack it.*
+
+## 4. Decisions — leans for the user
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **T-1** | who calls a taxi | ⭐ OUR civilians (the calm `CivilianBehavior` ones), by an authored share per type and when his next errand is far; phase 2: a SUMO walker near our bodies is converted to our civilian when he calls (AQ93 §15) | every SUMO walker — SUMO has no rides; converting all of them breaks the 300-civilian ceiling |
+| **T-2** | the dispatcher | ⭐ a NEW small `TaxiDispatch` behaviour on the taxi station (queue + greedy nearest free) | extend `SupportCommand` — it is the incident machine (cordon, triage, several services) and terrain is rebuilding it right now (CE-13432): a collision and a mis-fit |
+| **T-3** | share with the police | ⭐ share the STATION (`StationDto` Service=Taxi), the LAUNCH, the HQ LOOKUP (generalised) and the CRUISING legs (extracted from `CityPatrol`) | a copy of CityPatrol for taxis — two implementations of one concept |
+| **T-4** | the fleet | ⭐ both, as the user said: N taxis start cruising (authored), more are launched from the garage when none is free, and a taxi with nothing to do for long goes home and is removed in the garage (Pattern of Life §8.2) | all permanent — invisible idle entities |
+| **T-5** | the destination | ⭐ the civilian picks it at the call: an activity spot (Venue = café, BuildingEntrance) 300–1500 m away by an EQS ask on the muscle; none ⇒ a random road point that far; after drop-off he walks to it, then resumes his routine round it (his wander anchor moves there) | a random point with nothing there — he would stand in the street |
+| **T-6** | which seat | ⭐ rear seats 1–3, by the rear door on the kerb side; the front passenger seat only when the rear is full | the front seat first — not how a taxi is ridden |
+| **T-7** | the roof sign | ⭐ a new `LightKind.TaxiSign` (10) on the type; the light rule lights it while the driver is FREE (Cruise, going home), off while hired | a second `Emergency` bit — a taxi is not an emergency vehicle |
+| **T-8** | the taxi type | ⭐ `Car_Taxi`: the cruiser's body, doors, seats and Unreal's lab numbers copied by reference (one definition, two types), its own livery, a civilian driver preset, no beacon; traffic weight 0 (SUMO never spawns it) | a cruiser with a flag — the IG draws by type, and police rules key on the type |
+| **T-9** | how it drives | ⭐ an HROT entity always, driving in traffic by the existing hand-over (as a patrol car); the kerb stops reuse the traffic stop's pull-over | a SUMO car that converts at each stop — two switches per fare, the blink measured in §8.2 still open |
+| **T-10** | who builds | ⭐ ONE lane end to end (drone — built the witness call PL-8 and the walking hurt man's boarding; or ui after CE-13441, which touches the cruiser) | split over three lanes — the three new pieces are one conversation |
+
+## 5. Claim table — what the leans rest on
+
+| claim | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| a station launches N of a type and gives the group a behaviour | ✅ `StationLaunchBehavior.cs:13-28`, `StationLaunchPlan.cs:21` | ✅ Urban Incident §19 |
+| a patrol cruises and answering is a new order, not a second behaviour | ✅ `CityPatrolBehavior.cs:55-62` | ✅ Urban Incident §24.2 |
+| a civilian's call reaches the nearest HQ after the phase | ✅ `EmergencyDispatch.cs:25-36` (`HqFor` by behaviour hash, `ReportInjection` via `RuleAfterPhase`) | ✅ Pattern of Life §9 |
+| a walking civilian boards a vehicle by its door | ✅ `Embarkation.TryEmbark` + `BoardingDoors.TryEnter`; CE-15056's walking hurt man | ✅ Vehicle Appearance §6h |
+| the cruiser has four doors, rear seats, lab numbers | ✅ `NedTkbCatalog.cs:2648-2676` | ✅ CE-13418 |
+| a light group can be added by kind without a wire change | ✅ `VehicleLights.OnMask` is a generic bit mask; `LightKind` is a TKB enum | ⛔ searched, no design says the IG reads a new kind without a change ⇒ **unreal-ig must map `TaxiSign`** |
+| an HROT car drives in traffic through SUMO | ✅ `TrafficHandover.cs` (AQ93 §14 G2/G3) | ✅ AQ93 §14 |
+| the calm routine wanders round `Home` | ✅ `CivilianBehavior.cs:597-623` | ✅ Civilians §5 |
+| activity spots (Venue) are usable as HROT destinations today | ⚠ SumoSharp has `PedPoiKind`; ⛔ not measured whether HROT's EQS can ask for them yet (PL-1 / PL-2 approved, build state per Pattern of Life) | Pattern of Life PL-1 / PL-2 ⇒ **T-5's fallback (a road point) covers it** |
+| SUMO has no ride / taxi | ✅ grep over SumoSharp `src` | — |
+
+The proven solution for this problem class is greedy nearest-idle ride-hailing dispatch; we adopt it (T-2) because one HQ and tens of taxis make anything
+cleverer pointless, and it is deterministic at any thread count.
+
+## 6. Scenarios *(R-4277; feature tests on a small terrain — `living-town`; the showcase on `demo-city-green`, R-4477)*
+
+| scenario | what happens | machine rows |
+|---|---|---|
+| `tx-call-ride` | one civilian phones; a taxi leaves the station garage, stops at his kerb, he gets in by a rear door, it drives him 600 m, he gets out and walks on | phone gesture seen · taxi launched · stops within 3 m of the kerb point · he is seated in seat 1–3 · seated while moving · gets out within 15 m of the drop-off · walks, never stands in the road · ⛔ never run over · sign off while hired, on after |
+| `tx-nearest-free` | two taxis cruising, one hired; a call goes to the nearer FREE one | the free one answers, the hired one keeps its fare |
+| `tx-queue` | three calls, one taxi, garage empty | fares served in call order; nobody waits forever (a bound) |
+| `tx-go-home` | a taxi idle past its time goes back to the garage and is removed behind the shut door | removed only with the door shut, never in view |
+| `tx-parallel` | `tx-call-ride` under `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1` and `stepped-hash --threads 1,4,8` | the parallel rule (not part of the verdict) |
+| `lc-showcase-taxi` | the nice city at its business: taxis cruising and answering calls among the traffic | the realism rows above, for every fare |
+
+## 7. Stages *(one lane, in order; each ends with its rows green)*
+
+| stage | what | proof |
+|---|---|---|
+| **1** | TKB: `EmergencyService.Taxi`, `Station_Taxi`, `Car_Taxi` (cruiser body by reference, livery colour, `LightKind.TaxiSign`), traffic weight 0 · unreal-ig note: the kit and the sign | rails on the types; the IG's answer |
+| **2** | extract `CruiseLegs` from `CityPatrol` (the police rails unchanged) · generalise `HqFor` to a behaviour hash · `TaxiDriver` Cruise + sign rule | `CityPatrolTests` green untouched; a taxi cruises |
+| **3** | `TaxiDispatch` (queue, greedy, launch when none free) · `TaxiDriver` fare legs with the kerb stop | `tx-nearest-free`, `tx-queue` |
+| **4** | `CivilianBehavior.RideState` (want, phone, wait, board, ride, alight, resume round the drop-off) | `tx-call-ride` |
+| **5** | go home + remove in the garage; the showcase | `tx-go-home`, `lc-showcase-taxi`; the smoke |
