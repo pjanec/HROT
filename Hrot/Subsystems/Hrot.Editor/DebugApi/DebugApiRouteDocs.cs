@@ -2286,10 +2286,10 @@ namespace Hrot.Editor.DebugApi
         [("GET", "/exercises")] = new RouteDoc(
             Tool:    "list_exercises",
             Group:   "I — Replay",
-            Summary: "The exercises the cluster master can replay (its inventory) — every live run is one, recorded on every node (R-3053).",
-            Returns: "{ count, exercises:[{exerciseId, scenario, startUtc, durationSeconds, parentExerciseId (null = began at a load), branchWallTicks (the parent's wall ticks at the branch; 0 = none)}] } newest first.",
+            Summary: "The exercises POST /replay can open: the cluster master's inventory (every live run is one, recorded on every node, R-3053), and the recordings on this machine's disk the master does not list — copied in from elsewhere, or archived (CE-13440).",
+            Returns: "{ count, exercises:[{source (inventory | disk), exerciseId, scenario, startUtc, durationSeconds, parentExerciseId (null = began at a load), branchWallTicks (the parent's wall ticks at the branch; 0 = none)}] } newest first.",
             Hint:    "No params. Example: list_exercises({})",
-            Notes: new[] { "Every host answers the same: each node keeps the master's inventory as it arrives over the cluster bus." },
+            Notes: new[] { "The source \"inventory\" rows are the same on every host (each node keeps the master's inventory as it arrives over the cluster bus); the \"disk\" rows are the asked machine's own." },
             ExampleArgsJson: "{}",
             ExampleGist: "what can be replayed"),
 
@@ -2944,7 +2944,7 @@ namespace Hrot.Editor.DebugApi
             Tool:    "search_replay",
             Group:   "I — Replay",
             Summary: "Find the frames of this node's replay recording where a condition holds (CE-1266) — the same condition shape breakpoints take (component field match, event, lifecycle, spatial, compound).",
-            Returns: "{ count, truncated, hits:[{frame, networkId, context}] }",
+            Returns: "{ count, truncated, hits:[{frame, networkId (whose, read at that frame; null = the unit has no network id), context}] }",
             Hint:    "Req: condition (object, a SearchPredicateDto) or lifecycle (object: {IdentifierType: NetworkId|EcsHandle|NameSubstring, TargetValue, NameComponentType?}). Optional networkId (number), limit (number, default 200). Example: search_replay({condition:{\"$type\":\"PropertyMatch\",\"ComponentType\":\"Fdp.Toolkit.Behavior.Components.BehaviorState\",\"PropertyPath\":\"ActiveBehaviorHash\",\"Operator\":\"Changed\",\"Predicate\":{\"$type\":\"Numeric\"}}, networkId:1000})",
             Params: new RouteParam[]
             {

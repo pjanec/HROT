@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31
+updated: 2027-01-01
 current-answer: §0 NOW
 stale-below: nothing yet; §4 is a log and is not instructions
 related-designs:
@@ -16,7 +16,11 @@ related-designs:
 ▶️ **RESUMED by the user `2026-12-26`** (*"continue with the tutorials"*). History: paused `2026-12-25` (*"Pause when you finish current tutorial"*, then *"pause hourly wakeup"*).
 ⭐ **The hourly self-wake-up is `trig_01BFBRLMbd41HuXapVebfwyr`** (`tutorial self-wake-up`, :23, into this session; user `2026-12-26`: *"please create hourly wakeup as other lanes have"*). The old one no longer exists.
 
-## 0 · NOW *(`2026-12-31` 21:30)*
+## 0 · NOW *(`2027-01-01` 19:05)*
+
+⭐⭐⭐ **Idle.** CE-13436 and T89–T97, T103–T105 done ([note](batches/NOTE_Tutorial_To_Coordinator_CE13436_And_Tutorials_T89_T105_Done.md)); next work comes from the coordinator. Run the long showcase directly (`--verify lc-showcase-square --verify-report f.json`): `scenario-regression.sh` stops it after an hour.
+
+### ⛔ HISTORY — `2026-12-31`
 
 ⭐⭐⭐ **The showcase is done: 25 / 25 on `demo-city-green`** ([report](batches/REPORT_Tutorial_Living_City_Showcase.md)). CE-13379 (dog and buffalo) is done too ([note](batches/NOTE_Tutorial_To_Coordinator_CE13379_Dog_And_Buffalo_Done.md)). CE-13425 (both animals on `demo-city-green`) is done ([note](batches/NOTE_Tutorial_To_Coordinator_CE13425_Animals_In_The_Nice_City_Done.md)); CE-13430 went to drone. **Idle, waiting for a handoff**; open: CE-18134 (`pl-witness`).
 

@@ -1,0 +1,147 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13444 - three taxis are out in living-town: A near the caller, B far off, and one civilian phones. Judge: the NEAREST free taxi, A, gets the fare and picks him up; B keeps cruising with its sign lit."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000601": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          255.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 664
+      },
+      "EntityInfo": {
+        "Name": "Taxi station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "taxis"
+      },
+      "DroneStock": {
+        "Type0": 181,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 0,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13444000-0000-4000-8000-000000000602": {
+      "SimTransform": {
+        "Position": [
+          78,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Caller",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 4,
+          "TaxiShare": 1,
+          "TaxiMinMetres": 100,
+          "TaxiMaxMetres": 300
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000603": {
+      "SimTransform": {
+        "Position": [
+          140,
+          148.25,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi A",
+        "ForceId": "Neutral"
+      }
+    },
+    "13444000-0000-4000-8000-000000000604": {
+      "SimTransform": {
+        "Position": [
+          243.25,
+          90,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi B",
+        "ForceId": "Neutral"
+      }
+    },
+    "13444000-0000-4000-8000-000000000605": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 10,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    }
+  }
+}

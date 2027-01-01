@@ -1,0 +1,206 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.6 (CE-13444). R-3130: realism rows strict.",
+  "runFor": 300,
+  "golden": true,
+  "expect": [
+    {
+      "name": "he phones",
+      "on": "gesture",
+      "who": "Caller",
+      "is": "PhoneCall",
+      "before": 40
+    },
+    {
+      "name": "his call reaches the taxi station",
+      "on": "field",
+      "who": "Caller",
+      "path": "TaxiCall.Since",
+      "op": ">",
+      "value": 0,
+      "after": "he phones",
+      "before": 60
+    },
+    {
+      "name": "the taxi is made in the garage, its door shut",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "after": "his call reaches the taxi station"
+    },
+    {
+      "name": "the door opens for it",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Open",
+      "after": "his call reaches the taxi station"
+    },
+    {
+      "name": "and is shut behind it",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "after": "the door opens for it",
+      "before": "the door opens for it+30"
+    },
+    {
+      "name": "it has the fare",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "ToPickup"
+    },
+    {
+      "name": "the sign is dark while it has the fare",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "VehicleLights.OnMask",
+      "op": "==",
+      "value": 0,
+      "for": 20,
+      "after": "it has the fare"
+    },
+    {
+      "name": "SUMO drives it to him",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "NavigationIntent.Mode",
+      "op": "==",
+      "value": "Traffic",
+      "after": "and is shut behind it"
+    },
+    {
+      "name": "it stops for him",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "Waiting"
+    },
+    {
+      "name": "close to where he waits",
+      "on": "close",
+      "who": "*Taxi station taxi 1",
+      "from": "Caller",
+      "m": 9,
+      "after": "it stops for him"
+    },
+    {
+      "name": "he gets in by a rear door",
+      "on": "crossing",
+      "who": "Caller",
+      "is": "EnterVehicle",
+      "after": "it stops for him",
+      "before": "it stops for him+30"
+    },
+    {
+      "name": "and sits in the back",
+      "on": "aboard",
+      "who": "Caller",
+      "of": "Taxi station taxi 1",
+      "how": "seated",
+      "after": "he gets in by a rear door"
+    },
+    {
+      "name": "only then it drives off",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "ToDropoff",
+      "after": "and sits in the back"
+    },
+    {
+      "name": "REALISM: it never drives while he gets in",
+      "never": {
+        "on": "field",
+        "who": "*Taxi station taxi 1",
+        "path": "VehicleState.Speed",
+        "op": ">",
+        "value": 0.5
+      },
+      "after": "he gets in by a rear door",
+      "before": "and sits in the back"
+    },
+    {
+      "name": "SUMO drives the ride",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "NavigationIntent.Mode",
+      "op": "==",
+      "value": "Traffic",
+      "after": "only then it drives off"
+    },
+    {
+      "name": "it stops at the other end",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "Dropping",
+      "after": "only then it drives off"
+    },
+    {
+      "name": "he gets out by his door",
+      "on": "crossing",
+      "who": "Caller",
+      "is": "ExitVehicle",
+      "after": "it stops at the other end"
+    },
+    {
+      "name": "REALISM: he rides the whole way, never on foot",
+      "on": "aboard",
+      "who": "Caller",
+      "of": "Taxi station taxi 1",
+      "how": "seated",
+      "after": "only then it drives off",
+      "before": "only then it drives off+2"
+    },
+    {
+      "name": "the taxi is free again, its sign lit",
+      "on": "field",
+      "who": "*Taxi station taxi 1",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "Free",
+      "after": "he gets out by his door"
+    },
+    {
+      "name": "he is far from where he called",
+      "on": "far",
+      "who": "Caller",
+      "point": [
+        78,
+        142
+      ],
+      "m": 80,
+      "after": "the taxi is free again, its sign lit"
+    },
+    {
+      "name": "REALISM: a taxi has no beacon",
+      "never": {
+        "on": "field",
+        "who": "*Taxi station taxi 1",
+        "path": "VehicleLights.Emergency",
+        "op": "!=",
+        "value": 0
+      }
+    },
+    {
+      "name": "REALISM: nobody is hurt",
+      "never": {
+        "on": "field",
+        "who": "Caller",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ],
+  "later": [
+    "Taxi station taxi 1"
+  ]
+}

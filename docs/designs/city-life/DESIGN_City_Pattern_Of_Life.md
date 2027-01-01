@@ -552,6 +552,31 @@ asker: `Seq`, `Lot`, `Op` Reserve / Release, `Bay`) and **`BayGrant`** (muscle g
 lot × bay, unmanaged, recorded) is muscle-LOCAL — the brain learns only its own grant, and "a lot with a free bay" is an EQS answer solved on the muscle (R-3151). Written only by the
 `BayGrantSystem` in the muscle's serial step, requests taken in entity-id order.
 
+**Q1–Q3 detailed `2027-01-01` (measured before building)** — ⛔ the switch cannot be a new `RoadUse` (the 3-bit field is full: `NavmeshFirst` = 7, `NavigationConstants.cs:131`) nor a
+flag bit (`NavigationIntent.Flags` bits 0–4 taken). ⇒ **the brain asks for the switch with a `TripLeg` on its OWN car** (the brain group, `dtTripLeg` **289** — measured free on every branch):
+the end point, and WHICH brain entity takes the car back (Q2's limit — nothing of the trip's meaning). The traffic node, on the car's in-traffic hand-over (`TrafficHandover.Gather`), instead of a
+shadow: copies the row — type + paint read from the car — onto a traffic-local record entity (the same component type, recorded, no network id), spawns a PLAIN external vehicle named by the
+network id to `VehicleEntrances.Of(end)`'s road point, and ends our car through the one teardown path (`DestroyEntityCommand` — forwarded to its owner, CE-2247). On that vehicle's
+arrival (it vanishes from SUMO's frame at its end road point) the row's car is made again by `TrafficPanic.RequestCar` (same id, pose, type + paint — CE-13442) and the row is dropped;
+the taker (the planner, drone's CE-13446) gives the new car its next leg.
+
+**Q1–Q3 as built `2027-01-01`** — `TripLeg` (`FDP/Toolkits/Fdp.Toolkits/Traffic/TripLeg.cs`, id 248; `dtTripLeg` 289, the Brain group), `TrafficHandover.Plain` (the gather marks a
+car carrying a `TripLeg`), `TrafficSession`: a plain hand-over is spawned ONCE under the car's own id (never a shadow, never taken back), `TryTakeSwitched` / `ForgetSwitched`;
+`TrafficSwitchSystem` (`Hrot.Traffic`, in `TrafficPack` after the panic system): the record (type, paint, last pose) + our car ended through `NetworkEntityDestroy`; on the plain car's vanishing
+`TrafficPanicSystem.PublishCar` — the car half split out of K7's `RequestCar` (one request for both; the panicking driver stays K7's). `TrafficShadowFollowSystem` skips a switched car.
+Rails: `AVehicleHandedToSumoArrivesTests.CE13445_APlainHandover_…` (the session; red-proved: no plain branch ⇒ red), `PedestriansPanicIntoCiviliansTests.CE13445_OurCarBecomesSumos_…`
+(end to end: ours ended, SUMO drives it under OUR id, back at its end with the same id, type and paint, no driver; red-proved: the paint not passed). Traffic 132/132, the wiring rails
+505/505. ⏳ The brain's side (a node that puts the `TripLeg` on its car and drives it in traffic) and the garage / ramp scenarios are next.
+
+**Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
+(`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
+curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id
+(else its entity). ⚠ Deviations: **"a brain-side write throws"** is by construction, not a throw — only `BayGrantSystem` (Fdp.Toolkits) writes the table, a brain node writes only its own
+`BayRequest`; and the entity-id sort cannot be red-proved today (📐 the query already walks by index, even across archetypes) — it stays as the guarantee. ⏳ Not built: an EQS
+"nearest lot with a free bay" — a refusal names the next lot instead (`NextLot`). Rails: `BayGrantSystemTests` (① one answer each · ② ≤ 4 granted, one bay each · ③ id order, same on a
+rerun · ④ refused ⇒ the next lot · ⑤ a release frees · a vanished holder frees; the held-bay rule red-proved), `TheDescriptorMapIsWiredTests`, `HrotOwnershipGroupsTests`,
+`ComponentIdCatalogueTests`. Scenario `pl-lot-full`.
+
 **Q5 as built `2027-01-01`** — `TerrainSurface.Tag` (the world file's `tag`, as a POI's) and `OpenLots.Of(world)` (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLots.cs`; derived once per
 world, cached): `TerrainOpenLot` (surface, label, centre, `TerrainBay[]` — centre, nose-in axis, aisle approach; the bay number is the index). Rows run from the longest edge as bay · aisle · bay;
 a row with no room for its aisle is left out. `living-town` gains **"Shop lot"** (200–212 × 133–144, across the y 150 road from shop-b): 4 bays. Rail

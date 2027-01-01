@@ -97,7 +97,10 @@ public sealed class TrafficPack : INodeCapability, IDisposable
             input.Add(new TrafficHandoverSystem(Runtime));
             var mirror = Mirror;
             input.Add(new TrafficPanicSystem(Runtime, () => mirror.Replicas, context.EntityMap));   // ⭐ AQ93 §15 K4/K5 — after the mirror: its replicas are current
+            input.Add(new TrafficSwitchSystem(Runtime));   // ⭐ CE-13445 Q1–Q3 — the two switches (ours ⇄ a plain SUMO car, one id)
         }
+        if (!context.World.IsComponentTypeRegistered<Fdp.Toolkit.Traffic.TripLeg>())
+            context.World.RegisterComponent<Fdp.Toolkit.Traffic.TripLeg>();   // ⭐ CE-13445 Q1 — the switch asked (on a car) and its record (traffic-local)
         if (!context.World.IsComponentTypeRegistered<TrafficShadowFollow>())
             context.World.RegisterComponent<TrafficShadowFollow>();   // ⭐ R-3039 S1 — the follow's memory, on the body
         if (!context.World.IsComponentTypeRegistered<Hrot.Map.Common.Components.LaneClosure>())

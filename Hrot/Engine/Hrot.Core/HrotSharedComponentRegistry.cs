@@ -114,6 +114,10 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatSource>();       // ⭐ CE-4657 (TD-3) — an engine's / a body's heat state (dtHeatSource)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatTrack>();        // ⭐ CE-3565 (R-3039 S1) — HeatSourceSystem's per-entity timers (recorded, never on the wire)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.BayRequest>();   // ⭐ CE-13445 Q4 — an open-lot bay asked (dtBayRequest, the brain group)
+        world.RegisterComponent<Fdp.Toolkit.Terrain.BayGrant>();     // ⭐ CE-13445 Q4 — its answer (dtBayGrant, the muscle group)
+        world.RegisterComponent<Fdp.Toolkit.Terrain.BayTable>();     // ⭐ CE-13445 Q4 — who holds each bay (muscle-local)
+        world.RegisterComponent<Fdp.Toolkit.Traffic.TripLeg>();      // ⭐ CE-13445 Q1 — the switch asked (dtTripLeg, the brain group) / its record (traffic-local)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();     // ⭐ CE-4670 (VA-S3) — lights (dtVehicleLights)   // ⭐ CE-4670 (VA-S2) — hatches / doors / ramps (dtVehicleOpenings)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();        // ⭐ CE-4657 (TD-6) — the fire spots (dtFireState)
         // ⭐ CE-8001 (CE-4616 ST-0 ③) — the stochastic unit (dtAggregateUnit / dtUnitSlotTable / dtUnitHoldings) on every host; the node-local
@@ -145,6 +149,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();                  // ⭐ CE-3219 part 3 — a gas / smoke cloud (dtAreaEffectCloud)
         world.RegisterComponent<Fdp.Toolkit.Ambient.Ambience>();                        // ⭐ CE-11034 (R-11014) — an ambience layer: a kind, intensity, radius, end time (dtAmbience; AUTHORED too: a scenario entity)
         world.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();                      // ⭐ CE-3219 — non-lethal effects (dtEffectState)
+        world.RegisterComponent<Fdp.Toolkit.Civilians.TaxiCall>();                      // ⭐ CE-13444 — a person who phoned for a taxi
+        world.RegisterComponent<Fdp.Toolkit.Civilians.TaxiJob>();                       // ⭐ CE-13444 — a taxi's fare and how far it is
         world.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();         // ⭐ CE-14042 — the casualty a medic has taken, so a second medic goes to the next man
         world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.PartDamage>();   // ⭐ CE-3210 — wounds per body part (dtPartDamage)
         world.RegisterComponent<Fdp.Toolkit.Perception.Look.LookState>();      // ⭐ CE-3252 — where a person looks (dtLookState)

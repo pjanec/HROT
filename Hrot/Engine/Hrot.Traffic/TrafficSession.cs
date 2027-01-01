@@ -224,15 +224,38 @@ public sealed class TrafficSession : IDisposable
     // ⭐ SumoSharp H13 (f252ddc): SpawnExternalVehicle routes "hrot:<id>" from the vehicle's lane to the destination's lane offset;
     //   DespawnExternalVehicle takes it back. Ownership never moves — the body's owner follows the shadow (TrafficShadowFollowSystem).
     private readonly Dictionary<int, double> _capped = new();
+    // ⭐ CE-13445 Q1 — the cars switched to PLAIN SUMO vehicles (spawned once) and the ids SUMO took, for the ECS side (TrafficSwitchSystem) to end ours.
+    private readonly HashSet<int> _plain = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<int> _switched = new();
+
+    /// <summary>⭐ CE-13445 Q1 — the next id SUMO took as a plain vehicle since the last call (any thread).</summary>
+    public bool TryTakeSwitched(out int networkId) => _switched.TryDequeue(out networkId);
+    /// <summary>⭐ CE-13445 Q3 — car <paramref name="networkId"/> left SUMO and is ours again: a later switch of it spawns afresh (any thread; applied between steps).</summary>
+    public void ForgetSwitched(int networkId) => _forget.Enqueue(networkId);
+    private readonly System.Collections.Concurrent.ConcurrentQueue<int> _forget = new();
+    private Sim.Ingest.NetworkRouter? _router;
 
     private void ApplyHandovers()
     {
+        while (_forget.TryDequeue(out int gone)) _plain.Remove(gone);   // ⭐ CE-13445 Q3
         var want = _handovers;
         if (ReferenceEquals(want, _appliedHandovers) && _refused.Count == 0) return;
         _appliedHandovers = want;
         _wanted.Clear();
         foreach (var h in want)
         {
+            if (h.Plain)   // ⭐ CE-13445 Q1 — the switch: a PLAIN vehicle under the car's own id (the mirror reads the name back as the id), spawned ONCE; never a shadow, never taken back here
+            {
+                if (_plain.Contains(h.NetworkId) || _refused.TryGetValue(h.NetworkId, out var when) && _sim.Time - when < RetrySeconds) continue;
+                string name = h.NetworkId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                bool took = h.VType is { } vt && _sim.SpawnExternalVehicle(name, h.X, h.Y, h.Heading, h.Speed, h.DestX, h.DestY, vt, false)
+                            || _sim.SpawnExternalVehicle(name, h.X, h.Y, h.Heading, h.Speed, h.DestX, h.DestY, null, false);
+                if (took) { _plain.Add(h.NetworkId); _refused.Remove(h.NetworkId); _switched.Enqueue(h.NetworkId); }
+                else _refused[h.NetworkId] = _sim.Time;
+                Fdp.Core.Logging.FdpLog<TrafficSession>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"[Traffic] switch: vehicle {h.NetworkId} {(took ? "is now SUMO's" : "refused by SUMO")} at ({h.X:0.0}, {h.Y:0.0}) to ({h.DestX:0.0}, {h.DestY:0.0})"));
+                continue;
+            }
             _wanted.Add(h.NetworkId);
             if (_shadows.TryGetValue(h.NetworkId, out var intent) && intent == h.IntentId) continue;   // driving, or arrived for this intent
             if (_shadows.ContainsKey(h.NetworkId))
@@ -244,8 +267,10 @@ public sealed class TrafficSession : IDisposable
             string id = TrafficShadowFollowSystem.ShadowIdOf(h.NetworkId);
             // ⭐ CE-9000 (C-2) — a PRIORITY handover (a convoy's escort, beacon and siren on) spawns the type's priority twin (SumoSharp H17,
             //   `eb88338`): a blue light, red ignored at the front, approaching junction foes ignored; a queue at a red still holds it until green
-            bool ok = h.VType is { } t && _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, h.DestX, h.DestY, t, h.Priority)
-                      || _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, h.DestX, h.DestY, null, h.Priority);   // an unmapped type: SUMO's default car
+            var (destX, destY) = h.Priority ? (h.DestX, h.DestY)   // ⭐ CE-13444 — a place in the middle of the street is reached on the quicker side
+                               : StreetSide.Quicker(_sim.Network, _router ??= new Sim.Ingest.NetworkRouter(_sim.Network), h.X, h.Y, h.Heading, h.DestX, h.DestY);
+            bool ok = h.VType is { } t && _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, destX, destY, t, h.Priority)
+                      || _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, destX, destY, null, h.Priority);   // an unmapped type: SUMO's default car
             if (ok)
             {
                 Fdp.Core.Logging.FdpLog<TrafficSession>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,   // ⭐ CE-11072 — every hand-over SUMO takes (cold: once per spawn)
