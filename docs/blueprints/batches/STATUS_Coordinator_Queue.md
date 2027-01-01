@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-01` 11:30** — unreal-ig measured the user's recording of `lc-showcase-square`: ⛔ the ram car is NOT removed (health 300 → 150 once, stands to the end) ⇒ my withdrawal of CE-13436 ② was wrong — REINSTATED (tutorial builds the removal) · the medics' crouch / prone = the civilians' fright reaction on responders ⇒ behaviors CE-13435 (lean: responders do not run it) · unreal-ig pulls frames for CE-13434 / 13435 / 3936 and the ambulance reversing over a medic.
+
 ⭐ **`2027-01-01` 10:04 hourly check** — merged ui 1, tutorial 4, unreal-ig 2, aero 3; checks OK. ✅ ui CE-13424 done ⇒ steered to its tutorial rows · ✅ aero smoke 78/78, now CE-13434 (the pile-up) · tutorial CE-18139 · unreal-ig U-90 (the carried casualty's turn). ⚠ **drone's evidence: a medic flips between two corners of the ambulance for good (ship's CE-13421 `RoundHull`) — stops every casualty run** ⇒ ship steered: first.
 
 ⭐ **`2027-01-01` 09:40** — unreal-ig's live run of `lc-showcase-square` (user watching): passes 25/25 yet looks wrong ⇒ aero **CE-13434** (emergency vehicles pile up, no recovery) · behaviors **CE-13435** (medics' stance flicker, several medics on one casualty) · tutorial **CE-13436** (no firefighters dismount, the ram car after its blast, realism rows for the showcase) · backend **CE-3936** next (beacon / siren ~2 400 changes in 20 min) · military voices = the IG's.
