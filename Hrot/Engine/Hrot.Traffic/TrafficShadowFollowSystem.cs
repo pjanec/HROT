@@ -174,6 +174,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
     /// speed cap, C-6: a stretched column's lead stands on purpose).</summary>
     private static bool MayLeaveTheQueue(EntityRepository world, Entity e)
     {
+        if (Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e)) return false;   // ⭐ CE-13448 — it stands for the man in its door, in no queue
         if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || !world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)) return false;
         if (Fdp.Toolkit.Navigation.NavigationConstants.RoadUseOf(world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Flags)
             != Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority) return false;
@@ -186,12 +187,30 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         return !(CarKinem.Systems.ConvoyLeadSystem.ChordLag(world, followers, e, gap, out float lag) && CarKinem.Systems.ConvoyLeadSystem.CapFactor(lag, gap) < 1f);
     }
 
+    private static void MoveThoseAboard(EntityRepository world, Entity vehicle, Vector3 by)
+    {
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() || !world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(vehicle)) return;
+        var aboard = world.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(vehicle);
+        for (int i = 0; i < Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity; i++)
+        {
+            var man = aboard.Passengers[i];
+            if (man.IsNull || !world.IsAlive(man) || !world.HasComponent<SimTransform>(man) || !world.HasAuthority<SimTransform>(man)) continue;
+            var t = world.GetComponent<SimTransform>(man);
+            t.Position = t.Position.AsVector3 + by;
+            world.SetComponent(man, t);
+        }
+    }
+
     private static void Follow(EntityRepository world, Entity e, in TrafficCarPose shadow, in TrafficShadowFollow f, double now)
     {
         var tf = world.GetComponent<SimTransform>(e);
+        var moved = new Vector3(shadow.X, shadow.Y, shadow.Z) - tf.Position.AsVector3;
         tf.Position = new Vector3(shadow.X, shadow.Y, shadow.Z);
         tf.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, shadow.YawRad);
         world.SetComponent(e, tf);
+        // ⭐⭐ CE-13448 — SUMO takes it into its lane, a metre or two aside, in one step: those aboard are moved with it. ⛔ Left behind for that tick, a policeman in his seat stood by the car's door and "got in" again for 5.5 s
+        //   (lc-beacon), the car driving off without its siren: the mover held it for him
+        if (f.Seen == 0 && moved.LengthSquared() > 0.01f) MoveThoseAboard(world, e, moved);
 
         var here = new Vector2(shadow.X, shadow.Y);
         var v = f.Seen != 0 && now > f.At ? (here - new Vector2(f.LastX, f.LastY)) / (float)(now - f.At) : Vector2.Zero;

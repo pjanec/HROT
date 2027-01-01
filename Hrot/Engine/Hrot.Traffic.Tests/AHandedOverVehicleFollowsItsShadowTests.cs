@@ -422,6 +422,45 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Null(Cap());                                                                   // … and a tight column adds no cap
     }
 
+    /// <summary>⭐⭐ <c>CE-13448</c> — SUMO takes the car into its lane, 2 m aside, in one step: whoever is aboard is moved with it, somebody beside it is not. 📐 lc-beacon: the policeman left behind for a tick "got in" again
+    /// for 5.5 s. 🔴 Red-proof: <c>MoveThoseAboard</c> not called ⇒ red.</summary>
+    [Fact]
+    public void CE13448_TakenIntoItsLane_ThoseAboardAreMovedWithIt()
+    {
+        var world = World(out var e);
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+        Entity Man() { var m = world.CreateEntity(); world.AddComponent(m, new SimTransform { Position = new Vector3(10, 10, 0), Rotation = Quaternion.Identity }); world.SetAuthority<SimTransform>(m, true); return m; }
+        var aboard = Man(); var beside = Man();
+        var seats = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 1 }; seats.Passengers[3] = aboard;
+        world.AddComponent(e, seats);
+        Frame(world, new[] { Shadow(10.5f, 8f, 0f) }, now: 1.0);
+        new TrafficShadowFollowSystem().Execute(world, 0.05f);
+        Assert.Equal((10.5f, 8f), ((float)world.GetComponent<SimTransform>(aboard).Position.X, (float)world.GetComponent<SimTransform>(aboard).Position.Y));
+        Assert.Equal((10f, 10f), ((float)world.GetComponent<SimTransform>(beside).Position.X, (float)world.GetComponent<SimTransform>(beside).Position.Y));
+    }
+
+    /// <summary>⭐⭐ <c>CE-13448</c> (CE-13409 DB-4) — a man is in the car's door: SUMO is told to stand (top speed 0), and drives on when he sits. Somebody in ANOTHER car's door, or climbing elsewhere, holds nobody.
+    /// 🔴 Red-proof: the cap dropped ⇒ row 1.</summary>
+    [Theory]
+    [InlineData(Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle, true, 0.0)]
+    [InlineData(Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle, true, 0.0)]
+    [InlineData(Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle, false, 10.0)]
+    public void CE13448_AManInItsDoor_TheTrafficStandsForHim(Fdp.Toolkit.Navigation.TraversalKind kind, bool thisCar, double cap)
+    {
+        var world = new EntityRepository();
+        Register(world);
+        world.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); world.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+        var car = world.CreateEntity();
+        world.AddComponent(car, new SimTransform { Position = new Vector3(100, 10, 0), Rotation = Quaternion.Identity });
+        world.AddComponent(car, new NetworkIdentity(7100));
+        world.AddComponent(car, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, IntentId = 1, TargetSpeed = 10f });
+        var other = world.CreateEntity(); var man = world.CreateEntity();
+        world.AddComponent(man, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = kind, Vehicle = thisCar ? car : other });
+        Assert.Equal(cap, Assert.Single(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null))).MaxSpeed!.Value, 3);
+        world.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+        Assert.Equal(10.0, Assert.Single(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null))).MaxSpeed!.Value, 3);
+    }
+
     private static TrafficCarPose Shadow(float x, float y, float yaw)
         => new(Owner: 800, Handle: new VehicleHandle(7, 1), Id: TrafficShadowFollowSystem.ShadowIdOf(Id), NetworkId: Id, TkbType: (Fdp.Core.TkbTypeId)(0), Color: 0,
                X: x, Y: y, Z: 0f, YawRad: yaw, Length: 5f, Width: 2f);

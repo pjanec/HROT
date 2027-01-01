@@ -328,6 +328,15 @@ namespace Fdp.Toolkit.Behavior
             return false;
         }
 
+        /// <summary>⭐ <c>CE-13448</c> — is a man crossing in a door of <paramref name="vehicle"/> right now, in or out? The mover's own test, for whoever else moves it (SUMO). 0 B.</summary>
+        public static bool SomeoneInTheDoor(EntityRepository repo, Entity vehicle)
+        {
+            if (!repo.IsComponentTypeRegistered<LinkTraversal>()) return false;
+            foreach (var man in repo.Query().With<LinkTraversal>().Build())
+                if (repo.GetComponentRO<LinkTraversal>(man) is { Kind: TraversalKind.EnterVehicle or TraversalKind.ExitVehicle } c && c.Vehicle == vehicle) return true;
+            return false;
+        }
+
         /// <summary>Is anybody getting into or out of <paramref name="vehicle"/> through a door now? (A man waiting for his turn does not give up meanwhile.)</summary>
         public static bool InUse(EntityRepository repo, Entity vehicle, Entity but)
         {

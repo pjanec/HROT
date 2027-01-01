@@ -98,6 +98,8 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
                     }
                 }
             }
+            // ⭐⭐ CE-13448 (CE-13409 DB-4) — a man is getting in or out through its door: it stands for him, as the mover's own drive does. 📐 lc-beacon: SUMO drove a police car off with a man 5.5 s in its door
+            if (Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e)) cap = 0.0;
             into.Add(new TrafficHandover(world.GetComponentRO<NetworkIdentity>(e).Value, intent.IntentId,
                 nx, ny, Math.Atan2(ay - ny, ax - nx), speed, dx, dy, vType, priority, cap));
         }
