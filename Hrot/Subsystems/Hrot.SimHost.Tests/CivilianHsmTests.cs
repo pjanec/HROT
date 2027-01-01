@@ -958,6 +958,34 @@ namespace Hrot.SimHost.Tests
             Assert.False(SeatClaims.Taken(t.W.Repo, t.Men[1], seat, t.W.Repo.SimulationTime));
         }
 
+        /// <summary>⭐ <c>CE-13406</c> — two talkers on one bench talk seated, one at a time, and neither gets up; a standing talker beside them is not taken into it.
+        /// 🔴 Red-proofs: the seated filter dropped · the standing gesture used.</summary>
+        [Fact]
+        public void CE13406_TwoOnABench_TalkSeated_OneAtATime_AndAStandingManIsNotTakenIn()
+        {
+            var t = new Town(new[] { 1f, 1f, 0f }, Sitters.Replace("20", "150").Replace("30", "160"),
+                new Vector3(100, 200, 0), new Vector3(101, 201, 0), new Vector3(105.3f, 201f, 0));
+            t.W.Repo.Bus.PublishManaged(new AssignBehaviorEvent { Entity = t.Men[2], BehaviorName = BehaviorNames.CivilianHsm,
+                JsonParams = "{\"WanderRadius\":0.5,\"TalkShare\":1}", Origin = BehaviorOrigin.Superior });
+            bool a = false, b = false;
+            for (int i = 0; i < 7000; i++)
+            {
+                Step(t, SeatA, SeatB);
+                int talking = 0;
+                for (int m = 0; m < 2; m++)
+                {
+                    Assert.NotEqual(GestureKind.Talking, t.Gesture(m) == GestureKind.Talking && t.With(m) == t.Men[1 - m] && Sits(t, 1 - m) ? GestureKind.Talking : GestureKind.None);
+                    if (t.Gesture(m) == GestureKind.SittingTalking) talking++;
+                }
+                Assert.True(talking <= 1, "two talk at once");
+                a |= t.Gesture(0) == GestureKind.SittingTalking;
+                b |= t.Gesture(1) == GestureKind.SittingTalking;
+                if (Sits(t, 0)) Assert.NotEqual(t.Men[2], t.With(0));
+                if (Sits(t, 1)) Assert.NotEqual(t.Men[2], t.With(1));
+            }
+            Assert.True(a && b, $"both speak seated ({a}, {b})");
+        }
+
         /// <summary>⭐ <c>CE-13406</c> — every way out a talk has is a way out of the bench, read from the built machine; and sitting allocates nothing.
         /// 🔴 Red-proofs: an edge left off <c>Bench</c> · a list built in the tick.</summary>
         [Fact]

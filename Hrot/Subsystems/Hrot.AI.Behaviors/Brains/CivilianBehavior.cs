@@ -268,6 +268,9 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>The seat place he claimed, and the point in front of it.</summary>
             public Vector3 Seat, Front;
             public SimInstant Until, LastEnded;
+            /// <summary>⭐ Seated talk: 0 none, 1 looking for somebody on the bench, 2 talking; and until when (seeking / talking / before the next one).</summary>
+            public byte Talking;
+            public SimInstant TalkUntil;
         }
 
         /// <summary>The routine's working memory: walking to <see cref="Target"/>, or lingering until <see cref="PauseUntil"/>.</summary>
@@ -464,6 +467,8 @@ namespace Hrot.AI.Behaviors.Brains
             talk.On(0).GoTo("Watch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Curious).Polled();
             talk.On(0).GoTo("Protest").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Protesting).Polled();
             talk.On(0).GoTo("Gather").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Attracted).Polled();
+            // ⭐ a man who wants to sit sits first, and talks there: declared before the standing talk
+            routine.On(0).GoTo("Bench").Guard<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, BenchDue).Polled();
             routine.On(0).GoTo("Talk").Guard<CivilianBlackboard, CivilianParams, TalkState>(bb => bb.Params, bb => bb.Talk, TalkDue).Polled();
             talk.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, TalkState>(bb => bb.Params, bb => bb.Talk, TalkOver).Polled();
             // ⭐ CE-13406 — the bench: the ways out Talk has, in from a standing routine, back when he has sat
@@ -472,7 +477,6 @@ namespace Hrot.AI.Behaviors.Brains
             bench.On(0).GoTo("Watch").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Curious).Polled();
             bench.On(0).GoTo("Protest").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Protesting).Polled();
             bench.On(0).GoTo("Gather").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Attracted).Polled();
-            routine.On(0).GoTo("Bench").Guard<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, BenchDue).Polled();
             bench.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, BenchOver).Polled();
             // ⭐⭐ CE-13320 — A POLICEMAN'S WARNING MOVES THE ONLOOKERS ON, from the modes a man is in while he stands about an incident.
             //   ⛔ NOT from Panic, Shelter, Cower, Casualty, Surrender or Riot: a man already running, hiding, hurt or fighting is not an
@@ -710,18 +714,8 @@ namespace Hrot.AI.Behaviors.Brains
                 }
 
                 case TalkPhase.Chat:
-                {
-                    Span<Entity> ring = stackalloc Entity[Conversation.MostInIt + 1];
-                    int n = Conversation.Ring(world, self, ring);
-                    bool shed = n > Conversation.MostInIt && ring[Conversation.MostInIt] == self;
-                    if (n < 2 || shed || now >= ws.Until) Goodbye(ref ws, self, world, now);
-                    else
-                    {
-                        Conversation.Speak(self, world, ring[..Math.Min(n, Conversation.MostInIt)], now);
-                        Conversation.Face(world, self, Partners.Of(world, self));
-                    }
+                    if (!Conversation.Chat(self, world, ws.Until, now)) Goodbye(ref ws, self, world, now);
                     break;
-                }
 
                 case TalkPhase.Goodbye:
                     if (now >= ws.Until) ws.Phase = (byte)TalkPhase.Over;
@@ -836,13 +830,58 @@ namespace Hrot.AI.Behaviors.Brains
 
                 case BenchPhase.Sit:
                     SeatClaims.Refresh(world, self, now);
-                    if (now < ws.Until && SeatClaims.Holds(world, self, now)) break;
+                    if (now < ws.Until && SeatClaims.Holds(world, self, now)) { if (ws.TalkShare > 0f) SeatedTalk(ref ws, self, world, now); break; }
+                    Partners.Clear(world, self);
                     Gestures.Set(world, self, GestureKind.None);
                     SeatClaims.Release(world, self);
                     ws.Phase = (byte)BenchPhase.Over;
                     break;
             }
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13406</c> (§11, PB-6) — the talk on the bench: now and then a sitting talker looks for another one beside him, and they talk by the same
+        /// <see cref="Conversation"/> rules (taking turns, one at a time) without getting up or turning their bodies.
+        /// </summary>
+        private static void SeatedTalk(ref BenchState ws, Entity self, EntityRepository world, double now)
+        {
+            switch (ws.Talking)
+            {
+                case 0:
+                {
+                    if (now < ws.TalkUntil) return;
+                    float slot = (float)(Math.Floor(now / TalkSlotSeconds) * TalkSlotSeconds);
+                    if (SimRng.FromSim((int)self.Index, 0x134062, slot).NextSingle() >= ws.TalkShare) { ws.TalkUntil = (SimInstant)(slot + TalkSlotSeconds); return; }
+                    Partners.Seek(world, self);
+                    ws.Talking = 1;
+                    ws.TalkUntil = (SimInstant)(now + TalkSeekSeconds);
+                    return;
+                }
+                case 1:
+                {
+                    var other = Conversation.MutualSeeker(world, self);
+                    if (other.IsNull) other = Conversation.ChosenBy(world, self);
+                    if (other.IsNull) other = Conversation.PairToJoin(world, self);
+                    if (other.IsNull) { if (now >= ws.TalkUntil) EndSeatedTalk(ref ws, self, world, now); return; }
+                    Partners.Set(world, self, other);
+                    var rng = SimRng.FromSim((int)self.Index, 0x134063, (float)now);
+                    ws.Talking = 2;
+                    ws.TalkUntil = (SimInstant)(now + Conversation.LongMinSeconds + rng.NextSingle() * (Conversation.LongMaxSeconds - Conversation.LongMinSeconds));
+                    return;
+                }
+                default:
+                    if (!Conversation.Chat(self, world, ws.TalkUntil, now)) EndSeatedTalk(ref ws, self, world, now);
+                    return;
+            }
+        }
+
+        private static void EndSeatedTalk(ref BenchState ws, Entity self, EntityRepository world, double now)
+        {
+            Partners.Clear(world, self);
+            if (Gestures.Of(world, self) == GestureKind.SittingTalking) Gestures.Set(world, self, GestureKind.Sitting);
+            ws.Talking = 0;
+            ws.TalkUntil = (SimInstant)(now + TalkCooldownSeconds);
         }
 
         private enum SeatPick : byte { Waiting, NoneFree, Taken }
@@ -894,6 +933,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Phase == (byte)BenchPhase.Settle) Hrot.MuscleCharacter.Animation.Look.LookRequest.Release(world, self);
             if (Gestures.Of(world, self) is GestureKind.Sitting or GestureKind.SittingTalking) Gestures.Set(world, self, GestureKind.None);
             SeatClaims.Release(world, self);
+            Partners.Clear(world, self);
+            ws.Talking = 0;
+            ws.TalkUntil = default;
             if (ws.Sensor.IsValid) PostureNodes.Drop(world, ws.Sensor);
             ws.Sensor = default;
             ws.Phase = (byte)BenchPhase.Ask;
