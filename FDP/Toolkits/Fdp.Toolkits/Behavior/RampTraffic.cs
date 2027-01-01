@@ -46,7 +46,13 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>May the ramp be down for someone now: the vehicle stands, is not in the air, may open it (an open-sea hull only at its berth), and its foot is not in deep water.</summary>
         public static bool Usable(EntityRepository repo, Entity vehicle, OpeningDto ramp)
         {
-            if (!Stands(repo, vehicle)) return false;
+            return Stands(repo, vehicle) && FootInReach(repo, vehicle, ramp);
+        }
+
+        /// <summary>Does the ramp's foot lie on dry ground or in water a man wades (<see cref="WadeM"/>)?</summary>
+        public static bool FootInReach(EntityRepository repo, Entity vehicle, OpeningDto ramp)
+        {
+            if (!repo.HasComponent<SimTransform>(vehicle)) return true;
             if (!repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { } terrain) return true;
             var water = TerrainWater.Of(terrain);
             var foot = Gangways.Foot(repo, vehicle, ramp, Gangways.FootM);

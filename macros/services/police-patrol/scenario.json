@@ -1,0 +1,104 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - two police patrol cars on a city beat of 'radius' metres around where they start. Judge: they drive their beat and answer calls near it.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "radius",
+    "TypeId": "float",
+    "Default": 400
+   },
+   {
+    "Name": "side",
+    "TypeId": "ForceId",
+    "Default": "Neutral"
+   }
+  ]
+ },
+ "entities": {
+  "13450006-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400
+    },
+    "Origin": "Superior"
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "EntityInfo.ForceId": "side",
+     "Behavior.Params.PatrolRadiusMetres": "radius"
+    }
+   }
+  },
+  "13450006-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     12,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400
+    },
+    "Origin": "Superior"
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "EntityInfo.ForceId": "side",
+     "Behavior.Params.PatrolRadiusMetres": "radius"
+    }
+   }
+  }
+ }
+}

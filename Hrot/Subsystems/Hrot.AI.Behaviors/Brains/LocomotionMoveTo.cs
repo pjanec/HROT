@@ -37,8 +37,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// and the squad's pool; adds no state.</summary>
         public static unsafe bool Threatened(EntityRepository world, Entity self)
         {
-            if (RecentSensesOf.Within(world, self, SensorChange.Hit, ShotAtSeconds)
-                || RecentSensesOf.Within(world, self, SensorChange.NearMiss, ShotAtSeconds)) return true;
+            if (RecentSensesOf.Within(world, self, SensorChange.NearMiss, ShotAtSeconds)) return true;
+            // ⭐⭐ CE-13464 — a HIT is any drop in his health (ThreatEvaluationSystem), a BITE included: hurt while an animal he knows is at his side, with
+            //   no round near him, he was bitten, not shot — no rushes for that. 📐 lc-showcase-dog-attack (a probe in this test): the bitten officer was
+            //   "threatened" by the Hit alone from 111.8 s and lay prone at 120.5 s. A real shooter he knows still counts (the memory, below)
+            if (RecentSensesOf.Within(world, self, SensorChange.Hit, ShotAtSeconds) && !BittenBy(world, self)) return true;
             // ⭐⭐ CE-13435 — a NEUTRAL man (a paramedic, a civilian) is nobody's enemy and has none: the men he knows are no threat to him —
             //   only being shot at (above) or hearing fire (an anonymous contact, below) is. 📐 ir-incident-medics: the ambulance crew (Neutral)
             //   remembered the police (Friendly) and read them as a threat, so every move was a bound — crouched, prone, crouched — on a secured scene.
@@ -50,16 +53,42 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     // heard — "something about here" is a threat; ⭐ CE-13435 to a NEUTRAL man only FIRE is (a shot, a blast, a flame): the footsteps of
                     //   the crowd round him are not — 📐 ir-incident-medics: every step a medic heard was an anonymous contact, and he bounded again
-                    if (TargetMemory.IsAnonymous(in mem, i)) { if (!neutral || IsFire(mem.SourceClass[i])) return true; continue; }
+                    // ⭐ CE-13464 — an animal's growl or alarm is no fire either (the heard class Animal), to anyone
+                    if (TargetMemory.IsAnonymous(in mem, i)) { if ((!neutral && (SoundSourceClass)mem.SourceClass[i] != SoundSourceClass.Animal) || IsFire(mem.SourceClass[i])) return true; continue; }
                     if (neutral) continue;
                     var e = new Entity((ulong)mem.EntityIds[i]);
                     // in the fight (CE-2120: a corpse is no threat; CE-2318: nor a man down) and ⭐ CE-13435 not NEUTRAL — the ONE enemy test's rule
                     //   (SquadContacts.IsEnemy, CE-2353: a neutral is no enemy; a covert man stays Neutral until he acts)
-                    if (Injury.IsInTheFight(world, e) && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(world, e)) return true;
+                    // ⭐⭐ CE-13464 — and NOT AN ANIMAL: a dangerous one is an enemy to everybody (IsNeutral says so, rightly, for engaging it) but it
+                    //   cannot SHOOT, so it is no reason to move by rushes — he keeps his distance upright. 📐 lc-showcase-buffalo: the officers bounded
+                    //   crouched → prone → running towards a goring buffalo as if under fire (the user, live)
+                    if (Injury.IsInTheFight(world, e) && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(world, e) && !Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) return true;
                 }
             }
             if (neutral) return false;   // ⭐ CE-13435 — nor his "squad's" contacts (a crew with a commander is not a squad in contact)
             return SquadInContact(world, self);
+        }
+
+        /// <summary>⭐ <c>CE-13464</c> — within this of him (m) an animal he remembers is the one that went for him: an attacking animal runs in from its
+        /// <c>AttackMetres</c> (6 m, AnimalBehavior), bites and backs off. 📐 lc-showcase-dog-attack: while the Hit was fresh the dog stood 4.0–4.6 m off him.</summary>
+        public const float BiteReachMetres = 8f;
+
+        /// <summary>⭐ <c>CE-13464</c> — a live animal he remembers stands within <see cref="BiteReachMetres"/> of him: his wound is its bite. No allocation.</summary>
+        private static unsafe bool BittenBy(EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<TargetMemory>(self) || !world.HasComponent<SimTransform>(self)) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (TargetMemory.IsAnonymous(in mem, i)) continue;
+                var e = new Entity((ulong)mem.EntityIds[i]);
+                if (!Fdp.Toolkit.Animals.Animals.IsAnimal(world, e) || !world.HasComponent<SimTransform>(e)) continue;
+                var p = world.GetComponentRO<SimTransform>(e).Position;
+                float dx = p.X - at.X, dy = p.Y - at.Y;
+                if (dx * dx + dy * dy <= BiteReachMetres * BiteReachMetres) return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ <c>CE-13435</c> — the heard classes that are FIRE: small arms, a heavy weapon, an explosion, a flamethrower.</summary>
@@ -83,6 +112,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 ref readonly var c = ref span[i];
                 if (!Fdp.Toolkit.Squad.SquadContacts.IsEnemy(world, in c)) continue;
+                if (c.EntityId > 0 && Fdp.Toolkit.Animals.Animals.IsAnimal(world, new Entity((ulong)c.EntityId))) continue;   // ⭐ CE-13464 — an animal cannot shoot
                 if (placed)
                 {
                     float dx = c.PositionX - at.X, dy = c.PositionY - at.Y;

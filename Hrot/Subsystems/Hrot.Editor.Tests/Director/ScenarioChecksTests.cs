@@ -732,7 +732,7 @@ public sealed class ScenarioChecksTests
         Assert.Equal("Device", c.Do[1].Station!.UseOn);
         Assert.Equal(new Vector3(5f, 6f, 0f), c.Do[2].Station!.WalkPoint);
         Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"station": 1}}, {"at": 1, "body": {"use": 3, "jump": 1}}] }""", out var bad);
-        Assert.Contains(bad, p => p.Contains("body needs walk, use or climb", StringComparison.Ordinal));   // ⭐ CE-13062 — climb is the third
+        Assert.Contains(bad, p => p.Contains("body needs walk, use, drive or climb", StringComparison.Ordinal));   // ⭐ CE-13062 — climb is the third
         var cl = Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"climb": true}}, {"at": 2, "body": {"walk": [1, 2], "climb": false}}], "expect": [{"name": "x", "on": "field", "who": "Device", "path": "Health.Current", "op": ">", "value": 0}] }""", out var clOk);
         Assert.Empty(clOk);
         Assert.Equal((true, false), (cl.Do[0].Station!.Climb, cl.Do[1].Station!.Climb));
@@ -779,6 +779,55 @@ public sealed class ScenarioChecksTests
         int n = sent.Count;
         for (int i = 0; i < 20; i++) s.Frame(0);
         Assert.Equal(n, sent.Count);
+    }
+
+    /// <summary>⭐ <c>CE-13466</c> (<c>do: body drive</c>) — once the station holds the vehicle its man drives, his frames go to the VEHICLE: throttle and the wheel toward the point (+ = left), nothing once
+    /// there; before that (on foot, or a host with no hand-over) none do.</summary>
+    [Fact]
+    public void CE13466_TheStationDrivesTheVehicleItsManSitsAtTheWheelOf()
+    {
+        var c = Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"station": 1, "drive": [100, 0]}}, {"at": 2, "body": {"drive": "Van"}}], "expect": [{"name": "x", "on": "exists", "who": "Van"}] }""", out var ok);
+        Assert.Empty(ok);
+        Assert.Equal((new Vector3(100f, 0f, 0f), "Van"), (c.Do[0].Station!.DrivePoint!.Value, c.Do[1].Station!.DriveTo));
+
+        using var w = new EntityRepository();
+        w.RegisterComponent<NetworkIdentity>(); w.RegisterComponent<EntityInfo>(); w.RegisterComponent<SimTransform>();
+        w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(); w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+        var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+        w.SetSingletonManaged(map);
+        Entity Make(int id, string name, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity { Value = id });
+            w.AddComponent(e, new EntityInfo { Name = name });
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            map.Register(id, e);
+            return e;
+        }
+        Make(1, "Man", Vector3.Zero);
+        var car = Make(2, "Car", Vector3.Zero);
+        var orders = new Hrot.Common.Orders.EntityOrders(w, map, geo: null);
+        var sent = new List<(int Id, Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent F)>();
+        string? Sent(int id, Fdp.Toolkit.Behavior.Possession.OperatorControlFrameEvent f) { sent.Add((id, f)); return null; }
+        var drive = new StationAction { Kind = "body", DrivePoint = new Vector3(0f, 100f, 0f) };
+
+        var footOnly = new ScriptedStation(() => w, _ => null, control: Sent);
+        Assert.Null(footOnly.Possess(1));
+        Assert.Contains("cannot take the wheel", footOnly.Body(drive, 0)!);
+
+        var s = new ScriptedStation(() => w, _ => null, control: Sent, handOver: new Hrot.Common.Orders.DriveHandOver(() => w, () => orders));
+        Assert.Null(s.Possess(1));
+        Assert.Null(s.Body(drive, 0));
+        Assert.DoesNotContain(sent, x => x.Id == 2);   // he does not sit at the wheel
+
+        w.AddComponent(car, new Fdp.Toolkit.Behavior.Possession.PossessedBy { Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1, StationNodeId = (StationId)orders.StationFor(car) });
+        s.Frame(0.1);
+        Assert.Equal(2, sent[^1].Id);
+        Assert.True(sent[^1].F.Forward > 0f);
+        Assert.Equal(1f, sent[^1].F.Steer);            // the point is to his left
+        w.GetComponentRW<SimTransform>(car).Position = new Vector3(0f, 97f, 0f);
+        s.Frame(0.2);
+        Assert.Equal((2, 0f, 0f), (sent[^1].Id, sent[^1].F.Forward, sent[^1].F.Steer));   // there: he lets go
     }
 
     /// <summary>

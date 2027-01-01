@@ -10,6 +10,8 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
+
+**`2027-01-01` 23:05 UTC — idle — waiting for a handoff.** CE-13432 DONE (S1–S3, smoke 76 / 76; [S3 note](NOTE_Terrain_To_Coordinator_CE13432_S3_Done.md)); terrain's row of PLAN_Coordinator_S6_Overnight is finished.
 ### ⭐ `2026-12-31` — HANDOFF_Coordinator_To_Terrain_S6_The_Crowd_At_A_Gate (CE-13376, dispatched `49c07b1cd7`)
 | # | step | state |
 |---|---|---|
@@ -27,7 +29,7 @@ related-designs:
 | 9 | CE-13420 — the player's use key boards by the door he stands at | ✅ BUILT (rails + scenario red-proved, stepped-hash 1/4/8 equal, smoke 76/76) — [note](NOTE_Terrain_To_Coordinator_CE13420_Player_Boards_By_His_Door.md) |
 | 10 | CE-3938 — one data-breakpoint composition for the editor and the CGF node | ✅ BUILT (rails red-proved, parallel checks, stepped-hash equal, smoke 78/78) — [note](NOTE_Terrain_To_Coordinator_CE3938_One_Breakpoint_Composition.md) |
 | 11 | CE-13431 — breakpoints over HTTP on a cluster node (G9) | ✅ BUILT (rail red-proved, parallel checks, smoke 78/78) — [note](NOTE_Terrain_To_Coordinator_CE13431_G9_Cluster_Breakpoints.md) |
-| 12 | CE-13432 — CD-0: the HQ closes an incident and answers several at once ([handoff](HANDOFF_Coordinator_To_Terrain_CD0_Several_Incidents.md)) | 🟡 S1 DONE `e4972f39ca` · S2 DONE `a0c96dd8ac` (a call joins its own incident by place AND kind; each incident owns its units; majors first; `ir-two-incidents` 13 / 13; rails red-proved) · CE-13451 DONE (with S2) · CE-13452 DONE `59ae065f08` · CE-13457 measured and handed back (tutorial's `f68e067d4f`, CE-13436 — [note](NOTE_Terrain_To_Coordinator_CE13432_S2_And_CE13457.md)) · then S3 (closing) · goldens re-captured once after S3 |
+| 12 | CE-13432 — CD-0: the HQ closes an incident and answers several at once ([handoff](HANDOFF_Coordinator_To_Terrain_CD0_Several_Incidents.md)) | ✅ DONE — S1 `e4972f39ca` · S2 `a0c96dd8ac` · S3 `729b37e47a` (an incident closes when its units are done; the slot is reused) · goldens `5b8eae8b17` · smoke 76 / 76 · [S3 note](NOTE_Terrain_To_Coordinator_CE13432_S3_Done.md) · CE-13451 / CE-13452 DONE · CE-13457 handed back |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |

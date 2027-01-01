@@ -1810,6 +1810,49 @@ namespace Hrot.SimHost.Tests
             Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier remembering a hostile");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13464</c> — AN ANIMAL IS NO FIRE THREAT: an officer who remembers a DANGEROUS animal (a goring buffalo: hostile to everybody) or hears its
+        /// growl is not threatened — he does not move by rushes; a hostile MAN he remembers still threatens him. 📐 lc-showcase-buffalo (the user, live): the
+        /// officers bounded crouched → prone → running towards the buffalo; lc-showcase-dog-attack: the BITTEN officer lay prone (the Hit alone). 🔴 Red-proofs: the animal
+        /// test removed ⇒ the officer remembering the buffalo is threatened · the bite test removed ⇒ the bitten officer is threatened.
+        /// </summary>
+        [Fact]
+        public void CE13464_AnOfficerIsNotThreatenedByADangerousAnimal_NorItsGrowl_OnlyByAManWhoCanShoot()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });   // ⭐ the officer
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) w.Repo.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            var buffalo = w.Repo.CreateEntity();
+            w.Repo.AddComponent(buffalo, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            w.Repo.AddComponent(buffalo, new EntityInfo { ForceId = ForceId.Neutral });
+            w.Repo.AddComponent(buffalo, new Fdp.Toolkit.Animals.AnimalState { Flags = Fdp.Toolkit.Animals.AnimalFlags.Dangerous });
+            Assert.False(Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(w.Repo, buffalo));                  // the premise: a dangerous animal IS an enemy
+            w.Remember(buffalo);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "an officer remembering a goring buffalo");
+            // ⭐ BITTEN: hurt (a Hit) with the animal at his side and no round near him — still no rushes; the same Hit with the animal far off is fire
+            w.Repo.AddComponent(buffalo, new SimTransform { Position = new Vector3(1.5f, 0f, 0f), Rotation = Quaternion.Identity });
+            var bite = new RecentSenses();
+            bite.Record(Fdp.Toolkit.Perception.Events.SensorChange.Hit, w.Repo.GetSingleton<GlobalTime>().TotalTime);
+            w.Repo.AddComponent(w.Unit, bite);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "an officer bitten by the animal at his side");
+            w.Repo.SetComponent(buffalo, new SimTransform { Position = new Vector3(40f, 0f, 0f), Rotation = Quaternion.Identity });
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "an officer hit with no animal near him: that was a round");
+            w.Repo.RemoveComponent<RecentSenses>(w.Unit);
+            unsafe
+            {
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.Count = 1; mem.EntityIds[0] = 0; mem.Anonymous[0] = 1; mem.SourceClass[0] = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Animal; mem.Freshness[0] = 10f;
+            }
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "an officer hearing its growl");
+            unsafe { w.Repo.GetComponentRW<TargetMemory>(w.Unit).Anonymous[0] = 0; }
+            var gunman = w.Repo.CreateEntity();
+            w.Repo.AddComponent(gunman, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            w.Repo.AddComponent(gunman, new EntityInfo { ForceId = ForceId.Hostile });
+            w.Remember(gunman);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "an officer remembering a hostile man");
+        }
+
         // ── ⭐ AQ96 (CE-2319 / CE-2320) — how a soldier moves under fire: docs/blueprints/Architect_Question_96_Movement_Under_Fire.md ────
 
         /// <summary>A soldier on the move, as the dispatcher leaves him: the move issued through the one helper and its intent written.</summary>

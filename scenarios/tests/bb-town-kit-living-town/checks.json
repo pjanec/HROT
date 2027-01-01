@@ -1,0 +1,160 @@
+{
+ "$doc": "bb-town-kit-living-town (CE-13450 section 6 rows 1-4). R-3130.",
+ "runFor": 420,
+ "golden": false,
+ "later": [
+  "Dispatch",
+  "Accident front car",
+  "Accident pickup",
+  "Front driver",
+  "Rear driver",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Police station strike 2",
+  "Police station strike 2 #1",
+  "Hospital strike 2",
+  "Hospital strike 2 #1",
+  "News station strike 1",
+  "News station strike 1 #1",
+  "Fire station strike 1",
+  "Fire station strike 1 #1",
+  "Paramedic",
+  "Paramedic #2",
+  "SUMO 1",
+  "SecurityPatrol",
+  "SecurityPatrol #2",
+  "Background crimes",
+  "Square crowd 1",
+  "Market crowd 1",
+  "Patrol 1"
+ ],
+ "expect": [
+  {
+   "name": "Hospital stands at its own building (hospital)",
+   "on": "indoors",
+   "who": "Hospital",
+   "building": "hospital",
+   "before": 5
+  },
+  {
+   "name": "the HQ takes Hospital under it",
+   "on": "field",
+   "who": "Hospital",
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
+   "before": 30
+  },
+  {
+   "name": "Fire station stands at its own building (fire-station)",
+   "on": "indoors",
+   "who": "Fire station",
+   "building": "fire-station",
+   "before": 5
+  },
+  {
+   "name": "the HQ takes Fire station under it",
+   "on": "field",
+   "who": "Fire station",
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
+   "before": 30
+  },
+  {
+   "name": "Police station stands at its own building (police-station)",
+   "on": "indoors",
+   "who": "Police station",
+   "building": "police-station",
+   "before": 5
+  },
+  {
+   "name": "the HQ takes Police station under it",
+   "on": "field",
+   "who": "Police station",
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
+   "before": 30
+  },
+  {
+   "name": "News station stands at its own building (news-station)",
+   "on": "indoors",
+   "who": "News station",
+   "building": "news-station",
+   "before": 5
+  },
+  {
+   "name": "the HQ takes News station under it",
+   "on": "field",
+   "who": "News station",
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
+   "before": 30
+  },
+  {
+   "name": "the HQ has all four stations under it",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "UnitRoster.Count",
+   "op": ">=",
+   "value": 4,
+   "before": 30
+  },
+  {
+   "name": "traffic runs (ten SUMO cars present)",
+   "on": "exists",
+   "who": "*SUMO ",
+   "quantifier": "atLeast:10",
+   "before": 60
+  },
+  {
+   "name": "the square's crowd is there",
+   "on": "exists",
+   "who": "*Square crowd ",
+   "quantifier": "atLeast:20",
+   "before": 5
+  },
+  {
+   "name": "the pickup runs into the car",
+   "on": "field",
+   "who": "Accident front car",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 150
+  },
+  {
+   "name": "somebody who heard the crash reports it to the HQ",
+   "on": "report",
+   "by": "*",
+   "target": "Dispatch",
+   "after": "the pickup runs into the car",
+   "is": "Request"
+  },
+  {
+   "name": "the HQ takes it for a traffic accident",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.0.Kind",
+   "op": "==",
+   "value": "TrafficAccident"
+  },
+  {
+   "name": "a police car of the police station comes to the wrecks",
+   "on": "close",
+   "who": "Police station strike 1 #1",
+   "from": "Accident pickup",
+   "m": 30
+  },
+  {
+   "name": "an ambulance of the hospital comes to the wrecks",
+   "on": "close",
+   "who": "Hospital strike 1 #1",
+   "from": "Accident pickup",
+   "m": 30
+  }
+ ]
+}

@@ -25,14 +25,19 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 662
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
+    "Name": "services/police-station",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "police"
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police"
+    }
    }
   },
   "13385000-0000-4000-8000-000000000010": {

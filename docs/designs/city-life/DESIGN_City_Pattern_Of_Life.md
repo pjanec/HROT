@@ -568,6 +568,32 @@ Rails: `AVehicleHandedToSumoArrivesTests.CE13445_APlainHandover_…` (the sessio
 (end to end: ours ended, SUMO drives it under OUR id, back at its end with the same id, type and paint, no driver; red-proved: the paint not passed). Traffic 132/132, the wiring rails
 505/505. ⏳ The brain's side (a node that puts the `TripLeg` on its car and drives it in traffic) and the garage / ramp scenarios are next.
 
+**The brain's switch + `pl-house-garage` ④ ⑥ as built `2027-01-01`** — `TripNodes.AskTheSwitch` + the curated `TripBySumo` (ask the switch, then the order move in traffic; the stub
+planner). Measured on the way, both fixed where they live: ① a garage apron lies INSIDE SUMO's 10 m snap radius, so it was sent as-is and SUMO took the FAR carriageway (a U-turn it
+refuses, every step) ⇒ `TrafficRoadPoint.Near(byDirection)` — an entrance's road point is always the lane the car approaches on (the hand-over and the return both); ② the returning car was
+silently dropped by `NetworkSpawningSystem`'s duplicate guard — the id still mapped to OUR dead car (its entry not yet pruned) ⇒ a mapping to a DEAD entity is freed (logged), a live one still
+blocks. The returning car is made AT its end road point (SUMO's last frame saw it up to a step short). ⚠ The checks grammar's `near` takes one unit by exact name or network id, not a wildcard —
+row ⑥ names the id `1001` (which also proves "the same id"). `pl-house-garage` PASS 4/4 + golden, stepped-hash 1/4/8 STATE EQUAL (read check + world guard). Rails:
+`SpawnSystemTests.CE13445_AnIdWhoseEntityIsDead_…` (red-proved); traffic 132/132.
+
+**`pl-underground` as built `2027-01-01`** — measured: an in-traffic move from the UNDERGROUND deck took the road nearest the car (246.8, 80 — straight through the ground), its path blocked
+mid-ramp, and G1's fallback handed it over there (> 10 m from a lane: SUMO refused). ⇒ `MoveToExecutor.TryRoadStart`: a start on a deck or below ground gets onto the road from its ramp's
+ground foot (`VehicleEntrances.TryRampFoot`) — ⛔ not a ground-level garage (its apron is inside the snap radius: the car would skip its drive out — measured red on `pl-house-garage` and
+`ir-station-run`, so the rule is off-ground only). The access leg now logs its road point and how it ended (`[Nav]`, once per move). `pl-underground` PASS 6/6 + golden, stepped-hash
+1/4/8 STATE EQUAL; `pl-house-garage`, `ir-station-run`, `tx-go-home`, `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` green; `MoveToExecutorTests` 17/17.
+
+**③ hidden places + `pl-carpark-ramp` as built `2027-01-01`** — `HiddenPlaces.IsHidden` (`FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/HiddenPlaces.cs`): below the ground · a deck above the ground
+under its building's top level (`StoreyZ`, ⛔ an open roof is seen) · a garage behind its SHUT door (the door entity's `DoorState`). The muscle answers (`IsHiddenPlace` EQS template,
+`0xC4A6C793`); the brain asks (`HiddenPlaceNodes.VanishWhereHidden`, R-3151) and is put away through the one removal (`GarageNodes.PutAway`, after the phase). Curated `ParkHidden`
+(move, then vanish) is the stub. Not derived at load as a list (§8.2 said "derived at load"): the test is asked of the terrain where the car stands — nothing to keep in step. `pl-carpark-ramp`
+8/8 + golden (a REALISM car told the same on the open street stays — red-proved: the check dropped ⇒ it vanishes in sight), stepped-hash 1/4/8 STATE EQUAL. ⚠ Grammar gap: no cue for "a
+car never passes through a building wall" (`throughwall` is a person in a vehicle's layout) — the ramp row stands in for it.
+
+**`pl-open-lot` ① ⑥ as built `2027-01-01`** — a second lot, **"Corner lot"** (226–238 × 133–144, 4 bays), so a full lot can send a car on: `pl-lot-full` ⑥ now grants the two refused
+cars bays 0 and 1 of the Corner lot (their second request). Curated **`ParkInLot`** (reserve FIRST, then the order move — never set off for a lot with no bay: the user's *"so that we do not plan a
+trip to an already occupied parking lot"*). `pl-open-lot` 6/6 + golden (each shopper granted while still where it started, different bays, then at the lot), stepped-hash 1/4/8 STATE EQUAL.
+⏳ Rows ②–⑤ (the park move into the bay, the driver out, the stay, the leave) are drone's CE-13446.
+
 **Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
 (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
 curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id

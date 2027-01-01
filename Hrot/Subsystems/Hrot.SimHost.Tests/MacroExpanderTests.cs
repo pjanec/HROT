@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -305,6 +305,91 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("police-station-1", One<RefKey>(station).Value.ToString());
             var again = Expand(x, "test/outer", instance, At(0, 0, 0));
             Assert.Equal(r.Children.Select(c => One<EntityGuid>(c).Value), again.Children.Select(c => One<EntityGuid>(c).Value));
+        }
+
+        /// <summary>⭐ CE-13450 ③ — the SHIPPED town kits, through the real library: every station with the @Key of its building and the TKB type's own stock; the building exists
+        /// (baked in living-town's terrain, placed by the kit on demo-city-green); the HQ, one station of each kind; a part left out is left out. 🔴 Red-proof: a kit's 'building' arg dropped.</summary>
+        [Theory]
+        [InlineData("living-town", "hospital", "fire-station", "police-station", "news-station", false)]
+        [InlineData("demo-city-green", "hospital-1", "fire-station-1", "police-station-1", "news-station-1", true)]
+        public void CE13450_ATownKit_PlacesEveryStationAtItsBuilding(string town, string hospital, string fire, string police, string news, bool placesBuildings)
+        {
+            var x = RealParts().Expander;
+            var r = Expand(x, $"towns/{town}/services", Guid.NewGuid(), At(0, 0, 90));
+            Assert.True(r.Ok, r.Failure);
+            var keys = new Dictionary<long, string>();
+            var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            foreach (var c in r.Children)
+            {
+                long type = (long)c.TkbType;
+                if (type is < 660 or > 664) continue;
+                keys.Add(type, One<RefKey>(c).Value.ToString());
+                Assert.True(tkb.TryGetByType(type, out var t));
+                Assert.Equal(Fdp.Toolkit.Motion.DroneStocks.From(t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneStockDto>()!), One<Fdp.Toolkit.Motion.DroneStock>(c));
+            }
+            Assert.Equal(new[] { hospital, fire, police, news }, new[] { keys[660], keys[661], keys[662], keys[663] });
+            var labels = placesBuildings
+                ? r.Children.SelectMany(c => c.InitialComponents!.OfType<Fdp.Toolkit.Terrain.TerrainFeature>()).Select(f => f.Target.ToString()).ToList()
+                : JsonNode.Parse(File.ReadAllText(Path.Combine(TestRepo.Root, "assets", "terrain", town, town + ".world.geojson")))!["features"]!.AsArray()
+                    .Select(f => (string?)f!["properties"]?["label"]).Where(l => l != null).Select(l => l!).ToList();
+            foreach (var key in keys.Values) Assert.Contains(key, labels);
+            Assert.Single(r.Children, c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.ControlMarker);
+
+            var without = Expand(x, $"towns/{town}/services", Guid.NewGuid(), At(0, 0, 90), "{\"police\": \"services/none\"}");
+            Assert.True(without.Ok, without.Failure);
+            Assert.DoesNotContain(without.Children, c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Station_Police);
+
+            var life = Expand(x, $"towns/{town}/life", Guid.NewGuid(), At(0, 0, 90), "{\"cars\": 40}");
+            Assert.True(life.Ok, life.Failure);
+            Assert.Equal(40, life.Children.SelectMany(c => c.InitialComponents!.OfType<Fdp.Toolkit.Traffic.TrafficDemand>()).Single().TargetCars);
+        }
+
+        /// <summary>⭐ CE-13450 (§6 bb-args) — the police block's args: exactly the asked cars in its stock; patrol on puts two cars on a beat of the asked radius, off none.
+        /// 🔴 Red-proof: the block's 'cars' binding dropped.</summary>
+        [Fact]
+        public void CE13450_ThePoliceBlock_HonoursItsCarsAndItsPatrol()
+        {
+            var x = RealParts().Expander;
+            var on = Expand(x, "services/police-station", Guid.NewGuid(), At(188, 157, 90), "{\"cars\": 2, \"patrol\": \"services/police-patrol\", \"radius\": 300}");
+            Assert.True(on.Ok, on.Failure);
+            var post = on.Children.Single(c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Station_Police);
+            Assert.Equal(2, Fdp.Toolkit.Motion.DroneStocks.CountOf(One<Fdp.Toolkit.Motion.DroneStock>(post), Hrot.Map.Common.TkbEntityTypes.Car_PoliceCruiser));
+            var patrol = on.Children.Where(c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Car_PoliceCruiser).ToList();
+            Assert.Equal(2, patrol.Count);
+            foreach (var c in patrol)
+            {
+                var slot = One<Fdp.Toolkit.Behavior.Components.UnitIntent>(c).Behavior;
+                Assert.Equal("CityPatrol", slot?.Name);
+                Assert.Equal(300f, JsonNode.Parse(slot!.Params)!["PatrolRadiusMetres"]!.GetValue<float>());
+            }
+            var off = Expand(x, "services/police-station", Guid.NewGuid(), At(188, 157, 90), "{\"cars\": 2}");
+            Assert.True(off.Ok, off.Failure);
+            Assert.Single(off.Children, c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Station_Police);
+            Assert.DoesNotContain(off.Children, c => (long)c.TkbType == Hrot.Map.Common.TkbEntityTypes.Car_PoliceCruiser);
+        }
+
+        /// <summary>⭐ CE-13450 ④ (§6) — the duplication stays gone: no Living City scenario places a station (660–664) or the traffic settings (8850) by hand — they are instances of
+        /// <c>services/*</c> — except one whose story needs its own, which its description says. 🔴 Red-proof: one station put back by hand.</summary>
+        [Fact]
+        public void CE13450_NoLivingCityScenarioPlacesAStationOrTheTrafficByHand()
+        {
+            var byHand = new List<string>();
+            int read = 0;
+            foreach (var file in Directory.GetFiles(Path.Combine(TestRepo.Root, "scenarios", "demos", "living-city"), "scenario.json", SearchOption.AllDirectories))
+            {
+                var root = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+                var entities = (root["entities"] ?? root["Entities"])!.AsObject();
+                var header = (root["header"] ?? root["Header"]) as JsonObject;
+                bool said = ((string?)header?["description"] ?? "").Contains("placed by hand on purpose", StringComparison.Ordinal);
+                read++;
+                foreach (var (_, e) in entities)
+                {
+                    long type = e!["TkbIdentity"]?["TkbType"]?.GetValue<long>() ?? 0;
+                    if (!said && (type is >= 660 and <= 664 || type == 8850)) byHand.Add($"{Path.GetFileName(Path.GetDirectoryName(file))}: {type}");
+                }
+            }
+            Assert.True(read > 40, $"{read} scenarios read");
+            Assert.True(byHand.Count == 0, string.Join("; ", byHand));
         }
 
         [Fact]
@@ -830,6 +915,16 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((Fdp.Toolkit.Navigation.PlacementLayer.Vehicle, 3.5f), (ask.Slots[0].Layer, ask.Slots[0].Radius));
             Assert.Equal(Fdp.Toolkit.Navigation.PlacementLayer.Infantry, ask.Slots[1].Layer);
             Assert.Equal(Fdp.Toolkit.Navigation.PlacementLayer.Infantry, ask.Slots[2].Layer);   // no template ⇒ the DIS guess (0 ⇒ infantry)
+
+            // ⭐ CE-13450 — a station post (at its building's bay) and an area stay where authored. 🔴 Red-proof: LayerOf's station clause removed.
+            const long Post = 7703;
+            var post = new Fdp.Interfaces.TkbTemplate("Post", Post);
+            post.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto());
+            db.Register(post);
+            var area = Child(Man);
+            area.InitialComponents!.Add(new Hrot.Map.Common.Components.EditablePolyline());
+            var sites = MacroExpansionSystem.BuildPlacement(new[] { Child(Post), area, Child(Man) }, 30f, null, sys.LayerOf)!;
+            Assert.Equal(2, Assert.Single(sites.Slots).Key);
         }
 
         /// <summary>⭐ Macros debt A4 (SR-150) — after a RESTORE the transient baseline is gone; it is rebuilt from the instance as it stands, so the

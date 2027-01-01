@@ -1,0 +1,72 @@
+{
+ "$doc": "bb-nested-station (CE-13450 section 6).",
+ "runFor": 200,
+ "golden": false,
+ "later": [
+  "Dispatch",
+  "Accident front car",
+  "Accident pickup",
+  "Front driver",
+  "Rear driver",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Police station strike 2",
+  "Police station strike 2 #1",
+  "Hospital strike 2",
+  "Hospital strike 2 #1",
+  "News station strike 1",
+  "News station strike 1 #1",
+  "Fire station strike 1",
+  "Fire station strike 1 #1",
+  "Paramedic",
+  "Paramedic #2",
+  "SUMO 1",
+  "SecurityPatrol",
+  "SecurityPatrol #2",
+  "Background crimes",
+  "Square crowd 1",
+  "Market crowd 1",
+  "Patrol 1"
+ ],
+ "expect": [
+  {
+   "name": "Police station stands at its own building",
+   "on": "indoors",
+   "who": "Police station",
+   "building": "police-station",
+   "before": 5
+  },
+  {
+   "name": "the police car appears at the station's bay",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": [
+    210.8,
+    165
+   ],
+   "within": 2
+  },
+  {
+   "name": "the police car stands in the bay facing out (south)",
+   "on": "field",
+   "who": "Police station strike 1 #1",
+   "path": "SimTransform.Rotation.2",
+   "op": "<",
+   "value": -0.65,
+   "also": [
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 163
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 167
+    }
+   ]
+  }
+ ]
+}

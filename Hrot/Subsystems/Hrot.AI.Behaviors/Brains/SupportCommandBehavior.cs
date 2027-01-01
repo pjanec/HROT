@@ -239,7 +239,7 @@ namespace Hrot.AI.Behaviors.Brains
                 ref var book = ref world.GetComponentRW<IncidentBook>(self);
                 for (int i = 0; i < IncidentBook.Capacity; i++)
                 {
-                    if (book.Slots[i].State == IncidentState.None) continue;
+                    if (!IncidentPictureOps.IsLive(book.Slots[i].State)) continue;
                     IncidentScene.ReportFire(ref book, i, self, world, now);   // ⭐ CE-13356 (SD-12) — a responder on scene who sees the fire reports it
                 }
             }
@@ -249,7 +249,7 @@ namespace Hrot.AI.Behaviors.Brains
                 ref var book = ref world.GetComponentRW<IncidentBook>(self);
                 for (int i = 0; i < IncidentBook.Capacity; i++)
                 {
-                    if (book.Slots[i].State == IncidentState.None) continue;
+                    if (!IncidentPictureOps.IsLive(book.Slots[i].State)) continue;
                     IncidentScene.Ask(in p, ref book.Slots[i], i, self, world, now);   // ⭐ CE-13315 slice C — the scene plan's places, once per incident
                     IncidentScene.SendAgain(ref book, i, self, world);   // ⭐ CE-16046 — before the answers: who is already on the way keeps the first places
                 }
@@ -263,7 +263,15 @@ namespace Hrot.AI.Behaviors.Brains
                 ref var book = ref world.GetComponentRW<IncidentBook>(self);
                 for (int i = 0; i < IncidentBook.Capacity; i++)
                 {
-                    if (book.Slots[i].State == IncidentState.None) continue;
+                    var state = book.Slots[i].State;
+                    if (state == IncidentState.None) continue;
+                    if (state == IncidentState.Closed) { IncidentMachine.Reuse(ref book, i, self, world, now); continue; }   // ⭐ CE-13432 S3 — only the reuse clock
+                    if (state == IncidentState.Closing)
+                    {
+                        IncidentScene.FreePlaces(ref book.Slots[i], self, world);
+                        IncidentMachine.Close(ref book, i, self, world, now);
+                        continue;
+                    }
                     Helicopters(ref ws, ref book.Slots[i], i, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
                     IncidentMachine.Advance(in p, ref book, i, self, world, now);   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
                     IncidentScene.OrderCordon(ref book, i, self, world, now);   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
@@ -274,6 +282,7 @@ namespace Hrot.AI.Behaviors.Brains
                     IncidentScene.PublishCcs(ref book.Slots[i], self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded
                     IncidentScene.FreePlaces(ref book.Slots[i], self, world);   // ⭐ CE-13434
                     IncidentScene.CallIn(ref book, i, self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working
+                    IncidentMachine.Close(ref book, i, self, world, now);   // ⭐ CE-13432 S3 — after the orders of the tick: nothing left to do ⇒ it closes
                 }
             }
             return NodeStatus.Running;
@@ -337,7 +346,12 @@ namespace Hrot.AI.Behaviors.Brains
             CommandPictureOps.Answered(world, self, req);
             ws.Answered++;
             ws.FireJobs++;
-            if (slot >= 0) world.GetComponentRW<IncidentBook>(self).Slots[slot].Give(UnitId(world, engine));
+            if (slot >= 0)
+            {
+                ref var its = ref world.GetComponentRW<IncidentBook>(self).Slots[slot];
+                its.Give(UnitId(world, engine));
+                its.LastOrderAt = now;
+            }
             CountDispatch(world, self, slot);
             return true;
         }
@@ -399,6 +413,7 @@ namespace Hrot.AI.Behaviors.Brains
                         Location = at, Speed = CallSpeed, ArrivalRadius = CallArrivalRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority,
                     }, json), newOrder: true);
                     if (slot >= 0) world.GetComponentRW<IncidentBook>(self).Slots[slot].Give(CommandPictureOps.NetIdOf(world, vehicle));
+                    if (slot >= 0) world.GetComponentRW<IncidentBook>(self).Slots[slot].LastOrderAt = now;
                 }
                 CommandPictureOps.Answered(world, self, req);
                 ws.Answered++;
@@ -494,6 +509,7 @@ namespace Hrot.AI.Behaviors.Brains
                     Scene = scene, RadiusM = radius, HeightAgl = height, StandoffM = standoff,
                 }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
                 picture.Give(CommandPictureOps.NetIdOf(world, heli));
+                picture.LastOrderAt = now;
                 sent = 1;
                 return;
             }
@@ -516,7 +532,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (g.IsNull || !world.IsAlive(g)) continue;
                 var v = CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !IsAircraft(world, v) || ServiceOf(world, v)?.Service != service) continue;
-                if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v) || HeldElsewhere(world, self, slot, CommandPictureOps.NetIdOf(world, v))) continue;
+                int unit = CommandPictureOps.NetIdOf(world, v);
+                if ((CommandOrders.Busy(world, self, v) && !GoingHome(world, self, unit)) || JustOrdered(world, self, v) || HeldElsewhere(world, self, slot, unit)) continue;
                 return v;
             }
             return Entity.Null;
@@ -557,7 +574,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!HasBook(world, self)) return -1;
             ref readonly var book = ref world.GetComponentRO<IncidentBook>(self);
             int slot = IncidentPictureOps.SlotFor(in book, at, kind);
-            return slot >= 0 && book.Slots[slot].State != IncidentState.None ? slot : IncidentPictureOps.NearestOpen(in book, at);
+            return slot >= 0 && IncidentPictureOps.IsLive(book.Slots[slot].State) ? slot : IncidentPictureOps.NearestOpen(in book, at);
         }
 
         private static bool IsMajor(EntityRepository world, Entity self, int slot)
@@ -567,11 +584,27 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool HeldElsewhere(EntityRepository world, Entity self, int slot, int unit)
             => HasBook(world, self) && world.GetComponentRO<IncidentBook>(self).HeldElsewhere(slot, unit);
 
+        private static bool GoingHome(EntityRepository world, Entity self, int unit)
+            => HasBook(world, self) && world.GetComponentRO<IncidentBook>(self).GoingHome(unit);
+
         /// <summary>The id an incident holds <paramref name="unit"/> by: its vehicle's, else its own.</summary>
         private static int UnitId(EntityRepository world, Entity unit)
         {
             var v = CarOf(world, unit);
             return CommandPictureOps.NetIdOf(world, v.IsNull ? unit : v);
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S3 — a call of the incident in <paramref name="slot"/> is still unanswered.</summary>
+        internal static bool RequestPending(EntityRepository world, Entity self, int slot)
+        {
+            if (!world.HasComponent<CommandPicture>(self)) return false;
+            for (int i = 0; i < world.GetComponentRO<CommandPicture>(self).Requests.Count; i++)
+            {
+                var request = world.GetComponentRO<CommandPicture>(self).Requests.Items[i];
+                if (request.Kind is RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.ArmedResponse
+                    && SlotOf(world, self, request.At, request.Kind) == slot) return true;
+            }
+            return false;
         }
 
         /// <summary>A police call of the incident in <paramref name="slot"/> is still unanswered.</summary>
@@ -642,7 +675,9 @@ namespace Hrot.AI.Behaviors.Brains
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != kind) continue;
                 var v = CarOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
-                if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || JustOrdered(world, self, v)) continue;
+                // ⭐ CE-13432 S3 — one a closed incident sent home is free on its way there
+                if ((CommandOrders.Busy(world, self, v) || OnFireMission(world, v)) && !GoingHome(world, self, CommandPictureOps.NetIdOf(world, v))) continue;
                 if (IsAircraft(world, v)) continue;   // ⭐ CE-13357 — a road run is a CAR's: the police helicopter is the police too, but it watches (Helicopters)
                 if (HeldElsewhere(world, self, slot, CommandPictureOps.NetIdOf(world, v))) continue;   // ⭐ CE-13432 — another incident's
                 if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }

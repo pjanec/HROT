@@ -76,7 +76,13 @@ public sealed class TrafficRuntime : IDisposable
 
     /// <summary>⭐ AQ93 §13 F4 — our bodies, as of this frame (net coordinates); the stepping thread tells SUMO before its next step.
     /// One volatile write of an array nobody mutates afterwards. ⛔ Main thread only.</summary>
-    public void SetBodies(TrafficBody[] bodies) => Volatile.Write(ref _bodies, bodies ?? Array.Empty<TrafficBody>());
+    /// <param name="handed">⭐ CE-13444 — our vehicles handed to SUMO, where they stand: <see cref="TrafficSession.SetBodies"/>.</param>
+    public void SetBodies(TrafficBody[] bodies, TrafficBody[]? handed = null)
+    {
+        Volatile.Write(ref _handed, handed ?? Array.Empty<TrafficBody>());
+        Volatile.Write(ref _bodies, bodies ?? Array.Empty<TrafficBody>());
+    }
+    private TrafficBody[] _handed = Array.Empty<TrafficBody>();
 
     /// <summary>The bodies the stepping thread will hand SUMO next (rails, diagnostics).</summary>
     public IReadOnlyList<TrafficBody> Bodies => Volatile.Read(ref _bodies);
@@ -153,7 +159,7 @@ public sealed class TrafficRuntime : IDisposable
                 return;
             }
         }
-        have.SetBodies(Volatile.Read(ref _bodies));
+        have.SetBodies(Volatile.Read(ref _bodies), Volatile.Read(ref _handed));
         have.SetHandovers(Volatile.Read(ref _handovers));
         have.SetClosedEdges(Volatile.Read(ref _closedEdges));   // ⭐ T-7b — a session built after a closure (a rewind, a reload) starts with it
         while (_incidents.TryDequeue(out var incident))   // ⭐ §15 K4/K5 — between steps, so even a paused cluster converts

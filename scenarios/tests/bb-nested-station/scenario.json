@@ -1,0 +1,92 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - a station two macro levels deep (the town kit holds the station block) still finds its building: a crash is phoned in and the police car appears in the station's bay, facing out. Judge: it drives out of the police station's garage door."
+ },
+ "entities": {
+  "13450003-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Town services",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "towns/living-town/services",
+    "Args": {}
+   }
+  },
+  "13450003-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     70,
+     148.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Accident",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "inject/traffic-accident",
+    "Args": {}
+   }
+  },
+  "13450003-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Town life",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "towns/living-town/life",
+    "Args": {}
+   }
+  }
+ }
+}

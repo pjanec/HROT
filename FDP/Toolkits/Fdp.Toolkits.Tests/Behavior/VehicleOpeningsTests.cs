@@ -572,6 +572,68 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(Fdp.Toolkit.Navigation.VesselBoxes.InStanding(_w, new System.Numerics.Vector3(100, 50, 0), 0.6f, 0.1f));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-16050</c> — a land vehicle whose ramp nobody measured: its shape comes from its own body, men cross it out and in, its gunner (no door names his seat) too, and nobody pops; a type's own shape is kept.
+        /// 🔴 Red-proof: <c>Shaped</c> giving the entry back ⇒ they are set down beside the hull.
+        /// </summary>
+        [Fact]
+        public void CE16050_ARampWithNoShape_GetsOneFromTheHull_AndMenCrossIt()
+        {
+            var (_, man, run) = Car();
+            const long Apc = 39450;
+            var type = new TkbTemplate("PlainApc", Apc) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = { SeatRole.Passenger }, OpenSeconds = 3f } } });
+            type.AddDescriptor(new VehicleParametersDto { Length = 7f, Width = 3.5f });
+            var seats = CarrierDefDto.PassengerSeats(2); seats.Seats.Add(new SeatDto { Role = SeatRole.Gunner });
+            type.AddDescriptor(seats);
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            var ramp = VehicleOpeningsCatalog.Of(type).First(o => o.Kind == OpeningKind.Ramp && o.Id == 0);
+            Assert.Equal((-3.5f, 180f), (ramp.HingeX, ramp.FacingDegrees));
+            Assert.InRange(VehicleOpeningsCatalog.RampFootLocal(ramp, 0, 3).Z, -0.01f, 0.01f);             // ★ its lip lies on the ground
+            Assert.True(VehicleOpeningsCatalog.RampLipLocal(ramp, 0f).X < -4.5f);                         // ★ behind the hull
+            var apc = Vehicle(Apc, SeatRole.Passenger, SeatRole.Passenger, SeatRole.Gunner);
+            _w.AddComponent(apc, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(apc, new SimVelocity());
+            var men = new[] { man(default), man(default), man(default) };
+            for (int i = 0; i < 3; i++) { Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, men[i], apc, i)); Embarkation.PlaceInSeat(_w, men[i]); }
+            var watch = new SeatPops(); var now = new List<(Entity Man, Entity Vehicle, bool Out)>();
+            run(0.1); watch.Note(_w, now);
+            foreach (var m in men) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = m, Vehicle = apc });
+            var crossed = new HashSet<Entity>();
+            for (int k = 0; k < 120; k++)
+            {
+                run(0.1); watch.Note(_w, now);
+                Assert.Empty(now);                                                                        // ★ nobody appears beside it
+                foreach (var m in men) if (Crossing(m, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) crossed.Add(m);
+            }
+            Assert.Equal(3, crossed.Count);                                                               // ★ the gunner too
+            Assert.All(men, m => { Assert.False(_w.HasComponent<IsEmbarkedTag>(m)); Assert.True(_w.GetComponentRO<SimTransform>(m).Position.X < 95.5f); });   // ★ behind it
+        }
+
+        /// <summary>⭐ <c>CE-16050</c> — a swimming vehicle's ramp is no way out while its foot is in deep water; ashore it is. 🔴 Red-proof: <c>FootInReach</c> true.</summary>
+        [Fact]
+        public void CE16050_AfloatInDeepWater_TheRampIsNoWayOut()
+        {
+            var (_, _, _) = Car();
+            const long Amph = 39451;
+            var type = new TkbTemplate("PlainAmtrac", Amph) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = { SeatRole.Passenger }, OpenSeconds = 3f } } });
+            type.AddDescriptor(new VehicleParametersDto { Length = 7.9f, Width = 3.3f });
+            type.AddDescriptor(CarrierDefDto.PassengerSeats(2));
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","features":[
+                 {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":3,"label":"sea 0"},
+                  "geometry":{"type":"Polygon","coordinates":[[[0,0],[200,0],[200,200],[0,200],[0,0]]]}}]}
+                """));
+            var v = Vehicle(Amph, SeatRole.Passenger, SeatRole.Passenger);
+            _w.AddComponent(v, new SimTransform { Position = new System.Numerics.Vector3(100, 100, 2), Rotation = System.Numerics.Quaternion.Identity });
+            Assert.False(BoardingDoors.RampOf(_w, v, 0, out _, out _));                                    // ★ 3 m of water behind it
+            _w.GetComponentRW<SimTransform>(v).Position = new System.Numerics.Vector3(300, 100, 0);
+            Assert.True(BoardingDoors.RampOf(_w, v, 0, out _, out _));                                     // ★ on the beach
+        }
+
         /// <summary>⭐ <c>CE-13447</c> — the watcher behind the scenarios' <c>pops</c> cue: in and out through the door, silent; put in a seat or set down at once, it names him. 🔴 Red-proof: the crossing not asked ⇒ the door is a pop.</summary>
         [Fact]
         public void CE13447_TheWatcher_NamesWhoPops_AndNobodyWhoUsesTheDoor()

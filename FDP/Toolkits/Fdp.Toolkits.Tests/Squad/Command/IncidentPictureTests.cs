@@ -121,6 +121,24 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             for (int unit = 1; unit <= units; unit++) Assert.True(incident.Holds(unit), $"unit {unit}");
         }
 
+        /// <summary>⭐ <c>CE-13432</c> S3 — the officer's own shots phoned in after his animal incident closed are still his: nothing opens. 🔴 Red-proof (compiles): only a
+        /// live incident asked ⇒ a second, major incident.</summary>
+        [Fact]
+        public void CE13432_S3_HisOwnShots_PhonedInAfterTheAnimalIncidentClosed_OpenNothing()
+        {
+            using var w = World();
+            var caller = w.CreateEntity();
+            var hq = w.CreateEntity();
+            var park = new Vector3(100f, 200f, 0f);
+            Ask(w, caller, hq, RequestKind.DangerousAnimal, park, 10.0);
+            w.GetComponentRW<IncidentBook>(hq).Slots[0].State = IncidentState.Closed;
+            int asked = w.GetComponentRO<CommandPicture>(hq).Requests.Count;
+            Ask(w, caller, hq, RequestKind.ShotsFired, park, 60.0);
+            Assert.Equal(asked, w.GetComponentRO<CommandPicture>(hq).Requests.Count);   // no police, no armed team for them
+            var book = w.GetComponentRO<IncidentBook>(hq);
+            Assert.Equal((1, IncidentState.Closed, IncidentState.None), ((int)book.NextId, book.Slots[0].State, book.Slots[1].State));
+        }
+
         /// <summary>A request that is no emergency makes no picture. 🔴 Red-proof (compiles): the kind test dropped ⇒ a picture for a fire support.</summary>
         [Fact]
         public void CE13315_AFireSupportRequest_MakesNoPicture()

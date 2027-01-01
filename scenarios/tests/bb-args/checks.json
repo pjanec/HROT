@@ -1,0 +1,61 @@
+{
+ "$doc": "bb-args (CE-13450).",
+ "runFor": 200,
+ "golden": false,
+ "later": [
+  "Patrol 1",
+  "Patrol 2"
+ ],
+ "expect": [
+  {
+   "name": "the block's stock holds exactly two police cars",
+   "on": "field",
+   "who": "Police station",
+   "path": "DroneStock.Count0",
+   "op": "==",
+   "value": 2,
+   "before": 5
+  },
+  {
+   "name": "both patrol cars are out",
+   "on": "task",
+   "who": "Patrol 1",
+   "before": 10,
+   "is": "CityPatrol"
+  },
+  {
+   "name": "the patrol drives",
+   "on": "far",
+   "who": "Patrol 1",
+   "point": [
+    210.8,
+    149.5
+   ],
+   "m": 30
+  },
+  {
+   "name": "REALISM: patrol 1 stays on its 300 m beat",
+   "never": {
+    "on": "far",
+    "who": "Patrol 1",
+    "point": [
+     210.8,
+     149.5
+    ],
+    "m": 340
+   }
+  },
+  {
+   "name": "REALISM: patrol 2 stays on its 300 m beat",
+   "never": {
+    "on": "far",
+    "who": "Patrol 2",
+    "point": [
+     222.8,
+     149.5
+    ],
+    "m": 340
+   }
+  }
+ ]
+}

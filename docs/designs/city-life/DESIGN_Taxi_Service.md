@@ -168,7 +168,7 @@ cleverer pointless, and it is deterministic at any thread count.
 | **`tx-call-ride`** | one calm civilian C whose next errand is 600 m away phones a taxi; the station's garage holds one taxi, none cruising | ① C shows the phone gesture, then a fare request reaches the taxi station · ② a taxi is made INSIDE the station garage with the door SHUT, the door opens, it drives out, the door shuts behind it · ③ the taxi's sign is OFF from its fare order until C is out, ON otherwise · ④ the taxi stops (speed < 0.3 m/s) with its centre ≤ 4 m from C's kerb point · ⑤ C boards by a REAR door (2 or 3) into a rear seat (1–3) within 30 s of the stop · ⑥ the taxi moves off only after C is seated · ⑦ each road leg is driven by SUMO (the taxi in traffic mode, its shadow present), never priority, beacon never lit · ⑧ C is aboard (never on foot) the whole ride · ⑨ the taxi stops ≤ 15 m from the drop-off kerb; C gets out by the door he took within 20 s · ⑩ C then walks ≥ 10 m off the carriageway within 30 s and on to his spot · ⑪ nobody hurt, no vehicle contact · ⑫ the whole fare done by 300 s |
 | **`tx-nearest-free`** | taxis A (free, ~150 m from the caller), B (free, ~400 m) and H (hired, ~80 m) all in the town; one civilian calls | ① A gets the fare order · ② B keeps cruising, its sign on · ③ H keeps its own fare and is never given the new one · ④ C is picked up by A |
 | **`tx-queue`** | a fleet of ONE taxi; three civilians call within 10 s of each other | ① the fares are served in call order · ② each of the three is picked up and dropped · ③ no caller waits longer than 360 s from his call to his pick-up · ④ no fare is lost or served twice |
-| **`tx-cruise`** | two free taxis launched to cruise | ① each drives road point to road point in its district (within its radius), in SUMO traffic · ② sign on throughout · ③ never stops in a junction · ④ no contact with any vehicle |
+| **`tx-cruise`** | two free taxis launched to cruise | ① each drives road point to road point in its district (within its radius), in SUMO traffic · ② sign on throughout · ③ never stays standing in a junction (30 s; a left turn waiting for its gap took 22 s) · ④ no contact with any vehicle |
 | **`tx-go-home`** | a free taxi with nothing to do past its idle time | ① it drives back into its station garage through the opened door · ② the door shuts behind it · ③ the taxi and its driver are removed only AFTER the door is shut (the removal frame reads the door closed) · ④ never removed in view |
 | **`tx-regression`** *(the shared extractions)* | the existing `ir-patrol`, `pl-witness` and `CityPatrolTests` | unchanged and green — `CruiseLegs` out of `CityPatrol` and the generalised `HqFor` change nothing for the police or the witness |
 | **`lc-showcase-taxi`** *(demo-city-green)* | the nice city at its business: taxis cruising among the traffic, civilians calling them over 10 min | ① every fare started is completed (pick-up and drop-off) · ② nobody run over, no taxi in contact with another vehicle · ③ no passenger on foot on a carriageway > 5 s · ④ the sign always matches free / hired |
@@ -381,4 +381,29 @@ time. A destination nearer to one direction stays there, and so does a PRIORITY 
 
 ⭐ **Whose side** (the same showcase): reached on the quicker side, a taxi stood across the street and its fare walked over four lanes of traffic. ⇒ a place a person goes to or waits at names ITS side (`TripSpots.KerbSide`, the kerb of every
 `FindTripSpots` answer): the taxi comes up that side, and if that means round the block, it drives round the block. The quicker side is for a point of the road itself: a cruising leg, a patrol's.
+
+### 9.8 A car whose drive has ended is an obstacle again *(`2027-01-01`, BUILT; `TrafficSession.SetBodies`)*
+
+📐 `lc-showcase-taxi`: a taxi stood at the lights for a minute after SUMO had ended its drive, and another taxi drove into it (0.9 m apart, centre to centre). SUMO's own copy was gone, and the body feed still left it out as *"SUMO drives it"* until its
+next order. ⇒ the feed hands over where our handed-over vehicles stand, and the session, which alone knows, tells SUMO of those whose drive it has ended or refused. Every vehicle of ours in traffic: a police car, an ambulance.
+
+### 9.9 A new order keeps the same car in the traffic *(CE-15058, `2027-01-01`, BUILT, in HROT after the SumoSharp sync; `TrafficSession.ApplyHandovers`, SumoSharp `RetargetExternalVehicle`)*
+
+📐 `tx-cruise` 283–286 s: a taxi 5 m before a junction got its next leg. The SUMO car was taken out and spawned anew, so for one step nobody saw it: the taxi waiting for it pulled out, and they touched. Our body stood for half a second and hopped 5 m.
+⇒ SUMO re-aims the SAME car. Taken out and spawned stays where re-aiming is not possible: its priority or type changed, it is inside a junction, or our body is more than 20 m from it (it was moved).
+
+```mermaid
+sequenceDiagram
+  participant H as TrafficHandoverSystem (each frame)
+  participant S as TrafficSession (stepping thread)
+  participant L as LiveCitySim
+  H->>S: handover, intent N+1
+  S->>L: RetargetExternalVehicle(id, where our body is, destination)
+  alt same priority and type, within 20 m, a route from here
+    L-->>S: true: the same car, same place, same speed
+  else
+    S->>L: DespawnExternalVehicle, SpawnExternalVehicle
+  end
+```
+*What the prose cannot show: re-aiming is tried first, inside one step, so no step runs without the car.*
 

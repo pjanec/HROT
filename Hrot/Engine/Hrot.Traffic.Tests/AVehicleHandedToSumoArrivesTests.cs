@@ -360,4 +360,37 @@ public sealed class AVehicleHandedToSumoArrivesTests
         residency.Commit(world, residency.Prepare("demo-city"));
         return TrafficNetCache.Of(world)!;
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-13444</c> — a vehicle whose drive SUMO has ended stands in its lane until its next order: the cars behind stop for it. While SUMO drives it, it is no body (its shadow would brake behind itself).
+    /// 🔴 Red-proof: the ended one never told (as before) ⇒ no lane obstacle ⇒ 📐 another taxi drove into it (<c>lc-showcase-taxi</c>).
+    /// </summary>
+    [Fact]
+    public void CE13444_ItsDriveEnded_ItIsABodyInTheLaneAgain()
+    {
+        var cache = Load(out var world);
+        using var _ = world;
+        using var session = Session(cache);
+        var (start, heading, dest) = ARouteACarDrove(session, cache);
+        var (sx, sy) = cache.Placement.ToNet(start.X, start.Y);
+        var (dx, dy) = cache.Placement.ToNet(dest.X, dest.Y);
+        TrafficBody At(double x, double y) => new(Body, TrafficBodyKind.Vehicle, x, y, 0, 0, 5f, 2f);
+
+        session.SetHandovers(new[] { Handover(cache, start, heading, dest, intent: 1) });
+        session.SetBodies(Array.Empty<TrafficBody>(), new[] { At(sx, sy) });
+        session.StepTo(session.Time + 3.0);
+        Assert.NotNull(Shadow(session, cache));
+        Assert.Equal(0, session.Feed?.ObstacleCount ?? 0);           // SUMO drives it: no body
+        for (double t = session.Time + 0.5, end = t + 200; t < end && Shadow(session, cache) is not null; t += 0.5) session.StepTo(t);
+        Assert.Null(Shadow(session, cache));
+        session.SetBodies(Array.Empty<TrafficBody>(), new[] { At(dx, dy) });
+        session.StepTo(session.Time + 1.0);
+        Assert.True(session.Feed is { ObstacleCount: > 0 }, "it stands in the lane and SUMO does not know");
+
+        session.SetHandovers(new[] { Handover(cache, dest, heading, start, intent: 2) });   // a new order: SUMO's again, or refused; never both a car and a body
+        session.StepTo(session.Time + 0.5);
+        session.StepTo(session.Time + 0.5);   // what became of the order is known a step later
+        bool driven = Shadow(session, cache) is not null;
+        Assert.Equal(!driven, session.Feed is { ObstacleCount: > 0 });
+    }
 }

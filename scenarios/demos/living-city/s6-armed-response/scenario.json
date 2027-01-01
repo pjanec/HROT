@@ -351,34 +351,21 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 660
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
-    "ForceId": "Friend"
+    "Name": "services/hospital",
+    "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "hospital"
-   },
-   "DroneStock": {
-    "Type0": 176,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Friend",
+     "building": "hospital",
+     "cars": 2,
+     "helicopters": 0
+    }
    }
   },
   "13391000-0000-4000-8000-000000000061": {
@@ -396,34 +383,22 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 662
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
-    "ForceId": "Friend"
+    "Name": "services/police-station",
+    "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "police"
-   },
-   "DroneStock": {
-    "Type0": 178,
-    "Type1": 179,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 1,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Friend",
+     "building": "police",
+     "cars": 2,
+     "drones": 0,
+     "armed": 1
+    }
    }
   },
   "13391000-0000-4000-8000-000000000062": {
@@ -441,21 +416,17 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 8862
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Dispatch",
-    "ForceId": "Friend"
+    "Name": "services/emergency-services",
+    "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "Dispatch"
-   },
-   "Behavior": {
-    "Name": "SupportCommand",
-    "Params": {
-     "serviceAreaM": 3000
-    },
-    "Origin": "Superior"
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {
+     "side": "Friend"
+    }
    }
   },
   "13391000-0000-4000-8000-000000000063": {

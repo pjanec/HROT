@@ -310,6 +310,42 @@
   {
    "type": "Feature",
    "properties": {
+    "kind": "surface",
+    "surface": "paved",
+    "tag": "amenity=parking",
+    "label": "Corner lot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       226.0,
+       133.0
+      ],
+      [
+       238.0,
+       133.0
+      ],
+      [
+       238.0,
+       144.0
+      ],
+      [
+       226.0,
+       144.0
+      ],
+      [
+       226.0,
+       133.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
     "kind": "poi",
     "poiKind": "Venue",
     "tag": "amenity=cafe",

@@ -1,0 +1,75 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 - the crowd of living-town's square. Judge: people walk in it.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  }
+ },
+ "entities": {
+  "13450020-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 712
+   },
+   "EntityInfo": {
+    "Name": "Square crowd",
+    "ForceId": "Neutral"
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": -20,
+      "Y": -20
+     },
+     {
+      "X": 20,
+      "Y": -20
+     },
+     {
+      "X": 20,
+      "Y": 20
+     },
+     {
+      "X": -20,
+      "Y": 20
+     }
+    ],
+    "Version": 0
+   },
+   "AnimalArea": {
+    "Species": "Dog",
+    "Enclosed": 0,
+    "Count": 30,
+    "Seed": 13300,
+    "Kind": "Civilian",
+    "Type0": 1101,
+    "Type1": 1102,
+    "Behavior": "CivilianHsm"
+   },
+   "SimTransform": {
+    "Position": [
+     150,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ }
+}
