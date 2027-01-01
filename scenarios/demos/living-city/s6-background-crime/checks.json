@@ -60,7 +60,7 @@
    "name": "(F3) somebody who saw it phones: a man with a gun",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.Kind",
+   "path": "IncidentBook.Slots.0.Kind",
    "op": "==",
    "value": "ArmedMan",
    "after": "(F1) the place starts a robbery by itself"

@@ -14,7 +14,7 @@ namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
     /// ⭐⭐ <c>CE-13315</c> slice C (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6, IR-28, R-3151) — the incident's places, asked
-    /// of the scene plan's EQS once per incident on the HQ's own child sensors and kept in the <see cref="IncidentPicture"/>: the rendezvous (outside the
+    /// of the scene plan's EQS once per incident on the HQ's own child sensors (keyed by the incident's slot) and kept in the <see cref="IncidentPicture"/>: the rendezvous (outside the
     /// ring, toward the nearest station) and a stand per service (a road point near the incident point). Then the runs: <c>EmergencyRun</c> with those
     /// places, police called in at once, the ambulances when the incident is Working.
     /// </summary>
@@ -29,16 +29,14 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool Ready(in IncidentPicture picture) => picture.HasRvp != 0 && picture.HasPoliceStand != 0 && picture.HasAmbulanceStand != 0;
 
         /// <summary>One tick of the asking: ask what is not known yet, take the answers; after <c>SceneWaitSeconds</c> the incident point stands in.</summary>
-        public static void Ask(in SupportCommandParams p, Entity self, EntityRepository world, SimInstant now)
+        public static void Ask(in SupportCommandParams p, ref IncidentPicture picture, int slot, Entity self, EntityRepository world, SimInstant now)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)
-                || !world.IsComponentTypeRegistered<EqsSensor>() || !world.IsComponentTypeRegistered<EqsCognitiveBuffer>()) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (!world.IsComponentTypeRegistered<EqsSensor>() || !world.IsComponentTypeRegistered<EqsCognitiveBuffer>()) return;
             if (picture.Kind == IncidentKind.TrafficAccident) AccidentStands(world, ref picture);   // ⭐ CE-13364 — before the ask: only the rendezvous is left to it
             if (Ready(in picture)) return;
             if (picture.SceneAskedAt <= 0d && picture.Raised != 0)   // ⭐ CE-16046 — planned again: an ask still out is about the old place
                 foreach (int site in (System.ReadOnlySpan<int>)[RendezvousSite, PoliceStandSite, AmbulanceStandSite, CcsSite])
-                    if (EqsChildSensor.Find(world, self, site) is { IsNull: false } old) EqsChildSensor.Destroy(world, old);
+                    if (EqsChildSensor.Find(world, self, site, slot) is { IsNull: false } old) EqsChildSensor.Destroy(world, old);
             if (picture.SceneAskedAt <= 0d) picture.SceneAskedAt = (SimInstant)System.Math.Max(now, 1e-3);
             bool late = now - picture.SceneAskedAt >= p.SceneWaitSeconds;
 
@@ -50,13 +48,13 @@ namespace Hrot.AI.Behaviors.Brains
                 //   living-town answered nothing and the ambulance staged 30 m from the bomb)
                 float ring = System.MathF.Max(MinRingM, p.OuterRingM * System.MathF.Pow(RingShrink, picture.RvpTries));
                 var config = Sensor(FindRendezvous.BlueprintId, self, picture.Point, ring, station);
-                if (!late && picture.RvpTries < MaxRvpTries && ring > MinRingM && EmptyAnswer(world, self, RendezvousSite))
+                if (!late && picture.RvpTries < MaxRvpTries && ring > MinRingM && EmptyAnswer(world, self, RendezvousSite, slot))
                 {
-                    EqsChildSensor.Destroy(world, EqsChildSensor.Find(world, self, RendezvousSite));
+                    EqsChildSensor.Destroy(world, EqsChildSensor.Find(world, self, RendezvousSite, slot));
                     picture.RvpTries++;
                     return;
                 }
-                if (Answer(world, self, RendezvousSite, in config, late, out var child))
+                if (Answer(world, self, RendezvousSite, slot, in config, late, out var child))
                 {
                     picture.Rvp = picture.Point;
                     if (!child.IsNull) Best(world, child, ref picture.Rvp);
@@ -72,7 +70,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (picture.HasPoliceStand == 0)
             {
                 var config = Sensor(FindVehicleStand.BlueprintId, self, picture.Point, p.OnSceneM, Entity.Null);
-                if (Answer(world, self, PoliceStandSite, in config, late, out var child))
+                if (Answer(world, self, PoliceStandSite, slot, in config, late, out var child))
                 {
                     picture.PoliceStand = picture.Point;
                     if (!child.IsNull) Nearest(world, child, picture.Point, null, ref picture.PoliceStand);
@@ -83,7 +81,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (picture.HasAmbulanceStand == 0 && picture.HasPoliceStand != 0)
             {
                 var config = Sensor(FindVehicleStand.BlueprintId, self, picture.Point, p.OnSceneM, Entity.Null);
-                if (Answer(world, self, AmbulanceStandSite, in config, late, out var child))
+                if (Answer(world, self, AmbulanceStandSite, slot, in config, late, out var child))
                 {
                     picture.AmbulanceStand = picture.Point;
                     if (!child.IsNull) Nearest(world, child, picture.Point, picture.PoliceStand, ref picture.AmbulanceStand);
@@ -101,7 +99,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (picture.HasCcs == 0 && picture.HasRvp != 0)
             {
                 var config = Sensor(FindCasualtyClearingStation.BlueprintId, self, picture.Point, p.OnSceneM, Entity.Null);
-                if (Answer(world, self, CcsSite, in config, late, out var child))
+                if (Answer(world, self, CcsSite, slot, in config, late, out var child))
                 {
                     picture.Ccs = picture.Rvp;
                     if (!child.IsNull) Best(world, child, ref picture.Ccs);
@@ -161,9 +159,9 @@ namespace Hrot.AI.Behaviors.Brains
         public const byte MaxRvpTries = 3;
 
         /// <summary>The site answered, with no place in it.</summary>
-        private static bool EmptyAnswer(EntityRepository world, Entity self, int site)
+        private static bool EmptyAnswer(EntityRepository world, Entity self, int site, int slot)
         {
-            var child = EqsChildSensor.Find(world, self, site);
+            var child = EqsChildSensor.Find(world, self, site, slot);
             return !child.IsNull && world.HasComponent<EqsCognitiveBuffer>(child)
                 && world.GetComponentRO<EqsCognitiveBuffer>(child) is { IsReady: true, Count: <= 0 };
         }
@@ -182,12 +180,12 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>True when the site is done: answered (<paramref name="child"/> holds it) or given up (<paramref name="late"/>, child may be Null).
         /// Else it makes sure the sensor is asked.</summary>
-        private static bool Answer(EntityRepository world, Entity self, int site, in EqsSensor config, bool late, out Entity child)
+        private static bool Answer(EntityRepository world, Entity self, int site, int slot, in EqsSensor config, bool late, out Entity child)
         {
-            child = EqsChildSensor.Find(world, self, site);
+            child = EqsChildSensor.Find(world, self, site, slot);
             if (!child.IsNull && world.HasComponent<EqsCognitiveBuffer>(child) && world.GetComponentRO<EqsCognitiveBuffer>(child).IsReady) return true;
             if (late) return true;
-            if (child.IsNull) EqsChildSensor.Ensure(world, self, site, in config);
+            if (child.IsNull) EqsChildSensor.Ensure(world, self, site, in config, slot);   // ⭐ CE-13432 D-7 — a sensor per incident slot
             return false;
         }
 
@@ -411,10 +409,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-13364</c> — the accident's <see cref="OrderCordon"/>: the police lead's group closes the wrecks' lane (<see cref="BehaviorNames.CloseLane"/>), ONCE, from before
         /// its own car's stand to past the ambulance's.
         /// </summary>
-        public static void OrderLaneClosure(Entity self, EntityRepository world)
+        public static void OrderLaneClosure(in IncidentPicture picture, Entity self, EntityRepository world)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
-            ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            if (!world.HasComponent<UnitRoster>(self)) return;
             if (picture.Kind != IncidentKind.TrafficAccident || picture.PoliceLeadNetId == 0 || picture.LaneWay == Vector2.Zero) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
@@ -509,10 +506,10 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>Orders <paramref name="vehicle"/> its run to the incident: police called in at once, anyone else once the incident is Working.</summary>
-        public static void Run(EntityRepository world, Entity self, Entity vehicle, EmergencyService service, in IncidentPicture picture)
+        public static void Run(EntityRepository world, Entity self, Entity vehicle, EmergencyService service, ref IncidentPicture picture)
         {
             // ⭐⭐ CE-13370 — each vehicle its OWN place, kept for the whole incident (a call-in orders the same one again); none free ⇒ the shared point, where it queues behind the others
-            ref var places = ref world.GetComponentRW<IncidentPicture>(self);
+            ref var places = ref picture;
             int id = CommandPictureOps.NetIdOf(world, vehicle);
             bool armed = service == EmergencyService.ArmedResponse;   // ⭐ CE-13391 — it stands where the police do, and leaves once its team is back
             if (armed) service = EmergencyService.Police;
@@ -551,11 +548,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <c>CCS &lt;incident&gt;</c> is created there through the ONE creation path (transient, its id derived from the HQ's), ONCE — so the walking wounded's
         /// own walk to a collection point (<c>FindCollectionPoint</c>, CE-13313) finds it. ⛔ No incident ⇒ no marker ⇒ every other scenario as today.
         /// </summary>
-        public static void PublishCcs(Entity self, EntityRepository world)
+        public static void PublishCcs(ref IncidentPicture picture, Entity self, EntityRepository world)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)
-                || !world.Bus.IsRegisteredManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>()) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (!world.Bus.IsRegisteredManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>()) return;
             if (picture.HasCcs == 0 || picture.CcsPublished != 0) return;
             if (picture.Kind == IncidentKind.ManDown) return;   // ⭐ CE-16046 — one man where he lies: nobody is collected (and if it turns out to be a blast, the CCS is planned again round it)
             picture.CcsPublished = 1;
@@ -590,10 +585,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// incident to Working (<c>IncidentMachine</c>) — and the staged ambulances are called in. 📐 Before: nothing in production ordered a cordon, so Securing ended only by the
         /// 120 s standoff (<c>ir-dispatch</c>: the ambulance stood at its RVP to the end).
         /// </summary>
-        public static void OrderCordon(Entity self, EntityRepository world, SimInstant now)
+        public static void OrderCordon(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             if (picture.State != IncidentState.Securing || picture.PoliceLeadNetId == 0 || picture.HasPoliceStand == 0 || !world.HasComponent<UnitRoster>(self)) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
@@ -624,10 +617,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D7) — at an ARREST incident, once a police car stands on its stand, every
         /// rider but the driver (and but a man in custody) is ordered <see cref="BehaviorNames.Arrest"/> at the incident, with that car, ONCE.
         /// </summary>
-        public static void OrderArrest(Entity self, EntityRepository world, SimInstant now)
+        public static void OrderArrest(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (!world.HasComponent<UnitRoster>(self)) return;
             // ⭐⭐ CE-16046 (R-4466, police first aid) — a man down: the patrol that is with him does not sit and watch, its officer gets out and TREATS him till the ambulance comes (the medic's own
             //   behaviour without a vehicle: he only treats). 📐 lc-showcase-patrol-notices: the car stood 5 m from the man from 20 s on and he bled to death at 117 s
             bool aid = picture.Kind == IncidentKind.ManDown;
@@ -673,16 +665,14 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-13391</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — once the armed response vehicle stands at its stand, its GROUP is ordered <see cref="BehaviorNames.ArmedResponse"/>
         /// at the incident, once.
         /// </summary>
-        public static void OrderArmedResponse(Entity self, EntityRepository world, SimInstant now)
+        public static void OrderArmedResponse(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
-            if (world.GetComponentRO<IncidentPicture>(self).ShotsFired == 0) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (!world.HasComponent<UnitRoster>(self) || picture.ShotsFired == 0) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             if (picture.PulledBack == 0 && Ready(in picture))   // ⭐ the cars that came before the first shot was called in: away from it
             {
                 picture.PulledBack = 1;
-                RunAgain(world, self, in roster, SupportAsset.Police, EmergencyService.Police);
+                RunAgain(world, self, in roster, SupportAsset.Police, EmergencyService.Police, ref picture);
             }
             for (int i = 0; i < roster.Count; i++)
             {
@@ -704,20 +694,18 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-16046</c> — the incident was RAISED and its scene is planned again: every police car and ambulance already sent is sent again, to its new place. ⛔ Not an ambulance with a casualty
         /// aboard: it drives on to the hospital. Once.
         /// </summary>
-        public static void SendAgain(Entity self, EntityRepository world)
+        public static void SendAgain(ref IncidentPicture picture, Entity self, EntityRepository world)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
-            if (world.GetComponentRO<IncidentPicture>(self) is not { Raised: 1 } seen || !Ready(in seen)) return;
-            world.GetComponentRW<IncidentPicture>(self).Raised = 2;
+            if (!world.HasComponent<UnitRoster>(self) || picture.Raised != 1 || !Ready(in picture)) return;
+            picture.Raised = 2;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
-            RunAgain(world, self, in roster, SupportAsset.Police, EmergencyService.Police);
-            RunAgain(world, self, in roster, SupportAsset.Ambulance, EmergencyService.Ambulance);
+            RunAgain(world, self, in roster, SupportAsset.Police, EmergencyService.Police, ref picture);
+            RunAgain(world, self, in roster, SupportAsset.Ambulance, EmergencyService.Ambulance, ref picture);
         }
 
         /// <summary>Every vehicle of <paramref name="kind"/> whose last order is a run is given its run anew, to the picture's places as they are now.</summary>
-        private static void RunAgain(EntityRepository world, Entity self, in UnitRoster roster, SupportAsset kind, EmergencyService service)
+        private static void RunAgain(EntityRepository world, Entity self, in UnitRoster roster, SupportAsset kind, EmergencyService service, ref IncidentPicture picture)
         {
-            var copy = world.GetComponentRO<IncidentPicture>(self);
             for (int i = 0; i < roster.Count; i++)
             {
                 var g = roster.SubordinateEntities[i];
@@ -725,7 +713,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var car = SupportCommandBehavior.CarOf(world, g);
                 if (car.IsNull || !CombatLife.IsAlive(world, car) || !CommandOrders.LastOrder(world, self, car, out var run, out _) || run != BehaviorNames.EmergencyRun) continue;
                 if (service == EmergencyService.Ambulance && EmergencyRunBehavior.CarriesCasualty(world, car)) continue;
-                Run(world, self, car, service, in copy);
+                Run(world, self, car, service, ref picture);
             }
         }
 
@@ -750,10 +738,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// treats while it is still empty he stretchers aboard, and the run (<c>WaitsForCasualty</c>) takes them to the hospital. Each order ONCE (the
         /// HQ's last order to him). 📐 Before: nothing outside the scenarios ordered a medic — every scenario authored its own.
         /// </summary>
-        public static void OrderMedics(Entity self, EntityRepository world, SimInstant now)
+        public static void OrderMedics(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (!world.HasComponent<UnitRoster>(self)) return;
             if (picture.State < IncidentState.Working || picture.HasAmbulanceStand == 0) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
@@ -791,11 +778,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// responder's group to the HQ, through the one report path (<c>ReportInjection</c>, as <c>RaiseRequest</c> does), ONCE per incident.
         /// ⛔ Never an HQ that knows every fire (F-5): nobody of its own on scene ⇒ no report.
         /// </summary>
-        public static void ReportFire(Entity self, EntityRepository world, SimInstant now)
+        public static void ReportFire(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)
+            if (!world.HasComponent<UnitRoster>(self)
                 || !world.Bus.IsRegisteredManaged<SquadReportNotification>()) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             if (picture.FireReported != 0 || picture.State < IncidentState.Assessing) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
@@ -819,10 +805,8 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ Once the incident is Working, every ambulance the HQ sent to wait at the rendezvous is called in (its order again, CalledIn 1), once.</summary>
-        public static void CallIn(Entity self, EntityRepository world)
+        public static void CallIn(ref IncidentPicture picture, Entity self, EntityRepository world)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             if (picture.State < IncidentState.Working || picture.AmbulancesCalledIn != 0) return;
             picture.AmbulancesCalledIn = 1;
             if (!world.HasComponent<UnitRoster>(self)) return;
