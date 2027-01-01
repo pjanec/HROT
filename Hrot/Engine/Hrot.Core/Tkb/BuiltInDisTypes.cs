@@ -91,6 +91,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Ship_FrigateFfg7] = D(1, 3, 225, 6, 200, 0, 0),                 // FFG-7 — US Guided Missile Frigate · HROT 200
             [TkbEntityTypes.Ship_FrigateType054A] = D(1, 3, CountryTable.China, 6, 200, 0, 0),   // Type 054A — China Guided Missile Frigate · HROT 200
             [TkbEntityTypes.IFV_Puma] = D(1, 1, 78, 2, 200, 0, 0),                          // SPz Puma — Germany AFV · HROT 200
+            [TkbEntityTypes.Apc_Vab] = D(1, 1, 71, 2, 200, 0, 0),                           // ⭐ CE-13418 VAB — France AFV · HROT 200
             [TkbEntityTypes.Tank_T72B3] = D(1, 1, 222, 1, 200, 0, 0),                       // T-72B3 — Russia tank · HROT 200 (its own, apart from the T-72's 1.2.1)
             [TkbEntityTypes.Truck_Eq240] = D(1, 1, CountryTable.China, 7, 201, 0, 0),       // Dongfeng EQ240 — China large wheeled · HROT 201
             [TkbEntityTypes.Truck_HemttTanker] = D(1, 1, 225, 7, 202, 0, 0),                // M978 HEMTT — US large wheeled · HROT 202

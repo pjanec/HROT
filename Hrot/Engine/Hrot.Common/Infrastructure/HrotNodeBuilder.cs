@@ -280,6 +280,7 @@ public sealed class HrotNodeBuilder
             Kernel           = kernel,
             EventAccumulator = eventAccumulator,
             Participant      = participant,
+            NetworkFactory   = _networkFactory,   // ⭐ CE-3943 — the gameplay packs ask it for their wire
             EventBus         = eventBus,
             EntityMap       = entityMap,
             ClusterSlave    = clusterSlave,

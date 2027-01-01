@@ -1,0 +1,95 @@
+{
+ "kit": "/Game/Hrot/Vehicles/DA_IFV_Puma",
+ "out": "C:/Users/pjane/AppData/Local/Temp/claude/4b71931bac983b08/6d8d978b-d70f-48e5-a522-00e463b21844/scratchpad/b13/puma/kit-out.json",
+ "flashSize": 8,
+ "damageFxScale": 1.0,
+ "engineDeck": [
+  -159,
+  0,
+  255
+ ],
+ "meshes": [
+  {
+   "mesh": "/Game/Hrot/Vehicles/Puma/SM_Puma_Turret",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "parent": "TURRET"
+  },
+  {
+   "mesh": "/Game/Hrot/Vehicles/Puma/SM_Puma_Gun",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "parent": "GUN"
+  },
+  {
+   "mesh": "/Game/Hrot/Vehicles/Puma/SM_Puma_Hull",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "parent": "HULL"
+  },
+  {
+   "mesh": "/Game/Hrot/Vehicles/Puma/SM_Puma_Ramp",
+   "loc": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "opening": 0,
+   "openAngle": 82.5,
+   "hingePivot": [
+    -303,
+    0,
+    53
+   ],
+   "hingeAxis": [
+    0,
+    -1,
+    0
+   ]
+  }
+ ],
+ "turret": [
+  -132,
+  43,
+  195
+ ],
+ "gun": [
+  -79,
+  2,
+  251
+ ],
+ "muzzle": [
+  326,
+  0,
+  0
+ ]
+}

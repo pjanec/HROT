@@ -11,8 +11,8 @@
       "who": "Driver",
       "is": "EnterVehicle",
       "point": [
-        60.5,
-        152.2
+        60.31,
+        152.18
       ],
       "m": 0.95,
       "before": 30
@@ -43,8 +43,8 @@
       "who": "Passenger",
       "is": "EnterVehicle",
       "point": [
-        60.5,
-        147.8
+        60.31,
+        147.82
       ],
       "m": 0.95,
       "before": 30
@@ -64,8 +64,8 @@
       "who": "Back right",
       "is": "EnterVehicle",
       "point": [
-        59.5,
-        147.8
+        59.37,
+        147.82
       ],
       "m": 0.95,
       "before": 40
@@ -76,8 +76,8 @@
       "who": "Back middle",
       "is": "EnterVehicle",
       "point": [
-        59.5,
-        147.8
+        59.37,
+        147.82
       ],
       "m": 0.95,
       "before": 45
@@ -98,8 +98,8 @@
       "who": "Driver",
       "is": "ExitVehicle",
       "point": [
-        60.5,
-        152.2
+        60.41,
+        152.20000000000002
       ],
       "m": 0.95,
       "after": 50
@@ -110,8 +110,8 @@
       "who": "Back middle",
       "is": "ExitVehicle",
       "point": [
-        59.5,
-        147.8
+        59.47,
+        147.79999999999998
       ],
       "m": 0.95,
       "after": 50
@@ -121,7 +121,7 @@
       "on": "close",
       "who": "*",
       "from": "Car",
-      "m": 4,
+      "m": 5,
       "quantifier": "atLeast:4",
       "atEnd": true
     }

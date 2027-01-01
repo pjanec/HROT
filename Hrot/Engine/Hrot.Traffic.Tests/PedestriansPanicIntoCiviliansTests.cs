@@ -193,6 +193,45 @@ public sealed class PedestriansPanicIntoCiviliansTests
         Assert.False(h.World.IsAlive(replica));
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-13419</c> (🔒 user: "panicked drivers going out of sumo vehicle … can now open vehicle door") — the driver of a car SUMO gives up is created IN it: at the driver's seat, with the seat he is boarded into; and
+    /// every road-traffic type has that seat and a door for it. 🔴 Red-proofs (compiling): the seat not asked ⇒ he stands 1.8 m beside it, no PresetSeat · only a seat CALLED Driver taken ⇒ the CivilianCar's driver stands beside it.
+    /// </summary>
+    [Fact]
+    public void CE13419_TheDriverOfAGivenUpCar_IsCreatedInHisSeat()
+    {
+        using var h = Harness.Start(Walkers);
+        var types = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Core.Tkb.UrbanCombatTkbCatalog.RegisterAll(types);
+        h.World.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(types);
+        h.Run(60.0);
+        var car = h.Mirror.Cars.First(c => c.NetworkId > 0 && !TrafficReplicas.IsShadow(c));
+        h.Body(car.X + 3f, car.Y + 3f);
+        h.Run(0.5);
+        var replica = h.Mirror.Replicas!.Replicas.Values.First(e => h.World.GetComponentRO<NetworkIdentity>(e).Value == car.NetworkId);
+        h.World.Bus.Publish(new DamageAssessedEvent { HitEntity = replica, TotalDamage = 120f, IsRemote = true });
+        var requests = h.RunCollecting(1.0);
+        var ours = Assert.Single(requests, r => r.PreAllocatedNetworkId == car.NetworkId);
+        var driver = Assert.Single(requests, r => r.PreAllocatedNetworkId == 0);
+        using var doc = System.Text.Json.JsonDocument.Parse(driver.InitialAttributesJson!);
+        Assert.Equal(car.NetworkId, doc.RootElement.GetProperty("PresetSeat").GetProperty("Vehicle").GetInt32());
+        Assert.Equal(0, doc.RootElement.GetProperty("PresetSeat").GetProperty("Index").GetInt32());
+        Assert.Equal(1, doc.RootElement.GetProperty("Fear").GetInt32());
+        var at = (SimTransform)ours.InitialComponents![0];
+        var him = Vector3.Transform((Vector3)((SimTransform)driver.InitialComponents![0]).Position - (Vector3)at.Position, Quaternion.Conjugate(at.Rotation));
+        Assert.True(Vector3.Distance(him, TrafficPanicSystem.DriversSeat(h.World, (long)ours.TkbType)!.Value) < 0.01f, $"in his seat: {him}");
+
+        foreach (var type in new long[] { Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar, 1050, 1051, 1053, 1054, 1055, 1056 })
+        {
+            Assert.True(types.TryGetByType(type, out var t));
+            var seat = Assert.NotNull(TrafficPanicSystem.DriversSeat(h.World, type));
+            float half = t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>()!.Width * 0.5f;
+            var door = Assert.Single(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(t), d => d.Seats.Contains(0));
+            Assert.True(seat.Y > 0f && seat.Y < half && door.PointY > half && MathF.Abs(door.PointX - seat.X) < 0.5f, $"{type}: at the left, his door beside him");
+        }
+        Assert.NotNull(TrafficPanicSystem.DriversSeat(h.World, Hrot.Map.Common.TkbEntityTypes.Urban_TrafficBus));   // out through the bus's own door
+    }
+
     private static void AssertPlayable(string? json, string slot)
     {
         using var doc = System.Text.Json.JsonDocument.Parse(json!);

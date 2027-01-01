@@ -199,6 +199,25 @@ def run():
                 "actorYaw": round(yaw, 1), "seatedAt": [round(v) for v in at], "seatedRot": [round(rot.roll, 1), round(rot.pitch, 1), round(rot.yaw, 1)],
                 "standAt": [round(v) for v in stand], "seatedDropCm": round(stand[2] - at[2]), "standingPelvis": [round(v) for v in ow],
                 "standingFromSeat": {"fwd": round(ow[0] - seat_pelvis[0]), "out": round(abs(ow[1] - seat_pelvis[1])), "up": round(ow[2] - seat_pelvis[2])}}
+        # U-87k (for HROT's crossings): where the man STANDS and FACES at the sequence's start and end - the actor as keyed then (the blend's first /
+        # last weight), the played clip's hips and feet. In HROT's vehicle frame: metres, +x forward, +y LEFT, heading CCW from forward (Unreal's
+        # y and yaw negated)
+        bl = sq.get("blend", [[0, 0]])
+        def ends(t, w):
+            loc = [stand[k] + (at[k] - stand[k]) * w for k in range(3)]
+            rr = unreal.Rotator(roll=rot.roll * w, pitch=rot.pitch * w, yaw=yaw + (rot.yaw - yaw) * w)
+            X = unreal.Transform(unreal.Vector(*loc), rr, unreal.Vector(1, -1 if mirror else 1, 1))
+            p = pose(clip, t)
+            g = lambda b: AP.get_bone_pose(p, b, unreal.AnimPoseSpaces.WORLD).translation
+            names = [str(n) for n in AP.get_bone_names(p)]
+            pk = lambda *c: next((n for n in c if n in names), None)
+            pel = X.transform_location(g(pk("Hips", "pelvis")))
+            fa = X.transform_location(g(pk("LeftToeBase", "ball_l"))) - X.transform_location(g(pk("LeftFoot", "foot_l")))
+            fb = X.transform_location(g(pk("RightToeBase", "ball_r"))) - X.transform_location(g(pk("RightFoot", "foot_r")))
+            f = fa + fb
+            return {"xM": round(pel.x / 100, 2), "yM": round(-pel.y / 100, 2), "hipsZM": round(pel.z / 100, 2),
+                    "headingDeg": round(-math.degrees(math.atan2(f.y, f.x)))}
+        info["startPose"] = ends(0.0, bl[0][1]); info["endPose"] = ends(L, bl[-1][1])
         R["sequences"][sq["name"]] = info
         log(f"{sq['name']}: {info}")
         seq = sequence(sq, clip, L, man, mc, (yaw, stand), (rot, at), mirror, doors, cam, seat_at.y, si, seat_at.x)

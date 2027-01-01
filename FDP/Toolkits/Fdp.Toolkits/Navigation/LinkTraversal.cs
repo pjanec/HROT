@@ -38,6 +38,11 @@ namespace Fdp.Toolkit.Navigation
         public sbyte Side;
         /// <summary>⭐ <c>CE-13409</c> (APPENDED, ⛔ not on the wire) — the vehicle whose door it is, where the crossing began: it stands meanwhile and never runs him over (§6h DB-4).</summary>
         public Fdp.Core.Entity Vehicle;
+        /// <summary>⭐ <c>CE-13418</c> (APPENDED, ⛔ not on the wire: a replica's place and heading arrive as his transform) — a door's clip on this crossing: when (0…1) he moves between the two ends, and when he
+        /// turns. <see cref="MovesTo"/> 0 = none stated.</summary>
+        public float MovesFrom, MovesTo, TurnsFrom, TurnsTo;
+        /// <summary>⭐ <c>CE-13418</c> (APPENDED, ⛔ not on the wire) — the way he faces at its start, and how far he turns (rad, in the world; + is left).</summary>
+        public float YawFrom, YawTurn;
 
         /// <summary>0…1 along it.</summary>
         public readonly float Progress => Duration > 0f ? Math.Clamp(Elapsed / Duration, 0f, 1f) : 1f;
@@ -72,10 +77,10 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>⭐ CE-3735 (§9d BW-1) — over a boat's side: down to the water ~1.5 s, up onto the deck ~3 s; LOW (a man swings his legs over the gunwale); no fire.</summary>
         public static readonly TraversalProfile OverSide = new(3.0f, 1.5f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
 
-        /// <summary>⭐ CE-13409 (Vehicle Appearance §6h) — in and out through a vehicle's door: upright, no fire, the lengths of the IG's clips.</summary>
-        public static readonly TraversalProfile EnterVehicle = new(Fdp.Toolkit.Behavior.BoardingDoors.EnterSeconds, Fdp.Toolkit.Behavior.BoardingDoors.EnterSeconds, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
+        /// <summary>⭐ CE-13409 (Vehicle Appearance §6h) — in and out through a vehicle's door: upright, no fire. ⭐ CE-13418 — the length is the DOOR's (<c>OpeningDto.In</c> / <c>Out</c>, set where the crossing begins); these are a low car's.</summary>
+        public static readonly TraversalProfile EnterVehicle = new(Fdp.Toolkit.Tkb.Domain.BoardingClipDto.Of(default, @out: false).Seconds, Fdp.Toolkit.Tkb.Domain.BoardingClipDto.Of(default, @out: false).Seconds, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
         /// <inheritdoc cref="EnterVehicle"/>
-        public static readonly TraversalProfile ExitVehicle = new(Fdp.Toolkit.Behavior.BoardingDoors.ExitSeconds, Fdp.Toolkit.Behavior.BoardingDoors.ExitSeconds, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
+        public static readonly TraversalProfile ExitVehicle = new(Fdp.Toolkit.Tkb.Domain.BoardingClipDto.Of(default, @out: true).Seconds, Fdp.Toolkit.Tkb.Domain.BoardingClipDto.Of(default, @out: true).Seconds, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
 
         /// <summary>The profile of <paramref name="kind"/>; a kind with none (Walk, Door, Fly, Lift until stage D) is no timed crossing.</summary>
         public static TraversalProfile? Of(TraversalKind kind) => kind switch
@@ -114,7 +119,7 @@ namespace Fdp.Toolkit.Navigation
         }
 
         /// <summary>0 before <paramref name="from"/>, 1 after <paramref name="to"/>, even in between.</summary>
-        private static float Between(float t, float from, float to) => Math.Clamp((t - from) / (to - from), 0f, 1f);
+        private static float Between(float t, float from, float to) => to > from ? Math.Clamp((t - from) / (to - from), 0f, 1f) : t >= to ? 1f : 0f;
 
         /// <summary>
         /// Where he is <paramref name="t"/> (0…1) along the crossing:
@@ -143,9 +148,8 @@ namespace Fdp.Toolkit.Navigation
                     return new Vector3(rung, c.From.Z + (c.To.Z - c.From.Z) * s);
                 }
                 case TraversalKind.EnterVehicle:   // ⭐ CE-13409 (§6h, step 2) — the IG's boarding lab: he stands at the door while it opens, moves into the seat, and sits while he pulls it shut
-                    return Vector3.Lerp(c.From, c.To, Between(t, Fdp.Toolkit.Behavior.BoardingDoors.EnterMovesFrom, Fdp.Toolkit.Behavior.BoardingDoors.EnterMovesTo));
-                case TraversalKind.ExitVehicle:    // — and out: he sits while it opens, gets out, and stands while he shuts it
-                    return Vector3.Lerp(c.From, c.To, Between(t, Fdp.Toolkit.Behavior.BoardingDoors.ExitMovesFrom, Fdp.Toolkit.Behavior.BoardingDoors.ExitMovesTo));
+                case TraversalKind.ExitVehicle:    // — and out: he sits while it opens, gets out, and stands while he shuts it. ⭐ CE-13418 — when, by the door's own clip
+                    return Vector3.Lerp(c.From, c.To, c.MovesTo > 0f ? Between(t, c.MovesFrom, c.MovesTo) : t);
                 case TraversalKind.Vault:
                 case TraversalKind.Jump:
                 {
@@ -192,6 +196,15 @@ namespace Fdp.Toolkit.Navigation
             return d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX;
         }
 
+        /// <summary>⭐ <c>CE-13418</c> — the way he faces <paramref name="t"/> (0…1) along it: through a vehicle's door he turns as its clip does (facing the door, then the car's way; or out of it and round to walk
+        /// away); on every other crossing <see cref="Facing(in LinkTraversal)"/>.</summary>
+        public static Vector2 Facing(in LinkTraversal c, float t)
+        {
+            if (c.Kind is not (TraversalKind.EnterVehicle or TraversalKind.ExitVehicle) || c.MovesTo <= 0f) return Facing(in c);
+            float yaw = c.YawFrom + c.YawTurn * Between(t, c.TurnsFrom, c.TurnsTo);
+            return new Vector2(MathF.Cos(yaw), MathF.Sin(yaw));
+        }
+
         /// <summary>⭐ <c>CE-3724</c> — the link kinds a MAN crosses on a <see cref="LinkTraversal"/> (a climb, a ladder); a Jump link is the animals', crossed inline (LT-11). The ONE test, for the walker and the crowd.</summary>
         public static bool IsMansCrossing(TraversalKind kind) => kind == TraversalKind.Climb || kind == TraversalKind.Ladder || kind == TraversalKind.Lift   // ⭐ CE-3616 — and a lift's ride
                                                                || kind == TraversalKind.OverSide;   // ⭐ CE-3826 — and a SHORE link's climb out / drop in (Swimmers R2): the boat-side crossing, up or down
@@ -206,7 +219,7 @@ namespace Fdp.Toolkit.Navigation
             float elapsed = c.Elapsed + MathF.Max(dt, 0f);
             bool done = elapsed >= c.Duration;
             position = done ? c.To : At(in c, elapsed / c.Duration);
-            facing = Facing(in c);
+            facing = Facing(in c, done ? 1f : elapsed / c.Duration);
             c.Elapsed = elapsed; c.Phase = 1;
             return done;
         }

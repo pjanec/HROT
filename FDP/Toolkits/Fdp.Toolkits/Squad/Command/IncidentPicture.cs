@@ -186,6 +186,7 @@ namespace Fdp.Toolkit.Squad.Command
         public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default)
         {
             var kind = (RequestKind)r.Subtype;
+            if (kind == RequestKind.ShotsFired && AreItsOwnShots(repo, toUnit, r.At)) return;   // ⭐ CE-13379
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
                 or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
             int suspect = (kind is RequestKind.ArmedMan or RequestKind.Theft) && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
@@ -250,8 +251,18 @@ namespace Fdp.Toolkit.Squad.Command
         }
 
         /// <summary>⭐ <c>CE-13391</c> — does this <see cref="RequestKind.ShotsFired"/> call still ask for the armed response team: the first one does. Called BEFORE <see cref="FoldRequest"/>.</summary>
-        public static bool FirstShots(EntityRepository repo, Entity toUnit)
-            => !repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit) || repo.GetComponentRO<IncidentPicture>(toUnit).ShotsFired == 0;
+        public static bool FirstShots(EntityRepository repo, Entity toUnit, Vector3 at)
+            => !AreItsOwnShots(repo, toUnit, at) && (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit) || repo.GetComponentRO<IncidentPicture>(toUnit).ShotsFired == 0);
+
+        /// <summary>⭐⭐ <c>CE-13379</c> — "they are shooting", heard where the HQ's own officer is dealing with a dangerous animal: it is he who shoots, and the call changes nothing.
+        /// 📐 <c>s6-buffalo</c>: a man in a shop called the officer's shots in 30 s later; the incident became a MAJOR one and his car was sent off without him.</summary>
+        public static bool AreItsOwnShots(EntityRepository repo, Entity toUnit, Vector3 at)
+        {
+            if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return false;
+            ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
+            return p.Kind == IncidentKind.DangerousAnimal && p.State >= IncidentState.Working
+                && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y)) <= (p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres);
+        }
 
         private static IncidentKind KindOf(RequestKind call) => call switch
         {

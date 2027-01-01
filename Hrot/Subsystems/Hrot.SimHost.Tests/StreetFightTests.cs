@@ -21,6 +21,8 @@ namespace Hrot.SimHost.Tests
     /// ⭐⭐ <c>CE-13378</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — the street fight (<c>StreetFight</c>) and the officer who breaks it up (<c>BreakUpFight</c>),
     /// ticked directly. Walks are resolved by moving the man to where he is going.
     /// </summary>
+    // ⭐ CE-2241 ② — with every class that strikes: others read the process-wide Melee.Strikes (📐 a cow "tossed" a man: a blow landed here at the same moment)
+    [Collection("MeleeStrikes")]
     public sealed class StreetFightTests
     {
         private sealed class Street

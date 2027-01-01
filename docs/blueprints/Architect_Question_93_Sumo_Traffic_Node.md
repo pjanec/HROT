@@ -1418,6 +1418,8 @@ crossed the wire as attributes (`Fear` read 0.39 about 12 s after birth, decayin
 ⚠ Found on the way, fixed: the traffic node had **no `PhysicsCollider` type**, so it had no anchors and no replicas (cars or
 pedestrians), and SUMO saw none of our bodies there (§13.7's correction). After the fix: 20 car replicas and 10 pedestrian replicas
 on the traffic node.
+⭐ **SUPERSEDED in part `2026-12-31` (CE-13419)**: the driver is no longer created 1.8 m beside the given-up car but IN his seat, and leaves by its door: [S6 §20](../designs/city-life/DESIGN_Living_City_Everyday_Calls.md).
+
 **K7 (5c) for CARS, as built `2026-10-18`** — SumoSharp **H15** (`17e3cf1`, `RemoveVehicle`: any live car by name, its centre, heading,
 speed and TKB type, its despawn on the wire at once). A hit on a SUMO car replica removes the car; OUR car is created where it stood (its
 TKB type, else civilian car 1002), keeping its id and taking the held hit; its driver gets out beside it a civilian in panic (a new id).

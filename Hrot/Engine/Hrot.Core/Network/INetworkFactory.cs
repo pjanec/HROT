@@ -117,6 +117,13 @@ public interface INetworkFactory : IGizmoNetworkFactory
     new DdsParticipant? Participant { get; }
 
     /// <summary>
+    /// ⭐ CE-3943 (<c>docs/DESIGN_Player_Join.md</c> §9.6, R-134) — the gameplay wire over <paramref name="participant"/>: the DDS ends of the gameplay
+    /// topics, which live in a network assembly so the engine never names a DDS type. The gameplay packs ask this through the node's context; null
+    /// (the default: a factory with no network) ⇒ the pack composes over <see cref="Hrot.Gameplay.NoGameplayWire"/>.
+    /// </summary>
+    Hrot.Gameplay.IGameplayWire? CreateGameplayWire(DdsParticipant? participant) => null;
+
+    /// <summary>
     /// Protocol-specific ordinal for the "WorldPos" (geo-spatial position) descriptor,
     /// used when calling <c>SmartEgressUtil.MarkDirty</c> from domain code.
     /// Returns 0 for protocols that do not use this descriptor.

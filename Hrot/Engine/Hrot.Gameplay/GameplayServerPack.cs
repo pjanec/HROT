@@ -46,22 +46,10 @@ public sealed class GameplayServerPack : INodeCapability
     public IGameplayWire? WireEnd { get; private set; }
 
     /// <summary>The DDS wire (null before <see cref="PopulateSystems"/>, and on a local pack) — the rails read what was created.</summary>
-    public GameplayWire? Wire => WireEnd as GameplayWire ?? (WireEnd as JoinedGameplayWire)?.Dds as GameplayWire;
+    public IGameplayWire? Wire => WireEnd is JoinedGameplayWire j ? j.Dds : WireEnd is LocalGameplayEnd ? null : WireEnd;   // ⭐ CE-3943 — the network end (the DDS wire, from the node's factory) or null on a hub-only pack
 
     public DeployProcessorSystem? Processor { get; private set; }
 
-    /// <summary>
-    /// The composition proper, from the pieces a node context holds — ⭐ the one place the pack's systems are built, which a host rail can also drive without a whole node.
-    /// </summary>
-    public void Compose(CycloneDDS.Runtime.DdsParticipant? participant, Fdp.Toolkit.Replication.Services.NetworkEntityMap entityMap, int nodeId,
-                        DeployServerElection? election, List<Fdp.ModuleHost.Abstractions.IEcsModuleSystem> input,
-                        DeployProcessorSystem.RoleSpawner? spawner = null, Random? rng = null, DeployProcessorSystem.NetIdAllocator? allocateNetId = null)
-        => Compose(new GameplayWire(participant), entityMap, nodeId, election, input, spawner, rng, allocateNetId);
-
-    /// <summary>
-    /// ⭐ CE-11027 S12-4 — the SAME composition over any <see cref="IGameplayWire"/> (the editor passes its hub's server end): ONE body, two entry points.
-    /// <paramref name="rng"/> null ⇒ the processor seeds its spawn choice from the run seed (<c>DeployProcessorSystem.SeededFromRun</c>).
-    /// </summary>
     public void Compose(IGameplayWire wire, Fdp.Toolkit.Replication.Services.NetworkEntityMap entityMap, int nodeId,
                         DeployServerElection? election, List<Fdp.ModuleHost.Abstractions.IEcsModuleSystem> input,
                         DeployProcessorSystem.RoleSpawner? spawner = null, Random? rng = null, DeployProcessorSystem.NetIdAllocator? allocateNetId = null)
@@ -81,12 +69,17 @@ public sealed class GameplayServerPack : INodeCapability
         // ⚠ A null context is the SHAPE probe several host rails make; every production host passes its context (TrafficPack's rule).
         if (context is null) return;
         // ⭐ CE-11027 S12-4 — a local pack (the editor) serves over the node's ONE hub, found by its world: the gateway's seats reach the same hub through LocalGameplayHub.Of.
-        if (_joined) Compose(new JoinedGameplayWire(new GameplayWire(context.Participant), LocalGameplayHub.Of(context.World).ServerEnd()), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation), allocateNetId: AllocatorOf(_creation));
+        if (_joined) Compose(new JoinedGameplayWire(DdsWireOf(context), LocalGameplayHub.Of(context.World).ServerEnd()), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation), allocateNetId: AllocatorOf(_creation));
         else if (_local) Compose(LocalGameplayHub.Of(context.World).ServerEnd(), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation), allocateNetId: AllocatorOf(_creation));
-        else Compose(context.Participant, context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation), allocateNetId: AllocatorOf(_creation));
+        else Compose(DdsWireOf(context), context.EntityMap, context.NodeId.Value, _election?.Invoke(context), input, SpawnerOf(_creation), allocateNetId: AllocatorOf(_creation));
     }
 
     /// <summary>⭐ CE-4737 — the node's network-id allocator over the creation pack (0 until the pack is there): what a LINKED device's peer is named by before it is spawned.</summary>
+    /// <summary>⭐ CE-3943 (§9.6) — the node's network gameplay wire, from its ONE network factory; a node with none gets the empty wire (what the
+    /// DDS wire gave a node with no participant). Shared by the server and the client pack, so the two cannot differ.</summary>
+    public static IGameplayWire DdsWireOf(HrotNodeContext context)
+        => context.NetworkFactory?.CreateGameplayWire(context.Participant) ?? NoGameplayWire.Instance;
+
     public static DeployProcessorSystem.NetIdAllocator? AllocatorOf(Func<Hrot.Common.EntityCreation.EntityCreation?>? creation)
         => creation is null ? null : () => creation()?.AllocateNetworkId() ?? 0;
 

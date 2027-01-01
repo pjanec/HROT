@@ -2494,6 +2494,82 @@ hostile act (`HostileActs.Commit`, as a civilian brain's — CIV-4); a soldier's
 ⚠ Not designed, left as built: the target is the crosshair's unit only (no "nearest in front" search); no swing is drawn for a miss. Rail:
 `EmbarkNodesTests.CE1298_EmptyHands_APressStrikesTheManInReach_OncePerCooldown_AndNeverLocks`.
 
+## 8t. The use key boards by the door he stands at (`CE-13420`, `2027-01-01`, terrain) — build-state: BUILDING
+
+🔒 User: *"a human player's avatar taking a vehicle using 'use' key can enter vehicle via its door."* · *"oh just normal enter/exit, no bail out"* (R-4476).
+Neighbours: [Vehicle Appearance §6h](designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md) (the door data and the crossing, CE-13409 / CE-13418 — unchanged here) · §8h (the one use rule) · §8q (R-4096, another side's player).
+
+### 8t.1 INVENTORY *(codebase-memory CLI `search_graph` `.*(BoardingDoor|OperatorUse|Embark|SeatDoor).*` (60, mostly design sections); grep `BoardingDoors.TryEnter|TryExit|SeatFor|FreeSeat`; `check_index_coverage` is not reachable through the CLI)*
+
+| piece | where | role here |
+|---|---|---|
+| `OperatorUseActions.Vehicle` | `Possession/OperatorUse.cs:289` | the menu: Drive / Board by ROLE today |
+| `Embarkation.SeatFor` | `Embarkation.cs:872` | ⭐ THE seat choice — read by the walk, the applier and the crossing |
+| `BoardingDoors.TryPointFor` / `TryEnter` / `TryExit` | `BoardingDoors.cs` | the door of a seat; the crossing in and out |
+| `EmbarkNodes` Embark | `EmbarkNodes.cs:202` | walks him to `TryPointFor(role)` — round the car when the role's first seat is on the far side |
+| `PossessedBy` | `Possession.cs:434` | replicated: the owner node knows he is a player |
+| `VehicleCabins.NearestFreeSeat` (CE-3759) | `Embarkation.cs:238` | ⭐ the precedent: a seat chosen by where he stands |
+
+### 8t.2 Diagrams
+
+```mermaid
+classDiagram
+  class OperatorUseActions { +For(actor, vehicle) UseAction[]
+    -DoorEntry() "the door's entry, labelled by its name" }
+  class BoardingDoors { +DoorAt(man, vehicle) OpeningDto "NEW: the door point nearest him"
+    +SeatAtDoor(man, vehicle, role) int "NEW: a free seat of the role it serves"
+    +TryPointFor() +TryEnter() +TryExit() }
+  class Embarkation { +SeatFor(man, vehicle, role) int "a PLAYER: SeatAtDoor first" }
+  class EmbarkNodes { Embark: walk to TryPointFor }
+  class OpeningDto { Name; Seats; PointX; PointY }
+  OperatorUseActions ..> BoardingDoors : DoorAt, SeatAtDoor
+  Embarkation ..> BoardingDoors : SeatAtDoor
+  BoardingDoors ..> Embarkation : SeatFor (TryPointFor)
+  EmbarkNodes ..> BoardingDoors : TryPointFor
+  BoardingDoors ..> OpeningDto
+```
+*What the picture shows that prose hid: the menu, the walk and the owner's seat all reach the door through ONE function (`SeatAtDoor`), so they cannot pick different seats.*
+
+```mermaid
+sequenceDiagram
+  participant St as Station HUD
+  participant Br as Operator brain (EmbarkNodes)
+  participant Ow as Vehicle owner (Embarkation)
+  participant Ca as Carry (BoardingDoors)
+  St->>St: For() = DoorAt + SeatAtDoor ⇒ "Get in (front right)"
+  St->>Br: use press (verb 0), role Passenger
+  Br->>Br: TryPointFor(role) ⇒ SeatFor ⇒ HIS door ⇒ a step, never round the car
+  Br->>Ow: EmbarkEntityCommand (role only — no seat on the wire)
+  Ow->>Ow: SeatFor(role) ⇒ SeatAtDoor ⇒ the same seat (replicated positions)
+  Ow->>Ca: tag.Seat
+  Ca->>Ca: TryEnter(seat) ⇒ crossing through THAT door (the IG's clip)
+```
+*What the picture shows: no seat index crosses a node — every node recomputes it from the same replicated position, as the use rule already does (§8h.6).*
+
+```mermaid
+graph TD
+  HUD["PossessionStation (player's node): OperatorUseActions.For each frame"] --> R["THE use rule"]
+  B["OperatorControlBehavior → EmbarkNodes (brain node, per-entity phase)"] --> R
+  B --> SF["Embarkation.SeatFor"]
+  O["EmbarkationSystem (vehicle owner)"] --> SF
+  SF --> SAD["BoardingDoors.SeatAtDoor — a possessed man only"]
+  R --> SAD
+  C["CarrySystem (position owner)"] --> TE["BoardingDoors.TryEnter(tag.Seat)"]
+  AI["an AI man"] -.->|"never reaches SeatAtDoor: unchanged"| SF
+```
+*The dashed edge is deliberate: an AI man walks to his seat's door already; only a player picks the seat by where he stands.*
+
+### 8t.3 Decisions
+
+| | decision | why |
+|---|---|---|
+| D-1 | the door is the one whose point is NEAREST him (vehicle frame → world) | the door he stands at; a press from 4.5 m (`VehicleReach`) still names one |
+| D-2 | its entry: the first free seat it serves; Driver ⇒ **Drive (…)** / **Pilot (…)**, Passenger ⇒ **Get in (…)**; all taken ⇒ refused, `SeatTaken` | the reason he can act on (go to another door) |
+| D-3 | a type with no door points, or a door serving neither role ⇒ today's Drive / Board | "no doors ⇒ unchanged" |
+| D-4 | `SeatFor` asks `SeatAtDoor` for a POSSESSED man only | ⛔ AI seating untouched while drone adds doors to many types (CE-13418) |
+| D-5 | getting out: unchanged (`TryExit` by his seat's door, any man) | measured: `EmbarkedStateSystem.cs:96`, `Embarkation.cs:428` |
+| D-6 | labels are built once (a table by verb × `DoorName`) | ⛔ the HUD calls the rule every frame (R-2084) |
+
 ## 9. AS-BUILT — S1 (`CE-3167` + `CE-3168`, `2026-10-11`)
 
 | design said | built | why |

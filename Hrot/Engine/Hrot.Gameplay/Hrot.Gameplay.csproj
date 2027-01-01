@@ -14,7 +14,4 @@
     <ProjectReference Include="..\..\..\FDP\Engine\Fdp.Core\Fdp.Core.csproj" />
     <ProjectReference Include="..\..\..\FDP\Toolkits\Fdp.Toolkits\Fdp.Toolkits.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="CycloneDDS.NET" Version="$(CycloneDdsNetVersion)" />
-  </ItemGroup>
 </Project>

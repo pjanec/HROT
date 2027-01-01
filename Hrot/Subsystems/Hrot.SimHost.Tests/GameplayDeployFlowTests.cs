@@ -46,7 +46,7 @@ namespace Hrot.SimHost.Tests
         protected virtual void AssertClientRequestWriterCreated() { }
         /// <summary>Starts a second, independent look at the requests the server receives (DDS: a raw reader on the server's participant; a hub: the recording of what the processor took).</summary>
         protected abstract void BeginRawRequestTap();
-        protected abstract bool TryReadRawRequest(out DeployRequestTopic request);
+        protected abstract bool TryReadRawRequest(out DeployRequestMessage request);
 
         protected GameplayDeployFlowTests()
         {
@@ -344,7 +344,7 @@ namespace Hrot.SimHost.Tests
             var answer = _serverWire.Status!;   // the server's own status writer: the answer is written by hand
             for (int i = 0; i < 300 && _flow.State == DeployFlowState.Requesting; i++)
             {
-                answer.Write(new DeployStatusTopic { StationNodeId = Station, RequestId = _flow.RequestId, Accepted = true, UnitNetId = Rifleman });
+                answer.Write(new DeployStatusMessage { StationNodeId = Station, RequestId = _flow.RequestId, Accepted = true, UnitNetId = Rifleman });
                 _clientMs += 10; _client.Bus.SwapBuffers(); _clientSlots.Execute(_client, 0.016f); _flow.Execute(_client, 0.016f);
                 Thread.Sleep(5);
             }
@@ -404,7 +404,7 @@ namespace Hrot.SimHost.Tests
             ToChoosing();
             Assert.True(_flow.Request(ForceId.Friend, Rifleman, kit: 2, areaNetId: 55));
             Assert.Equal((byte)2, _flow.RequestedKit); Assert.Equal(55, _flow.RequestedAreaNetId);
-            DeployRequestTopic seen = default;
+            DeployRequestMessage seen = default;
             PumpUntil(() => TryReadRawRequest(out seen), "the raw request");
             Assert.Equal((byte)2, seen.Kit); Assert.Equal(55, seen.AreaNetId); Assert.Equal(Rifleman, seen.UnitNetId);
         }
@@ -419,9 +419,9 @@ namespace Hrot.SimHost.Tests
         {
             BeginRawRequestTap();
             ToChoosing();
-            var devices = new List<DeployDeviceWire> { new() { TkbType = 641, Replica = "B-V01", ParamsJson = "{\"zoom\":7}", Seat = -1 } };
+            var devices = new List<DeployDeviceMessage> { new() { TkbType = 641, Replica = "B-V01", ParamsJson = "{\"zoom\":7}", Seat = -1 } };
             Assert.True(_flow.RequestTraining(ForceId.Friend, Rifleman, 55, "7f3c", "ci-1", devices));
-            DeployRequestTopic seen = default;
+            DeployRequestMessage seen = default;
             PumpUntil(() => TryReadRawRequest(out seen), "the training request");
             Assert.Equal("7f3c", seen.Trainee); Assert.Equal("ci-1", seen.CheckIn); Assert.Equal(55, seen.AreaNetId);
             Assert.Single(seen.Devices); Assert.Equal(641, seen.Devices[0].TkbType); Assert.Equal("B-V01", seen.Devices[0].Replica);
@@ -451,7 +451,7 @@ namespace Hrot.SimHost.Tests
             BeginRawRequestTap();
             ToChoosing();
             Assert.True(_flow.RequestCabin(ForceId.Friend, Rifleman, "7f3c", "ci-1", "cabin-1", "Driver", 122, 400));
-            DeployRequestTopic seen = default;
+            DeployRequestMessage seen = default;
             PumpUntil(() => TryReadRawRequest(out seen), "the cabin request");
             Assert.Equal(("cabin-1", "Driver", 122L, 400), (seen.Cabin, seen.VehicleSeat, seen.VehicleType, seen.VehicleSpawnNetId));
             Assert.Equal("7f3c", seen.Trainee);
@@ -498,7 +498,7 @@ namespace Hrot.SimHost.Tests
     {
         private DdsParticipant _serverP = null!, _clientP = null!;
         private GameplayWire _serverDds = null!, _clientDds = null!;
-        private DdsReader<DeployRequestTopic>? _raw;
+        private DdsReader<DeployRequestTopic>? _raw;   // the raw DDS tap reads the WIRE type (CE-3943)
 
         protected override void CreateTransport(out IGameplayWire server, out IGameplayWire client)
         {
@@ -512,11 +512,11 @@ namespace Hrot.SimHost.Tests
         protected override void AssertClientRequestWriterCreated() => Assert.True(_clientDds.RequestWriterCreated);
         protected override void BeginRawRequestTap() => _raw = new DdsReader<DeployRequestTopic>(_serverP);
 
-        protected override bool TryReadRawRequest(out DeployRequestTopic request)
+        protected override bool TryReadRawRequest(out DeployRequestMessage request)
         {
             request = default;
             using var l = _raw!.Take();
-            foreach (var s in l) if (s.IsValid) { request = s.Data; return true; }
+            foreach (var s in l) if (s.IsValid) { var wire = s.Data; request = GameplayWireConvert.ToMessage(in wire); return true; }
             return false;
         }
 
@@ -527,7 +527,7 @@ namespace Hrot.SimHost.Tests
     public sealed class GameplayDeployFlowOverLocalHubTests : GameplayDeployFlowTests
     {
         private LocalGameplayEnd _serverEnd = null!, _clientEnd = null!;
-        private readonly List<DeployRequestTopic> _tapped = new();
+        private readonly List<DeployRequestMessage> _tapped = new();
 
         protected override void CreateTransport(out IGameplayWire server, out IGameplayWire client)
         {
@@ -538,7 +538,7 @@ namespace Hrot.SimHost.Tests
 
         protected override void BeginRawRequestTap() => _tapped.Clear();
 
-        protected override bool TryReadRawRequest(out DeployRequestTopic request)
+        protected override bool TryReadRawRequest(out DeployRequestMessage request)
         {
             request = _tapped.Count > 0 ? _tapped[0] : default;
             return _tapped.Count > 0;
@@ -551,21 +551,21 @@ namespace Hrot.SimHost.Tests
         {
             private readonly IGameplayWire _inner;
             private readonly Tap _requests;
-            public TappedServer(IGameplayWire inner, List<DeployRequestTopic> sink) { _inner = inner; _requests = new Tap(inner.Requests!, sink); }
-            public IGameplayIn<DeployRequestTopic>? Requests => _requests;
-            public IGameplayOut<DeployStatusTopic>? Status => _inner.Status;
-            public IGameplayOut<DeployOfferTopic>? Offers => _inner.Offers;
-            public IGameplayOut<PlayerSlotTopic>? SlotWriter => _inner.SlotWriter;
-            public IGameplayOut<DeployRequestTopic>? RequestWriter => _inner.RequestWriter;
-            public IGameplayIn<DeployStatusTopic>? StatusReader => _inner.StatusReader;
-            public IGameplayIn<DeployOfferTopic>? OfferReader => _inner.OfferReader;
-            public IGameplayIn<PlayerSlotTopic>? SlotReader => _inner.SlotReader;
+            public TappedServer(IGameplayWire inner, List<DeployRequestMessage> sink) { _inner = inner; _requests = new Tap(inner.Requests!, sink); }
+            public IGameplayIn<DeployRequestMessage>? Requests => _requests;
+            public IGameplayOut<DeployStatusMessage>? Status => _inner.Status;
+            public IGameplayOut<DeployOfferMessage>? Offers => _inner.Offers;
+            public IGameplayOut<PlayerSlotMessage>? SlotWriter => _inner.SlotWriter;
+            public IGameplayOut<DeployRequestMessage>? RequestWriter => _inner.RequestWriter;
+            public IGameplayIn<DeployStatusMessage>? StatusReader => _inner.StatusReader;
+            public IGameplayIn<DeployOfferMessage>? OfferReader => _inner.OfferReader;
+            public IGameplayIn<PlayerSlotMessage>? SlotReader => _inner.SlotReader;
 
-            private sealed class Tap : IGameplayIn<DeployRequestTopic>
+            private sealed class Tap : IGameplayIn<DeployRequestMessage>
             {
-                private readonly IGameplayIn<DeployRequestTopic> _in; private readonly List<DeployRequestTopic> _sink;
-                public Tap(IGameplayIn<DeployRequestTopic> inner, List<DeployRequestTopic> sink) { _in = inner; _sink = sink; }
-                public int TakeInto(List<GameplaySample<DeployRequestTopic>> into)
+                private readonly IGameplayIn<DeployRequestMessage> _in; private readonly List<DeployRequestMessage> _sink;
+                public Tap(IGameplayIn<DeployRequestMessage> inner, List<DeployRequestMessage> sink) { _in = inner; _sink = sink; }
+                public int TakeInto(List<GameplaySample<DeployRequestMessage>> into)
                 {
                     int before = into.Count; int n = _in.TakeInto(into);
                     for (int i = before; i < into.Count; i++) if (into[i].Alive) _sink.Add(into[i].Data);

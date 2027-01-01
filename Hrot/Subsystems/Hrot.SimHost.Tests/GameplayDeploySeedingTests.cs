@@ -64,7 +64,7 @@ namespace Hrot.SimHost.Tests
                 calls.Clear();
                 for (int i = 0; i < n; i++)
                 {
-                    client.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = station++, Side = (byte)ForceId.Friend, UnitNetId = Role });
+                    client.RequestWriter!.Write(new DeployRequestMessage { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = station++, Side = (byte)ForceId.Friend, UnitNetId = Role });
                     for (int f = 0; f < 20 && calls.Count <= i; f++) Frame();
                     Assert.True(calls.Count > i, "the spawn request " + i);
                 }

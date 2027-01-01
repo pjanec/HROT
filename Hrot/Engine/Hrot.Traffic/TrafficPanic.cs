@@ -240,7 +240,7 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         });
     }
 
-    /// <summary>How far beside a hit car's centre its driver gets out (metres, to the left of its heading).</summary>
+    /// <summary>How far beside a hit car's centre its driver stands when its type has no driver's seat (metres, to the left of its heading).</summary>
     public const float DriverOffsetMetres = 1.8f;
 
     // ⭐ K7 / §8.7 G4 — the car: OUR civilian car (its TKB type, T1), stopped where SUMO left it, keeping its id; its driver: a civilian
@@ -257,7 +257,7 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         //   driver are PLAYABLE, on the Neutral side civilians carry. Through the creation ATTRIBUTES (Playable.Side / SlotName are BrainLocal attributes,
         //   applied on the creating brain): ⛔ never InitialComponents — the forwarded request keeps only a whitelist, and Playable never rides NED (R-4102).
         string heading = string.Create(CultureInfo.InvariantCulture,
-            $"{{\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###},{PlayableJson("Car " + netId)}}}");
+            $"{{\"Name\":\"Car {netId}\",\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###},{PlayableJson("Car " + netId)}}}");   // ⭐ CE-13419 — named, as its driver is
         world.Bus.PublishManaged(new EntityCreationRequest
         {
             RequestId = Guid.NewGuid(),
@@ -271,6 +271,14 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         });
         var left = new Vector2(-MathF.Sin((float)yaw), MathF.Cos((float)yaw)) * DriverOffsetMetres;
         var door = new Vector3(at.X + left.X, at.Y + left.Y, at.Z);
+        // ⭐⭐ CE-13419 — HE IS IN HIS CAR: born in the driver's seat (PresetSeatIntent, through the attributes — a forwarded request keeps them), his own panic takes him out by the door
+        //   (CivilianBehavior.Panic). Was: created standing 1.8 m beside it, out of nothing. A type with no seat for him keeps that
+        string? seat = null;
+        if (DriversSeat(world, c.ExternalType > 0 ? c.ExternalType : TkbEntityTypes.Urban_CivilianCar) is { } place)
+        {
+            door = at + Vector3.Transform(place, rot);
+            seat = string.Create(CultureInfo.InvariantCulture, $"\"PresetSeat\":{{\"Vehicle\":{netId},\"Index\":0}}");
+        }
         world.Bus.PublishManaged(new EntityCreationRequest
         {
             RequestId = Guid.NewGuid(),
@@ -279,9 +287,16 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
             InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
             IsTransient = true,
             InitialComponents = new List<object> { new SimTransform { Position = door, Rotation = rot } },
-            InitialAttributesJson = FrightJson(yaw, c.FrightFrom, "Driver " + netId),
+            InitialAttributesJson = FrightJson(yaw, c.FrightFrom, "Driver " + netId)[..^1] + $",\"Name\":\"Driver {netId}\"" + (seat is null ? "" : "," + seat) + "}",
         });
     }
+
+    /// <summary>⭐ <c>CE-13419</c> — where the man at the wheel of a car of <paramref name="type"/> sits, in its frame; null when the type has no such seat (or the world no types).</summary>
+    public static Vector3? DriversSeat(EntityRepository world, long type)
+        => world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } types && types.TryGetByType(type, out var t)
+           && t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>() is { Seats.Count: > 0 } carrier && carrier.Seats[0] is { HasPlace: true } s   // seat 0 is the wheel (Embarkation's rule): the CivilianCar's is not called Driver
+              && s.Role != Fdp.Toolkit.Behavior.Components.SeatRole.Station
+            ? new Vector3(s.X, s.Y, s.Z) : null;
 
     /// <summary>The fright the civilian is born with (CE-4024) and his heading, as creation attributes (compass degrees for the heading).</summary>
     public static string FrightJson(double yawRad, Vector3 from, string? playableSlot = null)

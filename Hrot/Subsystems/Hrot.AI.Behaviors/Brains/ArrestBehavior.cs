@@ -248,7 +248,7 @@ namespace Hrot.AI.Behaviors.Brains
                         if (refused) s.Phase = (byte)Phase.Lead;   // out of reach, or the car is full: he brings him up again
                         return NodeStatus.Running;
                     }
-                    CarryNodes.HoldLoadingDoors(world, vehicle, self);
+                    CarryNodes.HoldLoadingDoors(world, vehicle, self, Embarkation.SeatFor(world, man, vehicle, SeatRole.Passenger));   // ⭐ CE-13418 — HIS door only; it shuts once he sits
                     ref var channel = ref world.GetComponentRW<InteractionChannel>(self);
                     CarryNodes.SeatIn(world, self, ref channel, vehicle, man, Embarkation.BoardingRange(world, vehicle));
                     s.Seating = channel.ActionInstanceId;
