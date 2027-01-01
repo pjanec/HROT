@@ -2189,7 +2189,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			if (GunSM && Skin)
 			{
 				FVector Hand = Skin->DoesSocketExist(K->WeaponSocket) ? Skin->GetSocketLocation(K->WeaponSocket) : Body->GetActorLocation();
-				Hand.Z = Body->GetActorLocation().Z + (E.bWasPistol ? 1.5 : 3.0);   // on the ground under his hand
+				Hand.Z = Body->GetActorLocation().Z - E.MeshZ + (E.bWasPistol ? 1.5 : 3.0);   // on the ground under his hand (U-98 live: the US soldier actor stands MeshZ 90 cm above his feet - the gun floated)
 				const float Yaw = Body->GetActorRotation().Yaw + float((FMath::Abs(E.Person.EntityId) * 37) % 120 - 60);
 				UStaticMeshComponent* G = NewObject<UStaticMeshComponent>(Body);
 				G->SetStaticMesh(GunSM); G->SetMobility(EComponentMobility::Movable); G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -4537,7 +4537,9 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	const FTransform VT(VA->GetActorQuat(), VA->GetActorLocation());
 	const FQuat BodyQ = VT.GetRotation() * Rot.Quaternion();
 	const FVector BodyP = VT.TransformPosition(Loc);
-	const FTransform Rel = Body->GetRelativeTransform();
+	// U-98 (live 2027-01-01, lc-showcase-armed-response: "rendered 1 meter below they should normally sit"): the body's place in the ACTOR, not in its
+	// parent - the US soldier's leader (SkeletalMesh_0) hangs under a component that carries his 90 cm origin height; its own relative missed it
+	const FTransform Rel = Body->GetComponentTransform().GetRelativeTransform(A->GetActorTransform());
 	const FVector Sc = A->GetActorScale3D().GetAbs();
 	const FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();
 	const FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
@@ -6171,13 +6173,17 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	{
 		static TWeakObjectPtr<UHrotPersonKit> RefKit;
 		if (!RefKit.IsValid()) RefKit = LoadObject<UHrotPersonKit>(nullptr, TEXT("/Game/Hrot/People/DA_Person_USSoldier.DA_Person_USSoldier"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (const UHrotPersonKit* Ref = RefKit.Get(); Ref && E.Kit.IsValid() && E.Kit.Get() != Ref)
+		// U-98: the body this mount's seats were fitted on (a vehicle kit says it; none = the US soldier)
+		const UHrotPersonKit* Fit = RefKit.Get();
+		if (const AHrotVehicle* MV = Cast<AHrotVehicle>(Mount); MV && MV->Kit && !MV->Kit->SeatsFittedOn.IsNull())
+			if (const UHrotPersonKit* F = MV->Kit->SeatsFittedOn.LoadSynchronous()) Fit = F;
+		if (const UHrotPersonKit* Ref = Fit; Ref && E.Kit.IsValid() && E.Kit.Get() != Ref)
 		{
 			BodyYaw = E.MeshYaw - (-90.f - Ref->YawOffset);
 			BodyZ = E.MeshZ - (-Ref->ZOffset);
 			if (FMath::Abs(BodyYaw) > 1.f || FMath::Abs(BodyZ) > 1.f)
-				UE_LOG(LogHrotDpsWorld, Display, TEXT("rider %d (%s, body %s): seated turned %.0f deg, %.0f cm against the US soldier the seats fit"),
-					int32(EntityOfActor(A)), *E.Name, *E.Kit->GetName(), BodyYaw, BodyZ);
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("rider %d (%s, body %s): seated turned %.0f deg, %.0f cm against %s, the body the seats fit"),
+					int32(EntityOfActor(A)), *E.Name, *E.Kit->GetName(), BodyYaw, BodyZ, *Ref->GetName());
 		}
 	}
 	if (!E.bRiding && bCan && UHrotRiding::SitOn(A, Mount, Seat, BodyYaw, BodyZ))

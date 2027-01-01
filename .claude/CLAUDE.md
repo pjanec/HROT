@@ -100,6 +100,8 @@ Roslyn costs ~60 s for the first query of a session (+20–40 s per other soluti
   A managed one (only when unmanaged truly cannot hold it) is a `record`/class with `init`-only fields, changed by building a new instance and
   `SetManagedComponent` (change detection is the chunk version; snapshots copy references shallowly). Authoring-only / derivable ⇒ `[DataPolicy(NoReplay)]`.
   A recorded managed component must change rarely, and its design says how often.
+  **Component ids** come from the lane's block (R-2056); ⛔ the 512-bit id space is never enlarged — a lane with no free id asks the coordinator for
+  one of the few left; when none are left it PROPOSES which components to combine, and the USER decides — never combined autonomously (R-4480).
 - **SHARED AND UNIFIED, NEVER DUPLICATED** (ruling 9): one implementation per concept, one owner per piece of state, one place a thing is composed. Before
   building, FIND what already does it (graph + grep) and extend THAT; make hosts agree BY CONSTRUCTION; a difference must be necessary and say why; a duplicate
   found is unified or filed. Duplicate CODE ≠ duplicate SURFACE.
@@ -262,8 +264,8 @@ Roslyn costs ~60 s for the first query of a session (+20–40 s per other soluti
 | **THE FOUND-IT RULE** | a defect outside your rows ⇒ `scripts/who-has.sh <keywords>`: someone on it ⇒ send evidence to the coordinator, don't fix · nobody and it blocks you ⇒ take or create the row, mark BUILDING, push, fix · nobody, not blocking ⇒ report it |
 | the coordinator keeps owners true at every merge | from the lanes' commits and notes; runs `who-has.sh` before filing a row; regenerates `NOTE_Coordinator_To_<Lane>_What_Others_Do.md` with `python3 scripts/others-now.py` at every merge — a lane reads its note before starting a row |
 
-⭐ The lanes today: `coordinator` (assigns, merges, decides; code only when asked) · the working lanes above · `windebug` (on the Windows machine, debugs from
-recordings; its own worktree, port 8141, DDS domain 11 — never unreal-ig's) · the Windows session (a place to run things). 
+⭐ The lanes today: `coordinator` (assigns, merges, decides; code only when asked) · the working lanes above · `windebug` (on the user's only Windows machine, shared with unreal-ig ⇒ RESERVED for work that needs Windows and the analysis of recordings of
+unreal-ig live sessions — never ordinary code work, its silence is not steered, R-4481; its own worktree, port 8141, DDS domain 11 — never unreal-ig's) · the Windows session (a place to run things). 
 **LANES RUN ON STABLE ROLE-NAMED BRANCHES** (R-148) — switch the session onto the bare name at start; this file names no volatile branch.
 
 - **One id block per lane, for tracker ids AND ruling ids** (user: *"assign item number base to each lane so no collisions are possible — renumbering is bad as

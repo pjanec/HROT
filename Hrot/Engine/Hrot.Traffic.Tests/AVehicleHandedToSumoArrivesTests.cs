@@ -44,6 +44,44 @@ public sealed class AVehicleHandedToSumoArrivesTests
         Assert.Contains(Body, session.Shadows);   // arrived for this intent: not respawned while the intent stands
     }
 
+    /// <summary>⭐⭐ <c>CE-13445</c> Q1 / Q3 (📄 DESIGN_City_Pattern_Of_Life.md §8.4; C-2) — THE SWITCH on the stepping side: a PLAIN hand-over is spawned ONCE as SUMO's own car named by the
+    /// network id (never a shadow), reported taken (<see cref="TrafficSession.TryTakeSwitched"/>), is NOT taken back when the hand-over is gone (our car ended), drives to its end and vanishes there;
+    /// forgotten, the same id can be switched again. 🔴 Red-proofs (compiling): the Plain branch dropped ⇒ a shadow, taken back when the hand-over goes ⇒ red.</summary>
+    [Fact]
+    public void CE13445_APlainHandover_IsSumosOwnCar_UnderTheSameId_AndArrives()
+    {
+        var cache = Load(out var world);
+        using var _ = world;
+        using var session = Session(cache);
+        var (start, heading, dest) = ARouteACarDrove(session, cache);
+        session.SetHandovers(new[] { Handover(cache, start, heading, dest, intent: 1) with { Plain = true } });
+        session.StepTo(session.Time + 0.5);
+        Assert.True(session.TryTakeSwitched(out int took), "SUMO did not take the switched car");
+        Assert.Equal(Body, took);
+        Assert.False(session.TryTakeSwitched(out int twice), $"spawned once, not again ({twice})");
+        session.SetHandovers(Array.Empty<TrafficHandover>());   // ours is ended: the hand-over is gone, SUMO keeps driving it
+        string name = Body.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        bool seen = false; Vector2 last = default;
+        double end = session.Time + 200.0;
+        for (double t = session.Time + 0.5; t < end; t += 0.5)
+        {
+            session.StepTo(t);
+            var cars = Resolve(session, cache, session.Time - 0.5);
+            Assert.DoesNotContain(cars, c => c.Id == TrafficShadowFollowSystem.ShadowIdOf(Body));   // never a shadow
+            var me = cars.FirstOrDefault(c => c.Id == name);
+            if (me.Id is null) { if (seen) break; continue; }
+            Assert.Equal(Body, me.NetworkId);   // the mirror reads the name back as the SAME id
+            seen = true; last = new Vector2(me.X, me.Y);
+        }
+        Assert.True(seen, "SUMO never drove the switched car");
+        Assert.True(Vector2.Distance(last, dest) < TrafficShadowFollowSystem.ArrivalSlackMetres, $"last seen {Vector2.Distance(last, dest):0.0} m from its end");
+        session.ForgetSwitched(Body);
+        session.SetHandovers(new[] { Handover(cache, start, heading, dest, intent: 2) with { Plain = true } });
+        session.StepTo(session.Time + 0.5);
+        Assert.True(session.TryTakeSwitched(out int again));   // a later trip switches it afresh
+        Assert.Equal(Body, again);
+    }
+
     /// <summary>⭐ <c>CE-9000</c> (C-6) — a stretched convoy's escort is slowed through its shadow's top speed (H17 <c>SetExternalVehicleMaxSpeed</c>) and
     /// freed again when the cap goes. 🔴 Red-proof: the session never applying <c>MaxSpeed</c> ⇒ the capped window drives at full speed ⇒ red.</summary>
     [Fact]

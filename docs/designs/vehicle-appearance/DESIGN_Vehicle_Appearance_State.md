@@ -626,7 +626,7 @@ sequenceDiagram
 
 ⭐ Scenario `hv-squad-rear-ramp` (27 rows, small range): a Puma and a VAB. ⭐ CE-16047: the way round is now every walker's own, for any vehicle that stands ([Motion Domains §5n](../motion-models/DESIGN_Motion_Domains.md)); `BoardingDoors.RoundHull` is gone.
 
-### 6h.3 Nobody appears beside a vehicle that has doors *(CE-13447, ship, `2027-01-01`; build-state: BUILDING (built, gates running); [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Dismount_Through_Doors.md))*
+### 6h.3 Nobody appears beside a vehicle that has doors *(CE-13447, ship, `2027-01-01`; build-state: BUILT; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Dismount_Through_Doors.md))*
 
 🔒 User: *"make sure this feature works instead of the usual teleporting of the guys from inside the car next to the car"*.
 
@@ -700,7 +700,7 @@ graph TD
 - DB-21: with anyone walking out, the vehicle's own fixed weapons and devices stay aboard (`EjectAll(butSeats)`); before, its machine gun was set down beside it.
 - DB-22: 📐 of 29 types with a door or a ramp, two seats had no door: the HMMWV's gunner (DB-19) and the cabin HMMWV's commander.
 - DB-23: no walkable ground at ANY door (a car on a ferry's deck) ⇒ he goes by his own.
-- DB-18 holds for the three ramps with no deck: Puma, Bradley, AAV7. At the top, or on the back seat, the vehicle's own carry takes him.
+- DB-18 holds for the one ramp with no deck that has a SHAPE: the Puma's. ⛔ CORRECTED `2027-01-01`: not the Bradley's, the AAV7's or the demo APC's (TKB 2001); theirs has `LengthM` 0, a state with no place, so their men are still set down beside the hull, and `pops` does not see it (CE-16050). At the top, or on the back seat, the vehicle's own carry takes him.
 - Checks: the scenarios' cue `pops` (`SeatPops`, [Scenario Regression](../../DESIGN_Scenario_Regression.md)). ⚠ Still at once: a man who boards from more than 2.5 m from his door (`NearDoorM`), and one half in when the car is driven off; the cue sees both.
 
 **Done when** (R-4277): a scenario per vehicle, out and back in: the HMMWV's four and its gunner · a VAB section · a Puma section. Rows: every man out or in has a crossing that names a door or the ramp of THAT vehicle, from his seat to its point; it opens before he steps out and shuts after. And in EVERY door scenario (`lc-car-doors`, `lc-army-doors`, `hv-squad-rear-ramp`, the new ones): ⭐ nobody goes from seated to standing beside a vehicle without a crossing. Rails red-proved, strict parallel, threads 1 / 4 / 8, smoke.
