@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: city building blocks as macros — CE-13450 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13448**. 🔒 User: *"I need to make sure we can assemble new city scenarios from building blocks to avoid duplicating the same boilerplate scenario content, likely using macros."*
+Dispatched at `3d22edffdd`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-13448**. 🔒 User: *"I need to make sure we can assemble new city scenarios from building blocks to avoid duplicating the same boilerplate scenario content, likely using macros."*
 
 | row | what |
 |---|---|
