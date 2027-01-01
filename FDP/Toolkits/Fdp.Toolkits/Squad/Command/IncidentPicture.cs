@@ -100,6 +100,8 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-13357</c> (PD-1 / PD-2) — the incident's watching helicopters: 1 once each is ordered over it; when its station was last asked to launch one.</summary>
         public byte PoliceHeliSent, NewsHeliSent;
         public SimInstant PoliceHeliLaunchedAt, NewsHeliLaunchedAt;
+        /// <summary>⭐ <c>CE-13434</c> — 1 while an ambulance waits for a stand to come free: no stand was left when it was sent or called in.</summary>
+        public byte AmbulancesWaiting;
     }
 
     /// <summary>The slots of <see cref="IncidentBook"/>.</summary>
@@ -196,6 +198,13 @@ namespace Fdp.Toolkit.Squad.Command
             return best;
         }
 
+        /// <summary>⭐ <c>CE-13434</c> — is a place free that a vehicle of <paramref name="service"/> may take?</summary>
+        public readonly bool HasFree(EmergencyService service)
+        {
+            for (int i = 0; i < Count; i++) if (Holder[i] == 0 && (For[i] == Of(service) || For[i] == Any)) return true;
+            return false;
+        }
+
         /// <summary>⭐ <c>CE-13391</c> — <paramref name="vehicle"/> gives up the place it holds.</summary>
         public void Release(int vehicle) { if (HeldBy(vehicle) is >= 0 and var i) Holder[i] = 0; }
 
@@ -269,7 +278,7 @@ namespace Fdp.Toolkit.Squad.Command
             p.Kind = IncidentKind.Major;
             if (p.State >= IncidentState.Assessing) { p.State = IncidentState.Assessing; p.StateSince = now; }
             p.Secure = 0;
-            p.HasRvp = p.HasPoliceStand = p.HasAmbulanceStand = p.HasCcs = p.RvpTries = p.AmbulancesCalledIn = 0;
+            p.HasRvp = p.HasPoliceStand = p.HasAmbulanceStand = p.HasCcs = p.RvpTries = p.AmbulancesCalledIn = p.AmbulancesWaiting = 0;
             p.SceneAskedAt = SimInstant.Zero;
             p.Waiting = p.Stands = default;
             p.StoppedSince = default;

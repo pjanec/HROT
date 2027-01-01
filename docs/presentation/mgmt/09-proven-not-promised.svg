@@ -5,7 +5,7 @@
 <text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Proven, not promised</text>
 <text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Every capability ships with scenarios the machine judges, run as regression tests</text>
 <rect x='60' y='160' width='355' height='330' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
-<text x='237' y='320' fill='#1E9E6A' font-size='66' text-anchor='middle' font-weight='bold' opacity='1'>500+</text>
+<text x='237' y='320' fill='#1E9E6A' font-size='66' text-anchor='middle' font-weight='bold' opacity='1'>1 000+</text>
 <text x='237' y='380' fill='#1B2430' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>scenarios judged</text>
 <text x='237' y='410' fill='#1B2430' font-size='21' text-anchor='middle' font-weight='normal' opacity='1'>by machine</text>
 <rect x='435' y='160' width='355' height='330' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>

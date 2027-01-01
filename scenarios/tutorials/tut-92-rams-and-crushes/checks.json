@@ -1,0 +1,89 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T92_Rams_And_Crushes.md - the answer key of tutorial T92 (CE-13262), built in the editor UI only on bt-range. What: a T-72 and a bulldozer each get Ram target on a parked neutral pickup 25 m ahead. How to judge: the same order, two fates - the tank drives ONTO its car and leaves it flat; the blade SHOVES its car ahead of it and never climbs it. Neither driver loses a scratch.",
+  "runFor": 25,
+  "golden": true,
+  "expect": [
+    {
+      "name": "the tank's car is CRUSHED (flat), not shot",
+      "on": "field",
+      "who": "Pickup (Toyota) 1",
+      "path": "Health.Destruction",
+      "op": "==",
+      "value": "Crushed",
+      "atEnd": true
+    },
+    {
+      "name": "the tank is not stopped at it: it drives ONTO it",
+      "on": "near",
+      "who": "T-72 1",
+      "point": [
+        150,
+        148
+      ],
+      "within": 2
+    },
+    {
+      "name": "and the car stays where it stood",
+      "on": "near",
+      "who": "Pickup (Toyota) 1",
+      "point": [
+        150,
+        150
+      ],
+      "within": 1,
+      "atEnd": true
+    },
+    {
+      "name": "the blade shoves its car at least 15 m",
+      "on": "field",
+      "who": "Pickup (Toyota) 2",
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 165,
+      "atEnd": true
+    },
+    {
+      "name": "and never climbs it: the two stay a hull apart",
+      "never": {
+        "on": "close",
+        "who": "Bulldozer (D9-class) 1",
+        "from": "Pickup (Toyota) 2",
+        "m": 5.5
+      }
+    },
+    {
+      "name": "the shoved car is hurt",
+      "on": "field",
+      "who": "Pickup (Toyota) 2",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 300
+    },
+    {
+      "name": "the tank takes no damage",
+      "never": {
+        "on": "field",
+        "who": "T-72 1",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 2500
+      }
+    },
+    {
+      "name": "nor the bulldozer",
+      "never": {
+        "on": "field",
+        "who": "Bulldozer (D9-class) 1",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 1000
+      }
+    },
+    {
+      "name": "nobody fires",
+      "never": {
+        "on": "shot"
+      }
+    }
+  ]
+}

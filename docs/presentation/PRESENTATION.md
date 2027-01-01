@@ -16,7 +16,7 @@ related-designs:
 
 ## Contents
 
-- [Part 1 — Overview](#part-1--overview) (11 slides)
+- [Part 1 — Overview](#part-1--overview) (12 slides)
 - [Part 2 — The deep dive](#part-2--the-deep-dive) (39 slides)
   - [Architecture — the brain and the muscle](#architecture--the-brain-and-the-muscle)
   - [The data model](#the-data-model)
@@ -97,6 +97,12 @@ related-designs:
 <img alt="Built for development with AI agents" src="mgmt-dark/10-built-for-ai-agents.svg" width="100%">
 
 *Every new feature is checked against everything that already works — easy and safe to extend, cheap to maintain, fast to integrate.*
+
+### 12. Features and fixes — almost autonomously
+
+<img alt="Features and fixes — almost autonomously" src="mgmt-dark/10b-live-look-to-a-fix.svg" width="100%">
+
+*A team of AI agents builds HROT: a person says what they want or what looks wrong, the coordinating agent turns it into tasks for free lanes, each lane designs, builds and proves it with scenarios — and a recording explains anything that goes wrong.*
 
 [↑ contents](#contents)
 

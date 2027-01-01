@@ -113,7 +113,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13370</c> — how far from the rendezvous its other waiting places may be, and how far apart any two places of the table are: a fire engine's length and room to
         /// open its doors (m).</summary>
-        public const float WaitingSpreadM = 80f, PlaceApartM = 12f;
+        public const float WaitingSpreadM = 160f, PlaceApartM = 12f;   // ⭐ CE-13434 — was 80: the nice city's square got 4 places for 8 vehicles, the rest were all sent to the first one
 
         /// <summary>⭐ <c>CE-13370</c> — the query's answers as places, the nearest <paramref name="to"/> first, within <paramref name="within"/> of it, each <see cref="PlaceApartM"/> from every
         /// place already in the table.</summary>
@@ -145,7 +145,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             int id = CommandPictureOps.NetIdOf(world, vehicle);
             int i = picture.Stands.HeldBy(id);
-            if (i < 0 && StandsOff(service, in picture)) return picture.Waiting.HeldBy(id) is >= 0 and var w ? picture.Waiting.At[w] : picture.Rvp;
+            if (i < 0 && (StandsOff(service, in picture) || picture.Stands.Count > 0)) return picture.Waiting.HeldBy(id) is >= 0 and var w ? picture.Waiting.At[w] : picture.Rvp;
             return i >= 0 ? picture.Stands.At[i] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
         }
 
@@ -517,7 +517,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (off && !armed) places.Stands.Release(id);   // the patrols wait out of it and ring the place on foot; the stand near it is the armed team's
             int own = off ? armed ? places.Stands.TakeThisSide(id, picture.Point, StandOffM, HomeOf(world, self, vehicle)) : -1 : places.Stands.Take(id, service), waits = places.Waiting.Take(id, service);
             var stand = own >= 0 ? places.Stands.At[own] : service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
-            if (off && own < 0) stand = waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13391
+            // ⭐ CE-13391 · ⭐⭐ CE-13434 — and so does one for whom no stand is left. ⛔ Never another's: 📐 the user's run of lc-showcase-square: (710, 400) was given to two ambulances and (720, 400) to two police cars, and they jammed
+            bool noStand = own < 0 && (off || places.Stands.Count > 0);
+            if (noStand) stand = waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;
+            bool waitsForStand = noStand && !off && service == EmergencyService.Ambulance;   // it is called in when one is free (CallIn)
+            if (waitsForStand) { places.AmbulancesCalledIn = 0; places.AmbulancesWaiting = 0; }   // CallIn looks once, then again whenever a stand is free
             var rvp = IncidentPictureOps.IsSmall(picture.Kind) ? FirstStop(world, in picture, stand) : waits >= 0 ? places.Waiting.At[waits] : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
             var order = new EmergencyRunOrder
             {
@@ -525,7 +529,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Stand = stand,
                 ExitRoad = rvp,
                 Home = HomeOf(world, self, vehicle),
-                CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working || IncidentPictureOps.IsSmall(picture.Kind) ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
+                CalledIn = !waitsForStand && (service == EmergencyService.Police || picture.State >= IncidentState.Working || IncidentPictureOps.IsSmall(picture.Kind)) ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
                 // ⭐ CE-13355 (§21.8) — an ambulance holds its stand until a casualty is aboard (CE-13330): 📐 the HQ's run left it unset, so it drove off empty
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
                 // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard
@@ -804,11 +808,44 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
-        /// <summary>⭐ Once the incident is Working, every ambulance the HQ sent to wait at the rendezvous is called in (its order again, CalledIn 1), once.</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13434</c> — a place is free again once its holder is no longer one of the HQ's living vehicles, and a stand once its ambulance has left the scene with a casualty. ⛔ Was: kept for good, so every vehicle that
+        /// went home left one stand fewer. Reads the vehicles; writes only the slot of the HQ's own book (R-4212, CE-13432). 0 B.
+        /// </summary>
+        public static void FreePlaces(ref IncidentPicture picture, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<UnitRoster>(self)) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int k = 0; k < picture.Stands.Count; k++)
+                if (picture.Stands.Holder[k] != 0 && !StillNeedsIt(world, in roster, picture.Stands.Holder[k], picture.Stands.At[k])) { picture.Stands.Holder[k] = 0; picture.StoppedSince[k] = SimInstant.Zero; }
+            for (int k = 0; k < picture.Waiting.Count; k++)
+                if (picture.Waiting.Holder[k] != 0 && !StillNeedsIt(world, in roster, picture.Waiting.Holder[k], null)) picture.Waiting.Holder[k] = 0;
+        }
+
+        private static bool StillNeedsIt(EntityRepository world, in UnitRoster roster, int holder, Vector3? stand)
+        {
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g)) continue;
+                var v = SupportCommandBehavior.CarOf(world, g);
+                if (v.IsNull || CommandPictureOps.NetIdOf(world, v) != holder) continue;
+                if (!CombatLife.IsAlive(world, v)) return false;
+                if (stand is not { } at || !world.HasComponent<SimTransform>(v)) return true;
+                var here = world.GetComponentRO<SimTransform>(v).Position;
+                return Vector2.Distance(new Vector2(here.X, here.Y), new Vector2(at.X, at.Y)) <= EmergencyRunBehavior.HeldOnSceneM || !EmergencyRunBehavior.CarriesCasualty(world, v);
+            }
+            return false;
+        }
+
+        /// <summary>⭐ Once the incident is Working, every ambulance the HQ sent to wait at the rendezvous is called in (its order again, CalledIn 1), once. ⭐ <c>CE-13434</c> — one for whom no stand was left
+        /// as soon as one is free.</summary>
         public static void CallIn(ref IncidentPicture picture, Entity self, EntityRepository world)
         {
             if (picture.State < IncidentState.Working || picture.AmbulancesCalledIn != 0) return;
+            if (picture.AmbulancesWaiting != 0 && !picture.Stands.HasFree(EmergencyService.Ambulance)) return;   // ⭐ CE-13434 — nobody to call in before a stand is free
             picture.AmbulancesCalledIn = 1;
+            picture.AmbulancesWaiting = 0;
             if (!world.HasComponent<UnitRoster>(self)) return;
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -821,6 +858,12 @@ namespace Hrot.AI.Behaviors.Brains
                     || !CommandOrders.LastOrder(world, self, v, out var behaviour, out var sent) || behaviour != BehaviorNames.EmergencyRun) continue;
                 var order = JsonSerializer.Deserialize<EmergencyRunOrder>(sent, json);
                 if (order.CalledIn != 0) continue;
+                if (picture.Stands.Count > 0)   // ⭐ CE-13434
+                {
+                    int own = picture.Stands.Take(CommandPictureOps.NetIdOf(world, v), EmergencyService.Ambulance);
+                    if (own < 0) { picture.AmbulancesCalledIn = 0; picture.AmbulancesWaiting = 1; continue; }
+                    order.Stand = picture.Stands.At[own];
+                }
                 order.CalledIn = 1;
                 CommandOrders.Assign(world, self, v, BehaviorNames.EmergencyRun, JsonSerializer.Serialize(order, json), newOrder: true);
             }

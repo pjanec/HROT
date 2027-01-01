@@ -1760,6 +1760,56 @@ namespace Hrot.SimHost.Tests
             Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "the contact is beyond small-arms range");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13435</c> — a NEUTRAL man (a paramedic) is not threatened by the men he remembers — a policeman (Friend), a soldier (Hostile) —
+        /// only by fire: a near miss; ⭐ and a soldier is not threatened by a NEUTRAL he remembers (a civilian, the ONE enemy test's rule, CE-2353)
+        /// while a Hostile one still threatens him. 📐 ir-incident-medics (live): the ambulance crew remembered the police and bounded — crouched,
+        /// prone, crouched — every move on a secured scene. 🔴 Red-proof: the neutral test removed ⇒ the paramedic remembering a policeman is threatened.
+        /// </summary>
+        [Fact]
+        public void CE13435_ANeutralMan_IsNotThreatenedByTheMenHeKnows_OnlyByFire_AndANeutralThreatensNobody()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            Entity Man(ForceId force)
+            {
+                var e = w.Repo.CreateEntity();
+                w.Repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+                w.Repo.AddComponent(e, new EntityInfo { ForceId = force });
+                return e;
+            }
+            var police = Man(ForceId.Friend);
+            var soldier = Man(ForceId.Hostile);
+            var civilian = Man(ForceId.Neutral);
+
+            w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Neutral });   // ⭐ the paramedic
+            w.Remember(police);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic remembering a policeman");
+            w.Remember(soldier);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic remembering an armed man who has not fired");
+            var senses = new RecentSenses();
+            senses.Record(Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, w.Repo.GetSingleton<GlobalTime>().TotalTime);
+            w.Repo.AddComponent(w.Unit, senses);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic shot at");
+            w.Repo.RemoveComponent<RecentSenses>(w.Unit);
+            unsafe void Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass cls)
+            {
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.Count = 1; mem.EntityIds[0] = 0; mem.Anonymous[0] = 1; mem.SourceClass[0] = (byte)cls; mem.Freshness[0] = 10f;
+            }
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic hearing the footsteps round him");
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a paramedic hearing gunfire");
+            unsafe { w.Repo.GetComponentRW<TargetMemory>(w.Unit).Anonymous[0] = 0; }
+
+            w.Repo.SetComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });   // ⭐ a soldier
+            w.Remember(civilian);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier remembering a civilian");
+            w.Remember(soldier);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier remembering a hostile");
+        }
+
         // ── ⭐ AQ96 (CE-2319 / CE-2320) — how a soldier moves under fire: docs/blueprints/Architect_Question_96_Movement_Under_Fire.md ────
 
         /// <summary>A soldier on the move, as the dispatcher leaves him: the move issued through the one helper and its intent written.</summary>
@@ -3418,6 +3468,31 @@ namespace Hrot.SimHost.Tests
             w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });   // at his frame point, facing east
             w.Order("CombatPosture", "{\"stay\":true,\"post\":{\"point\":[0,0,0],\"radius\":4,\"window\":true,\"frame\":true,"
                                      + "\"frameA\":[0,0,0],\"frameB\":[0,-1.7,0],\"opening\":[0.5,-0.85,0]}}");
+            Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
+            for (int i = 0; i < 30; i++)
+            {
+                if (w.TaskName == "CombatPosture") Block(w, hash)->Choice.Winner = (byte)Fdp.Toolkit.Utility.Posture.AdvanceAndAttack;
+                w.Tick();
+            }
+            Assert.Equal("CombatPosture", w.TaskName);
+            Assert.NotEqual(Fdp.Toolkit.Combat.LeanSide.LeanNone, Fdp.Toolkit.Combat.Leans.Of(w.Repo, w.Unit));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13417</c> — a quiet frame post whose man stands at the OTHER frame side, 1.7 m from his anchor, is ON his post and leans out to
+        /// watch from where he is (both sides are "beside the frame", DA-80). 📐 ia-area-defend (traced): the occupy advance left the guard at frame A
+        /// 1.7 m from his anchor B; "on his post" needed 1.5 m of the anchor, so the occupy branch held him there for the whole watch, unleaned, blind.
+        /// 🔴 Red-proof: on-post measured from the anchor only ⇒ no lean.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13417_AQuietFramePost_AtTheOtherFrameSide_IsOnHisPost_AndLeansOut()
+        {
+            var w = new World();
+            w.Arm();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Lean>()) w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Lean>();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });   // at frame A, facing east
+            w.Order("CombatPosture", "{\"stay\":true,\"post\":{\"point\":[0,-1.7,0],\"radius\":4,\"window\":true,\"frame\":true,"
+                                     + "\"frameA\":[0,0,0],\"frameB\":[0,-1.7,0],\"opening\":[0.5,-0.85,0]}}");   // ⭐ his anchor is frame B
             Assert.True(w.Registry.TryGetId("CombatPosture", out int hash));
             for (int i = 0; i < 30; i++)
             {

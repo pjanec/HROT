@@ -61,6 +61,12 @@ namespace HrotDpsPeople
 		// U-42 (DD-045): the crossing he is on - PersonState.LinkKind (0 Walk = none, 2 Climb, 5 Ladder; any other = not animated), its ends
 		// (sim frame), start (sim s) and length; HROT moves his body along it, the look takes the pose and the clip from it
 		uint8 LinkKind = 0;
+		// U-89 (DD-053, gateway 775ee8f): a boarding crossing's door (PersonState.LinkOpeningId, 255 = none) and the vehicle's side of it
+		// (LinkSide: 0 None, 1 Left, 2 Right); BoardRole = the clip the IG found for it (the boarding table + the vehicle), None = no clip
+		uint8 LinkOpeningId = 255, LinkSide = 0;
+		int32 LinkVehicleId = 0;   // U-89 b: PersonState.LinkVehicleId - the crossing's vehicle (0 = not sent: a replica before HROT CE-13433)
+		FName BoardRole;
+		float BoardRate = 1.f;   // the clip's length / HROT's LinkDuration
 		FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector;
 		double LinkStart = 0;
 		float LinkDuration = 0;
@@ -137,6 +143,23 @@ namespace HrotDpsPeople
 	inline constexpr int32 WoundedLyingClips = 7;   // Wounded.Lying.0 .. 6 (hrot_person_kit ROLES; U-70 added 6)
 	inline constexpr double FallSeconds = 3.0;      // the fall (Dying / Death.<stance>) before he lies in a living loop
 	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;
+	inline constexpr uint8 LinkEnterVehicle = 9, LinkExitVehicle = 10, LinkNoOpening = 255;   // U-89 (DD-053)
+
+	// U-89: the boarding table - GENERATED from the boarding lab (scripts/unreal/hrot_board_table.py -> Private/HrotBoardClips.gen.inl):
+	// per vehicle kit and opening, in or out, the clip's person-kit role and the man's BODY transforms in the vehicle's frame (Unreal cm, deg) -
+	// standing (feet on the ground) and seated (hips on the cushion) - blended by the lab's keys [t, w] over the clip's own time
+	struct FBoardRow
+	{
+		const TCHAR* Kit; int32 Opening; bool bEnter, bCuffed; const TCHAR* Role; float Length; bool bMirror;
+		float Stand[3]; float StandYaw; float Seated[3]; float SeatedRot[3];   // roll, pitch, yaw
+		int32 NumKeys; float Keys[4][2];
+		float Hips[3];   // the seated hips in HROT's vehicle frame (m, +y left): HROT's seat point must lie there
+		uint8 Side;      // 1 left, 2 right
+	};
+	// the row for this door, or null. A cuffed man takes the cuffed row when there is one, else the plain one; a plain man never a cuffed one
+	HROTDPS_API const FBoardRow* BoardRow(const FString& Kit, int32 Opening, bool bEnter, bool bCuffed);
+	// the seated weight (0 standing .. 1 seated) at the clip's time T, the lab's keys linearly
+	HROTDPS_API float BoardWeight(const FBoardRow& R, float T);
 	inline constexpr uint8 DescentNone = 0, DescentFastRope = 1, DescentStaticLine = 2, DescentFreeFall = 3, DescentEjection = 4;
 	inline constexpr uint8 PhaseExit = 0, PhaseGrip = 1, PhaseSlide = 2, PhaseBrake = 3, PhaseFreeFalling = 4, PhaseDeploying = 5, PhaseCanopy = 6,
 		PhaseFlare = 7, PhaseLanding = 8, PhaseLanded = 9, PhaseFalling = 10;
@@ -162,6 +185,8 @@ namespace HrotDpsPeople
 		// U-75: a WINDOW of the base clip [WinFrom, WinTo) (s; WinTo 0 = its end) played from sim time WinT0 - looped (bWinLoop) or once and held;
 		// WinFrom < 0 = none. The carried casualty loops the first part of Being Carried, then plays its laying-down part once
 		float WinFrom = -1.f, WinTo = 0.f; double WinT0 = 0; bool bWinLoop = false;
+		float WinRate = 1.f;      // U-89: clip seconds per sim second (a boarding clip stretched to HROT's LinkDuration)
+		bool bBoarding = false;   // U-89: getting in / out through a door - the world places him by the boarding table
 		bool bPistol = false;    // U-77: the weapon drawn is the kit's PISTOL (HeldLook Pistol), not the rifle
 		float TurnRate = 0.f;    // U-76: turning on the spot (deg/s, + = right) - the base is a Rifle.<stance>.TurnL/R loop played by this rate; 0 = not turning
 	};

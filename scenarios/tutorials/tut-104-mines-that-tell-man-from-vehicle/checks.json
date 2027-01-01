@@ -1,20 +1,77 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T104_Mines_That_Tell_Man_From_Vehicle.md - the answer key of tutorial T104 (CE-13280), built in the editor UI only on test-town. What: a Minefield (TKB 8830) is DRAWN as a four-corner area, and an InfantrySoldier and an M1 Abrams are given the SAME MoveToLocation to [140,105] beyond it - one order, two fates. How to judge: the man crosses and is never hurt. WHETHER THE TANK IS STRUCK is the model mf-at-vs-vehicle's claim, not this key's: that model authors the field's Type/LaneCount/Seed deliberately, while this key's field is drawn with the picker's defaults. MEASURED 2026-12-28, AND IT CHANGES THE KEY: the man IS hurt at 18.75 s. That is CORRECT - the field drawn from the picker defaults to Type 'Mixed', which carries anti-personnel mines too. To show the tutorial's discrimination the field must be ANTI-TANK, and the Minefield form publishes no view model (CE-18105), so a walk can neither read nor set its Type. This key therefore asserts only that the man CROSSES; mf-at-vs-vehicle, whose field is authored in the file, owns the 'never hurt' half.",
-  "runFor": 150,
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T104_Mines_That_Tell_Man_From_Vehicle.md - the answer key of tutorial T104 (CE-13280), built in the editor UI only on test-town. What: a minefield drawn as four corners and set to AT (anti-tank) at 4 m in its form; an InfantrySoldier and an M1 Abrams get the same order, straight across it, side by side. How to judge: one order, two fates - the man walks over the mines and is never hurt (an anti-tank mine needs a vehicle's weight); the tank sets one off, is hurt from below, reacts with its mine-strike drill and does not get across. A picker-fresh field is MIXED and hurts the man too (measured 2026-12-28): that is why the form's Type is the lesson.",
+  "runFor": 90,
   "golden": {
     "every": 30
   },
   "expect": [
     {
-      "name": "C1 the man crosses the Mixed field",
+      "name": "the man gets across the field",
       "on": "near",
-      "who": "InfantrySoldier 1",
+      "who": "InfantrySoldier 2",
       "point": [
-        140,
-        105
+        182,
+        62
       ],
-      "within": 25,
-      "before": 150
+      "within": 4
+    },
+    {
+      "name": "he is never hurt",
+      "never": {
+        "on": "field",
+        "who": "InfantrySoldier 2",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "a mine goes off",
+      "on": "blast"
+    },
+    {
+      "name": "under the tank: it is hurt",
+      "on": "field",
+      "who": "M1 Abrams 2",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 3000,
+      "after": "strike"
+    },
+    {
+      "name": "and it runs its mine-strike drill",
+      "on": "task",
+      "who": "M1 Abrams 2",
+      "is": "MineStrike",
+      "after": "strike"
+    },
+    {
+      "name": "the tank does not get across",
+      "never": {
+        "on": "near",
+        "who": "M1 Abrams 2",
+        "point": [
+          188,
+          80
+        ],
+        "within": 10
+      }
+    },
+    {
+      "name": "and he stops where he was sent",
+      "on": "near",
+      "who": "InfantrySoldier 2",
+      "point": [
+        182,
+        62
+      ],
+      "within": 4,
+      "atEnd": true
     }
-  ]
+  ],
+  "anchors": {
+    "strike": {
+      "on": "blast"
+    }
+  }
 }

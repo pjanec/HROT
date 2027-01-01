@@ -156,7 +156,7 @@ namespace Hrot.Core.Tkb
             yield return C("FeatureObstacle", "Obstacle", "5.1.*.5");
             yield return C("PlacedLadder", "Placed Ladder (HROT)", "5.1.*.5.201");   // ⭐ CE-3723 ui half (a cross-lane one-line edit) — TKB 8827, a ladder entity on a wall line; the 3-D map and the 2-D map draw it as a ladder
             yield return C("TemporaryBuilding", "Temporary Building Structure", "5.1.*.30");
-            yield return C("StationPost", "Station Post (HROT)", "5.1.*.30.210-213");   // ⭐ CE-13294 (a cross-lane one-line edit) — TKB 660–663, a hospital / fire / police / news station post
+            yield return C("StationPost", "Station Post (HROT)", "5.1.*.30.210-214");   // ⭐ CE-13294 (a cross-lane one-line edit) — TKB 660–663, a hospital / fire / police / news station post
             yield return C("DroneTeamPost", "Drone Team Post (HROT)", "5.1.*.30.201");   // ⭐ CE-3781 (ui; a cross-lane one-line edit) — TKB 8828: a bunker with antennas; the 3-D map's family keys on it
             yield return C("Supply", "Supply", "6");
             yield return C("Radio", "Radio", "7");
@@ -320,6 +320,11 @@ namespace Hrot.Core.Tkb
             yield return C("MechanizedInfantryUnit", "Mechanized Infantry", "11.1.*.3");
             yield return C("ArtilleryUnit", "Artillery", "11.1.*.4");
             yield return C("ReconnaissanceUnit", "Reconnaissance", "11.1.*.5");
+            // ⭐ CE-13439 — the civil services' crews
+            yield return C("PoliceUnit", "Police", "11.1.*.50");
+            yield return C("FireServiceUnit", "Fire Service", "11.1.*.70");
+            yield return C("MedicalUnit", "Medical", "11.1.*.120");
+            yield return C("CivilUnit", "Civil", "11.1.*.130");
             yield return C("InfantrySquad", "Infantry Squad", "11.1.*.1.2");
             // ⭐ CE-8307 (agg-behaviors, R-8386; DESIGN_Split_One_Level.md §6 Q-e, X2-I) — the platoon and the company, so a split platoon / company
             //   re-resolves its order at Physical through the routing table's fallback rows (UnitEchelon Platoon 4, Company 5)

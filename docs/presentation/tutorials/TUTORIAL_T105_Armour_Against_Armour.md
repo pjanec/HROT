@@ -1,13 +1,29 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R95 (this row, CE-13281)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_11.md — batch 11 row 3 (dispatched at `c3f1a9ee94`)
   - docs/presentation/tutorials/TUTORIAL_T94_The_Platoon_Attack.md — the platoon manoeuvre this row's `hill-attack` is the armour form of
 -->
 # T105 — Armour against armour  *(batch 11 row 3, CE-13281)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-105-armour-against-armour` on `basic-desert`: ⭐ **PASS 6 / 6**, golden recorded (`2027-01-01`): the kinetic round for the tank, never for the technical
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 105.1 | 🖥 | **basic-desert** ▸ Friendly **M1 Abrams**; Hostile **T-72** and **Technical (HMG)** | A tank, and a pickup with a gun. |
+| 105.2 | 🖥 | the M1 ▸ **Attack** the T-72, *then, when done,* **Attack** the technical ▸ **Apply** | Nobody says which round. |
+| 105.3 | 🎬 | Preview: the T-72 burns; then the gun changes its round | Steel for steel. |
+| 105.4 | 🎬 | the technical is knocked out | Explosive for the rest. |
+
+**Weak spots — shown, not hidden:** the hull-down pair is the model's (`hill-attack`, on a large terrain).
+
+**Editor gaps found:** none.
 
 ## 1 · ⭐ What it teaches — **the gun picks its round, and the range picks the fight**
 

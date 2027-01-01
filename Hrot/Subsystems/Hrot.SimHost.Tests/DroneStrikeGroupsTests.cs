@@ -87,7 +87,7 @@ namespace Hrot.SimHost.Tests
                     case EntityInfo i: _w.AddComponent(e, i); break;
                     case DroneHqLink l: _w.AddComponent(e, l); break;
                 }
-            if (r.TkbType != TkbEntityTypes.Unit_InfantrySquad)
+            if (!IsGroup(r))
             {
                 _w.AddComponent(e, new DroneBattery { Remaining01 = 1f });
                 _w.AddComponent(e, new FlightState { Airborne = 0 });
@@ -95,6 +95,10 @@ namespace Hrot.SimHost.Tests
             }
             return e;
         }
+
+        /// <summary>A carrier's group unit: an infantry squad, or a civil station's crew (CE-13439).</summary>
+        private static bool IsGroup(EntityCreationRequest r)
+            => (long)r.TkbType == TkbEntityTypes.Unit_InfantrySquad || (long)r.TkbType is >= TkbEntityTypes.Unit_PolicePatrol and <= TkbEntityTypes.Unit_NewsCrew;
 
         private DroneStock Stock(Entity hq) => _w.GetComponentRO<DroneStock>(hq);
 
@@ -352,7 +356,13 @@ namespace Hrot.SimHost.Tests
             _w.SetComponent(post, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Van, Count = 1 } } }));
             Assert.True(DroneStrikeGroups.Request(_w, post, new[] { (Van, 1) }, "", ""));
             Entity group = Entity.Null;
-            foreach (var r in Asked()) { var e = Create(r); if (r.TkbType == TkbEntityTypes.Unit_InfantrySquad) group = e; }
+            foreach (var r in Asked())
+            {
+                var e = Create(r);
+                if (!IsGroup(r)) continue;
+                group = e;
+                Assert.Equal(isStation ? TkbEntityTypes.Unit_PolicePatrol : TkbEntityTypes.Unit_InfantrySquad, (long)r.TkbType);   // ⭐ CE-13439
+            }
 
             new DroneStrikeGroupSystem().Execute(_w, 0.1f);
             _w.Bus.SwapBuffers();
@@ -360,6 +370,33 @@ namespace Hrot.SimHost.Tests
             if (!isStation) { Assert.Empty(sops); return; }
             var sop = Assert.Single(sops);
             Assert.Equal((group, BehaviorNames.InertSop, BehaviorOrigin.Superior), (sop.Entity, sop.BehaviorName, sop.Origin));
+        }
+
+        /// <summary>⭐ <c>CE-13439</c> — a civil station's group is its service's crew, never an infantry squad, and every crew type is a civil DIS unit of the real catalogue.
+        /// 🔴 Red-proofs: the station's service ignored (one type for all) · a crew type left military.</summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, TkbEntityTypes.Unit_PolicePatrol)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.EmergencyService.ArmedResponse, TkbEntityTypes.Unit_PolicePatrol)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, TkbEntityTypes.Unit_FireCrew)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, TkbEntityTypes.Unit_AmbulanceCrew)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.EmergencyService.News, TkbEntityTypes.Unit_NewsCrew)]
+        public void CE13439_AStationsGroup_IsItsServicesCivilCrew(Fdp.Toolkit.Tkb.Domain.EmergencyService service, long crew)
+        {
+            const long StationType = 9473;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var st = new Fdp.Interfaces.TkbTemplate("station", StationType);
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Service = service });
+            db.Register(st);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var post = Post(fpv: 0, recon: 0);
+            _w.AddComponent(post, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            Assert.Equal(crew, DroneStrikeGroups.GroupTypeFor(_w, post));
+
+            var catalogue = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(catalogue);
+            var type = catalogue.GetByType(crew);
+            Assert.Equal(DisCodes.Kind.Unit, type.DisType.Kind);
+            Assert.True(type.DisType.Category >= DisCodes.UnitCategory.CivilFirst, $"{type.Name}: DIS category {type.DisType.Category} is military");
         }
 
         /// <summary>
@@ -400,12 +437,12 @@ namespace Hrot.SimHost.Tests
             Assert.InRange(h.Y, pad.Y - 2f, pad.Y + 2f);   // side by side at its point
             Assert.Equal((bay.X, bay.Z), (v.X, v.Z));
             Assert.InRange(v.Y, bay.Y - 2f, bay.Y + 2f);
-            Assert.Equal(bay, At(mixed.Single(r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad)));
+            Assert.Equal(bay, At(mixed.Single(IsGroup)));
 
             Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1) }, "", ""));
             var air = Asked();
             Assert.Equal(pad, At(air.Single(r => (long)r.TkbType == Heli)));
-            Assert.Equal(pad, At(air.Single(r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad)));
+            Assert.Equal(pad, At(air.Single(IsGroup)));
         }
 
         /// <summary>

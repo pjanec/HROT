@@ -275,6 +275,7 @@ namespace Hrot.AI.Behaviors.Brains
                     IncidentScene.OrderArmedResponse(ref picture, self, world, now);   // ⭐ CE-13391
                     IncidentScene.OrderArrest(ref picture, self, world, now);   // ⭐ CE-13375 — the officer of a police car standing at an arrest
                     IncidentScene.PublishCcs(ref picture, self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded
+                    IncidentScene.FreePlaces(ref picture, self, world);   // ⭐ CE-13434
                     IncidentScene.CallIn(ref picture, self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working
                 }
             }

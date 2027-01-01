@@ -158,6 +158,100 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, s.EngineWorking);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13436</c> (the user, watching <c>lc-showcase-square</c>: "no firefighters on scene, only the fire truck") — a STATION's group is its engine alone, its crew rides in it: with a man lying in the
+        /// fire the engine is sent at once (the rescuers are in it), nobody is ordered while he still sits in it, the first man OUT goes in for him — never the driver — and when he is saved the rescuer takes up his hose.
+        /// 🔴 Red-proofs (compiling): the crew not read from the engine ⇒ it never leaves · the driver counted ⇒ he is sent in.
+        /// </summary>
+        [Fact]
+        public void CE13436_AStationsEngine_BringsItsOwnRescuers()
+        {
+            var w = World();
+            if (!w.TryGetTable(typeof(SubordinateOrders), out _)) w.RegisterManagedComponent<SubordinateOrders>();
+            var scene = new Vector3(100f, 100f, 0f);
+            Burning(w, scene);
+            var hurt = Man(w, new Vector3(104f, 100f, 0f), hp: 5);
+            var engine = Man(w, new Vector3(0f, 100f, 0f), hp: 100);
+            var driver = Man(w, new Vector3(0f, 100f, 0f), hp: 100);
+            var man = Man(w, new Vector3(0f, 100f, 0f), hp: 100);
+            foreach (var m in new[] { driver, man }) if (!w.HasComponent<PersonCarrier>(m)) w.AddComponent(m, new PersonCarrier());
+            var seats = new CarrierSeats { SeatCount = 2 };
+            seats.Roles[0] = SeatRole.Driver; seats.Roles[1] = SeatRole.Passenger;
+            w.AddComponent(engine, seats);
+            var aboard = new PassengerBuffer { Count = 2 };
+            aboard.Passengers[0] = driver; aboard.Passengers[1] = man;
+            w.AddComponent(engine, aboard);
+            w.AddComponent(driver, new IsEmbarkedTag { VehicleEntity = engine, Seat = 0 });
+            w.AddComponent(man, new IsEmbarkedTag { VehicleEntity = engine, Seat = 1 });
+            var fc = Commander(w, engine);
+            w.AddComponent(fc, new BehaviorState { InstanceId = 5, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.FireResponse) });
+            var p = new FireResponseBehavior.FireResponseParams { Scene = scene, Ccs = new Vector3(60f, 100f, 0f), SearchMetres = 40f, EnginePacked = (long)engine.PackedValue };
+            var s = new FireResponseBehavior.FireResponseState();
+
+            FireResponseBehavior.Tick(ref p, ref s, fc, w);
+            Assert.Equal((1, 1), (s.CrewCount, s.EngineWorking));
+            Assert.True(CommandOrders.LastOrder(w, fc, engine, out var order, out _));
+            Assert.Equal(BehaviorNames.Firefight, order);
+            Assert.False(CommandOrders.LastOrder(w, fc, man, out _, out _));       // he still rides
+
+            w.RemoveComponent<IsEmbarkedTag>(man);                                   // out at the scene
+            FireResponseBehavior.Tick(ref p, ref s, fc, w);
+            Assert.True(CommandOrders.LastOrder(w, fc, man, out order, out _));
+            Assert.Equal(BehaviorNames.CarryCasualty, order);
+            Assert.False(CommandOrders.LastOrder(w, fc, driver, out _, out _));
+
+            w.SetComponent(hurt, new Health { Current = 100, Max = 100 });           // saved
+            FireResponseBehavior.Tick(ref p, ref s, fc, w);
+            CommandOrders.LastOrder(w, fc, man, out order, out _);
+            Assert.Equal(BehaviorNames.Extinguish, order);
+        }
+
+        /// <summary>⭐ <c>CE-13436</c> — the fire out, the engine calls its crew back in and is not done before they are aboard; a man with a casualty in his arms is not called.
+        /// 🔴 Red-proof (the old ending): Success the moment the fire is out ⇒ nobody is called ⇒ red.</summary>
+        [Fact]
+        public void CE13436_TheFireOut_TheCrewClimbsBackIn()
+        {
+            var w = World();
+            if (!w.TryGetTable(typeof(SubordinateOrders), out _)) w.RegisterManagedComponent<SubordinateOrders>();
+            var engine = Man(w, new Vector3(80f, 100f, 0f), hp: 100);
+            var man = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
+            var bearer = Man(w, new Vector3(92f, 100f, 0f), hp: 100);
+            var hurt = Man(w, new Vector3(92f, 100f, 0f), hp: 5);
+            foreach (var m in new[] { man, bearer }) if (!w.HasComponent<PersonCarrier>(m)) w.AddComponent(m, new PersonCarrier());
+            var arms = new PassengerBuffer { Count = 1 }; arms.Passengers[0] = hurt;
+            w.AddComponent(bearer, arms);
+            w.AddComponent(engine, new PassengerBuffer());
+            w.AddComponent(engine, new BehaviorState { InstanceId = 7, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.Firefight) });
+            var p = new FirefightParams { Target = new Vector3(100f, 100f, 0f), SearchMetres = 40f, StandOffMetres = 15f, Seconds = 900f };
+            var s = new FirefightState { Started = 1, StartedAt = (SimInstant)90.0, Stage = 3, CrewCount = 2, Crew0 = man, Crew1 = bearer };
+
+            for (int i = 0; i < 3; i++) Assert.Equal(NodeStatus.Running, FirefightBehavior.Run(ref p, ref s, engine, w));
+            Assert.True(CommandOrders.LastOrder(w, engine, man, out var order, out _));
+            Assert.Equal(BehaviorNames.Embark, order);
+            Assert.False(CommandOrders.LastOrder(w, engine, bearer, out _, out _));
+
+            ref var aboard = ref w.GetComponentRW<PassengerBuffer>(engine);
+            aboard.Count = 2; aboard.Passengers[0] = man; aboard.Passengers[1] = bearer;
+            Assert.Equal(NodeStatus.Success, FirefightBehavior.Run(ref p, ref s, engine, w));
+        }
+
+        /// <summary>⭐ <c>CE-13436</c> — every ground vehicle a station holds rides with a crew (a driver at least, and someone to get out): the fire engine's seats were empty.</summary>
+        [Fact]
+        public void CE13436_EveryStationsVehicle_HasACrew()
+        {
+            var db = (Fdp.Interfaces.ITkbDatabase)HrotEnvironment.CreateTkb();
+            foreach (long station in new[] { TkbEntityTypes.Station_Hospital, TkbEntityTypes.Station_Fire, TkbEntityTypes.Station_Police, TkbEntityTypes.Station_News })
+                foreach (var held in db.GetByType(station)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneStockDto>()!.Entries)
+                {
+                    var t = db.GetByType(held.Type)!;
+                    var seats = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>()?.Seats;
+                    Assert.True(seats is { Count: > 0 }, t.Name);
+                    Assert.True(seats!.Exists(x => x.Role == SeatRole.Driver && x.StartWith != 0), $"{t.Name}: nobody drives it");
+                    Assert.True(seats.Exists(x => x.Role != SeatRole.Driver && x.StartWith != 0), $"{t.Name}: nobody can get out of it");
+                }
+            Assert.Equal(4, db.GetByType(TkbEntityTypes.Truck_FireEngine)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>()!.Seats.FindAll(x => x.StartWith == TkbEntityTypes.Civilian_Firefighter).Count);
+        }
+
         /// <summary>⭐ The engine is NAMED by the order, never sniffed — and it is never sent as a stretcher bearer.</summary>
         [Fact]
         public void CE13331_TheNamedEngine_IsNeverTheStretcherBearer()

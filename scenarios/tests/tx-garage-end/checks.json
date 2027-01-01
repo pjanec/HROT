@@ -1,0 +1,102 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.3 (CE-13444 S-2). R-3130: realism rows strict.",
+  "runFor": 150,
+  "golden": true,
+  "expect": [
+    {
+      "name": "the garage door is shut while the car is inside",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "before": 1
+    },
+    {
+      "name": "a driver sits at the wheel",
+      "on": "field",
+      "who": "Car",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 1,
+      "before": 5
+    },
+    {
+      "name": "out",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Open",
+      "before": 20
+    },
+    {
+      "name": "the car comes out to the street",
+      "on": "near",
+      "who": "Car",
+      "point": "@street-point",
+      "within": 4,
+      "after": "out",
+      "before": "out+45"
+    },
+    {
+      "name": "the door is shut behind it before it is at the street",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "after": "out",
+      "before": "the car comes out to the street"
+    },
+    {
+      "name": "home",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Open",
+      "after": "the car comes out to the street",
+      "before": "the car comes out to the street+60"
+    },
+    {
+      "name": "the car stands inside",
+      "on": "near",
+      "who": "Car",
+      "point": "@garage-bay",
+      "within": 2.5,
+      "after": "home"
+    },
+    {
+      "name": "shut",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "after": "the car stands inside",
+      "before": "the car stands inside+15"
+    },
+    {
+      "name": "REALISM: the car is still there while the door comes down",
+      "on": "exists",
+      "who": "Car",
+      "for": 0.5,
+      "after": "the car stands inside",
+      "before": "shut+0.3"
+    },
+    {
+      "name": "then the car is gone",
+      "never": {
+        "on": "exists",
+        "who": "Car"
+      },
+      "after": "shut+1"
+    },
+    {
+      "name": "and the door stays shut",
+      "never": {
+        "on": "door",
+        "building": "house-garage-1",
+        "door": "bay",
+        "is": "Open"
+      },
+      "after": "shut+0.3"
+    }
+  ]
+}

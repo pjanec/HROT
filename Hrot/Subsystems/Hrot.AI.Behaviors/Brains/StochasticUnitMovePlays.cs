@@ -32,6 +32,8 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 Target;
         public MoveDrive Drive;
         public byte Reported;
+        /// <summary>CE-18140 — the order's road use.</summary>
+        public Fdp.Toolkit.Navigation.RoadUse Roads;
     }
 
     /// <summary>
@@ -66,7 +68,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <see cref="UnitMoveState.RouteFailed"/> is re-requested up to <see cref="MaxRouteRetries"/> times, then the step answers
         /// <see cref="DriveResult.Failed"/>. <see cref="DriveResult.Arrived"/> is the follower's own word (the TAIL at the end, M-3).
         /// </summary>
-        public static DriveResult Step(ref MoveDrive d, Vector3 target, UnitFormation formation, Entity self, EntityRepository world)
+        public static DriveResult Step(ref MoveDrive d, Vector3 target, UnitFormation formation, Entity self, EntityRepository world,
+                                       Fdp.Toolkit.Navigation.RoadUse roads = Fdp.Toolkit.Navigation.RoadUse.Unspecified)
         {
             if (!world.IsComponentTypeRegistered<AggregateUnit>() || !world.HasComponent<AggregateUnit>(self)) return DriveResult.Failed;
             ref readonly var u = ref world.GetComponentRO<AggregateUnit>(self);
@@ -86,7 +89,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             float depth = formation == UnitFormation.Column ? ColumnDepthOf(world, self, in u) : LineDepthMetres;   // a Line and the Assault line (B-4) are as deep as the area sink takes
             SimInstant now = CommandPictureOps.Now(world);
-            UnitMoves.Order(ref world.GetComponentRW<AggregateUnit>(self), target, formation, depth, now);
+            UnitMoves.Order(ref world.GetComponentRW<AggregateUnit>(self), target, formation, depth, now, roads);
             d.Started = 1;
             return DriveResult.Moving;
         }
@@ -110,7 +113,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Drive(ref StochasticMoveParams p, Entity self, EntityRepository world)
         {
-            switch (Step(ref p.Drive, p.Target, UnitFormation.Column, self, world))
+            switch (Step(ref p.Drive, p.Target, UnitFormation.Column, self, world, p.Roads))
             {
                 case DriveResult.Arrived:
                     if (p.Reported == 0) { p.Reported = 1; CommandNodes.ReportProgress(world, self, ProgressKind.Set, p.Target); }
@@ -155,7 +158,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [BehaviorResolver(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Move)]
         public static void Resolve(in MoveOrder order, ref Blackboard block, EntityRepository world, Entity self)
-            => block.Move = new StochasticMoveParams { Target = (Vector3)order.Location };
+            => block.Move = new StochasticMoveParams { Target = (Vector3)order.Location, Roads = order.RoadUse };
 
         [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Move, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(MoveOrder), Fulfils = nameof(OrderKind.Move), Categories = BehaviorCategory.Commander,
                   Description = "A stochastic unit marches to a point as a column (a route from the one planner, a path follower); Set on arrival.")]

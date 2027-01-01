@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The HROT management deck: 10 overview infographics, the README told visually (16:9 SVG).
+"""The HROT management deck: 12 overview infographics, the README told visually (16:9 SVG).
 
     python3 scripts/gen-mgmt-slides.py            # -> docs/presentation/mgmt/*.svg
 
@@ -110,7 +110,7 @@ def m04_coverage():
     groups = [("THE FIGHT", BLUE, [("Individual soldier", 7, 0, 0), ("Squad and platoon", 6, 0, 0), ("Built-up areas", 6, 1, 0),
                                    ("Vehicles and armour", 8, 0, 0), ("Air and air defence", 7, 0, 0), ("Fires and obstacles", 6, 0, 0),
                                    ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3), ("Sea and rivers", 11, 4, 0),
-                                   ("Modern front", 6, 1, 0), ("Living City", 7, 0, 0)]),
+                                   ("Modern front", 6, 1, 0), ("Living City", 15, 2, 0)]),
               ("THE EXERCISE", GREEN, [("Running an exercise", 8, 0, 0), ("Mission planning", 6, 1, 0), ("Evaluation and scoring", 5, 1, 0),
                                       ("Authoring", 6, 0, 0)]),
               ("PEOPLE", PURPLE, [("Serious gaming", 10, 0, 0), ("Individual training", 12, 4, 0)]),
@@ -283,7 +283,7 @@ def m09_scale_and_llm():
 def m10_proven():
     s = Svg("HROT — proven, not promised")
     s.header("Proven, not promised", "Every capability ships with scenarios the machine judges, run as regression tests")
-    nums = [("500+", "scenarios judged\nby machine", GREEN), ("25 000+", "automated\ntests", ORANGE), ("1 · 4 · 8", "threads — the\nsame result", BLUE),
+    nums = [("1 000+", "scenarios judged\nby machine", GREEN), ("25 000+", "automated\ntests", ORANGE), ("1 · 4 · 8", "threads — the\nsame result", BLUE),
             ("100+", "capabilities built\nand proven", PURPLE)]
     for i, (n, t, c) in enumerate(nums):
         x = 60 + i * 375
@@ -319,7 +319,7 @@ def m11_ai_dev():
             s.arrow(x + 320, 275, x + 370, 275, c=INK, sw=3)
     s.text(800, 450, "⇒  the machine judges each scenario by its checks — never a person reading a log", SUB, 19, "middle")
     tiles = [("🧩", "Easy and safe to extend", "a change that breaks an old\nfeature turns its scenarios red", BLUE, BLUE_BG),
-             ("💶", "Cheap to maintain", "600+ feature scenarios and\n25 000+ tests guard every change", GREEN, GREEN_BG),
+             ("💶", "Cheap to maintain", "1 000+ feature scenarios and\n25 000+ tests guard every change", GREEN, GREEN_BG),
              ("⚡", "Fast to integrate", "new features and behaviours\nland in days, not months", ORANGE, ORANGE_BG)]
     for i, (g, t, d, c, bg) in enumerate(tiles):
         x = 60 + i * 500
@@ -331,6 +331,35 @@ def m11_ai_dev():
     s.save("10-built-for-ai-agents.svg")
 
 
+# ── 10b. features and fixes, almost autonomously — the agent team ──────────────────────────────────────────────────
+def m12_live_to_fix():
+    s = Svg("HROT — features and fixes, almost autonomously")
+    s.header("Features and fixes — almost autonomously", "A team of AI agents builds HROT; a coordinating agent runs the team, people decide")
+    steps = [("💬", "A person says what\nthey want — or\nwhat looks wrong", BLUE, BLUE_BG),
+             ("🧭", "The coordinator turns\nit into tasks for\nfree lanes", ORANGE, ORANGE_BG),
+             ("🛠️", "Each lane designs,\nbuilds and proves it\nwith scenarios", PURPLE, PURPLE_BG),
+             ("🔁", "Merged every hour;\na recording explains\nwhat went wrong", GREEN, GREEN_BG)]
+    for i, (g, t, c, bg) in enumerate(steps):
+        x = 60 + i * 375
+        s.box(x, 150, 315, 250, "#FFFFFF", c, rx=16)
+        icon(s, x + 157, 210, 38, g, c, bg)
+        lines(s, x + 157, 285, t, INK, 18, 27, "middle", weight="bold")
+        if i < 3:
+            s.arrow(x + 320, 275, x + 370, 275, c=INK, sw=3)
+    s.text(800, 450, "⇒  every run records every unit at every frame — a bug is measured from the recording, no re-run, no added logging", SUB, 18, "middle")
+    tiles = [("🤝", "A team of agents", "about ten lanes build in parallel;\nthe coordinator assigns, merges hourly\nand prevents duplicated work", BLUE, BLUE_BG),
+             ("🌙", "Overnight, not months", "doors on every vehicle: asked at 00:30,\nbuilt across four lanes by morning;\n7 live problems routed within the hour", ORANGE, ORANGE_BG),
+             ("🧑‍✈️", "People stay in charge", "they say what they want, decide the\nforks and correct; the agents design,\nbuild, prove — the machine judges", GREEN, GREEN_BG)]
+    for i, (g, t, d, c, bg) in enumerate(tiles):
+        x = 60 + i * 500
+        s.box(x, 500, 480, 300, "#FFFFFF", c, rx=16)
+        icon(s, x + 240, 565, 40, g, c, bg)
+        s.text(x + 240, 650, t, c, 23, "middle", weight="bold")
+        lines(s, x + 240, 695, d, SUB, 17, 26, "middle")
+    s.footer("docs/CAPABILITIES.md §1f · docs/USAGES.md U-32 / U-33 · README.md 'Built for development with AI agents'")
+    s.save("10b-live-look-to-a-fix.svg")
+
+
 if __name__ == "__main__":
     m01_title(); m02_what_it_is(); m03_why(); m04_coverage()
-    m04b_land_sea_air(); m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven(); m11_ai_dev()
+    m04b_land_sea_air(); m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven(); m11_ai_dev(); m12_live_to_fix()

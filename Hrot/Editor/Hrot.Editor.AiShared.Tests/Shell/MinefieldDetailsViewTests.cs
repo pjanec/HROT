@@ -25,6 +25,7 @@ namespace Hrot.Editor.AiShared.Tests.Shell;
 /// Known at start / Mines in ONE value column, then the Lanes (one row each, a trash glyph at the right) and Add lane; every edit ONE undo step; Add lane hands the field to the host's line tool; the Mines line is derived. The frame test SKIPS without a display
 /// (<c>xvfb-run -a dotnet test … --filter MinefieldDetailsViewTests</c>); it measures the mockup's layout from <see cref="MinefieldDetailsView.Rects"/>, and 🔴 red-proof: a form that never writes the anti-handling byte leaves it as it was.
 /// </summary>
+[Collection(Hrot.Editor.AiShared.Tests.PanelSnapshotTestCollection.Name)]   // it turns the panel capture on
 public sealed class MinefieldDetailsViewTests
 {
     private sealed class Recorder : IEditStepRecorder
@@ -144,5 +145,52 @@ public sealed class MinefieldDetailsViewTests
         Click(frame, Draw, (r["lane0.delete"].Min + r["lane0.delete"].Max) * 0.5f);
         Assert.Equal(0, w.GetComponentRO<Minefield>(e).LaneCount);
         Assert.Equal(new[] { "begin Delete lane", "end" }, rec.Log);
+    }
+
+    /// <summary>⭐ <c>CE-18139</c> — a walk sets the type with what the form PUBLISHES and nothing else: it reads "Mixed", clicks the published Type rectangle, then the published "type.at" row, and reads "AT".</summary>
+    [SkippableFact]
+    public void CE18139_TheForm_PublishesItsValuesAndItsControls_SoAWalkCanSetTheType()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var (w, e) = World();
+        var view = new MinefieldDetailsView(() => w);
+        using var frame = UiFrameHarness.Begin(780, 560);
+        new EditorFontService().Initialize(1f, 1f);
+        var selected = Context(e);
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(750, 500));
+            ImGui.Begin("Details — Minefield##mfp");
+            view.Draw(selected, "rail");
+            ImGui.End();
+        }
+        MinefieldDetailsViewPanelViewModel Read() => Assert.IsType<MinefieldDetailsViewPanelViewModel>(Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet("rail/details.minefield"));
+        Vector2 At(string control) { var c = Assert.Single(Read().Controls, x => x.Name == control); return new Vector2((c.X + c.X2) / 2f, (c.Y + c.Y2) / 2f); }
+        void Press(Vector2 at)
+        {
+            frame.Step(() => { Pos(at.X, at.Y); Draw(); });
+            frame.Step(() => { Pos(at.X, at.Y); ImGui.GetIO().AddMouseButtonEvent(0, true); Draw(); });
+            frame.Step(() => { Pos(at.X, at.Y); ImGui.GetIO().AddMouseButtonEvent(0, false); Draw(); });
+            frame.StepN(3, Draw);
+        }
+        bool was = Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = true;
+        try
+        {
+            frame.StepN(6, Draw);
+            var vm = Read();
+            Assert.True(vm.Applies);
+            Assert.Equal(("Mixed (AP + AT)", 14f, 85f, 1 << (int)ForceId.Friend, 1), (vm.Type, vm.SpacingM, vm.OrientationDeg, vm.KnownAtStartSides, vm.LaneCount));
+            Assert.DoesNotContain(vm.Controls, c => c.Name.StartsWith("type."));   // the list is closed
+            Press(At("type"));
+            Press(At("type.at"));
+            Assert.Equal(MineType.AntiTank, w.GetComponentRO<Minefield>(e).Type);
+            Assert.Equal("AT (anti-tank)", Read().Type);
+
+            selected = new DetailsContext(SelectionOrigin.Unknown, Array.Empty<IAssetSubSelection>(), Array.Empty<Entity>(), null, "Scenario", VariableRunState.Planning);
+            frame.StepN(2, Draw);
+            Assert.False(Read().Applies);   // nothing selected is SAID, not silence
+        }
+        finally { Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = was; }
     }
 }
