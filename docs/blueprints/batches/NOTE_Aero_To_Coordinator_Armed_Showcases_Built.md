@@ -39,7 +39,7 @@ index 5fb3551f2c..64b2ef6fbd 100644
 
 The rail: `AVehicleHandedToSumoArrivesTests.CE19055_*` (with and without priority); traffic suite 125 of 125.
 
-Smoke once for the SumoSharp change: ⏳ running.
+Smoke once for the SumoSharp change: **78 of 78**, 0 void, 58 min of runs (at `949aa85bca`, before this merge; resumed once after a container restart).
 
 ## Two more defects, filed for you to assign
 
