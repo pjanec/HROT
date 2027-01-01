@@ -11,6 +11,10 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-01` 08:20** — user: *"yes push the SumoSharp fix, and do CD-0 now with terrain"* ⇒ SumoSharp `main` → `36c5125` (CE-19055, the blue-light lane change), HROT synced (`--verify` clean), aero told · **terrain CE-13432 CD-0** (the HQ closes an incident and answers several) dispatched, designed in Urban Incident §21.5.
+
+⭐ **`2027-01-01` 08:04 hourly check** — merged ui 3, tutorial 2, terrain 1, ship 3; checks OK. ✅ tutorial T114 (CE-13343) key 15/15 · ui CE-13424 started · ship CE-16046 · terrain idle (nothing assigned) · behaviors silent since 23:41. ⏳ USER: CE-19055 push · CD-0.
+
 ⭐ **`2027-01-01` 07:04 hourly check** — merged ui 5, tutorial 2, terrain 2; checks OK. ✅ ui CE-13406 park benches (smoke 76/76) ⇒ steered to its queued CE-13424 · ✅ terrain CE-13431 G9 (smoke 78/78) ⇒ CLAUDE.md instrument case ④ narrowed (only a node with no brain) · ✅ tutorial CE-13425 animals in the nice city (78/78) ⇒ steered to T114 (CE-13343). Status lines corrected: CE-13349 / CE-13350 DONE (ship), CE-13365 BUILDING (ship), CE-13366 built? (ship to close). terrain idle. ⏳ USER: CE-19055 push · CD-0.
 
 ⭐ **`2027-01-01` 06:04 hourly check** — merged tutorial 1, drone 3, ship 2; checks OK. ✅ tutorial CE-13425 the animal showcases' references · drone CE-15056 (a walking hurt man is never taken to hospital) · ship CE-16048 · quiet: behaviors (since 23:41 — session likely stopped), aero (waits on CE-19055's SumoSharp push), backend (04:27, back to CE-13423). ⏳ USER: CE-19055 push · CD-0.

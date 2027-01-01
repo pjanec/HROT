@@ -20,8 +20,7 @@ current-answer: the INCIDENT PLAN section; below it is history
 | 6 | **CE-13425** the animals in the nice city | ✅ DONE, 13 / 13 each, smoke 78 / 78 ([note](NOTE_Tutorial_To_Coordinator_CE13425_Animals_In_The_Nice_City_Done.md)) |
 | 7 | **CE-13430** T119 | moved to drone by the coordinator |
 | 8 | **CE-18134** `pl-witness` flipped once | 📋 open, it passes; cause unknown |
-
-**Idle — waiting for a handoff** *(`2027-01-01`)*.
+| 9 | **CE-13343** T114 bulldozers and shells | ✅ DONE, key 15 / 15 |
 
 **Notes sent:** to ship: [the cow nudge](NOTE_Tutorial_To_Ship_The_Cow_Nudge_Now_Applies_To_Parked_Cars.md) (settled here with CE-13369) · [the brake stops for standing men](NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men.md) (✅ fixed by ship 23:47).
 

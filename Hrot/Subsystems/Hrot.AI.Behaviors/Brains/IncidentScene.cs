@@ -362,10 +362,16 @@ namespace Hrot.AI.Behaviors.Brains
                 float along = Vector2.Dot(d, way);
                 if (along <= 0f || along > reach || MathF.Abs(d.X * way.Y - d.Y * way.X) > 0.5f * hull.Width + ManDownBesideM) continue;
                 if (world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;
-                if (Fdp.Toolkit.Combat.Injury.StateOf(world, e) == Fdp.Toolkit.Combat.InjuryState.Incapacitated) return true;
+                var hurt = Fdp.Toolkit.Combat.Injury.StateOf(world, e);
+                if (hurt == Fdp.Toolkit.Combat.InjuryState.Incapacitated || (hurt == Fdp.Toolkit.Combat.InjuryState.Wounded && WaitsForHelp(world, e))) return true;
             }
             return false;
         }
+
+        /// <summary>⭐ <c>CE-16046</c> — a wounded CIVILIAN who stands: he waits to be treated and steps aside for nobody (CE-18124, the walker's half of this rule), so the vehicle that comes for him stops short of him.
+        /// 📐 ir-incident-medics: the called-in ambulance drove over the walking wounded man at 160 s. One who walks gives way as ever.</summary>
+        private static bool WaitsForHelp(EntityRepository world, Entity man)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>() && world.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(man) && Standing(world, man);
 
         /// <summary>⭐ <c>CE-18118</c> — the room two waiting vehicles leave between them (m, bumper to bumper).</summary>
         public const float QueueGapM = 2.5f;

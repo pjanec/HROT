@@ -838,9 +838,9 @@ Engineers lay, recover and blow assault and floating bridges, and units cross br
 Bombs, shells, tank rounds, charges and rams collapse buildings, hole walls and break glass.
 
 - `PEOPLE-RAM-BUILDING` — A tank collapses a building and drives through, while a light car is held by it · `tut-14b-tank-through-garage`
-- `TERRAIN-VEHICLE-RAMS-BUILDING` — A bulldozer or tank drives through small solid buildings and collapses them, while light vehicles are held. · `sc-dozer-sheds`, `sc-tank-through-garage`
+- `TERRAIN-VEHICLE-RAMS-BUILDING` — A bulldozer or tank drives through small solid buildings and collapses them, while light vehicles are held. · `sc-dozer-sheds`, `tut-114-bulldozers-and-shells`, `sc-tank-through-garage`
 - `TERRAIN-BOMB-COLLAPSES-BUILDING` — An aircraft bomb collapses a building and kills the occupant. · `bd-destruction`
-- `TERRAIN-SHELL-COLLAPSES-SOLID` — Artillery HE flattens small solid buildings but not ones too big for its explosive charge. · `sc-garage-shelled`
+- `TERRAIN-SHELL-COLLAPSES-SOLID` — Artillery HE flattens small solid buildings but not ones too big for its explosive charge. · `sc-garage-shelled`, `tut-114-bulldozers-and-shells`
 - `TERRAIN-TANK-ROUND-WALL-HOLE` — A tank's HE round makes a hole in a wall that opens line of sight. · `bd-destruction`
 - `TERRAIN-DEMOLITION-CHARGE-BREACH` — A demolition charge blows a passage in a building wall that men then walk through, leaving no pit. · `bd-destruction`
 - `TERRAIN-WINDOW-GLASS-BREAKS` — Glass window panes break from rounds fired out through them or repeatedly in through them. · `gw-fire-out`, `gw-shoot-the-window`
