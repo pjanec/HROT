@@ -2648,6 +2648,7 @@ sequenceDiagram
 | the stand is a point in the MIDDLE of the road: 📐 each drove up level with it, turned square across the street and stood so (31°, 47°, 54°) | level with it in its own lane, along the street, it stops there (`LevelWith`) |
 | the exit road is the rendezvous: 📐 the loaded ambulance drove 130 m north and back through the scene to a hospital in the west, bumping a parked one | straight home when the exit road makes the way more than 40 m longer |
 | two that meet: nothing braked for one coming the other way, and two nose to nose each waited for the other | Motion Domains §5f.3 |
+| a run on its own way stood still with its move on and nothing noticed: 📐 drone's `tut-119` | after 20 s still it asks for the move again, with fresh tries to get free |
 
 ⏳ Not here: an empty ambulance nobody needs stays on its stand until the incident closes (CE-13432, §21.5a slice S3). ⚠ The user's full jam was never reproduced headless; each cause above was.
 
