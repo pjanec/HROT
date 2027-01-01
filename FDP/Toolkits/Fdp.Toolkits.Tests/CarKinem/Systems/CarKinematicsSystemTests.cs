@@ -5116,7 +5116,7 @@ namespace CarKinem.Tests.Systems
 
         /// <summary>
         /// ⭐⭐⭐ <c>CE-13434</c> — drone's T119 note: the loaded ambulance has a house close on its right, people who do not move about its left side and its front, and has to go to a place behind it on the left. It backs out, goes
-        /// round them and gets there; nobody is touched. 🔴 Red-proofs: people not gone round and the swing not backed out of ⇒ it stands there for good · the people not in the rehearsal ⇒ touched or stuck.
+        /// round them and gets there; nobody is touched. 🔴 Red-proof: nobody steps aside ⇒ rows 2, 3 stand there for good.
         /// </summary>
         [Theory]
         [InlineData(0)]
