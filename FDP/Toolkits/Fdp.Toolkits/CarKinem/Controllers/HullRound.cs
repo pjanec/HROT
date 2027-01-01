@@ -18,6 +18,9 @@ namespace CarKinem.Controllers
         /// <summary>A hull whose base is farther than this above or below his feet (m) is on another level.</summary>
         public const float LevelM = 2.5f;
 
+        /// <summary>Into how many parts a side is cut to see whether the way along it is open.</summary>
+        private const int SideSamples = 4;
+
         /// <summary>Is there ground to walk on at a point (the walking mesh); a world without one says yes.</summary>
         public interface IGround { bool Walkable(Vector2 at); }
 
@@ -88,21 +91,40 @@ namespace CarKinem.Controllers
         {
             ref readonly var box = ref boxes[b];
             var half = Half(in box);
+            // ⭐ how far off each side he walks: wide where it is open, close by where it is not (between two parked cars), shut where a wall stands up to it. Side i lies between corner i and the next
+            int shut = 0;
+            Span<float> off = stackalloc float[4];
+            for (int i = 0; i < 4; i++)
+            {
+                off[i] = CornerOffM;
+                if (Open(boxes, b, half, i, CornerOffM, in ground)) continue;
+                off[i] = TightCornerOffM;
+                if (!Open(boxes, b, half, i, TightCornerOffM, in ground)) shut |= 1 << i;
+            }
             Span<Vector2> corner = stackalloc Vector2[4];
             for (int i = 0; i < 4; i++)
             {
-                corner[i] = new Vector2(float.NaN);
-                for (int w = 0; w < 2; w++)
-                {
-                    var c = CornerOf(half, i, w == 0 ? CornerOffM : TightCornerOffM);
-                    var at = World(in box, c);
-                    if (InAnother(boxes, b, at) || !ground.Walkable(at)) continue;
-                    corner[i] = c;
-                    break;
-                }
+                int before = (i + 3) & 3;   // corner i: between side i-1 and side i; the even sides are the long ones
+                float x = (i & 1) == 0 ? off[before] : off[i], y = (i & 1) == 0 ? off[i] : off[before];
+                corner[i] = new Vector2((i is 0 or 3 ? 1f : -1f) * (half.X + x), (i < 2 ? 1f : -1f) * (half.Y + y));
+                var at = World(in box, corner[i]);
+                if (InAnother(boxes, b, at) || !ground.Walkable(at)) corner[i] = new Vector2(float.NaN);
             }
-            Vector2 from = Local(in box, here), to = Local(in box, goal), next = Next(from, to, half, corner);
+            Vector2 from = Local(in box, here), to = Local(in box, goal), next = Next(from, to, half, corner, shut);
             return next == to ? goal : World(in box, next);
+        }
+
+        /// <summary>Can he walk along side <paramref name="i"/> of a hull, <paramref name="off"/> m from it, as far as the hull reaches?</summary>
+        private static bool Open<TGround>(ReadOnlySpan<VesselBox> boxes, int b, Vector2 half, int i, float off, in TGround ground) where TGround : struct, IGround
+        {
+            for (int k = 0; k <= SideSamples; k++)
+            {
+                float f = 2f * k / SideSamples - 1f;
+                var p = i switch { 0 => new Vector2(f * half.X, half.Y + off), 1 => new Vector2(-half.X - off, f * half.Y), 2 => new Vector2(f * half.X, -half.Y - off), _ => new Vector2(half.X + off, f * half.Y) };
+                var at = World(in boxes[b], p);
+                if (InAnother(boxes, b, at) || !ground.Walkable(at)) return false;
+            }
+            return true;
         }
 
         private static bool InAnother(ReadOnlySpan<VesselBox> boxes, int b, Vector2 at)
@@ -114,11 +136,11 @@ namespace CarKinem.Controllers
 
         /// <summary>
         /// ⭐⭐ <c>CE-13421</c> — the next point on the SHORTEST way from <paramref name="from"/> to <paramref name="goal"/> round a box of half extents <paramref name="half"/> (all in the box's frame): the goal when the
-        /// straight line clears it or no way is open, else one of the four corners (in order round it; NaN = closed).
+        /// straight line clears it or no way is open, else one of the four corners (in order round it; NaN = closed; bit i of <paramref name="shut"/>: no way from corner i to the next).
         /// 📐 The swimmers' detour (<c>OpenWaterSteer</c>, built here first) picks its side by bearing and keeps it by the mover's state or motion; asked afresh beside the hull it named two corners in turn, and a medic
         /// 6 cm off an ambulance never boarded (drone, <c>ir-traffic-accident</c>).
         /// </summary>
-        public static Vector2 Next(Vector2 from, Vector2 goal, Vector2 half, ReadOnlySpan<Vector2> corner)
+        public static Vector2 Next(Vector2 from, Vector2 goal, Vector2 half, ReadOnlySpan<Vector2> corner, int shut = 0)
         {
             if (Out(from, half) < 0f)   // pressed into its side: he starts at the nearest face
             {
@@ -136,7 +158,7 @@ namespace CarKinem.Controllers
                     for (int side = 1; side <= 3; side += 2)
                     {
                         int n = (i + side) & 3;
-                        if (rest[n] < float.MaxValue && !float.IsNaN(corner[i].X)) rest[i] = MathF.Min(rest[i], Vector2.Distance(corner[i], corner[n]) + rest[n]);
+                        if ((shut & 1 << (side == 1 ? i : n)) == 0 && rest[n] < float.MaxValue && !float.IsNaN(corner[i].X)) rest[i] = MathF.Min(rest[i], Vector2.Distance(corner[i], corner[n]) + rest[n]);
                     }
             int best = -1;
             float shortest = float.MaxValue;
@@ -150,7 +172,6 @@ namespace CarKinem.Controllers
             return best < 0 ? goal : corner[best];
         }
 
-        private static Vector2 CornerOf(Vector2 half, int i, float off) => new((i is 0 or 3 ? 1f : -1f) * (half.X + off), (i < 2 ? 1f : -1f) * (half.Y + off));
         private static Vector2 Half(in VesselBox box) => new(box.HalfLength, box.HalfWidth);
         private static Vector2 Local(in VesselBox box, Vector2 p) { var d = p - box.Centre; return new Vector2(Vector2.Dot(d, box.Axis), d.Y * box.Axis.X - d.X * box.Axis.Y); }
         private static Vector2 World(in VesselBox box, Vector2 p) => box.Centre + box.Axis * p.X + new Vector2(-box.Axis.Y, box.Axis.X) * p.Y;

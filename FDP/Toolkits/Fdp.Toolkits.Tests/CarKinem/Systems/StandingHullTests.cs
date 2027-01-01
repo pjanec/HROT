@@ -148,6 +148,9 @@ namespace CarKinem.Tests.Systems
             Span<Vector2> path = stackalloc Vector2[] { new(52, 50.5f), new(70, 50.5f) };
             Assert.True(HullRound.Steer(Standing(), path[0], 0f, path, new Side(_ => true), out var to)); Assert.True(to.Y > 50f);             // ★ the nearer side
             Assert.True(HullRound.Steer(Standing(), path[0], 0f, path, new Side(p => p.Y < 50f), out to)); Assert.True(to.Y < 50f);            // ★ closed there: the other
+            Span<Vector2> across = stackalloc Vector2[] { new(62, 45), new(62, 56) };                                                             // the car's side is ahead, its front end is nearer
+            Assert.True(HullRound.Steer(Standing(), across[0], 0f, across, new Side(_ => true), out to)); Assert.True(to.X > 62f);
+            Assert.True(HullRound.Steer(Standing(), across[0], 0f, across, new Side(p => p.X < 63.5f || MathF.Abs(p.Y - 50f) > 0.5f), out to)); Assert.True(to.X < 60f);   // ★ a wall built up to that end
             Assert.False(HullRound.Steer(Standing(), path[0], 0f, path, new Side(_ => false), out _));                                         // ★ no way: as before
             Assert.False(HullRound.Steer(Standing(), path[0], 4f, path, new Side(_ => true), out _));                                          // ★ a bridge over it
             _w.GetComponentRW<VehicleState>(car).Speed = 3f;

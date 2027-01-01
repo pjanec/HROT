@@ -1,0 +1,633 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "indirect-fire-range",
+  "description": "What: People on foot sent straight at vehicles that stand: a man at a car from behind, a man at a car's side, a squad at a tanker across its way, a man at a row of parked cars, a man at a car with a sandbag wall against its near end. How to judge: each goes round the vehicle by the nearer open end, close by it, never through it, and walks on to where he was sent; the man at the wall takes the other end."
+ },
+ "entities": {
+  "d8a468f9-7b4a-591f-a74a-bfa71a73b4f8": {
+   "SimTransform": {
+    "Position": [
+     600,
+     120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 502
+   },
+   "EntityInfo": {
+    "Name": "Car 1",
+    "ForceId": "Neutral"
+   }
+  },
+  "1409bd74-168c-5fc6-a354-d04cbb8f13c3": {
+   "SimTransform": {
+    "Position": [
+     585,
+     120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Walker 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "target": [
+      618,
+      120,
+      0
+     ],
+     "speed": 1.5,
+     "arrivalRadius": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "555c46c6-1df3-5688-a2b8-85bede8f038e": {
+   "SimTransform": {
+    "Position": [
+     600,
+     140,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 502
+   },
+   "EntityInfo": {
+    "Name": "Car 2",
+    "ForceId": "Neutral"
+   }
+  },
+  "e72433de-a89f-592d-ae58-3c7adb13d482": {
+   "SimTransform": {
+    "Position": [
+     585,
+     141,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Walker 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "target": [
+      618,
+      141,
+      0
+     ],
+     "speed": 1.5,
+     "arrivalRadius": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "8c85aa40-fb6f-50be-9991-28397f2f8675": {
+   "SimTransform": {
+    "Position": [
+     605,
+     180,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 152
+   },
+   "EntityInfo": {
+    "Name": "Truck",
+    "ForceId": "Neutral"
+   }
+  },
+  "7ad4f027-7cc3-52f6-bc71-873445bcda41": {
+   "SimTransform": {
+    "Position": [
+     585,
+     180,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Section",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "Order.Move",
+    "Params": {
+     "Location": [
+      630,
+      180,
+      0
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "3b2bcf8e-e529-59df-bea0-aba9061d9cd4": {
+   "SimTransform": {
+    "Position": [
+     585.0,
+     178,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Section Soldier 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "7ad4f027-7cc3-52f6-bc71-873445bcda41",
+    "Designation": "SquadLeader"
+   }
+  },
+  "ddd99937-79eb-5a89-a6f5-ea22219a19b1": {
+   "SimTransform": {
+    "Position": [
+     583.5,
+     178,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Section Soldier 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "7ad4f027-7cc3-52f6-bc71-873445bcda41",
+    "Designation": "Wingman"
+   }
+  },
+  "5fcd1a7f-21da-58fb-953b-1478cb54a0c6": {
+   "SimTransform": {
+    "Position": [
+     582.0,
+     178,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Section Soldier 3",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "7ad4f027-7cc3-52f6-bc71-873445bcda41",
+    "Designation": "Wingman"
+   }
+  },
+  "e5d26ae6-cc15-5edd-b142-bdce9b867cd5": {
+   "SimTransform": {
+    "Position": [
+     585.0,
+     181,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Section Soldier 4",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "7ad4f027-7cc3-52f6-bc71-873445bcda41",
+    "Designation": "Wingman"
+   }
+  },
+  "83eae226-629b-5c21-a181-e249e6a8e354": {
+   "SimTransform": {
+    "Position": [
+     583.5,
+     181,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Section Soldier 5",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "7ad4f027-7cc3-52f6-bc71-873445bcda41",
+    "Designation": "Wingman"
+   }
+  },
+  "0ac3a126-c261-5eeb-a262-de5911025496": {
+   "SimTransform": {
+    "Position": [
+     582.0,
+     181,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Section Soldier 6",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "7ad4f027-7cc3-52f6-bc71-873445bcda41",
+    "Designation": "Wingman"
+   }
+  },
+  "e29f073e-9dec-5be8-b232-d08d8a25a2b5": {
+   "SimTransform": {
+    "Position": [
+     600,
+     214.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 502
+   },
+   "EntityInfo": {
+    "Name": "Row Car 1",
+    "ForceId": "Neutral"
+   }
+  },
+  "a6b69049-85d1-5a10-a449-ea6425a298ae": {
+   "SimTransform": {
+    "Position": [
+     600,
+     219.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 502
+   },
+   "EntityInfo": {
+    "Name": "Row Car 2",
+    "ForceId": "Neutral"
+   }
+  },
+  "df97c8ea-24f4-5658-b525-9551afe4e010": {
+   "SimTransform": {
+    "Position": [
+     600,
+     225.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 502
+   },
+   "EntityInfo": {
+    "Name": "Row Car 3",
+    "ForceId": "Neutral"
+   }
+  },
+  "6e3167aa-66e5-5885-ae36-e845573c5e8e": {
+   "SimTransform": {
+    "Position": [
+     585,
+     220,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Walker 3",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "target": [
+      618,
+      220,
+      0
+     ],
+     "speed": 1.5,
+     "arrivalRadius": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "74f42a46-4541-5f65-a343-e4e5845d0c3f": {
+   "SimTransform": {
+    "Position": [
+     600,
+     250,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 502
+   },
+   "EntityInfo": {
+    "Name": "Wall Car",
+    "ForceId": "Neutral"
+   }
+  },
+  "4cf1353a-4e83-5bdd-a222-595343c3dae1": {
+   "SimTransform": {
+    "Position": [
+     600,
+     253.85,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8807
+   },
+   "EntityInfo": {
+    "Name": "Wall 1",
+    "ForceId": "Neutral"
+   }
+  },
+  "ccf65013-ce91-5e5d-91d9-30ed5ece2e50": {
+   "SimTransform": {
+    "Position": [
+     600,
+     256.95,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8807
+   },
+   "EntityInfo": {
+    "Name": "Wall 2",
+    "ForceId": "Neutral"
+   }
+  },
+  "9afc60dc-738c-5df1-853b-8c667e6e2413": {
+   "SimTransform": {
+    "Position": [
+     600,
+     260.05,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707107,
+     0.707107
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8807
+   },
+   "EntityInfo": {
+    "Name": "Wall 3",
+    "ForceId": "Neutral"
+   }
+  },
+  "0c896848-1f58-5836-8330-dc79aa1ccf0f": {
+   "SimTransform": {
+    "Position": [
+     585,
+     251,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Walker 4",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "target": [
+      618,
+      251,
+      0
+     ],
+     "speed": 1.5,
+     "arrivalRadius": 1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

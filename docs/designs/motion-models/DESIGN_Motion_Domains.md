@@ -936,7 +936,7 @@ step — its own model owns its pace. A substep that begins a crossing, boards o
 substeps (the rest of that tick's motion is skipped; the next tick carries on). Rails: `CarKinematicsSystemTests.CE18079_*` (red-proved: no substeps ⇒ the
 measured weave; 0 extra allocation per frame).
 
-## 5n. A walker goes round a vehicle that stands — `CE-16047` (`2027-01-01`, ship; build-state: READY-TO-BUILD)
+## 5n. A walker goes round a vehicle that stands — `CE-16047` (`2027-01-01`, ship; build-state: BUILDING)
 
 📐 **Measured** (`hv-squad-rear-ramp`, live): a squad ordered on past the Puma it got out of 30 s before walks through the hull (132 s, 140 s). A live vehicle is not in the walking mesh (`StaticObstacleBake` cuts placed
 obstacle entities only), and a walker's avoidance keeps off its MIDDLE (`ApplyCollisionAvoidance`: a point), so along a 7 m hull he cuts the corners or crosses it.
@@ -955,7 +955,7 @@ obstacle entities only), and a walker's avoidance keeps off its MIDDLE (`ApplyCo
 classDiagram
   class CarKinematicsSystem { <<exists>> +Vessels : VesselBoxes ; +Standing : VesselBoxes  NEW }
   class VesselBoxes { <<exists>> +Fill(water) ; +FillStanding(world)  NEW }
-  class HullRound { <<NEW, from BoardingDoors>> +NextRound(from, goal, half, closed) Vector2 }
+  class HullRound { <<NEW, from BoardingDoors>> +Steer(boxes, here, z, path, ground) bool ; +Next(from, goal, half, corners, shut) Vector2 }
   class BoardingDoors { <<exists>> -RoundHull  retired }
   CarKinematicsSystem --> VesselBoxes : fills once per tick, serial
   CarKinematicsSystem --> HullRound : each walker, each tick
@@ -971,7 +971,7 @@ sequenceDiagram
   P->>P: Standing = land vehicles under 0.6 m/s, with no deck
   W->>W: the next corner of his path (HumanGait.Aim)
   loop the nearest box across that leg
-    W->>H: NextRound(here, corner, box)
+    W->>H: Steer(standing hulls, here, his path's next 30 m)
     H-->>W: that corner, or the hull's corner to go by
   end
   W->>W: heading there, then avoidance as today
@@ -994,7 +994,8 @@ graph TD
 | **WR-2** | a hull counts while it stands (under 0.6 m/s, `VehicleStandingMps`); a moving one stays avoidance's | sweeping moving hulls: a walker would turn back from every passing car |
 | **WR-3** | ⛔ not a vehicle with a deck or a cabin men walk in (its walls and its way aboard are its own, CE-3607), nor the one that carries him | its outline covers the ramp he is to walk up |
 | **WR-4** | a goal INSIDE the outline (a door, a seat, a body under it) is walked to as today | he would circle it |
-| **WR-5** | a corner with no walkable ground is closed; both ways closed ⇒ as today | he would press against a wall for good (a car parked at a house) |
+| **WR-5** | each side of the hull is walked 1.05 m off where that is open (walkable, no other hull within 0.25 m), 0.45 m off where it is not (between two parked cars), and is shut where a wall stands up to it; every way shut ⇒ as today | he would press against a wall for good (a car parked at a house) |
+| **WR-7** | he turns off when his path enters the hull within 6 m, and aims past it at the path's own next corner, never at the spot where the line leaves the hull | that spot moves with a man who has no path but a line: he would change sides |
 | **WR-6** | ⛔ personal space, the frustration watchdog and `AllowReplan` untouched (R-4473) | |
 
 ⚠ **Blast radius: every walker near a parked vehicle** — boarding, cover behind cars, crowds, patrols. ⇒ acceptance: `hv-squad-rear-ramp`'s hull rows to the end of the run · NEW `wk-round-parked-cars` (a man past one car, a squad past a

@@ -57,8 +57,7 @@
      0
     ],
     "within": 1.7
-   },
-   "before": 129
+   }
   },
   {
    "name": "(R2) nobody walks through the Puma's hull (x -2.4)",
@@ -72,8 +71,7 @@
      0
     ],
     "within": 1.5
-   },
-   "before": 129
+   }
   },
   {
    "name": "(R2) soldier 1 does not walk through the VAB's front",
