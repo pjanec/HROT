@@ -673,6 +673,13 @@ all — and the walk then reports *"nothing matched in the picker"* / *"the map-
 ⭐⭐ **The habit:** every walk reads `GET /view` first and asserts the build area is inside `rect2D`. ⛔ Never trust a picker's *"nothing matched"*
 until that is true.
 
+## ⭐⭐ SEEING THE SCREEN, and the renderer that dies *(measured `2027-01-01`, drone, T119)*
+
+| | |
+|---|---|
+| ⭐ a picture of what the walk sees | `HROT_HIDDEN_WINDOW=0`, then `import -window root` on the walk's own Xvfb display (its number and `-auth` file are on the Xvfb command line). It answers in one look what a panel's JSON hides: a folded row, a greyed button, a dialog over the map |
+| ⛔ the editor exits with *Illegal instruction* as soon as a terrain is drawn | the VM's CPU lacks an instruction Mesa's renderer generates. `GALLIVM_PERF=no_aos_sampling` (set by `ui_walk.launch`) keeps it alive at ~10 fps; `softpipe` runs at 1 fps |
+
 ## ⭐⭐⭐ NAMING A TYPE — **`GET /tkb/types/{tkbType}` answers it; guessing does not** *(measured `2026-12-25`)*
 
 ⛔⛔ **The picker's top hit is routinely the WRONG VARIANT**, and the walk's own guard is what keeps that from silently building the wrong

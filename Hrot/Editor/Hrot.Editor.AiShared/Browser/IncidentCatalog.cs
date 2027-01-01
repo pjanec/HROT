@@ -41,16 +41,19 @@ public static class IncidentCatalog
         return name.Length == 0 ? macroPath : char.ToUpper(name[0], CultureInfo.InvariantCulture) + name[1..];
     }
 
-    /// <summary>The macro file's description, from its "What:" to the first " Judge:" (one line for a tooltip); "" when unreadable.</summary>
+    /// <summary>The macro file's description (⭐ CE-15055 — in its <c>header</c>; it was read beside it, so it was always ""), from its "What:" to the first " Judge:", without the design reference it opens with
+    /// ("Living City E3 (docs/…; CE-13378) - "); "" when unreadable.</summary>
     private static string WhatOf(string file)
     {
         try
         {
             if (!File.Exists(file)) return "";
-            var d = (JsonNode.Parse(File.ReadAllText(file)) as JsonObject)?["description"]?.GetValue<string>() ?? "";
+            var d = ((JsonNode.Parse(File.ReadAllText(file)) as JsonObject)?["header"] as JsonObject)?["description"]?.GetValue<string>() ?? "";
             int judge = d.IndexOf(" Judge:", StringComparison.Ordinal);
             if (judge > 0) d = d[..judge];
             if (d.StartsWith("What:", StringComparison.Ordinal)) d = d[5..].TrimStart();
+            int dash = d.IndexOf(" - ", StringComparison.Ordinal);
+            if (dash > 0 && d.IndexOf("docs/", 0, dash, StringComparison.Ordinal) >= 0) d = d[(dash + 3)..];
             return d;
         }
         catch (Exception) { return ""; }

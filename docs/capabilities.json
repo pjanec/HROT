@@ -7120,7 +7120,8 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/demos/living-city/s6-background-crime",
-      "scenarios/demos/living-city/s6-unseen-crime"
+      "scenarios/demos/living-city/s6-unseen-crime",
+      "scenarios/demos/living-city/lc-showcase-noticing"
      ]
     },
     {

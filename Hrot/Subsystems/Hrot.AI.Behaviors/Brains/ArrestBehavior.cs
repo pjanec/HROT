@@ -47,6 +47,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Hunt;
             /// <summary>⭐ <c>CE-13396</c> — the description he looks by (<see cref="SuspectLook"/>), 0 = none.</summary>
             public uint Look;
+            /// <summary>⭐ <c>CE-3945</c> — the call was a ROBBERY of a bag: only somebody's bag proves the man (a weapon alone does not).</summary>
+            public byte Bag;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -73,6 +75,8 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13396</c> — 1 once he found something on him; the men he has let go.</summary>
             public byte Evidence;
             public Entity Cleared, ClearedBefore;
+            /// <summary>⭐ <c>CE-3945</c> — 1 once the search of a lookalike found a weapon but not the bag: he is held for the weapon.</summary>
+            public byte Armed;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -94,6 +98,7 @@ namespace Hrot.AI.Behaviors.Brains
                 HasScene = scene == Vector3.Zero ? (byte)0 : (byte)1,
                 Hunt = authored.Hunt ? (byte)1 : (byte)0,
                 Look = authored.Look,
+                Bag = authored.Bag ? (byte)1 : (byte)0,
             };
             block.State = default;
         }
@@ -196,11 +201,20 @@ namespace Hrot.AI.Behaviors.Brains
                     bool has = world.HasComponent<Custody>(man);
                     var custody = has ? world.GetComponentRO<Custody>(man) : default;
                     // ⭐ CE-13396 — stopped by a description alone: what he has on him decides. (Asked while he searches him: the search itself puts the weapons on the ground.)
-                    if (custody.Searching != 0 && HidesAWeapon(world, man)) s.Evidence = 1;
-                    if (custody.Searched != 0 && s.Evidence == 0 && !Evidence(world, self, s.LastSeen).IsNull) s.Evidence = 1;   // ⭐ CE-13395 — or what he let go of when he gave up
+                    //   ⭐⭐ CE-3945 (Everyday Calls §18.4) — a ROBBERY's proof is the stolen thing: on a robbery hunt only somebody's bag proves him; a lookalike
+                    //   with a weapon but not the bag is HELD for the weapon (he stays cuffed, a second car is asked for him) and the hunt for the man with the bag goes on.
+                    if (custody.Searching != 0)
+                    {
+                        if (p.Bag == 0) { if (HidesAWeapon(world, man)) s.Evidence = 1; }
+                        else if (HasSomebodysBag(world, man)) s.Evidence = 1;
+                        else if (CarriesAWeapon(world, man)) s.Armed = 1;
+                    }
+                    if (custody.Searched != 0 && s.Evidence == 0 && !(p.Bag != 0 ? BagNear(world, self, s.LastSeen) : Evidence(world, self, s.LastSeen)).IsNull) s.Evidence = 1;   // ⭐ CE-13395 — or what he let go of when he gave up
                     if (custody.Searched != 0 && p.Look != 0 && s.Evidence == 0)
                     {
-                        CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
+                        if (s.Armed != 0) EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, world.GetComponentRO<SimTransform>(man).Position.AsVector3);   // ⭐ CE-3945 — held for the weapon
+                        else CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
+                        s.Armed = 0;
                         s.ClearedBefore = s.Cleared; s.Cleared = man; s.Suspect = Entity.Null;
                         s.Told = 0; s.Challenged = 0; s.AskedAt = default; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6);   // and goes on where he was looking
                         s.Phase = (byte)Phase.Hunt;
@@ -306,12 +320,19 @@ namespace Hrot.AI.Behaviors.Brains
                 && world.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponPosture>(man).HeldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Bag;
 
         /// <summary>⭐ <c>CE-13396</c> — what the search turns up: a weapon on him.</summary>
-        private static bool HidesAWeapon(EntityRepository world, Entity man)
+        private static bool HidesAWeapon(EntityRepository world, Entity man) => HasSomebodysBag(world, man) || CarriesAWeapon(world, man);
+
+        /// <summary>⭐ <c>CE-3945</c> — he holds a bag that is not his (the robbery's proof; also what the HQ asks of the robber it describes).</summary>
+        internal static bool HasSomebodysBag(EntityRepository world, Entity man) => HeldItems.Of(world, man) == HeldItemKind.Bag && Bags.OwnerOf(world, man) != man;
+
+        private static bool CarriesAWeapon(EntityRepository world, Entity man)
         {
-            if (HeldItems.Of(world, man) == HeldItemKind.Bag && Bags.OwnerOf(world, man) != man) return true;
             for (int i = 0; i < PassengerBuffer.Capacity; i++) if (!StationWeaponBehavior.WeaponIn(world, man, i).IsNull) return true;
             return false;
         }
+
+        /// <summary>⭐ <c>CE-3945</c> — a robbery's evidence on the ground: a bag lying within <see cref="EvidenceM"/> of <paramref name="place"/> (⛔ not a weapon: a searched lookalike's own lies there too).</summary>
+        private static Entity BagNear(EntityRepository world, Entity self, Vector3 place) => Bags.CanHold(world, self) ? Bags.Nearest(world, place, EvidenceM) : Entity.Null;
 
         /// <summary>Does he see <paramref name="man"/> now — or, while he does not know who it is: a man who looks as the caller said (⭐ <c>CE-13396</c>), and with no description any man whose weapon would frighten
         /// people (who is then <paramref name="man"/>)?</summary>

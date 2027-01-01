@@ -419,6 +419,9 @@ class Walk:
 
 def launch(port):
     env = dict(os.environ, HROT_DEBUG_API_PORT=str(port), HROT_HIDDEN_WINDOW=os.environ.get("HROT_HIDDEN_WINDOW", "1"))   # "0": visible on the virtual screen, for a picture of it
+    # measured 2027-01-01 (T119): on some cloud VMs Mesa's software renderer dies with "Illegal instruction" when a terrain's first picture is drawn; this switch keeps it alive (~10 fps).
+    # GALLIUM_DRIVER=softpipe also survives, at 1 fps: no good for a walk.
+    env.setdefault("GALLIVM_PERF", "no_aos_sampling")
     log = open(os.environ.get("HROT_WALK_LOG", "/tmp/hrot-walk.log"), "w")
     p = subprocess.Popen(["xvfb-run", "-a", "--server-args=-screen 0 2200x1200x24", "dotnet", RUNNER, "--mode", "editor", "--no-wait"],
                          cwd=ROOT, env=env, stdout=log, stderr=log, start_new_session=True)

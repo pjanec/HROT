@@ -331,6 +331,10 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     /// <summary>Forgets the open step sessions (the form was reopened: a Revert, an undo, another rule).</summary>
     public void Reset() => Dispose();
 
+    private int _openStep = -1;
+    /// <summary>⭐ CE-15055 — the step at <paramref name="index"/> is drawn OPEN from the next frame on (its row can still be folded by hand).</summary>
+    public void OpenStep(int index) => _openStep = index;
+
     public bool DrawInput(ref object value, EditNode node)
     {
         var list = (value as List<ActionStep>) ?? new List<ActionStep>();
@@ -359,6 +363,7 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
         if (list.Count == 0) ImGui.TextDisabled("(no steps: the trigger does nothing when it fires)");
         if (!canAdd) ImGui.TextDisabled("this host has no picker: steps cannot be added here");
         ListBlock.Begin("steps", Sentences(list.Count), StepOptions, _sentenceVersion);
+        if (_openStep >= 0 && _openStep < list.Count) { ListBlock.SetOpen(_openStep, true); _openStep = -1; }   // ⭐ CE-15055
         int? delete = null, up = null, down = null, moveFrom = null, moveTo = null;
         for (int v = 0; v < ListBlock.VisibleCount; v++)
         {
