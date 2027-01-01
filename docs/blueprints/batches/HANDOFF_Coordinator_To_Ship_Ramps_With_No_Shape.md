@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → ship: ramps with no shape — CE-16050 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **now** — your question *"whether ship takes it"*: yes, it is yours (your CE-13447's gap).
+Dispatched at `6e844ce027`. Your scope is FROZEN at `6e844ce027`; documents that change after it are FYI only. ⭐ Start: **now** — your question *"whether ship takes it"*: yes, it is yours (your CE-13447's gap).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
