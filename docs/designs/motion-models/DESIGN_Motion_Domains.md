@@ -291,11 +291,12 @@ arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205
 |---|---|
 | when | the aim is more than 60° off the nose and inside the turning circle — ⛔ not in a tight curve being followed |
 | then | follow on from the first later point of the path ONE turn reaches, within 4 turning radii, entered along the path's way |
+| the way starts BEHIND it | it turns to the side the way GOES, not to the one its first metre lies on (📐 facing south, bound west: 257° to the left for 100° to the right) |
 | ⛔ never passed over | a wall or water on the straight way there; a leg of the path in water or over a link (📐 `CE-3867`'s 2 m shallow strip) ⇒ as before |
 
 ⭐ The second cause, the PATH itself: at a crossing our lane route ran up to the middle of the junction and back — [Road Convoy S-4](../vehicle-tactics/DESIGN_Road_Convoy.md), `RoadGraphRouter.JoinLanes`.
 
-⭐⭐ The third, the WEAVING (*"trying to avoid something what was not standing in its way"*): the avoidance kept 2 × `AvoidanceRadius` (6 m) from the CENTRE of whatever stood near, so every service vehicle swung 5 m out at 41° round a patrol car parked in the next lane. ⇒ a vehicle's avoidance passes over what STANDS beside its way with 0.5 m to spare (a vehicle, as it is turned) or 0.7 m (a person) — `StandsBesideTheWay`, CE-6014's rule for a man down made general. What stands IN its way is braked for and gone round as before (§5f.3). ⭐ Round what stands in its way the avoidance swings it no farther than clears that (`NoWiderThanNeeded`): 📐 an officer 0.8 m into the lane threw the armed team's car 39° and 3.5 m out.
+⭐⭐ The third, the WEAVING (*"trying to avoid something what was not standing in its way"*): the avoidance kept 2 × `AvoidanceRadius` (6 m) from the CENTRE of whatever stood near, so every service vehicle swung 5 m out at 41° round a patrol car parked in the next lane. ⇒ a vehicle's avoidance passes over what STANDS beside its way with 0.5 m to spare (a vehicle, as it is turned) or 0.7 m (a person) — `StandsBesideTheWay`, CE-6014's rule for a man down made general. What stands IN its way is braked for and gone round as before (§5f.3). ⭐ Round what stands in its way the avoidance swings it no farther than clears that (`NoWiderThanNeeded`): 📐 an officer 0.8 m into the lane threw the armed team's car 39° and 3.5 m out. A person WALKING (≤ 3 m/s) is passed the same way, with what he walks across the way in a second added.
 
 Rails `CarKinematicsSystemTests.CE13461_*` (4 rows, 430–490° without the rule). Scenario rows: `lc-showcase-armed-response` — no circle in a junction (`flicker what: turn`), no weaving.
 

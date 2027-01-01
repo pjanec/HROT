@@ -5146,20 +5146,23 @@ namespace CarKinem.Tests.Systems
 
         /// <summary>⭐⭐ <c>CE-13461</c> — a man who stands 0.8 m into its lane: it goes round him, touches him not, and swings no wider than that takes (3.5 m and 39° before). 🔴 Red-proof: the push of the avoidance taken whole ⇒ too wide.</summary>
         [Theory]
-        [InlineData(0.8f)]
-        [InlineData(-0.8f)]
-        public void CE13461_AManHalfInItsLane_IsPassedWithNoMoreThanNeeded(float aside)
+        [InlineData(0.8f, 0f)]
+        [InlineData(-0.8f, 0f)]
+        [InlineData(0.8f, 1.5f)]   // he walks on along the street as it comes
+        public void CE13461_AManHalfInItsLane_IsPassedWithNoMoreThanNeeded(float aside, float walks)
         {
             var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
             repo.SetComponent(e, car);
             var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
             var man = new Vector2(0f, -40f + aside);
-            repo.SetComponent(StandingCar(repo, new Vector3(man, 0f)), VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var him = StandingCar(repo, new Vector3(man, 0f));
+            repo.SetComponent(him, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
             var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
             float off = 0f, swing = 0f, nearest = float.MaxValue;
             for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
             {
+                if (walks > 0f) { man.X += walks / 60f; repo.SetComponent(him, new SimTransform { Position = new Vector3(man, 0f), Rotation = Quaternion.Identity }); repo.SetComponent(him, new SimVelocity { Linear = new Vector3(walks, 0f, 0f) }); }
                 repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
                 var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = new Vector2(f3.X, f3.Y);
                 off = MathF.Max(off, MathF.Abs(t.Position.Y + 40f)); swing = MathF.Max(swing, MathF.Abs(MathF.Atan2(f.Y, f.X)) * 57.3f);
@@ -5204,6 +5207,8 @@ namespace CarKinem.Tests.Systems
         [InlineData(-31f, 5.7f, -2f)]
         [InlineData(61f, -4f, 0f)]     // the mirror: turns right
         [InlineData(90f, -5f, 0f)]
+        [InlineData(103f, -4.8f, 0f)]  // 1633 at 295 s (mirrored): the way starts straight behind it and goes off to its right
+        [InlineData(-103f, 4.8f, 0f)]
         public void CE13461_ItsPathStartsInsideItsTurningCircle_ItTurnsOntoItTheShortWay(float facing, float laneY, float joinX)
         {
             const float X = 0f, Y = -40f;

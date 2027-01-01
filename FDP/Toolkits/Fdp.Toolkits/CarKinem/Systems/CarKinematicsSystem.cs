@@ -2944,14 +2944,23 @@ namespace CarKinem.Systems
             return MathF.Abs(to.X * dir.Y - to.Y * dir.X) >= p.Width * 0.5f + BesideReach(repo, other, at, way);
         }
 
+        /// <summary>A vehicle that stands; a person who stands or WALKS (📐 the officer set off as the car came past him, and the whole push was back).</summary>
         private static bool Stands(EntityRepository repo, Entity other)
-            => repo.HasComponent<SimVelocity>(other) && repo.GetComponentRO<SimVelocity>(other).Linear.LengthSquared() <= VehicleStandingMps * VehicleStandingMps;
+        {
+            if (!repo.HasComponent<SimVelocity>(other)) return false;
+            float most = Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, other) ? WalkerMps : VehicleStandingMps;
+            return repo.GetComponentRO<SimVelocity>(other).Linear.LengthSquared() <= most * most;
+        }
+
+        /// <summary>⭐ <c>CE-13461</c> — a person no faster than this (m/s) is passed like one who stands; the room he takes grows by what he walks across the way in a second.</summary>
+        public const float WalkerMps = 3f;
 
         /// <summary>⭐ <c>CE-13461</c> — how far from its centre <paramref name="other"/> and the room kept beside it reach across <paramref name="way"/> (m).</summary>
         private static float BesideReach(EntityRepository repo, Entity other, Vector2 at, Vector2 way)
         {
             var dir = way.LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(way);
             float reach = PersonHalfM + PersonBesideMarginM;
+            if (repo.HasComponent<SimVelocity>(other)) { var v = repo.GetComponentRO<SimVelocity>(other).Linear; reach += MathF.Abs(v.X * dir.Y - v.Y * dir.X); }
             if (repo.HasComponent<VehicleParams>(other) && repo.HasComponent<SimTransform>(other) && HullClearance.HasBody(in repo.GetComponentRO<VehicleParams>(other)))
             {
                 var hull = HullOf(repo, other, at);
