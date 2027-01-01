@@ -136,6 +136,14 @@ def level():
         setattr(a, "flying", bool(v.get("flying", False)))     # the kit's wings beat (U-17i)
         a.build()
     log(f"{len(JOB['vehicles'])} vehicles")
+    if os.environ.get("HROT_LAB_CAPTURE", "1") == "1":   # U-88: the offscreen camera (picture()), carried into Simulate
+        cap = EAS().spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(0, 0, 500), unreal.Rotator())
+        cap.set_actor_label("HrotLabCapture")
+    for L_ in JOB.get("lamps", []):   # U-88: {"at": [x, y, z], "lumens"}: a point light - a capture has no bounce light, so a shaded face is black
+        pl = EAS().spawn_actor_from_class(unreal.PointLight, unreal.Vector(*L_["at"]), unreal.Rotator())
+        lc = pl.get_component_by_class(unreal.PointLightComponent)
+        lc.set_editor_property("intensity_units", unreal.LightUnits.LUMENS); lc.set_intensity(float(L_.get("lumens", 20000)))
+        lc.set_attenuation_radius(float(L_.get("radius", 2000))); lc.set_cast_shadows(False)
     LES().editor_play_simulate()
     S.update(phase="find", t=time.time() + 5)
 
@@ -150,12 +158,33 @@ def camera(at, back, up=350.0, look_z=150.0, az=None):
     (degrees, 0 = from +X = the vehicle's nose when its heading is 0, 90 = from +Y), from exactly that direction."""
     if az is None: cam = unreal.Vector(at.x + back * 0.35, at.y - back, up)
     else: cam = unreal.Vector(at.x + back * math.cos(math.radians(az)), at.y + back * math.sin(math.radians(az)), up)
-    UES().set_level_viewport_camera_info(cam, unreal.MathLibrary.find_look_at_rotation(cam, unreal.Vector(at.x, at.y, look_z)))
+    rot = unreal.MathLibrary.find_look_at_rotation(cam, unreal.Vector(at.x, at.y, look_z))
+    UES().set_level_viewport_camera_info(cam, rot)
+    S["cam"] = (cam, rot)
 
 
 def picture(name):
     path = os.path.join(JOB["shots"], f"vehicle-{name}.png").replace("\\", "/")
     if os.path.exists(path): os.remove(path)
+    if os.environ.get("HROT_LAB_CAPTURE", "1") == "1" and S.get("cam"):
+        # U-88 (2027-01-01): with the desktop LOCKED the editor draws no viewport (3 fps, every screenshot queued until the end) - a scene
+        # capture renders the game world into a render target by itself, whatever the window does
+        w = UES().get_game_world() or UES().get_editor_world()
+        if not S.get("rt"):
+            S["rt"] = unreal.RenderingLibrary.create_render_target2d(w, 1600, 900, unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
+        cap = S.get("capw") == w and S.get("cap")
+        if not cap:
+            cap = next(a for a in unreal.GameplayStatics.get_all_actors_of_class(w, unreal.SceneCapture2D) if a.get_actor_label() == "HrotLabCapture")
+            c = cap.capture_component2d
+            c.set_editor_property("texture_target", S["rt"]); c.set_editor_property("capture_every_frame", False)
+            c.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR); c.set_editor_property("fov_angle", 90.0)
+            S.update(cap=cap, capw=w)
+        cap.set_actor_location_and_rotation(S["cam"][0], S["cam"][1], False, True)
+        d, f = os.path.split(path)
+        # ⚠ measured: a capture has no bounce light (no Lumen) - the side away from the sun is black; turn the vehicle, not the exposure
+        cap.capture_component2d.capture_scene()
+        unreal.RenderingLibrary.export_render_target(w, S["rt"], d, f)
+        S["pending"] = None; return
     unreal.AutomationLibrary.take_high_res_screenshot(1600, 900, path, None)
     S["pending"] = (path, time.time())
 
@@ -338,6 +367,8 @@ def step():
         S.update(phase="next", ready=game_now() + 3.0); return
     if p == "next":
         if game_now() < S["ready"]: return
+        # U-88: a slow (hidden) editor has not written the last picture yet - a new request would REPLACE it (only the last view survived)
+        if S.get("pending") and not os.path.exists(S["pending"][0]) and time.time() < S["pending"][1] + 30: return
         if not S["queue"]:
             if game_now() < S.get("tfind", 0) + float(JOB.get("hold", 0)): return   # keep playing (a recording, timed events)
             for g in S.get("guns") or []: log(f"gun {g['label']}: {g.get('n', 0)} rounds")
@@ -383,6 +414,10 @@ def step():
         if time.time() >= S["t"]: finish(True)
 
 
+# U-88 (2027-01-01: ~3 fps, only the last picture written while nobody sat at the machine): the editor throttles itself when not in front -
+# the anim lab's switches (hrot_animlab / hrot_crowd.step_settings)
+for _c in ("t.IdleWhenNotForeground 0", "t.MaxFPS 0", "r.VSync 0", "r.VSyncEditor 0", "r.DontLimitOnBattery 1"):
+    unreal.SystemLibrary.execute_console_command(None, _c)
 S["handle"] = unreal.register_slate_post_tick_callback(tick)
 
 unreal.EditorPythonScripting.set_keep_python_script_alive(True)   # else -ExecutePythonScript quits the editor when the file ends

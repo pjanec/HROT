@@ -1,0 +1,9 @@
+{
+ "_what": "U-88: the VAB Mephisto (42manako, CC-BY-NC, sketchfab c952c5881b5f4a579419e863846a7b1e) as an IG kit - python scripts/unreal/hrot_gltf_kit.py --gltf <scene.gltf> --out <dir> --name VABM --length 5.98 --forward +x --spec '<spec>'",
+ "spec": {"parts": {"Body": ".*"}, "hull": "Body",
+  "cuts": [{"from": "Body", "to": "_Box", "clip": true, "box": [[-1.80, -0.18, 0.60], [-0.68, 0.18, 2.08]]},
+           {"from": "Body", "to": "RearDoorL", "clip": true, "box": [[-3.01, 0.0, 0.55], [-2.55, 0.57, 1.97]]},
+           {"from": "Body", "to": "RearDoorR", "clip": true, "box": [[-3.01, -0.57, 0.55], [-2.55, 0.0, 1.97]]}]},
+ "kit": {"RearDoorL": {"opening": 0, "openAngle": 100, "hingePivot": [-296, -57, 0]}, "RearDoorR": {"opening": 1, "openAngle": -100, "hingePivot": [-296, 57, 0]}},
+ "_notes": "_Box = the launcher mast's part INSIDE the hull (a closed box floor to roof - the black cube seen through the windows); the mast above the roof stays. Kit hinge y is Unreal's (= -HROT y). Behind the doors: a compartment 1.1 m deep to a bulkhead at x -1.9 m"
+}
