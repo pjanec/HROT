@@ -153,6 +153,27 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(reported, EmergencyDispatch.WoundedHeNoticed(w, Entity.Null, Vector3.Zero, 20f));
         }
 
+        /// <summary>⭐⭐ <c>CE-13425</c> — he HEARS it and does not see it: he goes to where he hears it, and at arm's length he deals with it, whichever way he looks. 📐 lc-showcase-dog-attack: bitten three
+        /// times by a dog he never turned to. 🔴 Red-proofs: only the eyes asked ⇒ he goes on searching · the sound not followed ⇒ he walks to the reported place.</summary>
+        [Fact]
+        public unsafe void CE13425_HeHearsIt_GoesToTheSound_AndAtArmsLengthHeDealsWithIt()
+        {
+            var s = new Street();
+            if (!s.W.IsComponentTypeRegistered<TargetMemory>()) s.W.RegisterComponent<TargetMemory>();
+            s.W.GetComponentRW<SimTransform>(s.Dog).Position = new Vector3(0f, 25f, 0f);   // reported at (30, 0)
+            var m = new TargetMemory { Count = 1 };
+            m.EntityIds[0] = (long)s.Dog.PackedValue; m.PositionsX[0] = 0f; m.PositionsY[0] = 25f; m.Modalities[0] = (byte)SensorModality.Acoustic;
+            s.W.AddComponent(s.Officer, m);
+            s.Run(1.0);
+            Assert.Equal((byte)Phase.Search, s.S.Phase);
+            Assert.True(s.S.WalkTo.Y > 20f && s.S.WalkTo.X < 5f, $"to the sound: {s.S.WalkTo}");
+            Assert.False(s.Shoots);
+            s.W.GetComponentRW<SimTransform>(s.Officer).Position = new Vector3(0f, 23f, 0f);
+            s.Run(1.0);
+            Assert.Equal((byte)Phase.Deal, s.S.Phase);
+            Assert.True(s.Shoots);
+        }
+
         /// <summary>⭐ He never sees it: he looks where it was reported and round it, and gives up in the end. 🔴 Red-proof: the time limit dropped ⇒ he looks for ever.</summary>
         [Fact]
         public void CE13379_HeNeverSeesIt_HeLooksAndGivesUp()
