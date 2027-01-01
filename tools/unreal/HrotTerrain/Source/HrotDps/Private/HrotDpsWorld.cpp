@@ -4514,7 +4514,11 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	if (bEnter) { E.SeatLocal = VA->GetActorTransform().InverseTransformPosition(Seat); E.SeatLocalFor = VehicleId; }
 	const double Off = FVector::Dist(Hips, Seat) / 100.0;
 	// U-95: a borrowed row is MOVED to HROT's seat point (the artifact the user accepts: the hands reach a little off the door); an own row must sit there
-	if (Off > (Dn ? 1.2 : 0.5)) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
+	// U-99 (user, live lc-showcase-carjacking: "the policeman from its cruiser just floats out, no nice animation"): getting OUT right after the car
+	// stopped, HROT's seat point lay 0.66 - 2.73 m off the car as DRAWN (its smoothing lags) - the clip plays from the drawn seat, so out is
+	// accepted within 3 m; in (the car standing) stays strict. A point farther off (22 m: a stale one) is still no clip
+	const double Tolerance = !bEnter ? 3.0 : Dn ? 1.2 : 0.5;
+	if (Off > Tolerance) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
 	E.Board = R; E.BoardVehicleId = VehicleId;
 	E.BoardShift = Dn ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
 	Count(FString(TEXT("boarding: ")) + R->Role);
