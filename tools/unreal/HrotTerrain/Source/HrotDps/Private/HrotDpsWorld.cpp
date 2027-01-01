@@ -2681,6 +2681,16 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 		V->TurretYaw = E.TurretYaw; V->GunPitch = E.GunPitch;
 		V->FinishSpawning(At);
 		E.DrawnAs = Kit->GetName();
+		if (Movers.Contains(Id) || TakenOverIds.Contains(Id))   // U-92: a SUMO car HROT took over - drawn by the ONE rule (the type's kit, the id's variant)
+		{
+			Count(TEXT("traffic takeover"));
+			const FMover* M = Movers.Find(Id);
+			const AActor* MA = M ? M->Actor.Get() : nullptr;
+			TakeoverAt.Add(Id, RealNow());
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("traffic takeover: entity %d type %lld drawn as %s; the mover %s%s"), Id, E.TypeId, *Kit->GetName(),
+				MA ? TEXT("still drawn, ") : TEXT("already gone"), MA ? *FString::Printf(TEXT("%.2f m from the entity (the jump), mover kit %s"),
+					FVector::Dist(MA->GetActorLocation(), At.GetLocation()) / 100.0, MA->IsA<AHrotVehicle>() && Cast<AHrotVehicle>(MA)->Kit ? *Cast<AHrotVehicle>(MA)->Kit->GetName() : TEXT("-")) : TEXT(""));
+		}
 		A = V;
 	}
 	else if (E.ParentId != 0)   // ⚠ measured LIVE (U-18g): the M2 HMG mounted on the HMMWV, a vehicle-sized box over its carrier
@@ -4403,11 +4413,12 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 void UHrotDpsWorld::PoseCheck(FEnt& E, AActor* A, UHrotPersonState* St, const UHrotPersonKit* K, const UAnimSequence* Base, const HrotDpsPeople::FLook& L, double Real)
 {
 	if (!A || A->IsHidden() || Real < E.PoseCheckAt) return;
-	E.PoseCheckAt = Real + 4.0;
+	const bool bLab = LabState == 1 && LabFrames > LabWarmFrames;   // U-91: the lab checks every body twice a second, wherever the camera is (after its warm-up)
+	E.PoseCheckAt = Real + (bLab ? 0.5 : 4.0);
 	const FVector At = A->GetActorLocation();
 	bool bNear = false;
 	for (const FVector& V : GetWorld()->ViewLocationsRenderedLastFrame) bNear |= FVector::DistSquared(V, At) < FMath::Square(4000.f);
-	if (!bNear) return;
+	if (!bNear && !bLab) return;
 	USkeletalMeshComponent* Lead = St->FindLeader();
 	if (!Lead || !Lead->GetSkinnedAsset()) return;
 	auto Bone = [&](std::initializer_list<const TCHAR*> Names, FVector& Out)
@@ -4422,10 +4433,14 @@ void UHrotDpsWorld::PoseCheck(FEnt& E, AActor* A, UHrotPersonState* St, const UH
 	const FVector Up = (Head - Pel).GetSafeNormal();
 	const float Tilt = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Up.Z, -1.f, 1.f)));
 	const bool bTilt = L.Stance == HrotDpsPeople::Standing && !L.bBoarding && Tilt > 20.f && E.Person.CarryRole != HrotDpsPeople::CarryRoleCarried;
+	if (bLab) LabRecord(E, Base ? Base->GetName() : FString(TEXT("none")), bT, bTilt, Tilt, Pel);
 	if (bT || bTilt)
 	{
 		const UAnimInstance* AI = Lead->GetAnimInstance();
 		Count(bT ? TEXT("pose: T-pose drawn") : TEXT("pose: tilted drawn"));
+		const UHrotPersonAnimInstance* PAI = Cast<UHrotPersonAnimInstance>(AI);   // U-91: the clip the INSTANCE plays (null ⇒ it draws the reference pose)
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("pose: person %d instance clip %s, %d parts on the actor, leader is the actor's root %d"), int32(EntityOfActor(A)),
+			PAI && PAI->BaseAnim ? *PAI->BaseAnim->GetName() : TEXT("NONE"), A->GetComponents().Num(), int32(Lead == A->GetRootComponent()));
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("pose: person %d %s - tilt %.0f deg, hands %.0f cm apart at %.0f / %.0f cm from the neck; clip %s (role %s), kit %s, leader %s anim %s tick %d noSkel %d paused %d LOD %d visible %d"),
 			int32(EntityOfActor(A)), bT ? TEXT("T-POSE") : TEXT("TILTED"), Tilt, FVector::Dist2D(HL, HR), HL.Z - Neck.Z, HR.Z - Neck.Z, Base ? *Base->GetName() : TEXT("none"),
 			*L.Base.ToString(), K ? *K->GetName() : TEXT("-"), *Lead->GetSkinnedAsset()->GetName(), AI ? *AI->GetClass()->GetName() : TEXT("none"),
@@ -4582,6 +4597,7 @@ void UHrotDpsWorld::Tick(float)
 {
 	CSV_SCOPED_TIMING_STAT(HrotDps, WorldTick);
 	const double R = RealNow();
+	if (LabState >= 0) LabTick(R);   // U-91: the person lab's scripted people (-HrotIgLab), before they are placed and posed
 	if (!PendingLevel.IsEmpty())   // U-18r: the level of the station's terrain (opened here, never inside a DDS handler)
 	{
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("DPS world: opening %s for the station's terrain"), *PendingLevel);
@@ -4887,6 +4903,9 @@ void UHrotDpsWorld::DefaultLife()
 			{ 171, TEXT("Boats/DA_Ship_SuezTanker") }, { 172, TEXT("Boats/DA_Ship_Tanker") }, { 173, TEXT("Boats/DA_Ship_Coaster") },
 			{ 174, TEXT("Boats/DA_Boat_Patrol18") }, { 175, TEXT("Boats/DA_Boat_PatrolM21") },
 			{ 176, TEXT("DA_Car_Ambulance") }, { 178, TEXT("DA_Car_PoliceCruiser") }, { 427, TEXT("DA_Air_EC135") },
+			// U-88 (user 2027-01-01: "let's try this one"; coordinator: HROT's VAB is TKB 180 Apc_Vab, DIS 1.1.71.2.200.0.0) - the VAB Mephisto (42manako,
+			// CC-BY-NC), its rear doors hinged (openings 0 / 1)
+			{ 180, TEXT("NC/DA_Car_VABM") },
 			// stand-ins (no model of their own yet): 132 the 60 m small ship - the 64 m feeder; 2001 the urban APC - the VAB; 107 the M109 - the Leclerc's
 			// hull and turret (a tracked gun); 155 Foxhound - the M-ATV; 143 AAV7 - the VAB; 177 the news van - the city van
 			{ 132, TEXT("Boats/DA_Ship_Coaster") }, { 2001, TEXT("DA_FR_VAB_Green") }, { 107, TEXT("DA_FR_Leclerc_Green") }, { 155, TEXT("DA_MRAP_MATV") },
@@ -5735,12 +5754,14 @@ void UHrotDpsWorld::OnMover(const FHrotDpsSample& S)
 	{
 		FMover M;
 		if (Movers.RemoveAndCopyValue(D.MoverId, M)) if (AActor* A = M.Actor.Get()) A->Destroy();
+		if (const double* T = TakeoverAt.Find(D.MoverId))   // U-92: how long the car was drawn TWICE (mover + entity) at a takeover
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("traffic takeover: mover %d removed %.2f s after its entity appeared"), D.MoverId, RealNow() - *T);
 		Walkers.Remove(D.MoverId);
 		return;
 	}
 	if (!S.bValid) return;
 	FMover& M = Movers.FindOrAdd(D.MoverId);
-	M.bInfo = true; M.Kind = uint8(D.Kind); M.Length = D.Length; M.Width = D.Width; M.Colour = D.ColourRgba; M.Seed = D.Seed;
+	M.bInfo = true; M.Kind = uint8(D.Kind); M.Length = D.Length; M.Width = D.Width; M.Colour = D.ColourRgba; M.Seed = D.Seed; M.TypeId = D.TypeId;   // U-92
 }
 
 void UHrotDpsWorld::OnMoverTracks(const FHrotDpsSample& S)
@@ -5791,6 +5812,14 @@ void UHrotDpsWorld::TickMovers(double Real)
 		bool bShow = M.bInfo && M.Knots.Num() >= 2 && T >= M.Knots[0].T;
 		if (bShow) { HrotDpsLife::TrimBefore(M.Knots, T); bShow = HrotDpsLife::PoseAt(M.Knots, T, P); }
 		if (!bShow) { if (A) A->SetActorHiddenInGame(true); continue; }
+		// U-92 (the user, 2027-01-01: "if that creates two cars at the same time, and if we can detect this situation, that might be the responsibility
+		// of the image generator to cover this transition"): an ENTITY under this mover's id is the same car (HROT took it over, same network id) -
+		// while both exist the entity is drawn, the mover hidden. From the wire as it is now: no memory, a late joiner draws the same
+		if (const FEnt* Same = Ents.Find(It.Key); Same && Same->Actor.IsValid())
+		{
+			if (A && !A->IsHidden()) { A->SetActorHiddenInGame(true); Count(TEXT("traffic takeover: mover hidden under its entity")); }
+			continue;
+		}
 		const FVector At = ToUe(P.P, OriginCm);
 		const FRotator Rot(FMath::RadiansToDegrees(P.Pitch), -FMath::RadiansToDegrees(P.Heading), 0.f);
 		if (!InRange(At, A && !A->IsHidden())) { if (A && !A->IsHidden()) A->SetActorHiddenInGame(true); continue; }
@@ -5818,16 +5847,25 @@ void UHrotDpsWorld::TickMovers(double Real)
 			else if (M.Kind != SimNetGateway_Protocol_DdsPlayer_MoverKindCar) { M.bSkipped = true; Count(TEXT("not drawn: mover of unknown kind")); continue; }
 			else
 			{
-			const TSoftObjectPtr<UHrotVehicleKit>* KP = M.Length >= 8.5f ? &BusKit
-				: M.Length >= 5.5f ? (VanKits.Num() ? &VanKits[It.Key % VanKits.Num()] : nullptr)
-				: (CarKits.Num() ? &CarKits[It.Key % CarKits.Num()] : nullptr);
-			UHrotVehicleKit* Kit = KP ? KP->LoadSynchronous() : nullptr;
+			// U-92 (user 2027-01-01: a car "turns into some other vehicle" when HROT takes it over): ONE rule for a mover and an entity - the Mover
+			// carries its TKB type (the guide: "TypeId (a TKB type; describe it from TkbType)"), so it is drawn by KitFor, exactly as the entity HROT
+			// makes of it under the same id and type: the type picks the kit, the id the variant. The LENGTH rule stays only for a mover with no type
+			UHrotVehicleKit* Kit = nullptr;
+			if (M.TypeId != 0) { FEnt TypeOnly; TypeOnly.TypeId = M.TypeId; Kit = KitFor(It.Key, TypeOnly); }
+			if (!Kit)
+			{
+				const TSoftObjectPtr<UHrotVehicleKit>* KP = M.Length >= 8.5f ? &BusKit
+					: M.Length >= 5.5f ? (VanKits.Num() ? &VanKits[It.Key % VanKits.Num()] : nullptr)
+					: (CarKits.Num() ? &CarKits[It.Key % CarKits.Num()] : nullptr);
+				Kit = KP ? KP->LoadSynchronous() : nullptr;
+			}
 			if (!Kit) { M.bSkipped = true; Count(TEXT("not drawn: no traffic kit")); continue; }
 			const FTransform X(Rot, At);
 			AHrotVehicle* V = GetWorld()->SpawnActorDeferred<AHrotVehicle>(AHrotVehicle::StaticClass(), X, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 			V->Kit = Kit;
 			// U-18i — HROT's street paint (TrafficPaint, chosen by vehicle id in the gateway: every viewer agrees), 0xRRGGBBAA, sRGB
 			if (M.Colour != 0) { V->bPainted = true; V->Paint = FLinearColor::FromSRGBColor(FColor(uint8(M.Colour >> 24), uint8(M.Colour >> 16), uint8(M.Colour >> 8))); }
+			TakenOverIds.Add(It.Key);   // U-92: an entity may appear under this id (HROT takes the car over) - logged, nothing kept for it
 			V->FinishSpawning(X);
 #if WITH_EDITOR
 			// (a tag, not a label: SetActorLabel is an editor edit per actor — measured U-18i, spawning ran ~45 ms a body)

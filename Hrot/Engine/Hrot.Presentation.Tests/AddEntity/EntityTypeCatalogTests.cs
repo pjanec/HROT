@@ -816,6 +816,7 @@ public sealed class EntityTypeCatalogTests
         178 Police cruiser | dis 1.1.0.81.213.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         179 Armed response vehicle | dis 1.1.0.81.210.1.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         180 VAB armoured personnel carrier | dis 1.1.71.2.200.0.0 | family Afv | folder Platform/Land/France/Armored Fighting Vehicle | icon _afv
+        181 Taxi | dis 1.1.0.81.214.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -841,6 +842,10 @@ public sealed class EntityTypeCatalogTests
         305 Infantry Platoon | dis 11.1.225.1.4.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         306 Infantry Company | dis 11.1.225.1.5.1.0 | family Unit | folder Units/Land/United States/Infantry | icon _unit
         307 Aircraft Flight | dis 11.2.225.1.3.1.0 | family Unit | folder Units/Air/United States/Aircraft | icon _unit
+        308 Police patrol | dis 11.1.0.50.1.1.0 | family Unit | folder Units/Land/Police | icon _unit
+        309 Fire crew | dis 11.1.0.70.1.1.0 | family Unit | folder Units/Land/Fire Service | icon _unit
+        310 Ambulance crew | dis 11.1.0.120.1.1.0 | family Unit | folder Units/Land/Medical | icon _unit
+        311 News crew | dis 11.1.0.130.1.1.0 | family Unit | folder Units/Land/Civil | icon _unit
         400 UH-60A Black Hawk | dis 1.2.225.21.2.1.0 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
         401 F-16C Fighting Falcon | dis 1.2.225.1.3.3.0 | family Jet | folder Platform/Air/United States/Fighter/Air Defense | icon -
         402 C-130H Hercules | dis 1.2.225.4.1.23.0 | family CargoPlane | folder Platform/Air/United States/Cargo/Tanker | icon -
@@ -921,6 +926,7 @@ public sealed class EntityTypeCatalogTests
         661 Fire station | dis 5.1.0.30.211.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         662 Police station | dis 5.1.0.30.212.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         663 News station | dis 5.1.0.30.213.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
+        664 Taxi station | dis 5.1.0.30.214.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
@@ -1116,6 +1122,10 @@ public sealed class EntityTypeCatalogTests
         11.1.*.3 Mechanized Infantry
         11.1.*.4 Artillery
         11.1.*.5 Reconnaissance
+        11.1.*.50 Police
+        11.1.*.70 Fire Service
+        11.1.*.120 Medical
+        11.1.*.130 Civil
         11.2 Air
         11.2.*.1 Aircraft
         country 1 Afghanistan

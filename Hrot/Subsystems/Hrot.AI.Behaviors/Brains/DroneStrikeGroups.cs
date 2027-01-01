@@ -143,7 +143,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (hasPad && padSurfaceZ > world.GetComponentRO<SimTransform>(hq).Position.Z + PadRaisedM) pad.Z = padSurfaceZ;   // ⭐ CE-3922 — the roof
             bool allAir = hasPad;
             for (int n = 0; allAir && n < total; n++) allAir = IsAircraftType(world, types[n]);
-            AskForGroup(world, group, allAir ? pad : at, rot, info.ForceId);
+            AskForGroup(world, hq, group, allAir ? pad : at, rot, info.ForceId);
             for (int n = 0; n < total; n++)
             {
                 float off = (n - (total - 1) * 0.5f) * spacing;
@@ -158,13 +158,32 @@ namespace Hrot.AI.Behaviors.Brains
             });
         }
 
+        /// <summary>⭐ <c>CE-13439</c> — what a carrier's group IS: a civil station's is its service's crew (a police patrol, …), everyone else's an infantry squad.</summary>
+        internal static long GroupTypeFor(EntityRepository world, Entity hq)
+        {
+            if (!Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() is not { } station)
+                return Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad;
+            return station.Service switch
+            {
+                Fdp.Toolkit.Tkb.Domain.EmergencyService.Police or Fdp.Toolkit.Tkb.Domain.EmergencyService.ArmedResponse => Hrot.Map.Common.TkbEntityTypes.Unit_PolicePatrol,
+                Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire => Hrot.Map.Common.TkbEntityTypes.Unit_FireCrew,
+                Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance => Hrot.Map.Common.TkbEntityTypes.Unit_AmbulanceCrew,
+                _ => Hrot.Map.Common.TkbEntityTypes.Unit_NewsCrew,
+            };
+        }
+
+        /// <summary>Is this a type a carrier's group can be?</summary>
+        internal static bool IsGroupType(long type)
+            => type == Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad
+               || type is >= Hrot.Map.Common.TkbEntityTypes.Unit_PolicePatrol and <= Hrot.Map.Common.TkbEntityTypes.Unit_NewsCrew;
+
         /// <summary>Asks for the group unit.</summary>
-        internal static void AskForGroup(EntityRepository world, string group, Vector3 at, Quaternion rot, ForceId force)
+        internal static void AskForGroup(EntityRepository world, Entity hq, string group, Vector3 at, Quaternion rot, ForceId force)
             => world.Bus.PublishManaged(new EntityCreationRequest
             {
                 RequestId = Guid.NewGuid(),
                 OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
-                TkbType = (TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad,
+                TkbType = (TkbTypeId)GroupTypeFor(world, hq),
                 InitType = ReliableInitType.None,
                 InitialComponents = new List<object>
                 {
@@ -384,7 +403,7 @@ namespace Hrot.AI.Behaviors.Brains
         private void TryDissolve(EntityRepository world, Entity group)
         {
             if (world.GetLifecycleState(group) == EntityLifecycle.TearDown) return;
-            if (world.GetComponentRO<TkbIdentity>(group).TkbType != Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad) return;
+            if (!DroneStrikeGroups.IsGroupType((long)world.GetComponentRO<TkbIdentity>(group).TkbType)) return;
             if (_gateOnAuthority && !(world.HasComponent<BehaviorState>(group) && world.HasAuthority<BehaviorState>(group))) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(group);
             if (roster.Count == 0) return;   // not given its drones yet (or never: a pending group is settled by ①, an unassigned one is not ours to judge)
@@ -411,7 +430,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 ref readonly var info = ref world.GetComponentRO<EntityInfo>(e);
                 if (info.ForceId != force || (string)info.Name != name) continue;
-                bool isUnit = world.GetComponentRO<TkbIdentity>(e).TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad;
+                bool isUnit = DroneStrikeGroups.IsGroupType((long)world.GetComponentRO<TkbIdentity>(e).TkbType);
                 if (isUnit == unit) return e;
             }
             return Entity.Null;

@@ -45,6 +45,9 @@ namespace Fdp.Toolkit.Behavior.Components
         public byte Emergency;
 
         public const byte BeaconBit = 1, SirenBit = 2, BeaconSwitchBit = 4;
+        /// <summary>⭐ <c>CE-3936</c> — the crew's SIREN switch: a vehicle RESPONDING (<c>EmergencyRunBehavior.SetBeacon</c>) sounds its siren whenever it moves, a priority
+        /// move or not; standing (stuck, on scene) it is beacon only. A crew's manual beacon (<see cref="BeaconSwitchBit"/> alone) stays silent. APPENDED bit.</summary>
+        public const byte SirenSwitchBit = 8;
 
         /// <summary>The beacon is lit.</summary>
         public readonly bool Beacon => (Emergency & BeaconBit) != 0;

@@ -552,6 +552,7 @@ private:
 		uint8 Kind = 0;
 		float Length = 0, Width = 0;
 		uint32 Colour = 0, Seed = 0;
+		int64 TypeId = 0;   // U-92: the mover's TKB type - it picks the kit, as for an entity
 		TArray<HrotDpsLife::FKnot> Knots;
 		TWeakObjectPtr<AActor> Actor;
 		bool bSkipped = false;
@@ -720,6 +721,32 @@ private:
 	void ResolveBoarding(FEnt& E, const UHrotPersonKit* K);   // U-89
 	bool PlaceBoarding(FEnt& E);                              // U-89: true = placed
 	bool CivilSpeaker(int32 Id);                              // U-90: no soldiers' voice for police / ambulance / fire
+	TMap<int32, double> TakeoverAt;   // U-92: when an entity appeared under a drawn mover's id (real s)
+	TSet<int32> TakenOverIds;   // U-92: ids of drawn SUMO movers - an entity under one is a takeover (logged only; both are drawn by KitFor)
+	// U-91: the PERSON LAB (HrotDpsLab.cpp) - scripted people in Ents, drawn by the live path, measured and pictured; -HrotIgLab=<job.json>
+	struct FLabStep { double At = 0; float Speed = 0; uint8 Stance = 0, Held = 0, Gesture = 0, Injury = 0, Carry = 0; FString With; };
+	struct FLabRow
+	{
+		FString Name, Kit, Dis; int32 Id = 0; int64 TypeId = 0; FVector3d P = FVector3d::ZeroVector; double Heading = 0; TArray<FLabStep> Steps;
+		int32 Checks = 0, TPose = 0, Tilted = 0; float MaxTilt = 0, MaxCarryGapCm = 0; TSet<FString> Clips; FVector Pelvis = FVector::ZeroVector;
+	};
+	struct FLabPicture { double At = 0; FString Name; FVector3d Eye, Look; };
+	bool LabTick(double Real);
+	void LabRecord(const FEnt& E, const FString& Clip, bool bT, bool bTilt, float Tilt, const FVector& Pelvis);
+	void LabPicture(const FLabPicture& P);
+	void LabReport();
+	double LabGroundM(double X, double Y) const;
+	int32 LabState = 0;   // 0 not read, -1 no lab, 1 running, 2 done
+	double LabT0 = 0, LabLast = 0, LabSeconds = 20, LabTime = 0;
+	int32 LabFrames = 0, LabWarmFrames = 90;   // the lab's time runs on frames, after a warm-up
+	bool bLabMarkers = false;
+	FString LabOut, LabShots;
+	TArray<FLabRow> LabRows;
+	TArray<FLabPicture> LabPictures;
+	int32 LabPictureNext = 0, LabPendingFrame = 0;
+	FString LabPendingName;   // a captured picture waiting to be written (the render thread draws it a frame later)
+	UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> LabTarget;
+	UPROPERTY() TObjectPtr<class ASceneCapture2D> LabCapture;
 	TMap<int32, bool> CivilSpeakers;
 	void PoseCheck(FEnt& E, AActor* A, class UHrotPersonState* St, const UHrotPersonKit* K, const UAnimSequence* Base, const HrotDpsPeople::FLook& L, double Real);   // U-90
 	void Place(FEnt& E, double Real);
