@@ -304,9 +304,23 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(_w.HasComponent<IsEmbarkedTag>(b));
         }
 
+        private readonly struct Open : global::CarKinem.Controllers.HullRound.IGround { public bool Walkable(System.Numerics.Vector2 at) => true; }
+
+        /// <summary>Where the walker's own step sends him on a straight way to <paramref name="goal"/> (CE-16047: the one way round a standing hull).</summary>
+        private System.Numerics.Vector3 HeadsFor(Entity walker, System.Numerics.Vector3 goal)
+        {
+            var hulls = new Fdp.Toolkit.Navigation.VesselBoxes();
+            hulls.FillStanding(_w, 0.6f);
+            Assert.True(hulls.Count > 0);
+            var at = _w.GetComponentRO<SimTransform>(walker).Position;
+            var here = new System.Numerics.Vector2(at.X, at.Y);
+            Span<System.Numerics.Vector2> path = stackalloc System.Numerics.Vector2[] { here, new(goal.X, goal.Y) };
+            return global::CarKinem.Controllers.HullRound.Steer(hulls.Boxes, here, at.Z, path, new Open(), out var to) && to != path[1] ? new System.Numerics.Vector3(to, goal.Z) : goal;
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13421</c> — over an infantry fighting vehicle's ramp men go ONE AFTER ANOTHER, in and out; all of them get there, and the ramp goes up after the last. And a man in front of it walks ROUND it to the
-        /// ramp: no leg of his way crosses the hull. 🔴 Red-proofs (compiling): <c>RampTaken</c> false ⇒ all at once · <c>RoundHull</c> giving the point back ⇒ straight through it.
+        /// ramp: no leg of his way crosses the hull. 🔴 Red-proofs (compiling): <c>RampTaken</c> false ⇒ all at once · <c>HullRound.Steer</c> false ⇒ straight through it.
         /// </summary>
         [Fact]
         public void CE13421_OverAnIfvsRamp_OneAfterAnother_AndRoundTheHullToIt()
@@ -357,7 +371,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             for (; legs < 8; legs++)
             {
                 var at = _w.GetComponentRO<SimTransform>(walker).Position.AsVector3;
-                var next = BoardingDoors.RoundHull(_w, walker, ifv, goal);
+                var next = HeadsFor(walker, goal);
                 for (float f = 0f; f <= 1f; f += 0.02f)
                 {
                     var q = at + (next - at) * f - origin;
@@ -370,7 +384,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             }
             Assert.InRange(legs, 1, 4);
             _w.GetComponentRW<SimTransform>(walker).Position = origin + new System.Numerics.Vector3(-4.23f, 3f, 0);   // ★ held up by the others just short of the corner: his line is clear, he goes
-            Assert.Equal(goal, BoardingDoors.RoundHull(_w, walker, ifv, goal));
+            Assert.Equal(goal, HeadsFor(walker, goal));
         }
 
         /// <summary>
@@ -410,7 +424,7 @@ namespace Fdp.Toolkit.Behavior.Tests
                 for (int k = 0; k < 400 && !there; k++)
                 {
                     var at = _w.GetComponentRO<SimTransform>(walker).Position.AsVector3;
-                    var next = BoardingDoors.RoundHull(_w, walker, amb, goal);
+                    var next = HeadsFor(walker, goal);
                     if (sent.Count == 0 || System.Numerics.Vector3.Distance(sent[^1], next) > 0.05f)
                     {
                         Assert.DoesNotContain(sent, was => System.Numerics.Vector3.Distance(was, next) < 0.05f);   // ★ never back to it

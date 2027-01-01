@@ -1,0 +1,95 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.4 (CE-13444 S-3). R-3130: realism rows strict.",
+  "runFor": 110,
+  "golden": true,
+  "expect": [
+    {
+      "name": "fare one gets in by the rear right door",
+      "on": "crossing",
+      "who": "Fare one",
+      "is": "EnterVehicle",
+      "point": [
+        59.37,
+        147.82
+      ],
+      "m": 0.9,
+      "before": 25
+    },
+    {
+      "name": "fare two after him, into the back as well",
+      "on": "aboard",
+      "who": "Fare two",
+      "of": "Taxi",
+      "how": "seated",
+      "before": 35
+    },
+    {
+      "name": "REALISM: nobody takes the seat beside the driver",
+      "never": {
+        "on": "field",
+        "who": "Taxi",
+        "path": "VehicleOpenings.Slots.1.State",
+        "op": "==",
+        "value": "Opening"
+      }
+    },
+    {
+      "name": "both sit in the back, the driver at the wheel",
+      "on": "field",
+      "who": "Taxi",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 3,
+      "before": 35
+    },
+    {
+      "name": "fare one gets out by the rear right door",
+      "on": "crossing",
+      "who": "Fare one",
+      "is": "ExitVehicle",
+      "point": [
+        59.37,
+        147.82
+      ],
+      "m": 0.9,
+      "after": "both sit in the back, the driver at the wheel"
+    },
+    {
+      "name": "and walks on to his place",
+      "on": "near",
+      "who": "Fare one",
+      "point": "@place-one",
+      "within": 1.5,
+      "after": "fare one gets out by the rear right door",
+      "before": "fare one gets out by the rear right door+40"
+    },
+    {
+      "name": "fare two to his",
+      "on": "near",
+      "who": "Fare two",
+      "point": "@place-two",
+      "within": 1.5,
+      "after": "both sit in the back, the driver at the wheel",
+      "before": 100
+    },
+    {
+      "name": "the driver stays at the wheel",
+      "on": "field",
+      "who": "Taxi",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 1,
+      "after": "fare two to his"
+    },
+    {
+      "name": "REALISM: nobody is hurt",
+      "never": {
+        "on": "field",
+        "who": "*Fare",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}

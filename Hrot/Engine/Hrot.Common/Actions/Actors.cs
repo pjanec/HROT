@@ -23,6 +23,7 @@ namespace Hrot.Common.Actions
             => r.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() && r.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
                && (long)r.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType is Hrot.Map.Common.TkbEntityTypes.Objective or Hrot.Map.Common.TkbEntityTypes.Trigger
                    or Hrot.Map.Common.TkbEntityTypes.Course or Hrot.Map.Common.TkbEntityTypes.ScenarioMacro or Hrot.Map.Common.TkbEntityTypes.DeployRole or Hrot.Map.Common.TkbEntityTypes.TrafficDemand
+                   or Hrot.Map.Common.TkbEntityTypes.ControlMarker
                    or Hrot.Map.Common.TkbEntityTypes.AnimalArea;   // ⭐ CE-13352's walk — a population area was offered a seat, a commander and a second man
     }
 }

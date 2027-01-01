@@ -1252,6 +1252,7 @@ namespace Hrot.Editor.Director
                 else if (c.What == "field")   // ⭐ CE-13436 — any replicated value that should be steady
                 {
                     if (Components(id) is not { } comps || At(comps, c.Path!)?.ToString() is not { } value) continue;
+                    if (c.Mask != 0) value = (Num(At(comps, c.Path!)) is { } bits ? (long)bits & c.Mask : 0L).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     if (t.Stance != null && t.Stance != value) t.Changes.Enqueue(_rel);
                     t.Stance = value;
                 }

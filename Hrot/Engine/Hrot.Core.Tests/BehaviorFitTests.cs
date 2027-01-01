@@ -33,6 +33,32 @@ public class BehaviorFitTests
     private static bool Fits(ParamsDtoRegistry r, DISEntityType dis, string name, System.Func<Entity, System.Type, bool>? probe = null, long tkb = 0)
         => BehaviorFit.Fits(r, Table, dis, tkb, name, probe, default);
 
+    /// <summary>⭐ CE-13449 — the control marker (a place running a behaviour) is matched by TKB type, and no shipped macro types such a marker as a unit.
+    /// 🔴 Red-proof: the background-crimes macro's marker back to 305.</summary>
+    [Fact]
+    public void CE13449_TheControlMarker_IsNoUnit_AndTheServiceMacrosUseIt()
+    {
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.ControlMarker, BehaviorFit.TkbTypeOfPseudoClass(BehaviorFit.ControlClass));
+        var r = Registry(Decl("Dispatch", typeof(NoParams), classes: new[] { "Unit", BehaviorFit.ControlClass }));
+        Assert.True(Fits(r, default, "Dispatch", tkb: Hrot.Map.Common.TkbEntityTypes.ControlMarker));
+
+        var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+        while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "macros", "services"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        int markers = 0;
+        foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(dir!.FullName, "macros", "services"), "scenario.json", System.IO.SearchOption.AllDirectories))
+        {
+            var root = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(file)).RootElement;
+            foreach (var e in root.GetProperty("entities").EnumerateObject())
+            {
+                if (!e.Value.TryGetProperty("Behavior", out var b) || b.GetProperty("Name").GetString() is not ("SupportCommand" or "BackgroundCrimes")) continue;
+                markers++;
+                Assert.Equal(Hrot.Map.Common.TkbEntityTypes.ControlMarker, e.Value.GetProperty("TkbIdentity").GetProperty("TkbType").GetInt64());
+            }
+        }
+        Assert.Equal(2, markers);
+    }
+
     [Fact]
     public void ADeclaredClassList_IsAnyOf_AgainstTheDisChain()
     {

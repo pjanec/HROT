@@ -72,6 +72,8 @@ public static class AttributeVocabulary
         // ⭐ CE-13419 — created aboard a vehicle: the driver of a car SUMO gave up is born in his seat on the brain node
         new("PresetSeat.Vehicle",    AttributeIds.PresetSeatVehicle,   AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Behavior.Components.PresetSeatIntent), BrainLocal: true),
         new("PresetSeat.Index",      AttributeIds.PresetSeatIndex,     AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Behavior.Components.PresetSeatIntent), BrainLocal: true),
+        // ⭐ CE-13442 — a car SUMO gave up keeps its paint on the node that creates it (the request's components do not cross; its attributes do)
+        new("Appearance.Colour",     AttributeIds.AppearanceColour,    AttributeValueKind.CsInt64,   typeof(Fdp.Core.EntityAppearance), BrainLocal: true),
         // ⭐ rules V-4 (§00.10) — a rule entity's runtime control: applied on the node that owns the entity, a change-request elsewhere; the component is brain-local (no descriptor)
         new("Rule.Request",          AttributeIds.RuleRequest,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),
         new("Rule.Seq",              AttributeIds.RuleSeq,             AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.ScenarioRules.RuleControl), BrainLocal: true),

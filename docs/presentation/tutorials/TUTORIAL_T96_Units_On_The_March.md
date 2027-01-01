@@ -14,7 +14,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-Two keys. `tut-96-units-on-the-march` on `test-town`: KEY96a · `tut-96b-the-squad-becomes-men` on `cqb-village`: KEY96b
+Two keys. `tut-96-units-on-the-march` on `test-town`: ⭐ **PASS 7 / 7**, golden recorded (`2027-01-01`): one entity along both streets, never across the open ground; done only when the tail is in · `tut-96b-the-squad-becomes-men` on `cqb-village`: ⭐ **PASS 5 / 5**, golden recorded (`2027-01-01`): nine men born in the house, three or more upstairs, nobody leaves it
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|

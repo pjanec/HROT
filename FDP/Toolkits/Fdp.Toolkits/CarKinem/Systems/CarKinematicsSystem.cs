@@ -103,6 +103,7 @@ namespace CarKinem.Systems
                 Vessels.Fill(repo, _water);   // ⭐ CE-3866 (§8.2 ⑧) — the vessel boxes, ONCE per tick in this serial pre-pass; the parallel move only reads them
             }
             else Vessels.Clear();
+            Standing.FillStanding(repo, VehicleStandingMps);   // ⭐ CE-16047 (§5n) — the land vehicles that stand, ONCE per tick in this serial pre-pass; the walkers only read them
             // ⭐ CE-1034 H1 (R-249) — an entity's runtime ground-clamping flag decides whether the movement model holds it to the
             //   surface; no flag = clamped, as before. Read once per tick: the parallel update only reads it.
             _clampFlags = repo.IsComponentTypeRegistered<Fdp.Modules.Geographic.Components.GroundClampingConfig>();
@@ -212,6 +213,8 @@ namespace CarKinem.Systems
                 // ⭐ CE-13369 — is the vehicle standing ahead PARKED or only waiting in its own drive: its intent (the brain's) and the watchdog's answer, both written before this phase
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationIntent>()
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationStatus>()
+                // ⭐ CE-13434 — is anybody aboard the damaged vehicle ahead: written by the serial embarkation, never in this phase
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()
                 // ⭐ CE-13438 — is the person behind a backing hull an enemy (Foes): his side is set at spawn and by serial systems, never in this phase
                 .Unmanaged<EntityInfo>()
                 // ⭐ CE-3616 — a lift's rider reads his CAR's place and phase: written only by TrackMotionSystem, a serial system after this phase
@@ -733,6 +736,16 @@ namespace CarKinem.Systems
             {
                 if (rampWaits) targetSpeed = 0f;
                 else { targetHeading = Vector2.Normalize(rampLeg - pos2D); targetPos = rampLeg; }
+                progressTangent = null;
+            }
+
+            // ⭐⭐ CE-16047 (§5n) — A VEHICLE THAT STANDS IS GONE ROUND: it is not in the walking mesh, and avoidance keeps off its middle only. His path stays; what he heads for now moves aside.
+            //   The way aside is the way on: it counts as progress. 📐 hv-squad-rear-ramp: a squad sent on past the Puma it had got out of walked through its hull
+            if (@params.Class == VehicleClass.Pedestrian && !down && !doorTurn && targetSpeed > 0f && Standing.Count > 0
+                && RoundStanding(repo, entity, in nav, pos2D, tf.Position.Z, targetPos, out var round) && Vector2.DistanceSquared(round, pos2D) > 1e-4f)
+            {
+                targetPos = round;
+                targetHeading = Vector2.Normalize(round - pos2D);
                 progressTangent = null;
             }
 
@@ -1575,6 +1588,71 @@ namespace CarKinem.Systems
 
         /// <summary>⭐ CE-3866 — the vessel boxes of this tick (the one owner; a ship's step reads them too — terrain OS-R8).</summary>
         public Fdp.Toolkit.Navigation.VesselBoxes Vessels { get; } = new();
+
+        /// <summary>⭐ CE-16047 (§5n) — the land vehicles that stand, this tick: what a person on foot goes round.</summary>
+        public Fdp.Toolkit.Navigation.VesselBoxes Standing { get; } = new();
+
+        /// <summary>⭐ CE-16047 — the walking mesh of one walker, as <see cref="HullRound"/> asks it.</summary>
+        private readonly struct WalkingGround : HullRound.IGround
+        {
+            private readonly Fdp.Toolkit.Navigation.INavmeshProvider? _mesh;
+            private readonly uint _layer;
+            private readonly float _z;
+            public WalkingGround(Fdp.Toolkit.Navigation.INavmeshProvider? mesh, uint layer, float z) { _mesh = mesh; _layer = layer; _z = z; }
+            public bool Walkable(Vector2 at) => _mesh == null || ManualMotion.IsOnMesh(_mesh, _layer, at, _z);
+        }
+
+        /// <summary>⭐ CE-16047 — how many points of his path, and how much of it (m), are looked at for a standing hull (longer than any hull is long).</summary>
+        private const int RoundPathPoints = 12;
+        private const float RoundPathM = 30f;
+        /// <summary>How many standing hulls about him are looked at, and how far off (m).</summary>
+        private const int RoundHulls = 24;
+        private const float RoundHullsM = 25f;
+
+        /// <summary>⭐⭐ <c>CE-16047</c> (§5n) — the point he heads for now when a standing vehicle is in his way. ⛔ Not a man aboard something. 0 B.</summary>
+        private bool RoundStanding(EntityRepository repo, Entity self, in NavState nav, Vector2 here, float z, Vector2 targetPos, out Vector2 to)
+        {
+            to = default;
+            // ⭐ only the hulls about him: everything after this looks at each of them many times. 📐 300 walkers among 200 parked cars: 12.4 ms a tick over the whole table, 4.0 over these (2.5 with no hull standing; Debug, one thread)
+            var all = Standing.Boxes;
+            int count = 0;
+            for (int i = 0; i < all.Length && count == 0; i++)
+            {
+                float reach = HullRound.LookM + all[i].HalfLength + all[i].HalfWidth + 2f;
+                if (Vector2.DistanceSquared(all[i].Centre, here) < reach * reach) count = 1;
+            }
+            if (count == 0) return false;
+            Span<Fdp.Toolkit.Navigation.VesselBox> near = stackalloc Fdp.Toolkit.Navigation.VesselBox[RoundHulls];
+            count = 0;
+            for (int i = 0; i < all.Length && count < RoundHulls; i++)
+                if (Vector2.DistanceSquared(all[i].Centre, here) < RoundHullsM * RoundHullsM) near[count++] = all[i];
+            ReadOnlySpan<Fdp.Toolkit.Navigation.VesselBox> boxes = near[..count];
+            if (_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self)) return false;
+            Span<Vector2> path = stackalloc Vector2[RoundPathPoints];
+            int n = 0;
+            if (nav.Mode == KinematicsMode.CustomTrajectory && _trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj) && traj.IsLooped == 0 && nav.ProgressS < traj.TotalLength - 0.1f)
+            {
+                var (at, _, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, nav.ProgressS);
+                path[n++] = new Vector2(at.X, at.Y);
+                for (int i = 0; i < traj.Waypoints.Length && n < RoundPathPoints; i++)
+                {
+                    if (traj.Waypoints[i].CumulativeDistance <= nav.ProgressS + 0.01f) continue;
+                    path[n++] = new Vector2(traj.Waypoints[i].Position.X, traj.Waypoints[i].Position.Y);
+                    if (traj.Waypoints[i].CumulativeDistance > nav.ProgressS + RoundPathM) break;
+                }
+            }
+            else
+            {
+                path[n++] = here;
+                path[n++] = nav.Mode is KinematicsMode.Direct or KinematicsMode.None ? new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y) : targetPos;
+            }
+            var mesh = repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>() ? repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>() : null;
+            var ground = new WalkingGround(mesh, mesh == null ? 0u : (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, self, MoveMask(repo, self)), z);
+            if (HullRound.Steer(boxes, here, z, path[..n], in ground, out to)) return true;
+            // his path is clear, but he stands beside it (pushed, or back from a way round): nor is the step back onto it taken through a hull
+            path[0] = here; path[1] = targetPos;
+            return HullRound.Steer(boxes, here, z, path[..2], in ground, out to);
+        }
 
         /// <summary>⭐ CE-3866 — a swimmer's half size and the room he keeps off a hull (m, §8.2 ⑤).</summary>
         private const float SwimmerHalfM = 0.3f, SwimmerPadM = 1f;
@@ -2892,6 +2970,15 @@ namespace CarKinem.Systems
                     if (mayPass < best) { best = mayPass; forAnimal = false; }
                     continue;
                 }
+                // ⭐⭐⭐ CE-13454 — and for one who STANDS (or lies) in its path: it slows as it comes, which gives the avoidance the time to take it round him; no room: it stands short of him, and after PatienceSeconds edges on,
+                //   never nearer than NoseGapM. ⛔ Was: steered round only. 📐 The rail, an 8 m street: at 10 m/s it ran over him
+                if (civil && StandsInTheWay(repo, self, other, at, pos, travel, in p, out float toHim2))
+                {
+                    float nose = toHim2 <= 0f ? Vector2.Dot(at - pos, travel) - 0.5f * p.Length : float.MaxValue;
+                    float slow = toHim2 > 0.25f ? MathF.Max(PassingCrawlMps, MathF.Sqrt(2f * decel * toHim2)) : patienceOver && nose > NoseGapM ? EdgeOnMps : 0f;
+                    if (slow < best) { best = slow; forAnimal = false; }
+                    continue;
+                }
                 // ⭐⭐⭐ CE-18117 — THE SAME YIELD, for a VEHICLE STANDING on his line. ⭐ It rides in THIS scan — one `QueryNeighbors`, no second pass —
                 //   and reuses CE-3457's envelope: an obstacle ahead is an obstacle ahead, animal or hull. ⇒ no new braking model.
                 // ⭐ EVERY vehicle, not only the emergency ones: this is the MUSCLE, so no host or behaviour can lack it.
@@ -3077,6 +3164,9 @@ namespace CarKinem.Systems
             return true;
         }
 
+        /// <summary>⭐ <c>CE-13454</c> — a vehicle edging toward somebody who will not move stops with this much room before its nose (m).</summary>
+        public const float NoseGapM = 0.8f;
+
         /// <summary>⭐⭐ <c>CE-13438</c> — a living person on foot, no enemy, stands before this hull within its width; <paramref name="gap"/> = how far it may drive before it must stand (m). 0 B.</summary>
         private static bool StandsInTheWay(EntityRepository repo, Entity self, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p, out float gap)
         {
@@ -3088,7 +3178,8 @@ namespace CarKinem.Systems
             if (Foes(repo, self, other)) return false;
             var to = at - pos;
             float along = Vector2.Dot(to, travel);
-            if (along <= 0f || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + SwingClearM) return false;
+            // ⭐ before its NOSE: one beside its front corner is passed (its turns have their own rule, CE-18137). 📐 tut-119: an onlooker 1.4 m beside the line, level with the cab, held the loaded ambulance for good
+            if (along <= 0f || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + (along > 0.5f * p.Length - AtItM ? SwingClearM : 0.5f * AtItM + 0.05f)) return false;
             gap = MathF.Max(0f, along - 0.5f * p.Length - AnimalYieldGapM);   // it rolls on about 1.5 m as it brakes
             return true;
         }
@@ -3190,11 +3281,20 @@ namespace CarKinem.Systems
         internal static bool IsParked(EntityRepository repo, Entity e)
         {
             if (!IsStandingVehicle(repo, e)) return false;
+            if (LeftDamaged(repo, e)) return true;   // ⭐ CE-13434
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || !repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)
                 || repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Mode == Fdp.Toolkit.Navigation.NavigationMode.None) return true;
             return repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationStatus>() && repo.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(e)
                    && repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(e).Result != Fdp.Toolkit.Navigation.NavigationResult.InProgress;
         }
+
+        /// <summary>⭐⭐ <c>CE-13434</c> — damaged, and nobody is aboard: it drives nowhere, whatever order it still holds. 📐 tut-119: the pickup that had rammed the other car, its driver out, still held its move; the loaded
+        /// ambulance stood behind it as behind a queue, for good. ⛔ Not the empty seats alone: most vehicles carry no modelled crew. 0 B.</summary>
+        private static bool LeftDamaged(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(e)
+               && repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(e) is var h && h.Current < h.Max
+               && repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e)
+               && repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e).Count == 0;
 
         /// <summary>
         /// ⭐⭐ <c>CE-13369</c> (Motion Domains §5f.3) — a vehicle that has stood <see cref="HullRecovery.GoRoundAfterSeconds"/> behind one PARKED on its line goes round it: the recovery's own search

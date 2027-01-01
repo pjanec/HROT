@@ -72,7 +72,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.BackgroundCrimes, Classes = new[] { "Unit" }, Params = typeof(BackgroundCrimesParamsJsonDto), Categories = BehaviorCategory.Civilian,
+        [Behavior(BehaviorNames.BackgroundCrimes, Classes = new[] { "Control", "Unit" }, Params = typeof(BackgroundCrimesParamsJsonDto), Categories = BehaviorCategory.Civilian,
             Description = "The small crimes of a place, now and then: a mugging, a parked car taken. The police come only when somebody saw it and calls.")]
         [BTreeDefinition(BehaviorNames.BackgroundCrimes, Curated = true, Group = "Library/Crowd and surrender", ParamsType = typeof(CrimesBlackboard))]
         public static BTreeBuilder<CrimesBlackboard, BTreeContext> BuildTree()

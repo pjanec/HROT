@@ -172,6 +172,7 @@ public sealed class PedestriansPanicIntoCiviliansTests
         h.Body(car.X + 3f, car.Y + 3f);
         h.Run(0.5);
         var replica = h.Mirror.Replicas!.Replicas.Values.First(e => h.World.GetComponentRO<NetworkIdentity>(e).Value == car.NetworkId);
+        var paint = h.World.GetComponentRO<EntityAppearance>(replica);   // how the traffic car is drawn
 
         h.World.Bus.Publish(new DamageAssessedEvent { HitEntity = replica, TotalDamage = 120f, IsRemote = true });
         var requests = h.RunCollecting(1.0);
@@ -179,7 +180,13 @@ public sealed class PedestriansPanicIntoCiviliansTests
         var ours = Assert.Single(requests, r => r.PreAllocatedNetworkId == car.NetworkId);
         Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar, (long)ours.TkbType);   // no TKB car types here (T1): our civilian car
         Assert.True(ours.IsTransient);
-        var at = Assert.IsType<SimTransform>(Assert.Single(ours.InitialComponents!)).Position;
+        var at = Assert.IsType<SimTransform>(ours.InitialComponents![0]).Position;
+        // ⭐⭐ CE-13442 — it KEEPS its paint: the replica's own, as a component (kept where the request is processed) AND as the Appearance.Colour attribute (kept when
+        //   it crosses to another node). 🔴 Red-proof (compiles): RequestCar without the look ⇒ no EntityAppearance in the request ⇒ red (the type's default colour in the world).
+        Assert.True(paint.HasColour);
+        Assert.Equal(paint.ColorRgba, Assert.Single(ours.InitialComponents!.OfType<EntityAppearance>()).ColorRgba);
+        using (var attrs = System.Text.Json.JsonDocument.Parse(ours.InitialAttributesJson!))
+            Assert.Equal(paint.ColorRgba, (uint)attrs.RootElement.GetProperty("Appearance").GetProperty("Colour").GetInt64());
         Assert.True(Vector2.Distance(new(at.X, at.Y), new(car.X, car.Y)) < 15f, "our car stands where SUMO's was");
         var driver = Assert.Single(requests, r => r.PreAllocatedNetworkId == 0);
         Assert.InRange((long)driver.TkbType, Hrot.Map.Common.TkbEntityTypes.Civilian_AdultMale, Hrot.Map.Common.TkbEntityTypes.Civilian_Elderly);
@@ -210,8 +217,12 @@ public sealed class PedestriansPanicIntoCiviliansTests
         h.Run(0.5);
         var replica = h.Mirror.Replicas!.Replicas.Values.First(e => h.World.GetComponentRO<NetworkIdentity>(e).Value == car.NetworkId);
         h.World.Bus.Publish(new DamageAssessedEvent { HitEntity = replica, TotalDamage = 120f, IsRemote = true });
+        long wasType = (long)h.World.GetComponentRO<TkbIdentity>(replica).TkbType;
         var requests = h.RunCollecting(1.0);
         var ours = Assert.Single(requests, r => r.PreAllocatedNetworkId == car.NetworkId);
+        // ⭐ CE-13442 ② — a car of a MAPPED type comes back as that type (a hatchback stays a hatchback), never the Urban_CivilianCar fallback
+        Assert.NotEqual(0L, wasType);
+        Assert.Equal(wasType, (long)ours.TkbType);
         var driver = Assert.Single(requests, r => r.PreAllocatedNetworkId == 0);
         using var doc = System.Text.Json.JsonDocument.Parse(driver.InitialAttributesJson!);
         Assert.Equal(car.NetworkId, doc.RootElement.GetProperty("PresetSeat").GetProperty("Vehicle").GetInt32());

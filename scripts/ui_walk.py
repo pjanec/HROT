@@ -362,9 +362,13 @@ class Walk:
         box = p["windowName"] + "/##picker_search"
         self.post("/ui/imgui/type", {"path": box, "text": search, "replace": True})
         p = self.until(f"the search box to hold {search!r}", lambda: (q := self.picker()) and q["searchText"] == search and q, 8)
-        time.sleep(0.6)
-        p = self.picker()
-        hits = [e for e in p["listed"] if e["name"] == name]
+        hits = []
+        for _ in range(20):   # the list follows the search a frame or more later: on a heavy terrain that is seconds
+            time.sleep(0.5)
+            p = self.picker()
+            hits = [e for e in p["listed"] if e["name"] == name]
+            if hits:
+                break
         if not hits:
             raise WalkError(f"the picker does not list {name!r}; it lists {[e['name'] for e in p['listed']][:40]}")
         if hits[0]["x2"] <= hits[0]["x"]:   # the Tree layout publishes its rows, not its entries' tiles

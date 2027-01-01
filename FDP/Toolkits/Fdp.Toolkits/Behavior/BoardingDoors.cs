@@ -144,92 +144,6 @@ namespace Fdp.Toolkit.Behavior
             return true;
         }
 
-        /// <summary>How far off the hull (m, along each axis) the corners he goes round it by are, and his own half width.</summary>
-        public const float CornerOffM = 1.05f, HalfManM = 0.25f;
-
-        /// <summary>
-        /// ⭐⭐ <c>CE-13421</c> — where <paramref name="man"/>, on foot, heads for NOW on his way to <paramref name="point"/> at <paramref name="vehicle"/>: the point itself when the hull is not in the way, else the
-        /// corner he goes round it by, on the SHORTEST way round (<see cref="NextRound"/>). ⛔ Only a standing land vehicle.
-        /// 📐 Six men in front of a Puma walked to its ramp THROUGH it, 0.6 m inside the hull: a live vehicle is not in the walking mesh, and avoidance knows only its middle.
-        /// </summary>
-        public static Vector3 RoundHull(EntityRepository repo, Entity man, Entity vehicle, Vector3 point)
-        {
-            if (Embarkation.IsBoat(repo, vehicle) || Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, vehicle) || Drives(repo, vehicle)
-                || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>() || !repo.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(vehicle)) return point;
-            ref readonly var t = ref repo.GetComponentRO<SimTransform>(vehicle);
-            var (length, width) = Fdp.Toolkit.Spatial.Eqs.VehicleCover.DimensionsOf(repo, vehicle, in repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(vehicle));
-            float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation);
-            var axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw));
-            var centre = new Vector2(t.Position.X, t.Position.Y);
-            var at = repo.GetComponentRO<SimTransform>(man).Position;
-            Vector2 goal = Local(new Vector2(point.X, point.Y)), next = NextRound(Local(new Vector2(at.X, at.Y)), goal, new Vector2(length, width) * 0.5f);
-            if (next == goal) return point;
-            var w = centre + axis * next.X + new Vector2(-axis.Y, axis.X) * next.Y;
-            return new Vector3(w, point.Z);
-
-            Vector2 Local(Vector2 p) { var d = p - centre; return new Vector2(Vector2.Dot(d, axis), d.Y * axis.X - d.X * axis.Y); }
-        }
-
-        /// <summary>
-        /// ⭐⭐ <c>CE-13421</c> — the next point on the SHORTEST way from <paramref name="from"/> to <paramref name="goal"/> round a box of half extents <paramref name="half"/> (all in the box's frame): the goal when the
-        /// straight line clears it, else one of the four corners. ⭐ The shortest way keeps itself: every step along it shortens it and lengthens the other, so he never turns back, and no side has to be remembered.
-        /// 📐 The swimmers' detour (<c>OpenWaterSteer</c>, built here first) picks its side by bearing and keeps it by the mover's state or motion; asked afresh beside the hull it named two corners in turn, and a medic
-        /// 6 cm off an ambulance never boarded (drone, <c>ir-traffic-accident</c>). Pure; allocation-free.
-        /// </summary>
-        public static Vector2 NextRound(Vector2 from, Vector2 goal, Vector2 half)
-        {
-            if (Clear(from) < 0f)   // pressed into its side: he starts at the nearest face
-            {
-                if (half.X - MathF.Abs(from.X) < half.Y - MathF.Abs(from.Y)) from.X = from.X < 0f ? -half.X : half.X;
-                else from.Y = from.Y < 0f ? -half.Y : half.Y;
-            }
-            // his own width is kept off the hull, as far as where he stands and where he goes leave it
-            float there = MathF.Max(0f, MathF.Min(HalfManM, Clear(goal)) - 0.01f), here = MathF.Min(there, MathF.Max(0f, Clear(from) - 0.01f));
-            if (!Crosses(from, goal, here)) return goal;
-            Span<Vector2> corner = stackalloc Vector2[4];
-            Span<float> rest = stackalloc float[4];   // from each corner on to the goal
-            for (int i = 0; i < 4; i++)
-            {
-                corner[i] = new Vector2((i is 0 or 3 ? 1f : -1f) * (half.X + CornerOffM), (i < 2 ? 1f : -1f) * (half.Y + CornerOffM));   // in order round it
-                rest[i] = Crosses(corner[i], goal, there) ? float.MaxValue : Vector2.Distance(corner[i], goal);
-            }
-            for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < 4; i++)
-                    for (int side = 1; side <= 3; side += 2)
-                    {
-                        int n = (i + side) & 3;
-                        if (rest[n] < float.MaxValue) rest[i] = MathF.Min(rest[i], Vector2.Distance(corner[i], corner[n]) + rest[n]);
-                    }
-            int best = -1;
-            float shortest = float.MaxValue;
-            for (int i = 0; i < 4; i++)
-            {
-                float d = Vector2.Distance(from, corner[i]);
-                if (d < 0.05f || rest[i] == float.MaxValue || Crosses(from, corner[i], here) || d + rest[i] >= shortest) continue;   // the one he stands on is behind him
-                shortest = d + rest[i]; best = i;
-            }
-            return best < 0 ? goal : corner[best];
-
-            // how far outside the box a point is (negative: inside)
-            float Clear(Vector2 p) => MathF.Max(MathF.Abs(p.X) - half.X, MathF.Abs(p.Y) - half.Y);
-
-            // does the line from a to b pass through the box grown by room?
-            bool Crosses(Vector2 a, Vector2 b, float room)
-            {
-                float t0 = 0f, t1 = 1f;
-                return Slab(a.X, b.X - a.X, half.X + room, ref t0, ref t1) && Slab(a.Y, b.Y - a.Y, half.Y + room, ref t0, ref t1) && t1 - t0 > 1e-4f;
-            }
-
-            static bool Slab(float o, float d, float h, ref float t0, ref float t1)
-            {
-                if (MathF.Abs(d) < 1e-6f) return MathF.Abs(o) < h - 1e-4f;
-                float a = (-h - o) / d, b = (h - o) / d;
-                if (a > b) (a, b) = (b, a);
-                t0 = MathF.Max(t0, a); t1 = MathF.Min(t1, b);
-                return t0 < t1;
-            }
-        }
-
         /// <summary>The boarding point of <paramref name="man"/>: his seat's door, else beside the hull.</summary>
         public static Vector3 PointFor(EntityRepository repo, Entity man, Entity vehicle, SeatRole role = SeatRole.Passenger)
             => TryPointFor(repo, man, vehicle, role, out var point) ? point : Embarkation.BoardingPoint(repo, vehicle);
@@ -325,6 +239,15 @@ namespace Fdp.Toolkit.Behavior
                 ref readonly var c = ref repo.GetComponentRO<LinkTraversal>(man);
                 if (c.Kind == TraversalKind.ExitVehicle && Vector3.Distance(c.To, point) < SeatedM) return true;
             }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-13448</c> — is a man crossing in a door of <paramref name="vehicle"/> right now, in or out? The mover's own test, for whoever else moves it (SUMO). 0 B.</summary>
+        public static bool SomeoneInTheDoor(EntityRepository repo, Entity vehicle)
+        {
+            if (!repo.IsComponentTypeRegistered<LinkTraversal>()) return false;
+            foreach (var man in repo.Query().With<LinkTraversal>().Build())
+                if (repo.GetComponentRO<LinkTraversal>(man) is { Kind: TraversalKind.EnterVehicle or TraversalKind.ExitVehicle } c && c.Vehicle == vehicle) return true;
             return false;
         }
 

@@ -276,7 +276,7 @@ public sealed class TheOfferedBehavioursFitTheEntityTests : IDisposable
     [Fact]
     public void CE6558_EveryDeclaredClass_IsAClassOfTheTable()
     {
-        var known = new HashSet<string>(EntityClassTable.Default.Classes.Select(c => c.Name), StringComparer.Ordinal) { BehaviorFit.ObjectiveClass, BehaviorFit.TriggerClass };
+        var known = new HashSet<string>(EntityClassTable.Default.Classes.Select(c => c.Name), StringComparer.Ordinal) { BehaviorFit.ObjectiveClass, BehaviorFit.TriggerClass, BehaviorFit.ControlClass };
         var wrong = ParamsDtoRegistry.Default.Behaviors.SelectMany(d => d.Classes.Where(c => !known.Contains(c)).Select(c => d.Name + ": " + c)).ToList();
         Assert.True(wrong.Count == 0, "unknown classes: " + string.Join(", ", wrong));
     }

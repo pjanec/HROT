@@ -1,0 +1,80 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T91_Loading_Recovering_And_Range.md - the answer key of tutorial T91 (CE-13261), part 1, built in the editor UI only on air-range. What: an F-16 follows a drawn route that leaves the 2 km terrain, turns 5 km beyond its edge and comes back. How to judge: each leg is flown at ONE height, the jet's own choice over the highest ground below it; the edge of the map means nothing to it; and at the end it circles - a jet cannot stop.",
+  "runFor": 110,
+  "golden": true,
+  "expect": [
+    {
+      "name": "far beyond the map's edge",
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        6000,
+        -2000
+      ],
+      "within": 1200
+    },
+    {
+      "name": "and back over the land",
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        0,
+        -2500
+      ],
+      "within": 300
+    },
+    {
+      "name": "the way home is flown at one height (never lower)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 545
+      },
+      "after": "far beyond the map's edge+8",
+      "before": "and back over the land"
+    },
+    {
+      "name": "(nor higher)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 576
+      },
+      "after": "far beyond the map's edge+8",
+      "before": "and back over the land"
+    },
+    {
+      "name": "the ground-collision guard is never needed",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "FighterPilotState.GcasCount",
+        "op": ">",
+        "value": 0
+      }
+    },
+    {
+      "name": "it is never lost",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "at the end it goes on flying: it circles",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 1",
+      "path": "FlightState.Airborne",
+      "op": "!=",
+      "value": 0,
+      "atEnd": true
+    }
+  ]
+}

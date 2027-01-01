@@ -104,6 +104,28 @@
       "path": "EffectState.Stabilised",
       "op": "==",
       "value": 1
+    },
+    {
+      "name": "REALISM: no paramedic flickers between standing, crouching and lying (CE-13435)",
+      "never": {
+        "on": "flicker",
+        "what": "stance",
+        "who": "Paramedic",
+        "changes": 4,
+        "over": 10
+      }
+    },
+    {
+      "name": "REALISM: one medic treats a casualty, never two (CE-13435)",
+      "never": {
+        "on": "close",
+        "who": "Paramedic",
+        "gesturing": "Treating",
+        "from": "*Casualty ",
+        "m": 2,
+        "around": 2,
+        "for": 3
+      }
     }
   ],
   "later": [
