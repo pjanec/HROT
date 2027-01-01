@@ -18,9 +18,10 @@ related-designs:
 |---|---|---|---|
 | 90.1 | 🖥 | **coast** ▸ Friendly **Landing craft (LCM)** off the beach; a **Rifleman** placed in her hold | A wall of steel. A man behind it. |
 | 90.2 | 🖥 | Hostile **AfghanFighterRpg** on the beach | He has a rocket. And a rifle. |
-| 90.3 | 🖥 | **Wait** 0.3 min ▸ **Fire at point** on her side, *Mount* 0, *Rounds* 1 ▸ **Wait** 0.3 ▸ **Fire at point** the same place, *Mount* 1, *Rounds* 40 ▸ **Apply** | First the one. Then the other. |
-| 90.4 | 🎬 | Preview: the rocket opens her side | A hole. Not a door. |
-| 90.5 | 🎬 | the rifle reaches the man behind it | That is what a hole is for. |
+| 90.3 | 🖥 | **Brain ▸ Rules of engagement**: *Fire* **Hold fire**, *Reactions* **Stay on task** | He shoots when he is told. |
+| 90.4 | 🖥 | **Wait** 0.3 min ▸ **Fire at point** on her side, *Mount* 0, *Rounds* 1 ▸ **Wait** 0.3 ▸ **Fire at point** the same place, *Mount* 1, *Rounds* 40 ▸ **Apply** | First the one. Then the other. |
+| 90.5 | 🎬 | Preview: the rocket opens her side | A hole. Not a door. |
+| 90.6 | 🎬 | the rifle reaches the man behind it | That is what a hole is for. |
 
 **Weak spots — shown, not hidden:** *Mount* is a number, not the weapon's name (CE-18092). The magazine, the engine and the man taking cover on deck are the models' (`nv-cb90-magazine`, `nv-lcm-engine-hit`, `nv-deck-cover`: all green).
 
