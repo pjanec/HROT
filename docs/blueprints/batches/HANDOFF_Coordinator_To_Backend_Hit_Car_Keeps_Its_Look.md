@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → backend: a hit SUMO car keeps its look when it becomes ours — CE-13442 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **right after CE-3936**. 🔒 User (watching in Unreal): *"When I start shooting and hitting the vehicle, it stops, turns into some other vehicle by the look."*
+Dispatched at `47933efa1c`. Your scope is FROZEN at that sha. ⭐ Start: **right after CE-3936**. 🔒 User (watching in Unreal): *"When I start shooting and hitting the vehicle, it stops, turns into some other vehicle by the look."*
 
 | row | what |
 |---|---|
