@@ -2658,7 +2658,7 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
             // ⭐ CE-13444 (T-8) — ONE body, two types: the police cruiser and the TAXI differ in colour, crew and roof light only
-            void CityCar(long type, string name, string color, long driverSeat, long frontSeat, Fdp.Toolkit.Behavior.Components.SeatRole frontRole = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger)
+            void CityCar(long type, string name, string color, long driverSeat, long frontSeat, Fdp.Toolkit.Behavior.Components.SeatRole frontRole = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, string? task = null)
             {
                 var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
                 // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
@@ -2684,14 +2684,14 @@ namespace Hrot.Map.Definitions.Tkb
                     })
                     .WithCarrier(type, cruiser)
                     .WithFaction(type, Civil)
-                    .WithBehavior(type)
+                    .WithBehavior(type, defaultTask: task)
                     .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
                 FourDoors(type, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, -0.20f);   // ⭐ CE-13409
             }
             CityCar(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser", "#2A4B8D", driverSeat: TkbEntityTypes.Security_Patrol, frontSeat: TkbEntityTypes.Security_Patrol);
             Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
-            CityCar(TkbEntityTypes.Car_Taxi, "Taxi", "#F2C230", driverSeat: Crew, frontSeat: 0L, frontRole: Fdp.Toolkit.Behavior.Components.SeatRole.Commander);   // ⭐ CE-13444 — a civilian at the wheel; T-6: the seat beside him is no PASSENGER seat, so a fare sits in the back, the right-hand (kerb) side first
+            CityCar(TkbEntityTypes.Car_Taxi, "Taxi", "#F2C230", driverSeat: Crew, frontSeat: 0L, frontRole: Fdp.Toolkit.Behavior.Components.SeatRole.Commander, task: Hrot.Map.Definitions.Behavior.BehaviorNames.TaxiDriver);   // ⭐ CE-13444 — a civilian at the wheel; T-6: the seat beside him is no PASSENGER seat, so a fare sits in the back, the right-hand (kerb) side first
             tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleLightsDto
             {
                 Lights = { new() { Id = 10, Kind = Fdp.Toolkit.Tkb.Domain.LightKind.TaxiSign, Socket = "light_taxi" } },   // ⭐ T-7 — ⛔ no EmergencyServiceDto: a taxi is no emergency vehicle
@@ -2803,9 +2803,10 @@ namespace Hrot.Map.Definitions.Tkb
                     .DefineVehicle(type, name)
                     .WithVisual(type, v => { v.SymbolCode = "SNGPI----------"; v.ColorHex = "#8A2BE2"; v.ShowLabel = true; })
                     .WithFaction(type, Civil)
-                    .WithBehavior(type)
+                    .WithBehavior(type, service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Taxi ? Hrot.Map.Definitions.Behavior.BehaviorNames.TaxiDispatch : null)   // ⭐ CE-13444 — a taxi station takes calls by itself
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
-                const float bayAhead = 3.5f;
+                // ⭐ CE-13444 (T-4) — a TAXI station's bay is INSIDE its garage (the post stands 1 m before the door): its cars are made and put away behind the shut door (GarageNodes)
+                float bayAhead = service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Taxi ? -4.5f : 3.5f;
                 var t = tkbDb.GetByType(type)!;
                 // ⭐ CE-3920 — a MARKER, not an obstacle: no WithPhysics (no VehicleParams, no locomotion ⇒ no hull, no avoidance) and no WithCombat
                 //   (the combat translator gives every combat platform a collider, 2.5 m by default) ⇒ no body at all, like a named Point: it has no

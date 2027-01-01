@@ -1,0 +1,84 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13444 stage 2 (docs/designs/city-life/DESIGN_Taxi_Service.md §9.5) - two free taxis cruise living-town among its traffic for five minutes, road point to road point, driven by SUMO. Nobody calls them. Judge: both keep driving about their district and never leave it; the sign on each roof is lit the whole time; neither stops in the middle of a junction; neither touches another vehicle."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000201": {
+      "SimTransform": {
+        "Position": [
+          200,
+          157,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "TaxiDriver",
+        "Params": {
+          "radius": 400
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000202": {
+      "SimTransform": {
+        "Position": [
+          120,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "TaxiDriver",
+        "Params": {
+          "radius": 400
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000203": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 25,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    }
+  }
+}

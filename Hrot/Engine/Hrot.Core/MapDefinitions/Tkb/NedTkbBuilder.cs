@@ -645,8 +645,8 @@ namespace Hrot.Map.Definitions.Tkb
         /// </list>
         /// </summary>
         /// <remarks>⭐ CE-1118 H-3 (Airborne Insertion §6.5 D-23) — <paramref name="defaultSop"/>: the type's own standing orders (a SPAWNED
-        /// unit — the ejected pilot — gets no scenario task, so its type must give it one).</remarks>
-        public NedTkbBuilder WithBehavior(long tkbId, string? defaultSop = null)
+        /// unit — the ejected pilot — gets no scenario task, so its type must give it one). <paramref name="defaultTask"/>: what it DOES from the start with no order (CE-4151; a taxi cruises).</remarks>
+        public NedTkbBuilder WithBehavior(long tkbId, string? defaultSop = null, string? defaultTask = null)
         {
             var template = _db.GetByType(tkbId);
             if (template == null)
@@ -661,6 +661,7 @@ namespace Hrot.Map.Definitions.Tkb
                 CanInteract = true,
                 Faction    = _factions.TryGetValue(tkbId, out var faction) ? faction : ForceId.Neutral,   // CE-3051
                 DefaultSop = defaultSop,
+                DefaultBehavior = defaultTask,
             });
 
             return this;

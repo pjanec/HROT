@@ -1091,6 +1091,7 @@ namespace Hrot.SimHost.Tests
             var routine = Out("Routine");
             var talk = Out("Talk");
             Assert.True(routine.RemoveWhere(e => e.StartsWith("Talk:")) == 1 && routine.Count > 8);
+            routine.RemoveWhere(e => e.StartsWith("Taxi:"));    // ⭐ CE-13444 — nor phones for a taxi from it
             routine.RemoveWhere(e => e.StartsWith("Bench:"));   // ⭐ CE-13406 — a talker does not sit down from his talk
             Assert.True(talk.RemoveWhere(e => e.StartsWith("Routine:")) == 1);
             Assert.Empty(System.Linq.Enumerable.Except(routine, talk));

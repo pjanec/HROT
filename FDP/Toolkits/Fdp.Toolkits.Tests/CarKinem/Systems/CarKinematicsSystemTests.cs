@@ -5114,6 +5114,36 @@ namespace CarKinem.Tests.Systems
             Assert.True(arrived == arrives, $"arrived {arrived}:" + log);
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-13434</c> — a hurt man lies 2.3 m before its nose (he steps aside for nobody), its way turns off to the left at once: it gets away and touches nobody. 📐 tut-119 as it stood at 190 s: a way was found, and the
+        /// 3 m it keeps to a man straight ahead held it for good. 🔴 Red-proof: those 3 m kept on the way round ⇒ it stands there.</summary>
+        [Fact]
+        public void CE13434_AHurtManLiesBeforeIt_ItTurnsOffBeforeHim()
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(0f, -30f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 17f * MathF.PI / 180f), new[] { new Vector3(0f, -30f, 0f), new Vector3(0f, -12f, 0f) });
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            repo.RegisterComponent<EntityInfo>(); repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var f0 = new Vector2(MathF.Cos(17f * MathF.PI / 180f), MathF.Sin(17f * MathF.PI / 180f));
+            var man = new Vector2(0f, -30f) + f0 * 5.2f + new Vector2(f0.Y, -f0.X) * 0.4f;
+            repo.SetComponent(StandingCar(repo, new Vector3(man, 0f)), VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 60 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                var d = man - new Vector2(t.Position.X, t.Position.Y);
+                float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                var ft = repo.GetComponent<FrustrationTicks>(e);
+                if (i % 120 == 0) log.Append(System.FormattableString.Invariant($" {i / 60}s({t.Position.X:F1},{t.Position.Y:F1} {MathF.Atan2(f.Y, f.X) * 57.3f:F0}° r{ft.Recoveries} d{ft.RecoverDir} y{(float)ft.YieldingSeconds:F0} p{ft.PastParkedM:F0})"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(nearest > 0.1f, $"it came {nearest:F2} m to him:" + log);
+            Assert.True(there, "it never got away:" + log);
+        }
+
         /// <summary>
         /// ⭐⭐⭐ <c>CE-13434</c> — drone's T119 note: the loaded ambulance has a house close on its right, people who do not move about its left side and its front, and has to go to a place behind it on the left. It backs out, goes
         /// round them and gets there; nobody is touched. 🔴 Red-proof: nobody steps aside ⇒ rows 2, 3 stand there for good.

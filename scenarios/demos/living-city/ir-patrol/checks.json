@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24 (CE-13316) — the police patrol. · CE-15042 (backend, 2026-12-30): the call now sends THAT patrolling car (the HQ adopts its patrol cars; a beat is a move); CE-13387 (ui, 2026-12-31): a called car now gives the cordon its own riders. The car is already at its police stand when the call comes, so the run is replaced by SecureScene in the next tick; the row that asked for EmergencyRun asks for the cordon and the officers getting out.",
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24 (CE-13316) — the police patrol. · CE-15042 (backend, 2026-12-30): the call now sends THAT patrolling car (the HQ adopts its patrol cars; a beat is a move); CE-13387 (ui, 2026-12-31): a called car now gives the cordon its own riders. The car is already at its police stand when the call comes, so the run is replaced by SecureScene in the next tick; the row that asked for EmergencyRun asks for the cordon and the officers getting out. · CE-13444 (drone, 2027-01-01): WHICH of the two is nearest at 120 s is the traffic's, so the rows name the nearest patrol, not Patrol 2 (R-3130)",
   "runFor": 300,
   "golden": false,
   "do": [],
@@ -58,25 +58,25 @@
       "after": 40.0
     },
     {
-   "name": "the call sends THAT patrolling car - Patrol 2, on its beat nearest the scene, answers it and takes the cordon (CE-15042, CE-13387, IR-26)",
-   "on": "task",
-   "who": "Patrol 2",
-   "is": "SecureScene",
-   "after": 120.0
-  },
-  {
-   "name": "REALISM: called there, its officers get out - nobody stays sitting in the car",
-   "on": "field",
-   "who": "Patrol 2",
-   "path": "PassengerBuffer.Count",
-   "op": "==",
-   "value": 0,
-   "after": "the call sends THAT patrolling car - Patrol 2, on its beat nearest the scene, answers it and takes the cordon (CE-15042, CE-13387, IR-26)"
-  },
+      "name": "the call sends a PATROLLING car - the one on its beat nearest the scene answers and takes the cordon (CE-15042, CE-13387, IR-26)",
+      "on": "task",
+      "who": "*Patrol ",
+      "is": "SecureScene",
+      "after": 120.0
+    },
+    {
+      "name": "REALISM: called there, its officers get out - nobody stays sitting in the car",
+      "on": "field",
+      "who": "*Patrol ",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 0,
+      "after": "the call sends a PATROLLING car - the one on its beat nearest the scene answers and takes the cordon (CE-15042, CE-13387, IR-26)"
+    },
     {
       "name": "and it reaches the scene",
       "on": "close",
-      "who": "Patrol 2",
+      "who": "*Patrol ",
       "point": [
         120.0,
         200.0
@@ -85,11 +85,12 @@
       "after": 125.0
     },
     {
-      "name": "the farther patrol keeps its beat",
+      "name": "only one goes: the farther patrol keeps its beat",
       "never": {
         "on": "task",
-        "who": "Patrol 1",
-        "is": "EmergencyRun"
+        "who": "*Patrol ",
+        "is": "EmergencyRun",
+        "quantifier": "all"
       }
     },
     {

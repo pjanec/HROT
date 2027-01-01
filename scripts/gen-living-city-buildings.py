@@ -192,10 +192,10 @@ def house_garage():
 def station(name, comment, W, D, heights, bays, main_at, stair_xy, material="concrete", bay_depth=BAY_D):
     """bays: the x of each bay's west wall (bays sit side by side against the south wall); main_at: the Double door's start on the south wall;
     stair_xy: (x, y0) of the stair to storey 2 (run = 1.75 × rise)."""
-    sx, sy0 = stair_xy
     sw = 1.4
-    rise = heights[0]
-    sy1 = sy0 + round(1.75 * rise, 1)
+    if stair_xy:   # one storey: none
+        sx, sy0 = stair_xy
+        sy1 = sy0 + round(1.75 * heights[0], 1)
     south_ground = [double_door(main_at, "main")]
     taken = [(main_at, main_at + DOUBLE_W)]
     inner = []
@@ -220,7 +220,7 @@ def station(name, comment, W, D, heights, bays, main_at, stair_xy, material="con
             wall((0, D), (0, 0), windows_along(D, [(0, bay_depth)] if bays and bays[0] <= 0.01 else [])),
             *inner,
         ],
-        "stairs": [stair(sx, sy0, sy1, sw)],
+        **({"stairs": [stair(sx, sy0, sy1, sw)]} if stair_xy else {}),
     }]
     for h in heights[1:]:
         storeys.append({
@@ -253,6 +253,9 @@ def stations():
     yield station("news-station",
                   "CE-13303 (Living City S1; DESIGN_Living_Town.md §1, Urban Incident §17 / §19) — a NEWS STATION, 18 × 14 m, two storeys 3.2 m, flat roof: a van bay 6.4 × 9 m at the south-east corner behind a Garage door 4.8 × 2.4 m (D-6), a Double main door, a stair.",
                   18.0, 14.0, [3.2, 3.2], bays=[18.0 - BAY_W], main_at=4.0, stair_xy=(2.0, 6.0))
+    yield station("taxi-station",
+                  "CE-13444 (docs/designs/city-life/DESIGN_Taxi_Service.md §9.6) — a TAXI STATION, 16 × 12 m, one storey 3.2 m, flat roof: a car bay 6.4 × 9 m at the south-east corner behind a Garage door 4.8 × 2.4 m (D-6) — its taxis are made and put away INSIDE it — and an office with a Double door.",
+                  16.0, 12.0, [3.2], bays=[16.0 - BAY_W], main_at=3.0, stair_xy=None)
 
 
 # ---------------------------------------------------------------- the underground garage's deck (§2; the feature adds the ramp shaft)

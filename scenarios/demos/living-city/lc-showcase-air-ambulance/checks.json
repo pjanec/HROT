@@ -239,6 +239,41 @@
         "on": "pops",
         "who": "Paramedic"
       }
+    },
+    {
+      "name": "(CE-13456 ①) THE HOSPITAL TAKES HIM ON THE ROOF: within 60 s of the roof landing (~110 s) he is no longer aboard — the air ambulance carries three, its pilot, crewman and paramedic",
+      "on": "field",
+      "who": "Air ambulance",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 3,
+      "after": 100.0,
+      "before": 170.0
+    },
+    {
+      "name": "(CE-13456 ①) and he is ADMITTED: a P1 bed is taken (the hospital's P1 beds, key -1 in stock slot 2 beside its ambulances, 4 → 3)",
+      "on": "field",
+      "who": "Hospital",
+      "path": "DroneStock.Count2",
+      "op": "==",
+      "value": 3,
+      "atEnd": true
+    },
+    {
+      "name": "(CE-13456 ②) the paramedic stays with the machine for the next call (the ground ambulance's rule: only the hurt are admitted — Urban Incident §20.1e)",
+      "on": "aboard",
+      "who": "Paramedic",
+      "of": "Air ambulance",
+      "atEnd": true
+    },
+    {
+      "name": "(CE-13456 ③) the pilot and crewman stay with it too: three aboard at the end",
+      "on": "field",
+      "who": "Air ambulance",
+      "path": "PassengerBuffer.Count",
+      "op": "==",
+      "value": 3,
+      "atEnd": true
     }
   ]
 }

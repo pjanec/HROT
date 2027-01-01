@@ -1,0 +1,103 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13444 (docs/designs/city-life/DESIGN_Taxi_Service.md §9.6) - a calm civilian on living-town wants to go to the other side of town. He phones the taxi station, whose one taxi stands in its garage behind the shut door, and waits at the kerb. The taxi comes out, drives to him in traffic, he gets into the back, rides, gets out at a front door's kerb and walks on. Judge: the garage door opens for the taxi and shuts behind it; the roof sign goes dark when it has its fare and is lit again when he is out; it stands still while he gets in and out and never leaves without him; SUMO drives it on the road, no beacon; nobody is hurt."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000501": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          255.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 664
+      },
+      "EntityInfo": {
+        "Name": "Taxi station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "taxis"
+      },
+      "DroneStock": {
+        "Type0": 181,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 1,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13444000-0000-4000-8000-000000000502": {
+      "SimTransform": {
+        "Position": [
+          78,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Caller",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 4,
+          "TaxiShare": 1,
+          "TaxiMinMetres": 100,
+          "TaxiMaxMetres": 300
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000503": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 15,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    }
+  }
+}
