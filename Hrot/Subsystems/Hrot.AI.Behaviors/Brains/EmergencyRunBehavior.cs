@@ -79,6 +79,34 @@ namespace Hrot.AI.Behaviors.Brains
             public byte CrewAboard, CrewWentOut;
             /// <summary>Since when it stands still near its stand; 0 = it moves.</summary>
             public double StillAt;
+            /// <summary>⭐ <c>CE-15056</c> — one of its medics is on his way to get in (1), and when it looks again.</summary>
+            public byte MedicComing;
+            public double NextMedicLookAt;
+        }
+
+        /// <summary>How often a loaded ambulance looks whether its medics are still coming (s).</summary>
+        public const float MedicLookSeconds = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6i) — a medic is getting into THIS ambulance (his <see cref="Fdp.Toolkit.Combat.Components.CasualtyClaim"/>
+        /// names it): it does not drive off. The claim lapses by itself, so nobody holds it for good. 📐 T119: it left the tick the hurt man was in, and ran over the medic who had just seated him.
+        /// </summary>
+        private static bool MedicComes(ref EmergencyRunState s, EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.CasualtyClaim>()) return false;
+            double now = world.SimulationTime;
+            if (now < s.NextMedicLookAt) return s.MedicComing != 0;
+            s.NextMedicLookAt = now + MedicLookSeconds;
+            s.MedicComing = 0;
+            foreach (var medic in world.Query().With<Fdp.Toolkit.Combat.Components.CasualtyClaim>().Build())
+            {
+                ref readonly var claim = ref world.GetComponentRO<Fdp.Toolkit.Combat.Components.CasualtyClaim>(medic);
+                if (claim.Boards != self || claim.Until <= now || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, medic)) continue;
+                if (world.HasComponent<IsEmbarkedTag>(medic) && world.GetComponentRO<IsEmbarkedTag>(medic).VehicleEntity == self) continue;   // he is in
+                s.MedicComing = 1;
+                break;
+            }
+            return s.MedicComing != 0;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -215,7 +243,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
                 //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
                 //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
-                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && (!CarriesCasualty(world, self) || MedicComes(ref s, world, self))) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
                 {
                     SetBeacon(world, self, BeaconOn(leg, false));
                     return NodeStatus.Running;
@@ -244,8 +272,11 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             // ⭐ CE-18124 — home is nearer than the exit road: straight home. 📐 ir-incident-medics: the exit road is the rendezvous BEYOND the scene; the ambulance stayed in the square with the man aboard
+            // ⭐ CE-13434 — and so is one the exit road is no way home from: 📐 lc-showcase-square, 318-404 s: the loaded ambulance drove 130 m north to the rendezvous and back down through the scene to a hospital in the
+            //   west, twice past the row of its own vehicles, knocking into one
             if (leg == Leg.ToExitRoad && s.Issued == 0 && world.HasComponent<SimTransform>(self)
-                && (Vector3)world.GetComponentRO<SimTransform>(self).Position is var from && Flat(from, p.Home) <= Flat(from, p.ExitRoad))
+                && (Vector3)world.GetComponentRO<SimTransform>(self).Position is var from
+                && (Flat(from, p.Home) <= Flat(from, p.ExitRoad) || Flat(from, p.ExitRoad) + Flat(p.ExitRoad, p.Home) > Flat(from, p.Home) + ExitDetourM))
             {
                 Advance(ref s, Leg.Home);
                 return NodeStatus.Running;
@@ -310,7 +341,10 @@ namespace Hrot.AI.Behaviors.Brains
                 var now2 = world.GetComponentRO<SimTransform>(self).Position;
                 float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
                 // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
-                if (left <= OnStandM || (leg == Leg.ToRvp && p.CalledIn == 0 && left <= StopShortM && IncidentScene.QueueAhead(world, self))   // ⭐ CE-18118 — behind the one already waiting there; ⛔ never one called in: 📐 at an accident the ambulance queued behind the police car and nobody took the hurt man
+                // ⭐ CE-13434 — and level with it in its own lane, along the street: it stops THERE. 📐 lc-showcase-square: the place is in the middle of the road; each vehicle drove up level with it, turned square
+                //   across the street onto it and stood so (31 to 54 degrees and more), in the way of everyone who left
+                if (left <= OnStandM || (p.RoundStep == Vector3.Zero && left <= StopShortM && !InTheTraffic(world, self) && LevelWith(world, self, goal))
+                    || (leg == Leg.ToRvp && p.CalledIn == 0 && left <= StopShortM && IncidentScene.QueueAhead(world, self))   // ⭐ CE-18118 — behind the one already waiting there; ⛔ never one called in: 📐 at an accident the ambulance queued behind the police car and nobody took the hurt man
                     || (leg == Leg.ToStand && left <= HeldOnSceneM && IncidentScene.ManDownAhead(world, self))   // ⭐ CE-18122 — never over the man it comes for; ⭐ CE-16046 — anywhere on scene: 📐 from 30 m off its stand on he was 2 m before its nose at 5 m/s
                     || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero 
                     && (IncidentScene.WreckAhead(world, self) || IncidentScene.WreckOn(world, goal))))
@@ -359,7 +393,10 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg == Leg.Home && carries)
             {
                 var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
-                if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
+                // ⭐⭐ CE-15057 — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
+                //   under HROT_READ_CHECK=1
+                if (!hospital.IsNull && ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, self, 0, (long)hospital.PackedValue);
+                else if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
                     s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
             }
 
@@ -382,6 +419,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (station.IsNull) return;
             if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(HandOverAfterPhase.Instance, self, 0, (long)station.PackedValue); return; }
             Fdp.Toolkit.Civilians.CustodyHandover.HandOverFrom(world, self, station);
+        }
+
+        private sealed class AdmitAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly AdmitAfterPhase Instance = new();
+            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(repo, e, new Entity((ulong)arg));
         }
 
         private sealed class HandOverAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
@@ -417,6 +460,53 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-18123</c> — a vehicle not called in stops this far from its stand (m): the inner 50 m of a major incident and the room to stop in.</summary>
         public const float SceneEdgeM = 70f;
+
+        /// <summary>⭐ <c>CE-13434</c> — the exit road is taken only when it makes the way home no longer than this (m).</summary>
+        public const float ExitDetourM = 40f;
+
+        /// <summary>⭐ <c>CE-13434</c> — how far past its stopping distance it starts to stop (m), how hard it brakes there (m/s²), and how straight along the street it must be driving (cosine: 15 degrees).</summary>
+        public const float LevelAheadM = 1f, LevelBrake = 4f, LevelCos = 0.966f, KerbSlackM = 1f;   // ⭐ KerbSlackM — pushed aside by the others it drives up to a metre over the edge of the road (📐 7.1 m off the middle of a 12.8 m street)
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13434</c> — <paramref name="self"/> drives along the street <paramref name="place"/> (a point in the middle of it) lies on, in a lane of that street, and is about to be level with it. Stopped now it
+        /// stands along the kerb of its own lane and leaves the rest of the street free. False off a road, across it, or past the place. Allocation-free.
+        /// </summary>
+        public static bool LevelWith(EntityRepository world, Entity self, Vector3 place)
+        {
+            var t = world.GetComponentRO<SimTransform>(self);
+            var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+            var way = new Vector2(f.X, f.Y);
+            if (way.LengthSquared() < 1e-4f) return false;
+            way = Vector2.Normalize(way);
+            var at = new Vector2(place.X, place.Y);
+            var to = at - new Vector2(t.Position.X, t.Position.Y);
+            float along = Vector2.Dot(to, way), beside = MathF.Abs(to.X * way.Y - to.Y * way.X);
+            float speed = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(self) ? world.GetComponentRO<SimVelocity>(self).Linear.Length() : 0f;
+            if (along < 0f || along > LevelAheadM + speed * speed / (2f * LevelBrake)) return false;
+            var holder = Fdp.Toolkit.Spatial.Eqs.RoadWalk.HolderOf(world);
+            if (holder == null) return false;
+            using var lease = holder.Borrow();
+            var roads = lease.Value;
+            if (!roads.Segments.IsCreated || roads.Segments.Length == 0 || !roads.GridHead.IsCreated) return false;
+            var (segment, on, off) = global::CarKinem.Road.RoadGraphNavigator.FindClosestRoadPoint(at, roads);
+            if (segment < 0) return false;
+            ref readonly var road = ref roads.Segments[segment];
+            float half = 0.5f * road.LaneWidth * Math.Max(1, road.LaneCount);
+            if (off > half || beside > half + KerbSlackM) return false;
+            // the street's direction there
+            int steps = Fdp.Toolkit.Spatial.Eqs.RoadWalk.Steps(road.Length, 5f);
+            float best = float.MaxValue;
+            var axis = Vector2.Zero;
+            var prev = Fdp.Toolkit.Spatial.Eqs.RoadWalk.At(in road, 0f);
+            for (int k = 1; k <= steps; k++)
+            {
+                var next = Fdp.Toolkit.Spatial.Eqs.RoadWalk.At(in road, (float)k / steps);
+                float d = Vector2.DistanceSquared((prev + next) * 0.5f, on);
+                if (d < best && next != prev) { best = d; axis = next - prev; }
+                prev = next;
+            }
+            return axis != Vector2.Zero && MathF.Abs(Vector2.Dot(Vector2.Normalize(axis), way)) >= LevelCos;
+        }
 
         private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
 

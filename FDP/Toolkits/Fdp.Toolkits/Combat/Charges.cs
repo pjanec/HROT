@@ -88,6 +88,36 @@ namespace Fdp.Toolkit.Combat
             world.DestroyEntity(charge);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13436</c> — the land vehicle <paramref name="charge"/> is IN: in its cargo, or worn by someone aboard it (a car bomb, a ram car and its driver, a motorcycle); none for a charge on the
+        /// ground or on a man afoot. 🔒 The user, `2027-01-01`: <i>"the ram car (or motorcycle) after exploding should be removed completely, so there is just a crater left"</i>.
+        /// ⛔ A ship is not a land vehicle: she keeps her own damage.
+        /// </summary>
+        public static Entity VehicleCarrying(EntityRepository world, Entity charge)
+        {
+            var c = charge;
+            for (int i = 0; i <= Riding.MaxDepth; i++)
+            {
+                c = Riding.CarrierOf(world, c);
+                if (c.IsNull || !world.IsAlive(c)) return Entity.Null;
+                if (Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, c)) return c;
+            }
+            return Entity.Null;
+        }
+
+        /// <summary>⭐ <c>CE-13436</c> — the car bomb is gone with everything in it: each through the one network destroy, so every replica goes too.</summary>
+        public static void RemoveVehicle(EntityRepository world, Entity vehicle, int depth = 0)
+        {
+            if (!world.IsAlive(vehicle)) return;
+            if (depth <= Riding.MaxDepth && world.IsComponentTypeRegistered<PassengerBuffer>() && world.HasComponent<PassengerBuffer>(vehicle))
+            {
+                var aboard = world.GetComponentRO<PassengerBuffer>(vehicle);   // a copy: the buffer changes as its riders go
+                for (int i = 0; i < PassengerBuffer.Capacity; i++)
+                    if (!aboard.Passengers[i].IsNull) RemoveVehicle(world, aboard.Passengers[i], depth + 1);
+            }
+            if (!Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(world, vehicle, "Blown up by its own charge")) world.DestroyEntity(vehicle);
+        }
+
         private static Entity CarrierOf(EntityRepository world, Entity thing)
             => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(thing)
                 ? world.GetComponentRO<IsEmbarkedTag>(thing).VehicleEntity : Entity.Null;
@@ -169,10 +199,23 @@ namespace Fdp.Toolkit.Combat
         {
             if (view is not EntityRepository world || !world.Bus.IsRegistered<DetonateChargeEvent>()) return;
             var asks = world.ReadEvents<DetonateChargeEvent>();
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(world, ref _spentEpoch)) _spent.Clear();
+            for (int i = 0; i < _spent.Count; i++) Charges.RemoveVehicle(world, _spent[i]);
+            _spent.Clear();
             for (int i = 0; i < asks.Length; i++)
-                if (Charges.Detonate(world, asks[i].Charge, asks[i].By)) Detonated++;
+            {
+                var vehicle = Charges.VehicleCarrying(world, asks[i].Charge);
+                if (!Charges.Detonate(world, asks[i].Charge, asks[i].By)) continue;
+                Detonated++;
+                if (!vehicle.IsNull && !_spent.Contains(vehicle)) _spent.Add(vehicle);
+            }
             TickTimers(world);
         }
+
+        /// <summary>⭐ <c>CE-13436</c> — the car bombs set off in the last pass: gone on this one, after the burst has been resolved against everything round them (the FPV drone's pattern, <c>DroneImpactSystem</c>).</summary>
+        [Fdp.Core.FrameScratch("vehicles blown up by their own charge in the last pass: removed and cleared at the start of the next one")]
+        private readonly System.Collections.Generic.List<Entity> _spent = new();
+        private int _spentEpoch;
 
         // ⭐ CE-4621 M-5 — the timers this node armed: a due one asks its charge (no one — a timer needs no phone) and is removed
         private EntityQuery? _timers;

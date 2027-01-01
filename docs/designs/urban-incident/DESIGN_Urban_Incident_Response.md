@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../city-life/DESIGN_Taxi_Service.md — OWNS the taxi service; it reuses this design's stations, launch, HQ lookup and the patrol's cruising legs (a fare is not an incident)
   - ../city-life/DESIGN_City_Director.md — needs an incident that CLOSES and an HQ that holds several (its CD-0): today one per run (§21.5)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — §7 OWNS a vehicle against a vehicle, and the 425 m jump (CE-18118)
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
@@ -946,6 +947,7 @@ CHOOSER that drives built parts through one order seam.*
 | **FR-3** | a casualty within a fire's danger radius is carried out **by firefighters** | ⚠ *"medics never enter"* is **already MD-2's**, through SP-2's `HazardTest` — ⛔ this row does not re-implement it, and must not |
 | **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
 | **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
+| **FR-2a / FR-3a** *(as built, `2027-01-01`, tutorial, CE-13436; the user, watching `lc-showcase-square`: "no firefighters on scene, only the fire truck")* | a STATION's engine brings its OWN crew: its type's seats start with a driver and three firefighters, as the ambulance's and the police car's do. Its group is the engine alone, so the rescuers are read from the engine (`FireResponseState.Crew*`, the driver left out): with a man lying in the fire the engine goes AT ONCE, the first man out fetches him, and a man back from a rescue takes up his hose (`Extinguish`). The driver stays at the pump. On the way it drives through the traffic with right of way, beacon and siren on; the last 80 m are its own careful drive | 📐 before: no seat had a starting occupant ⇒ every station's engine drove out EMPTY, at 8 m/s, dark and silent, and with a casualty in the fire it was HELD at its station until somebody else had carried him out. An engine whose commander has his own men keeps FR-2 as it was: they go in first, the engine waits |
 
 ### ✅ `FR-4` AS BUILT — **the water order lives in the ROOM PICK, not in the play** *(ship, `2026-12-29`)*
 
@@ -2603,6 +2605,46 @@ drove over the walking wounded man at 160 s. Both are looked out for from 60 m o
 | ⭐ `CE-18121`: whoever holds a man keeps him until he sets him down (`Embarkation.HeldBy`) | both medics raised one casualty in the same tick |
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
+
+### 21.6i AS BUILT — CE-15056: the hurt man who can walk, and two medics at one scene *(drone, `2027-01-01`; found walking tutorial T119)*
+
+```mermaid
+sequenceDiagram
+  participant M as MedicalResponse (medic)
+  participant Cl as his CasualtyClaim
+  participant W as the hurt man (CivilianBehavior.Casualty)
+  participant A as his ambulance (EmergencyRun)
+  M->>Cl: Casualty = him
+  Note over M: another medic claimed him in the same tick: the one farther from him lets go, asks for the next man
+  W->>Cl: reads it twice a second: claimed, so he stays where he is
+  M->>W: walks up to him (they keep no 1.6 m between them), kneels, Stabilised
+  alt he is down
+    M->>W: PickUp, LoadCasualty
+  else he can walk, and nobody lies down at the scene
+    M->>Cl: Boards = ambulance
+    W->>A: walks there himself, takes a seat
+  else he can walk, somebody lies down
+    M->>M: the place is not his: on to the next man
+  end
+  M->>A: gets in himself
+  A->>Cl: a loaded ambulance stands while a claim Boards it (the claim lapses after 60 s)
+  A->>A: drives to the hospital
+  Note over M: nobody left to treat: he goes back to the ambulance and gets in
+```
+*What the picture shows that the prose hid: everything goes through the medic's own claim. The hurt man, the other medic and the ambulance only READ it, so nothing writes another entity.*
+
+| what was wrong, measured live | what is built | where |
+|---|---|---|
+| a driver at 37 of 100 HP (*Wounded*) could not be lifted (`Embarkation.TryEmbark`: only a man DOWN is carried): both medics tried for 100 s, the ambulance stood empty | he walks; collapsing on the way he is carried after all | `MedicalResponseBehavior.FirstStep / WalkHim` |
+| ordered to `Embark`, his SOP answered "hurt, on another task" with `CivilianReact` 0.1 s later, and he wandered off | a civilian reads the claim inside his own Casualty state; ⭐ anyone else (a soldier, a policeman) still gets the `Embark` order | `CivilianBehavior.InMedicsHands`, `CasualtyClaim.Boards` |
+| a medic walked 60 m behind a hurt man | claimed, he stands and waits | the same |
+| two medics took one man in one tick and pushed each other out of reach until he died | the tie-break `CasualtyClaim.Since` was made for; equal ⇒ the NEARER one keeps him (📐 by id, the driver of `lc-showcase-traffic-accident` bled out) | `MedicalResponseBehavior.AnotherHasHim` |
+| a medic circled a CROUCHING man at 1.6–1.9 m for 80 s (two walkers keep 1.6 m, his reach is 1.6 m) | medic and his patient keep no distance, both ways | `CarKinematicsSystem.PatientOf` |
+| the ambulance left the tick the hurt man was in and killed the medic walking to his door | it waits while a live claim boards it | `EmergencyRunBehavior.MedicComes` |
+| the second medic was left standing in the street | `GoBack` | `MedicalResponseBehavior` |
+
+⭐ C4 holds: a walking man never takes the place while a living man lies down within the medic's search radius (`SomebodyIsWorse`).
+⭐ **CE-15057** *(same day)*: the admission at the hospital (`HospitalAdmission.AdmitFrom`: it unloads and deletes the patient and takes a bed) is a follow-up of the brains' phase (`EmergencyRunBehavior.AdmitAfterPhase`), as the handover of prisoners is.
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
 

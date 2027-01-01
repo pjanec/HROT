@@ -94,6 +94,12 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13364</c> — getting him out of a wreck's seat: since when, and 1 once asked.</summary>
             public byte ExtricateAsked;
             public SimInstant ExtricateSince;
+            /// <summary>⭐ <c>CE-15056</c> — when he told the man who can walk to go to the ambulance (0 = not yet), and since when he waits for him to be aboard.</summary>
+            public SimInstant WalkToldAt;
+            public SimInstant WalkSince;
+            /// <summary>⭐ <c>CE-15056</c> — when he last said he is on his way to the ambulance; and 1 once nobody is left and he goes back to it himself.</summary>
+            public SimInstant BoardingSaidAt;
+            public byte GoesBack;
             public PickUpNodeParams Take;
             public LoadCasualtyNodeParams Load;
             public EmbarkNodeParams Board;
@@ -178,7 +184,9 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13355 — the man he treated goes to HIS vehicle: take him, seat him, board (StretcherToVehicle's own three nodes, ⛔ no second carry)
             if (ws.StretcherPacked != 0)
             {
+                if (ws.StretcherStep != WalkStep) KeepBoarding(ref ws, world, self);   // ⭐ CE-15056 — the ambulance waits for me while I hold this claim
                 var status = Stretcher(ref ws, self, world);
+                if (status == NodeStatus.Success) Unclaim(world, self);   // ⭐ CE-15056 — aboard: the ambulance may go
                 if (status == NodeStatus.Success) { ws.Done = 1; return NodeStatus.Success; }   // aboard with him: the run takes them to the hospital
                 // ⭐⭐ CE-18129 — he could not, and HOLDS him: he tries again; his vehicle taken or gone ⇒ he lays him down first. ⛔ Was: he let the task go and kept the man, and took nobody else for
                 //   the rest of the incident (📐 ir-incident-medics: one failed walk at the crowded CCS)
@@ -189,7 +197,7 @@ namespace Hrot.AI.Behaviors.Brains
                     ws.Load = new LoadCasualtyNodeParams { Vehicle = p.Vehicle };
                     ws.Down = default;
                 }
-                else if (status == NodeStatus.Failure) ws.StretcherPacked = 0;   // ⚠ he could not: he goes on treating
+                else if (status == NodeStatus.Failure) { ws.StretcherPacked = 0; Unclaim(world, self); }   // ⚠ he could not: he goes on treating
                 return NodeStatus.Running;
             }
 
@@ -197,18 +205,28 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.CasualtyPacked != 0)
             {
                 var casualty = new Entity((ulong)ws.CasualtyPacked);
+                // ⭐⭐ CE-15056 — two medics took him in the same tick (neither could see the other's claim yet): one lets him go and asks for the next man. 📐 T119: both walked round one man, each pushing
+                //   the other out of reach, for 33 s until he was dead, and then round the next one
+                if (AnotherHasHim(world, self, ws.CasualtyPacked))
+                {
+                    TreatCasualtyNodes.Leave(world, self, ref ws.Treating);
+                    ws.CasualtyPacked = 0; ws.FromCcs = 0; ws.Treating = default;
+                    Unclaim(world, self);
+                    return NodeStatus.Running;
+                }
                 var status = TreatCasualtyNodes.Treat(world, self, casualty, treatFor, ref ws.Treating);
                 if (status == NodeStatus.Running) return NodeStatus.Running;
                 if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
-                if (status == NodeStatus.Success && WantsHim(world, p.Vehicle, casualty)) StartStretcher(ref ws, casualty, p.Vehicle, world);   // ⭐ CE-13355
+                if (status == NodeStatus.Success && WantsHim(world, p.Vehicle, casualty) && !SomebodyIsWorse(world, casualty, search)) StartStretcher(ref ws, casualty, p.Vehicle, world);   // ⭐ CE-13355
                 ws.CasualtyPacked = 0;          // ⭐ treated, or he is gone: ask again — he is stabilised now, so the answer skips him
                 ws.FromCcs = 0;
                 ws.Treating = default;
-                Unclaim(world, self);           // ⭐ CE-14042 — my claim dies with my interest in him
+                if (ws.StretcherPacked == 0) Unclaim(world, self);   // ⭐ CE-14042 — my claim dies with my interest in him (⭐ CE-15056 — he whom I bring to the ambulance stays mine until we are both aboard)
                 return NodeStatus.Running;
             }
 
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
+            if (ws.GoesBack != 0) return GoBack(ref ws, in p, world, self, now);
             if (ws.HasStarted == 0) { ws.Started = (SimInstant)now; ws.HasStarted = 1; }
             if (ws.Asking == 0) { ws.Asking = 1; ws.Since = (SimInstant)now; }
 
@@ -234,7 +252,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   buffer both for "nothing to ask" and for a genuinely clear scene, and at t≈0 the casualties may not be registered yet.
                 //   ⭐ So: ignore empties while the world settles, and take the scene as clear only after several in a row.
                 if (now - ws.Started > WarmUpSeconds && ws.EmptyAsks < byte.MaxValue) ws.EmptyAsks++;
-                if (ws.EmptyAsks >= EmptyAsksBeforeDone) { ws.Done = 1; return NodeStatus.Success; }
+                if (ws.EmptyAsks >= EmptyAsksBeforeDone) return GoBack(ref ws, in p, world, self, now);
                 return NodeStatus.Running;
             }
             ws.EmptyAsks = 0;   // ⭐ somebody is there: the count starts afresh
@@ -266,13 +284,74 @@ namespace Hrot.AI.Behaviors.Brains
         /// other medics. ⭐ A SELF-write, which the parallel rule allows; ⛔ the casualty is never written here.
         /// ⭐ The claim is re-stamped every time he is re-taken, and <see cref="ClaimSeconds"/> expires it if the medic never arrives.
         /// </summary>
-        private static void Claim(EntityRepository world, Entity self, long casualty, double now)
+        private static void Claim(EntityRepository world, Entity self, long casualty, double now, Entity boards = default)
         {
             if (!world.IsComponentTypeRegistered<CasualtyClaim>()) return;
-            var claim = new CasualtyClaim { Casualty = casualty, Until = now + ClaimSeconds, Since = now };
+            var claim = new CasualtyClaim { Casualty = casualty, Until = now + ClaimSeconds, Since = now, Boards = boards };
             // ⭐ the parallel rule: a component is ADDED with its final value, never added and then written
             if (world.HasComponent<CasualtyClaim>(self)) world.SetComponent(self, claim);
             else world.AddComponent(self, claim);
+        }
+
+        /// <summary>⭐ <c>CE-15056</c> — does another medic have this man: an older live claim, or one of the same tick by the medic who is NEARER to him (then the lower id). 📐 By id alone the man of lc-showcase-traffic-accident bled out: his medic had got out on the far side of the ambulance, the other was 8 m ahead. ⭐ Seen a tick late (the tick-start view), by both alike.</summary>
+        private static bool AnotherHasHim(EntityRepository world, Entity self, long casualty)
+        {
+            if (!world.IsComponentTypeRegistered<CasualtyClaim>() || !world.HasComponent<CasualtyClaim>(self)) return false;
+            var mine = world.GetComponentRO<CasualtyClaim>(self);
+            double now = world.SimulationTime;
+            if (mine.Casualty != casualty || mine.Until <= now || now - mine.Since > TieSeconds) return false;   // ⭐ a tie shows at once: asked only then (the query allocates)
+            foreach (var medic in world.Query().With<CasualtyClaim>().Build())
+            {
+                if (medic == self) continue;
+                ref readonly var his = ref world.GetComponentRO<CasualtyClaim>(medic);
+                if (his.Casualty == casualty && his.Until > now && (his.Since < mine.Since || his.Since == mine.Since && Nearer(medic))) return true;
+            }
+            return false;
+
+            bool Nearer(Entity other)
+            {
+                var him = new Entity((ulong)casualty);
+                float his = ToHim(world, other, him), my = ToHim(world, self, him);
+                return his < my || his == my && other.PackedValue < self.PackedValue;
+            }
+        }
+
+        private static float ToHim(EntityRepository world, Entity medic, Entity casualty)
+            => world.IsAlive(casualty) && world.HasComponent<SimTransform>(casualty) && world.HasComponent<SimTransform>(medic)
+                ? Vector3.Distance(world.GetComponentRO<SimTransform>(medic).Position, world.GetComponentRO<SimTransform>(casualty).Position) : 0f;
+
+        /// <summary>How long after taking a man a medic looks whether another took him too (s); how often he says again that he is on his way to the ambulance (s).</summary>
+        public const float TieSeconds = 0.5f, SayAgainSeconds = 5f;
+        /// <summary>The ambulance is gone when it is farther than this (m): a medic does not walk after it.</summary>
+        public const float GoBackMetres = 60f;
+
+        /// <summary>⭐ <c>CE-15056</c> — "wait for me": his claim names the ambulance he is getting into (<c>EmergencyRunBehavior</c> holds its stand for it).</summary>
+        private static void KeepBoarding(ref MedicalResponseState ws, EntityRepository world, Entity self)
+        {
+            double now = world.SimulationTime;
+            if (ws.StretcherStep == BoardStep || ws.BoardingSaidAt > 0d && now - ws.BoardingSaidAt < SayAgainSeconds) return;   // ⛔ on the last stretch the claim runs out: nobody waits for good
+            ws.BoardingSaidAt = (SimInstant)Math.Max(now, 1e-3);
+            Claim(world, self, ws.StretcherPacked, now, ws.Load.Vehicle);
+        }
+
+        /// <summary>⭐ <c>CE-15056</c> — nobody is left to treat: he goes back to his own ambulance and gets in, if it is still there and has a place. 📐 T119, <c>ir-traffic-accident</c>: the second medic
+        /// stood in the street for the rest of the run and his ambulance left without him.</summary>
+        private static NodeStatus GoBack(ref MedicalResponseState ws, in MedicalResponseParams p, EntityRepository world, Entity self, double now)
+        {
+            if (ws.GoesBack == 0)
+            {
+                bool there = !p.Vehicle.IsNull && world.IsAlive(p.Vehicle) && world.HasComponent<SimTransform>(p.Vehicle) && Embarkation.FreeSeat(world, p.Vehicle, SeatRole.Passenger) >= 0
+                    && Vector3.Distance(world.GetComponentRO<SimTransform>(p.Vehicle).Position, world.GetComponentRO<SimTransform>(self).Position) <= GoBackMetres;
+                if (!there) { ws.Done = 1; return NodeStatus.Success; }
+                ws.GoesBack = 1;
+                ws.Board = new EmbarkNodeParams { Vehicle = p.Vehicle };
+                Claim(world, self, 0L, now, p.Vehicle);   // once: after ClaimSeconds nobody waits for him
+            }
+            var status = EmbarkNodes.Embark(ref ws.Board, self, world);
+            if (status == NodeStatus.Running) return NodeStatus.Running;
+            Unclaim(world, self);
+            ws.Done = 1;
+            return NodeStatus.Success;
         }
 
         /// <summary>⛔ Drops my claim, so the man I am leaving is offered to the next medic at once.</summary>
@@ -347,6 +426,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   refuses a man someone else already holds, so the second goes on to the next.
                 if (Stabilised(world, man))
                 {
+                    if (SomebodyIsWorse(world, man, p.Search > 0f ? p.Search : DefaultSearchMetres)) return false;   // ⭐ CE-15056
                     StartStretcher(ref ws, man, p.Vehicle, world);
                     return true;
                 }
@@ -388,12 +468,93 @@ namespace Hrot.AI.Behaviors.Brains
         private const byte ExtricateStep = 9;
 
         /// <summary>⭐ <c>CE-18129</c> — the stretcher steps he goes back to: seating him, and laying him down.</summary>
-        public const byte LoadStep = 2, PutDownStep = 8;
+        public const byte LoadStep = 2, BoardStep = 3, PutDownStep = 8;
+
+        /// <summary>⭐⭐ <c>CE-15056</c> — the step of a man who can WALK, how long before he is told again, and how long the medic waits for him to be aboard (s).</summary>
+        public const byte WalkStep = 10;
+        public const float TellToWalkAgainSeconds = 15f, WalkTimeoutSeconds = 60f;
+        /// <summary>A hurt man's pace to the ambulance (m/s).</summary>
+        public const float WalkMps = 1.2f;
+        private static readonly int s_embarkHash = BehaviorHash.FromName(BehaviorNames.Embark), s_civilianHash = BehaviorHash.FromName(BehaviorNames.CivilianHsm),
+            s_reactHash = BehaviorHash.FromName(BehaviorNames.CivilianReact);
+
+        /// <summary>A man who is down is carried; a hurt man who can walk walks (<c>Embarkation.TryEmbark</c>: only a man DOWN is ever carried).</summary>
+        private static byte FirstStep(EntityRepository world, Entity man) => Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, man) ? (byte)1 : WalkStep;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6i) — the hurt man who can walk is TOLD to get into the ambulance (the medic's own claim names it; anyone but a civilian is ordered) and walks there himself; the
+        /// medic goes with him and boards. Success = both aboard. He collapses on the way ⇒ he is carried after all. 📐 Before: the medic tried to lift him, was refused, and tried again for good
+        /// (tutorial T119: a driver at 37 of 100 HP, both paramedics kneeling over him for 100 s, the ambulance empty 16 m away).
+        /// ⛔ The man is never written here: the order is an event, as every order is.
+        /// </summary>
+        private static NodeStatus WalkHim(ref MedicalResponseState ws, Entity self, EntityRepository world)
+        {
+            var man = new Entity((ulong)ws.StretcherPacked);
+            var ambulance = ws.Load.Vehicle;
+            if (!world.IsAlive(man) || !world.IsAlive(ambulance)) return NodeStatus.Failure;
+            bool aboard = SeatedInAVehicle(world, man) && world.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity == ambulance;
+            bool meAboard = SeatedInAVehicle(world, self);
+            double now = world.SimulationTime;
+            if (!aboard)
+            {
+                if (EmergencyRunBehavior.CarriesCasualty(world, ambulance)) return meAboard ? NodeStatus.Success : NodeStatus.Failure;   // it took another man: he rides with that one, or goes on treating
+                if (Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, man))
+                {
+                    ws.StretcherStep = 1;
+                    ws.Board = new EmbarkNodeParams { Vehicle = ambulance };
+                    if (meAboard) ws.IsOut = 0;   // out again, to fetch him
+                    return NodeStatus.Running;
+                }
+                if (ws.WalkSince <= 0d) ws.WalkSince = (SimInstant)Math.Max(now, 1e-3);
+                if (now - ws.WalkSince > WalkTimeoutSeconds) { if (meAboard) ws.IsOut = 0; return NodeStatus.Failure; }   // he does not come
+                if (ws.WalkToldAt <= 0d || now - ws.WalkToldAt >= TellToWalkAgainSeconds)
+                {
+                    ws.WalkToldAt = (SimInstant)Math.Max(now, 1e-3);
+                    Claim(world, self, ws.StretcherPacked, now, ambulance);   // ⭐ a civilian reads it himself (CivilianBehavior.InMedicsHands)
+                    if (!TakesOrders(world, man)) return NodeStatus.Running;
+                    int net = world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(ambulance)
+                        ? world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(ambulance).Value : 0;
+                    world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
+                    {
+                        Entity = man, IntentId = BehaviorNames.Embark, Origin = BehaviorOrigin.Superior,
+                        JsonParams = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{\"vehicle\":{net},\"speed\":{WalkMps}}}"),
+                    });
+                }
+            }
+            if (meAboard) return aboard ? NodeStatus.Success : NodeStatus.Running;
+            return EmbarkNodes.Embark(ref ws.Board, self, world) == NodeStatus.Failure && aboard ? NodeStatus.Failure : NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-15056</c> — the one place in the ambulance is for the worst hurt (C4: P1 first): while a living man lies DOWN within <paramref name="within"/> of a man who can walk, in no
+        /// ambulance yet, the walking man waits. ⛔ Asked once per man treated and while one waits at the CCS, never of a man who is down himself.</summary>
+        private static bool SomebodyIsWorse(EntityRepository world, Entity man, float within)
+        {
+            if (Fdp.Toolkit.Combat.Injury.StateOf(world, man) != Fdp.Toolkit.Combat.InjuryState.Wounded || !world.HasComponent<SimTransform>(man)) return false;
+            var at = world.GetComponentRO<SimTransform>(man).Position;
+            foreach (var e in world.Query().With<Health>().With<InjuryThresholds>().With<SimTransform>().Build())
+            {
+                if (e == man || Fdp.Toolkit.Combat.Injury.StateOf(world, e) != Fdp.Toolkit.Combat.InjuryState.Incapacitated || Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) continue;
+                var there = world.GetComponentRO<SimTransform>(e).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(there.X, there.Y)) > within) continue;
+                if (SeatedInAVehicle(world, e) && SupportCommandBehavior.ServiceOf(world, world.GetComponentRO<IsEmbarkedTag>(e).VehicleEntity)?.Service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance) continue;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Anyone but a civilian looking after his own wound: a soldier, a policeman is ORDERED aboard (once: not while he is getting in).</summary>
+        private static bool TakesOrders(EntityRepository world, Entity man)
+        {
+            if (!world.IsComponentTypeRegistered<BehaviorState>() || !world.HasComponent<BehaviorState>(man)) return true;
+            int does = world.GetComponentRO<BehaviorState>(man).ActiveBehaviorHash;
+            return does != s_embarkHash && does != s_civilianHash && does != s_reactHash;
+        }
 
         private static void StartStretcher(ref MedicalResponseState ws, Entity casualty, Entity vehicle, EntityRepository world)
         {
             ws.StretcherPacked = (long)casualty.PackedValue;
-            ws.StretcherStep = SeatedInAWreck(world, casualty, vehicle, out _) ? ExtricateStep : (byte)1;   // ⭐ CE-13364 — out of his seat first
+            ws.StretcherStep = SeatedInAWreck(world, casualty, vehicle, out _) ? ExtricateStep : FirstStep(world, casualty);   // ⭐ CE-13364 — out of his seat first
+            ws.WalkToldAt = default; ws.WalkSince = default; ws.BoardingSaidAt = default;
             ws.ExtricateSince = default; ws.ExtricateAsked = 0;
             ws.Take = new PickUpNodeParams { Casualty = casualty, Mode = CarryMode.Carried };   // ⭐ carried, as StretcherToVehicle's default
             ws.Load = new LoadCasualtyNodeParams { Vehicle = vehicle };
@@ -409,7 +570,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var man = new Entity((ulong)ws.StretcherPacked);
                 double now = world.SimulationTime;
                 if (ws.ExtricateSince <= 0d) ws.ExtricateSince = (SimInstant)Math.Max(now, 1e-3);
-                if (!SeatedInAWreck(world, man, ws.Load.Vehicle, out var wreck)) { ws.StretcherStep = 1; return NodeStatus.Running; }   // he is out
+                if (!SeatedInAWreck(world, man, ws.Load.Vehicle, out var wreck)) { ws.StretcherStep = FirstStep(world, man); return NodeStatus.Running; }   // he is out
                 if (now - ws.ExtricateSince > ExtricateTimeoutSeconds) return NodeStatus.Failure;
                 Gestures.Set(world, self, GestureKind.Treating);
                 if (ws.ExtricateAsked == 0 && now - ws.ExtricateSince >= ExtricateSeconds)
@@ -420,6 +581,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 return NodeStatus.Running;
             }
+            if (ws.StretcherStep == WalkStep) return WalkHim(ref ws, self, world);
             if (ws.StretcherStep == PutDownStep) return CarryNodes.PutDown(ref ws.Down, self, world) == NodeStatus.Running ? NodeStatus.Running : NodeStatus.Failure;   // down: free for the next man
             var step = ws.StretcherStep switch
             {

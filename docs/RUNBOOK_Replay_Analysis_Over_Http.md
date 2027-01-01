@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31
+updated: 2027-01-01
 current-answer: the whole file — a procedure. §2 is the recipe, §3 the question → route table, §4 the traps.
 stale-below: nothing
 known-rot: nothing known
@@ -87,6 +87,10 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | delete a breakpoint ≠ resume | `POST /breakpoints/continue` or `/sim/play` |
 | breakpoints on a cluster node | ✅ (CE-13431, G9 closed `2027-01-01`) on the CGF perspective (`POST /perspective {"name":"Scenario"}`): `POST /breakpoints`, `journal/break`, `GET /breakpoints/hits`, `/breakpoints/continue` drive the node's own manager; a hit freezes the whole cluster (ruling 62). ⚠ A perspective whose node has no brain (SimHost, IG) still answers `NOT_SUPPORTED_HERE` — switch to `Scenario` |
 | a recording made BEFORE CE-3939 (`2026-12-31`) | ⚠ a seek into its first keyframe interval can restore a managed component present-but-null (a replica door's key) — re-record it |
+| which run is this? | ⭐ read `Timestamp` in the recording's `.meta.json` and compare it with the run you were asked about BEFORE measuring (CE-13437: a handoff named the previous day's run) |
+| `seek` answers before it lands | poll `GET /replay/status` until `simSeconds` is the time you asked for, then read |
+| a recording copied in from another checkout | `GET /exercises` does not list it; `POST /replay {exerciseId}` opens it from `data/nodes/node-1/exercises/<id>/` |
+| an unfiltered `search` | most hits carry `networkId: null` — it counts a change over all units; name the unit to know whose |
 | one node's view | every node replays ITS OWN recording; the editor reads its own. A cluster (`--mode all`): `POST /perspective {"name":…}` picks the node every route reads and advances — ask the node that owned the unit |
 
 ## 5. What it cannot do (yet)

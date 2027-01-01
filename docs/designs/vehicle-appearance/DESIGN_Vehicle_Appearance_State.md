@@ -503,7 +503,7 @@ classDiagram
   OpeningDto --> "2" BoardingClipDto
   BoardingDoors ..> BoardingClipDto : ClipOf(door, out)
   class VehicleOpeningsCatalog { <<existing>> ServingMask by SEAT · + DoorServing(vehicle, seat) · + DoorPoint(vehicle, door) }
-  class LinkTraversal { <<existing, + fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · not on the wire: + Vehicle · + Moves, Turns, Yaw }
+  class LinkTraversal { <<existing, + fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · + Vehicle (wire: VehicleId, CE-13433) · + Moves, Turns, Yaw }
   class TraversalKind { <<existing, appended>> EnterVehicle 9 · ExitVehicle 10 }
   class LinkTraversals { <<existing>> At(): + ONE arm of its own for 9 and 10, the lab clip · the trench arm untouched }
   class BoardingDoors { <<NEW static>> TryEnter · TryExit · PointFor(man, vehicle) · Busy(vehicle, seat) · StillGettingIn · InDoorwayOf(man, vehicle) }
@@ -606,7 +606,7 @@ Each door carries its two clips (`OpeningDto.In` / `Out`, a `BoardingClipDto`): 
 sequenceDiagram
   participant M as man (Embark)
   participant B as BoardingDoors
-  participant W as OpenWaterSteer (the swimmers' detour)
+  participant W as NextRound (the shortest way round)
   participant A as arbiter (EmbarkationSystem)
   M->>B: RoundHull(his door or ramp)
   B->>W: one box, the vehicle he boards
@@ -619,7 +619,7 @@ sequenceDiagram
 
 | id | decision | rejected: the one fact against it |
 |---|---|---|
-| **DB-15** | he goes round the vehicle HE boards, by its corners (1 m off the hull), and straight on as soon as his line clears it | avoidance in the general walker: it knows a vehicle's middle only, and changing it touches every scenario (R-4473) |
+| **DB-15** | he goes round the vehicle HE boards by the SHORTEST way past its corners (1 m off the hull), and straight on as soon as his line clears it. ⭐ Each step shortens that way and lengthens the other, so he keeps to it with nothing remembered. ⛔ SUPERSEDED, the same day: the swimmers' `OpenWaterSteer`, which picks a side by bearing and keeps it by the mover's state; asked afresh beside the hull it named two corners in turn, and a medic 6 cm off an ambulance never boarded ([drone's note](../../blueprints/batches/NOTE_Drone_To_Coordinator_CE13421_Two_Corners_In_Turn.md)) | avoidance in the general walker: it knows a vehicle's middle only, and changing it touches every scenario (R-4473) |
 | **DB-16** | one man every 0.9 s over the ramp of a vehicle with no deck (`RampPaceSeconds`) | a crossing with a clip as through a door: DB-13 leaves the picture from the foot to the seat to the IG |
 | **DB-17** | nothing turns the APC's rear away from the threat | no design asks for it (searched `docs/` and `.dev/`) |
 

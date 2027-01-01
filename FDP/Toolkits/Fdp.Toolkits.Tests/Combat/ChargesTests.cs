@@ -10,6 +10,7 @@ using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Combat.Contracts;
 using Fdp.Toolkit.Combat.Translators;
+using Fdp.Toolkit.Motion;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Tkb;
 using Fdp.Toolkit.Tkb.Domain;
@@ -129,6 +130,39 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.Equal((10f, 20f, ChargeAmmo, man), (burst.HitX, burst.HitY, burst.Ammo, burst.Shooter));
             Assert.False(_world.IsAlive(vest));
             Assert.All(Enumerable.Range(0, PassengerBuffer.Capacity), i => Assert.NotEqual(vest, _world.GetComponentRO<PassengerBuffer>(man).Passengers[i]));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13436</c> (user, `2027-01-01`: "the ram car (or motorcycle) after exploding should be removed completely, so there is just a crater left") — a charge going off IN a land vehicle, in its boot or worn by
+        /// its driver, takes the vehicle and everyone in it with it: still there while its burst is resolved, gone on the next pass. A bomber on foot beside a car takes no car; a ship is no land vehicle.
+        /// ✅ Red-proof: no removal ⇒ the car stands at the end ⇒ red (the user's recording: health 300 → 150, and it stood there).
+        /// </summary>
+        [Theory]
+        [InlineData("boot", LocomotionClass.Wheeled, true)]
+        [InlineData("driver", LocomotionClass.Wheeled, true)]
+        [InlineData("driver", LocomotionClass.Tracked, true)]
+        [InlineData("foot", LocomotionClass.Wheeled, false)]
+        [InlineData("driver", LocomotionClass.Surface, false)]
+        public void CE13436_AVehicleBlownUpByItsOwnCharge_IsGone_WithEveryoneInIt(string where, LocomotionClass kind, bool gone)
+        {
+            _world.RegisterComponent<Locomotion>();
+            var car = Spawn(CarType, new Vector3(50f, 60f, 0f));
+            _world.AddComponent(car, new Locomotion { Class = kind });
+            var driver = Spawn(ManType, Vector3.Zero);
+            _world.AddComponent(driver, new Locomotion { Class = LocomotionClass.Pedestrian });
+            var vest = Spawn(ChargeType, Vector3.Zero);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, vest, where == "boot" ? car : driver));
+            if (where != "foot") Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, driver, car));
+
+            var sys = new ChargeSystem();
+            Assert.True(Charges.Ask(_world, vest, where == "boot" ? Entity.Null : driver));
+            _world.Bus.SwapBuffers();
+            sys.Execute(_world, 0.1f);
+            Assert.Equal(1, sys.Detonated);
+            Assert.True(_world.IsAlive(car) && _world.IsAlive(driver), "still there while the burst is resolved");
+            _world.Bus.SwapBuffers();
+            sys.Execute(_world, 0.1f);
+            Assert.Equal((!gone, !gone), (_world.IsAlive(car), _world.IsAlive(driver)));
         }
 
         /// <summary>

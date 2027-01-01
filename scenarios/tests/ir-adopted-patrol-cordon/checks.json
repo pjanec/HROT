@@ -10,20 +10,20 @@
   {
    "name": "the call sends the nearer beat car",
    "on": "task",
-   "who": "Patrol 2",
+   "who": "Patrol 1",
    "is": "EmergencyRun",
    "after": 30.0
   },
   {
    "name": "the adopted car is ordered to cordon the scene",
    "on": "task",
-   "who": "Patrol 2",
+   "who": "Patrol 1",
    "is": "SecureScene"
   },
   {
    "name": "REALISM: the adopted car's officers get out and cordon - nobody stays sitting in it",
    "on": "field",
-   "who": "Patrol 2",
+   "who": "Patrol 1",
    "path": "PassengerBuffer.Count",
    "op": "==",
    "value": 0,
@@ -33,7 +33,7 @@
    "name": "the other car keeps its beat",
    "never": {
     "on": "task",
-    "who": "Patrol 1",
+    "who": "Patrol 2",
     "is": "SecureScene"
    }
   }

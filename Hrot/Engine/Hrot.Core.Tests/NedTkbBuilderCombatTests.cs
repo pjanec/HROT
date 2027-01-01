@@ -709,7 +709,7 @@ namespace Hrot.Map.Common.Tests
             foreach (var (type, service, crew) in new[]
                      {
                          (TkbEntityTypes.Truck_Ambulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Car_NewsVan, EmergencyService.News, 2),
-                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Car_PoliceCruiser, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 0),
+                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Car_PoliceCruiser, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 4),   // ⭐ CE-13436 — was 0: it drove out empty
                          (TkbEntityTypes.Heli_AirAmbulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Heli_Police, EmergencyService.Police, 2),
                          (TkbEntityTypes.Heli_News, EmergencyService.News, 2),
                      })

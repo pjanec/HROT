@@ -1555,7 +1555,8 @@ namespace CarKinem.Tests.Systems
         [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Brawl, Fdp.Toolkit.Civilians.CivilianMode.Brawl, true)]
         [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Riot, Fdp.Toolkit.Civilians.CivilianMode.None, true)]   // ⭐ CE-15052 — a rioter at a policeman (📐 ua-civ-melee). 🔴 Red-proof: the rule dropped
         [InlineData(Fdp.Toolkit.Civilians.CivilianMode.Routine, Fdp.Toolkit.Civilians.CivilianMode.Routine, false)]
-        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(Fdp.Toolkit.Civilians.CivilianMode walks, Fdp.Toolkit.Civilians.CivilianMode standing, bool fighting)
+        [InlineData(Fdp.Toolkit.Civilians.CivilianMode.None, Fdp.Toolkit.Civilians.CivilianMode.Casualty, true, true)]   // ⭐ CE-15056 — a medic at the hurt man he has taken (📐 T119). 🔴 Red-proof: either half of the rule dropped
+        public void CE13378_AManWalksUpToTheOneHeFights_WithinReach(Fdp.Toolkit.Civilians.CivilianMode walks, Fdp.Toolkit.Civilians.CivilianMode standing, bool fighting, bool medic = false)
         {
             var repo = new EntityRepository();
             repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
@@ -1585,6 +1586,12 @@ namespace CarKinem.Tests.Systems
             pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f) }, 100);
             repo.AddComponent(walker, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 100, TargetSpeed = 1.4f, ArrivalRadius = 1f, FinalDestination = new Vector3(4f, 0f, 0f) });
             repo.AddComponent(stands, new NavState());
+            if (medic)
+            {
+                repo.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+                repo.AddComponent(walker, new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = (long)stands.PackedValue, Until = 1000 });
+                repo.SetComponent(walker, VehiclePresets.GetPreset(VehicleClass.Pedestrian));   // ⭐ a paramedic keeps a civilian's distance (0.8 m), not the forces'
+            }
             var spatial = new SpatialHashSystem();
             var kin = new CarKinematicsSystem(pool);
             float nearest = float.MaxValue;
@@ -1599,7 +1606,7 @@ namespace CarKinem.Tests.Systems
             if (fighting)
             {
                 Assert.True(nearest < Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
-                if (standing == Fdp.Toolkit.Civilians.CivilianMode.Brawl) Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
+                if (standing == Fdp.Toolkit.Civilians.CivilianMode.Brawl || medic) Assert.True(pushed < 0.6f, $"pushed {pushed:0.00} m");
             }
             else Assert.True(nearest > Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
         }
@@ -5056,6 +5063,143 @@ namespace CarKinem.Tests.Systems
             var r = DrivePastParked(3f, 0f, seconds: 60f);
             Assert.False(r.Touched, "it pushed into the parked car:" + r.Log);
             Assert.True(r.EndX < 17f, "past a parked car it had no room for:" + r.Log);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13438</c> (Motion Domains §5f.3) — an ambulance behind a parked car in a 10 m street has to back before it can go round; a man on foot stands or walks up behind it. It never backs over him: it waits, and goes once he
+        /// has left. 📐 lc-showcase-square, the user's run, 357-360 s: backing at 2 m/s it ran over the paramedic who followed it. 🔴 Red-proof: the look behind dropped ⇒ rows 1 and 3 run him over.
+        /// </summary>
+        [Theory]
+        [InlineData(3f, 0f, false, false)]
+        [InlineData(3f, 0f, true, true)]
+        [InlineData(9f, 1.4f, false, true)]   // it has backed far enough by then
+        public void CE13438_BackingOut_ItNeverRunsOverAManBehindIt(float behind, float walksAt, bool leaves, bool arrives)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(4f, 0f), Quaternion.Identity, new[] { new Vector3(4f, 0f, 0f), new Vector3(60f, 0f, 0f) }, world: Street(5f));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            var parked = StandingCar(repo, new Vector3(14f, 0f, 0f)); repo.SetComponent(parked, car);
+            var man = StandingCar(repo, new Vector3(4f - 2.95f - behind, 0f, 0f)); repo.SetComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue, at = 4f - 2.95f - behind; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 50 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick();
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                if (leaves && i == 6 * 60) at = -60f;
+                var d = new Vector2(at, 0f) - new Vector2(t.Position.X, t.Position.Y);
+                float gap = MathF.Abs(Vector2.Dot(d, f)) - 2.95f;
+                bool walks = walksAt > 0f && gap > 0.6f && i > 2 * 60;   // he follows it, up to its doors
+                if (walks) at += walksAt / 60f;
+                repo.SetComponent(man, new SimTransform { Position = new Vector3(at, 0f, 0f), Rotation = Quaternion.Identity });
+                repo.SetComponent(man, new SimVelocity { Linear = new Vector3(walks ? walksAt : 0f, 0f, 0f) });
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                t = repo.GetComponent<SimTransform>(e); f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                d = new Vector2(at, 0f) - new Vector2(t.Position.X, t.Position.Y);
+                float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" {i / 60}s({t.Position.X:F1},{t.Position.Y:F1} man {at:F1})"));
+            }
+            bool arrived = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(nearest > 0.3f, $"it came {nearest:F2} m to the man:" + log);
+            Assert.True(arrived == arrives, $"arrived {arrived}:" + log);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13438</c> — and driving on slowly past a parked one it does not run over a man who stands beyond it, in its way round.</summary>
+        [Theory]
+        [InlineData(20f, 3.5f)]
+        [InlineData(23f, 3f)]
+        [InlineData(26f, 1f)]
+        [InlineData(40f, 0f)]
+        public void CE13438_GoingRoundAParkedCar_ItNeverRunsOverAManStandingThere(float manX, float manY)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-10f, 0f), Quaternion.Identity, new[] { new Vector3(-10f, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: 8f, world: Street(5f));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            repo.RegisterComponent<EntityInfo>(); repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            var parked = StandingCar(repo, new Vector3(14f, 0f, 0f)); repo.SetComponent(parked, car);
+            foreach (float side in new[] { 1f, -1f })
+            {
+                if (manY == 0f && side < 0f) break;
+                var m = StandingCar(repo, new Vector3(manX, side * manY, 0f)); repo.SetComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    var d = new Vector2(manX, side * manY) - new Vector2(t.Position.X, t.Position.Y);
+                    float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                    nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                }
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" {i / 60}s({t.Position.X:F1},{t.Position.Y:F1})"));
+            }
+            pool.Dispose(); repo.Dispose();
+            Assert.True(nearest > 0.1f, $"it came {nearest:F2} m to a man:" + log);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13434</c> (Motion Domains §5f.3) — two cars on their own drives meet nose to nose in one lane of a street, standing or driving: one of them gives way and goes round, both get where they go, neither touches
+        /// the other. 📌 The user, watching lc-showcase-square: the emergency vehicles "pile up … and never get free". Each was on its own drive, so neither was "parked" and both waited for good.
+        /// 🔴 Red-proofs: the mutual block not told from a queue ⇒ all red · the one that waits drives on while the other is still before its nose ⇒ touched.
+        /// </summary>
+        [Theory]
+        [InlineData(6.4f, 10f, 0f)]
+        [InlineData(5f, 10f, 0f)]
+        [InlineData(6.4f, 10f, 1.2f)]
+        [InlineData(6.4f, 60f, 0f)]
+        [InlineData(6.4f, 60f, 1.2f)]
+        [InlineData(6.4f, 60f, 1.95f)]
+        [InlineData(6.4f, 60f, 2.6f)]
+        public void CE13434_TwoCarsNoseToNose_OneGivesWay_AndBothGetPast(float half, float apart, float beside)
+        {
+            float from = -0.5f * apart, to = 0.5f * apart, speed = apart > 20f ? 8f : 0f;
+            var (repo, a, pool) = HullWorld(new Vector2(from, 0f), Quaternion.Identity, new[] { new Vector3(from, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: speed, world: Street(half));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(a, car);
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            var nav = repo.GetComponent<NavState>(a); nav.TargetSpeed = 8f; repo.SetComponent(a, nav);
+            var b = StandingCar(repo, new Vector3(to, beside, 0f));
+            var west = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI);
+            repo.SetComponent(b, car);
+            repo.SetComponent(b, new SimTransform { Position = new Vector3(to, beside, 0f), Rotation = west });
+            repo.SetComponent(b, new SimVelocity { Linear = new Vector3(-speed, 0f, 0f) });
+            repo.SetComponent(b, new VehicleState { Speed = speed });
+            repo.SetAuthority<SimTransform>(b, true);
+            repo.AddComponent(b, new FrustrationTicks());
+            repo.AddComponent(a, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 1.2f, CollisionLayer = 1 });   // in the spatial hash: b sees it
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(to, beside, 0f), new Vector3(-35f, beside, 0f) }, 12);
+            nav.TrajectoryId = 12; nav.FinalDestination = new Vector3(-35f, beside, 0f); repo.SetComponent(b, nav);
+            foreach (var e in new[] { a, b })
+            {
+                repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint });
+                repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationStatus { Result = Fdp.Toolkit.Navigation.NavigationResult.InProgress });
+            }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            bool touched = false; var log = new System.Text.StringBuilder();
+            (Vector2 At, Vector2 Fwd) Pose(Entity e) { var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); return (new Vector2(t.Position.X, t.Position.Y), Vector2.Normalize(new Vector2(f3.X, f3.Y))); }
+            bool There(Entity e) => repo.GetComponent<NavState>(e).HasArrived != 0;
+            int i = 0;
+            for (; i < 60 * 60 && !(There(a) && There(b)); i++)
+            {
+                repo.Tick();   // the tick-start view each reads the other from is this tick's
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var (pa, fa) = Pose(a); var (pb, fb) = Pose(b);
+                touched |= new CarKinem.Controllers.ParkedHull(pb, fb, 0.5f * car.Length, 0.5f * car.Width).Overlaps(pa, fa, car.Length, car.Width);
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" {i / 60}s(a {pa.X:F1},{pa.Y:F1} b {pb.X:F1},{pb.Y:F1}{(touched ? " TOUCHED" : "")})"));
+            }
+            bool both = There(a) && There(b);
+            pool.Dispose(); repo.Dispose();
+            Assert.False(touched, "they touched:" + log);
+            Assert.True(both, "they never got past each other:" + log);
         }
 
         /// <summary>⭐ <c>CE-13369</c> — the car ahead is still on its own drive (a queue, a barrier): it waits behind it, room or not. 🔴 Red-proof: parked = standing ⇒ it overtakes the queue.</summary>

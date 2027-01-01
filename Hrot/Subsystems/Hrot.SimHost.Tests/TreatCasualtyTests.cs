@@ -276,6 +276,78 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stretchers ? (long)casualty.PackedValue : 0L, ws.StretcherPacked);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> (📐 tutorial T119: a driver at 37 of 100 HP, both medics kneeling over him for good) — A HURT MAN WHO CAN WALK IS TOLD TO WALK to the ambulance, once, and never lifted;
+        /// while another man lies down at the scene the ambulance's place is not his; collapsing on the way he is carried after all.
+        /// 🔴 Red-proofs (compiling): <c>FirstStep</c> always 1 (as before) ⇒ no order · <c>SomebodyIsWorse</c> false ⇒ the second case · the collapse clause dropped ⇒ the last step.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public unsafe void CE15056_AHurtManWhoCanWalk_IsToldToWalkToTheAmbulance_UnlessAWorseManWaits(bool worseManThere)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+            w.Repo.Bus.RegisterManaged<Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent>();
+            var medic = w.Man(0f, Max);
+            var hurt = w.Man(1f, 37f);                       // wounded: he walks
+            if (worseManThere) w.Man(20f, 20f);              // down
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            w.Repo.AddComponent(ambulance, new Fdp.Toolkit.Replication.Components.NetworkIdentity(1719));
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1, Vehicle = ambulance };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1;
+            ws.CasualtyPacked = (long)hurt.PackedValue;
+            void Tick(float seconds) { w.Advance(seconds); w.Repo.SetSimulationTime((float)w.Now); MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo); }
+            Tick(0f); Tick(2f);
+            Assert.True(Stabilised(w, hurt), "treated first, always");
+            Assert.Equal(worseManThere ? 0L : (long)hurt.PackedValue, ws.StretcherPacked);
+            if (worseManThere) return;
+
+            Assert.Equal(MedicalResponseBehavior.WalkStep, ws.StretcherStep);
+            Tick(0.1f); Tick(0.1f);
+            w.Repo.Bus.SwapBuffers();
+            var told = Assert.Single(w.Repo.Bus.ReadManaged<Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent>());
+            Assert.Equal(hurt, told.Entity);
+            Assert.Equal(Hrot.Map.Definitions.Behavior.BehaviorNames.Embark, told.IntentId);
+            Assert.Contains("\"vehicle\":1719", told.JsonParams);
+            var claim = w.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.CasualtyClaim>(medic);   // ⭐ a civilian reads it here
+            Assert.Equal(((long)hurt.PackedValue, ambulance), (claim.Casualty, claim.Boards));
+
+            w.Repo.SetComponent(hurt, new Health { Current = 20f, Max = Max });   // he goes down on the way
+            Tick(0.1f);
+            Assert.Equal(1, ws.StretcherStep);
+        }
+
+        /// <summary>⭐⭐ <c>CE-15056</c> — two medics took the same man in the same tick: the one farther from him lets him go, the nearer one keeps him (📐 T119: they crowded each other out of reach until
+        /// he died). 🔴 Red-proofs: the tie never asked ⇒ both keep him · decided by the id ⇒ the farther one keeps him.</summary>
+        [Fact]
+        public void CE15056_TwoMedicsTookHimInOneTick_OneLetsGo()
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+            var far = w.Man(9f, Max); var near = w.Man(3f, Max);   // ⭐ the farther one has the lower id
+            var man = w.Man(1f, 20f);
+            foreach (var m in new[] { far, near })
+                w.Repo.AddComponent(m, new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = (long)man.PackedValue, Until = 60, Since = 0 });
+            long After(Entity medic)
+            {
+                var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 5f, HasScene = 1 };
+                var ws = default(MedicalResponseBehavior.MedicalResponseState);
+                ws.HasScene = 1; ws.IsOut = 1; ws.CasualtyPacked = (long)man.PackedValue;
+                MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+                return ws.CasualtyPacked;
+            }
+            Assert.Equal(0L, After(far));
+            Assert.Equal((long)man.PackedValue, After(near));
+        }
+
         /// <summary>⭐⭐ <c>CE-18129</c> — his loading failed with the man still in his arms: he tries again; his ambulance taken meanwhile ⇒ he lays him down; his hands empty ⇒ he goes on to the next.
         /// 🔴 Red-proofs: the held man forgotten (as before) ⇒ rows 1 and 2 · the taken ambulance not asked ⇒ row 2.</summary>
         [Theory]

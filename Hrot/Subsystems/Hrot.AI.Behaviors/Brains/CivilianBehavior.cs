@@ -164,7 +164,15 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 Goal;
             /// <summary>⭐ <c>CE-13361</c> — 1 once a medic has sent him to the collection point (he asks again once, never on every call).</summary>
             public byte Told;
+            /// <summary>⭐ <c>CE-15056</c> — a medic has claimed him (1: he stays where he is), the ambulance he was told to get into, his way there, and when he looks again.</summary>
+            public byte Claimed;
+            public Entity Ambulance;
+            public EmbarkNodeParams Board;
+            public SimInstant NextLookAt;
         }
+
+        /// <summary>⭐ <c>CE-15056</c> — how often a hurt man looks whether a medic comes for him (s), and his pace to the ambulance (m/s).</summary>
+        public const float LookForMedicSeconds = 0.5f, ToAmbulanceMps = 1.2f;
 
         /// <summary>⭐ <c>CE-2238</c> — the rioter's working memory: the forces person he goes for, the point he last ran at, his blow's clock.</summary>
         [StructLayout(LayoutKind.Sequential)]
@@ -1044,6 +1052,7 @@ namespace Hrot.AI.Behaviors.Brains
                 StanceRequest.Set(world, self, StanceId.Prone, FallSeconds);
                 return NodeStatus.Running;
             }
+            if (InMedicsHands(ref ws, self, world)) return NodeStatus.Running;   // ⭐ CE-15056
             // ⭐⭐ CE-13361 (C4, IR-14) — a medic TOLD him to go to the collection point (CmdMove addressed to him): he asks for one again, ONCE — the
             //   incident has published its CCS by now (IncidentScene.PublishCcs) — and walks there; ⛔ never a walk to a medic
             if (ws.Told == 0 && (ws.Arrived != 0 || ws.Moving != 0)
@@ -1072,6 +1081,48 @@ namespace Hrot.AI.Behaviors.Brains
                 else ws.Arrived = 1;   // nothing to walk with
             }
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6i) — a hurt man whom a medic has CLAIMED stays where he is and waits for him; told to get into
+        /// the ambulance (<see cref="CasualtyClaim.Boards"/>) he walks there and takes a seat; aboard an ambulance he sits. ⛔ Not an <c>Embark</c> order: his SOP answers "hurt, on another task" with
+        /// this very state and took the order away 0.1 s later. 📐 <c>ir-traffic-accident</c>: a medic walked 60 m behind a hurt man who would not stand still, the other man wandered off untransported.
+        /// </summary>
+        private static bool InMedicsHands(ref WoundedState ws, Entity self, EntityRepository world)
+        {
+            if (world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self))
+            {
+                var carrier = world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity;
+                if (!carrier.IsNull && world.IsAlive(carrier) && SupportCommandBehavior.ServiceOf(world, carrier)?.Service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance) return true;
+            }
+            if (!world.IsComponentTypeRegistered<CasualtyClaim>()) return false;
+            double now = world.SimulationTime;
+            if (now >= ws.NextLookAt)   // ⭐ now and then: the query allocates (R-2084)
+            {
+                ws.NextLookAt = (SimInstant)(now + LookForMedicSeconds);
+                bool was = ws.Claimed != 0;
+                ws.Claimed = 0;
+                var boards = Entity.Null;
+                long me = (long)self.PackedValue;
+                foreach (var medic in world.Query().With<CasualtyClaim>().Build())
+                {
+                    ref readonly var claim = ref world.GetComponentRO<CasualtyClaim>(medic);
+                    if (claim.Casualty != me || claim.Until <= now) continue;
+                    ws.Claimed = 1;
+                    if (!claim.Boards.IsNull && world.IsAlive(claim.Boards)) boards = claim.Boards;
+                }
+                if (!boards.Equals(ws.Ambulance)) { ws.Ambulance = boards; ws.Board = new EmbarkNodeParams { Vehicle = boards, Speed = ToAmbulanceMps, Gait = MoveGait.Upright }; }
+                if (ws.Claimed != 0 && !was)   // whatever he was walking to, he stops
+                {
+                    DropAsk(world, ref ws);
+                    ws.Moving = 0; ws.Arrived = 1; ws.Answered = 1; ws.Asked = 1;
+                }
+            }
+            if (ws.Claimed == 0) return false;
+            if (ws.Ambulance.IsNull) { Wait(world, self); return true; }
+            StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
+            EmbarkNodes.Embark(ref ws.Board, self, world);   // refused (no seat yet, a door taken) ⇒ asked again
+            return true;
         }
 
         /// <summary>⭐ <c>CE-13361</c> — how near the collection point a walking casualty has arrived (m).</summary>
