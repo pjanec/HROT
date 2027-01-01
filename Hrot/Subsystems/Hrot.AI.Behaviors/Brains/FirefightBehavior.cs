@@ -238,7 +238,7 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < buf.Count && s.CrewCount < MaxCrew; i++)
             {
                 var man = buf.Passengers[i];
-                if (man.IsNull) continue;
+                if (man.IsNull || IncidentScene.IsDriver(world, self, man)) continue;   // ⭐ CE-13436 — the driver stays at the wheel: he works the pump and the monitor
                 SetCrew(ref s, s.CrewCount++, man);
             }
         }
@@ -253,12 +253,15 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The crew's order, built once per (house, radius) per thread — ⛔ never a string per tick (the hot-path rule).</summary>
-        private static string ExtinguishJson(EntityRepository world, in FirefightParams p)
+        private static string ExtinguishJson(EntityRepository world, in FirefightParams p) => ExtinguishJson(p.Target, p.SearchMetres);
+
+        /// <summary>The same order from the fire commander: a crewman back from a rescue (<c>FireResponse</c>).</summary>
+        internal static string ExtinguishJson(Vector3 target, float searchMetres)
         {
-            if (t_json != null && t_jsonFor == p.Target && t_jsonRadius == p.SearchMetres) return t_json;
-            t_json = JsonSerializer.Serialize(new ExtinguishParamsJsonDto { Target = p.Target, SearchMetres = p.SearchMetres },
+            if (t_json != null && t_jsonFor == target && t_jsonRadius == searchMetres) return t_json;
+            t_json = JsonSerializer.Serialize(new ExtinguishParamsJsonDto { Target = target, SearchMetres = searchMetres },
                                               Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
-            t_jsonFor = p.Target; t_jsonRadius = p.SearchMetres;
+            t_jsonFor = target; t_jsonRadius = searchMetres;
             return t_json;
         }
         [ThreadStatic] private static string? t_json;
