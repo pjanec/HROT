@@ -1,10 +1,21 @@
 <!--STATUS
 state: LIVE — the ui lane's open questions for the coordinator / user (PROTOCOL_Autonomous_Lanes §3), newest at the top
-updated: 2026-12-31
+updated: 2027-01-01
 current-answer: the whole file
 -->
 
 # DECISIONS — ui
+
+## CE-13406 — a person SITTING on a park bench: two appended GESTURES, or a real seated STANCE? *(ui, `2027-01-01`; non-blocking — built with the lean)*
+
+**Question:** the IG needs to know a civilian sits ([pattern of life §11](../../designs/city-life/DESIGN_City_Pattern_Of_Life.md), PB-5). HROT sends a stance
+(Standing · Crouched · Prone) and one gesture. **Lean: two appended gestures, `Sitting = 18` and `SittingTalking = 19`** — the same narrow path CE-13405 used for
+Talking / Pointing / Yelling: no existing value moves, no golden moves, only the gateway names two values. The alternative, **`StanceId.Seated`**, is the more
+correct concept (a posture, not an arm movement) but `StanceId` is read in 87 files — the muscle's stance transitions, the hit boxes, perception, the IG's stance
+enum — a wide blast radius under R-4473. **Known cost of the lean:** a sitter's hit boxes and perceived height stay a standing man's (PB-12), and a seated man
+cannot show a second gesture (no phone on a bench). **Why it needs you:** it fixes a wire contract the IG builds clips against. **What would change the lean:**
+a need to shoot or spot seated people realistically, or more seated activities (café tables, bus-stop benches) — then the stance, in one change, with the
+gateway and the IG. ⭐ Sub-question, same lean as CE-13405's talk: `benchShare` defaults to **0** (only a scenario that sets it gets sitters).
 
 ## CE-13405 — should every calm civilian TALK by default, or only where a scenario turns it on? *(ui, `2026-12-31`; non-blocking — built with the lean)*
 

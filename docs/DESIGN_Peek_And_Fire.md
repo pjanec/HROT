@@ -8,6 +8,7 @@ known-rot: §8 B4 "a burned one with nowhere to go waits to cool" — he now pee
 known-conflict: DESIGN_Building_Interiors.md §3d P2 / R-217 — "the shot flies from the eye to the middle of the target's silhouette"; D1 here refines the AIM POINT for a partly hidden target (§6 D1, revised R-239)
 related-designs:
   - designs/air-attack/DESIGN_Airfields_And_Runways.md — EXTENDS `CoverClaim` (§10.7) with `Use` for aircraft parking spots and runways (AF-13)
+  - designs/city-life/DESIGN_City_Pattern_Of_Life.md — §11 (CE-13406) EXTENDS `CoverClaim` with `ClaimUse.Seat` (a civilian's bench seat place, the same "first claim wins" order)
   - designs/engineering/DESIGN_Bridge_Laying.md — a laid bridge is a static obstacle of a new WALKABLE kind (§9's pipeline, a deck instead of a box)
   - designs/group-maneuvers/DESIGN_City_Battle_Showcase.md — OWNS the city battle whose breach drill (§5, §11 O-1) needs an obstacle removed; §9.9 here is how (CE-6003)
   - docs/blueprints/Architect_Question_102_Responsive_Fighting_Reflexes.md — (behaviors) A, B, D: the posted window man fights through PeekAndFire; under fire ducks whatever his health; the next spot a seeded pick

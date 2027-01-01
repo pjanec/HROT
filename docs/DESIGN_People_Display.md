@@ -14,7 +14,7 @@ related-designs:
   - docs/DESIGN_Entity_Control.md — OWNS the FPS station and its HUD (§8e, §8h).
   - docs/UX/UX_Feature_Entity_Symbology.md — OWNS the 2-D symbol, side colour and the entity card.
   - docs/DESIGN_Temperament_And_Stress.md — OWNS stress, nerve and the break (TS-4, TS-6, TS-8); §7e only draws them
-  - docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md — §10 (CE-13405) OWNS the conversation and the argument: appends gestures Talking / Pointing / Yelling and the replicated Partner (whom he faces / addresses)
+  - docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md — §10 (CE-13405) OWNS the conversation and the argument: appends gestures Talking / Pointing / Yelling and the replicated Partner (whom he faces / addresses); §11 (CE-13406) appends Sitting / SittingTalking (a civilian on a park bench)
   - docs/blueprints/Architect_Question_103_Idle_Life.md — OWNS idle life (R-2074): who is idle and calm, and the four idle gesture kinds §7d draws
 -->
 
