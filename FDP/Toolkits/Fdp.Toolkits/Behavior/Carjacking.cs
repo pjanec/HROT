@@ -74,7 +74,7 @@ namespace Fdp.Toolkit.Behavior
         {
             if (!world.Bus.IsRegistered<DisembarkEntityCommand>() || !CanPullOut(world, attacker, car)) return false;
             var driver = DriverOf(world, car);
-            Melee.Strike(world, attacker, driver, PullDamage, BoardingDoors.ExitSeconds + LiesSeconds, reach: PullReachM);
+            Melee.Strike(world, attacker, driver, PullDamage, BoardingDoors.SecondsOut(world, car, DriverSeat(world, car)) + LiesSeconds, reach: PullReachM);
             world.Bus.Publish(new DisembarkEntityCommand { Passenger = driver, Vehicle = car });
             ref readonly var aboard = ref world.GetComponentRO<PassengerBuffer>(car);
             for (int i = 0; i < PassengerBuffer.Capacity; i++)
