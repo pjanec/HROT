@@ -2124,8 +2124,8 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithBehavior(uh60);
             // ⭐ Air Ops slice 2 (docs/designs/air-attack/DESIGN_Air_Operations.md §5, §6) — it FLIES: a route takes it off its gear, rounds
             //   its corners at 60 m, holds 30 m over the ground and sets it down on a Ground waypoint. Public figures, rounded: cruise
-            //   ~70 m/s, climb ~8 m/s; the collider is the fuselage, not the rotor disc. The plain UH-60 (400) stays a static body.
-            foreach (var flying in new[] { TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier, TkbEntityTypes.Heli_UH1Y })   // ⭐ CE-13090 — the carrier flies the same · CE-13187 the UH-1Y
+            //   ~70 m/s, climb ~8 m/s; the collider is the fuselage, not the rotor disc. ⭐ CE-18141 — the plain UH-60 (400) too: ⛔ it was "a static body", yet the picker offers it first, it has a brain and takes orders.
+            foreach (var flying in new[] { TkbEntityTypes.Heli_UH60, TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier, TkbEntityTypes.Heli_UH1Y })   // ⭐ CE-13090 — the carrier flies the same · CE-13187 the UH-1Y
                 builder.WithFlight(flying, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
                 {
                     MaxSpeedMps = 70f, ClimbMps = 8f, TurnRateDeg = 30f, EnduranceSeconds = 7200f,
