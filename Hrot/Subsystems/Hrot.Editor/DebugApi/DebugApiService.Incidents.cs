@@ -18,7 +18,7 @@ namespace Hrot.Editor.DebugApi
         }
 
         /// <summary>Why an incident cannot be inserted now, or null: the instructor's End rule (a running Live exercise — <c>InstructorEnd.RunRefusal</c>).</summary>
-        private string? IncidentRefusal() => Hrot.UI.Common.Rules.InstructorEnd.RunRefusal(_time);
+        private string? IncidentRefusal() => Hrot.UI.Common.Rules.InstructorEnd.RunRefusalFor("an incident is inserted into", _time);
 
         /// <summary>
         /// ⭐ CE-13428 — <c>POST /incidents/insert {"macro": "inject/incident-car-bomb", "at": [x, y(, z)], "heading": deg?}</c>: the instructor inserts an

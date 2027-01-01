@@ -124,7 +124,7 @@ public sealed class GameMasterWindow : ManagedWindow
             _drawnIncidents.Add((list[i].Label, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(refusal ?? (list[i].What.Length > 0 ? list[i].What : list[i].Macro));
         }
-        if (refusal != null) { ImGui.EndDisabled(); ImGui.SameLine(); ImGui.TextDisabled(refusal); }
+        if (refusal != null) ImGui.EndDisabled();   // the reason is the window's own top line and each button's tooltip (a full row leaves no room beside it)
         ImGui.Separator();
     }
 
@@ -158,6 +158,9 @@ public sealed class GameMasterWindow : ManagedWindow
         if (added.Args is { Count: > 0 } || ActionListEdit.EntryOf(added.Act) is not { } entry || _selection() is not { } sel) return added;
         return new ActionStep { Act = added.Act, Args = GmOneShot.Prefilled(entry, sel.NetworkId, sel.Side), Bind = added.Bind };
     }
+
+    /// <summary>The client area, for frame rails (the Mission summary's pattern).</summary>
+    internal void DrawContent() => DrawClientArea();
 
     internal void Rebuild()
     {

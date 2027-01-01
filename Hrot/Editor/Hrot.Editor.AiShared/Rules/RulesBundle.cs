@@ -35,7 +35,7 @@ public sealed class RulesBundle : IUiBundle
                 selection: host.Selection, blocked: blocked, enabled: host.GamePaletteEnabled) { IsOpen = false };
         if (GameMaster != null)   // ⭐ CE-13428 (DESIGN_Scenario_Macros §1.1) — the instructor's incidents, gated by the End's own run rule
         {
-            GameMaster.RunRefusal = () => Hrot.UI.Common.Rules.InstructorEnd.RunRefusal(_host.TimeTransport?.Invoke());
+            GameMaster.RunRefusal = () => Hrot.UI.Common.Rules.InstructorEnd.RunRefusalFor("the game master acts on", _host.TimeTransport?.Invoke());
             GameMaster.Incidents = () => Hrot.Editor.AiShared.Browser.IncidentCatalog.Injects().Select(i => (i.Macro, i.Label, i.What)).ToList();
         }
         BindMenuActions();

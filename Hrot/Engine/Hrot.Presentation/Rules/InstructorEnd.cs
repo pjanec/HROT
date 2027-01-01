@@ -41,6 +41,15 @@ public static class InstructorEnd
     /// <summary>The same, read off the host's transport (null transport = a host with none: no refusal of its own).</summary>
     public static string? RunRefusal(Hrot.UI.Common.Facades.ITimeTransportFacade? transport)
         => transport == null ? null : RunRefusal(transport.Mode, transport.IsPaused, transport.TotalTime);
+
+    /// <summary>⭐ CE-13428 — the SAME run rule for another instructor action (the Game master, an inserted incident), worded for it:
+    /// <paramref name="actsOn"/> completes "… - &lt;actsOn&gt; a Live run" where End's own text names End.</summary>
+    public static string? RunRefusalFor(string actsOn, Hrot.UI.Common.Facades.ITimeTransportFacade? transport) => RunRefusal(transport) switch
+    {
+        NotRunning => $"no exercise is running - {actsOn} a Live run",
+        ARecording => $"a recording is shown - {actsOn} the live run",
+        var r => r,
+    };
     /// <summary>⭐ CE-4322 (L-3, Scenario Lifecycle LC-17) — the result an instructor's End writes when the scenario has no <c>instructor-end</c> rule.</summary>
     public const string EndedByInstructor = "Ended by the instructor";
 
