@@ -118,6 +118,16 @@
     "on": "exists",
     "who": "Hospital strike 1"
    }
+  },
+  {
+   "name": "REALISM (CE-13464): no officer goes PRONE — the under-fire bound (crouched → prone → run) is for fire, and a dog cannot shoot; he keeps his distance upright",
+   "never": {
+    "on": "field",
+    "who": "SecurityPatrol",
+    "path": "StanceIntent.TargetStance",
+    "op": "==",
+    "value": "Prone"
+   }
   }
  ]
 }
