@@ -1761,6 +1761,7 @@ graph TD
 | no situation, nothing happens | the ordinary dog keeps its 6 m; a calm animal in view frightens nobody and brings no call |
 | `s6-dog-attack` | bites, people run, one car, the officer shoots it, he drives off; no policeman is hurt, nobody shoots anything else, nobody carries the dog off |
 | `s6-buffalo` | it runs through the street, people run from it, somebody is tossed, one car; calm when the officer finds it, he goes after it, it charges, it is shot; he walks back and they drive home |
+| `lc-showcase-dog-attack` · `lc-showcase-buffalo` (CE-13425) | the same two stories in the nice city: the shopping street, and the park opposite the police station (on the street the buffalo was 110 m away before the police came) |
 
 ## 18. E18 — background crimes (CE-13396) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md); build-state: READY-TO-BUILD)*
 
