@@ -298,6 +298,7 @@ namespace CarKinem.Controllers
             while (travelled < horizon)
             {
                 if (Vector2.Distance(at, end) <= tol) return true;
+                if (path) s = PastTheUnreachable(world, pool!, in nav, in p, s, speed, at, f, z);   // ⭐ CE-13461 — as it will drive
                 float v = p.MaxAccel > 0f ? MathF.Min(speed, MathF.Sqrt(2f * p.MaxAccel * (travelled + RolloutStepM))) : speed;   // ⭐ CE-18116 — from rest, as the hull itself will: slow, it looks nearer and steers harder
                 var aim = AimPoint(pool, in nav, in p, path, s, v, at, s < wideUntilS ? wide : 0f);
                 var to = aim - at;
@@ -319,6 +320,59 @@ namespace CarKinem.Controllers
                 at = nat; f = nf; z = nz;
                 travelled += RolloutStepM;
                 if (travelled >= p.Length && travelled >= pastM && MathF.Abs(VectorMath.SignedAngle(f, aim - at)) <= AlignedRad) return true;
+            }
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13461</c> — the aim is out to the side by more than this (cos 60°): nearer the nose, a tight curve is being followed and nothing is passed over.</summary>
+        private const float AsideCos = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13461</c> (Motion Domains §5c, the rule of <c>CE-2206</c> for the MIDDLE of a path) — the progress to follow from: <paramref name="s"/>, unless the point aimed at from it lies to the side INSIDE the hull's turning
+        /// circle. No forward turn reaches such a point; pure pursuit at full lock circles it, its progress standing still. 📐 <c>lc-showcase-armed-response</c>: handed over from the traffic askew in a junction, 5 m from its lane, an
+        /// ambulance drove a full circle about the middle of the crossroads, five times in one run (the user: "270 left turn around the center of the same crossroad"). ⇒ the first point of the path farther on that one turn does reach, not
+        /// across the path's way by more than a right angle, with the straight way there clear of walls and of water, and no water or link passed over; none within four turning radii ⇒ as before. 0 B.
+        /// </summary>
+        public static float PastTheUnreachable(IWorldQuery? world, TrajectoryPoolManager pool, in NavState nav, in VehicleParams p, float s, float speed, Vector2 at, Vector2 fwd, float z)
+        {
+            if (!pool.TryGetTrajectory(nav.TrajectoryId, out var traj) || traj.IsLooped != 0) return s;
+            var to = AimPoint(pool, in nav, in p, true, s, speed, at) - at;
+            float far = to.Length();
+            if (far < 1e-3f || Vector2.Dot(to, fwd) > AsideCos * far || !CarKinem.Systems.CarKinematicsSystem.InsideTurningCircle(in p, at, fwd, at + to)) return s;
+            float limit = MathF.Min(traj.TotalLength, s + 4f * TurnRadius(in p));
+            for (int i = 0; i < traj.Waypoints.Length; i++)   // a leg through water or over a link is driven as it is planned (📐 CE-3867: a motorcycle's shallow strip 2 m wide)
+            {
+                ref readonly var w = ref traj.Waypoints[i];
+                if (w.CumulativeDistance > limit) break;
+                bool under = w.CumulativeDistance >= s || i + 1 < traj.Waypoints.Length && traj.Waypoints[i + 1].CumulativeDistance > s;
+                if (under && (w.Surface != 0 || w.Traversal != 0)) { limit = MathF.Min(limit, MathF.Max(s, w.CumulativeDistance)); break; }
+            }
+            for (float on = s + 1f; on < limit; on += 1f)
+            {
+                var (point, along, _) = pool.SampleTrajectory(nav.TrajectoryId, on);
+                var q = new Vector2(point.X, point.Y);
+                if (CarKinem.Systems.CarKinematicsSystem.InsideTurningCircle(in p, at, fwd, q)) continue;
+                var d = q - at;
+                float turn = 2f * VectorMath.SignedAngle(fwd, d), c = MathF.Cos(turn), sn = MathF.Sin(turn);   // the one arc from here to there turns it twice the bearing
+                if (MathF.Abs(turn) > MathF.PI * 1.5f || (fwd.X * c - fwd.Y * sn) * along.X + (fwd.X * sn + fwd.Y * c) * along.Y < 0f) continue;
+                return world == null || StraightWayClear(world, at, q, z, in p) ? on : s;
+            }
+            return s;
+        }
+
+        private static bool StraightWayClear(IWorldQuery world, Vector2 from, Vector2 to, float z, in VehicleParams p)
+        {
+            float length = Vector2.Distance(from, to);
+            if (length < 1e-3f) return true;
+            var f = (to - from) / length;
+            var at = from;
+            for (float s = 1f; s < length + 1f; s += 1f)
+            {
+                var next = from + f * MathF.Min(s, length);
+                float nz = world.HullSurfaceZ(next.X, next.Y, z);
+                if (StepBlocked(world, at, f, z, next, f, nz, 0.5f, p.Width)) return false;
+                if (world is Fdp.Toolkit.Terrain.TerrainWorld ground && Fdp.Toolkit.Terrain.WaterCells.IsWetAt(ground, next, nz, out _)) return false;   // the path goes round it
+                at = next; z = nz;
             }
             return true;
         }

@@ -276,6 +276,24 @@ arc reaches it. Neither reversing nor a looser arrival is needed.
 ⭐ Rail: `CarKinematicsSystemTests.CE2206_AHullSentToAPointInsideItsTurningCircle_Arrives` (an M1 sent 2.3 m to its left, both modes:
 arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205 (the cycle's 4 m arrival) stays: it serves that caller.
 
+### 5c.1 Amended — the same rule for the MIDDLE of a path — `CE-13461` (`2027-01-01`, aero; the user, watching `lc-showcase-armed-response`; build-state: BUILT)
+
+🔒 The user: *"instead of turning right on a crossroad the ambulance made 270 left turn around the center of the same crossroad (still within it)"*.
+
+| 📐 measured (the run traced at 0.15 s) | |
+|---|---|
+| whose driving | HROT's own (`NavigationIntent.Mode` = `PathToPoint`), just after SUMO handed the ambulance over askew, 5 m from its lane |
+| what it did | full left lock for 360° and more, progress on the path standing still (5.4 m) — five times in one run; the weaving is the same circle cut short |
+| why | the path's next point lay INSIDE the hull's smallest turning circle; pure pursuit circles such a point. §5c covered only a path's end and a direct move |
+
+| rule (`HullClearance.PastTheUnreachable`, asked by the follower AND by the rehearsal `WayOnClear`) | |
+|---|---|
+| when | the aim is more than 60° off the nose and inside the turning circle — ⛔ not in a tight curve being followed |
+| then | follow on from the first later point of the path ONE turn reaches, within 4 turning radii, entered along the path's way |
+| ⛔ never passed over | a wall or water on the straight way there; a leg of the path in water or over a link (📐 `CE-3867`'s 2 m shallow strip) ⇒ as before |
+
+Rails `CarKinematicsSystemTests.CE13461_*` (4 rows, 430–490° without the rule). Scenario rows: `lc-showcase-armed-response` — no circle in a junction (`flicker what: turn`), no weaving.
+
 ## 5d. The rotorcraft: a flyer that IS its warhead strikes its point — never brakes, never arrives — `CE-2211` (`2026-10-16`, behaviors, cross-lane)
 
 📐 Measured on behaviors' rail `AirAttackNodesTests.S6e_ADroneDivesOnAFleeingTank_LeadsIt_AndHitsItFromAbove`: `RotorcraftModel`'s point move
