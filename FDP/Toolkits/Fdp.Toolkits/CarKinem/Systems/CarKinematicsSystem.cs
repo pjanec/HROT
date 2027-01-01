@@ -181,6 +181,7 @@ namespace CarKinem.Systems
             // ⭐ CE-3623 ② — the carrier chain above a deck (MayBoard); ⭐ CE-3759 (found by bus-stand-and-sit under HROT_READ_CHECK=1; the read is CE-3748's) — whether a
             //   neighbour stands in my frame, or I in his: every walker's own step writes his Aboard here
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Creatures.Demeanour>();   // ⭐ CE-13378 — is the man beside him the one he fights? (written by the crowd step and the brains, never in the walk)
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.CasualtyClaim>();   // ⭐ CE-15056 — is the man beside him the medic who has taken him? (written by the medic's brain, never in the walk)
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Aboard>();
             s_declared = true;
         }
@@ -3209,6 +3210,14 @@ namespace CarKinem.Systems
         private static Fdp.Toolkit.Civilians.CivilianMode MoodOf(EntityRepository repo, Entity e)
             => repo.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>() && Fdp.Toolkit.Creatures.Demeanours.Of(repo, e, out var seems) ? seems.Mode : default;
 
+        /// <summary>⭐ <c>CE-15056</c> — the man this medic has taken (his own live <c>CasualtyClaim</c>), or Null.</summary>
+        private static Entity PatientOf(EntityRepository repo, Entity self)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.CasualtyClaim>() || !repo.HasComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>(self)) return Entity.Null;
+            ref readonly var claim = ref repo.GetComponentRO<Fdp.Toolkit.Combat.Components.CasualtyClaim>(self);
+            return claim.Casualty != 0 && claim.Until > repo.SimulationTime ? new Entity((ulong)claim.Casualty) : Entity.Null;
+        }
+
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
         {
@@ -3220,6 +3229,8 @@ namespace CarKinem.Systems
             // ⭐ CE-13408 (NOTE_Coordinator_To_Terrain_Conversation_Spacing) — the man he TALKS to is no stranger: personal space is not kept from him (the
             //   conversation places its two at 1.0–1.3 m, CE-13405); body contact (CE-13376) still keeps their bodies apart. Only his own Partner is read.
             var partner = @params.Class == VehicleClass.Pedestrian ? Fdp.Toolkit.Civilians.Partners.Of(repo, self) : Entity.Null;
+            // ⭐ CE-15056 — nor does a medic keep his distance from the man he has taken: 📐 T119, he circled a crouching casualty 1.6–1.9 m off for 80 s (his reach is 1.6 m)
+            var patient = @params.Class == VehicleClass.Pedestrian ? PatientOf(repo, self) : Entity.Null;
             // Query neighbors within avoidance radius
             Span<(Entity, Vector2)> neighbors = stackalloc (Entity, Vector2)[32];
             int count = spatialGrid.QueryNeighbors(selfPos, space * 2.5f, neighbors);
@@ -3250,6 +3261,7 @@ namespace CarKinem.Systems
                 if (ram && !neighborEntity.IsNull && (neighborEntity == ramTarget
                     || (ramOrder.Crowd != 0 && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)))) continue;
                 if (!partner.IsNull && neighborEntity == partner) continue;   // ⭐ CE-13408 — his conversation partner (above)
+                if (!patient.IsNull && neighborEntity == patient || mood == Fdp.Toolkit.Civilians.CivilianMode.Casualty && !neighborEntity.IsNull && PatientOf(repo, neighborEntity) == self) continue;   // ⭐ CE-15056 — and the hurt man does not step back from his medic
                 // ⭐ CE-13378 — two men in a fight do not keep their distance: 📐 the 1.6 m two civilians keep is more than an arm's reach (1.5 m), so the one walking up pushed the other away for good
                 if (brawls && !neighborEntity.IsNull && MoodOf(repo, neighborEntity) == Fdp.Toolkit.Civilians.CivilianMode.Brawl) continue;
                 // ⭐ CE-15052 — nor does a rioter keep his distance from the man who stands where he is going: 📐 ua-civ-melee, he circled the policeman 1.6 m off for good

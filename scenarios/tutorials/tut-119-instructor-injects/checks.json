@@ -1,0 +1,200 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T119_Starting_An_Incident.md (CE-13430). R-3130: realism rows strict.",
+  "$doOrdersAreOperatorInputs": "the do rows ARE the lesson: the instructor's own inputs (the Game master's Insert an incident) start both incidents; nothing in the scenario does",
+  "runFor": 280,
+  "live": true,
+  "golden": false,
+  "later": [
+    "Dispatch",
+    "Accident front car",
+    "Front driver",
+    "Fighter A",
+    "Fighter B",
+    "Police station 1 strike 1 #1",
+    "Police station 1 strike 2 #1",
+    "Hospital station 1 strike 1 #1",
+    "SecurityPatrol",
+    "Paramedic"
+  ],
+  "anchors": {
+    "aboard": {
+      "on": "aboard",
+      "who": "*Population area 2",
+      "of": "Hospital station 1 strike 1 #1",
+      "how": "seated"
+    }
+  },
+  "do": [
+    {
+      "name": "the instructor starts a traffic accident",
+      "at": 20,
+      "incident": {
+        "macro": "inject/traffic-accident",
+        "at": [
+          470,
+          395.2
+        ],
+        "heading": 90
+      }
+    },
+    {
+      "name": "the instructor starts a street fight elsewhere",
+      "at": 60,
+      "incident": {
+        "macro": "inject/street-fight",
+        "at": [
+          642,
+          735
+        ],
+        "heading": 0
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "calm: nobody calls the HQ before the instructor acts",
+      "never": {
+        "on": "report",
+        "target": "Dispatch",
+        "is": "Request"
+      },
+      "before": "the instructor starts a traffic accident"
+    },
+    {
+      "name": "the two cars collide and the front driver is badly hurt",
+      "on": "field",
+      "who": "Front driver",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 60
+    },
+    {
+      "name": "nobody scripted the call: somebody who heard the crash phones the HQ",
+      "on": "report",
+      "by": "*Population area 2",
+      "target": "Dispatch",
+      "is": "Request",
+      "after": "the instructor starts a traffic accident"
+    },
+    {
+      "name": "the HQ takes it for a traffic accident",
+      "on": "field",
+      "who": "Dispatch",
+      "path": "IncidentPicture.Kind",
+      "op": "==",
+      "value": "TrafficAccident"
+    },
+    {
+      "name": "a police car comes to the wrecks",
+      "on": "near",
+      "who": "Police station 1 strike 1 #1",
+      "point": [
+        504,
+        395
+      ],
+      "within": 35
+    },
+    {
+      "name": "an ambulance comes to the wrecks",
+      "on": "near",
+      "who": "Hospital station 1 strike 1 #1",
+      "point": [
+        504,
+        395
+      ],
+      "within": 35
+    },
+    {
+      "name": "the hurt driver is treated",
+      "on": "field",
+      "who": "Front driver",
+      "path": "EffectState.Stabilised",
+      "op": "==",
+      "value": 1
+    },
+    {
+      "name": "the worst hurt, a passer-by, is taken into the ambulance first",
+      "on": "aboard",
+      "who": "*Population area 2",
+      "of": "Hospital station 1 strike 1 #1",
+      "how": "seated"
+    },
+    {
+      "name": "KNOWN RED (CE-13421, the corner flip): and driven to the hospital",
+      "on": "near",
+      "who": "Hospital station 1 strike 1 #1",
+      "point": [
+        382,
+        300
+      ],
+      "within": 35,
+      "after": "aboard"
+    },
+    {
+      "name": "the second incident starts while the first still runs: two men raise their fists",
+      "on": "gesture",
+      "who": "Fighter A",
+      "is": "FistRaised",
+      "after": "the instructor starts a street fight elsewhere"
+    },
+    {
+      "name": "the people of that street call it in",
+      "on": "report",
+      "by": "*Population area 1",
+      "target": "Dispatch",
+      "is": "Request",
+      "after": "the instructor starts a street fight elsewhere"
+    },
+    {
+      "name": "the town answers both: a SECOND police car comes to the fight",
+      "on": "near",
+      "who": "Police station 1 strike 2 #1",
+      "point": [
+        642,
+        735
+      ],
+      "within": 40
+    },
+    {
+      "name": "REALISM: the accident keeps its police car too",
+      "never": {
+        "on": "near",
+        "who": "Police station 1 strike 1 #1",
+        "point": [
+          642,
+          735
+        ],
+        "within": 60
+      }
+    },
+    {
+      "name": "REALISM: the accident keeps its ambulance: it never goes to the fist fight",
+      "never": {
+        "on": "near",
+        "who": "Hospital station 1 strike 1 #1",
+        "point": [
+          642,
+          735
+        ],
+        "within": 60
+      }
+    },
+    {
+      "name": "the officer tells the two to stop",
+      "on": "gesture",
+      "who": "*SecurityPatrol",
+      "is": "Warning",
+      "after": "the town answers both: a SECOND police car comes to the fight"
+    },
+    {
+      "name": "REALISM: no paramedic is run over or hurt",
+      "never": {
+        "on": "field",
+        "who": "*Paramedic",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 90
+      }
+    }
+  ]
+}

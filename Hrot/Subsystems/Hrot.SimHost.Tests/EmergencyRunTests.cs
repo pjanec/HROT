@@ -134,6 +134,38 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> — the hurt man is in and his medic is still walking to his door: the ambulance stands (📐 T119: it drove off that tick and killed him). Aboard, or his claim run out
+        /// ⇒ it goes. 🔴 Red-proof (compiles): <c>MedicComes</c> never asked ⇒ it leaves at once.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE15056_ALoadedAmbulance_WaitsForTheMedicWhoIsGettingIn(bool heGetsIn)
+        {
+            var w = World();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.CasualtyClaim>()) w.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var casualty = w.CreateEntity();
+            w.AddComponent(casualty, new Fdp.Toolkit.Combat.Components.Health { Current = 20f, Max = 100f });
+            w.AddComponent(casualty, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            var load = new PassengerBuffer { Count = 1 };
+            load.Passengers[0] = casualty;
+            w.AddComponent(v, load);
+            var medic = w.CreateEntity();
+            w.AddComponent(medic, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            w.AddComponent(medic, new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = (long)casualty.PackedValue, Until = 60, Boards = v });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCasualty = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+            void At(float t) { w.SetSimulationTime(t); w.SetSingleton(new GlobalTime { TotalTime = t }); EmergencyRunBehavior.Tick(ref p, ref s, v, w); }
+
+            for (float t = 1f; t < 10f; t += 1f) At(t);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.Working, s.Leg);
+            if (heGetsIn) w.AddComponent(medic, new IsEmbarkedTag { VehicleEntity = v, Seat = 1 });
+            At(heGetsIn ? 11f : 61f);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
+        /// <summary>
         /// ⛔⛔ <c>CE-13330</c> — A FIRE ENGINE IS UNTOUCHED: a run that loads nobody (<c>WaitsForCasualty = 0</c>) leaves its stand as it always
         /// did. 📌 Without this the hold would freeze every fire engine at the scene for ever — the reason the wait is a FLAG and not the default.
         /// </summary>

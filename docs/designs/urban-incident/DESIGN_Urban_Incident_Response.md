@@ -2604,6 +2604,46 @@ drove over the walking wounded man at 160 s. Both are looked out for from 60 m o
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
+### 21.6i AS BUILT — CE-15056: the hurt man who can walk, and two medics at one scene *(drone, `2027-01-01`; found walking tutorial T119)*
+
+```mermaid
+sequenceDiagram
+  participant M as MedicalResponse (medic)
+  participant Cl as his CasualtyClaim
+  participant W as the hurt man (CivilianBehavior.Casualty)
+  participant A as his ambulance (EmergencyRun)
+  M->>Cl: Casualty = him
+  Note over M: another medic claimed him in the same tick: the one farther from him lets go, asks for the next man
+  W->>Cl: reads it twice a second: claimed, so he stays where he is
+  M->>W: walks up to him (they keep no 1.6 m between them), kneels, Stabilised
+  alt he is down
+    M->>W: PickUp, LoadCasualty
+  else he can walk, and nobody lies down at the scene
+    M->>Cl: Boards = ambulance
+    W->>A: walks there himself, takes a seat
+  else he can walk, somebody lies down
+    M->>M: the place is not his: on to the next man
+  end
+  M->>A: gets in himself
+  A->>Cl: a loaded ambulance stands while a claim Boards it (the claim lapses after 60 s)
+  A->>A: drives to the hospital
+  Note over M: nobody left to treat: he goes back to the ambulance and gets in
+```
+*What the picture shows that the prose hid: everything goes through the medic's own claim. The hurt man, the other medic and the ambulance only READ it, so nothing writes another entity.*
+
+| what was wrong, measured live | what is built | where |
+|---|---|---|
+| a driver at 37 of 100 HP (*Wounded*) could not be lifted (`Embarkation.TryEmbark`: only a man DOWN is carried): both medics tried for 100 s, the ambulance stood empty | he walks; collapsing on the way he is carried after all | `MedicalResponseBehavior.FirstStep / WalkHim` |
+| ordered to `Embark`, his SOP answered "hurt, on another task" with `CivilianReact` 0.1 s later, and he wandered off | a civilian reads the claim inside his own Casualty state; ⭐ anyone else (a soldier, a policeman) still gets the `Embark` order | `CivilianBehavior.InMedicsHands`, `CasualtyClaim.Boards` |
+| a medic walked 60 m behind a hurt man | claimed, he stands and waits | the same |
+| two medics took one man in one tick and pushed each other out of reach until he died | the tie-break `CasualtyClaim.Since` was made for; equal ⇒ the NEARER one keeps him (📐 by id, the driver of `lc-showcase-traffic-accident` bled out) | `MedicalResponseBehavior.AnotherHasHim` |
+| a medic circled a CROUCHING man at 1.6–1.9 m for 80 s (two walkers keep 1.6 m, his reach is 1.6 m) | medic and his patient keep no distance, both ways | `CarKinematicsSystem.PatientOf` |
+| the ambulance left the tick the hurt man was in and killed the medic walking to his door | it waits while a live claim boards it | `EmergencyRunBehavior.MedicComes` |
+| the second medic was left standing in the street | `GoBack` | `MedicalResponseBehavior` |
+
+⭐ C4 holds: a walking man never takes the place while a living man lies down within the medic's search radius (`SomebodyIsWorse`).
+⛔ Still open, not this row's: a man beside the hull is sent to two corners in turn (CE-13421), and the ambulance waits for him.
+
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
 
 **INVENTORY** *(queries run; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
