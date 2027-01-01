@@ -4217,7 +4217,7 @@ namespace Hrot.Map.Definitions.Tkb
                     ElevationMinDeg = -15f, ElevationMaxDeg = 75f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f })
                 .WithCarrier(TkbEntityTypes.Truck_FireEngine, engine)
                 .WithFaction(TkbEntityTypes.Truck_FireEngine, 3)
-                .WithBehavior(TkbEntityTypes.Truck_FireEngine, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithBehavior(TkbEntityTypes.Truck_FireEngine)   // ⭐ CE-13436 — no fighting vehicle's reflexes, as the ambulance and the police car: 📐 scraped at the scene with its crew aboard, it "pushed through the ambush" and drove 150 m away
                 .WithSignatures(TkbEntityTypes.Truck_FireEngine, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Truck_FireEngine, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Truck_FireEngine));
 

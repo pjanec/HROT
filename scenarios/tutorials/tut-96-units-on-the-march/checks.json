@@ -1,0 +1,79 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T96_Units_On_The_March.md - the answer key of tutorial T96 (CE-13266), part 1, built in the editor UI only on test-town. What: an infantry platoon placed AS ONE UNIT gets a Move to [200,390], Road use = prefer. How to judge: twenty-seven men cross the town as ONE entity, along the two streets and round the wood, and the order is not done until the TAIL of the 130 m column is in.",
+  "runFor": 380,
+  "golden": true,
+  "expect": [
+    {
+      "name": "it marches as a column",
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "AggregateUnit.Formation",
+      "op": "==",
+      "value": "Column",
+      "before": 10
+    },
+    {
+      "name": "along the street: it turns at the crossing (Road use, CE-18140)",
+      "on": "near",
+      "who": "Infantry Platoon 1",
+      "point": [
+        200,
+        200
+      ],
+      "within": 8
+    },
+    {
+      "name": "it never cuts across the open ground",
+      "never": {
+        "on": "near",
+        "who": "Infantry Platoon 1",
+        "point": [
+          120,
+          290
+        ],
+        "within": 60
+      }
+    },
+    {
+      "name": "it stays ONE unit all the way",
+      "never": {
+        "on": "field",
+        "who": "Infantry Platoon 1",
+        "path": "AggregateUnit.Resolution",
+        "op": "!=",
+        "value": "Stochastic"
+      }
+    },
+    {
+      "name": "its head reaches the goal",
+      "on": "near",
+      "who": "Infantry Platoon 1",
+      "point": [
+        200,
+        390
+      ],
+      "within": 3
+    },
+    {
+      "name": "and the order is not done while its tail is still on the road",
+      "never": {
+        "on": "field",
+        "who": "Infantry Platoon 1",
+        "path": "AggregateUnit.Move",
+        "op": "==",
+        "value": "Arrived"
+      },
+      "after": "its head reaches the goal",
+      "before": "its head reaches the goal+60"
+    },
+    {
+      "name": "then the tail is in",
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "AggregateUnit.Move",
+      "op": "==",
+      "value": "Arrived",
+      "after": "its head reaches the goal"
+    }
+  ]
+}
