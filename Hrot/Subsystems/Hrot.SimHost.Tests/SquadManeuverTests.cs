@@ -459,6 +459,26 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(64f - p.Spacing, filed.Y, 1);                                          // one spacing behind him
         }
 
+        /// <summary>⭐ <c>CE-16047</c> — a slot inside a vehicle that stands files the man on the lead's trail; the same vehicle driving, or 3 m off, does not. 🔴 Red-proof: <c>InStanding</c> false.</summary>
+        [Fact]
+        public void CE16047_ASlotInsideAParkedVehicle_FilesTheManOnTheLeadsTrail()
+        {
+            var w = new EntityRepository();
+            w.RegisterComponent<SimTransform>(); w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(); w.RegisterComponent<CarKinem.Core.VehicleParams>(); w.RegisterComponent<CarKinem.Core.VehicleState>();
+            var car = w.CreateEntity();
+            w.AddComponent(car, new SimTransform { Position = new Vector3(84, 58, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(car, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 3f });
+            w.AddComponent(car, new CarKinem.Core.VehicleParams { Class = CarKinem.Core.VehicleClass.PersonalCar, Length = 7f, Width = 3f });
+            w.AddComponent(car, new CarKinem.Core.VehicleState());
+            var march = default(MarchMemory);
+            Assert.False(SquadMarchPlay.FilesRoundHull(w, ref march, 1, 100f, new Vector3(84, 62.5f, 0)));
+            w.GetComponentRW<CarKinem.Core.VehicleState>(car).Speed = 4f;
+            Assert.False(SquadMarchPlay.FilesRoundHull(w, ref march, 1, 100f, new Vector3(86, 58.5f, 0)));
+            w.GetComponentRW<CarKinem.Core.VehicleState>(car).Speed = 0f;
+            Assert.True(SquadMarchPlay.FilesRoundHull(w, ref march, 1, 100f, new Vector3(86, 58.5f, 0)));
+            unsafe { Assert.True(march.FileUntil[1] > 100f); }
+        }
+
         [Fact]
         public void CE507_BoundingOverwatch_OneElementMovesWhileTheOtherCovers_ThenTheyLeapfrog_ToTheObjective()
         {

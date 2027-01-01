@@ -76,19 +76,43 @@ namespace Fdp.Toolkit.Navigation
         {
             Clear();
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) return;
-            bool carried = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
             _standing = _standingOf == repo && _standing != null ? _standing : repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build();
             _standingOf = repo;
             foreach (var e in _standing)
             {
-                if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e) || Fdp.Toolkit.Motion.Locomotions.SpeedOf(repo, e) >= standingMps
-                    || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e) || carried && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;
-                ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
-                var (length, width) = Fdp.Toolkit.Spatial.Eqs.VehicleCover.DimensionsOf(repo, e, in repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e));
-                float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation);
-                Add(new VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y), Axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), HalfLength = 0.5f * length, HalfWidth = 0.5f * width,
-                                    Entity = e, Z = t.Position.Z });
+                if (TryStanding(repo, e, standingMps, out var box)) Add(in box);
             }
+        }
+
+        /// <summary>⭐ CE-16047 — the one rule: <paramref name="e"/> (with a pose and a collider) is a land vehicle that stands, and its box.</summary>
+        private static bool TryStanding(EntityRepository repo, Entity e, float standingMps, out VesselBox box)
+        {
+            box = default;
+            if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e) || Fdp.Toolkit.Motion.Locomotions.SpeedOf(repo, e) >= standingMps || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e)
+                || repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) return false;
+            ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
+            var (length, width) = Fdp.Toolkit.Spatial.Eqs.VehicleCover.DimensionsOf(repo, e, in repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e));
+            float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation);
+            box = new VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y), Axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), HalfLength = 0.5f * length, HalfWidth = 0.5f * width, Entity = e, Z = t.Position.Z };
+            return true;
+        }
+
+        [ThreadStatic] private static EntityQuery? t_hulls;
+        [ThreadStatic] private static EntityRepository? t_hullsOf;
+
+        /// <summary>⭐ CE-16047 — does <paramref name="point"/> lie in (or within <paramref name="room"/> m of) a land vehicle that stands? For a brain choosing a PLACE for a man; not per frame per man. 0 B once warm.</summary>
+        public static bool InStanding(EntityRepository repo, System.Numerics.Vector3 point, float standingMps, float room)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) return false;
+            if (t_hullsOf != repo) { t_hulls = repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build(); t_hullsOf = repo; }
+            foreach (var e in t_hulls!)
+            {
+                var d3 = repo.GetComponentRO<SimTransform>(e).Position.AsVector3 - point;
+                if (d3.X * d3.X + d3.Y * d3.Y > 400f || MathF.Abs(d3.Z) > 2.5f || !TryStanding(repo, e, standingMps, out var box)) continue;
+                var d = new Vector2(point.X, point.Y) - box.Centre;
+                if (MathF.Abs(Vector2.Dot(d, box.Axis)) < box.HalfLength + room && MathF.Abs(d.Y * box.Axis.X - d.X * box.Axis.Y) < box.HalfWidth + room) return true;
+            }
+            return false;
         }
 
         private EntityQuery? _standing;

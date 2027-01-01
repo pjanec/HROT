@@ -60,17 +60,17 @@
    }
   },
   {
-   "name": "(R2) nobody walks through the Puma's hull (x -2.4)",
+   "name": "(R2) nobody walks through the Puma's hull (x -1.4)",
    "never": {
     "on": "near",
     "in": "Puma",
     "who": "*Puma Soldier",
     "point": [
-     -2.4,
+     -1.4,
      0,
      0
     ],
-    "within": 1.5
+    "within": 1.4
    }
   },
   {

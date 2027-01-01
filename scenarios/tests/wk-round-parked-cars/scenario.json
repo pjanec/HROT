@@ -25,7 +25,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 502
+    "TkbType": 1002
    },
    "EntityInfo": {
     "Name": "Car 1",
@@ -89,7 +89,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 502
+    "TkbType": 1002
    },
    "EntityInfo": {
     "Name": "Car 2",
@@ -180,17 +180,6 @@
    "EntityInfo": {
     "Name": "Section",
     "ForceId": "Friend"
-   },
-   "Behavior": {
-    "Name": "Order.Move",
-    "Params": {
-     "Location": [
-      630,
-      180,
-      0
-     ]
-    },
-    "Origin": "Superior"
    }
   },
   "3b2bcf8e-e529-59df-bea0-aba9061d9cd4": {
@@ -406,7 +395,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 502
+    "TkbType": 1002
    },
    "EntityInfo": {
     "Name": "Row Car 1",
@@ -428,7 +417,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 502
+    "TkbType": 1002
    },
    "EntityInfo": {
     "Name": "Row Car 2",
@@ -450,7 +439,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 502
+    "TkbType": 1002
    },
    "EntityInfo": {
     "Name": "Row Car 3",
@@ -514,7 +503,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 502
+    "TkbType": 1002
    },
    "EntityInfo": {
     "Name": "Wall Car",
@@ -627,6 +616,45 @@
      "arrivalRadius": 1
     },
     "Origin": "Superior"
+   }
+  },
+  "e939583b-1368-51e9-83fe-ce3e178f445b": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule: the section goes on (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "The section goes on",
+      "subject": "7ad4f027-7cc3-52f6-bc71-873445bcda41"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "7ad4f027-7cc3-52f6-bc71-873445bcda41",
+        "behavior": "Order.Move",
+        "params": {
+         "Location": [
+          630,
+          180,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
    }
   }
  }
