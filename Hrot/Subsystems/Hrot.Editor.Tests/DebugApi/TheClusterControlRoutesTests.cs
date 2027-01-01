@@ -441,7 +441,8 @@ public sealed class TheClusterControlRoutesTests
     [Fact]
     public void The_exercises_are_listed_newest_first()
     {
-        var (result, error, _) = Host().ListExercises();
+        var host = Host(); host.RecordingsRoot = () => "/nowhere";   // ⭐ CE-13440: the disk is another rail's
+        var (result, error, _) = host.ListExercises();
 
         Assert.Null(error);
         var ids = result!["exercises"]!.AsArray().Select(x => x!["exerciseId"]!.GetValue<string>()).ToArray();
@@ -698,6 +699,101 @@ public sealed class TheClusterControlRoutesTests
             Assert.Equal(4, span["endFrame"]!.GetValue<int>());
         }
         finally { try { System.IO.Directory.Delete(dir, true); } catch { } }
+    }
+
+    /// <summary>⭐ <c>CE-13440</c> ① — an unfiltered search names the unit of EVERY hit, read at the hit's frame: one born after the frame the reader stands at, and one
+    /// removed on the hit's own frame. 🔴 Before: looked up in a reader at frame 0 ⇒ <c>null</c> for both.</summary>
+    [Fact]
+    public void CE13440_An_unfiltered_search_names_the_unit_of_every_hit()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ce13440_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            string path = System.IO.Path.Combine(dir, "node_1.fdp");
+            using (var repo = new Fdp.Core.EntityRepository())
+            {
+                repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+                repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+                Fdp.Core.Entity Unit(int id)
+                {
+                    var e = repo.CreateEntity();
+                    repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = id });
+                    repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
+                    return e;
+                }
+                Unit(1042);
+                using var rec = new Fdp.Core.FlightRecorder.AsyncRecorder(path,
+                    new Fdp.Core.FlightRecorder.Metadata.RecordingMetadata { ExerciseId = (Fdp.Core.ExerciseId)(Guid.NewGuid()), NodeId = (Fdp.Core.NodeId)(1) });
+                repo.Tick();
+                rec.CaptureKeyframe(repo, Zero, blocking: true, eventBus: repo.Bus);
+                uint prev = repo.GlobalVersion;
+                var late = Fdp.Core.Entity.Null;
+                for (int f = 1; f <= 4; f++)
+                {
+                    repo.Tick();
+                    if (f == 2) late = Unit(2000);
+                    if (f == 4) repo.DestroyEntity(late);
+                    rec.CaptureFrame(repo, prev, Zero + TimeSpan.FromSeconds(f).Ticks, blocking: true, eventBus: repo.Bus);
+                    prev = repo.GlobalVersion;
+                }
+            }
+            var svc = ReplayingHost(path, () => 0);
+            (int Frame, int? Id)[] Hits(JsonObject condition)
+            {
+                var (result, error) = svc.SearchReplay(new JsonObject { ["condition"] = condition });
+                Assert.Null(error);
+                return result!["hits"]!.AsArray().Select(h => (h!["frame"]!.GetValue<int>(), h["networkId"]?.GetValue<int>())).ToArray();
+            }
+
+            var alive = Hits(new JsonObject
+            {
+                ["$type"] = "PropertyMatch", ["ComponentType"] = "Health", ["PropertyPath"] = "Current", ["Operator"] = "Equals",
+                ["Predicate"] = new JsonObject { ["$type"] = "Numeric", ["MinValue"] = 100, ["MaxValue"] = 100 },
+            });
+            Assert.Equal(new int?[] { 1042, 2000 }, alive.Select(h => h.Id).Distinct().OrderBy(x => x).ToArray());
+            Assert.Equal(2, alive.Where(h => h.Id == 2000).Min(h => h.Frame));
+
+            var gone = Hits(new JsonObject { ["$type"] = "Structural", ["ComponentType"] = "Health", ["ModificationType"] = "Removed" });
+            Assert.Equal(new (int, int?)[] { (4, 2000) }, gone);
+
+            var (spans, _) = svc.SearchReplay(new JsonObject { ["lifecycle"] = new JsonObject { ["IdentifierType"] = "NetworkId", ["TargetValue"] = "2000" } });
+            Assert.Equal(2000, Assert.Single(spans!["hits"]!.AsArray())!["networkId"]!.GetValue<int>());
+        }
+        finally { try { System.IO.Directory.Delete(dir, true); } catch { } }
+    }
+
+    /// <summary>⭐ <c>CE-13440</c> ② — a complete recording on disk the master did not make (copied in) is listed, marked <c>disk</c>; one it lists is listed once, as its own.
+    /// 🔴 Before: only the master's ledger was read.</summary>
+    [Fact]
+    public void CE13440_A_recording_copied_in_is_listed_and_marked()
+    {
+        string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ce13440_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var copied = Guid.NewGuid();
+            foreach (var id in new[] { copied, (Guid)Newer.ExerciseId })
+            {
+                string dir = System.IO.Path.Combine(root, "nodes", "node-1", "exercises", id.ToString());
+                System.IO.Directory.CreateDirectory(dir);
+                string fdp = System.IO.Path.Combine(dir, "node_1.fdp");
+                System.IO.File.WriteAllText(fdp, "fdp");
+                System.IO.File.WriteAllText(fdp + ".meta.json", Fdp.Core.FlightRecorder.Metadata.MetadataSerializer.Serialize(new Fdp.Core.FlightRecorder.Metadata.RecordingMetadata
+                {
+                    ExerciseId = (Fdp.Core.ExerciseId)id, NodeId = (Fdp.Core.NodeId)1, ScenarioName = "lc-showcase-square",
+                    Timestamp = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc), Duration = TimeSpan.FromSeconds(90),
+                }));
+            }
+            var host = Host(); host.RecordingsRoot = () => root;
+
+            var rows = host.ListExercises().Result!["exercises"]!.AsArray()
+                .Select(x => (x!["exerciseId"]!.GetValue<string>(), x["source"]!.GetValue<string>())).ToArray();
+            Assert.Equal(new[] { (Newer.ExerciseId.ToString(), "inventory"), (Older.ExerciseId.ToString(), "inventory"), (copied.ToString(), "disk") }, rows);
+            var last = host.ListExercises().Result!["exercises"]![2]!;
+            Assert.Equal(("lc-showcase-square", 90.0), (last["scenario"]!.GetValue<string>(), last["durationSeconds"]!.GetValue<double>()));
+            Assert.Equal(404, host.DeleteExercise(copied.ToString()).Status);   // ⛔ listed is not owned: the master discards only its own
+        }
+        finally { try { System.IO.Directory.Delete(root, true); } catch { } }
     }
 
     [Fact]

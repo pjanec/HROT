@@ -56,7 +56,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
                 // Flatten lifecycle results into SearchResultDto for uniform output.
                 var flat = new List<SearchResultDto>(ranges.Count);
                 foreach (var lr in ranges)
-                    flat.Add(new SearchResultDto(lr.StartFrame, 0L, lr.Entity, lr.MatchContext));
+                    flat.Add(new SearchResultDto(lr.StartFrame, 0L, lr.Entity, lr.MatchContext, NetworkId: lr.NetworkId));
                 return flat;
             }
 
@@ -121,6 +121,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
             // ⭐ CE-1302 — the ONE structural evaluation, shared with the timeline's Life lanes (StructuralScanner).
             var structuralScanner = root is StructuralPredicateDto structuralPred ? new StructuralScanner(structuralPred) : null;
             var spatialState = root is SpatialBoundingPredicateDto ? new HashSet<Entity>() : null;
+            int stamped = 0; List<int>? gone = null;
             // ⭐ CE-4205: "is inside" is the one compiler's level arm (compiled after the replay's components are registered); the enter / exit edge stays here
             var spatialLevel = root is SpatialBoundingPredicateDto { PositionComponentType: not null } sp ? _predicateCompiler.CompileLevelPredicate(sp) : null;
 
@@ -179,6 +180,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
 
                 // ── Structural mode ──────────────────────────────────────────
                 structuralScanner?.Scan(repo, frame, ticks, results, entityFilter);
+                StampIds(repo, results, ref stamped, ref gone);
 
                 // Per-frame cleanup: remove destroyed entities from state sets.
                 var destroyed = repo.GetDestructionLog();
@@ -194,7 +196,50 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
                 repo.ClearDestructionLog();
             }
 
+            NameTheGone(fdpPath, results, gone);
             return results;
+        }
+
+        /// <summary>⭐ <c>CE-13440</c> — WHOSE a hit is, read from the world AT the hit's frame: the results added since <paramref name="from"/> get their
+        /// unit's network id (0 = it has none). ⛔ The HTTP search looked the handles up in a reader standing at some other frame, where most
+        /// units were not born yet or their slot was another's ⇒ <c>networkId: null</c>.</summary>
+        private static void StampIds(EntityRepository repo, List<SearchResultDto> results, ref int from, ref List<int>? gone)
+        {
+            for (; from < results.Count; from++)
+            {
+                int id = IdOf(repo, results[from].Entity);
+                if (id > 0) results[from] = results[from] with { NetworkId = id };
+                else if (!results[from].Entity.IsNull && !repo.IsAlive(results[from].Entity)) (gone ??= new List<int>()).Add(from);
+            }
+        }
+
+        private static int IdOf(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()
+                ? Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(repo, e) : 0;
+
+        /// <summary>⭐ <c>CE-13440</c> — a hit ON the frame its unit went (a removal): the world at that frame no longer knows it, the frame before does.
+        /// One look per unit; a unit still alive at its hit has no network id and is left at 0.</summary>
+        private static void NameTheGone(string fdpPath, List<SearchResultDto> results, List<int>? gone)
+        {
+            if (gone == null) return;
+            ReplayBrowserContext? reader = null;
+            var seen = new Dictionary<Entity, int>();
+            try
+            {
+                foreach (int i in gone)
+                {
+                    var h = results[i];
+                    if (h.FrameIndex <= 0) continue;
+                    if (!seen.TryGetValue(h.Entity, out int id))
+                    {
+                        if (reader == null) { reader = new ReplayBrowserContext(); reader.LoadRecording(fdpPath); }
+                        reader.SeekToFrame(h.FrameIndex - 1, suppressHistory: true);
+                        seen[h.Entity] = id = IdOf(reader.SandboxRepo, h.Entity);
+                    }
+                    if (id > 0) results[i] = h with { NetworkId = id };
+                }
+            }
+            finally { reader?.Dispose(); }
         }
 
         // ── Event scan ───────────────────────────────────────────────────────
@@ -208,6 +253,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
             var repo = new EntityRepository();
 
             RegisterAllComponents(repo, playback);
+            int stamped = 0; List<int>? gone = null;
             // CRITICAL: set EventBus BEFORE the loop so ApplyFrame injects events. ⭐ CE-3293 S3 — the repository's own bus, so
             //   the scanner reads them through the repository (rule 4).
             playback.EventBus = repo.Bus;
@@ -221,9 +267,11 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
                 // Step 1 already happened (StepForward injected events into bus).
                 // Step 2: scan immediately without clearing the bus.
                 scanner(repo, frame, ticks, results, entityFilter);
+                StampIds(repo, results, ref stamped, ref gone);
                 // Deliberately NO bus.ClearCurrentBuffers() here — this is the SR-T38 invariant.
             }
 
+            NameTheGone(fdpPath, results, gone);
             return results;
         }
 
@@ -236,12 +284,15 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
             using var playback = new PlaybackController(fdpPath);
             var repo = new EntityRepository();
             RegisterAllComponents(repo, playback);
+            int stamped = 0; List<int>? gone = null;
             while (playback.StepForward(repo))
             {
                 if (ct.IsCancellationRequested) break;
                 int frame = playback.CurrentFrame;
                 scanner.Scan(repo, frame, playback.GetFrameMetadata(frame).WallClockTicks, results, entityFilter);
+                StampIds(repo, results, ref stamped, ref gone);
             }
+            NameTheGone(fdpPath, results, gone);
             return results;
         }
 
@@ -253,7 +304,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
             TargetEntityFilter? entityFilter,
             CancellationToken ct)
         {
-            var activeRanges = new Dictionary<Entity, int>(); // entity -> startFrame
+            var activeRanges = new Dictionary<Entity, (int Start, int Id)>(); // entity -> startFrame, its network id (⭐ CE-13440: read while it lives)
             var results = new List<LifecycleSearchResultDto>(32);
 
             using var playback = new PlaybackController(fdpPath);
@@ -277,10 +328,14 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
                     Entity entity = repo.GetEntityByIndex(i);
                     if (entity.IsNull) continue;
                     if (entityFilter != null && !entityFilter.Passes(repo, entity)) continue;
-                    if (activeRanges.ContainsKey(entity)) continue;
+                    if (activeRanges.TryGetValue(entity, out var open))
+                    {
+                        if (open.Id == 0 && IdOf(repo, entity) is > 0 and var late) activeRanges[entity] = (open.Start, late);
+                        continue;
+                    }
 
                     if (matches(repo, entity))
-                        activeRanges[entity] = frame;
+                        activeRanges[entity] = (frame, IdOf(repo, entity));
                 }
 
                 // Detect deaths via destruction log.
@@ -288,11 +343,11 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
                 for (int i = 0; i < destroyed.Count; i++)
                 {
                     Entity dead = destroyed[i];
-                    if (activeRanges.TryGetValue(dead, out int startFrame))
+                    if (activeRanges.TryGetValue(dead, out var range))
                     {
                         results.Add(new LifecycleSearchResultDto(
-                            dead, startFrame, frame,
-                            BuildLifecycleContext(dead, criteria)));
+                            dead, range.Start, frame,
+                            BuildLifecycleContext(dead, criteria), range.Id));
                         activeRanges.Remove(dead);
                     }
                 }
@@ -304,8 +359,8 @@ namespace Fdp.Toolkit.ReplayBrowser.Search
             foreach (var kvp in activeRanges)
             {
                 results.Add(new LifecycleSearchResultDto(
-                    kvp.Key, kvp.Value, eofFrame,
-                    BuildLifecycleContext(kvp.Key, criteria)));
+                    kvp.Key, kvp.Value.Start, eofFrame,
+                    BuildLifecycleContext(kvp.Key, criteria), kvp.Value.Id));
             }
 
             return results;
