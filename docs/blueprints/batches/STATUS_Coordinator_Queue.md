@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-01` 10:04 hourly check** — merged ui 1, tutorial 4, unreal-ig 2, aero 3; checks OK. ✅ ui CE-13424 done ⇒ steered to its tutorial rows · ✅ aero smoke 78/78, now CE-13434 (the pile-up) · tutorial CE-18139 · unreal-ig U-90 (the carried casualty's turn). ⚠ **drone's evidence: a medic flips between two corners of the ambulance for good (ship's CE-13421 `RoundHull`) — stops every casualty run** ⇒ ship steered: first.
+
 ⭐ **`2027-01-01` 09:40** — unreal-ig's live run of `lc-showcase-square` (user watching): passes 25/25 yet looks wrong ⇒ aero **CE-13434** (emergency vehicles pile up, no recovery) · behaviors **CE-13435** (medics' stance flicker, several medics on one casualty) · tutorial **CE-13436** (no firefighters dismount, the ram car after its blast, realism rows for the showcase) · backend **CE-3936** next (beacon / siren ~2 400 changes in 20 min) · military voices = the IG's.
 
 ⭐ **`2027-01-01` 09:04 hourly check** — merged all 8 lanes with commits; checks OK. ✅ **behaviors back: CE-13417 fixed (the walker slides along the stairwell ledge) + CE-2373 closed** · ✅ aero CE-13422 done (armed response showcase on SumoSharp `36c5125`) + CE-19055 rail · ✅ ui CE-13424 `lc-showcase-city-life` · ✅ terrain CE-13432 designed (Urban Incident §21.5a), S1 building · ✅ **unreal-ig U-89: boarding clips played from the wire** — asked: the crossing's vehicle ⇒ **drone CE-13433** (on getting out HROT drops the seat at the crossing's start) · tutorial CE-18138 · ship CE-16046.
