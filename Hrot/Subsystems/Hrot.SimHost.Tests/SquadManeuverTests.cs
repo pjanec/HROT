@@ -5952,6 +5952,34 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-16046</c> (Everyday Calls, CE-13372) — "a man is lying here": a SMALL incident of its own kind. The ambulance goes straight to him (called in at once, no rendezvous), nobody sends the
+        /// police, and a second caller about the same man adds nothing. 🔴 Red-proofs: ManDown out of <c>IsSmall</c> ⇒ the ambulance waits at the rendezvous · <c>Split</c> asking the police ⇒ a police car
+        /// leaves its station · the kind not mapped ⇒ Major, a bomb's response.
+        /// </summary>
+        [Fact]
+        public void CE16046_AManDown_IsASmallIncident_TheAmbulanceGoesStraightToHim()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var ambulance = EmergencyGroup(p, CallAmbulance);
+            var hospital = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 990f, 0f));
+            var police = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 200f, 0f));
+            void Caller() => p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.ManDown, At = Blast, Count = 1, Wia = 1,
+            });
+            Caller();
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.ManDown, Incident(p).Kind);
+            Assert.Equal(1, p.OrdersTo(ambulance, BehaviorNames.EmergencyRun));
+            Assert.Equal(1, RunTo(p, ambulance).CalledIn);                                        // ★ straight to him
+            Caller();
+            p.Ticks(8);
+            Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.StationLaunch), p.OrdersTo(hospital, BehaviorNames.StationLaunch)));   // ★ nobody else
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-16044</c> (IR-2) — ONE man hurt and three people phoning: one ambulance. The first call takes the free ambulance; the next calls about the same scene, reporting the same hurt man,
         /// are answered and send nothing, though another ambulance stands free and the hospital has more. A caller who reports more hurt than the ambulance on the way can take brings the second.
         /// 🔴 Red-proofs: the count test dropped ⇒ the second caller brings the second ambulance · the hurt count ignored ⇒ five hurt get one.

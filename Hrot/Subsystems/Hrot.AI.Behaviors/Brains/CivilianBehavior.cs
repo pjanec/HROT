@@ -1650,6 +1650,13 @@ namespace Hrot.AI.Behaviors.Brains
                 EmergencyDispatch.Call(world, self, who.IsNull ? RequestKind.Disturbance : RequestKind.Theft, from, subject: who);
                 return NodeStatus.Success;
             }
+            // ⭐⭐ CE-16046 — "a man is lying here": he SAW him and nothing else, so he asks for an ambulance. ⛔ As a Police call it was taken for a bomb: 📐 lc-showcase-patrol-notices, the ambulance
+            //   waited for the cordon to report the scene safe and the man bled to death 100 s after it set out
+            if (wia > 0 && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Cue == (byte)Hrot.Map.Common.Components.WitnessCue.Seen)
+            {
+                EmergencyDispatch.Call(world, self, RequestKind.ManDown, from, wia);
+                return NodeStatus.Success;
+            }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
             //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
             EmergencyDispatch.Call(world, self, RequestKind.Police, from);

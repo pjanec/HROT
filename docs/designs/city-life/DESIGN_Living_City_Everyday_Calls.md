@@ -1407,6 +1407,11 @@ man with **no `BehaviorState`** is invisible to it however hurt he is; and an **
 ordered its own ambulance (a second one at 38.75 s for the same man). Built: `SupportCommandBehavior.EnoughAmbulances`, asked when a call is answered: while the ambulances out on an order can take everyone reported hurt (two each,
 `HurtPerAmbulance`), a further call about the same scene is answered and sends nothing (Urban Incident IR-2: one request with a COUNT). Rail `CE16044_ThreeCallersOneHurtMan_IsOneAmbulance_FiveHurtIsAnother`. ⏳ A `Police` call still brings a car each time.
 
+⭐⭐ **CE-16046 (`2027-01-01`): a man down is a situation of its OWN KIND.** 📐 The same showcase: seen and nothing heard, he was reported as a plain `Police` call, which is a MAJOR incident (a possible bomb): the
+ambulance waited at the rendezvous for the cordon to report the scene safe, and he bled to death at 117 s. Now `RequestKind.ManDown` with the number hurt ⇒ `IncidentKind.ManDown`, a small incident
+(`IncidentPictureOps.IsSmall`): the ambulance goes straight to him, no police, no helicopter. The patrolling policeman says `ManDown` first and then `Police`, so the HQ gives the scene to the nearest free car, his own.
+⚠ The kind is the FIRST call's: a later `Police` call about a blast at the same place does not raise it to MAJOR (only shots do).
+
 ~~⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end.~~ The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
 
