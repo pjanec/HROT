@@ -25,3 +25,5 @@ Handoff: [HANDOFF_Coordinator_To_Backend_Hit_Car_Keeps_Its_Look.md](HANDOFF_Coor
 ⑤ (the gateway paint on the entity) waits on the SimNetGateway field.
 
 Ids allocated: none (AttributeId 525).
+
+**SMOKE** (after CE-3936 + CE-13442, rebuilt runner): `scripts/scenario-regression.sh --smoke` — **76 / 76 pass, 0 VOID** (+ 2 / 2 in its second group).

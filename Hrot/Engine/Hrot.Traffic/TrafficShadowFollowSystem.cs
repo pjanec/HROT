@@ -66,6 +66,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         if (!world.IsComponentTypeRegistered<TrafficShadowFollow>())
             throw new InvalidOperationException("TrafficShadowFollowSystem needs TrafficShadowFollow registered (TrafficPack registers it).");
         double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
+        var terrain = world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;   // ⭐ CE-13445 G2
 
         _shadows.Clear();
         if (TrafficFrame.Of(world) is { } frame)
@@ -99,7 +100,8 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             }
             var at = world.GetComponentRO<SimTransform>(e).Position;
             var here = new Vector2(at.X, at.Y);
-            var dest = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y);
+            var entrance = Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.Of(terrain, nav.FinalDestination);   // ⭐ CE-13445 G2 — the SAME end the hand-over sent SUMO to
+            var dest = new Vector2(entrance.X, entrance.Y);
             bool arrived;
             if (stalled)
             {
