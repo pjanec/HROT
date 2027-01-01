@@ -141,6 +141,17 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>⭐ <c>CE-13432</c> S3 — <paramref name="member"/> is still on the <paramref name="behaviour"/> this run gave him: running it (<see cref="Busy"/>), or PAUSED
+        /// under a reaction (it resumes). ⛔ False once it ended, failed, or another order replaced it.</summary>
+        public static bool Running(EntityRepository world, Entity commander, Entity member, string behaviour, int behaviourHash)
+        {
+            if (Busy(world, commander, member) && world.GetComponentRO<BehaviorState>(member).ActiveBehaviorHash == behaviourHash) return true;
+            var held = SubordinateOrders.Of(world, commander);
+            if (held == null || !world.IsAlive(member) || !FindOrder(held, member, out var e) || e.Behavior != behaviour || e.RequestId == System.Guid.Empty) return false;
+            var current = Hrot.AI.Behaviors.Orders.CurrentOrders.Of(world, member);
+            return current.Exists && current.Paused && current.RequestId == e.RequestId && e.Run == BehaviorOwnedParts.OwnerOf(world, commander);
+        }
+
         /// <summary>A CONCRETE order: <paramref name="member"/> runs <paramref name="behaviour"/> with <paramref name="json"/>. Its release
         /// names the behaviour.</summary>
         public static void Assign(EntityRepository world, Entity commander, Entity member, string behaviour, string json, bool newOrder = false)
@@ -151,6 +162,17 @@ namespace Hrot.AI.Behaviors.Brains
             world.Bus.PublishManaged(new AssignTacticalIntentEvent
             {
                 Entity = member, IntentId = behaviour, JsonParams = json, Origin = BehaviorOrigin.Superior, RequestId = id,
+            });
+            Journal(world, commander, member, behaviour);
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S3 — the commander takes its order <paramref name="behaviour"/> back from <paramref name="member"/> (the same clear a run's end sends,
+        /// <see cref="SubordinateOrders.Release"/>): the member leaves that behaviour and its deactivator runs.</summary>
+        public static void Clear(EntityRepository world, Entity commander, Entity member, string behaviour)
+        {
+            world.Bus.PublishManaged(new AssignTacticalIntentEvent
+            {
+                Entity = member, Kind = TacticalIntentKind.Clear, IntentId = behaviour, Origin = BehaviorOrigin.Superior,
             });
             Journal(world, commander, member, behaviour);
         }
