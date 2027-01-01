@@ -13,7 +13,8 @@ import argparse, json, os, re
 
 # job file -> the lab's ends file (S/board/ends_<job>.json), and the sequences that were APPROVED (the user, 2026-12-31 / 2027-01-01)
 PAIRS = {
-    "job3.json": ["LS_BoardInLow", "LS_BoardOutLow", "LS_BoardInPass", "LS_BoardOutPass", "LS_BoardInRearCuffed", "LS_BoardOutRearCuffed"],
+    "job3.json": ["LS_BoardInLow", "LS_BoardOutLow", "LS_BoardInPass", "LS_BoardOutPass", "LS_BoardInRearCuffed", "LS_BoardOutRearCuffed",
+                  "LS_BoardInRear", "LS_BoardOutRear"],   # U-93: the plain rear seat (the user: "the passenger animation is pretty generic")
     "def_job2.json": ["LS_Def_InDriver", "LS_Def_OutDriver", "LS_Def_InPass", "LS_Def_OutPass"],
     "hmv_job4.json": ["LS_Hmv_InDriver", "LS_Hmv_OutDriver", "LS_Hmv_InPass", "LS_Hmv_OutPass", "LS_Hmv_InRear", "LS_Hmv_OutRear",
                       "LS_Hmv_InRearR", "LS_Hmv_OutRearR"],
@@ -21,6 +22,8 @@ PAIRS = {
     "ural_job5.json": ["LS_Ural_InDriver", "LS_Ural_OutDriver"],
 }
 TWIN = {0: 1, 1: 0, 2: 3, 3: 2}
+# U-94: kits that board exactly as another (the same meshes, doors and seats): the taxi is the cruiser repainted (hrot_taxi_kit.py)
+ALIAS = {"DA_Car_Taxi": "DA_Car_PoliceCruiser"}
 
 
 def role(clip):
@@ -53,6 +56,8 @@ def rows(labs, ends_dir):
                  seated=[r["seated"][0], -r["seated"][1], r["seated"][2]], seatedRot=[-r["seatedRot"][0], r["seatedRot"][1], -r["seatedRot"][2]],
                  hips=[r["hips"][0], -r["hips"][1], r["hips"][2]], side="right" if r["side"] == "left" else "left", seq=r["seq"] + " (twin)")
         out.append(w); have.add((w["kit"], w["opening"], w["enter"], w["cuffed"]))
+    for alias, kit in ALIAS.items():
+        out += [dict(r, kit=alias, seq=r["seq"] + f" (as {kit})") for r in list(out) if r["kit"] == kit]
     return out
 
 
