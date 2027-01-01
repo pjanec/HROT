@@ -18,7 +18,7 @@ related-designs:
 
 ## 0 · NOW *(`2026-12-31` 21:30)*
 
-⭐⭐⭐ **The showcase is done: 25 / 25 on `demo-city-green`** ([report](batches/REPORT_Tutorial_Living_City_Showcase.md)). CE-13379 (dog and buffalo) is done too ([note](batches/NOTE_Tutorial_To_Coordinator_CE13379_Dog_And_Buffalo_Done.md)). **Next: CE-13425**, both animals on `demo-city-green`, shaped like `lc-showcase-street-robbery`; then CE-13430 (T119) once backend's CE-13428 is in.
+⭐⭐⭐ **The showcase is done: 25 / 25 on `demo-city-green`** ([report](batches/REPORT_Tutorial_Living_City_Showcase.md)). CE-13379 (dog and buffalo) is done too ([note](batches/NOTE_Tutorial_To_Coordinator_CE13379_Dog_And_Buffalo_Done.md)). CE-13425 (both animals on `demo-city-green`) is done ([note](batches/NOTE_Tutorial_To_Coordinator_CE13425_Animals_In_The_Nice_City_Done.md)); CE-13430 went to drone. **Idle, waiting for a handoff**; open: CE-18134 (`pl-witness`).
 
 ### ⛔ HISTORY — the showcase, `2026-12-30`
 
