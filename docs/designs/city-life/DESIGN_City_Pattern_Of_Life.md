@@ -552,6 +552,14 @@ asker: `Seq`, `Lot`, `Op` Reserve / Release, `Bay`) and **`BayGrant`** (muscle g
 lot × bay, unmanaged, recorded) is muscle-LOCAL — the brain learns only its own grant, and "a lot with a free bay" is an EQS answer solved on the muscle (R-3151). Written only by the
 `BayGrantSystem` in the muscle's serial step, requests taken in entity-id order.
 
+**Q1–Q3 detailed `2027-01-01` (measured before building)** — ⛔ the switch cannot be a new `RoadUse` (the 3-bit field is full: `NavmeshFirst` = 7, `NavigationConstants.cs:131`) nor a
+flag bit (`NavigationIntent.Flags` bits 0–4 taken). ⇒ **the brain asks for the switch with a `TripLeg` on its OWN car** (the brain group, `dtTripLeg` **289** — measured free on every branch):
+the end point, and WHICH brain entity takes the car back (Q2's limit — nothing of the trip's meaning). The traffic node, on the car's in-traffic hand-over (`TrafficHandover.Gather`), instead of a
+shadow: copies the row — type + paint read from the car — onto a traffic-local record entity (the same component type, recorded, no network id), spawns a PLAIN external vehicle named by the
+network id to `VehicleEntrances.Of(end)`'s road point, and ends our car through the one teardown path (`DestroyEntityCommand` — forwarded to its owner, CE-2247). On that vehicle's
+arrival (it vanishes from SUMO's frame at its end road point) the row's car is made again by `TrafficPanic.RequestCar` (same id, pose, type + paint — CE-13442) and the row is dropped;
+the taker (the planner, drone's CE-13446) gives the new car its next leg.
+
 **Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
 (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
 curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id
