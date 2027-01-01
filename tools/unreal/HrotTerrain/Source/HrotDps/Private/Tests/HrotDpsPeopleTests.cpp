@@ -38,6 +38,8 @@ bool FHrotDpsPeopleLookTest::RunTest(const FString&)
 	In.Now = 100.5; FLook L = Look(In);
 	TestTrue(TEXT("inside the transition"), L.bTransition);
 	TestEqual(TEXT("its own clip"), L.Base, FName(TEXT("Transition.CrouchToProne"))); TestFalse(TEXT("played once"), L.bLoops);
+	// U-99 (user, live: the pistol turned into the Lyra rifle for a moment going prone): the transition keeps the pistol in his hand
+	{ FIn P = In; P.HeldLook = HeldLookPistol; TestTrue(TEXT("a pistol man's transition keeps the pistol"), Look(P).bPistol); }
 	TestEqual(TEXT("its time left"), L.TransitionLeft, 0.7, 1e-5);   // StanceSeconds is a float
 	In.Now = 101.3; L = Look(In);
 	TestFalse(TEXT("after it"), L.bTransition); TestEqual(TEXT("prone idle"), L.Base, FName(TEXT("Rifle.Prone.Idle")));
