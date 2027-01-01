@@ -1371,7 +1371,7 @@ namespace Hrot.SimHost.Tests
             Assert.True(BoardingDoors.TryPointFor(_w, op, car, SeatRole.Passenger, out var walkTo));
             Assert.True(Vector3.Distance(walkTo, rearLeft) < 0.01f, "he walks to the door he stands at");
             Assert.True(BoardingDoors.TryEnter(_w, op, car, 3, out var crossing));
-            Assert.Equal((byte)(3 + 1), crossing.OpeningIdPlus1);   // through the rear left door (id 3)
+            Assert.Equal((byte)(2 + 1), crossing.OpeningIdPlus1);   // through the rear left door (id 2 since CE-13418)
 
             // the driver's door: Drive, into the driver's seat
             _w.GetComponentRW<SimTransform>(op).Position = DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft);

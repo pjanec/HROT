@@ -2443,6 +2443,18 @@ namespace Hrot.Map.Definitions.Tkb
                 Faction     = ForceId.Neutral,
             });
             tkbDb.Register(trigger);
+            // ⭐ CE-13449 — the control marker: the same bodiless brain, standing somewhere (the dispatch's and the crimes' places come from its position)
+            var marker = new TkbTemplate("Control Marker", TkbEntityTypes.ControlMarker);
+            marker.AddDescriptor(new BehaviorProfileDto
+            {
+                SimTier     = Fdp.Toolkit.Behavior.BehaviorConstants.SimTierTactical,
+                BrainTier   = Fdp.Toolkit.Behavior.BehaviorConstants.BrainTierBTree,
+                CanMove     = false,
+                CanShoot    = false,
+                CanInteract = false,
+                Faction     = ForceId.Neutral,
+            });
+            tkbDb.Register(marker);
             // ⭐ CE-3216 S1 (W-1) — a Weather Region: an area like TacGraphic_Area; its outline, position and WeatherConditions arrive with
             //   the request on the creator and on their descriptors everywhere else.
             var weather = new TkbTemplate("Weather Region", TkbEntityTypes.WeatherRegion);
