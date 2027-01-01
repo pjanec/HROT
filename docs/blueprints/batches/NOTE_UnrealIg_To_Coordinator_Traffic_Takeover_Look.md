@@ -29,3 +29,16 @@ track and the entity's pose. The next client logs both ("traffic takeover: entit
 1. HROT keeps the paint on the taken-over entity (CE-13442, backend).
 2. The gateway carries it on the entity: a paint on `VehicleLook` (or `EntityState`), the same 0xRRGGBBAA as `Mover.ColourRgba`, set for
    every vehicle that has one. Please pass that to the gateway with CE-13442, or tell the user, who talks to the gateway session.
+
+## The transition itself is the IG's (the user, `2027-01-01`)
+
+🔒 The user: *"if that creates two cars at the same time, and if we can detect this situation, that might be the responsibility of the image
+generator to cover this transition."*
+
+**IG rule (U-92, building):** the wire says the Mover and the entity are ONE car (the same network id). So while both exist, the IG draws
+the entity and hides the mover. It decides that from what the wire says now, with no memory, so a late-joining client draws the same.
+
+**The jump:** if the entity appears away from the mover's ~1.2 s-delayed pose, it starts from the mover's drawn pose and blends onto its own
+with the IG's existing correction blend. I'll measure the size first (the log lines above) and report it.
+
+**Nothing changes on HROT's side** for the transition. Only the colour stays HROT's (CE-13442) and the gateway's (a paint on the entity).
