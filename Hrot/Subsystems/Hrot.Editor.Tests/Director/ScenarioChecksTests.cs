@@ -820,7 +820,7 @@ public sealed class ScenarioChecksTests
         Assert.Null(s.Body(drive, 0));
         Assert.DoesNotContain(sent, x => x.Id == 2);   // he does not sit at the wheel
 
-        w.AddComponent(car, new Fdp.Toolkit.Behavior.Possession.PossessedBy { Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1, StationNodeId = orders.StationFor(car) });
+        w.AddComponent(car, new Fdp.Toolkit.Behavior.Possession.PossessedBy { Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps, Epoch = 1, StationNodeId = (StationId)orders.StationFor(car) });
         s.Frame(0.1);
         Assert.Equal(2, sent[^1].Id);
         Assert.True(sent[^1].F.Forward > 0f);
