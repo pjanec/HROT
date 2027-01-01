@@ -1,0 +1,118 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T114_Bulldozers_And_Shells.md - built in the editor UI only on solid-yard (models sc-dozer-sheds, sc-garage-shelled). Judge: the bulldozer drives through five sheds and each falls under its blade; the howitzer's shells bring down the garage and the small shed, not the big house; a pickup driven at a shed is stopped by it.",
+ "runFor": 120,
+ "golden": true,
+ "expect": [
+  {
+   "name": "Shed D1 collapses under the blade",
+   "on": "solid",
+   "building": "Shed D1",
+   "is": "collapsed"
+  },
+  {
+   "name": "Shed D2 collapses under the blade",
+   "on": "solid",
+   "building": "Shed D2",
+   "is": "collapsed"
+  },
+  {
+   "name": "Shed D3 collapses under the blade",
+   "on": "solid",
+   "building": "Shed D3",
+   "is": "collapsed"
+  },
+  {
+   "name": "Shed D4 collapses under the blade",
+   "on": "solid",
+   "building": "Shed D4",
+   "is": "collapsed"
+  },
+  {
+   "name": "Shed D5 collapses under the blade",
+   "on": "solid",
+   "building": "Shed D5",
+   "is": "collapsed"
+  },
+  {
+   "name": "the bulldozer comes out past the last shed",
+   "on": "near",
+   "who": "Bulldozer (D9-class) 1",
+   "point": [
+    345,
+    100
+   ],
+   "within": 6
+  },
+  {
+   "name": "the blade costs the bulldozer nothing",
+   "never": {
+    "on": "field",
+    "who": "Bulldozer (D9-class) 1",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 1000
+   }
+  },
+  {
+   "name": "the howitzer fires",
+   "on": "shot",
+   "by": "M109 155 mm self-propelled howitzer 1"
+  },
+  {
+   "name": "Garage 1 collapses under its shells",
+   "on": "solid",
+   "building": "Garage 1",
+   "is": "collapsed"
+  },
+  {
+   "name": "Shed 1 collapses under its shells",
+   "on": "solid",
+   "building": "Shed 1",
+   "is": "collapsed"
+  },
+  {
+   "name": "its shells burst at the big house too",
+   "on": "blast",
+   "by": "M109 155 mm self-propelled howitzer 1",
+   "after": "Shed 1 collapses under its shells"
+  },
+  {
+   "name": "the big house never collapses",
+   "never": {
+    "on": "solid",
+    "building": "Solid House 1",
+    "is": "collapsed"
+   }
+  },
+  {
+   "name": "the pickup drives up to its shed",
+   "on": "near",
+   "who": "Pickup (Toyota) 1",
+   "point": [
+    157,
+    150
+   ],
+   "within": 4
+  },
+  {
+   "name": "and the shed stands: a pickup is no bulldozer",
+   "never": {
+    "on": "solid",
+    "building": "Shed T2",
+    "is": "collapsed"
+   }
+  },
+  {
+   "name": "the pickup never comes through",
+   "never": {
+    "on": "near",
+    "who": "Pickup (Toyota) 1",
+    "point": [
+     168,
+     150
+    ],
+    "within": 3
+   }
+  }
+ ]
+}

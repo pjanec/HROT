@@ -4857,6 +4857,7 @@
      "mechanism": "terrain-change",
      "scenarios": [
       "scenarios/demos/buildings-and-doors/sc-dozer-sheds",
+      "scenarios/tutorials/tut-114-bulldozers-and-shells",
       "scenarios/demos/buildings-and-doors/sc-tank-through-garage"
      ]
     },
@@ -4873,7 +4874,8 @@
      "capability": "Artillery HE flattens small solid buildings but not ones too big for its explosive charge.",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/demos/buildings-and-doors/sc-garage-shelled"
+      "scenarios/demos/buildings-and-doors/sc-garage-shelled",
+      "scenarios/tutorials/tut-114-bulldozers-and-shells"
      ]
     },
     {
