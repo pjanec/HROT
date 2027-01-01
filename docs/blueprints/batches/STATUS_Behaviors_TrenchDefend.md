@@ -13,7 +13,7 @@ related-designs:
 Self-wake-up: `trig_015daaem4DjxRfaxPRdophn4` (hourly :40, this session) — ⚠ its stored prompt still says "merge every lane"; under the lane protocol of `2026-12-31` only `origin/coordinator` is merged (scheduled tasks are never edited by a lane — told to the coordinator).
 Tracker: CE-13358 `🟡 BUILDING (behaviors)` (R-4470).
 
-## 0. ⭐ `2027-01-01` 19:45 — CE-13455, CE-13456, CE-13458 FIXED; smoke 78 / 78 at `ed19c4e42` ([note](NOTE_Behaviors_To_Coordinator_CE13456_CE13458.md)). ⏸ IDLE — waiting on the coordinator (one decision open: the air ambulance's paramedic stays aboard).
+## 0. ⭐ `2027-01-01` 19:45 — CE-13455, CE-13456, CE-13458 FIXED; smoke 78 / 78 at `ed19c4e42` ([note](NOTE_Behaviors_To_Coordinator_CE13456_CE13458.md)). Now CE-13462 (the medics never finish at the armed response; [note](NOTE_Coordinator_To_Behaviors_CE13462.md)). One decision open: the air ambulance's paramedic stays aboard.
 
 ## 0c. `2027-01-01` 17:00 — CE-13455 FIXED (`ir-triage-transport` 7 / 7; [note](NOTE_Behaviors_To_Coordinator_CE13455_Bearer_Loads.md))
 
