@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → tutorial: open a recording read-only from any folder — CE-13467 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **after CE-13466**. 🔒 User: *"the read-only open from a path wherever it is without copying; that is the most frequent use; recordings are long, copying makes no sense is most cases"*. Neighbours: windebug (the main user — it analyses unreal-ig's recordings on the same Windows machine; R-4481).
+Dispatched at `c37a8c84d6`. Your scope is FROZEN at `c37a8c84d6`; documents that change after it are FYI only. ⭐ Start: **after CE-13466**. 🔒 User: *"the read-only open from a path wherever it is without copying; that is the most frequent use; recordings are long, copying makes no sense is most cases"*. Neighbours: windebug (the main user — it analyses unreal-ig's recordings on the same Windows machine; R-4481).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
