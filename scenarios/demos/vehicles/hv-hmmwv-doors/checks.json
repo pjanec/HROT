@@ -1,0 +1,237 @@
+{
+ "$doc": "docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6h.3 (CE-13447). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 160,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F) get in: a man through the front left door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    600.59,
+    152.33
+   ],
+   "m": 0.95,
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) get in: a man through the front right door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    600.59,
+    147.67
+   ],
+   "m": 0.95,
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) get in: a man through the back left door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    599.66,
+    152.33
+   ],
+   "m": 0.95,
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) get in: a man through the back right door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    599.66,
+    147.67
+   ],
+   "m": 0.95,
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) get out: a man through the front left door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    600.59,
+    152.33
+   ],
+   "m": 1.1,
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) get out: a man through the front right door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    600.59,
+    147.67
+   ],
+   "m": 1.1,
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) get out: a man through the back left door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    599.66,
+    152.33
+   ],
+   "m": 1.1,
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) get out: a man through the back right door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    599.66,
+    147.67
+   ],
+   "m": 1.1,
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) get in again: a man through the front left door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    600.59,
+    152.33
+   ],
+   "m": 0.95,
+   "before": 158,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) get in again: a man through the front right door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    600.59,
+    147.67
+   ],
+   "m": 0.95,
+   "before": 158,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) get in again: a man through the back left door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    599.66,
+    152.33
+   ],
+   "m": 0.95,
+   "before": 158,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) get in again: a man through the back right door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "point": [
+    599.66,
+    147.67
+   ],
+   "m": 0.95,
+   "before": 158,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) all five sit in it",
+   "on": "aboard",
+   "who": "*Jeep Soldier",
+   "of": "Jeep",
+   "how": "seated",
+   "quantifier": "all",
+   "before": 58
+  },
+  {
+   "name": "(F) soldier 1 is out of it",
+   "on": "close",
+   "who": "Jeep Soldier 1",
+   "from": "Jeep",
+   "m": 8,
+   "after": 80,
+   "before": 98
+  },
+  {
+   "name": "(F) soldier 2 is out of it",
+   "on": "close",
+   "who": "Jeep Soldier 2",
+   "from": "Jeep",
+   "m": 8,
+   "after": 80,
+   "before": 98
+  },
+  {
+   "name": "(F) soldier 3 is out of it",
+   "on": "close",
+   "who": "Jeep Soldier 3",
+   "from": "Jeep",
+   "m": 8,
+   "after": 80,
+   "before": 98
+  },
+  {
+   "name": "(F) soldier 4 is out of it",
+   "on": "close",
+   "who": "Jeep Soldier 4",
+   "from": "Jeep",
+   "m": 8,
+   "after": 80,
+   "before": 98
+  },
+  {
+   "name": "(F) soldier 5 is out of it",
+   "on": "close",
+   "who": "Jeep Soldier 5",
+   "from": "Jeep",
+   "m": 8,
+   "after": 80,
+   "before": 98
+  },
+  {
+   "name": "(F) all five got out by a door",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "quantifier": "all",
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) and all five got in by one",
+   "on": "crossing",
+   "who": "*Jeep Soldier",
+   "quantifier": "all",
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) all five sit in it again",
+   "on": "aboard",
+   "who": "*Jeep Soldier",
+   "of": "Jeep",
+   "how": "seated",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(R) Jeep Soldier: nobody appears in a seat or beside a vehicle without going through a door or over a ramp (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "*Jeep Soldier"
+   }
+  }
+ ]
+}
