@@ -84,6 +84,43 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13433</c> — getting in AND getting out, the crossing names its vehicle from the first sample to the last (the image generator plays the clip at that vehicle's door), and the other node knows it
+        /// as its own entity; a climb names none. 🔴 Red-proofs: the id not sent ⇒ 0 · not resolved on arrival ⇒ Null.
+        /// </summary>
+        [Theory]
+        [InlineData(TraversalKind.EnterVehicle)]
+        [InlineData(TraversalKind.ExitVehicle)]
+        public void CE13433_TheCrossing_NamesItsVehicle(TraversalKind kind)
+        {
+            using var w = World();
+            var car = w.CreateEntity();
+            w.AddComponent(car, new NetworkIdentity(7500));
+            var man = w.CreateEntity();
+            w.AddComponent(man, new NetworkIdentity(7501));
+            w.AddComponent(man, new NetworkAuthority(primaryOwnerId: 1, localNodeId: 1));
+            w.AddComponent(man, new LinkTraversal { Kind = kind, Duration = 4.5f, OpeningIdPlus1 = 1, Side = 1, Vehicle = car });
+            var egress = new EntityLinkTraversalEgressTranslator(participant: null);
+            egress.ScanAndPublish(w);
+            Assert.True(egress.TryGetLast(7501, out var sent));
+            Assert.Equal((1, 7500), ((int)sent.Active, sent.VehicleId));
+
+            using var other = World();
+            var map = new NetworkEntityMap();
+            var there = other.CreateEntity();
+            map.Register(7500, there);
+            var ingress = new EntityLinkTraversalIngressTranslator(participant: null, map, new GhostCreationSystem(map), localNodeId: 3);
+            using (var cmd = new EntityCommandBuffer()) { ingress.Receive(in sent, cmd, other); cmd.Playback(other); }
+            Assert.True(map.TryGetEntity(7501, out var ghost));
+            Assert.Equal(there, other.GetComponentRO<LinkTraversal>(ghost).Vehicle);
+
+            w.RemoveComponent<LinkTraversal>(man);
+            egress.ScanAndPublish(w);
+            Assert.True(egress.TryGetLast(7501, out var ended));
+            Assert.Equal((0, 7500), ((int)ended.Active, ended.VehicleId));
+            Assert.Equal(0, EntityLinkTraversalEgressTranslator.ToSample(7300, Ladder(0f), now: 1.0).VehicleId);
+        }
+
+        /// <summary>
         /// ⭐ The sender writes a crossing ONCE while it goes on (the time on it is not resent: the same crossing a tick later is the same sample) and ONCE more when it ends (Active 0).
         /// 🔴 Red-proof: the time compared too ⇒ a sample every tick.
         /// </summary>

@@ -48,7 +48,7 @@ ROLES = {
     "Car.Enter": "RTG_Car_Enter(_mixamo_com)?", "Car.Exit": "RTG_Car_Exit(_mixamo_com)?", "Car.RemoveDriver": "RTG_Car_Remove_Driver.*", "Hit.Punch.1": "RTG_Hit_Reaction_Punch2.*",   # U-86
     # U-89: the boarding lab's variant clips (hrot_lowcar.py bakes them per vehicle; hrot_board_table.py names them per door)
     **{f"Board.{d}.{v}": f"RTG_Car_{d}_{v}_mixamo_com" for d in ("Enter", "Exit")
-       for v in ("Low", "LowPass", "RearCuffed", "StepUp", "StepUpPass", "HMMWV", "HMMWVPass", "HMMWVRear", "Amb", "AmbPass", "Climb")},
+       for v in ("Low", "LowPass", "Rear", "RearCuffed", "StepUp", "StepUpPass", "HMMWV", "HMMWVPass", "HMMWVRear", "Amb", "AmbPass", "Climb")},
     "Gesture.HandsUp": "RTG_Wave_Both.*",   # U-86 (user: "for surrender ... cut just that part with hands up, not waving"): ONE frame of it, held (HrotDpsPeople::HandsUpFrame)   # U-85: a rioter picks a stone off the ground and throws it
     "Action.Fire": "MM_Rifle_Fire", "Hit.Front": "MM_HitReact_Front_Hvy_01",   # U-18e: the kick (an ADDITIVE clip) and the flinch
     # U-42 (DD-045): the user's Mixamo climbs, picked from the contact sheet (animlab --only climb-*): up / down a ladder (down = reversed);
