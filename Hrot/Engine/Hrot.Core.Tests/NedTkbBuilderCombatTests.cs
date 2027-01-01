@@ -670,6 +670,27 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(180f, m21.GetDescriptor<CarrierDefDto>()!.Seats[2].FacingDegrees, 3);
         }
 
+        /// <summary>⭐ CE-13463 — the IG picks a gun's model by the mount's <c>WeaponType</c>: no shipped mount goes unnamed.
+        /// 🔴 Red-proof: the urban <c>Rifle()</c> mount without its name.</summary>
+        [Fact]
+        public void CE13463_EveryShippedWeaponMount_NamesItsWeapon()
+        {
+            var unnamed = new System.Collections.Generic.List<string>();
+            int mounts = 0;
+            foreach (var t in Hrot.Map.Common.HrotEnvironment.CreateTkb().GetAll())
+            {
+                var suite = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>();
+                if (suite == null) continue;
+                for (int i = 0; i < suite.Mounts.Count; i++)
+                {
+                    mounts++;
+                    if (string.IsNullOrEmpty(suite.Mounts[i].WeaponType)) unnamed.Add($"{t.TkbType} {t.Name} mount {i} ({suite.Mounts[i].Category}, ammo {suite.Mounts[i].AmmoGuid})");
+                }
+            }
+            Assert.True(mounts > 50, $"{mounts} mounts read");
+            Assert.True(unnamed.Count == 0, $"{unnamed.Count} unnamed mounts:\n" + string.Join("\n", unnamed));
+        }
+
         /// <summary>
         /// ⭐ <c>CE-13294</c> / <c>CE-13296</c> (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.1) — the station types carry their service, bay, pad,
         /// stock, launch offsets and (the hospital) beds; the vehicles and helicopters carry their emergency service, a DIS of their own and crew presets that exist;
