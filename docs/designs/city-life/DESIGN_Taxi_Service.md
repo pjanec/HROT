@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_City_Director.md — §9 OWNS the architecture across the city planners (brain, muscle, data, scale) this design's TaxiDispatch is one row of
   - DESIGN_City_Pattern_Of_Life.md — OWNS what a calm civilian does (routine, activity spots PL-1/PL-2, benches §11, the witness call §9) and the car trip model §8.2 (SUMO on the net, ours off it); a taxi ride is one more thing a calm civilian does
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS stations, their fleets and launch (§19), the dispatch HQ (`SupportCommand`) and the patrol car (§24 `CityPatrol`) this design reuses; a fare is NOT an incident (T-3)
   - DESIGN_Living_City_Everyday_Calls.md — OWNS the traffic stop's kerb stop (§E17) the taxi's pick-up stop reuses
