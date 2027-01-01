@@ -24,7 +24,7 @@
    "on": "close",
    "who": "*Searcher",
    "from": "Car",
-   "m": 8,
+   "m": 12,
    "before": "burst+0.1"
   },
   {
