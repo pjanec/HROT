@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — a DRAFT (recorded direction, not a buildable design)
-updated: 2026-12-30
+updated: 2027-01-01
 current-answer: the whole file; the measured results in "Measured on Windows `2026-11-17`"
 stale-below: none
 known-rot: none
@@ -1442,6 +1442,91 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-97 The gun in his hands by HROT's weapon name *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
+
+> 🔒 **User:** *"It would be nice to have different weapon type which looks as what it should be … Please check and tell me what weapon models should I provide."* (then gave them)
+
+```mermaid
+graph LR
+  T["DPS_TkbType · WeaponSuiteDto.Mounts[i]<br/>Category + WeaponType"] --> C["MountCategories[type][i]"]
+  T --> W["MountWeaponTypes[type][i]"]
+  P["PersonState.ActiveSlot"] --> G["GunLookOf(E)"]
+  W --> G
+  G --> L["HrotDpsPeople::GunLookFor<br/>keyword → FGunLook (mesh, grip, pistol?)"]
+  L --> X["GunToKitWeapon × kit WeaponOffset / PistolOffset<br/>→ UHrotPersonState.Weapon"]
+```
+*What the picture shows: the gun comes from the wire's NAME on the selected mount; the body's own hand offset is reused — a gun is placed where the kit's rifle (SK_Rifle: barrel +Y, origin at the grip) or 9 mm sits, so no body needs new tuning.*
+
+| HROT WeaponType (keyword) | model | grip (cm) |
+|---|---|---|
+| M1014 / SHOTGUN | M1014 | (−20, 0, 5) |
+| M249 | M249 | (−19, 0, 10) |
+| M110 | M110 | (−27, 0, 6) |
+| M24 | M24 | (−26, 0, 6) |
+| PKM / PKP | PKM (`Weapons/NC`, CC-BY-NC) | (−30, 0, 12) |
+| SVD / DRAGUNOV | SVD | (−30, 0, 6) |
+| AK | AK-47 | (−20, 0, 12) |
+| GLOCK / 9MM / PISTOL | Glock 17 (pistol pose only) | (−6.5, 0, 6) |
+| M4 / M16 | M4 | (−16, 0, 7) |
+| *(empty — HROT's unnamed `Rifle()`)* | the kit's Lyra rifle, as before | — |
+
+⭐ A long-gun name in a pistol pose (or back) keeps the kit's own. The dead man drops the gun he held (barrel +X, on its side).
+⭐ **Rounds and the stuck arrow (same U-97):** a round's model by its type's **name** (every TkbType record's, `TypeNames`) — GBU-12 / Paveway, JDAM / GBU-38, Mk 82,
+smoke / tear (a grenade), stun / flash (a grenade), IED, C4 / explosive charge — else by `MunitionLook.Shape` (Grenade → F1, Bomb → Mk 82, Arrow → the arrow); at HROT's
+`Length` (uniform). An arrow / a bomb points along its velocity while it flies (HROT's round carries no flight orientation — the old stretched sphere seen end-on was
+the user's *"weird disc"*), its last pose once it stops. A HitMark of kind Arrow / Bolt stands out of the surface as the arrow model, point in (was a brown cylinder).
+⚠ Whether munition types' TkbType records (their names) reach the IG is **unmeasured live** — without a name the shape fallback draws.
+
+⭐ Conversion: `hrot_gltf_kit.py --length <real m> --forward=<axis> --up=<axis> --spec '{"parts":{"Gun":".*"},"hull":"*"}'` → `gun_obj_fix.py` (the AK: `--drop` its loose spare magazine, `--roll=-90 --yaw=180`; the PKM: `--pitch=9`) → `hrot_kit_assets.py` with `"dest": "/Game/Hrot/Weapons/<name>"`. Lab: rows' `"mounts"` (category + weaponType) and `"heldLook"`.
+
+## ⭐ U-96 The helicopters' lights, the EC 135's glass and seats *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
+
+> 🔒 **User, live `lc-showcase-air-ambulance`:** *"adac heli has weird location & orientation of seats"* · *"helicopters (police, rescue, newspaper) have no
+> position light/flashing beacon visible"* · *"if the ADAC helicopter has interior, it would be nice to make its glass transparent"*
+
+| found (measured) | built |
+|---|---|
+| the EC 135 kit had 4 seats at z 75 / 85 — everyone sat at the SKIDS (the seat lab: the soldier too, so not the body correction); the two front ones put HROT's pilots on the MODELLED pilots | cabin seats 2 / 3 at z 150 (hips); seats 0 / 1 `FHrotSeat.bModelled` — HROT's man there is drawn as inside, the seats after it keep their index |
+| the crowd bodies lay flat in a seat: `UHrotRiding::OwnClip` looked only in `Anims_<mesh folder>`; their own copies are in `People/Anims` | `OwnClip` falls back to `/Game/Hrot/People/Anims/<clip>` when its skeleton matches |
+| HROT sends the light groups (Nav, AntiCollision, Landing, Searchlight, Beacon; mask 3 / 0B live) — no helicopter kit had a light, so nothing was drawn | `scripts/unreal/hrot_heli_lights.py`: per kit a glowing lens + a point light per group — position lights on the stabiliser tips (red left, green right), red anti-collision flashing on the fin top and belly, landing light under the nose, a blue beacon on the boom; EC 135, police, news |
+| the EC 135's windows were an opaque light-blue paint (`Mat1Mat`) over a modelled cabin | that slot is `M_HrotVehicleGlass` |
+| the person lab's vehicles never drew: a bare package path named no object | the lab appends `.<name>`; new lab states `seatIn` / `seat` (PersonState.SeatVehicleId / SeatIndex, with `bInSeat`) and a vehicle's `lights` list (its groups on, VehicleLook.LightMask) |
+
+⏳ the paramedic's body (its cap / hands drawn wrong from some sides — a mesh or material fault, not the animation) and the carry gap are next.
+⭐ HROT's two (the carry walking through the landed aircraft, the patient never leaving it on the roof): [NOTE_UnrealIg_To_Coordinator_Air_Ambulance_Live](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Air_Ambulance_Live.md).
+
+## ⭐ U-95 Every city car opens its doors and boards by a BORROWED clip *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ⏳, live ⏳)*
+
+> 🔒 User, `2027-01-01`: *"I would like every car be able to open the doors and play the animation for get in, get out … we cannot have animation for
+> every single vehicle type. We can accept some visual artifacts. At the cost of those animations being reusable for multiple vehicle types."*
+
+```mermaid
+graph TD
+  TT["HROT traffic type<br/>1002 · 1050 · 1054 · 1055 · 1056 · 1051"] -->|KitChoicesByType, by car id| K["City Sample kit<br/>c02 · c03 · c05 · t04 · v01 (c06: typeless SUMO only)"]
+  TJ["DPS_TkbType.Json<br/>VehicleOpeningsDto Openings[].Name"] -->|OnTkbType| DS["DoorSlots[type]<br/>opening id → FL 0 · FR 1 · RL 2 · RR 3"]
+  VL["VehicleLook.Openings"] --> AP["ApplyOpenings"]
+  DS --> AP
+  AP -->|SetOpening 100 + slot| DP["kit door parts<br/>(cut: hrot_city_doors.py)"]
+  PS["PersonState LinkKind 9/10 · LinkOpeningId · LinkVehicleId"] --> RB["ResolveBoarding"]
+  DS --> RB
+  RB -->|no own row| BD["BoardDonor(kit)<br/>slot → donor kit + opening"]
+  BD --> BR["BoardRow(donor)<br/>cruiser · Defender · ambulance cab"]
+  RB -->|BoardShift = HROT seat − donor hips| PB["PlaceBoarding<br/>the donor's path, moved"]
+```
+
+*What the picture shows that prose hid: the doors are matched by NAME, never by number — the traffic types count them 1–4, the CivilianCar and the
+cruiser 0–3 — so one kit's door parts (openings 100 + slot) follow every type that draws it; and a borrowed clip is ANCHORED at HROT's seat point,
+so the body always sits where HROT seats it and only the hands' reach to the door is approximate (the accepted artifact).*
+
+| why | |
+|---|---|
+| doors CUT, not bones | the City Sample skeletons have 13 bones — wheels only (measured, every `SKM_veh*`); the doors are part of the body and glass meshes ⇒ cut from BOTH with the same boxes (`obj_door_cut.py`, normals and UVs interpolated), the boxes measured from the door seams (`obj_seams.py`) — `scripts/unreal/labs/city_doors.json` |
+| ⚠ the export keeps each section's MATERIAL SLOT | a section's index ≠ its slot (car 03: `[3, 0, 1, 2, …]`) ⇒ grouped by index the paint got the glass's material (measured: dark bodies, red windows) — `StaticMeshEditorSubsystem().get_lod_material_slot` (an instance: a commandlet has no editor subsystem to get) |
+| one type, one boarding class | the four cars were picked by car id for ANY car type ⇒ a 4-door sedan drawn as the 2-door coupe; now each type draws kits of its class only (low: c02 / c03; high: c05 / t04; cab: v01) |
+| the donors | low → the cruiser's rows (Low, LowPass, Rear); high → the Defender's front rows + the cruiser's rear; the van's cab → the ambulance cab's; a slot with no donor (the van's sliding door, the coupe's rear) plays nothing |
+| the tolerance | an own row still needs HROT's seat point within 0.5 m of its hips; a borrowed one is moved up to 1.2 m |
+| ⏳ HROT's seats | the traffic types' seats and door points are CE-13419's ESTIMATES (one set for every passenger type) — the lab measures each kit and the numbers go to the coordinator |
+
 ## ⭐ U-89 Boarding played from the wire — crossings 9 / 10, the door, the side *(unreal-ig, `2027-01-01`; build-state: BUILT, live ⏳ — the crossing's vehicle asked of the gateway)*
 
 ```mermaid
@@ -1467,7 +1552,7 @@ sequenceDiagram
 | the body mesh is placed, not the actor | the lab's man is a bare skeletal mesh at identity; an IG body sits in its actor with the kit's yaw / height offsets ⇒ the actor is solved from the body's relative transform, the mirror on the body's own lateral axis (U-86's rule) |
 | a door the lab did not tune | the mirror TWIN of the opposite door (FL 0 ↔ FR 1, RL 2 ↔ RR 3; the Ural's cab 0 ↔ 1) — the kits are symmetric. 28 rows: cruiser, Defender, HMMWV, ambulance cab, Ural |
 | cuffed | HROT's Cuffed gesture takes the cuffed row (the cruiser's rear doors); a plain man never takes a cuffed row — no plain rear-seat clip yet ⇒ walking |
-| ⚠ which vehicle | the crossing names none; interim = his `SeatVehicleId`, accepted only when HROT's seat point (in: `LinkTo`, out: `LinkFrom`) lies at the row's seated hips — asked: gateway `docs/clients/NOTE-2027-01-01-Unreal-Boarding-Which-Vehicle.md` (`d3648c0`) |
+| which vehicle | ⭐ `PersonState.LinkVehicleId` (gateway T-124 `1779309`, HROT's `LinkTraversal.Vehicle` — right for the EXIT too); ⛔ SUPERSEDED `2027-01-01`: the interim `SeatVehicleId`, kept only while the id is 0 (a node that only replicates the man, until HROT CE-13433) |
 | ⚠ `RTG_Car_Enter.*` | the person kit's old regex took the first sorted name — `…_AmbPass_…` once the variants existed ⇒ pinned; the variants are roles `Board.Enter.<v>` / `Board.Exit.<v>`, baked for every body by `hrot_lowcar_all.py` |
 | supersedes | U-86's car row (`ActionSide`): the old embark-action path stays only as a fallback where no boarding crossing comes |
 

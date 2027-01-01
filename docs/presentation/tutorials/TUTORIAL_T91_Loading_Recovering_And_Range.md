@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-Two keys. `tut-91-past-the-edge-and-back` on `air-range`: KEY91a · `tut-91b-no-way-by-water` on `coast`: KEY91b
+Two keys. `tut-91-past-the-edge-and-back` on `air-range`: ⭐ **PASS 7 / 7**, golden recorded (`2027-01-01`): 5 km beyond the edge and back, one height per leg, the ground-collision guard never needed; it circles at the end · `tut-91b-no-way-by-water` on `coast`: ⭐ **PASS 3 / 3**, golden recorded (`2027-01-01`): "no way" in the first second; the boat stays where it lies
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|

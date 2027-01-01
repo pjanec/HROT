@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-89-pilots-and-radars` on `city-battle`: KEY89
+`scenarios/tutorials/tut-89-pilots-and-radars` on `city-battle`: ⭐ **PASS 8 / 8**, golden recorded (`2027-01-01`): warned at 2 s, below 15 m at 8 s, arrives; with the SAM gone the second flies high, never warned
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|
@@ -20,12 +20,12 @@ related-designs:
 | 89.2 | 🖥 | Friendly **UH-60A Black Hawk** ▸ **Move** east past it, *Speed* 40 ▸ **Apply** | Straight past it. |
 | 89.3 | 🖥 | a second **UH-60A**, **Wait** *after* 1.3 min, then the same **Move** | The same flight. A little later. |
 | 89.4 | 🎬 | Preview: the first is tracked, drops to the ground and flies on | Too low to be seen. |
-| 89.5 | 🖥 | 70 s: the instructor knocks out the SAM's radar | Now it is blind. |
+| 89.5 | 🖥 | 70 s: the instructor destroys the SAM | Now nothing looks for them. |
 | 89.6 | 🎬 | the second flies the same way, high; nobody warns it | Nothing happens. That is the point. |
 
-**Weak spots — shown, not hidden:** who wins a duel between two pilots is the models' (`ac-ir-hits-late`, `ac-stalemate-lapse`); `rs-transit-react` has one red row: the recon drone does not climb back.
+**Weak spots — shown, not hidden:** a SAM that lives on with its radar shot away is the model's (`ad-radar-hit`: the editor cannot author a part's damage). Who wins a duel between two pilots is the models' (`ac-ir-hits-late`, `ac-stalemate-lapse`); `rs-transit-react` has one red row: the recon drone does not climb back.
 
-**Editor gaps found:** ⭐ CE-18105 (the *Home runway* tab published nothing) — fixed.
+**Editor gaps found:** ⭐ [CE-18141](../../blueprints/Blueprint_Issues_Tracker.md): a *Move* to the plain Black Hawk stopped the whole program — fixed, and it flies. ⭐ CE-18105 (the *Home runway* tab published nothing) — fixed.
 
 ## 1 · ⭐ What it teaches — **a radar is a thing you can break, and a pilot is a man who can be late**
 

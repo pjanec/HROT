@@ -12,13 +12,13 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-90-damage-at-sea` on `coast`: KEY90
+`scenarios/tutorials/tut-90-damage-at-sea` on `coast`: ⭐ **PASS 5 / 5**, golden recorded (`2027-01-01`): the rocket opens her side, the rifle reaches the man through the hole, she still floats
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|
-| 90.1 | 🖥 | **coast** ▸ Friendly **Landing craft (LCM)** off the beach; a **Rifleman** placed in her hold | A wall of steel. A man behind it. |
+| 90.1 | 🖥 | **coast** ▸ Friendly **Landing craft (LCM)** off the beach; an **InfantrySoldier** placed in her hold, *Hold stance* crouched | A wall of steel. A man behind it. |
 | 90.2 | 🖥 | Hostile **AfghanFighterRpg** on the beach | He has a rocket. And a rifle. |
-| 90.3 | 🖥 | **Brain ▸ Rules of engagement**: *Fire* **Hold fire**, *Reactions* **Stay on task** | He shoots when he is told. |
+| 90.3 | 🖥 | **Brain ▸ Rules of engagement**: *Fire* **Fire at will**, *Reactions* **Stay on task** | He shoots when he is told. |
 | 90.4 | 🖥 | **Wait** 0.3 min ▸ **Fire at point** on her side, *Mount* 0, *Rounds* 1 ▸ **Wait** 0.3 ▸ **Fire at point** the same place, *Mount* 1, *Rounds* 40 ▸ **Apply** | First the one. Then the other. |
 | 90.5 | 🎬 | Preview: the rocket opens her side | A hole. Not a door. |
 | 90.6 | 🎬 | the rifle reaches the man behind it | That is what a hole is for. |

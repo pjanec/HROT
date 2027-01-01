@@ -1,0 +1,17 @@
+{
+ "$what": "U-95 (hrot_city_doors.py): the City Sample cars' doors - measured on their meshes (obj_seams.py door seams, the side panel's y at door height); x forward, y = the car's LEFT (the OBJ frame), cm. Each door: its front edge (the hinge), its rear edge, the window's front edge (the A-pillar's slant), the sill and the top; the panel's inner y. The openings are 100 + the door's slot (FL 0, FR 1, RL 2, RR 3) - the IG finds the slot by the opening's NAME in HROT's type (so the traffic types' ids 1-4 and CivilianCar's 0-3 both work)",
+ "cars": {
+  "C02": {"kit": "DA_City_vehicle02_Car", "dir": "vehicle02_Car", "k": "vehCar", "yin": 60, "yout": 112, "z": [38, 100, 170],
+          "front": [-15, 103, 63], "rear": [-126, -15, -126]},
+  "C03": {"kit": "DA_City_vehicle03_Car", "dir": "vehicle03_Car", "k": "vehCar", "yin": 72, "yout": 116, "z": [33, 95, 152],
+          "front": [-30, 94, 50], "rear": [-144, -30, -125]},
+  "C05": {"kit": "DA_City_vehicle05_Car", "dir": "vehicle05_Car", "k": "vehCar", "yin": 60, "yout": 110, "z": [30, 100, 166],
+          "front": [-16, 96, 50], "rear": [-112, -16, -100]},
+  "C06": {"kit": "DA_City_vehicle06_Car", "dir": "vehicle06_Car", "k": "vehCar", "yin": 45, "yout": 100, "z": [30, 90, 136],
+          "front": [-50, 58, 15]},
+  "V01": {"kit": "DA_City_vehicle01_Van", "dir": "vehicle01_Van", "k": "vehVan", "yin": 70, "yout": 118, "z": [30, 110, 176],
+          "front": [-14, 108, 60]},
+  "T04": {"kit": "DA_City_vehicle04_Truck", "dir": "vehicle04_Truck", "k": "vehTruck", "yin": 68, "yout": 126, "z": [40, 120, 185],
+          "front": [-4, 102, 50], "rear": [-100, -4, -95]}
+ }
+}

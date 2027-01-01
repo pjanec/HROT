@@ -131,6 +131,7 @@ deployed line (frontage × depth). Trafficability comes from the composition (wh
 | # | lean | why |
 |---|---|---|
 | **M-1** | plan with the EXISTING planner: mounted ⇒ the vehicle layer + roads (`Hybrid`); dismounted ⇒ the infantry layer; the area prices from the unit's holdings (any wheeled system mounted ⇒ woods forbidden) | one route planner for every mover (shared, not duplicated) |
+| **M-1a** *(as built `2027-01-01`, CE-18140, found walking T96)* | the order's own **road use** is kept: `UnitMoves.Order(…, roads)` → `AggregateUnit.Roads` → both planning sites through `UnitMoves.RoadUseOf(unit, mounted)`; unset ⇒ M-1's default above | ⛔ before, *Roads* on a squad's move was offered and dropped: a unit ordered to keep to the road cut the corner |
 | **M-2** | speed = the slowest holding's speed × the area's terrain factor × posture × suppression — the factors derived from the same TKB numbers (S-5, S-8) | one calibration |
 | ⭐ **M-3** | **binds NOW**: the unit's state gains `Formation` (column / line / assault), `Depth`, `Heading`; in a column the unit is a SEGMENT of its path (the head moves, the tail follows `Depth` behind) — its exposure (a burst on the road) and its arrival time come from it | adding recorded fields later is a migration; the segment is what makes a column real |
 | **M-4** | a dedicated, deterministic PATH FOLLOWER for the unit's point (no hull guard, no avoidance; congestion and bridges later from the road graph) — ⛔ not the body kinematics | the hull guard and the walker are wrong for a 300 m column |

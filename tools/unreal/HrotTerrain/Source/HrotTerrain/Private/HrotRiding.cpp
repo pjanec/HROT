@@ -66,6 +66,11 @@ UAnimSequence* UHrotRiding::OwnClip(AActor* Rider, UAnimSequence* Clip)
 	const FString Parent = FPackageName::GetLongPackagePath(MeshDir), Leaf = FPackageName::GetShortName(MeshDir);
 	const FString Path = FString::Printf(TEXT("%s/Anims_%s/%s.%s"), *Parent, *Leaf, *Clip->GetName(), *Clip->GetName());
 	UAnimSequence* Own = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (Own && Own->GetSkeleton() == Skel) return Own;
+	// U-96 (live 2027-01-01, the air ambulance: "weird location & orientation of seats" - the civilians lay flat in the EC 135): the crowd bodies'
+	// own clips are in /Game/Hrot/People/Anims (their meshes live in the crowd pack, no Anims_<folder> beside them)
+	const FString Shared = FString::Printf(TEXT("/Game/Hrot/People/Anims/%s.%s"), *Clip->GetName(), *Clip->GetName());
+	Own = LoadObject<UAnimSequence>(nullptr, *Shared, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	return Own && Own->GetSkeleton() == Skel ? Own : Clip;
 }
 

@@ -23,6 +23,9 @@ struct HROTTERRAIN_API FHrotSeat
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Riding") FTransform Offset;
 	/** the rider's clip in this seat (sitting); null = leave the rider's own */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Riding") TObjectPtr<UAnimSequence> Pose;
+	/** U-96 — the MODEL already has its occupant here (the EC 135's own modelled pilots, user: "please keep the original pilots in the ec135"):
+	 *  HROT's man in this seat is drawn as inside (hidden), the seat keeps its index so the seats after it stay HROT's */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Riding") bool bModelled = false;
 };
 
 UCLASS()
