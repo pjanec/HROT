@@ -305,6 +305,71 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13421</c> — over an infantry fighting vehicle's ramp men go ONE AFTER ANOTHER, in and out; all of them get there, and the ramp goes up after the last. And a man in front of it walks ROUND it to the
+        /// ramp: no leg of his way crosses the hull. 🔴 Red-proofs (compiling): <c>RampTaken</c> false ⇒ all at once · <c>RoundHull</c> giving the point back ⇒ straight through it.
+        /// </summary>
+        [Fact]
+        public void CE13421_OverAnIfvsRamp_OneAfterAnother_AndRoundTheHullToIt()
+        {
+            var (_, man, run) = Car();
+            const long Ifv = 39421;
+            var type = new TkbTemplate("RampIfvSquad", Ifv) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = { SeatRole.Passenger }, OpenSeconds = 3f, HingeX = -3f, HingeZ = 0.5f, LengthM = 1.5f, WidthM = 1.8f, DownDegrees = 110f, FacingDegrees = 180f } } });
+            type.AddDescriptor(new VehicleParametersDto { Length = 7.6f, Width = 4f });
+            type.AddDescriptor(CarrierDefDto.PassengerSeats(6));
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            var ifv = Vehicle(Ifv, SeatRole.Passenger, SeatRole.Passenger, SeatRole.Passenger, SeatRole.Passenger);
+            _w.AddComponent(ifv, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(ifv, new SimVelocity());
+            var origin = new System.Numerics.Vector3(100, 50, 0);
+            var foot = VehicleOpeningsCatalog.RampLipLocal(VehicleOpeningsCatalog.Of(type).First(o => o.Kind == OpeningKind.Ramp), 0f);
+            var men = Enumerable.Range(0, 4).Select(k => man(foot + new System.Numerics.Vector3(-0.3f * k, 0, 0))).ToArray();
+            int Aboard() => men.Count(m => _w.HasComponent<IsEmbarkedTag>(m));
+            void OneByOne(int from, int to)
+            {
+                int was = from;
+                for (int k = 0; k < 120 && was != to; k++)
+                {
+                    run(0.1);
+                    int now = Aboard();
+                    Assert.True(Math.Abs(now - was) <= 1, $"{was} aboard, then {now}");   // ★ never two at once
+                    was = now;
+                }
+                Assert.Equal(to, was);
+            }
+            run(0.2);
+            foreach (var m in men) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = m, Vehicle = ifv });
+            OneByOne(0, 4);
+            foreach (var m in men) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = m, Vehicle = ifv });
+            OneByOne(4, 0);
+            Assert.NotEqual(OpeningState.Closing, Slot(ifv, 0).State);                    // ★ still down behind the last man
+            run(8);
+            Assert.NotEqual(OpeningState.Open, Slot(ifv, 0).State);                       // ★ and up by itself
+
+            // round it: 3.8 × 2 m half extents
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            _w.AddComponent(ifv, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 4f });
+            if (!_w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) _w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            _w.AddComponent(ifv, new global::CarKinem.Core.VehicleParams { Length = 7.6f, Width = 4f });
+            var walker = man(new System.Numerics.Vector3(8, 1, 0));
+            var goal = origin + foot;
+            int legs = 0;
+            for (; legs < 8; legs++)
+            {
+                var at = _w.GetComponentRO<SimTransform>(walker).Position.AsVector3;
+                var next = BoardingDoors.RoundHull(_w, walker, ifv, goal);
+                for (float f = 0f; f <= 1f; f += 0.02f)
+                {
+                    var q = at + (next - at) * f - origin;
+                    Assert.False(MathF.Abs(q.X) < 3.8f && MathF.Abs(q.Y) < 2f, $"leg {legs} crosses the hull at ({q.X:0.0}, {q.Y:0.0})");   // ★
+                }
+                _w.GetComponentRW<SimTransform>(walker).Position = next;
+                if (next == goal) break;
+            }
+            Assert.InRange(legs, 1, 4);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13418</c> ② — a CUFFED prisoner opens nothing: his escort holds the door open, and it shuts behind him all the same. 🔴 Red-proofs (compiling): <c>ShutsHeld</c> never set ⇒ it stays open until the car
         /// drives; <c>IsRestrained</c> not asked ⇒ the same.
         /// </summary>

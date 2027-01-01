@@ -1,0 +1,25 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Vehicles_With_Decks.md (CE-13421).",
+ "runFor": 165,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the Puma's section is aboard",
+   "on": "aboard",
+   "who": "*Puma Soldier",
+   "of": "Puma",
+   "how": "seated",
+   "quantifier": "all",
+   "before": 70
+  },
+  {
+   "name": "(F1) the VAB's section is aboard",
+   "on": "aboard",
+   "who": "*VAB Soldier",
+   "of": "VAB",
+   "how": "seated",
+   "quantifier": "all",
+   "before": 70
+  }
+ ]
+}

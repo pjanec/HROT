@@ -1,0 +1,800 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "indirect-fire-range",
+    "description": "What: A Puma with a rear ramp and a VAB with two rear doors. A section of six stands in front of each, boards, rides 60 m, gets out and walks on past the vehicle. Judge: every man goes in and out at the REAR, never through the hull; the ramp is down before the first man and comes up after the last."
+  },
+  "entities": {
+    "6b1694ac-67c1-59c0-beb7-3c28f1581860": {
+      "SimTransform": {
+        "Position": [
+          600,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 149
+      },
+      "EntityInfo": {
+        "Name": "Puma",
+        "ForceId": "Friend"
+      }
+    },
+    "2b078347-eb87-5d93-99ca-e36ffcb2f7c9": {
+      "SimTransform": {
+        "Position": [
+          612,
+          156,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Puma Section",
+        "ForceId": "Friend"
+      }
+    },
+    "18399777-f09c-5bd2-846a-435d40171a0f": {
+      "SimTransform": {
+        "Position": [
+          612.0,
+          156,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Puma Soldier 1",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+        "Designation": "SquadLeader"
+      }
+    },
+    "0fad1e99-6a12-57c2-a699-a95e47fd5b12": {
+      "SimTransform": {
+        "Position": [
+          610.5,
+          156,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Puma Soldier 2",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+        "Designation": "Wingman"
+      }
+    },
+    "2ffb835f-1c9a-58ca-bb63-3cd292ea1412": {
+      "SimTransform": {
+        "Position": [
+          609.0,
+          156,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Puma Soldier 3",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+        "Designation": "Wingman"
+      }
+    },
+    "a090c817-6f88-51a9-ba46-8739d061a104": {
+      "SimTransform": {
+        "Position": [
+          607.5,
+          156,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Puma Soldier 4",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+        "Designation": "Wingman"
+      }
+    },
+    "a9147b51-cd5c-5d97-8f85-3aa00001bfaa": {
+      "SimTransform": {
+        "Position": [
+          606.0,
+          156,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Puma Soldier 5",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+        "Designation": "Wingman"
+      }
+    },
+    "700eeb59-f8eb-5d3f-97af-93ef0343466b": {
+      "SimTransform": {
+        "Position": [
+          604.5,
+          156,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Puma Soldier 6",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+        "Designation": "Wingman"
+      }
+    },
+    "d490af62-1ffb-5f47-b400-484ada90170e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule Puma: board (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Puma: board",
+            "subject": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+                "behavior": "SquadEmbark",
+                "params": {
+                  "vehicle": "6b1694ac-67c1-59c0-beb7-3c28f1581860",
+                  "timeoutSeconds": 70
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "01f5e5c4-a894-5018-be5c-3b089cdab1f5": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule Puma: drive (t = 75 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Puma: drive",
+            "subject": "6b1694ac-67c1-59c0-beb7-3c28f1581860"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 75
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "6b1694ac-67c1-59c0-beb7-3c28f1581860",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    660,
+                    150,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "1cf3824e-503e-560d-8636-28ebb24b59a9": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule Puma: get out (t = 95 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Puma: get out",
+            "subject": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 95
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+                "behavior": "SquadDismount",
+                "params": {
+                  "timeoutSeconds": 40
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "c95eefa4-290c-5e5c-88f6-2dc575360df4": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule Puma: go on (t = 135 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Puma: go on",
+            "subject": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 135
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "2b078347-eb87-5d93-99ca-e36ffcb2f7c9",
+                "behavior": "Order.Move",
+                "params": {
+                  "Location": [
+                    700,
+                    150,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "29f9a7b0-c3ca-5434-8e35-4aa680469549": {
+      "SimTransform": {
+        "Position": [
+          600,
+          210,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 180
+      },
+      "EntityInfo": {
+        "Name": "VAB",
+        "ForceId": "Friend"
+      }
+    },
+    "b7f2bd47-ba25-5a89-b777-16d7ab9572a0": {
+      "SimTransform": {
+        "Position": [
+          612,
+          216,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "VAB Section",
+        "ForceId": "Friend"
+      }
+    },
+    "2279aac7-2587-5a6f-a5cc-d9f06c1af415": {
+      "SimTransform": {
+        "Position": [
+          612.0,
+          216,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "VAB Soldier 1",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+        "Designation": "SquadLeader"
+      }
+    },
+    "b7ff3558-e622-54e4-97e6-828c7050abe7": {
+      "SimTransform": {
+        "Position": [
+          610.5,
+          216,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "VAB Soldier 2",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+        "Designation": "Wingman"
+      }
+    },
+    "dc4a64c4-d9a8-5925-9d3c-72423363060d": {
+      "SimTransform": {
+        "Position": [
+          609.0,
+          216,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "VAB Soldier 3",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+        "Designation": "Wingman"
+      }
+    },
+    "4aa92814-e4d5-5c5c-ba5f-0b79bebe5d73": {
+      "SimTransform": {
+        "Position": [
+          607.5,
+          216,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "VAB Soldier 4",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+        "Designation": "Wingman"
+      }
+    },
+    "2c105945-1570-5813-a531-366a77ab22bc": {
+      "SimTransform": {
+        "Position": [
+          606.0,
+          216,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "VAB Soldier 5",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+        "Designation": "Wingman"
+      }
+    },
+    "917115e6-2382-51b8-8b5c-3039a0d37c19": {
+      "SimTransform": {
+        "Position": [
+          604.5,
+          216,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "VAB Soldier 6",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+        "Designation": "Wingman"
+      }
+    },
+    "e652a776-924b-53cd-900c-0475b9a1394f": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule VAB: board (t = 2 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "VAB: board",
+            "subject": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+                "behavior": "SquadEmbark",
+                "params": {
+                  "vehicle": "29f9a7b0-c3ca-5434-8e35-4aa680469549",
+                  "timeoutSeconds": 70
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "76b212d2-0a5b-56e1-b2c7-1d225914b090": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule VAB: drive (t = 75 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "VAB: drive",
+            "subject": "29f9a7b0-c3ca-5434-8e35-4aa680469549"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 75
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "29f9a7b0-c3ca-5434-8e35-4aa680469549",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    660,
+                    210,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "bceb1bf6-14c9-5db3-9e74-f72b47828145": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule VAB: get out (t = 95 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "VAB: get out",
+            "subject": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 95
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+                "behavior": "SquadDismount",
+                "params": {
+                  "timeoutSeconds": 40
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "5afdfeda-2f31-5e66-bedc-229c30ae9c87": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule VAB: go on (t = 135 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "VAB: go on",
+            "subject": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 135
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "b7f2bd47-ba25-5a89-b777-16d7ab9572a0",
+                "behavior": "Order.Move",
+                "params": {
+                  "Location": [
+                    700,
+                    210,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

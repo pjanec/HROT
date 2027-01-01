@@ -90,7 +90,9 @@ namespace Fdp.Toolkit.Behavior.Executors
                 if (BoardingDoors.InUse(world, p.VehicleEntity, who)) s.SinceSent = 0f;   // ⭐ CE-13409 — his turn at the door comes
                 if (BoardingDoors.WaitsForRamp(world, who, p.VehicleEntity, Embarkation.SeatFor(world, who, p.VehicleEntity, p.Role), out int ramp, out _) && world.IsComponentTypeRegistered<VehicleOpenings>()
                     && world.HasComponent<VehicleOpenings>(p.VehicleEntity) && world.GetComponentRO<VehicleOpenings>(p.VehicleEntity).IsOpenOrOpening(ramp)) s.SinceSent = 0f;   // ⭐ CE-13418 — it is coming down for him
-                channel.Status = (s.SinceSent += dt) > ResultTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
+                // ⭐ CE-13421 — up a ramp they go one after another: he waits as long as everybody before him may take
+                float limit = ResultTimeoutSeconds + (BoardingDoors.RampOf(world, p.VehicleEntity, Embarkation.SeatFor(world, who, p.VehicleEntity, p.Role), out _, out _) ? Systems.EmbarkationSystem.RampPaceSeconds * PassengerBuffer.Capacity : 0f);
+                channel.Status = (s.SinceSent += dt) > limit ? NodeStatus.Failure : NodeStatus.Running;
             }
             else
             {
