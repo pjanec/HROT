@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ui: the police drive the sedan, not the Defender — CE-13441 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **right after CE-13439** (both are the responders' types — do them together if it is cleaner). 🔒 User: *"Can we replace it with the American police car, the sedan? We have fine-tuned the animations for getting in and getting out from this car from both the front seats and the rear seats. It's likely the ideal car for the police in every living city scenario."*
+Dispatched at `e306386730`. Your scope is FROZEN at that sha. ⭐ Start: **right after CE-13439** (both are the responders' types — do them together if it is cleaner). 🔒 User: *"Can we replace it with the American police car, the sedan? We have fine-tuned the animations for getting in and getting out from this car from both the front seats and the rear seats. It's likely the ideal car for the police in every living city scenario."*
 
 | row | what |
 |---|---|
