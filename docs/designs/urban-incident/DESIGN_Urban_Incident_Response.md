@@ -2476,6 +2476,9 @@ sequenceDiagram
 ```
 *What the picture shows: one judge. The run decides that it is held; the HQ only sees that it has stopped driving, never why.*
 
+⭐ **CE-16046 (`2027-01-01`, ship): and one that stands STILL for 20 s anywhere on scene (60 m, `HeldOnSceneM` = the HQ's own "on scene").** 📐 `ir-incident-medics`, with the scene planned again round the blast: the ambulance came
+down the police cars' one-lane street and stood behind them 39 m from its stand, 31 m from the casualties, its crew aboard to the end. Within 30 m the two rules above are unchanged.
+
 | decision | why |
 |---|---|
 | "no nearer", not "standing" | a hull looking for a way round backs up and comes on again: it never stands long |

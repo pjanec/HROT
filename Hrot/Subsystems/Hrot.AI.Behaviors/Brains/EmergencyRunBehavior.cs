@@ -408,6 +408,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-18123</c> — standing STILL this long (s) near its stand is held as well: one with a way round starts on it after 3 s (CE-13369), so it has none.</summary>
         public const float StillSeconds = 6f;
 
+        /// <summary>⭐ <c>CE-16046</c> — and one that stands STILL for <see cref="HeldSeconds"/> this near its stand (m; the dispatcher's own "on scene"): its crew walks. 📐 ir-incident-medics: an ambulance behind two
+        /// police cars in a one-lane street, 39 m from its stand and 31 m from the casualties, sat there with its crew aboard to the end.</summary>
+        public const float HeldOnSceneM = SupportCommandBehavior.DefaultOnSceneMetres;
+
         /// <summary>⭐ <c>CE-18123</c> — a vehicle not called in stops this far from its stand (m): the inner 50 m of a major incident and the room to stop in.</summary>
         public const float SceneEdgeM = 70f;
 
@@ -416,9 +420,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13371</c> — keeps the nearest it has been; true once it is within <see cref="StopShortM"/> and has come no nearer for <see cref="HeldSeconds"/>.</summary>
         private static bool HeldForGood(ref EmergencyRunState s, float left, double now, bool still)
         {
-            if (!still || left > StopShortM) s.StillAt = 0d;
+            if (!still || left > HeldOnSceneM) s.StillAt = 0d;
             else if (s.StillAt <= 0d) s.StillAt = Math.Max(now, 1e-6);
-            else if (now - s.StillAt >= StillSeconds) return true;
+            else if (now - s.StillAt >= (left <= StopShortM ? StillSeconds : HeldSeconds)) return true;
             if (s.NearestAt <= 0d ? left <= StopShortM : left < s.NearestM - NearerM)
             {
                 s.NearestM = left; s.NearestAt = Math.Max(now, 1e-6);
