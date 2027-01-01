@@ -882,7 +882,11 @@ namespace CarKinem.Systems
             //   round hits a Blue man" red from CE-18124's merge on (bisected); with this gate green again
             bool waitsHurt = _health && _civilians && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(entity)
                              && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
-            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
+            // ⭐ CE-13406 (ui, cross-lane into terrain's CE-13408) — nor does a person SITTING on a bench: places are 0.6 m apart, and two neighbours pushed themselves to 2.75 m.
+            //   The others still walk round him; only his own avoidance is off.
+            bool seated = targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian
+                          && Fdp.Toolkit.Combat.Gestures.Of(repo, entity) is Fdp.Toolkit.Combat.GestureKind.Sitting or Fdp.Toolkit.Combat.GestureKind.SittingTalking;
+            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || seated || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity);

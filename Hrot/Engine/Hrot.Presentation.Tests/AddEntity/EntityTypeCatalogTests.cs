@@ -815,6 +815,7 @@ public sealed class EntityTypeCatalogTests
         177 News van | dis 1.1.0.81.212.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         178 Police cruiser | dis 1.1.0.81.213.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         179 Armed response vehicle | dis 1.1.0.81.210.1.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
+        180 VAB armoured personnel carrier | dis 1.1.71.2.200.0.0 | family Afv | folder Platform/Land/France/Armored Fighting Vehicle | icon _afv
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person

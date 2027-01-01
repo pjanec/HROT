@@ -1,0 +1,62 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13420 (docs/DESIGN_Entity_Control.md section 8t) - THE PLAYER GETS IN BY THE DOOR HE STANDS AT. A human player walks to the REAR LEFT door of a parked police cruiser (178; a patrolman sits at its wheel) and presses the use key: he gets in through THAT door into the seat behind it (seat 3), never walking round the car to the first free seat as the use key used to send him. He presses it again and gets out by the same door, on the same side; then he walks to the FRONT LEFT door: the driver's seat is taken, so the use key is refused and says why (the seat is taken) - nothing seats him elsewhere from there. The player's input is the only scripted thing (operator input, CE-2618). Judge: seat 3 after the first press; out on the left side after the second; the third refused with SeatTaken and he stays outside; REALISM: he is never on the car's right side."
+  },
+  "entities": {
+    "13420000-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          60,
+          146,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Player",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "13420000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          66,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 178
+      },
+      "EntityInfo": {
+        "Name": "Patrol car",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}

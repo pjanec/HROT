@@ -1,0 +1,153 @@
+{
+  "$doc": "lc-showcase-air-ambulance (CE-13426): the play and rows of ir-air-ambulance and ir-searchlight, on demo-city-green, by night. R-3130: realism rows strict.",
+  "runFor": 180,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the paramedic treats him before the machine comes",
+      "on": "field",
+      "who": "Casualty",
+      "path": "EffectState.Stabilised",
+      "op": "==",
+      "value": 1,
+      "before": 45
+    },
+    {
+      "name": "it lands AT the landing site, not in the street short of it",
+      "on": "close",
+      "who": "Air ambulance",
+      "point": [
+        556.0,
+        340.0
+      ],
+      "m": 12,
+      "after": 30.0
+    },
+    {
+      "name": "it is ON THE GROUND there, not hovering over it",
+      "on": "field",
+      "who": "Air ambulance",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 2.0,
+      "after": 40.0,
+      "before": 100.0
+    },
+    {
+      "name": "it does NOT leave the site before the party is aboard",
+      "on": "close",
+      "who": "Air ambulance",
+      "point": [
+        556.0,
+        340.0
+      ],
+      "m": 25,
+      "for": 20,
+      "after": 40.0
+    },
+    {
+      "name": "the paramedic lifts the casualty",
+      "on": "aboard",
+      "who": "Casualty",
+      "of": "Paramedic",
+      "quantifier": "any",
+      "after": 45.0
+    },
+    {
+      "name": "the casualty is carried aboard the helicopter",
+      "on": "aboard",
+      "who": "Casualty",
+      "of": "Air ambulance",
+      "quantifier": "any",
+      "after": 55.0
+    },
+    {
+      "name": "the paramedic boards with him",
+      "on": "aboard",
+      "who": "Paramedic",
+      "of": "Air ambulance",
+      "quantifier": "any",
+      "after": 55.0
+    },
+    {
+      "name": "released, it flies home and sets down on the ROOF, not the street",
+      "on": "field",
+      "who": "Air ambulance",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 5.5,
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": 7.0
+        }
+      ],
+      "after": 120.0,
+      "for": 10
+    },
+    {
+      "name": "it is back over the hospital's pad",
+      "on": "close",
+      "who": "Air ambulance",
+      "point": [
+        275.0,
+        275.0
+      ],
+      "m": 10,
+      "after": 120.0
+    },
+    {
+      "name": "(F1) the police helicopter's searchlight is lit over the scene",
+      "on": "field",
+      "who": "Police helicopter",
+      "path": "VehicleLights.OnMask",
+      "op": ">=",
+      "value": 8,
+      "before": 40
+    },
+    {
+      "name": "(F2) and still at the end",
+      "on": "field",
+      "who": "Police helicopter",
+      "path": "VehicleLights.OnMask",
+      "op": ">=",
+      "value": 8,
+      "atEnd": true
+    },
+    {
+      "name": "(R1) on its circle the beam never leaves the ground below: never flatter than 25 degrees down",
+      "never": {
+        "on": "field",
+        "who": "Police helicopter",
+        "path": "VehicleLights.SearchEl",
+        "op": ">",
+        "value": -0.43
+      },
+      "after": 40
+    },
+    {
+      "name": "(R2) nor straight down: the scene is beside it",
+      "never": {
+        "on": "field",
+        "who": "Police helicopter",
+        "path": "VehicleLights.SearchEl",
+        "op": "<",
+        "value": -0.95
+      },
+      "after": 40
+    },
+    {
+      "name": "REALISM: the hurt man is alive all the way",
+      "never": {
+        "on": "field",
+        "who": "Casualty",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

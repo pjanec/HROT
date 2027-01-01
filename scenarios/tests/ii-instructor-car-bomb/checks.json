@@ -1,0 +1,62 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Macros.md §1.1 (CE-13428) - the instructor inserts an incident live; the incident machinery answers it",
+  "$doOrdersAreOperatorInputs": "the do row IS the test: the instructor's own input (POST /incidents/insert) inserts the incident - nothing in the scenario does (CE-2618)",
+  "runFor": 60,
+  "live": true,
+  "golden": false,
+  "later": [
+    "Emergency call"
+  ],
+  "do": [
+    {
+      "name": "the instructor drops a car bomb",
+      "at": 3,
+      "incident": {
+        "macro": "inject/incident-car-bomb",
+        "at": [
+          200,
+          118
+        ],
+        "heading": 90
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "nothing bursts before the instructor's input",
+      "never": {
+        "on": "blast"
+      },
+      "before": "the instructor drops a car bomb"
+    },
+    {
+      "name": "the car bomb bursts at the car",
+      "on": "blast",
+      "n": 1,
+      "after": "the instructor drops a car bomb",
+      "where": {
+        "burst.1": [
+          "<",
+          130
+        ]
+      }
+    },
+    {
+      "name": "someone in the street is hurt",
+      "on": "field",
+      "who": "*Street civilian",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 100,
+      "after": "the car bomb bursts at the car"
+    },
+    {
+      "name": "the calls reach the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Emergency dispatch",
+      "is": "Request",
+      "after": "the car bomb bursts at the car"
+    }
+  ]
+}

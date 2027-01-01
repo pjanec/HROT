@@ -8,6 +8,7 @@
   "Dispatch",
   "SecurityPatrol",
   "SecurityPatrol #2",
+  "Paramedic",
   "Police station strike 1",
   "Police station strike 1 #1",
   "Hospital strike 1",
@@ -65,6 +66,15 @@
    "for": 20
   },
   {
+   "name": "(F4b) the officer gets out and treats him before the ambulance is there",
+   "on": "field",
+   "who": "The man down",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1,
+   "before": 75
+  },
+  {
    "name": "(F5) an ambulance comes",
    "on": "exists",
    "who": "Hospital strike 1 #1"
@@ -77,14 +87,14 @@
    }
   },
   {
-   "name": "(R2) no police car leaves the station: one was on the spot",
+   "name": "(R2) no police car leaves the station for a man who is hurt: the patrol is with him",
    "never": {
     "on": "exists",
     "who": "Police station strike 1 #1"
    }
   },
   {
-   "name": "(R3) no fire engine and no helicopter for a man who is ill",
+   "name": "(R3) no fire engine for a man who is hurt",
    "never": {
     "on": "exists",
     "who": "Fire station strike 1 #1"
@@ -102,12 +112,11 @@
    "before": 5.0
   },
   {
-   "name": "(F6) the medics treat him",
-   "on": "field",
-   "who": "The man down",
-   "path": "EffectState.Stabilised",
-   "op": "==",
-   "value": 1
+   "name": "(F6) an ambulance medic comes to him",
+   "on": "close",
+   "who": "*Paramedic",
+   "from": "The man down",
+   "m": 3
   },
   {
    "name": "(F7) he is laid in the ambulance",
@@ -121,8 +130,8 @@
    "on": "near",
    "who": "Hospital strike 1 #1",
    "point": [
-    172,
-    450,
+    382,
+    300,
     0
    ],
    "within": 40,

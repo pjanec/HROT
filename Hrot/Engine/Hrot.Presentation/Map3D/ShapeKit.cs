@@ -1725,7 +1725,7 @@ public static partial class BlockFigure
     /// ⭐ CE-1166 (civilian U-6, docs/DESIGN_Civilians_And_Crowd_Control.md §8.7 U6-c) — what a man's ARMS show (CV-13, R-2024): the
     /// drawing's own names for backend's replicated <c>Gesture</c> (B-6), the same six, byte for byte (U6-b).
     /// </summary>
-    public enum ArmGesture : byte { None, HandsUp, FistRaised, HoldSign, Waving, Throwing, Warning, PanicRun = 11, Treating = 12, PhoneCall = 13, Cuffed = 14, Talking = 15, Pointing = 16, Yelling = 17 }
+    public enum ArmGesture : byte { None, HandsUp, FistRaised, HoldSign, Waving, Throwing, Warning, PanicRun = 11, Treating = 12, PhoneCall = 13, Cuffed = 14, Talking = 15, Pointing = 16, Yelling = 17, Sitting = 18, SittingTalking = 19 }
 
     /// <summary>⭐ CE-1166 (U6-d) — the placard's pole and board, appended after every indexed part (no index moves).</summary>
     public const int PlacardParts = 2;
@@ -1743,7 +1743,7 @@ public static partial class BlockFigure
     public static KitPart[] GestureArms(KitPart[] parts, ArmGesture gesture, bool crouched, bool soldier, float t = 0f)
     {
         // ⭐ CE-13375 — a running or a kneeling man keeps his own arms (the IG animates those); ⛔ without this they fell to the wind-up
-        if (gesture is ArmGesture.None or ArmGesture.PanicRun or ArmGesture.Treating || parts.Length < TorsoIndex + 2 + 4) return parts;
+        if (gesture is ArmGesture.None or ArmGesture.PanicRun or ArmGesture.Treating or ArmGesture.Sitting || parts.Length < TorsoIndex + 2 + 4) return parts;
         var drop = crouched ? CrouchDrop : Vector3.Zero;
         var l = StandShoulderL + drop; var r = StandShoulderR + drop;
         float Swing(float degrees, float hz) => degrees * (MathF.PI / 180f) * MathF.Sin(2f * MathF.PI * hz * t);
@@ -1776,7 +1776,7 @@ public static partial class BlockFigure
             // ⭐ CE-13375 (PhoneCall, CE-13333) — the right hand at his ear, the left hanging
             ArmGesture.PhoneCall => [.. hangL, .. Arm(r, r + new Vector3(0.16f, -0.06f, -0.16f), new Vector3(0.04f, -0.12f, 1.62f) + drop, PartRole.Hull)],
             // ⭐ CE-13405 — talking: the right forearm raised, the hand moving as he speaks
-            ArmGesture.Talking => [.. hangL, .. Arm(r, r + new Vector3(0.10f, -0.06f, -0.24f), r + new Vector3(0.32f, -0.04f, -0.14f) + Forward(new Vector3(0f, 0f, 0.06f), Swing(30f, 1.2f)), PartRole.Hull)],
+            ArmGesture.Talking or ArmGesture.SittingTalking => [.. hangL, .. Arm(r, r + new Vector3(0.10f, -0.06f, -0.24f), r + new Vector3(0.32f, -0.04f, -0.14f) + Forward(new Vector3(0f, 0f, 0.06f), Swing(30f, 1.2f)), PartRole.Hull)],
             // ⭐ CE-13405 — pointing: the right arm straight at the other man, at shoulder height
             ArmGesture.Pointing => [.. hangL, .. Arm(r, r + new Vector3(0.30f, 0f, 0f), r + new Vector3(0.62f, 0f, 0.02f), PartRole.Hull)],
             // ⭐ CE-13405 — yelling: both arms thrown out to the sides

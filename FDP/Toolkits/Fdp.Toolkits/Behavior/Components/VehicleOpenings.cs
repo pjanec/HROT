@@ -23,6 +23,8 @@ namespace Fdp.Toolkit.Behavior.Components
         /// <summary>⭐ VA-4 — a crewman has his head out of this hatch (a request to the arbiter, <c>OpeningRequestEvent</c>): it stays open, and he rides
         /// exposed. Cleared when he goes in or his seat changes hands. ⚠ Sits in what was padding — the slot stays 16 B.</summary>
         public bool CrewExposed;
+        /// <summary>⭐ <c>CE-13418</c> — how long THIS swing takes (s): a man getting in or out swings a door at his clip's pace, each way its own. 0 = the type's <c>OpenSeconds</c>. ⚠ In what was padding — still 16 B.</summary>
+        public float Seconds;
         public double Since;
     }
 
@@ -70,7 +72,7 @@ namespace Fdp.Toolkit.Behavior.Components
 
         /// <summary>Opening <paramref name="i"/>'s progress at <paramref name="now"/> (0 for an index out of range).</summary>
         public readonly float ProgressAt(int i, float openSeconds, double now)
-            => (uint)i < Count ? Progress(Slots[i].State, Slots[i].Since, openSeconds, now) : 0f;
+            => (uint)i < Count ? Progress(Slots[i].State, Slots[i].Since, Slots[i].Seconds > 0f ? Slots[i].Seconds : openSeconds, now) : 0f;
 
         /// <summary>True while opening <paramref name="i"/> is open or on its way open (the arbiter's "is it open for boarding").</summary>
         public readonly bool IsOpenOrOpening(int i) => (uint)i < Count && Slots[i].State is OpeningState.Opening or OpeningState.Open;

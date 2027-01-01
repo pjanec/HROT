@@ -141,6 +141,9 @@ namespace Hrot.Editor.Director
         public string? Revive(int networkId) => Service.ReviveEntity(networkId).error;
         public string? Report(int networkId, JsonObject body) => Service.PostEntityReport(networkId, body).error;
 
+        /// <summary>⭐ CE-13428 — an <c>incident</c> row, through the method of <c>POST /incidents/insert</c> (the Game master's one-shot).</summary>
+        public string? InsertIncident(JsonObject body) => Service.InsertIncident(body).error;
+
         /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the node's station the checks drive (possess · view · control), on the brain world.</summary>
         public IVerifyStation? Station => StationAt(1);
 

@@ -107,6 +107,8 @@ namespace Hrot.Editor.Director
         string? Revive(int networkId) => "this host revives no units";
         /// <summary>⭐ CE-13143 — the unit reports to its superior (<c>POST /entities/{id}/reports</c>); null = sent.</summary>
         string? Report(int networkId, JsonObject body) => "this host sends no reports";
+        /// <summary>⭐ CE-13428 — the instructor inserts an incident (the body of <c>POST /incidents/insert</c>); null = done, else why not.</summary>
+        string? InsertIncident(JsonObject body) => "this host inserts no incidents";
 
         /// <summary>⭐⭐ Simulated devices S1e-2 (DESIGN_Simulated_Devices §5a) — this node's station, driven by the checks (<c>do: possess / control / view</c>);
         /// null where the host has none (a do row then says so).</summary>
@@ -3043,6 +3045,12 @@ namespace Hrot.Editor.Director
                 if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }
                 if (a.Clock is { } ck) { ApplyClock(a, ck, rel); return; }
                 if (a.Episode is { } ep) { ApplyEpisode(a, ep, rel); return; }
+                if (a.Incident is { } inc)   // ⭐ CE-13428 — the instructor inserts an incident (no unit named)
+                {
+                    if (_w.InsertIncident(inc) is { } refused) ActionProblems.Add($"do at {rel:0.###} s: incident {(string?)inc["macro"]}: {refused}");
+                    if (a.Name != null) _book.Record(a.Name, rel);
+                    return;
+                }
                 if (a.Replica is { } rp)   // ⭐ FS-G6 — a fake replica's input, through a Replica-source encoder
                 {
                     _replicas ??= new ReplicaFeeds(() => _w.InputWorld, sightings: () => _w.Training?.Sightings);   // ⭐ CE-4730 RS-2 — and the run's training host hears what it feeds   // ⭐ backend — the node's world, as the scripted stations' (⛔ the mirror: its bus has no device tick ⇒ never heard)

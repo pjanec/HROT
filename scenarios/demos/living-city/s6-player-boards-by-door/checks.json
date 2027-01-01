@@ -1,0 +1,136 @@
+{
+  "$doc": "docs/DESIGN_Entity_Control.md section 8t (CE-13420) - the player's use key boards by the door he stands at; normal enter and exit only (R-4476).",
+  "$doOrdersAreOperatorInputs": "the player's possession, walks and use-key presses ARE the test: a human player's input (CE-2618)",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Player",
+        "station": 1
+      }
+    },
+    {
+      "name": "to the rear left door",
+      "at": "possessed+0.25",
+      "body": {
+        "station": 1,
+        "walk": [
+          65.3,
+          144.3
+        ]
+      }
+    },
+    {
+      "name": "in",
+      "at": "possessed+8",
+      "body": {
+        "station": 1,
+        "use": "Patrol car"
+      }
+    },
+    {
+      "name": "out",
+      "at": "possessed+18",
+      "body": {
+        "station": 1,
+        "use": "Patrol car"
+      }
+    },
+    {
+      "name": "to the driver's door",
+      "at": "possessed+28",
+      "body": {
+        "station": 1,
+        "walk": [
+          66.8,
+          144.3
+        ]
+      }
+    },
+    {
+      "name": "at the wheel",
+      "at": "possessed+36",
+      "body": {
+        "station": 1,
+        "use": "Patrol car"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he sits in the seat behind the rear left door (3), not the front right one (0)",
+      "on": "field",
+      "who": "Player",
+      "path": "IsEmbarkedTag.Seat",
+      "op": "==",
+      "value": 3,
+      "after": "in+7",
+      "before": "out"
+    },
+    {
+      "name": "he is seated in the car",
+      "on": "aboard",
+      "who": "Player",
+      "of": "Patrol car",
+      "how": "seated",
+      "after": "in+7",
+      "before": "out"
+    },
+    {
+      "name": "he got out on the left side, by the door he got in through",
+      "on": "field",
+      "who": "Player",
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 143.0,
+      "after": "out+7",
+      "before": "to the driver's door"
+    },
+    {
+      "name": "at the driver's door, with the patrolman at the wheel, the use key is REFUSED",
+      "on": "field",
+      "who": "Player",
+      "path": "OperatorUseStatus.Outcome",
+      "op": "==",
+      "value": "Refused",
+      "after": "at the wheel",
+      "before": "at the wheel+5"
+    },
+    {
+      "name": "and it says why: the seat is taken",
+      "on": "field",
+      "who": "Player",
+      "path": "OperatorUseStatus.Reason",
+      "op": "==",
+      "value": "SeatTaken",
+      "after": "at the wheel",
+      "before": "at the wheel+5"
+    },
+    {
+      "name": "nothing seats him elsewhere from that door",
+      "never": {
+        "on": "aboard",
+        "who": "Player",
+        "of": "Patrol car",
+        "how": "seated"
+      },
+      "after": "at the wheel",
+      "before": "at the wheel+10"
+    },
+    {
+      "name": "REALISM: he never walks round to the car's right side",
+      "never": {
+        "on": "field",
+        "who": "Player",
+        "path": "SimTransform.Position.1",
+        "op": "<",
+        "value": 142.0
+      }
+    }
+  ]
+}

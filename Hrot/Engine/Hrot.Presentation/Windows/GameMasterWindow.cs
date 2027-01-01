@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Fdp.Core;
 using Fdp.Diagnostics.Contracts.Panels;
 using Fdp.Presentation.Editing;
+using Fdp.Presentation.Fonts;
 using Fdp.Presentation.WindowManager;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.ScenarioRules;
@@ -76,8 +77,55 @@ public sealed class GameMasterWindow : ManagedWindow
         if (_blocked() is { } b) return b;
         var w = _world();
         if (w == null) return "no world";
+        if (RunRefusal != null) return RunRefusal();   // ⭐ CE-13428 — the host's run rule (the instructor's End: a running Live exercise), where it gives one
         if (!w.IsComponentTypeRegistered<ObjectiveStatus>() || !w.Query().With<ObjectiveStatus>().Build().Any()) return GmOneShot.EditModeRefusal;
         return null;
+    }
+
+    /// <summary>⭐ CE-13428 — the host's run rule (<c>InstructorEnd.RunRefusal</c>, the same the instructor's End uses); null ⇒ the window's own
+    /// "a rule exists" proxy. ⚠ The proxy refuses a running exercise that has no rule — exactly the one an inserted incident may be the first rule of.</summary>
+    public Func<string?>? RunRefusal { get; set; }
+
+    /// <summary>⭐ CE-13428 (DESIGN_Scenario_Macros §1.1) — the incidents the instructor may insert (<c>macros/inject/</c>): macro path, label, what it does.
+    /// Null ⇒ no Incidents row (a host without the macro library).</summary>
+    public Func<IReadOnlyList<(string Macro, string Label, string What)>>? Incidents { get; set; }
+
+    /// <summary>⭐ CE-13428 — an Incidents button: the form now holds <c>InsertMacro { Macro }</c>; the instructor picks its <c>At</c> on the map
+    /// (the form's own pick) and its heading, then Run now — the window's ONE run path.</summary>
+    public void FillIncident(string macro, string label)
+    {
+        _list = new List<ActionStep> { GmOneShot.IncidentStep(macro) };
+        _drawer?.Reset();
+        Message = $"{label}: pick the place (At), set the heading, then Run now";
+    }
+
+    private static (string Glyph, Vector4 Colour) GlyphOf(string macro)
+        => macro.Contains("bomb", StringComparison.Ordinal) || macro.Contains("blast", StringComparison.Ordinal) ? (IconsFontAwesome6.Fire, new Vector4(0.90f, 0.33f, 0.33f, 1f))
+         : macro.Contains("fight", StringComparison.Ordinal) ? (IconsFontAwesome6.Users, new Vector4(0.95f, 0.61f, 0.22f, 1f))
+         : macro.Contains("accident", StringComparison.Ordinal) ? (IconsFontAwesome6.Car, new Vector4(1.00f, 0.70f, 0.20f, 1f))
+         : (IconsFontAwesome6.Car, new Vector4(0.30f, 0.60f, 1.00f, 1f));
+
+    /// <summary>The Incidents row drawn last frame (label and where), for rails.</summary>
+    public IReadOnlyList<(string Label, Vector2 Min, Vector2 Max)> DrawnIncidents => _drawnIncidents;
+    private readonly List<(string Label, Vector2 Min, Vector2 Max)> _drawnIncidents = new();
+
+    private void DrawIncidents(string? refusal)
+    {
+        _drawnIncidents.Clear();
+        if (Incidents?.Invoke() is not { Count: > 0 } list) return;
+        ImGui.Text("Insert an incident");
+        ImGui.TextDisabled("Pick one; it fills the form below with InsertMacro. Then pick the place and Run now.");
+        if (refusal != null) ImGui.BeginDisabled();
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (i % 3 != 0) ImGui.SameLine();
+            var (glyph, colour) = GlyphOf(list[i].Macro);
+            if (Hrot.Presentation.Widgets.GlyphLabelButton.Draw(list[i].Label, glyph, refusal != null ? new Vector4(0.5f, 0.5f, 0.5f, 1f) : colour, 170f)) FillIncident(list[i].Macro, list[i].Label);
+            _drawnIncidents.Add((list[i].Label, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(refusal ?? (list[i].What.Length > 0 ? list[i].What : list[i].Macro));
+        }
+        if (refusal != null) ImGui.EndDisabled();   // the reason is the window's own top line and each button's tooltip (a full row leaves no room beside it)
+        ImGui.Separator();
     }
 
     /// <summary>The current amplifier of <paramref name="side"/> on the World Environment (0 when none).</summary>
@@ -111,6 +159,9 @@ public sealed class GameMasterWindow : ManagedWindow
         return new ActionStep { Act = added.Act, Args = GmOneShot.Prefilled(entry, sel.NetworkId, sel.Side), Bind = added.Bind };
     }
 
+    /// <summary>The client area, for frame rails (the Mission summary's pattern).</summary>
+    internal void DrawContent() => DrawClientArea();
+
     internal void Rebuild()
     {
         string? refusal = Refusal();
@@ -138,6 +189,7 @@ public sealed class GameMasterWindow : ManagedWindow
         string? refusal = _probe.Blocked;
         if (refusal != null) ImGui.TextColored(new Vector4(0.9f, 0.7f, 0.3f, 1f), refusal);
 
+        DrawIncidents(refusal);   // ⭐ CE-13428
         ImGui.Text("Run an action");
         ImGui.TextDisabled("Pick an action, fill its arguments, Run. It becomes a one-shot rule: see Rules ▸ " + GmOneShot.GroupName + ".");
         if (_drawer == null) ImGui.TextDisabled("this host has no params form");

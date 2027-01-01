@@ -1,0 +1,651 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "demo-city-green",
+    "description": "What: A WEAPON IN THE STREET, IN THE NICE CITY (CE-13422; the feature tests are s6-weapon-in-view and s6-gunman-drops-his-pistol) - a man with a rifle walks up the quiet street past six people; no shot is fired. They step aside before he reaches them, a fearful one runs, one or two phone, and when he is gone they go back to their day. Round the corner a policeman with his pistol walks past four people who take no notice. Farther south on the same street a man draws a hidden pistol as a police car stops by him, sees there is no way out, drops it and raises his hands; the officer cuffs him, picks the pistol up and brings him to the car. Judge, watching: nobody stands in the rifleman's way; nobody minds the policeman; the pistol lies on the ground until the officer takes it. Look at (396, 480) from the south, the policeman at (535, 393), the arrest at (404, 240). Check: scripts/scenario-regression.sh lc-showcase-weapon-in-view"
+  },
+  "entities": {
+    "13422003-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          395.2,
+          460,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Walker 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          395.2,
+          468,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Walker 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          395.2,
+          476,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Walker 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          395.2,
+          484,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Walker 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          395.2,
+          492,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Walker 5",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          395.2,
+          500,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Walker 6",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          396.4,
+          440,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Gunman",
+        "ForceId": "Hostile"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13422003-0000-4000-9000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "Order.Move",
+              "behaviorParams": {
+                "Location": [
+                  396.4,
+                  524,
+                  0
+                ],
+                "Speed": 1.4,
+                "ArrivalRadius": 1.0
+              },
+              "triggers": []
+            },
+            {
+              "taskId": "13422003-0000-4000-9000-000000000003",
+              "executingEngine": "",
+              "behaviorName": "Order.Move",
+              "behaviorParams": {
+                "Location": [
+                  396.4,
+                  610,
+                  0
+                ],
+                "Speed": 1.4,
+                "ArrivalRadius": 1.0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13422003-0000-4000-8000-000000000008": {
+      "SimTransform": {
+        "Position": [
+          520,
+          392.1,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Bystander 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000009": {
+      "SimTransform": {
+        "Position": [
+          528,
+          392.1,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Bystander 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          536,
+          392.1,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Bystander 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          544,
+          392.1,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Bystander 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 2.0,
+          "PauseMinSeconds": 10,
+          "PauseMaxSeconds": 30
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          511,
+          393.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1204
+      },
+      "EntityInfo": {
+        "Name": "Policeman",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13422003-0000-4000-9000-000000000002",
+              "executingEngine": "",
+              "behaviorName": "Order.Move",
+              "behaviorParams": {
+                "Location": [
+                  560,
+                  393.2,
+                  0
+                ],
+                "Speed": 1.4,
+                "ArrivalRadius": 1.0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13422003-0000-4000-8000-000000000101": {
+      "SimTransform": {
+        "Position": [
+          401.6,
+          230,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 178
+      },
+      "EntityInfo": {
+        "Name": "Police car",
+        "ForceId": "Neutral"
+      },
+      "PassengerBuffer": {
+        "Count": 2,
+        "Passengers": [
+          "13422003-0000-4000-8000-000000000102",
+          "13422003-0000-4000-8000-000000000103"
+        ],
+        "Seats": [
+          4,
+          0
+        ]
+      }
+    },
+    "13422003-0000-4000-8000-000000000102": {
+      "SimTransform": {
+        "Position": [
+          401.6,
+          230,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1204
+      },
+      "EntityInfo": {
+        "Name": "Arresting officer",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13422003-0000-4000-8000-000000000101",
+        "Seat": 4
+      },
+      "Behavior": {
+        "Name": "Arrest",
+        "Params": {
+          "vehicle": "13422003-0000-4000-8000-000000000101",
+          "suspect": "13422003-0000-4000-8000-000000000104",
+          "scene": [
+            404.2,
+            248,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13422003-0000-4000-8000-000000000103": {
+      "SimTransform": {
+        "Position": [
+          401.6,
+          230,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1204
+      },
+      "EntityInfo": {
+        "Name": "Police driver",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13422003-0000-4000-8000-000000000101",
+        "Seat": 0
+      }
+    },
+    "13422003-0000-4000-8000-000000000104": {
+      "SimTransform": {
+        "Position": [
+          404.2,
+          248,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          -0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Man with a pistol",
+        "ForceId": "Neutral"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "13422003-0000-4000-8000-000000000105"
+        ],
+        "Seats": [
+          3
+        ]
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13422003-0000-4000-8000-000000000110",
+              "executingEngine": "",
+              "behaviorName": "StationWeapon",
+              "behaviorParams": {
+                "Station": "Hands",
+                "Seconds": 2
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "13422003-0000-4000-8000-000000000111",
+              "executingEngine": "",
+              "behaviorName": "Surrender",
+              "behaviorParams": {
+                "Seconds": 0
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "13422003-0000-4000-8000-000000000105": {
+      "SimTransform": {
+        "Position": [
+          404.2,
+          248,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 617
+      },
+      "EntityInfo": {
+        "Name": "Pistol",
+        "ForceId": "Neutral"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13422003-0000-4000-8000-000000000104",
+        "Seat": 3
+      }
+    },
+    "13422003-0000-4000-8000-0000000002ff": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 15,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    }
+  }
+}

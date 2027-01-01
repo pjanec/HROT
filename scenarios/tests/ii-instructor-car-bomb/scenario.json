@@ -1,0 +1,184 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13428 (docs/DESIGN_Scenario_Macros.md \u00a71.1) - the INSTRUCTOR inserts an incident into the running exercise: at 3 s the test's operator input (the POST /incidents/insert body - the Game master's one-shot InsertMacro) drops inject/incident-car-bomb at the parked-car spot (200, 118) on living-town's street, among four civilians; nothing of it exists before. The dispatch HQ ('Emergency dispatch', keyed @Dispatch) is authored. The macro then runs its own story: its Fuse sets the charge off 20 s after it starts, and its Emergency call raises Casevac x4 and Police at the car 15 s later. Judge: no blast before the insert; one blast at the car after it; someone in the street is hurt; the calls reach the HQ."
+ },
+ "entities": {
+  "13428400-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Emergency dispatch",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Dispatch"
+   },
+   "Behavior": {
+    "Name": "SupportCommand",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "13428400-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     203,
+     121,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Street civilian 5",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13428400-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     197,
+     115,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Street civilian 6",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13428400-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     205,
+     114,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Street civilian 7",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13428400-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     196,
+     122,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Street civilian 8",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

@@ -48,6 +48,18 @@ namespace Fdp.Toolkit.Behavior.Systems
                         Held++;
                         continue;
                     }
+                    // ⭐ CE-13418 ⑤ — up the ramp of a vehicle with no deck: it comes down first (and goes up by itself behind the last man)
+                    if (!Embarkation.IsAboard(repo, c.Passenger, c.Vehicle)
+                        && BoardingDoors.WaitsForRamp(repo, c.Passenger, c.Vehicle, Embarkation.SeatFor(repo, c.Passenger, c.Vehicle, c.Role), out int ramp, out var way))
+                    {
+                        if (repo.Bus.IsRegistered<OpeningRequestEvent>()
+                            && !(repo.IsComponentTypeRegistered<Components.VehicleOpenings>() && repo.HasComponent<Components.VehicleOpenings>(c.Vehicle)
+                                 && repo.GetComponentRO<Components.VehicleOpenings>(c.Vehicle).IsOpenOrOpening(ramp)))
+                            repo.Bus.Publish(new OpeningRequestEvent { Vehicle = c.Vehicle, Man = c.Passenger, Verb = OpeningVerb.LowerToPass, DoorPlus1 = (byte)(way.Id + 1) });
+                        repo.Bus.Publish(c);
+                        Held++;
+                        continue;
+                    }
                     var result = Embarkation.TryEmbark(repo, c.Passenger, c.Vehicle, c.Role, c.Mode, c.Assistant);   // ⭐ T-a
                     if (result == EmbarkResult.TooDeep && _tooDeepLogged.Add((c.Passenger, c.Vehicle))) Console.WriteLine(Riding.TooDeepMessage(c.Passenger, c.Vehicle));   // ⭐ CE-3623 ②, once
                     bool ok = result is EmbarkResult.Applied or EmbarkResult.AlreadyAboard;

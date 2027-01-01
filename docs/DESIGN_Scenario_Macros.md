@@ -12,6 +12,7 @@ known-rot: ⚠ the moved rows keep their ORIGINAL section references (§8.0, §9
   numbers; §13 maps each to its section here (the rules doc's stubs forward them too). Every related design links back (2026-11-01).
 known-conflict: none
 related-designs:
+  - docs/designs/city-life/DESIGN_City_Director.md — inserts the inject macros on its own (CE-13429); CE-13428 is the instructor's list of the same
   - designs/city-life/DESIGN_City_Pattern_Of_Life.md — population by zone and time; its crowds use §19.5's population area (ML-G4)
   - DESIGN_Civilians_And_Crowd_Control.md — OWNS CivilianHsm, the protest states and the crowd (by proximity) the protest population area uses
   - designs/animals/DESIGN_Animals.md — OWNS AnimalArea (AR-16, AB-9), the area population §19.5 generalises (ML-G4)
@@ -70,6 +71,74 @@ saved); the file keeps only the instance and its args. A scenario with parameter
 
 ⭐ The module picture — who registers the Expander and who calls it (the creation path, at load and at runtime `InsertMacro`) — is
 `DESIGN_Scenario_Rules.md` §00.5; the Expander is composed wherever entities are created, ⛔ never behind any switch (there is no rules switch either — SR-145) (SR-144).
+
+### 1.1 S3b — the instructor inserts an incident into the running exercise *(CE-13428, backend, `2027-01-01`; `build-state: BUILT` — as-built at the end of this section)*
+
+🔒 User `2027-01-01`: *"best if some incidents could be human player induced … also those stuff should be triggerable at runtime from UI (by instructor)"*.
+
+**INVENTORY** (graph + grep, `2027-01-01`): `search_graph` Class `.*(Inject|InsertMacro|MacroVerb|MacroPicker|Instructor).*` → 16 (none an instructor
+inject; the relevant ones: `MacroVerbs` / `MacroInsertion` — the ONE insertion path, `MacroPickerEntries` — the macro listing, `InstructorEndControl`)
+· Interface `.*(Inject|Macro|Instructor).*` → 2 (`IMacroLibrary`, `IInstructorService` — the training service, not this) · grep: ⭐ the
+**Game master** window (CE-4243, `DESIGN_Rules_View_UI.md` §8 GM-1…GM-5) already runs ANY shared action by hand as a one-shot rule
+(`GmOneShot` → a transient trigger through the host's creation path) — `InsertMacro` included, with its macro picker (CE-6637) and the point pick of
+its `At` (the map-pick broker). ⇒ ⭐ the instructor's inject is an **`InsertMacro` one-shot through the Game master** — what is missing is the
+shortcut (the incident list), an HTTP route and a `do` row. ⛔ No second insertion path.
+
+```mermaid
+classDiagram
+    direction LR
+    class GmOneShot { <<existing, Hrot.Presentation>> TriggerParamsJson(step) · +IncidentStep(macro, at, heading) NEW · +Create(creation, json) NEW (RulesBundle's body moved) }
+    class GameMasterWindow { <<existing>> Run(step) · +Incidents row NEW: one button per inject macro ⇒ the form holds InsertMacro }
+    class RulesBundle { <<existing>> CreateOneShot ⇒ GmOneShot.Create }
+    class IncidentCatalog { NEW, Hrot.Editor.AiShared · Injects() ⇒ macros/inject/*, with the macro's What line }
+    class DebugApiService { <<existing>> +InsertIncident(body) NEW · +Incidents() NEW }
+    class EditorVerifyWorld { <<existing>> +InsertIncident(body) NEW ⇒ the service }
+    class MacroVerbs { <<existing>> InsertMacro ⇒ MacroInsertion.Request }
+    GameMasterWindow --> GmOneShot : Run ⇒ createOneShot
+    RulesBundle --> GmOneShot : Create
+    DebugApiService --> GmOneShot : IncidentStep + Create
+    DebugApiService --> IncidentCatalog
+    GameMasterWindow --> IncidentCatalog : the buttons
+    EditorVerifyWorld --> DebugApiService : the do row
+    GmOneShot ..> MacroVerbs : the one-shot rule runs InsertMacro
+```
+*What the picture shows: every way in — the button, `POST /incidents/insert`, a `checks.json` `incident` do row — ends in the SAME one-shot rule
+(`GmOneShot.Create`), which runs the existing `InsertMacro` verb; the inserted incident expands through the creation path like any macro (SR-27).*
+
+```mermaid
+sequenceDiagram
+    participant I as Instructor (Game master ▸ Incidents) / POST /incidents/insert / do row
+    participant G as GmOneShot.Create
+    participant C as EntityCreation (the host's one path)
+    participant T as the one-shot trigger (Rules ▸ Game master (live))
+    participant V as InsertMacro → MacroInsertion.Request
+    participant X as the Expander (creation path)
+    I->>G: IncidentStep("inject/incident-car-bomb", at, heading)
+    G->>C: a TRANSIENT Trigger, when ScenarioTime ≥ 0, do [InsertMacro], maxFires 1
+    C->>T: created, fires on its next tick
+    T->>V: InsertMacro { Macro, At, Heading }
+    V->>X: MacroInstanceRequest
+    X-->>T: MacroExpansionStatus Done — the incident's own triggers run (the fuse, the emergency call)
+```
+
+**Mockup** (R-4143; scope: the new Incidents row only): [`docs/UX/instructor-injects-visual.svg`](UX/instructor-injects-visual.svg) — `scripts/gen-instructor-injects-mockup.py`.
+
+| decision | why |
+|---|---|
+| the gate is the **run** (`InstructorEnd.RunRefusal`: Live and started), as the instructor's End | ⛔ not "an objective exists" (the Game master's own gate): a scenario with no rule would refuse a legal inject |
+| `Incidents` lists `macros/inject/` only | the injects are the incident macros the instructor may drop in; any other macro stays in the full picker |
+| the do row `{"incident": {"macro", "at", "heading"}}` needs `"$doOrdersAreOperatorInputs"` | the instructor's input IS the test (CE-2618) |
+
+**AS BUILT** *(backend, `2027-01-01`)* — matches the diagrams; what they do not say:
+
+| | |
+|---|---|
+| the one path | `GmOneShot.IncidentStep` (`InsertMacro { Macro, At, Heading, ArgsRef -1 }`) + `GmOneShot.Create` (the transient trigger — `RulesBundle.CreateOneShot`'s body moved there, so the Game master and `POST /incidents/insert` create it the same way) |
+| the Game master | `Incidents` (from `IncidentCatalog`, the macro picker's own enumeration filtered to `inject/`) draws a row of `GlyphLabelButton`s (shared out of `DeviceForm`); a click `FillIncident`s the form; `RunRefusal` (set by `RulesBundle` = `InstructorEnd.RunRefusal`) replaces the "a rule exists" proxy where the host gives one |
+| HTTP | `GET /incidents` · `POST /incidents/insert {macro, at, heading?}` (cluster-gated like every mutation route) |
+| the do row | `{"incident": {…}}` → `IVerifyWorld.InsertIncident` → the service method (editor) / the route (cluster); the scenario must be `"live": true` — a Preview is refused, as an instructor's is |
+| ⚠ **found on the way — CE-3944** | a car bomb inserted AT RUNTIME never made its emergency call: the blast's crater lowered the instance marker 0.7 m, `SameAnchor` read that as the author moving it (SR-157), the macro was re-placed and its WAITING Emergency call re-hosted (Armed again, the Fuse already Achieved ⇒ no edge ⇒ never fired). ⭐ `SameAnchor` now compares the ground plane + heading. ⚠ **Left open:** a reconcile that rewrites a trigger mid-wait still restarts it (an args edit during a run) — see CE-3944 |
+| scenario | `scenarios/tests/ii-instructor-car-bomb` (the instructor drops the car bomb at 3 s; bursts at 24 s, a civilian hurt, the calls reach the HQ at 39 s) |
 
 ## 2. INVENTORY
 

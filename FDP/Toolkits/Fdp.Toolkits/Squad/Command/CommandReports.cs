@@ -94,6 +94,9 @@ namespace Fdp.Toolkit.Squad.Command
         ArmedResponse = 16,
         /// <summary>⭐ <c>CE-13379</c> (same design, §17) — "an animal is attacking people", at the request's point: a SMALL incident (<see cref="IncidentKind.DangerousAnimal"/>), its police only (APPENDED).</summary>
         DangerousAnimal = 17,
+        /// <summary>⭐ <c>CE-16046</c> (same design, CE-13372) — "a man is lying here badly hurt" (<see cref="CommandReport.Wia"/> = how many), nothing else seen or heard: a SMALL incident
+        /// (<see cref="IncidentKind.ManDown"/>), an ambulance only (APPENDED).</summary>
+        ManDown = 18,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — SALUTE's S: the size of an element.</summary>
