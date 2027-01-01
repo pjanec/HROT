@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → tutorial: a live finding of `lc-showcase-square` — CE-13436 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-18139 (the showcase is yours, CE-13398)**. From [unreal-ig's live run](NOTE_UnrealIg_To_Coordinator_Lc_Showcase_Square_Live_Findings.md), the user watching; the user's recording is on the NAS, and the IG's log has the stances and beacons as received. ⭐ The showcase passes 25 / 25 by the machine — these are REALISM defects (R-3130): fix the behaviour, ⛔ never bend a row.
+Dispatched at `66dd5be46e`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-18139 (the showcase is yours, CE-13398)**. From [unreal-ig's live run](NOTE_UnrealIg_To_Coordinator_Lc_Showcase_Square_Live_Findings.md), the user watching; the user's recording is on the NAS, and the IG's log has the stances and beacons as received. ⭐ The showcase passes 25 / 25 by the machine — these are REALISM defects (R-3130): fix the behaviour, ⛔ never bend a row.
 
 | row | what |
 |---|---|
