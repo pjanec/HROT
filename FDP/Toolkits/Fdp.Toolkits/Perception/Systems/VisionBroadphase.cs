@@ -252,7 +252,9 @@ namespace Fdp.Toolkit.Perception.Systems
                     if (force == ForceId.Neutral && view is EntityRepository world && Fdp.Toolkit.Combat.Armament.IsCivilianClass(world.GetDisType(entity))
                         && Fdp.Toolkit.Combat.Armament.LethalInHand(world, entity)) force = SeenByAll;
                     // ⭐⭐ CE-13379 — and an ANIMAL THAT ATTACKS: a stray is Neutral as the passers-by are. 📐 s6-dog-attack: it stood 3 m from a man for two minutes and nobody saw it
-                    if (Fdp.Toolkit.Animals.Animals.IsDangerous(view, entity)) force = SeenByAll;
+                    //   ⭐ and one of a kind that attacks, calm too (CE-13425). 📐 lc-showcase-dog-attack: police and dog both Neutral; the dog had let go of its man, and the officer walked past it at 1.5 m
+                    if (Fdp.Toolkit.Animals.Animals.IsDangerous(view, entity)
+                        || view is EntityRepository w && Fdp.Toolkit.Civilians.AnimalInView.Attacks(w, entity)) force = SeenByAll;
 
                     var pos = grid.Positions[head];
                     long key = Key(Cell(pos.X), Cell(pos.Y));
