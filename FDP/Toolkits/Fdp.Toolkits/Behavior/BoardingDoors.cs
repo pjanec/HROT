@@ -146,6 +146,8 @@ namespace Fdp.Toolkit.Behavior
 
         /// <summary>The room a man keeps off the hull he walks round, and his own half width (m).</summary>
         public const float HullRoomM = 0.3f, HalfManM = 0.25f;
+        /// <summary>A walk ends within 0.5 m of its point: this near a corner, he has reached it (m).</summary>
+        public const float AtCornerM = 0.6f;
 
         [System.ThreadStatic] private static Fdp.Toolkit.Navigation.VesselBoxes? t_hull;
 
@@ -165,10 +167,18 @@ namespace Fdp.Toolkit.Behavior
             boxes.Clear();
             boxes.Add(new Fdp.Toolkit.Navigation.VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y), Axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), HalfLength = length * 0.5f, HalfWidth = width * 0.5f, Entity = vehicle });
             var at = repo.GetComponentRO<SimTransform>(man).Position;
-            var detour = default(Fdp.Toolkit.Navigation.OpenWaterDetour);
-            var head = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(new Fdp.Toolkit.Navigation.Mover { Position = new Vector2(at.X, at.Y), Speed = 1.5f, HalfWidth = HalfManM, HalfLength = HalfManM, Pad = HullRoomM, Self = man },
-                                                                    new Vector2(point.X, point.Y), boxes, ref detour, new DryGround());
-            return head == new Vector2(point.X, point.Y) ? point : new Vector3(head, point.Z);
+            var from = new Vector2(at.X, at.Y);
+            var goal = new Vector2(point.X, point.Y);
+            var head = goal;
+            for (int corner = 0; corner < 4; corner++)   // a corner he is as good as at is behind him: from there to the next
+            {
+                var detour = default(Fdp.Toolkit.Navigation.OpenWaterDetour);
+                head = Fdp.Toolkit.Navigation.OpenWaterSteer.Heading(new Fdp.Toolkit.Navigation.Mover { Position = from, Speed = 1.5f, HalfWidth = HalfManM, HalfLength = HalfManM, Pad = HullRoomM, Self = man },
+                                                                     goal, boxes, ref detour, new DryGround());
+                if (head == goal || Vector2.Distance(head, new Vector2(at.X, at.Y)) > AtCornerM) break;
+                from = head;
+            }
+            return head == goal ? point : new Vector3(head, point.Z);
         }
 
         private readonly struct DryGround : Fdp.Toolkit.Navigation.IOpenWater { public bool IsOpen(Vector2 p) => true; }

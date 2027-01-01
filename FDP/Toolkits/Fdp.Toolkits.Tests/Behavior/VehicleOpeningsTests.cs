@@ -363,7 +363,9 @@ namespace Fdp.Toolkit.Behavior.Tests
                     var q = at + (next - at) * f - origin;
                     Assert.False(MathF.Abs(q.X) < 3.8f && MathF.Abs(q.Y) < 2f, $"leg {legs} crosses the hull at ({q.X:0.0}, {q.Y:0.0})");   // ★
                 }
-                _w.GetComponentRW<SimTransform>(walker).Position = next;
+                // ★ a walk ends up to 0.5 m short of its point: a corner as good as reached is behind him (📐 one of six stood at it until his boarding was given up)
+                var way = next - at;
+                _w.GetComponentRW<SimTransform>(walker).Position = next == goal ? next : next - way / way.Length() * 0.45f;
                 if (next == goal) break;
             }
             Assert.InRange(legs, 1, 4);

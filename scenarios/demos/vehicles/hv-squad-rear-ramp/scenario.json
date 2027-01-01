@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "indirect-fire-range",
-    "description": "What: A Puma with a rear ramp and a VAB with two rear doors. A section of six stands in front of each, boards, rides 60 m, gets out and walks on past the vehicle. Judge: every man goes in and out at the REAR, never through the hull; the ramp is down before the first man and comes up after the last."
+    "description": "What: A Puma with a rear ramp and a VAB with two rear doors. A section of six stands in front of each, boards, rides 60 m, gets out and walks off. How to judge: every man walks round the vehicle to its rear and never through the hull; the Puma's ramp is down before the first man goes in and comes up after the last; they go over it one after another; getting out, all of them stand behind the vehicle, never beside or in front of it."
   },
   "entities": {
     "6b1694ac-67c1-59c0-beb7-3c28f1581860": {
@@ -382,7 +382,7 @@
           },
           "when": {
             "$type": "ScenarioTime",
-            "fromSeconds": 135
+            "fromSeconds": 130
           },
           "do": [
             {
@@ -392,8 +392,8 @@
                 "behavior": "Order.Move",
                 "params": {
                   "Location": [
-                    700,
-                    150,
+                    630,
+                    170,
                     0
                   ]
                 }
@@ -775,7 +775,7 @@
           },
           "when": {
             "$type": "ScenarioTime",
-            "fromSeconds": 135
+            "fromSeconds": 130
           },
           "do": [
             {
@@ -785,8 +785,8 @@
                 "behavior": "Order.Move",
                 "params": {
                   "Location": [
-                    700,
-                    210,
+                    630,
+                    230,
                     0
                   ]
                 }
