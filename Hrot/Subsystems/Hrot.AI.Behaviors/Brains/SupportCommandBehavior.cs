@@ -239,9 +239,8 @@ namespace Hrot.AI.Behaviors.Brains
                 ref var book = ref world.GetComponentRW<IncidentBook>(self);
                 for (int i = 0; i < IncidentBook.Capacity; i++)
                 {
-                    ref var picture = ref book.Slots[i];
-                    if (picture.State == IncidentState.None) continue;
-                    IncidentScene.ReportFire(ref picture, self, world, now);   // ⭐ CE-13356 (SD-12) — a responder on scene who sees the fire reports it
+                    if (book.Slots[i].State == IncidentState.None) continue;
+                    IncidentScene.ReportFire(ref book, i, self, world, now);   // ⭐ CE-13356 (SD-12) — a responder on scene who sees the fire reports it
                 }
             }
             FireService(ref ws, self, world, now);   // ⭐ CE-2615
@@ -250,10 +249,9 @@ namespace Hrot.AI.Behaviors.Brains
                 ref var book = ref world.GetComponentRW<IncidentBook>(self);
                 for (int i = 0; i < IncidentBook.Capacity; i++)
                 {
-                    ref var picture = ref book.Slots[i];
-                    if (picture.State == IncidentState.None) continue;
-                    IncidentScene.Ask(in p, ref picture, i, self, world, now);   // ⭐ CE-13315 slice C — the scene plan's places, once per incident
-                    IncidentScene.SendAgain(ref picture, self, world);   // ⭐ CE-16046 — before the answers: who is already on the way keeps the first places
+                    if (book.Slots[i].State == IncidentState.None) continue;
+                    IncidentScene.Ask(in p, ref book.Slots[i], i, self, world, now);   // ⭐ CE-13315 slice C — the scene plan's places, once per incident
+                    IncidentScene.SendAgain(ref book, i, self, world);   // ⭐ CE-16046 — before the answers: who is already on the way keeps the first places
                 }
             }
             Emergency(ref ws, self, world, RequestKind.Casevac, EmergencyService.Ambulance, SupportAsset.Ambulance, now);   // ⭐ CE-13315
@@ -265,18 +263,17 @@ namespace Hrot.AI.Behaviors.Brains
                 ref var book = ref world.GetComponentRW<IncidentBook>(self);
                 for (int i = 0; i < IncidentBook.Capacity; i++)
                 {
-                    ref var picture = ref book.Slots[i];
-                    if (picture.State == IncidentState.None) continue;
-                    Helicopters(ref ws, ref picture, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
-                    IncidentMachine.Advance(in p, ref picture, self, world, now);   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
-                    IncidentScene.OrderCordon(ref picture, self, world, now);   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
-                    IncidentScene.OrderLaneClosure(in picture, self, world);   // ⭐ CE-13364 — an accident: one lane instead of the cordon
-                    IncidentScene.OrderMedics(ref picture, self, world, now);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene
-                    IncidentScene.OrderArmedResponse(ref picture, self, world, now);   // ⭐ CE-13391
-                    IncidentScene.OrderArrest(ref picture, self, world, now);   // ⭐ CE-13375 — the officer of a police car standing at an arrest
-                    IncidentScene.PublishCcs(ref picture, self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded
-                    IncidentScene.FreePlaces(ref picture, self, world);   // ⭐ CE-13434
-                    IncidentScene.CallIn(ref picture, self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working
+                    if (book.Slots[i].State == IncidentState.None) continue;
+                    Helicopters(ref ws, ref book.Slots[i], i, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
+                    IncidentMachine.Advance(in p, ref book, i, self, world, now);   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
+                    IncidentScene.OrderCordon(ref book, i, self, world, now);   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
+                    IncidentScene.OrderLaneClosure(ref book, i, self, world);   // ⭐ CE-13364 — an accident: one lane instead of the cordon
+                    IncidentScene.OrderMedics(ref book, i, self, world, now);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene
+                    IncidentScene.OrderArmedResponse(ref book, i, self, world, now);   // ⭐ CE-13391
+                    IncidentScene.OrderArrest(ref book, i, self, world, now);   // ⭐ CE-13375 — the officer of a police car standing at an arrest
+                    IncidentScene.PublishCcs(ref book.Slots[i], self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded
+                    IncidentScene.FreePlaces(ref book.Slots[i], self, world);   // ⭐ CE-13434
+                    IncidentScene.CallIn(ref book, i, self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working
                 }
             }
             return NodeStatus.Running;
@@ -289,34 +286,46 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         private static void FireService(ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now)
         {
-            int req = CommandPictureOps.FirstRequest(world, self, RequestKind.FireService);
-            if (req < 0) return;
+            if (!world.HasComponent<CommandPicture>(self)) return;
+            int stuck = 0;   // ⭐ CE-13432 (D-6) — the incidents whose request cannot be served now: the next incident's is tried
+            for (int pass = 0; pass < 2; pass++)
+                for (int req = 0; req < world.GetComponentRO<CommandPicture>(self).Requests.Count; req++)
+                {
+                    var request = world.GetComponentRO<CommandPicture>(self).Requests.Items[req];
+                    if (request.Kind != RequestKind.FireService) continue;
+                    int slot = SlotOf(world, self, request.At, request.Kind);
+                    if (IsMajor(world, self, slot) != (pass == 0) || (stuck & (1 << (slot + 1))) != 0) continue;   // majors first
+                    if (ServeFire(ref ws, self, world, now, req, request.At, slot)) return;
+                    stuck |= 1 << (slot + 1);
+                }
+        }
+
+        private static bool ServeFire(ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now, int req, Vector3 at, int slot)
+        {
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
-            var at = world.GetComponentRO<CommandPicture>(self).Requests.Items[req].At;
-            var engine = Free(world, self, SupportAsset.FireService, Entity.Null);
+            var engine = Free(world, self, SupportAsset.FireService, Entity.Null, incident: slot);
             if (engine.IsNull)
             {
                 // ⭐⭐ CE-13356 (§21.4 "then a Fire station") — none free ⇒ the nearest fire station with an engine in stock launches one, as for the ambulance
                 //   and the police (⛔ the HQ never takes from the stock itself, IR-25); the request waits for the group to join
-                int waiting = SlotOf(world, self, at);
-                if (waiting >= 0 && world.GetComponentRO<IncidentBook>(self).Slots[waiting].FireLaunchedAt is var lastFire && lastFire > 0d && now - lastFire < LaunchRetrySeconds) return;
+                if (slot >= 0 && world.GetComponentRO<IncidentBook>(self).Slots[slot].FireLaunchedAt is var lastFire && lastFire > 0d && now - lastFire < LaunchRetrySeconds) return false;
                 var station = NearestStation(world, self, EmergencyService.Fire, at, out long type);
-                if (!Launch(world, self, station, type)) return;
-                if (waiting >= 0)
+                if (!Launch(world, self, station, type)) return false;
+                if (slot >= 0)
                 {
-                    ref var slot = ref world.GetComponentRW<IncidentBook>(self).Slots[waiting];
-                    slot.FireLaunchedAt = now;
-                    slot.Dispatches++;
+                    ref var launched = ref world.GetComponentRW<IncidentBook>(self).Slots[slot];
+                    launched.FireLaunchedAt = now;
+                    launched.Dispatches++;
                 }
                 ws.StationLaunches++;
-                return;
+                return true;
             }
             var vehicle = VehicleOf(world, engine);
             if (!vehicle.IsNull)
             {
                 // ⭐⭐ CE-13356 (§16b, FR-1…FR-5) — a station's engine comes as a GROUP: its commander runs the fire commander's play, FireResponse
                 //   (rescue first, then the engine set to work 15 m off — R-4459 / R-4460), ⛔ never Firefight straight at the engine
-                var ccs = IncidentAt(world, self, at, out var picture, out _) && picture.HasRvp != 0 ? picture.Rvp : (Vector3)at;
+                var ccs = IncidentAt(world, self, at, RequestKind.FireService, out var picture, out _) && picture.HasRvp != 0 ? picture.Rvp : at;
                 CommandOrders.Assign(world, self, engine, BehaviorNames.FireResponse, JsonSerializer.Serialize(new FireResponseOrder
                 {
                     Scene = at, Ccs = ccs, Engine = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(CommandPictureOps.NetIdOf(world, vehicle))),   // its network id (the picture's key)
@@ -328,7 +337,9 @@ namespace Hrot.AI.Behaviors.Brains
             CommandPictureOps.Answered(world, self, req);
             ws.Answered++;
             ws.FireJobs++;
-            CountDispatch(world, self, SlotOf(world, self, at));
+            if (slot >= 0) world.GetComponentRW<IncidentBook>(self).Slots[slot].Give(UnitId(world, engine));
+            CountDispatch(world, self, slot);
+            return true;
         }
 
         /// <summary>
@@ -340,59 +351,84 @@ namespace Hrot.AI.Behaviors.Brains
         private static void Emergency(ref SupportCommandState ws, Entity self, EntityRepository world, RequestKind kind, EmergencyService service,
             SupportAsset asset, SimInstant now, float answerWithinSeconds = 0f)
         {
-            int req = CommandPictureOps.FirstRequest(world, self, kind);
-            if (req < 0) return;
-            var at = world.GetComponentRO<CommandPicture>(self).Requests.Items[req].At;
-            if (service == EmergencyService.Ambulance && IncidentAt(world, self, at, out var known, out _) && EnoughAmbulances(world, self, in known))
+            if (!world.HasComponent<CommandPicture>(self)) return;
+            // ⭐ CE-13432 (D-6) — the major incidents' requests first, then the rest, each in call order; one that cannot be served now (its scene plan not ready, its
+            //   station not ready) keeps waiting and the next INCIDENT's is tried; one is served a tick
+            int stuck = 0;
+            for (int pass = 0; pass < 2; pass++)
+                for (int req = 0; req < world.GetComponentRO<CommandPicture>(self).Requests.Count; req++)
+                {
+                    var request = world.GetComponentRO<CommandPicture>(self).Requests.Items[req];
+                    if (request.Kind != kind) continue;
+                    int slot = SlotOf(world, self, request.At, kind);
+                    if (IsMajor(world, self, slot) != (pass == 0) || (stuck & (1 << (slot + 1))) != 0) continue;
+                    if (Serve(ref ws, self, world, req, request.At, slot, kind, service, asset, now, answerWithinSeconds)) return;
+                    stuck |= 1 << (slot + 1);
+                }
+        }
+
+        /// <summary>One call's answer; false ⇒ nothing could be done for it now.</summary>
+        private static bool Serve(ref SupportCommandState ws, Entity self, EntityRepository world, int req, Vector3 at, int slot, RequestKind kind,
+            EmergencyService service, SupportAsset asset, SimInstant now, float answerWithinSeconds)
+        {
+            if (service == EmergencyService.Ambulance && IncidentAt(world, self, at, kind, out var known, out _) && EnoughAmbulances(world, self, slot, in known))
             {
                 CommandPictureOps.Answered(world, self, req);   // ⭐⭐ CE-16044 (IR-2) — another call about the same hurt people: those on the way are enough
-                return;
+                return true;
+            }
+            if (service == EmergencyService.Police && IncidentAt(world, self, at, kind, out _, out _) && PoliceOnTheWay(world, self, slot))
+            {
+                CommandPictureOps.Answered(world, self, req);   // ⭐⭐ CE-13451 — another witness of the same small incident: the car sent is enough
+                return true;
             }
             // ⭐ CE-13316 (SD-13) — the NEAREST free car that could reach the scene in PatrolAnswerSeconds; else the station launches one
-            var vehicle = FreeVehicle(world, self, asset, (Vector3)at, answerWithinSeconds);
+            var vehicle = FreeVehicle(world, self, asset, at, answerWithinSeconds, slot);
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
             if (!vehicle.IsNull)
             {
                 // ⭐ CE-13315 slice C (§21.6) — a call that is this incident's is an EmergencyRun to the scene plan's places; it waits for them
-                if (IncidentAt(world, self, at, out var picture, out int its))
+                if (IncidentAt(world, self, at, kind, out var picture, out _))
                 {
-                    if (!IncidentScene.Ready(in picture)) return;
-                    IncidentScene.Run(world, self, vehicle, service, ref world.GetComponentRW<IncidentBook>(self).Slots[its]);
+                    if (!IncidentScene.Ready(in picture)) return false;
+                    IncidentScene.Run(world, self, vehicle, service, ref world.GetComponentRW<IncidentBook>(self).Slots[slot]);
                 }
                 else
+                {
                     CommandOrders.Assign(world, self, vehicle, BehaviorNames.MoveToLocation, JsonSerializer.Serialize(new MoveToLocationParamsJsonDto
                     {
                         Location = at, Speed = CallSpeed, ArrivalRadius = CallArrivalRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority,
                     }, json), newOrder: true);
+                    if (slot >= 0) world.GetComponentRW<IncidentBook>(self).Slots[slot].Give(CommandPictureOps.NetIdOf(world, vehicle));
+                }
                 CommandPictureOps.Answered(world, self, req);
                 ws.Answered++;
                 ws.EmergencyJobs++;
-                CountDispatch(world, self, SlotOf(world, self, at));
-                return;
+                CountDispatch(world, self, slot);
+                return true;
             }
-            if (service == EmergencyService.Police && IncidentAt(world, self, at, out var small, out _) && small.Kind == IncidentKind.ManDown)
+            if (service == EmergencyService.Police && IncidentAt(world, self, at, kind, out var small, out _) && small.Kind == IncidentKind.ManDown)
             {
                 CommandPictureOps.Answered(world, self, req);   // ⭐ CE-16046 — a man down: a patrol near by goes to him, no car leaves its station for it
-                return;
+                return true;
             }
-            int waiting = SlotOf(world, self, at);
-            if (waiting >= 0)
+            if (slot >= 0)
             {
-                var held = world.GetComponentRO<IncidentBook>(self).Slots[waiting];
+                var held = world.GetComponentRO<IncidentBook>(self).Slots[slot];
                 SimInstant last = service == EmergencyService.Ambulance ? held.AmbulanceLaunchedAt : service == EmergencyService.ArmedResponse ? held.ArmedLaunchedAt : held.PoliceLaunchedAt;
-                if (last > 0d && now - last < LaunchRetrySeconds) return;
+                if (last > 0d && now - last < LaunchRetrySeconds) return false;
             }
             var station = NearestStation(world, self, service, at, out long type);
-            if (!Launch(world, self, station, type)) return;
-            if (waiting >= 0)
+            if (!Launch(world, self, station, type)) return false;
+            if (slot >= 0)
             {
-                ref var slot = ref world.GetComponentRW<IncidentBook>(self).Slots[waiting];
-                if (service == EmergencyService.Ambulance) slot.AmbulanceLaunchedAt = now;
-                else if (service == EmergencyService.ArmedResponse) slot.ArmedLaunchedAt = now;
-                else slot.PoliceLaunchedAt = now;
-                slot.Dispatches++;
+                ref var launched = ref world.GetComponentRW<IncidentBook>(self).Slots[slot];
+                if (service == EmergencyService.Ambulance) launched.AmbulanceLaunchedAt = now;
+                else if (service == EmergencyService.ArmedResponse) launched.ArmedLaunchedAt = now;
+                else launched.PoliceLaunchedAt = now;
+                launched.Dispatches++;
             }
             ws.StationLaunches++;
+            return true;
         }
 
         /// <summary>
@@ -437,26 +473,27 @@ namespace Hrot.AI.Behaviors.Brains
         /// wider, higher ring stood off from the police's. A free one in the roster is ordered; else the nearest station of the service holding one launches it
         /// (once per <see cref="LaunchRetrySeconds"/>), and it is ordered when its group joins. Each ONCE per incident. ⛔ It never lands (row 2's).
         /// </summary>
-        private static void Helicopters(ref SupportCommandState ws, ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        private static void Helicopters(ref SupportCommandState ws, ref IncidentPicture picture, int slot, Entity self, EntityRepository world, SimInstant now)
         {
             if (IncidentPictureOps.IsSmall(picture.Kind)) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
             if (picture.State < IncidentState.Called) return;   // ⭐ PD-2 — "when the incident opens"
             var scene = picture.Point;
-            Watch(ref picture.PoliceHeliSent, ref picture.PoliceHeliLaunchedAt, ref picture.Dispatches, ref ws, self, world, now, EmergencyService.Police, scene, 0f, 0f, 0f);
-            Watch(ref picture.NewsHeliSent, ref picture.NewsHeliLaunchedAt, ref picture.Dispatches, ref ws, self, world, now, EmergencyService.News, scene, NewsOrbitRadiusM, NewsOrbitHeightAgl, NewsOrbitStandoffM);
+            Watch(ref picture.PoliceHeliSent, ref picture.PoliceHeliLaunchedAt, ref picture, slot, ref ws, self, world, now, EmergencyService.Police, scene, 0f, 0f, 0f);
+            Watch(ref picture.NewsHeliSent, ref picture.NewsHeliLaunchedAt, ref picture, slot, ref ws, self, world, now, EmergencyService.News, scene, NewsOrbitRadiusM, NewsOrbitHeightAgl, NewsOrbitStandoffM);
         }
 
-        private static void Watch(ref byte sent, ref SimInstant launchedAt, ref ushort dispatches, ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now,
+        private static void Watch(ref byte sent, ref SimInstant launchedAt, ref IncidentPicture picture, int slot, ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now,
             EmergencyService service, Vector3 scene, float radius, float height, float standoff)
         {
             if (sent != 0) return;
-            var heli = FreeHelicopter(world, self, service);
+            var heli = FreeHelicopter(world, self, service, slot);
             if (!heli.IsNull)
             {
                 CommandOrders.Assign(world, self, heli, BehaviorNames.WatchOrbit, JsonSerializer.Serialize(new WatchOrbitOrder
                 {
                     Scene = scene, RadiusM = radius, HeightAgl = height, StandoffM = standoff,
                 }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+                picture.Give(CommandPictureOps.NetIdOf(world, heli));
                 sent = 1;
                 return;
             }
@@ -465,11 +502,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (!Launch(world, self, station, type)) return;
             launchedAt = now;
             ws.StationLaunches++;
-            dispatches++;
+            picture.Dispatches++;
         }
 
         /// <summary>⭐ <c>CE-13357</c> — a free helicopter of <paramref name="service"/> in the roster (a group's vehicle), or Null.</summary>
-        private static Entity FreeHelicopter(EntityRepository world, Entity self, EmergencyService service)
+        private static Entity FreeHelicopter(EntityRepository world, Entity self, EmergencyService service, int slot)
         {
             if (!world.HasComponent<UnitRoster>(self)) return Entity.Null;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -479,7 +516,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (g.IsNull || !world.IsAlive(g)) continue;
                 var v = CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !IsAircraft(world, v) || ServiceOf(world, v)?.Service != service) continue;
-                if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v)) continue;
+                if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v) || HeldElsewhere(world, self, slot, CommandPictureOps.NetIdOf(world, v))) continue;
                 return v;
             }
             return Entity.Null;
@@ -493,7 +530,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// can take everyone reported hurt. ⛔ Before, every caller brought his own: 📐 lc-showcase-patrol-notices, one man down, a patrol and two shoppers calling ⇒ a second ambulance.
         /// ⛔ Only at a SMALL incident, where a caller sees everyone who is hurt. At a blast nobody who calls can count them, so every call about hurt people brings one: 📐 lc-showcase-square, two ambulances instead of four.
         /// </summary>
-        private static bool EnoughAmbulances(EntityRepository world, Entity self, in IncidentPicture picture)
+        private static bool EnoughAmbulances(EntityRepository world, Entity self, int slot, in IncidentPicture picture)
         {
             if (!IncidentPictureOps.IsSmall(picture.Kind) || picture.Wia == 0 || !world.HasComponent<UnitRoster>(self)) return false;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -503,7 +540,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != SupportAsset.Ambulance) continue;
                 var v = CarOf(world, g);
-                if (v.IsNull || !CombatLife.IsAlive(world, v) || IsAircraft(world, v)) continue;
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || IsAircraft(world, v) || HeldElsewhere(world, self, slot, CommandPictureOps.NetIdOf(world, v))) continue;
                 if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v)) places += HurtPerAmbulance;
             }
             return places >= picture.Wia;
@@ -513,10 +550,41 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool HasBook(EntityRepository world, Entity self)
             => world.IsComponentTypeRegistered<IncidentBook>() && world.HasComponent<IncidentBook>(self);
 
-        /// <summary>⭐ <c>CE-13432</c> (§21.5a D-2) — the slot of the book a request at <paramref name="at"/> belongs to, or −1. ⭐ S1: always slot 0 while it is open —
-        /// the ONE place that changes when a call may join another slot.</summary>
-        private static int SlotOf(EntityRepository world, Entity self, Vector3 at)
-            => HasBook(world, self) && world.GetComponentRO<IncidentBook>(self).Slots[0].State != IncidentState.None ? 0 : -1;
+        /// <summary>⭐ <c>CE-13432</c> (§21.5a D-2) — the incident a request at <paramref name="at"/> belongs to (<see cref="IncidentPictureOps.SlotFor"/>, the one rule the fold uses;
+        /// a request of no incident there goes to the nearest), or −1 when there is none.</summary>
+        internal static int SlotOf(EntityRepository world, Entity self, Vector3 at, RequestKind kind)
+        {
+            if (!HasBook(world, self)) return -1;
+            ref readonly var book = ref world.GetComponentRO<IncidentBook>(self);
+            int slot = IncidentPictureOps.SlotFor(in book, at, kind);
+            return slot >= 0 && book.Slots[slot].State != IncidentState.None ? slot : IncidentPictureOps.NearestOpen(in book, at);
+        }
+
+        private static bool IsMajor(EntityRepository world, Entity self, int slot)
+            => slot >= 0 && world.GetComponentRO<IncidentBook>(self).Slots[slot].Kind == IncidentKind.Major;
+
+        /// <summary>⭐ <c>CE-13432</c> (D-3) — <paramref name="unit"/> belongs to another incident than <paramref name="slot"/>.</summary>
+        private static bool HeldElsewhere(EntityRepository world, Entity self, int slot, int unit)
+            => HasBook(world, self) && world.GetComponentRO<IncidentBook>(self).HeldElsewhere(slot, unit);
+
+        /// <summary>The id an incident holds <paramref name="unit"/> by: its vehicle's, else its own.</summary>
+        private static int UnitId(EntityRepository world, Entity unit)
+        {
+            var v = CarOf(world, unit);
+            return CommandPictureOps.NetIdOf(world, v.IsNull ? unit : v);
+        }
+
+        /// <summary>A police call of the incident in <paramref name="slot"/> is still unanswered.</summary>
+        internal static bool PoliceCallPending(EntityRepository world, Entity self, int slot)
+        {
+            if (!world.HasComponent<CommandPicture>(self)) return false;
+            for (int i = 0; i < world.GetComponentRO<CommandPicture>(self).Requests.Count; i++)
+            {
+                var request = world.GetComponentRO<CommandPicture>(self).Requests.Items[i];
+                if (request.Kind == RequestKind.Police && SlotOf(world, self, request.At, request.Kind) == slot) return true;
+            }
+            return false;
+        }
 
         /// <summary>⭐ <c>CE-13432</c> (D-4) — an order went out for the incident in <paramref name="slot"/>.</summary>
         private static void CountDispatch(EntityRepository world, Entity self, int slot)
@@ -524,11 +592,31 @@ namespace Hrot.AI.Behaviors.Brains
             if (slot >= 0) world.GetComponentRW<IncidentBook>(self).Slots[slot].Dispatches++;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13451</c> — a police car was already ordered to the SMALL incident in <paramref name="slot"/>: every caller of it brings no car of his own (the police's
+        /// half of <see cref="EnoughAmbulances"/>). A major incident keeps a car per call.
+        /// </summary>
+        private static bool PoliceOnTheWay(EntityRepository world, Entity self, int slot)
+        {
+            if (slot < 0 || !world.HasComponent<UnitRoster>(self)) return false;
+            ref readonly var book = ref world.GetComponentRO<IncidentBook>(self);
+            if (!IncidentPictureOps.IsSmall(book.Slots[slot].Kind)) return false;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != SupportAsset.Police) continue;
+                var v = CarOf(world, g);
+                if (!v.IsNull && CombatLife.IsAlive(world, v) && !IsAircraft(world, v) && book.Slots[slot].Holds(CommandPictureOps.NetIdOf(world, v))) return true;
+            }
+            return false;
+        }
+
         /// <summary>⭐ <c>CE-13315</c> slice C — a request at <paramref name="at"/> belongs to the HQ's incident (within its merge distance).</summary>
-        private static bool IncidentAt(EntityRepository world, Entity self, Vector3 at, out IncidentPicture picture, out int slot)
+        private static bool IncidentAt(EntityRepository world, Entity self, Vector3 at, RequestKind kind, out IncidentPicture picture, out int slot)
         {
             picture = default;
-            slot = SlotOf(world, self, at);
+            slot = SlotOf(world, self, at, kind);
             if (slot < 0) return false;
             picture = world.GetComponentRO<IncidentBook>(self).Slots[slot];
             float merge = picture.MergeMetres > 0f ? picture.MergeMetres : IncidentPictureOps.DefaultMergeMetres;
@@ -542,7 +630,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <paramref name="withinSeconds"/> is given — only one that could actually get there in that time, so a patrol car two districts away is not sent
         /// while a station could launch one. 📐 Reach is judged at <see cref="AnswerSpeedMps"/>, a town car's average through traffic.
         /// </summary>
-        private static Entity FreeVehicle(EntityRepository world, Entity self, SupportAsset kind, Vector3 at = default, float withinSeconds = 0f)
+        private static Entity FreeVehicle(EntityRepository world, Entity self, SupportAsset kind, Vector3 at, float withinSeconds, int slot)
         {
             if (!world.HasComponent<UnitRoster>(self)) return Entity.Null;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -556,6 +644,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = CarOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
                 if (IsAircraft(world, v)) continue;   // ⭐ CE-13357 — a road run is a CAR's: the police helicopter is the police too, but it watches (Helicopters)
+                if (HeldElsewhere(world, self, slot, CommandPictureOps.NetIdOf(world, v))) continue;   // ⭐ CE-13432 — another incident's
                 if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }
                 var p = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
                 float m = new Vector2(p.X - at.X, p.Y - at.Y).Length();
@@ -832,9 +921,12 @@ namespace Hrot.AI.Behaviors.Brains
             return best < float.MaxValue;
         }
 
+        /// <summary><see cref="Free"/> asked for no incident: one's units are not kept from it.</summary>
+        public const int NoIncidentFilter = int.MinValue;
+
         /// <summary>The first live, free asset of <paramref name="kind"/> in the HQ's roster (never <paramref name="not"/>), or Null. ⭐ CE-4589 —
         /// <paramref name="slots"/> ≠ 0 ⇒ only roster slots whose bit is set (the designated reserve, HQ-11).</summary>
-        public static Entity Free(EntityRepository world, Entity self, SupportAsset kind, Entity not, int slots = 0)
+        public static Entity Free(EntityRepository world, Entity self, SupportAsset kind, Entity not, int slots = 0, int incident = NoIncidentFilter)
         {
             if (!world.HasComponent<UnitRoster>(self)) return Entity.Null;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -845,6 +937,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (a.IsNull || a.Equals(not) || !world.IsAlive(a) || !CombatLife.IsAlive(world, a)) continue;
                 if (KindOf(world, a) != kind || CommandOrders.Busy(world, self, a) || OnFireMission(world, a) || JustOrdered(world, self, a)) continue;
                 if (kind == SupportAsset.StrikePlane && !PlaneReady(world, a)) continue;   // ⭐ CE-13143
+                if (incident != NoIncidentFilter && HeldElsewhere(world, self, incident, UnitId(world, a))) continue;   // ⭐ CE-13432
                 return a;
             }
             return Entity.Null;

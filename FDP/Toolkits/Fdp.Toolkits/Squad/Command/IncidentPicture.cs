@@ -102,7 +102,53 @@ namespace Fdp.Toolkit.Squad.Command
         public SimInstant PoliceHeliLaunchedAt, NewsHeliLaunchedAt;
         /// <summary>⭐ <c>CE-13434</c> — 1 while an ambulance waits for a stand to come free: no stand was left when it was sent or called in.</summary>
         public byte AmbulancesWaiting;
+
+        /// <summary>Units one incident can hold: twice the HQ's roster, for the ids of units that have left it stay. ⚠ 8 was too few: 📐 <c>lc-showcase-square</c> sends more, and the
+        /// ambulance that fell off the table was never called in.</summary>
+        public const int MaxUnits = 2 * Fdp.Core.CommandHierarchy.UnitRoster.Capacity;
+        /// <summary>⭐⭐ <c>CE-13432</c> (§21.5a D-3) — the network ids of the VEHICLES the HQ ordered for this incident (the identity <see cref="Stands"/> holds), and per unit
+        /// which once-per-incident orders it was given. A unit of an open slot is busy for every other slot.</summary>
+        public IncidentUnits Units;
+        public IncidentUnitOrders UnitOrders;
+        public byte UnitCount;
+
+        private readonly int IndexOfUnit(int unit)
+        {
+            if (unit == 0) return -1;
+            for (int i = 0; i < UnitCount; i++) if (Units[i] == unit) return i;
+            return -1;
+        }
+
+        /// <summary><paramref name="unit"/> was ordered for this incident.</summary>
+        public readonly bool Holds(int unit) => IndexOfUnit(unit) >= 0;
+
+        /// <summary><paramref name="unit"/> was given <paramref name="what"/> for this incident.</summary>
+        public readonly bool Ordered(int unit, IncidentOrders what) => IndexOfUnit(unit) is >= 0 and var i && (UnitOrders[i] & (byte)what) != 0;
+
+        /// <summary><paramref name="unit"/> is ordered for this incident (kept once; a full table keeps no more).</summary>
+        public void Give(int unit, IncidentOrders what = default)
+        {
+            int i = IndexOfUnit(unit);
+            if (i < 0)
+            {
+                if (unit == 0 || UnitCount >= MaxUnits) return;
+                i = UnitCount++;
+                Units[i] = unit;
+                UnitOrders[i] = 0;
+            }
+            UnitOrders[i] |= (byte)what;
+        }
     }
+
+    /// <summary>⭐ <c>CE-13432</c> — the orders an incident gives a unit ONCE.</summary>
+    [Flags]
+    public enum IncidentOrders : byte { GaveCordon = 1, GaveLaneClosure = 2, GaveArmedResponse = 4, GaveArrest = 8, GaveMedics = 16 }   // ⚠ the DDS code generator puts every enum here in one scope: names unique
+
+    [System.Runtime.CompilerServices.InlineArray(IncidentPicture.MaxUnits)]
+    public struct IncidentUnits { private int _0; }
+
+    [System.Runtime.CompilerServices.InlineArray(IncidentPicture.MaxUnits)]
+    public struct IncidentUnitOrders { private byte _0; }
 
     /// <summary>The slots of <see cref="IncidentBook"/>.</summary>
     [System.Runtime.CompilerServices.InlineArray(IncidentBook.Capacity)]
@@ -122,6 +168,14 @@ namespace Fdp.Toolkit.Squad.Command
         public IncidentSlots Slots;
         /// <summary>The number of the incident opened last.</summary>
         public ushort NextId;
+
+        /// <summary>⭐ <c>CE-13432</c> (D-3) — <paramref name="unit"/> belongs to an open incident other than <paramref name="slot"/> (−1: to any).</summary>
+        public readonly bool HeldElsewhere(int slot, int unit)
+        {
+            for (int i = 0; i < Capacity; i++)
+                if (i != slot && Slots[i].State != IncidentState.None && Slots[i].Holds(unit)) return true;
+            return false;
+        }
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -217,11 +271,49 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>A request farther than this from the incident's point does not move it (m).</summary>
         public const float DefaultMergeMetres = 300f;
 
+        /// <summary>⭐ <c>CE-13432</c> (§21.5a D-2) — a call that asks for help at an incident whatever it is: it joins an open incident there of any kind
+        /// (a man lying hurt is a casualty call too, CE-16044: no second ambulance for the same scene).</summary>
+        public static bool IsServiceCall(RequestKind call)
+            => call is RequestKind.Casevac or RequestKind.FireService or RequestKind.Police or RequestKind.ShotsFired or RequestKind.ArmedResponse or RequestKind.ManDown;
+
         /// <summary>
-        /// A Casevac / Police / FireService / accident / held-suspect request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
-        /// one within the merge distance moves the point to it; Casevac counts keep the highest of each. Any other request is ignored.
-        /// ⭐ <c>CE-13432</c> S1 — the incident is slot 0 of <see cref="IncidentBook"/>.
-        /// Serial code only (the staff's inbox): it adds the component with its values.
+        /// ⭐⭐ <c>CE-13432</c> (§21.5a D-2) — the ONE answer to "which incident is this call about": the nearest open slot within its merge distance whose kind
+        /// is compatible (the same kind, or <see cref="IsServiceCall"/>); else the first free slot (the call opens it); a full book ⇒ the nearest open slot.
+        /// </summary>
+        public static int SlotFor(in IncidentBook book, Vector3 at, RequestKind call)
+        {
+            int best = -1, free = -1;
+            float bestM = float.MaxValue;
+            for (int i = 0; i < IncidentBook.Capacity; i++)
+            {
+                ref readonly var p = ref book.Slots[i];
+                if (p.State == IncidentState.None) { if (free < 0) free = i; continue; }
+                float d = Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y));
+                float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
+                if (d <= merge && d < bestM && (IsServiceCall(call) || p.Kind == KindOf(call))) { bestM = d; best = i; }
+            }
+            return best >= 0 ? best : free >= 0 ? free : NearestOpen(in book, at);
+        }
+
+        /// <summary>The open slot whose point is nearest <paramref name="at"/>, or −1.</summary>
+        public static int NearestOpen(in IncidentBook book, Vector3 at)
+        {
+            int best = -1;
+            float bestM = float.MaxValue;
+            for (int i = 0; i < IncidentBook.Capacity; i++)
+            {
+                ref readonly var p = ref book.Slots[i];
+                if (p.State == IncidentState.None) continue;
+                float d = Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y));
+                if (d < bestM) { bestM = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// A Casevac / Police / FireService / accident / held-suspect request that landed at <paramref name="toUnit"/>: it joins the incident <see cref="SlotFor"/>
+        /// names, opening it when that slot is free (Called, at the point); a joining call within the merge distance moves the point to it; Casevac counts keep the
+        /// highest of each. Any other request is ignored. Serial code only (the staff's inbox): it adds the component with its values.
         /// </summary>
         public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default)
         {
@@ -231,28 +323,23 @@ namespace Fdp.Toolkit.Squad.Command
                 or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
             int suspect = (kind is RequestKind.ArmedMan or RequestKind.Theft) && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentBook>()) return;
-            if (!HasIncident(repo, toUnit))
+            if (!repo.HasComponent<IncidentBook>(toUnit))
             {
-                var fresh = new IncidentPicture { State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
-                    Kind = KindOf(kind), SuspectNetId = suspect,
-                    ShotsFired = kind == RequestKind.ShotsFired ? (byte)1 : (byte)0 };
-                Count(ref fresh, kind, in r);
-                if (repo.HasComponent<IncidentBook>(toUnit))
-                {
-                    ref var held = ref repo.GetComponentRW<IncidentBook>(toUnit);
-                    fresh.Id = ++held.NextId;
-                    held.Slots[0] = fresh;
-                }
-                else
-                {
-                    var book = new IncidentBook();
-                    fresh.Id = ++book.NextId;
-                    book.Slots[0] = fresh;
-                    repo.AddComponent(toUnit, book);
-                }
+                var book = new IncidentBook();
+                book.Slots[0] = Opened(kind, in r, now, suspect);
+                book.Slots[0].Id = ++book.NextId;
+                repo.AddComponent(toUnit, book);
                 return;
             }
-            ref var p = ref repo.GetComponentRW<IncidentBook>(toUnit).Slots[0];
+            ref var held = ref repo.GetComponentRW<IncidentBook>(toUnit);
+            int slot = SlotFor(in held, r.At, kind);
+            ref var p = ref held.Slots[slot];
+            if (p.State == IncidentState.None)
+            {
+                p = Opened(kind, in r, now, suspect);
+                p.Id = ++held.NextId;
+                return;
+            }
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
             if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
@@ -294,8 +381,10 @@ namespace Fdp.Toolkit.Squad.Command
         {
             bool manDown = (RequestKind)r.Subtype == RequestKind.ManDown;   // ⭐ CE-16046 — an ambulance, and a patrol that is near (the HQ launches none for it); a later caller adds an ambulance only when he reports more hurt
             police = true; casevac = r.Wia > 0;
-            if (!HasIncident(repo, toUnit)) return;
-            ref readonly var p = ref repo.GetComponentRO<IncidentBook>(toUnit).Slots[0];
+            if (!HasBook(repo, toUnit)) return;
+            ref readonly var book = ref repo.GetComponentRO<IncidentBook>(toUnit);
+            ref readonly var p = ref book.Slots[SlotFor(in book, r.At, (RequestKind)r.Subtype)];
+            if (p.State == IncidentState.None) return;   // it opens a new incident
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) > merge) return;
             police = false;
@@ -304,22 +393,35 @@ namespace Fdp.Toolkit.Squad.Command
 
         /// <summary>⭐ <c>CE-13391</c> — does this <see cref="RequestKind.ShotsFired"/> call still ask for the armed response team: the first one does. Called BEFORE <see cref="FoldRequest"/>.</summary>
         public static bool FirstShots(EntityRepository repo, Entity toUnit, Vector3 at)
-            => !AreItsOwnShots(repo, toUnit, at) && (!HasIncident(repo, toUnit) || repo.GetComponentRO<IncidentBook>(toUnit).Slots[0].ShotsFired == 0);
+        {
+            if (AreItsOwnShots(repo, toUnit, at)) return false;
+            if (!HasBook(repo, toUnit)) return true;
+            ref readonly var book = ref repo.GetComponentRO<IncidentBook>(toUnit);
+            return book.Slots[SlotFor(in book, at, RequestKind.ShotsFired)].ShotsFired == 0;   // a free slot has none
+        }
 
         /// <summary>⭐⭐ <c>CE-13379</c> — "they are shooting", heard where the HQ's own officer is dealing with a dangerous animal: it is he who shoots, and the call changes nothing.
         /// 📐 <c>s6-buffalo</c>: a man in a shop called the officer's shots in 30 s later; the incident became a MAJOR one and his car was sent off without him.</summary>
         public static bool AreItsOwnShots(EntityRepository repo, Entity toUnit, Vector3 at)
         {
-            if (!HasIncident(repo, toUnit)) return false;
-            ref readonly var p = ref repo.GetComponentRO<IncidentBook>(toUnit).Slots[0];
-            return p.Kind == IncidentKind.DangerousAnimal && p.State >= IncidentState.Working
+            if (!HasBook(repo, toUnit)) return false;
+            ref readonly var book = ref repo.GetComponentRO<IncidentBook>(toUnit);
+            ref readonly var p = ref book.Slots[SlotFor(in book, at, RequestKind.ShotsFired)];
+            return p.State != IncidentState.None && p.Kind == IncidentKind.DangerousAnimal && p.State >= IncidentState.Working
                 && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y)) <= (p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres);
         }
 
-        /// <summary>⭐ <c>CE-13432</c> S1 — the unit's book has its incident (slot 0) open.</summary>
-        private static bool HasIncident(EntityRepository repo, Entity unit)
-            => repo.IsComponentTypeRegistered<IncidentBook>() && repo.HasComponent<IncidentBook>(unit)
-               && repo.GetComponentRO<IncidentBook>(unit).Slots[0].State != IncidentState.None;
+        private static bool HasBook(EntityRepository repo, Entity unit)
+            => repo.IsComponentTypeRegistered<IncidentBook>() && repo.HasComponent<IncidentBook>(unit);
+
+        private static IncidentPicture Opened(RequestKind kind, in CommandReport r, SimInstant now, int suspect)
+        {
+            var fresh = new IncidentPicture { State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
+                Kind = KindOf(kind), SuspectNetId = suspect,
+                ShotsFired = kind == RequestKind.ShotsFired ? (byte)1 : (byte)0 };
+            Count(ref fresh, kind, in r);
+            return fresh;
+        }
 
         private static IncidentKind KindOf(RequestKind call) => call switch
         {

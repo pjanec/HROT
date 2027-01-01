@@ -409,8 +409,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-13364</c> — the accident's <see cref="OrderCordon"/>: the police lead's group closes the wrecks' lane (<see cref="BehaviorNames.CloseLane"/>), ONCE, from before
         /// its own car's stand to past the ambulance's.
         /// </summary>
-        public static void OrderLaneClosure(in IncidentPicture picture, Entity self, EntityRepository world)
+        public static void OrderLaneClosure(ref IncidentBook book, int slot, Entity self, EntityRepository world)
         {
+            ref var picture = ref book.Slots[slot];
             if (!world.HasComponent<UnitRoster>(self)) return;
             if (picture.Kind != IncidentKind.TrafficAccident || picture.PoliceLeadNetId == 0 || picture.LaneWay == Vector2.Zero) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -420,9 +421,11 @@ namespace Hrot.AI.Behaviors.Brains
                 if (g.IsNull || !world.IsAlive(g) || CommandPictureOps.NetIdOf(world, g) != picture.PoliceLeadNetId) continue;
                 var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
+                int unit = CommandPictureOps.NetIdOf(world, v);
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (Vector2.Distance(new Vector2(at.X, at.Y), StandOf(world, v, EmergencyService.Police, in picture) is var stand ? new Vector2(stand.X, stand.Y) : default) > LaneClosureNearM) return;
-                if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.CloseLane) return;   // once
+                if (picture.Ordered(unit, IncidentOrders.GaveLaneClosure) && CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.CloseLane) return;   // once per incident
+                picture.Give(unit, IncidentOrders.GaveLaneClosure);
                 var way = new Vector3(picture.LaneWay.X, picture.LaneWay.Y, 0f);
                 CommandOrders.Assign(world, self, g, BehaviorNames.CloseLane, JsonSerializer.Serialize(new CloseLaneParamsJsonDto
                 {
@@ -511,6 +514,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13370 — each vehicle its OWN place, kept for the whole incident (a call-in orders the same one again); none free ⇒ the shared point, where it queues behind the others
             ref var places = ref picture;
             int id = CommandPictureOps.NetIdOf(world, vehicle);
+            picture.Give(id);   // ⭐ CE-13432 (D-3) — the incident's unit from now
             bool armed = service == EmergencyService.ArmedResponse;   // ⭐ CE-13391 — it stands where the police do, and leaves once its team is back
             if (armed) service = EmergencyService.Police;
             bool off = StandsOff(service, in picture);   // ⭐ CE-13391
@@ -589,8 +593,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// incident to Working (<c>IncidentMachine</c>) — and the staged ambulances are called in. 📐 Before: nothing in production ordered a cordon, so Securing ended only by the
         /// 120 s standoff (<c>ir-dispatch</c>: the ambulance stood at its RVP to the end).
         /// </summary>
-        public static void OrderCordon(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        public static void OrderCordon(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            ref var picture = ref book.Slots[slot];
             if (picture.State != IncidentState.Securing || picture.PoliceLeadNetId == 0 || picture.HasPoliceStand == 0 || !world.HasComponent<UnitRoster>(self)) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
@@ -601,9 +606,11 @@ namespace Hrot.AI.Behaviors.Brains
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 // ⭐ CE-13387 — the police CALL comes first: a free car cordoned before it is answered is busy by then, and the HQ launches a second one (ir-patrol-finds)
-                if (CommandPictureOps.FirstRequest(world, self, Fdp.Toolkit.Squad.Command.RequestKind.Police) >= 0 && !CommandOrders.Busy(world, self, v)) return;
+                if (SupportCommandBehavior.PoliceCallPending(world, self, slot) && !CommandOrders.Busy(world, self, v)) return;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, CordonStandM, ref picture, now)) return;
-                if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
+                int unit = CommandPictureOps.NetIdOf(world, v);
+                if (picture.Ordered(unit, IncidentOrders.GaveCordon) && CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once per incident
+                picture.Give(unit, IncidentOrders.GaveCordon);
                 var scene = picture.Point;
                 // ⭐ CE-13360 (R-4466) — the INCIDENT cordon carries the first-aid step and the CCS (the rendezvous until the plan answers one)
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : picture.Rvp;
@@ -621,8 +628,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-13375</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md § CE-13375, D7) — at an ARREST incident, once a police car stands on its stand, every
         /// rider but the driver (and but a man in custody) is ordered <see cref="BehaviorNames.Arrest"/> at the incident, with that car, ONCE.
         /// </summary>
-        public static void OrderArrest(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        public static void OrderArrest(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            ref var picture = ref book.Slots[slot];
             if (!world.HasComponent<UnitRoster>(self)) return;
             // ⭐⭐ CE-16046 (R-4466, police first aid) — a man down: the patrol that is with him does not sit and watch, its officer gets out and TREATS him till the ambulance comes (the medic's own
             //   behaviour without a vehicle: he only treats). 📐 lc-showcase-patrol-notices: the car stood 5 m from the man from 20 s on and he bled to death at 117 s
@@ -636,16 +644,20 @@ namespace Hrot.AI.Behaviors.Brains
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
                 var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
+                int unit = CommandPictureOps.NetIdOf(world, v);
+                if (book.HeldElsewhere(slot, unit)) continue;   // ⭐ CE-13432 — another incident's
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
                     $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}{(BagOf(world, picture.SuspectNetId) ? ",\"bag\":true" : "")}" : "")}}}");
+                bool given = picture.Ordered(unit, IncidentOrders.GaveArrest);
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
-                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == job) continue;   // once
+                    if (given && CommandOrders.LastOrder(world, self, man, out var last, out _) && last == job) continue;   // once per incident
                     CommandOrders.Assign(world, self, man, job, json, newOrder: true);
+                    picture.Give(unit, IncidentOrders.GaveArrest);
                 }
             }
         }
@@ -669,8 +681,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-13391</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §15) — once the armed response vehicle stands at its stand, its GROUP is ordered <see cref="BehaviorNames.ArmedResponse"/>
         /// at the incident, once.
         /// </summary>
-        public static void OrderArmedResponse(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        public static void OrderArmedResponse(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            ref var picture = ref book.Slots[slot];
             if (!world.HasComponent<UnitRoster>(self) || picture.ShotsFired == 0) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             if (picture.PulledBack == 0 && Ready(in picture))   // ⭐ the cars that came before the first shot was called in: away from it
@@ -682,15 +695,18 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.ArmedResponse) continue;
-                if (CommandOrders.LastOrder(world, self, g, out var last, out _) && last == BehaviorNames.ArmedResponse) continue;   // once
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) continue;
+                int unit = CommandPictureOps.NetIdOf(world, v);
+                if (book.HeldElsewhere(slot, unit)) continue;   // ⭐ CE-13432 — another incident's
+                if (picture.Ordered(unit, IncidentOrders.GaveArmedResponse) && CommandOrders.LastOrder(world, self, g, out var last, out _) && last == BehaviorNames.ArmedResponse) continue;   // once per incident
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 CommandOrders.Assign(world, self, g, BehaviorNames.ArmedResponse, JsonSerializer.Serialize(new ArmedResponseParamsJsonDto
                 {
                     Scene = new Fdp.Toolkit.Replication.PointLink(new Fdp.Core.WorldPoint(picture.Point.X, picture.Point.Y, picture.Point.Z)),
                 }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+                picture.Give(unit, IncidentOrders.GaveArmedResponse);
             }
         }
 
@@ -698,8 +714,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐⭐ <c>CE-16046</c> — the incident was RAISED and its scene is planned again: every police car and ambulance already sent is sent again, to its new place. ⛔ Not an ambulance with a casualty
         /// aboard: it drives on to the hospital. Once.
         /// </summary>
-        public static void SendAgain(ref IncidentPicture picture, Entity self, EntityRepository world)
+        public static void SendAgain(ref IncidentBook book, int slot, Entity self, EntityRepository world)
         {
+            ref var picture = ref book.Slots[slot];
             if (!world.HasComponent<UnitRoster>(self) || picture.Raised != 1 || !Ready(in picture)) return;
             picture.Raised = 2;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -715,7 +732,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != kind) continue;
                 var car = SupportCommandBehavior.CarOf(world, g);
-                if (car.IsNull || !CombatLife.IsAlive(world, car) || !CommandOrders.LastOrder(world, self, car, out var run, out _) || run != BehaviorNames.EmergencyRun) continue;
+                if (car.IsNull || !CombatLife.IsAlive(world, car) || !picture.Holds(CommandPictureOps.NetIdOf(world, car)) || !CommandOrders.LastOrder(world, self, car, out var run, out _) || run != BehaviorNames.EmergencyRun) continue;
                 if (service == EmergencyService.Ambulance && EmergencyRunBehavior.CarriesCasualty(world, car)) continue;
                 Run(world, self, car, service, ref picture);
             }
@@ -742,8 +759,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// treats while it is still empty he stretchers aboard, and the run (<c>WaitsForCasualty</c>) takes them to the hospital. Each order ONCE (the
         /// HQ's last order to him). 📐 Before: nothing outside the scenarios ordered a medic — every scenario authored its own.
         /// </summary>
-        public static void OrderMedics(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        public static void OrderMedics(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            ref var picture = ref book.Slots[slot];
             if (!world.HasComponent<UnitRoster>(self)) return;
             if (picture.State < IncidentState.Working || picture.HasAmbulanceStand == 0) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -753,6 +771,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Ambulance) continue;
                 var v = SupportCommandBehavior.CarOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
+                int unit = CommandPictureOps.NetIdOf(world, v);
+                if (book.HeldElsewhere(slot, unit)) continue;   // ⭐ CE-13432 — another incident's
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 // ⭐ CE-13364 — at an accident they get out where it first stands beside the wrecks: 📐 it stood 11 m from the hurt man and drove on to its stand past the wrecks for 10 s,
                 //   its crew aboard, and he bled out 2 s short
@@ -763,12 +783,14 @@ namespace Hrot.AI.Behaviors.Brains
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : scene;   // ⭐ CE-13362 — the men waiting at the CCS are loaded first
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
                     $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)},\"ccs\":[{ccs.X:R},{ccs.Y:R},{ccs.Z:R}]}}");   // ⭐ a bare network id (EntityLinkJsonConverter)
+                bool given = picture.Ordered(unit, IncidentOrders.GaveMedics);
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     // a casualty aboard is no medic
                     if (Fdp.Toolkit.Combat.Injury.StateOf(world, man) is Fdp.Toolkit.Combat.InjuryState.Incapacitated or Fdp.Toolkit.Combat.InjuryState.Wounded) continue;
-                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == BehaviorNames.MedicalResponse) continue;   // once
+                    if (given && CommandOrders.LastOrder(world, self, man, out var last, out _) && last == BehaviorNames.MedicalResponse) continue;   // once per incident
                     CommandOrders.Assign(world, self, man, BehaviorNames.MedicalResponse, json, newOrder: true);   // ⭐ he gets out himself (MedicalResponse's first step)
+                    picture.Give(unit, IncidentOrders.GaveMedics);
                 }
             }
         }
@@ -782,8 +804,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// responder's group to the HQ, through the one report path (<c>ReportInjection</c>, as <c>RaiseRequest</c> does), ONCE per incident.
         /// ⛔ Never an HQ that knows every fire (F-5): nobody of its own on scene ⇒ no report.
         /// </summary>
-        public static void ReportFire(ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        public static void ReportFire(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            ref var picture = ref book.Slots[slot];
             if (!world.HasComponent<UnitRoster>(self)
                 || !world.Bus.IsRegisteredManaged<SquadReportNotification>()) return;
             if (picture.FireReported != 0 || picture.State < IncidentState.Assessing) return;
@@ -793,10 +816,11 @@ namespace Hrot.AI.Behaviors.Brains
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
                 var v = SupportCommandBehavior.CarOf(world, g);
-                if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v) || book.HeldElsewhere(slot, CommandPictureOps.NetIdOf(world, v))) continue;
                 var at = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
                 if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) > FireSightM) continue;   // not on scene
                 if (!ExtinguishBehavior.PriorityFire(world, now, picture.Point, FireSightM, at, out var fire)) continue;
+                if (IncidentPictureOps.NearestOpen(in book, fire) != slot) continue;   // ⭐ CE-13432 — a fire is reported for the incident it is nearest
                 picture.FireReported = 1;   // ⭐ a self-write; the report itself goes out after the phase
                 var report = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.FireService, At = fire };
                 var from = g;
@@ -840,8 +864,9 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ Once the incident is Working, every ambulance the HQ sent to wait at the rendezvous is called in (its order again, CalledIn 1), once. ⭐ <c>CE-13434</c> — one for whom no stand was left
         /// as soon as one is free.</summary>
-        public static void CallIn(ref IncidentPicture picture, Entity self, EntityRepository world)
+        public static void CallIn(ref IncidentBook book, int slot, Entity self, EntityRepository world)
         {
+            ref var picture = ref book.Slots[slot];
             if (picture.State < IncidentState.Working || picture.AmbulancesCalledIn != 0) return;
             if (picture.AmbulancesWaiting != 0 && !picture.Stands.HasFree(EmergencyService.Ambulance)) return;   // ⭐ CE-13434 — nobody to call in before a stand is free
             picture.AmbulancesCalledIn = 1;
@@ -854,7 +879,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Ambulance) continue;
                 var v = SupportCommandBehavior.CarOf(world, g);
-                if (v.IsNull || !CombatLife.IsAlive(world, v)
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || !picture.Holds(CommandPictureOps.NetIdOf(world, v))
                     || !CommandOrders.LastOrder(world, self, v, out var behaviour, out var sent) || behaviour != BehaviorNames.EmergencyRun) continue;
                 var order = JsonSerializer.Deserialize<EmergencyRunOrder>(sent, json);
                 if (order.CalledIn != 0) continue;
