@@ -22,7 +22,7 @@ Commits on `terrain`: S3 `729b37e47a` · merge of coordinator `4032c842ce` · go
 | `ir-two-incidents` (15 / 15), `ir-traffic-accident`, `s6-shoplifter`, `s6-street-fight-patrol`, `s6-street-fight` | 5 / 5 PASS; goldens re-captured (`ir-two-incidents` new). Diff shape: wide — positions, lights, brain journals; these goldens predate several lanes' merges too (first diff at t = 10 s in the Dispatch position) |
 | `s6-dog-attack`, `lc-showcase-patrol-notices`, `ir-incident-fire` (worker) | PASS |
 | `ir-incident-medics` — 2 reds; `tut-119-instructor-injects` — 1 red | **same at `0fed055dd8` (without S3)** |
-| smoke | SMOKE_ROW |
+| smoke (`--smoke`, 76 canaries; killed at its 30-min limit after 32, the rest resumed with `smoke-run.sh`) | **76 / 76 PASS**, 0 VOID; ~90 min wall (32 at `4032c842ce`, 44 at `5b8eae8b17` — the same code, goldens only) |
 | new rails red-proved (8 compiling mutations) | list in the design |
 
 ## Gaps you should know about
