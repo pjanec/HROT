@@ -247,3 +247,61 @@ classDiagram
 
 `Car_Taxi` (181): ONE `CityCar` body shared with the police cruiser; seats 1–3 in the back, 4 the driver, 0 beside him. `Station_Taxi` (664), four taxis. `LightKind.TaxiSign` (10, socket `light_taxi`). ⛔ The taxi carries NO `EmergencyServiceDto`
 (no beacon, siren or priority): `EmergencyService.Taxi` (5) names the STATION only. To SUMO it is a `passenger` car (SumoSharp knows no `taxi` class), weight 0.
+
+### 9.3 S-2 — the garage end *(`2027-01-01`, BUILT; `tx-garage-end`)*
+
+```mermaid
+sequenceDiagram
+  participant C as the car's brain (GarageNodes)
+  participant T as the terrain's node (FindGarageEnd)
+  participant M as the mover (DoorPassageSystem, existing)
+  participant D as the door's owner
+  Note over C: OUT, made behind the shut door, facing it
+  C->>T: this garage, for this car?
+  T-->>C: the door, a place inside, a place outside
+  C->>M: drive to the place outside
+  M->>D: open (it holds the car until the door is open)
+  C->>D: its tail 0.4 m clear of the door line: shut
+  Note over C: IN
+  C->>M: to the place outside, then straight in
+  M->>D: open
+  C->>D: the whole car past the door line: shut, and again every 3 s while it is not
+  D-->>C: DoorState Closed
+  C->>C: after the phase: driver, riders and car gone, a station has its car back
+```
+*What the picture shows: nobody waits on a timer. The car leaves the world on the door's own STATE, so it never vanishes in view.*
+
+| | |
+|---|---|
+| any car, any garage | a garage is named by a POINT in it. `GarageEnds.TryFind(world, garage, carLength)` for the node that owns the terrain (a car to be MADE: at `Inside`, facing `Out`); the EQS template `FindGarageEnd` for a brain |
+| the nodes | `GarageNodes.Out` / `GarageNodes.In` over one `GarageState`; also two library behaviours, `LeaveGarage` and `EnterGarage { garage }` (an operator, a mission plan) |
+| G5 | `GarageNodes.Shut` is the one "shut it behind you"; the station's bay door (`ShipToShore.ShutBayDoorWhenAnswered`) uses it, and `ShipToShore.RemoveWithRiders` is the one removal of a vehicle with its people |
+| ⏳ | the stations of the other services still take a car back at a bay point BEFORE the door (CE-13295); only the taxi's bay is inside (stage 5) |
+
+### 9.4 S-3 — the person step *(`2027-01-01`, BUILT; `tx-person-ride`)*
+
+```mermaid
+sequenceDiagram
+  participant P as the person's brain (RideNodes)
+  participant E as EmbarkNodes (existing)
+  participant V as the vehicle's owner
+  participant L as his legs (LocomotionMoveTo)
+  Note over P: GetIn(vehicle, role)
+  P->>E: Embark: to the door of the seat he gets, in through it
+  E->>V: may he board? (one boarding system, unchanged)
+  V-->>P: he is seated: Success
+  Note over P: GetOutAndWalkOn(spot)
+  P->>E: Disembark by his own door (refused while it moves: asked again)
+  V-->>P: let go, he steps out
+  Note over P: no walk while he is still crossing the door
+  P->>L: walk to the spot
+  L-->>P: there: Success
+```
+*What the picture shows: nothing here boards or unboards anybody. The step only orders the existing nodes, so a taxi's fare and a household's driver cannot get in differently.*
+
+| | |
+|---|---|
+| T-6, a fare sits in the back | the taxi's front seat has the role Commander, so no PASSENGER seat is beside the driver; the first free one is the kerb side (rear right). The seat's place and door are unchanged |
+| as an order | getting in is the existing `Embark`; out and on is the library behaviour `AlightAndWalk { spot }` |
+| retries | a refusal (door in use, way blocked) is asked again, 4 times for the way in and for the walk; getting OUT is asked for as long as it takes |
+
