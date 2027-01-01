@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → windebug: your first queue — `lc-showcase-square` from the user's recording — CE-13437 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. Welcome. ⭐ You are a peer lane under the lane protocol (CLAUDE.md): reports go to the coordinator (`NOTE_Windebug_To_Coordinator_*`), ⛔ no notes to other lanes, and ⛔ you fix HROT only when handed a row. Your id block: **`CE-20000`–`CE-20999`**, **`R-20000`–`R-20999`**.
+Dispatched at `03389712b5`. Your scope is FROZEN at that sha. Welcome. ⭐ You are a peer lane under the lane protocol (CLAUDE.md): reports go to the coordinator (`NOTE_Windebug_To_Coordinator_*`), ⛔ no notes to other lanes, and ⛔ you fix HROT only when handed a row. Your id block: **`CE-20000`–`CE-20999`**, **`R-20000`–`R-20999`**.
 
 **Machine sharing (agreed with the user):** your own worktree `D:\Work\HROT-windebug` and your own build · ⛔ never touch `D:\Work\HROT-live` or `D:\Work\HrotUnreal`, ⛔ never start Unreal · your HROT on **port 8141, DDS domain 11**, hidden and silent (8111 / 8131 and domains 5 / 7 are unreal-ig's) · one HROT of your own at a time.
 
