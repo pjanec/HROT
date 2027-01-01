@@ -5441,6 +5441,13 @@ namespace Hrot.SimHost.Tests
                 Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)kind, At = at, Count = 1,
             });
 
+        /// <summary>A civilian's call: this many lie hurt at the blast.</summary>
+        private static void AskHurt(Platoon p, byte hurt)
+            => p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.Casevac, At = Blast, Count = 1, Wia = hurt,
+            });
+
         /// <summary>The asset runs the HQ's order now (its brain took it): busy.</summary>
         private static void Running(Platoon p, Entity asset, string behaviour)
         {
@@ -5942,6 +5949,37 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal((1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest)));
             else
                 Assert.Equal((0, 1, 0), (p.OrdersTo(car, BehaviorNames.SecureScene), p.OrdersTo(officer, BehaviorNames.Arrest), p.OrdersTo(driver, BehaviorNames.Arrest)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16044</c> (IR-2) — ONE man hurt and three people phoning: one ambulance. The first call takes the free ambulance; the next calls about the same scene, reporting the same hurt man,
+        /// are answered and send nothing, though another ambulance stands free and the hospital has more. A caller who reports more hurt than the ambulance on the way can take brings the second.
+        /// 🔴 Red-proofs: the count test dropped ⇒ the second caller brings the second ambulance · the hurt count ignored ⇒ five hurt get one.
+        /// </summary>
+        [Fact]
+        public void CE16044_ThreeCallersOneHurtMan_IsOneAmbulance_FiveHurtIsAnother()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var first = EmergencyGroup(p, CallAmbulance);
+            var second = EmergencyGroup(p, CallAmbulance);
+            var hospital = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 990f, 0f));
+            int Sent() => p.OrdersTo(first, BehaviorNames.EmergencyRun) + p.OrdersTo(second, BehaviorNames.EmergencyRun);
+
+            AskHurt(p, 1);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal(1, Sent());
+            Running(p, p.OrdersTo(first, BehaviorNames.EmergencyRun) == 1 ? first : second, BehaviorNames.EmergencyRun);   // on its way
+            AskHurt(p, 1);
+            p.Ticks(8);
+            AskHurt(p, 1);
+            p.Ticks(8);
+            Assert.Equal((1, 0), (Sent(), p.OrdersTo(hospital, BehaviorNames.StationLaunch)));   // ★ the same man: nobody else goes
+            Assert.True(Fdp.Toolkit.Squad.Command.CommandPictureOps.FirstRequest(p.S.Repo, p.S.Commander, Fdp.Toolkit.Squad.Command.RequestKind.Casevac) < 0, "the later calls are answered, not left waiting");
+            AskHurt(p, 5);
+            p.Ticks(8);
+            Assert.Equal(2, Sent());                                                             // ★ five hurt: one ambulance is not enough
         }
 
         /// <summary>

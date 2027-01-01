@@ -129,7 +129,7 @@
       "SimTransform": {
         "Position": [
           645.2,
-          600.0,
+          720.0,
           0
         ],
         "Rotation": [
@@ -293,7 +293,7 @@
         "ForceId": "Neutral"
       },
       "Health": {
-        "Current": 8.0,
+        "Current": 29.0,
         "Max": 100.0
       }
     }
