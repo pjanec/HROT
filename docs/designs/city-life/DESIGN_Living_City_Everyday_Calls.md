@@ -1770,7 +1770,7 @@ graph TD
 | who | does what |
 |---|---|
 | the police car(s) | follow the buffalo at a distance IN THE CAR (in traffic, then our own path where it leaves the road), keep people away; ⛔ nobody gets out to chase it on foot; an officer out of the car keeps his distance (and never bounds as if under fire — CE-13464) |
-| the dispatch HQ | on its officer's report of a dangerous large animal (`AnimalFlags.Dangerous` + `Gores`), sends the police helicopter with a MARKSMAN aboard (a rifle — the catalogue's M24 / M110) |
+| the dispatch HQ | on its officer's report of a dangerous large animal (`AnimalFlags.Dangerous` + `Gores`), sends a **Bell H-13** (user, `2027-01-01`: *"we will use Bell H13 heli for the buffalo hunt, unreal will deliver parameters for seating"*) with a MARKSMAN aboard (a rifle — the catalogue's M24 / M110); a new TKB type, its seats from unreal-ig's parameters |
 | the helicopter | flies in and circles the buffalo (the circling the police / news helicopters already do), the marksman fires from the open door (the door-gunner firing that exists, `AirAttackBehaviors` §9f) when nobody is in the line of fire; the buffalo dies |
 | then | the incident closes: the police cars leave, the helicopter flies home, people's fear fades and they go back to their day |
 
