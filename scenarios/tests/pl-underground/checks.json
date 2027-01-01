@@ -55,6 +55,17 @@
         "op": "<",
         "value": -4.6
       }
+    },
+    {
+      "name": "③ it comes back OURS under the SAME id (1001) at house-garage-2's driveway road point (the lane it came on: 217.8, 246.8; ≤ 5 m)",
+      "on": "near",
+      "who": "1001",
+      "point": [
+        217.8,
+        246.8
+      ],
+      "within": 5,
+      "after": 20
     }
   ]
 }

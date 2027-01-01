@@ -576,6 +576,12 @@ blocks. The returning car is made AT its end road point (SUMO's last frame saw i
 row ⑥ names the id `1001` (which also proves "the same id"). `pl-house-garage` PASS 4/4 + golden, stepped-hash 1/4/8 STATE EQUAL (read check + world guard). Rails:
 `SpawnSystemTests.CE13445_AnIdWhoseEntityIsDead_…` (red-proved); traffic 132/132.
 
+**`pl-underground` as built `2027-01-01`** — measured: an in-traffic move from the UNDERGROUND deck took the road nearest the car (246.8, 80 — straight through the ground), its path blocked
+mid-ramp, and G1's fallback handed it over there (> 10 m from a lane: SUMO refused). ⇒ `MoveToExecutor.TryRoadStart`: a start on a deck or below ground gets onto the road from its ramp's
+ground foot (`VehicleEntrances.TryRampFoot`) — ⛔ not a ground-level garage (its apron is inside the snap radius: the car would skip its drive out — measured red on `pl-house-garage` and
+`ir-station-run`, so the rule is off-ground only). The access leg now logs its road point and how it ended (`[Nav]`, once per move). `pl-underground` PASS 6/6 + golden, stepped-hash
+1/4/8 STATE EQUAL; `pl-house-garage`, `ir-station-run`, `tx-go-home`, `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` green; `MoveToExecutorTests` 17/17.
+
 **Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
 (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
 curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id
