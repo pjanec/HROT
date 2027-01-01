@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: CE-13333 (PL-8, WC-1 / WC-2 / WC-4; \ud83d\udcc4 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md \u00a79) \u2014 THE CITY REPORTS ITS OWN INCIDENT. The dispatch HQ and its stations come from the LC-1 macro (services/emergency-services, keyed @Dispatch). A bomb goes off on the square at 20 s. \u2b50 NOBODY SCRIPTS THE CALL: the bomb is hand-authored so that no macro trigger raises one \u2014 every call here comes from a civilian who HEARD it. Three BYSTANDERS stand 65\u201375 m off: near enough to hear (the witness radius is 150 m), far enough to be unhurt. \u26a0 That distance IS part of the test \u2014 the men ON the square are killed or left incapacitated, and an incapacitated man never calls. Each bystander takes his own 20\u201390 s of shock, then stands still with the phone to his ear for 8 s and tells the HQ the place HE heard it from. Judge: no call before the blast; each bystander REMEMBERS the blast, then phones (his WitnessCall.Called, and the phone gesture while he talks); the HQ's stations answer. \u26d4 The rows are pinned to the CALLER, never to a bare Request: the HQ raises its own Casevac for the wounded, so a 'the HQ got a Request' row passes even with the witness switched off \u2014 measured. Check: scripts/scenario-regression.sh pl-witness"
+  "description": "What: CE-13333 (PL-8, WC-1 / WC-2 / WC-4; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — THE CITY REPORTS ITS OWN INCIDENT. The dispatch HQ and its stations come from the LC-1 macro (services/emergency-services, keyed @Dispatch). A bomb goes off on the square at 20 s. ⭐ NOBODY SCRIPTS THE CALL: the bomb is hand-authored so that no macro trigger raises one — every call here comes from a civilian who HEARD it. Three BYSTANDERS stand 65–75 m off: near enough to hear (the witness radius is 150 m), far enough to be unhurt. ⚠ That distance IS part of the test — the men ON the square are killed or left incapacitated, and an incapacitated man never calls. Each bystander takes his own 20–90 s of shock, then stands still with the phone to his ear for 8 s and tells the HQ the place HE heard it from. Judge: no call before the blast; each bystander REMEMBERS the blast, then phones (his WitnessCall.Called, and the phone gesture while he talks); the HQ's stations answer. ⛔ The rows are pinned to the CALLER, never to a bare Request: the HQ raises its own Casevac for the wounded, so a 'the HQ got a Request' row passes even with the witness switched off — measured. Check: scripts/scenario-regression.sh pl-witness"
  },
  "entities": {
   "13315000-0000-4000-8000-000000000001": {
@@ -25,34 +25,21 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 660
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
+    "Name": "services/hospital",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "hospital"
-   },
-   "DroneStock": {
-    "Type0": 176,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Neutral",
+     "building": "hospital",
+     "cars": 2,
+     "helicopters": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000002": {
@@ -70,46 +57,52 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 662
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
+    "Name": "services/police-station",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "police"
-   },
-   "DroneStock": {
-    "Type0": 178,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police",
+     "cars": 2,
+     "drones": 0,
+     "armed": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000003": {
-   "TkbIdentity": {
-    "TkbType": 8850
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
    },
-   "TrafficDemand": {
-    "TargetCars": 25,
-    "Seed": 1,
-    "StepSeconds": 0.5,
-    "TargetPedestrians": 0,
-    "CarSpawnPerStep": 5
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/traffic",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/traffic",
+    "Args": {
+     "cars": 25,
+     "perStep": 5,
+     "seed": 1
+    }
    }
   },
   "13315000-0000-4000-8000-000000000004": {

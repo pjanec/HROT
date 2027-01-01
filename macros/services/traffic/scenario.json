@@ -1,0 +1,58 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - the town's SUMO traffic: 'cars' cars, 'perStep' spawned per step, 'seed'. Judge: cars drive the streets.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "cars",
+    "TypeId": "int",
+    "Default": 25
+   },
+   {
+    "Name": "perStep",
+    "TypeId": "int",
+    "Default": 5
+   },
+   {
+    "Name": "seed",
+    "TypeId": "int",
+    "Default": 1
+   }
+  ]
+ },
+ "entities": {
+  "13450007-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "TrafficDemand.TargetCars": "cars",
+     "TrafficDemand.CarSpawnPerStep": "perStep",
+     "TrafficDemand.Seed": "seed"
+    }
+   }
+  }
+ }
+}

@@ -399,7 +399,8 @@ namespace Hrot.SimHost.Modules.Orchestration
         /// </summary>
         public async Task PrepareReplayAsync(Guid exerciseId, string storageDirectory)
         {
-            var filePath = GetRecordingFilePath(exerciseId, storageDirectory);
+            // ⭐ CE-13467 — a recording opened by its path is read where it lies; else this node's own store
+            var filePath = Fdp.Toolkit.Orchestration.RecordingMounts.FileFor(exerciseId, (int)_nodeId) ?? GetRecordingFilePath(exerciseId, storageDirectory);
             ActiveReplayFilePath = filePath;
             _activeReplayModule = new ReplayModule(filePath, _repo, _kernel.GetTimeController(), _afterSeek);
             // ⭐⭐ CE-3329 P2 (DESIGN_Replay_Time_Axis_And_Review §12l) — the world says it is a replay: every system that writes world

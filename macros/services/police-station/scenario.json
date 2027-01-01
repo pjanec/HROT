@@ -1,0 +1,155 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 (docs/designs/city-life/DESIGN_Living_Town.md section 6) - a POLICE STATION post: the station entity with its stock; 'building' = the label of the building it stands at (its @Key). Place it at the building's bay. patrol 'services/police-patrol' also puts two patrol cars out on a beat of 'radius' metres ('services/none' = no car leaves until called). Judge: the station takes calls and its vehicles leave from its bay.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "name",
+    "TypeId": "string",
+    "Default": "Police station"
+   },
+   {
+    "Name": "side",
+    "TypeId": "ForceId",
+    "Default": "Neutral"
+   },
+   {
+    "Name": "building",
+    "TypeId": "string",
+    "Default": "police-station"
+   },
+   {
+    "Name": "cars",
+    "TypeId": "int",
+    "Default": 4
+   },
+   {
+    "Name": "drones",
+    "TypeId": "int",
+    "Default": 1
+   },
+   {
+    "Name": "armed",
+    "TypeId": "int",
+    "Default": 1
+   },
+   {
+    "Name": "patrol",
+    "TypeId": "string",
+    "Default": "services/none"
+   },
+   {
+    "Name": "radius",
+    "TypeId": "float",
+    "Default": 400
+   }
+  ]
+ },
+ "entities": {
+  "13450001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police-station"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 179,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 4,
+    "Count1": 1,
+    "Count2": 1,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "EntityInfo.Name": "name",
+     "EntityInfo.ForceId": "side",
+     "RefKey.Value": "building",
+     "DroneStock.Count0": "cars",
+     "DroneStock.Count1": "drones",
+     "DroneStock.Count2": "armed"
+    }
+   }
+  },
+  "13450001-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     12,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Patrol",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/none",
+    "Args": {
+     "radius": 400,
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Macro": "patrol",
+     "MacroInstance.Args.radius": "radius",
+     "MacroInstance.Args.side": "side"
+    }
+   }
+  }
+ }
+}

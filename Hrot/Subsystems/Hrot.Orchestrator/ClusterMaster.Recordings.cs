@@ -78,6 +78,7 @@ public sealed partial class ClusterMaster
     /// </summary>
     internal string? ReplayHasNoRecording(Guid exerciseId)
     {
+        if (Fdp.Toolkit.Orchestration.RecordingMounts.Of(exerciseId) != null) return null;   // ⭐ CE-13467 — opened by its path, outside every node's staging
         int holders = HoldersOf(exerciseId);
         if (holders < 0) return null;
         // ⭐ the ONE playability rule + the ONE wording (Fdp.Toolkits): every surface that greys a recording reads the same

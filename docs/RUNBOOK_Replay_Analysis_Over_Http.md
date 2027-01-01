@@ -48,7 +48,8 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 |---|---|---|
 | ① find the run | `j http://localhost:$P/exercises` | `exerciseId`, scenario, start, length, `source` (`inventory` = the master's own run, `disk` = copied in or archived) |
 | ② keep it *(a fresh run only)* | `j -X POST …/exercises/keep -d '{"exerciseId":"<id>"}'` | survives the temp root being cleared |
-| ③ open it | `j -X POST …/replay -d '{"exerciseId":"<id>","atSeconds":0,"waitForReady":true}'` | `reached: OperatingReplay`; the world is the recording's, PAUSED |
+| ③ ⭐ open it **where it lies** *(the normal way)* | `j -X POST …/replay -d '{"path":"<any checkout>/data/nodes/node-1/exercises/<id>","waitForReady":true}'` | any folder or `.fdp` on this machine, read-only, no copy, nothing written there; the answer names the scenario, when it was recorded and `finished` (false ⇒ still recording: up to its last complete frame) |
+| ③b or one of this host's own | `j -X POST …/replay -d '{"exerciseId":"<id>","atSeconds":0,"waitForReady":true}'` | `reached: OperatingReplay`; the world is the recording's, PAUSED |
 | ④ who is in it | `j "…/entities?limit=500"` | network id, name, position of every unit |
 | ⑤ find WHEN | `j -X POST …/replay/search -d '{"condition":{…},"networkId":N,"limit":20}'` | the frames where a condition holds (~2–3 s over 10 000 frames) |
 | ⑥ go there | `j -X POST …/replay/seek -d '{"frame":7105}'` | the world at that frame; `GET /replay/status` → `simSeconds` |
@@ -89,7 +90,8 @@ j http://localhost:$P/help | less          # the served guide — the route refe
 | a recording made BEFORE CE-3939 (`2026-12-31`) | ⚠ a seek into its first keyframe interval can restore a managed component present-but-null (a replica door's key) — re-record it |
 | which run is this? | ⭐ read `Timestamp` in the recording's `.meta.json` and compare it with the run you were asked about BEFORE measuring (CE-13437: a handoff named the previous day's run) |
 | `seek` answers before it lands | poll `GET /replay/status` until `simSeconds` is the time you asked for, then read |
-| a recording copied in from another checkout | copy its folder to `data/nodes/node-1/exercises/<id>/` (with its `.meta.json`): `GET /exercises` lists it with `"source": "disk"`, `POST /replay {exerciseId}` opens it (CE-13440). ⚠ Copied in while the host runs: wait ~5 s (each node re-scans its folder that often), else `/replay` answers "no node holds a recording" |
+| a recording of ANOTHER HROT (another checkout, another disk) | ⭐ `POST /replay {"path": …}` (CE-13467) — ⛔ do not copy it. Copy only when this machine cannot reach the folder: then into `data/nodes/node-1/exercises/<id>/` with its `.meta.json`; `GET /exercises` lists it (`"source": "disk"`), `/replay {exerciseId}` opens it ~5 s later (CE-13440) |
+| a recording still RUNNING | `{"path": …}` opens what is there now; open it again for what came after |
 | an unfiltered `search` | ✅ every hit names its unit, read at the hit's frame (CE-13440) ⇒ one search for all units, no `networkId` needed. `null` = that entity has no network id (a route, a child). ⚠ raise `limit` (default 200) |
 | one node's view | every node replays ITS OWN recording; the editor reads its own. A cluster (`--mode all`): `POST /perspective {"name":…}` picks the node every route reads and advances — ask the node that owned the unit |
 
