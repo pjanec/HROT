@@ -476,7 +476,7 @@ timings are bands; the story authored in the scenario — ⛔ no `do` rows (CE-2
 | **`cd-pacing-rail`** *(drone — `CityPacing`, a rail, not a scenario)* | the pure core on its own | ① the same (seed, count of picks, hour) gives the same draw in any call order · ② the hourly curve scales the rate as authored · ③ a cooldown holds a kind out for its time · ④ a cap refuses past its count · ⑤ no allocation in a steady draw (`GC.GetAllocatedBytesForCurrentThread` == 0) |
 | **`pl-regression`** | `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` and the taxi's `tx-go-home` | unchanged and green — the shared garage end, the switches and the bays change nothing they prove |
 
-### 8.4 CE-13445 — the engine half, as designed *(backend, `2027-01-01`; build-state: DESIGN — G2 BUILDING, the rest waits on §8.4 Q1–Q3)*
+### 8.4 CE-13445 — the engine half, as designed *(backend, `2027-01-01`; build-state: BUILDING — G2 BUILT; Q1–Q5 approved)*
 
 **Proven solution** (mixed traffic co-simulation — SUMO's TraCI co-sim, CARLA–SUMO): a vehicle lives in ONE simulator at a time; a hand-off removes it from one
 and inserts it into the other at the same pose under the same id, and the far end is a named road point, never "the road nearest the goal". Adopted; adapted: the
@@ -540,6 +540,15 @@ graph TD
   SF["TrafficShadowFollowSystem, each frame"] --> VE
 ```
 *Who calls each piece each frame: the switch and the grants only in the muscle's serial step; the brain only writes requests.*
+
+⭐ **Q1–Q5 answered `2027-01-01` 17:15** ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13445_Q1_Q5.md)): all five leans ✅. **Q2's limit:** the `TripLeg` holds ONLY what the muscle needs to hand the car
+back — the destination road point, type + paint, and WHICH brain entity takes it over; ⛔ the trip's meaning (why, what next) stays in the planner's table on the brain (City Director §9).
+**Q5:** one open lot is added to `living-town` (for `pl-open-lot` / `pl-lot-full`).
+
+**Q5 as built `2027-01-01`** — `TerrainSurface.Tag` (the world file's `tag`, as a POI's) and `OpenLots.Of(world)` (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLots.cs`; derived once per
+world, cached): `TerrainOpenLot` (surface, label, centre, `TerrainBay[]` — centre, nose-in axis, aisle approach; the bay number is the index). Rows run from the longest edge as bay · aisle · bay;
+a row with no room for its aisle is left out. `living-town` gains **"Shop lot"** (200–212 × 133–144, across the y 150 road from shop-b): 4 bays. Rail
+`LivingCityTemplatesTests.CE13445_AnOsmParkingSurface_…` (red-proved: the tag not read ⇒ no lot). ⚠ For terrain: `demo-city-green`'s parking needs the `amenity=parking` tag on its surfaces.
 
 **G2 as built `2027-01-01`** — `VehicleEntrances.Of` (`FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/VehicleEntrances.cs`), no deviation from the class view. A garage is "in" when the point is
 behind the door plane AND inside the door's building footprint; a deck's ramp is its own building's, else (the underground garage's shaft is a separate building) the
