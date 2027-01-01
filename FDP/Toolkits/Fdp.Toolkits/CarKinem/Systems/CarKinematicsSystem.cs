@@ -1605,19 +1605,29 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-16047 — how many points of his path, and how much of it (m), are looked at for a standing hull (longer than any hull is long).</summary>
         private const int RoundPathPoints = 12;
         private const float RoundPathM = 30f;
+        /// <summary>How many standing hulls about him are looked at, and how far off (m).</summary>
+        private const int RoundHulls = 24;
+        private const float RoundHullsM = 25f;
 
         /// <summary>⭐⭐ <c>CE-16047</c> (§5n) — the point he heads for now when a standing vehicle is in his way. ⛔ Not a man aboard something. 0 B.</summary>
         private bool RoundStanding(EntityRepository repo, Entity self, in NavState nav, Vector2 here, float z, Vector2 targetPos, out Vector2 to)
         {
             to = default;
-            var boxes = Standing.Boxes;
-            bool near = false;
-            for (int i = 0; i < boxes.Length && !near; i++)
+            // ⭐ only the hulls about him: everything after this looks at each of them many times. 📐 300 walkers among 200 parked cars: 12.4 ms a tick over the whole table, 4.0 over these (2.5 with no hull standing; Debug, one thread)
+            var all = Standing.Boxes;
+            int count = 0;
+            for (int i = 0; i < all.Length && count == 0; i++)
             {
-                float reach = HullRound.LookM + boxes[i].HalfLength + boxes[i].HalfWidth + 2f;
-                near = Vector2.DistanceSquared(boxes[i].Centre, here) < reach * reach;
+                float reach = HullRound.LookM + all[i].HalfLength + all[i].HalfWidth + 2f;
+                if (Vector2.DistanceSquared(all[i].Centre, here) < reach * reach) count = 1;
             }
-            if (!near || _aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self)) return false;
+            if (count == 0) return false;
+            Span<Fdp.Toolkit.Navigation.VesselBox> near = stackalloc Fdp.Toolkit.Navigation.VesselBox[RoundHulls];
+            count = 0;
+            for (int i = 0; i < all.Length && count < RoundHulls; i++)
+                if (Vector2.DistanceSquared(all[i].Centre, here) < RoundHullsM * RoundHullsM) near[count++] = all[i];
+            ReadOnlySpan<Fdp.Toolkit.Navigation.VesselBox> boxes = near[..count];
+            if (_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self)) return false;
             Span<Vector2> path = stackalloc Vector2[RoundPathPoints];
             int n = 0;
             if (nav.Mode == KinematicsMode.CustomTrajectory && _trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj) && traj.IsLooped == 0 && nav.ProgressS < traj.TotalLength - 0.1f)
