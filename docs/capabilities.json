@@ -137,7 +137,8 @@
      "mechanism": "aggregates",
      "scenarios": [
       "scenarios/demos/aggregates/agg-march-mounted",
-      "scenarios/demos/aggregates/agg-march-open"
+      "scenarios/demos/aggregates/agg-march-open",
+      "scenarios/tutorials/tut-96-units-on-the-march"
      ]
     },
     {
@@ -208,7 +209,8 @@
      "capability": "A stochastic squad holding a house de-aggregates with its men created on planned window, door and roof posts",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-squad-holds-house"
+      "scenarios/demos/aggregates/agg-squad-holds-house",
+      "scenarios/tutorials/tut-96b-the-squad-becomes-men"
      ]
     },
     {
@@ -1054,7 +1056,8 @@
      "capability": "A man goes down the stair into a two-storey underground post and is hidden there from an outside observer.",
      "mechanism": "buildings-doors",
      "scenarios": [
-      "scenarios/demos/underground/ug-underground-post"
+      "scenarios/demos/underground/ug-underground-post",
+      "scenarios/tutorials/tut-97-into-the-earth"
      ]
     },
     {
@@ -1416,7 +1419,8 @@
      "mechanism": "command-orders",
      "scenarios": [
       "scenarios/tests/plan-held-by-order",
-      "scenarios/tutorials/tut-113b-the-mission-plan-held"
+      "scenarios/tutorials/tut-113b-the-mission-plan-held",
+      "scenarios/tutorials/tut-93-orders-and-commanders"
      ]
     },
     {
@@ -1436,7 +1440,8 @@
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ia-attack-order-live",
       "scenarios/demos/platoons-and-vehicles/va-attack-order-live",
-      "scenarios/demos/urban-fight/uf-corner-assault"
+      "scenarios/demos/urban-fight/uf-corner-assault",
+      "scenarios/tutorials/tut-93-orders-and-commanders"
      ]
     },
     {
@@ -2315,7 +2320,8 @@
      "capability": "A tank picks kinetic rounds for armour and HE/HEAT for soft targets.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/ua-tank-ammo"
+      "scenarios/demos/weapons-and-fires/ua-tank-ammo",
+      "scenarios/tutorials/tut-105-armour-against-armour"
      ]
     },
     {
@@ -3574,7 +3580,8 @@
      "capability": "A platoon bounds squad by squad on set reports, holds on an enemy spot and then resumes its task",
      "mechanism": "command-orders",
      "scenarios": [
-      "scenarios/demos/platoons-and-vehicles/cc-platoon-bound"
+      "scenarios/demos/platoons-and-vehicles/cc-platoon-bound",
+      "scenarios/tutorials/tut-94-the-platoon-attack"
      ]
     },
     {
@@ -4328,7 +4335,8 @@
      "scenarios": [
       "scenarios/demos/modern-front/front-line-terrain",
       "scenarios/demos/modern-front/front-line-terrain-short",
-      "scenarios/demos/modern-front/front-slope-vehicles"
+      "scenarios/demos/modern-front/front-slope-vehicles",
+      "scenarios/tutorials/tut-103-slopes-and-steep-ground"
      ]
     },
     {
@@ -4370,7 +4378,8 @@
      "mechanism": "vehicles-riding",
      "scenarios": [
       "scenarios/demos/vehicles/vv-dozer-pushes-car",
-      "scenarios/demos/vehicles/vv-tank-crushes-car"
+      "scenarios/demos/vehicles/vv-tank-crushes-car",
+      "scenarios/tutorials/tut-92-rams-and-crushes"
      ]
     },
     {
@@ -5022,7 +5031,8 @@
      "capability": "An anti-tank mine ignores a man on foot and only triggers under a vehicle's weight.",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/demos/minefields/mf-at-vs-vehicle"
+      "scenarios/demos/minefields/mf-at-vs-vehicle",
+      "scenarios/tutorials/tut-104-mines-that-tell-man-from-vehicle"
      ]
     },
     {
@@ -5049,7 +5059,8 @@
      "scenarios": [
       "scenarios/demos/minefields/mf-at-vs-vehicle",
       "scenarios/demos/minefields/mf-clear-lane-and-cross",
-      "scenarios/demos/minefields/mf-strike-and-halt"
+      "scenarios/demos/minefields/mf-strike-and-halt",
+      "scenarios/tutorials/tut-104-mines-that-tell-man-from-vehicle"
      ]
     },
     {
@@ -7162,6 +7173,23 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/demos/living-city/pl-witness"
+     ]
+    },
+    {
+     "id": "CITY-FIRE-CREW",
+     "capability": "A fire engine leaves its station with its crew, beacon and siren on; the firefighters fetch whoever lies in the fire, put it out and climb back in",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-showcase-square"
+     ]
+    },
+    {
+     "id": "CITY-CAR-BOMB-GONE",
+     "capability": "A car or motorcycle blown up by the charge it carries is gone with everyone in it: only the crater is left",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-showcase-square",
+      "scenarios/tests/ir-ram-then-blast"
      ]
     }
    ]
