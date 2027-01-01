@@ -369,6 +369,8 @@ namespace Fdp.Toolkit.Behavior.Tests
                 if (next == goal) break;
             }
             Assert.InRange(legs, 1, 4);
+            _w.GetComponentRW<SimTransform>(walker).Position = origin + new System.Numerics.Vector3(-4.23f, 3f, 0);   // ★ held up by the others just short of the corner: his line is clear, he goes
+            Assert.Equal(goal, BoardingDoors.RoundHull(_w, walker, ifv, goal));
         }
 
         /// <summary>

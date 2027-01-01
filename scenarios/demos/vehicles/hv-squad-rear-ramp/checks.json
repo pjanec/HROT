@@ -9,21 +9,11 @@
    "path": "VehicleOpenings.Slots.0.State",
    "op": "in",
    "value": [
+    "Opening",
+    1,
     "Open",
     2
    ]
-  },
-  "out": {
-   "on": "near",
-   "in": "Puma",
-   "who": "*Puma Soldier",
-   "point": [
-    -5.6,
-    0,
-    0
-   ],
-   "within": 2.8,
-   "after": 95
   }
  },
  "expect": [
@@ -46,7 +36,7 @@
    "before": 70
   },
   {
-   "name": "(R1) nobody is aboard the Puma before its ramp is down",
+   "name": "(R1) nobody is aboard the Puma before its ramp comes down",
    "never": {
     "on": "aboard",
     "who": "*Puma Soldier",
@@ -190,7 +180,7 @@
     0
    ],
    "within": 2.8,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -204,7 +194,7 @@
     0
    ],
    "within": 2.8,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -218,7 +208,7 @@
     0
    ],
    "within": 2.8,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -232,7 +222,7 @@
     0
    ],
    "within": 2.8,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -246,7 +236,7 @@
     0
    ],
    "within": 2.8,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -260,7 +250,7 @@
     0
    ],
    "within": 2.8,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -285,7 +275,7 @@
     0
    ],
    "within": 1.6,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -299,7 +289,7 @@
     0
    ],
    "within": 1.5,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -313,7 +303,7 @@
     0
    ],
    "within": 1.6,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -327,7 +317,7 @@
     0
    ],
    "within": 1.6,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -341,7 +331,7 @@
     0
    ],
    "within": 1.6,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
@@ -355,20 +345,22 @@
     0
    ],
    "within": 1.6,
-   "after": "out",
+   "after": 95,
    "before": 128
   },
   {
-   "name": "(R3) the Puma's ramp is down when the first man is out",
+   "name": "(R3) the Puma's ramp comes down to let them out",
    "on": "field",
    "who": "Puma",
    "path": "VehicleOpenings.Slots.0.State",
    "op": "in",
    "value": [
+    "Opening",
+    1,
     "Open",
     2
    ],
-   "after": "out",
+   "after": 95,
    "before": 105
   },
   {
