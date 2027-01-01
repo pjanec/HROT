@@ -6403,6 +6403,82 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐⭐ <c>CE-13434</c> (Urban Incident Response §21.6i) — more vehicles than stands: nobody is sent to a stand another holds. The second police car goes to its own waiting place; the second ambulance waits there, not called
+        /// in, until the first has left with its casualty (or is gone), and takes the stand that is free then. 📐 The user's run of lc-showcase-square: one stand for two ambulances, one for two police cars, and they jammed.
+        /// 🔴 Red-proofs: the shared first stand given again ⇒ red · the places never freed ⇒ red at the end · <c>CarriesCasualty</c> not asked ⇒ the <c>casualty</c> row red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13434_NoStandLeft_ItWaitsForOne_AndNeverSharesIt(bool casualty)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (_, ambulance1) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (_, ambulance2) = Responder(p, CallAmbulance, new Vector3(0f, 220f, 0f));
+            var (policeGroup, police1) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var (policeGroup2, police2) = Responder(p, CallPoliceCar, new Vector3(0f, 320f, 0f));
+            var all = new[] { ambulance1, ambulance2, police1, police2 };
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(4);
+            var rvp = new Vector3(0f, 750f, 0f);
+            AnswerScene(p, IncidentScene.RendezvousSite, rvp, rvp + new Vector3(0f, -13f, 0f), rvp + new Vector3(0f, -26f, 0f), rvp + new Vector3(0f, -39f, 0f));
+            var policeStand = Blast + new Vector3(5f, -10f, 0f);
+            var ambulanceStand = Blast + new Vector3(25f, -10f, 0f);
+            AnswerScene(p, IncidentScene.PoliceStandSite, policeStand);
+            p.Ticks(3);
+            AnswerScene(p, IncidentScene.AmbulanceStandSite, policeStand, ambulanceStand);
+            p.Ticks(3);
+            for (int n = 0; n < 2; n++)   // the second car of each service answers a second call
+            {
+                foreach (var v in all) if (p.OrdersTo(v, BehaviorNames.EmergencyRun) > 0) Running(p, v, BehaviorNames.EmergencyRun);
+                if (n == 0) { Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast); Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast); }
+                p.Ticks(4);
+            }
+            var runs = all.Select(v => RunTo(p, v)).ToArray();
+            for (int i = 0; i < runs.Length; i++)
+                for (int j = 0; j < i; j++)
+                    Assert.True(Vector3.Distance((Vector3)runs[i].Stand, (Vector3)runs[j].Stand) >= IncidentScene.PlaceApartM, $"stands {i} and {j}: {(Vector3)runs[i].Stand} {(Vector3)runs[j].Stand}");
+            int first = Vector3.Distance((Vector3)runs[0].Stand, ambulanceStand) < 0.1f ? 0 : 1, late = 1 - first;
+            Near(ambulanceStand, runs[first].Stand, "the one stand");
+            Near((Vector3)runs[late].Rvp, runs[late].Stand, "the other waits");
+
+            // the scene is secure: the one with a stand goes in, the other stays
+            foreach (var v in all) Running(p, v, BehaviorNames.EmergencyRun);
+            Drive(p, police1, (Vector3)runs[2].Stand); Drive(p, police2, (Vector3)runs[3].Stand);
+            p.Ticks(4);
+            foreach (var g in new[] { policeGroup, policeGroup2 })
+                p.Report(g, new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Progress, Subtype = (byte)Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure,
+            });
+            p.Ticks(6);
+            Assert.Equal((2, 1), (p.OrdersTo(all[first], BehaviorNames.EmergencyRun), p.OrdersTo(all[late], BehaviorNames.EmergencyRun)));
+
+            // the first leaves: far off but empty it keeps its stand; with its casualty aboard, or gone for good, the stand is the other's
+            Drive(p, all[first], new Vector3(0f, 100f, 0f));
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(all[late], BehaviorNames.EmergencyRun));
+            var repo = p.S.Repo;
+            if (casualty)
+            {
+                var man = repo.CreateEntity();
+                repo.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = 20, Max = 100 });
+                repo.AddComponent(man, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+                if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+                var aboard = new PassengerBuffer(); aboard.Passengers[0] = man; aboard.Count = 1;
+                if (repo.HasComponent<PassengerBuffer>(all[first])) repo.SetComponent(all[first], aboard); else repo.AddComponent(all[first], aboard);
+            }
+            else repo.DestroyEntity(all[first]);
+            p.Ticks(4);
+            var again = RunTo(p, all[late]);
+            Assert.Equal((2, 1), (p.OrdersTo(all[late], BehaviorNames.EmergencyRun), again.CalledIn));
+            Near(ambulanceStand, again.Stand, "the stand that came free");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — ONE "traffic accident, one hurt" call: the police AND the ambulance go, both called
         /// in at once, their stands before and past the wrecks in the wrecks' lane; the police group closes that lane once its car is near; work starts with the first on
         /// scene; no helicopter is launched; a second caller brings nobody more. 🔴 Red-proofs (compiling): Split asks again on a known accident ⇒ a second request ·

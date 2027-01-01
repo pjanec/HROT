@@ -8,6 +8,7 @@
   "Dispatch",
   "Emergency call",
   "Fire post strike 1 #1",
+  "Firefighter",
   "Hospital post strike 1 #1",
   "Market police post strike 1",
   "Market police post strike 1 #1",
@@ -44,6 +45,14 @@
    "n": 1,
    "after": 30,
    "before": 70
+  },
+  {
+   "name": "REALISM: nothing is left of the car but its crater (the user, 2027-01-01)",
+   "never": {
+    "on": "exists",
+    "who": "Ram car"
+   },
+   "after": "the car explodes+1"
   },
   {
    "name": "the market hall burns",
@@ -208,6 +217,43 @@
    "after": "a fire engine leaves the fire station"
   },
   {
+   "name": "its firefighters get out and bring water",
+   "on": "field",
+   "who": "Firefighter",
+   "path": "WeaponAmmo.Ammo0",
+   "op": "<",
+   "value": 6000,
+   "quantifier": "atLeast:1",
+   "after": "it comes to the fire"
+  },
+  {
+   "name": "at least three of them are out of the engine at once",
+   "on": "embark",
+   "who": "Firefighter",
+   "is": false,
+   "quantifier": "atLeast:3",
+   "after": "it comes to the fire"
+  },
+  {
+   "name": "the engine comes with beacon and siren",
+   "on": "field",
+   "who": "Fire post strike 1 #1",
+   "path": "VehicleLights.Emergency",
+   "op": "==",
+   "value": 3,
+   "after": "a fire engine leaves the fire station"
+  },
+  {
+   "name": "REALISM: no firefighter is lost",
+   "never": {
+    "on": "field",
+    "who": "Firefighter",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
    "name": "REALISM: it never drives into the burning hall",
    "never": {
     "on": "near",
@@ -251,6 +297,39 @@
     "on": "touch",
     "who": "* strike ",
     "m": 0.2
+   }
+  },
+  {
+   "name": "REALISM: no beacon or siren goes on and off (CE-3936)",
+   "never": {
+    "on": "flicker",
+    "what": "field",
+    "path": "VehicleLights.Emergency",
+    "who": "* strike ",
+    "changes": 4,
+    "over": 20
+   }
+  },
+  {
+   "name": "REALISM: no paramedic flickers between standing, crouching and lying (CE-13435)",
+   "never": {
+    "on": "flicker",
+    "what": "stance",
+    "who": "Paramedic",
+    "changes": 4,
+    "over": 10
+   }
+  },
+  {
+   "name": "REALISM: one medic treats a casualty, never two (CE-13435)",
+   "never": {
+    "on": "close",
+    "who": "Paramedic",
+    "gesturing": "Treating",
+    "from": "*Market crowd",
+    "m": 2,
+    "around": 2,
+    "for": 3
    }
   }
  ]

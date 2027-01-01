@@ -8,6 +8,7 @@ known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
 related-designs:
   - DESIGN_City_Director.md — OWNS which incidents start on their own in this town, and how often (CE-13429)
+  - DESIGN_Taxi_Service.md — OWNS the taxi service: a calm civilian phones a taxi, rides and gets out elsewhere (TaxiDispatch, TaxiDriver, RideState)
   - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches); ⭐ §18 there: the background crimes, the first part of this design's life that runs
   - DESIGN_Living_City_Everyday_Calls.md §13 — OWNS the street fight (StreetFight, CE-13378); §10 here adds its Quarrel front phase (the argument)
   - ../../DESIGN_People_Display.md — OWNS how a person is drawn and the gesture vocabulary's meaning; §10 here appends Talking / Pointing / Yelling and the Partner; §11 appends Sitting / SittingTalking
@@ -364,6 +365,18 @@ holds it at 14.75 s; with the drive-on off, the road point is reached at 20 s an
 `MoveToExecutorTests.CE13309_…`, `AHandedOverVehicleFollowsItsShadowTests.CE13309_…`.
 
 ### 8.2 Cars made on demand; only VISIBLE parking is allocated *(2026-12-29; the user's model — SUPERSEDES §8.1 G3, G6, G7)*
+
+⭐ **`2027-01-01` — planned together with the taxi** ([DESIGN_Taxi_Service §8](DESIGN_Taxi_Service.md)): the taxi is built first and builds the shared pieces this trip reuses — the spot query (PL-1), the person in / out by the door and walking on to a spot, the station-garage birth and removal; the blink measurement below is now the IG's (U-92, the user). The one difference kept: a household car is a plain SUMO vehicle on the net (C-2), a taxi stays an entity (it takes orders on the road).
+
+⭐ **`2027-01-01` — the house garage end, restated by the user, and where it stands:** 🔒 *"The personal cars need to go into the garages of their family houses, which might be what Sumo is not able to do. So Sumo can drive the car in front of the garage, but I guess the HROT needs to take over, drive the car into the garage, and remove the car after the garage door has closed, so that removal is not visually distracting, and the reverse operation when we are creating the car."*
+
+| step | state |
+|---|---|
+| made INSIDE the garage with the door shut; the door opens; our own path out to the road | ✅ the path through an open Garage door, out and back: CE-13292 (`lc-garage-drive` 5/5) · ✅ our path to the road point, then SUMO: G1, CE-13309 · ⛔ the birth inside and the trip that asks for it (the `TripGenerator`, C-1) — not built |
+| SUMO drives the city | ✅ AQ93 |
+| SUMO brings it to the road point IN FRONT OF THIS GARAGE | ⛔ G2 — today the far end is the road nearest the destination, which may be the wrong street; the house garage records its driveway road point |
+| HROT takes over there and drives in through the opened door | ✅ the drive-on from the road point (`MoveToExecutor.TryDriveOn`, CE-9020) and the path through the door (CE-13292) · ⛔ under C-2 the switch from a plain SUMO vehicle to ours at that point (AQ93's hit-car path, whose paint fix is CE-13442) |
+| the door closes behind it; the car (and driver) removed only once it is shut | ⛔ G5 — the close-behind helper is the station recovery's (`ShipToShore.CloseBayDoor`), to be moved to one shared place · ⛔ the removal behind the shut door (§8.2's hidden-place rule) |
 
 > 🔒 **User, `2026-12-29`, verbatim:** *"cars for pattern of life especially those in garages should not stay there idle - that would increase the number of
 > invisible and uninteresting entities - they need to be created on demand and removed when back home or in invisible place like garage bay behind a garage door.
