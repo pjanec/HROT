@@ -59,6 +59,8 @@ namespace Fdp.Toolkit.Combat.Components
         Parked = 1,
         TakeOff = 2,
         Landing = 3,
+        /// <summary>⭐ <c>CE-13406</c> (City Pattern Of Life §11, PB-4) — a seat on a bench (<see cref="CoverClaim.Hide"/> = the place). ⚠ APPENDED.</summary>
+        Seat = 4,
     }
 
     /// <summary>⭐ <c>CE-13140</c> (AF-18) — a runway's key: its two thresholds in one order (x, then y), whichever end a brain names first.</summary>
