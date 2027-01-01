@@ -45,8 +45,8 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             Assert.Equal((IncidentState.Called, 10.0), (p.State, p.CalledAt.Seconds));
         }
 
-        /// <summary>A request farther than the merge distance is counted but does not move the point. 🔴 Red-proof (compiles): the distance test dropped ⇒ the
-        /// point jumps.</summary>
+        /// <summary>A request farther than the merge distance is another incident's: the first one's point and counts stay. 🔴 Red-proof (compiles): the distance test
+        /// dropped from <c>SlotFor</c> ⇒ the point jumps.</summary>
         [Fact]
         public void CE13315_AFarRequest_DoesNotMoveThePoint()
         {
@@ -55,26 +55,70 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             var hq = w.CreateEntity();
             var blast = new Vector3(100f, 200f, 0f);
             Ask(w, caller, hq, RequestKind.Police, blast, 10.0);
-            Ask(w, caller, hq, RequestKind.Casevac, blast + new Vector3(IncidentPictureOps.DefaultMergeMetres + 1f, 0f, 0f), 11.0, count: 6);
-            var p = w.GetComponentRO<IncidentBook>(hq).Slots[0];
-            Assert.Equal(blast, p.Point);
-            Assert.Equal(6, (int)p.Casualties);
+            var far = blast + new Vector3(IncidentPictureOps.DefaultMergeMetres + 1f, 0f, 0f);
+            Ask(w, caller, hq, RequestKind.Casevac, far, 11.0, count: 6);
+            var book = w.GetComponentRO<IncidentBook>(hq);
+            Assert.Equal((blast, 0), (book.Slots[0].Point, (int)book.Slots[0].Casualties));
+            Assert.Equal((far, 6, 2), (book.Slots[1].Point, (int)book.Slots[1].Casualties, (int)book.Slots[1].Id));
         }
 
-        /// <summary>⭐ <c>CE-13432</c> S1 (§21.5a) — the first call opens slot 0 of the HQ's book with <c>Id</c> 1; a later call 500 m away folds into it too,
-        /// and no other slot opens. 🔴 Red-proof (compiles): a call beyond the merge distance opens slot 1 ⇒ slot 1 is not None.</summary>
-        [Fact]
-        public void CE13432_S1_TheFirstCallOpensSlotZero_WithIdOne_AndEveryLaterCallFoldsIntoIt()
+        /// <summary>⭐⭐ <c>CE-13432</c> S2 (§21.5a D-2) — a call of another kind opens its own incident, far away or 50 m off. 🔴 Red-proof (compiles): <c>SlotFor</c>
+        /// takes any open slot ⇒ slot 1 stays None.</summary>
+        [Theory]
+        [InlineData(500f)]
+        [InlineData(50f)]
+        public void CE13432_S2_ACallElsewhere_OfAnotherKind_OpensSlotOne(float apart)
         {
             using var w = World();
             var caller = w.CreateEntity();
             var hq = w.CreateEntity();
-            var blast = new Vector3(100f, 200f, 0f);
-            Ask(w, caller, hq, RequestKind.Police, blast, 10.0);
-            Ask(w, caller, hq, RequestKind.Casevac, blast + new Vector3(500f, 0f, 0f), 11.0, count: 6);
+            var fight = new Vector3(100f, 200f, 0f);
+            Ask(w, caller, hq, RequestKind.Disturbance, fight, 10.0);
+            Ask(w, caller, hq, RequestKind.TrafficAccident, fight + new Vector3(apart, 0f, 0f), 70.0);
             var book = w.GetComponentRO<IncidentBook>(hq);
-            Assert.Equal((1, 1, IncidentState.Called, 6), ((int)book.NextId, (int)book.Slots[0].Id, book.Slots[0].State, (int)book.Slots[0].Casualties));
-            for (int i = 1; i < IncidentBook.Capacity; i++) Assert.Equal(IncidentState.None, book.Slots[i].State);
+            Assert.Equal((2, 1, 2), ((int)book.NextId, (int)book.Slots[0].Id, (int)book.Slots[1].Id));
+            Assert.Equal((IncidentKind.Disturbance, IncidentKind.TrafficAccident), (book.Slots[0].Kind, book.Slots[1].Kind));
+            Assert.Equal(fight, book.Slots[0].Point);
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S2 — a casualty call 50 m from a fight is more help HERE. 🔴 Red-proof (compiles): <c>IsServiceCall</c> false ⇒ a second slot.</summary>
+        [Fact]
+        public void CE13432_S2_ANearCall_OfACompatibleKind_JoinsTheSlot()
+        {
+            using var w = World();
+            var caller = w.CreateEntity();
+            var hq = w.CreateEntity();
+            var fight = new Vector3(100f, 200f, 0f);
+            Ask(w, caller, hq, RequestKind.Disturbance, fight, 10.0);
+            Ask(w, caller, hq, RequestKind.Casevac, fight + new Vector3(50f, 0f, 0f), 11.0, count: 2, wia: 1);
+            var book = w.GetComponentRO<IncidentBook>(hq);
+            Assert.Equal((1, IncidentState.None, 2), ((int)book.NextId, book.Slots[1].State, (int)book.Slots[0].Casualties));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13432</c> S2 (drone's T119 walk) — two fights farther apart than the merge distance are two incidents.</summary>
+        [Fact]
+        public void CE13432_S2_TwoFightsThreeHundredMetresApart_AreTwoIncidents()
+        {
+            using var w = World();
+            var caller = w.CreateEntity();
+            var hq = w.CreateEntity();
+            var first = new Vector3(100f, 200f, 0f);
+            Ask(w, caller, hq, RequestKind.Disturbance, first, 10.0);
+            Ask(w, caller, hq, RequestKind.Disturbance, first + new Vector3(IncidentPictureOps.DefaultMergeMetres + 1f, 0f, 0f), 11.0);
+            var book = w.GetComponentRO<IncidentBook>(hq);
+            Assert.Equal((2, IncidentState.Called), ((int)book.NextId, book.Slots[1].State));
+            Assert.Equal(first, book.Slots[0].Point);
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S2 (D-3) — one incident holds every unit a full roster can send it, and the ones that replaced them. 🔴 Red-proof (compiles):
+        /// <c>MaxUnits</c> 8 ⇒ the ninth is dropped.</summary>
+        [Fact]
+        public void CE13432_S2_OneIncident_HoldsEveryUnitOfAFullRoster_Twice()
+        {
+            var incident = new IncidentPicture();
+            int units = 2 * Fdp.Core.CommandHierarchy.UnitRoster.Capacity;
+            for (int unit = 1; unit <= units; unit++) incident.Give(unit);
+            for (int unit = 1; unit <= units; unit++) Assert.True(incident.Holds(unit), $"unit {unit}");
         }
 
         /// <summary>A request that is no emergency makes no picture. 🔴 Red-proof (compiles): the kind test dropped ⇒ a picture for a fire support.</summary>

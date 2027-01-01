@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-90-damage-at-sea` on `coast`: KEY90
+`scenarios/tutorials/tut-90-damage-at-sea` on `coast`: ⭐ **PASS 5 / 5**, golden recorded (`2027-01-01`): the rocket opens her side, the rifle reaches the man through the hole, she still floats
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|

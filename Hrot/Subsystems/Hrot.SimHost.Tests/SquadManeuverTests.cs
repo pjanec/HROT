@@ -6667,7 +6667,11 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Fdp.Toolkit.Squad.Command.IncidentState.Working), (Incident(p).Kind, Incident(p).State));
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ShotsFired, Blast + new Vector3(away, 0f, 0f));
             p.Ticks(8);
-            Assert.Equal(major ? Fdp.Toolkit.Squad.Command.IncidentKind.Major : Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Incident(p).Kind);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Incident(p).Kind);
+            // ⭐ CE-13432 — somebody else's shots, far away, are ANOTHER incident (a major one); the animal's stays small
+            var other = Book(p).Slots[1];
+            Assert.Equal(major, other.State != Fdp.Toolkit.Squad.Command.IncidentState.None);
+            if (major) Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, other.Kind);
             Assert.Equal(major ? 1 : 0, p.OrdersTo(station, BehaviorNames.StationLaunch));
         }
 
@@ -6955,11 +6959,11 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13315</c> §21.6 — a call far from the incident is not this incident's: the free vehicle drives to it (slice A's move). 🔴 Red-proof
-        /// (compiles): every request taken for the incident's ⇒ no move.
+        /// ⭐⭐ <c>CE-13315</c> §21.6 / <c>CE-13432</c> §21.5a D-2 — a call far from the incident is not this incident's: it is an incident of its own, with its own
+        /// scene plan and run. 🔴 Red-proof (compiles): <c>SlotFor</c> takes any open slot ⇒ no run (the vehicle drives there on a plain move).
         /// </summary>
         [Fact]
-        public void CE13315_ACallElsewhere_IsNotTheIncidents_TheVehicleDrivesToIt()
+        public void CE13315_ACallElsewhere_IsNotTheIncidents_ItGetsItsOwnRun()
         {
             var p = Headquarters();
             EmergencyTypes(p);
@@ -6968,8 +6972,113 @@ namespace Hrot.SimHost.Tests
             var (_, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
             var far = Blast + new Vector3(900f, 0f, 0f);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, far);
+            SceneTimesOut(p);
+            Assert.Equal((0, 1), (p.OrdersTo(police, BehaviorNames.MoveToLocation), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
+            Near(far, RunTo(p, police).Stand, "to the far call");
+            Assert.Equal(far, Book(p).Slots[1].Point);
+        }
+
+        // ── ⭐ CE-13432 S2 (§21.5a) — several incidents ─────────────────────────────────────────────────────────
+
+        private static Fdp.Toolkit.Squad.Command.IncidentBook Book(Platoon p)
+            => p.S.Repo.GetComponentRO<Fdp.Toolkit.Squad.Command.IncidentBook>(p.S.Commander);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13432</c> S2 (D-3) — the car one incident was sent is not picked for the next, though it is nearer and no longer busy. 🔴 Red-proof (compiles):
+        /// <c>IncidentBook.HeldElsewhere</c> always false ⇒ the first car is ordered again and the second never.
+        /// </summary>
+        [Fact]
+        public void CE13432_S2_AUnitOnOneIncident_IsNotPickedForTheOther()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (_, near) = Responder(p, CallPoliceCar, new Vector3(0f, 900f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Blast);
+            SceneTimesOut(p);
+            Assert.Equal(1, p.OrdersTo(near, BehaviorNames.EmergencyRun));
+
+            var (_, farther) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            p.S.Pause(SupportCommandBehavior.OrderGraceSeconds + 1.0);   // the first car is idle again
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.TrafficAccident, Blast + new Vector3(500f, 0f, 0f));
+            SceneTimesOut(p);
+            Assert.Equal((1, 1), (p.OrdersTo(near, BehaviorNames.EmergencyRun), p.OrdersTo(farther, BehaviorNames.EmergencyRun)));
+            var book = Book(p);
+            Assert.True(book.Slots[0].Holds(NetId(p, near)) && book.Slots[1].Holds(NetId(p, farther)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13432</c> S2 (D-6) — one free car and two calls: the MAJOR incident's is served, though it came second. 🔴 Red-proof (compiles): the two passes
+        /// of <c>Emergency</c> made one in call order ⇒ the fight takes the car.
+        /// </summary>
+        [Fact]
+        public void CE13432_S2_AMajorIncidentIsServedFirst()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var bomb = Blast + new Vector3(500f, 0f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Blast);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ShotsFired, bomb);
             p.Ticks(4);
-            Assert.Equal((1, 0), (p.OrdersTo(police, BehaviorNames.MoveToLocation), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
+            var (_, car) = Responder(p, CallPoliceCar, new Vector3(0f, 900f, 0f));
+            SceneTimesOut(p);
+            var book = Book(p);
+            Assert.True(book.Slots[1].Holds(NetId(p, car)), "the shooting has the car");
+            Assert.False(book.Slots[0].Holds(NetId(p, car)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13432</c> S2 — an ObjectiveSecure a group reported BEFORE the call secures nothing of it. 🔴 Red-proof (compiles): <c>SecureSinceTheCall</c> asks the
+        /// progress only ⇒ the new incident is secure and Working at once.
+        /// </summary>
+        [Fact]
+        public void CE13432_S2_AnOldSecureReport_DoesNotSecureANewIncident()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (group, _) = Responder(p, CallPoliceCar, Blast + new Vector3(30f, 0f, 0f));   // on scene, never at its stand: no cordon is ordered
+            p.Report(group, new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Progress, Subtype = (byte)Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure,
+            });
+            p.Ticks(4);
+            p.S.Pause(5.0);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            var incident = Incident(p);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Securing, 0), (incident.State, (int)incident.Secure));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13451</c> — three witnesses of one small incident: one police car and one ambulance; a major incident keeps a car per call. 🔴 Red-proof
+        /// (compiles): <c>PoliceOnTheWay</c> false ⇒ a second car at the fight.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, 1)]
+        [InlineData(Fdp.Toolkit.Squad.Command.RequestKind.Police, 2)]
+        public void CE13451_ThreeWitnessesOfASmallIncident_BringOnePoliceCar(Fdp.Toolkit.Squad.Command.RequestKind first, int cars)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (_, car1) = Responder(p, CallPoliceCar, new Vector3(0f, 900f, 0f));
+            var (_, car2) = Responder(p, CallPoliceCar, new Vector3(0f, 800f, 0f));
+            var (_, amb1) = Responder(p, CallAmbulance, new Vector3(0f, 900f, 0f));
+            var (_, amb2) = Responder(p, CallAmbulance, new Vector3(0f, 800f, 0f));
+            int Sent(Entity v) => p.OrdersTo(v, BehaviorNames.EmergencyRun);
+
+            Ask(p, first, Blast);
+            AskHurt(p, 1);
+            SceneTimesOut(p);
+            foreach (var v in new[] { car1, car2, amb1, amb2 }) if (Sent(v) > 0) Running(p, v, BehaviorNames.EmergencyRun);
+            for (int witness = 2; witness <= 3; witness++)
+            {
+                Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+                AskHurt(p, 1);
+                p.Ticks(8);
+                foreach (var v in new[] { car1, car2, amb1, amb2 }) if (Sent(v) > 0) Running(p, v, BehaviorNames.EmergencyRun);
+            }
+            Assert.Equal(cars, Sent(car1) + Sent(car2));
+            if (first == Fdp.Toolkit.Squad.Command.RequestKind.Disturbance) Assert.Equal(1, Sent(amb1) + Sent(amb2));
         }
 
         /// <summary>

@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-89-pilots-and-radars` on `city-battle`: KEY89
+`scenarios/tutorials/tut-89-pilots-and-radars` on `city-battle`: ⭐ **PASS 8 / 8**, golden recorded (`2027-01-01`): warned at 2 s, below 15 m at 8 s, arrives; with the SAM gone the second flies high, never warned
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|

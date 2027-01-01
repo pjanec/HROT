@@ -947,7 +947,7 @@ CHOOSER that drives built parts through one order seam.*
 | **FR-3** | a casualty within a fire's danger radius is carried out **by firefighters** | ⚠ *"medics never enter"* is **already MD-2's**, through SP-2's `HazardTest` — ⛔ this row does not re-implement it, and must not |
 | **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
 | **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
-| **FR-2a / FR-3a** *(as built, `2027-01-01`, tutorial, CE-13436; the user, watching `lc-showcase-square`: "no firefighters on scene, only the fire truck")* | a STATION's engine brings its OWN crew: its type's seats start with a driver and three firefighters, as the ambulance's and the police car's do. Its group is the engine alone, so the rescuers are read from the engine (`FireResponseState.Crew*`, the driver left out): with a man lying in the fire the engine goes AT ONCE, the first man out fetches him, and a man back from a rescue takes up his hose (`Extinguish`). The driver stays at the pump. On the way it drives through the traffic with right of way, beacon and siren on; the last 80 m are its own careful drive | 📐 before: no seat had a starting occupant ⇒ every station's engine drove out EMPTY, at 8 m/s, dark and silent, and with a casualty in the fire it was HELD at its station until somebody else had carried him out. An engine whose commander has his own men keeps FR-2 as it was: they go in first, the engine waits |
+| **FR-2a / FR-3a** *(as built, `2027-01-01`, tutorial, CE-13436; the user, watching `lc-showcase-square`: "no firefighters on scene, only the fire truck")* | a STATION's engine brings its OWN crew: its type's seats start with a driver and three firefighters, as the ambulance's and the police car's do. Its group is the engine alone, so the rescuers are read from the engine (`FireResponseState.Crew*`, the driver left out): with a man lying in the fire the engine goes AT ONCE, the first man out fetches him, and a man back from a rescue takes up his hose (`Extinguish`). The driver stays at the pump. On the way it drives through the traffic with right of way, beacon and siren on; the last 80 m are its own careful drive. The fire out, the crew climbs back in (`SquadManeuverRunner.Board`, at most 60 s; a man still carrying a casualty is not called) before the engine leaves | 📐 before: no seat had a starting occupant ⇒ every station's engine drove out EMPTY, at 8 m/s, dark and silent, and with a casualty in the fire it was HELD at its station until somebody else had carried him out. An engine whose commander has his own men keeps FR-2 as it was: they go in first, the engine waits |
 
 ### ✅ `FR-4` AS BUILT — **the water order lives in the ROOM PICK, not in the play** *(ship, `2026-12-29`)*
 
@@ -1524,6 +1524,34 @@ the man still in his arms.
 | "in reach" was only the CIRCLE round the centre (`HullRadius + 2.5`, 5.45 m); the rear door stands 5.6 m from the middle | at the casualty's door (within `LoadAtDoorM`, 1.5 m) counts as in reach — the same rule `Embark` keeps for a man's own door (CE-13409); the seating's range is measured from where he stands (`SeatRange`) | `EmbarkNodesTests.CE13455_AtTheAmbulancesRearDoor_*` |
 | he set off while the ambulance was still settling into its stand; its door came to rest 1.7 m on — inside `RewalkMetres`, so no re-walk — and his walk ended 1.7 m short, outside both the circle and the door | a walk that ends with the door MOVED since he set off (> `DoorMovedM`, 0.5 m) is walked again, to where it is now. ⛔ A door that stood still and was not reached still fails the node, as before — no endless walk | `EmbarkNodesTests.CE13455_TheDoorMovedWhileHeWalked_*` |
 | `ir-triage-transport`'s admission row counted from a FIXED 110 s (the arrival then 96 s, + 14) | R-3130: counted from his own arrival at the hospital (`heReachesHospital+14`) — the load now waits for the ambulance to settle, and the arrival moved to 112 s | — |
+
+#### 20.1e The air ambulance hands its patient over on the roof — as built *(behaviors, `2027-01-01`; CE-13456, the user live in `lc-showcase-air-ambulance`)*
+
+⭐ §10's rule — ONE admission for every carrier (`HospitalAdmission.AdmitFrom`; "the air ambulance from its own run", `EmergencyRunBehavior` CE-13348) — was built
+for the ground ambulance only. 📐 The air ambulance flies a `FollowRoute` whose last stop is a `Ground` + `Unload` on the roof pad; nothing admitted there, and the
+Unload hold (released when nobody alive rides, `AirHolds.ShouldRelease`) never ended: the machine sat on the roof with all four seated.
+
+```mermaid
+sequenceDiagram
+    participant R as FollowRoute step (the aircraft's brain, CgfNodes)
+    participant H as AirHolds
+    participant E as EmergencyRunBehavior.AdmitAt (the ONE step)
+    participant A as HospitalAdmission (FDP)
+    R->>H: AdmitAtHospitalPad - every tick it writes its route
+    H->>H: held Unloading, an AMBULANCE-service flyer, a casualty aboard?
+    H->>A: HospitalAt(position) - the station OR its roof pad (StationDto.Pad)
+    H->>E: AdmitAt(aircraft, hospital)
+    E->>A: AdmitFrom - after the brains' phase (a follow-up, R-4212)
+    R->>H: ShouldRelease - at a hospital: released when no casualty is left aboard
+```
+*What the picture shows that prose hid: the ground and the air carrier reach the SAME `AdmitAt` (the deferral included), from two different steps — ⛔ no second
+unload per vehicle kind.*
+
+| decision | why |
+|---|---|
+| "at the hospital" includes its ROOF PAD (`StationDto.Pad`, the one "where a station's aircraft lands") | 📐 the pad stands 21 m from the landing, the station's point 31 m — beyond `AtHospitalM` (25 m). ⚠ The scenario's roof stop and the type's pad are not the same point (the design asks them to be, §10.1); within 25 m of the pad is close enough to count, not exact |
+| ⭐ the paramedic, pilot and crewman STAY ABOARD | the ground ambulance's rule (CE-13348: only the hurt are admitted; the crew ride on) — one rule for both carriers; a flight crew returns to its machine for the next call, and a man left on a roof with no way into the building reads worse than a crew with its aircraft. ⛔ Not decided by the user yet — named in the note |
+| the hold ends once no CASUALTY rides — for an ambulance-service flyer at a hospital only | ⛔ a troop helicopter unloading near a hospital keeps "nobody alive aboard" |
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
@@ -2314,6 +2342,16 @@ graph TD
 | `Emergency` takes only the oldest request of each kind and returns while its scene plan is not ready — it blocks later slots' requests | SupportCommandBehavior `Emergency` | per request, skip (not return) when ITS slot's plan is not ready; majors first (D-6) |
 | `FireReported` per slot ⇒ two near slots could each report one fire | `IncidentScene.ReportFire` | a fire joins the slot whose point it is nearest (D-2's compatible kind) |
 | as built S1: the sensors per slot use `EqsChildSensor`'s `key` argument (`key: slot`, slot 0 = today's key 0), not a site offset | `IncidentScene.Ask` | — |
+
+**As built S2** *(`2027-01-01`, terrain)* — D-2, D-3, D-6 and the table above, with these differences:
+
+| | as built |
+|---|---|
+| D-2 compatible | `IncidentPictureOps.SlotFor(book, at, RequestKind)`: the service calls are Casevac, FireService, Police, ShotsFired, ArmedResponse **and ManDown** (a casualty call: a second incident beside an accident would bring a second ambulance, CE-16044); a full book ⇒ the nearest open slot; a request of no slot within reach goes to the nearest |
+| D-3 "the slot's units" | `IncidentPicture.Units` = vehicle network ids (**32** = twice the roster; ⛔ the 8 of D-3 dropped units: `lc-showcase-square`'s ambulance was never called in). `RunAgain` and `CallIn` take the slot's own; the leads, police-expected, ambulance count, reports and the order loops take the slot's own **or free ones** (not held by another open slot), so one incident behaves as in S1 |
+| "once" guards | per unit and slot: `IncidentPicture.UnitOrders` (`IncidentOrders` flags) and the unit's last order |
+| D-6 | majors first, then call order; a request that cannot be served blocks only the later requests of its OWN slot; one served a tick (also the fire calls) |
+| CE-13451 | at a small incident a police car already among the slot's units answers every further police call |
 
 **Slices** (each its own commit, each incident `--group` green): **S1** the book, per-slot iteration and per-slot facts (D-1, D-4, D-7, D-8) — one incident identical ·
 **S2** the slot a call joins and the units it owns, majors first (D-2, D-3, D-6) — `ir-two-incidents` answers both · **S3** closing (D-5) — the first one's car is free again;

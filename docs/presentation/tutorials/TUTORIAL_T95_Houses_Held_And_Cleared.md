@@ -14,17 +14,17 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-95-houses-held-and-cleared` on `bt-range`: KEY95
+`scenarios/tutorials/tut-95-houses-held-and-cleared` on `bt-range`: ⭐ **PASS 8 / 8**, golden recorded (`2027-01-01`): held in 2 s, upstairs at 10 s, an attacker in at 93 s, no round on a friend
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|
 | 95.1 | 🖥 | **bt-range** ▸ Hostile **Infantry Squad**, *with its men*, north of the house ▸ **Defend**, *Position* on the house ▸ **Apply** | Nine men. One house. |
-| 95.2 | 🖥 | Friendly **Infantry Squad** south-west of it ▸ **Clear building**, *Building* the same house ▸ **Apply** | Nine more want it. |
+| 95.2 | 🖥 | two Friendly **Infantry Squads** south-west of it ▸ each: **Clear building**, *Building* the same house ▸ **Apply** | Eighteen want it. |
 | 95.3 | 🎬 | Preview: the defenders run in and up; then they fire from the windows | A held house answers. |
 | 95.4 | 🎬 | the attackers fall, close in, and go through the door | Getting in is half of it. |
 | 95.5 | 🎬 | shots inside | The other half is worse. |
 
-**Weak spots — shown, not hidden:** who wins is not judged: one run is no outcome. A lone man is not offered *Defend* or *Clear building*: both are a squad's.
+**Weak spots — shown, not hidden:** who wins is not judged: one run is no outcome. One squad alone did not get in: a held house takes two. A lone man is not offered *Defend* or *Clear building*: both are a squad's.
 
 **Editor gaps found:** none. Two models of this row are red and reported: `bd-sixth-sense-clear`, `rf-wall-hugger`.
 
