@@ -152,7 +152,7 @@ civilian logic; demand and the two conversions live on the traffic node, where S
 
 | # | question | ⭐ lean | rejected — one line |
 |---|---|---|---|
-| **PL-1** | activity spots | derived at terrain load from OSM + entrances + composed POIs; one vocabulary = SumoSharp's `PedPoiKind` extended | a second spot list for civilians — duplicate |
+| **PL-1** | activity spots | derived at terrain load from OSM + entrances + composed POIs; one vocabulary = SumoSharp's `PedPoiKind` extended. ⭐ First slice BUILT `2027-01-01` (CE-13444 S-1): `TripSpots.Find`, [Taxi Service §9.1](DESIGN_Taxi_Service.md) | a second spot list for civilians — duplicate |
 | **PL-2** | ⚠ supersedes Civilians §5d "authored routine points later" | spots found from the map, never authored | authored per scenario — the user: "incident can happen anywhere" |
 | **PL-3** | schedules | per civilian TYPE in the TKB, hour bands → activity weights | per scenario — scripted |
 | **PL-4** | where new activities live | inside the Routine state; fear edges unchanged | a new behaviour — a second civilian machine (CE-2322 already keeps two in step) |

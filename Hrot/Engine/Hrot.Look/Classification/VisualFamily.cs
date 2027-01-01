@@ -117,7 +117,7 @@ public enum VisualFamily : byte
     AssaultRhib,
     /// <summary>⭐ CE-6579 (class <c>SmallShip</c>, DIS <c>1.3.*.16</c>, the small patrol / support ship): a steel hull, a deckhouse, an open bridge, a funnel and a mast. ⛔ Appended.</summary>
     SmallShip,
-    /// <summary>⭐ CE-13294 (Urban Incident §19.1; class <c>StationPost</c>, DIS <c>5.1.*.30.210-213</c>, TKB 660–663): an emergency / news station's post at its building's vehicle bay — a short sign on a pole. ⛔ Appended.</summary>
+    /// <summary>⭐ CE-13294 (Urban Incident §19.1; class <c>StationPost</c>, DIS <c>5.1.*.30.210-214</c>, TKB 660–664): an emergency / news station's post at its building's vehicle bay — a short sign on a pole. ⛔ Appended.</summary>
     StationPost,
 }
 
@@ -169,7 +169,7 @@ public static class VisualFamilies
         // ⭐ CE-4623 (AU-2, AR-19) — the animals: each class is more specific than `Person` (Kind 3), so a cow is never drawn as a man (rail)
         ["Ugv"] = VisualFamily.Ugv,                      // ⭐ CE-3781 — and its subclasses GunUgv, KamikazeUgv (1.1.*.50.200 / .201): more specific than the tracked-vehicle classes above it
         ["PlacedLadder"] = VisualFamily.PlacedLadder,    // ⭐ CE-3723 — 5.1.*.5.201 (TKB 8827): more specific than the obstacle class above it
-        ["StationPost"] = VisualFamily.StationPost,      // ⭐ CE-13294 — 5.1.*.30.210-213 (TKB 660–663)
+        ["StationPost"] = VisualFamily.StationPost,      // ⭐ CE-13294 — 5.1.*.30.210-214 (TKB 660–664)
         ["DroneTeamPost"] = VisualFamily.DroneTeamPost,  // ⭐ CE-3781 — 5.1.*.30.201 (TKB 8828)
         ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
         ["AssaultBoat"] = VisualFamily.AssaultRhib, ["SmallShip"] = VisualFamily.SmallShip,   // ⭐ CE-6579 — the raid's two boats

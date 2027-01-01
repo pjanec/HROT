@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2027-01-01
-current-answer: §1 what it teaches · §2 the takes · §3 weak spots. ⏳ NOT CLOSED: the answer key lacks the last leg, the ambulance driving off (CE-13421); a final walk follows
+current-answer: §1 what it teaches · §2 the takes · §3 weak spots. ⏳ NOT CLOSED: key 15 / 16, the last leg (the ambulance driving off) waits for CE-13434; a final walk follows
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R109 (this row, CE-13430)
   - docs/DESIGN_Scenario_Macros.md — §1.1 the instructor's incident list and how it is placed
@@ -12,7 +12,7 @@ related-designs:
 ## 1 · What it teaches
 
 The instructor decides WHAT happens and WHERE, while the exercise runs. Nobody tells the town: people who see it phone, and the services answer.
-Models: `ii-instructor-car-bomb`, `ir-traffic-accident`, `s6-street-fight`. Answer key `scenarios/tutorials/tut-119-instructor-injects` on `demo-city-green`.
+Models: `ii-instructor-car-bomb`, `ir-traffic-accident`, `s6-street-fight`. Answer key `scenarios/tutorials/tut-119-instructor-injects` on `demo-city-green`: 15 / 16, the last row KNOWN RED (CE-13434).
 
 ## 2 · The takes — walked `2027-01-01`, through the UI only
 
@@ -32,9 +32,9 @@ Models: `ii-instructor-car-bomb`, `ir-traffic-accident`, `s6-street-fight`. Answ
 
 | what you see | why | where |
 |---|---|---|
-| ⛔ the loaded ambulance does not drive off | its paramedics are sent to two corners of it in turn and never get in: **CE-13421** ([note](../../blueprints/batches/NOTE_Drone_To_Coordinator_CE13421_Two_Corners_In_Turn.md)) | `tut-119` |
+| ⛔ the loaded ambulance sets off and stops in front of the wrecks | it cannot back out and does not notice it is stuck: **CE-13434** ([note](../../blueprints/batches/NOTE_Drone_To_Coordinator_T119_The_Ambulance_Is_Boxed_In.md)) | `tut-119` |
 | two incidents within 300 m of each other become ONE, and only the first is answered as it should be | the dispatch centre holds one incident at a time: **CE-13432** ([note](../../blueprints/batches/NOTE_Drone_To_Coordinator_T119_The_HQ_Answers_One_Incident.md)). The lesson places them 370 m apart | — |
 | once in a while the pickup is held up by traffic and there is no crash | the accident is driven, not faked: if the street is blocked it does not happen. Place it on a clear stretch, or again | — |
 | the fighters have parted by the time the police come from far away | the fight lasts about 80 s | place it nearer the station |
 
-**Fixed on this walk:** CE-15055 (the place was hidden in a folded row; *Run now* worked without one; the tooltips were empty) · CE-15056 (six faults between a hurt man and his hospital).
+**Fixed on this walk:** CE-15055 (the place was hidden in a folded row; *Run now* worked without one; the tooltips were empty) · CE-15056 (six faults between a hurt man and his hospital) · CE-15057 (the admission inside the parallel brains) · CE-13421, by ship (two corners in turn).

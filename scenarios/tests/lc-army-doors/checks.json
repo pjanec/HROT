@@ -28,9 +28,9 @@
       "before": "(F1) the driver gets in at the front left door+2"
     },
     {
-      "name": "(F3) the first man on the right gets into the back by the rear right door",
+      "name": "(F3) a man on the right gets into the back by the rear right door",
       "on": "crossing",
-      "who": "Rifleman 1",
+      "who": "*Rifleman",
       "is": "EnterVehicle",
       "point": [
         59.66,
@@ -52,9 +52,9 @@
       "before": 35
     },
     {
-      "name": "(F5) and the next beside the driver by the front right door",
+      "name": "(F5) and one beside the driver by the front right door",
       "on": "crossing",
-      "who": "Rifleman 3",
+      "who": "*Rifleman",
       "is": "EnterVehicle",
       "point": [
         60.59,

@@ -1228,7 +1228,7 @@ stock, the group unit, its play — the ship's boat waves already use it, `ShipT
 | DIS | vehicles `1.1.0.81.211/212`, helicopters `1.2.0.21.210/211/212`, stations `5.1.0.30.210–213` (`BuiltInDisTypes.cs`) |
 | SUMO | `VClass "emergency", Weight 0` on 166, 170, 176 |
 | ⭐ **as built `CE-3924`** *(supersedes the crews row for 176 and the SUMO row's list)* | 176's driver and partner are the **Paramedic 1118**; 176 is 5.90 × 2.20 × 2.62 with rear-leaf openings 0 / 1 (driver's door = 4); **178** police cruiser joins the emergency types (SUMO `emergency`, weight 0; not in any station's stock) |
-| look | stations: the class `StationPost` (`5.1.*.30.210-213`) and `VisualFamily.StationPost` (a sign on a pole); vehicles and helicopters take the car (van body) and helicopter families; nine picker photos in the atlas (size cap 2.05 -> 2.15 MB) |
+| look | stations: the class `StationPost` (`5.1.*.30.210-214`) and `VisualFamily.StationPost` (a sign on a pole); vehicles and helicopters take the car (van body) and helicopter families; nine picker photos in the atlas (size cap 2.05 -> 2.15 MB) |
 | rails | `NedTkbBuilderCombatTests.CE13294_CE13296_...` |
 
 ✅ **Closed `2026-12-29` (backend, cross-lane edit in behaviors files):** a station is never a drone post — `DroneHqs.IsDronePost` (`Gen.DroneHq` and not `Gen.Station`) is the one rule,
