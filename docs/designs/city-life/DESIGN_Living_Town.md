@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILT (§5 as built) — R-4453 (Living City S0 + S1 approved for the overnight build); CE-13303 (templates), CE-13302 (the living-town terrain)
 updated: 2026-12-28
-current-answer: the whole file, with §5 (as built) winning where it differs
+current-answer: the whole file, with §5 (as built) winning where it differs · §6 the city building blocks (macros) — READY-TO-BUILD, aero
 stale-below: the ⚠ D-12 fallback text in §2 and the "no vehicleRamps key until backend's parser lands" row in §1 — superseded by §5
 known-rot: none
 known-conflict: none
@@ -139,3 +139,77 @@ A scenario file places it today.
 
 Rails: `LivingCityTemplatesTests` (15 cases); red-proved: no vehicle ramp in the car park / in the shaft, and the terrain's `poi` feature refused.
 
+## 6. City building blocks — macros a new city scenario is assembled from *(coordinator, `2027-01-01`; CE-13450 → aero; build-state: READY-TO-BUILD)*
+
+> 🔒 **User, `2027-01-01`:** *"I need to make sure we can assemble new city scenarios from building blocks to avoid duplicating the same boilerplate scenario content,
+> likely using macros … the director and all the HQs and dispatchers. As well as some police stations, hospitals and so on."* · *"yes, write it into the design and give it to aero."*
+
+**INVENTORY** *(measured `2027-01-01`; grep + scenario reads; ⚠ `check_index_coverage` is not available through the CLI)*: city macros today — `services/emergency-services`
+(ONE entity, the dispatch HQ), `services/background-crimes` (one marker), `macros/inject/` (six incidents). ⛔ No station macro: a police station is placed BY HAND in
+28 `scenarios/demos/living-city/*` files, and most `lc-showcase-*` carry their own `Station_Hospital` (660) + `Station_Police` (662), their `TrafficDemand`
+(8850), population / animal areas and patrol cars. ✅ Macros take `Args` (the header's `Args` list) and NEST (`city-battle/defender-company` holds three
+`city-battle/militia-platoon` instances). ⭐ A station belongs to a building of ONE terrain: its scenario `@Key` equals the building placement's `label`
+(`StationSites.cs`, D-3).
+
+**The proven solution:** prefabs — a reusable piece placed with a few overrides, pieces nested into bigger pieces, and a level = a few prefabs + what is unique to it.
+Adopted as MACROS (which are our prefabs: args, nesting, derived ids that repeat on replay). ⛔ Not a new "kit" file format — one mechanism (ruling 9).
+
+```mermaid
+classDiagram
+  class MacroInstance { <<existing entity>> Macro path · Args }
+  class StationBlock { <<NEW macros services/*>> police-station · hospital · fire-station · news-station · taxi-station }
+  class TownServicesKit { <<NEW macros towns/NAME/services>> the dispatch HQ + every station at its own building }
+  class TownLifeKit { <<NEW macros towns/NAME/life>> TrafficDemand · population areas · animal areas · background crimes · later director + household planner markers }
+  class EmergencyServices { <<existing services/emergency-services>> the dispatch HQ }
+  class BackgroundCrimes { <<existing services/background-crimes>> }
+  class Scenario { a new city scenario = two kit instances + its own story }
+  StationBlock : Args fleet counts, patrol on/off, patrol radius, building label
+  TownServicesKit o-- EmergencyServices
+  TownServicesKit o-- "4..5" StationBlock
+  TownLifeKit o-- BackgroundCrimes
+  Scenario o-- TownServicesKit
+  Scenario o-- TownLifeKit
+  MacroInstance ..> StationBlock : expands
+```
+*What the picture shows that prose hid: the only new thing is macro FILES; the town kits are nests of blocks, and a station block stays generic because the building
+link is an argument, not a baked position.*
+
+```mermaid
+sequenceDiagram
+  participant S as scenario load
+  participant X as macro expansion (existing)
+  participant K as towns/demo-city-green/services
+  participant B as services/police-station
+  participant T as StationSites (existing)
+  S->>X: MacroInstance towns/demo-city-green/services
+  X->>K: expand: the HQ + one MacroInstance per station
+  K->>X: nested: services/police-station (Args building = its label, cars 4, patrol on)
+  X->>B: expand: the station post with @Key = the building label, its stock
+  B->>T: the launch asks TryBuildingOf(station) -> the building by label
+  T-->>B: found -> cars appear at that building's bay
+```
+*What the sequence shows: the station finds its building only through its `@Key`; whether that key survives a NESTED expansion is step ① below — measured before
+anything is built on it.*
+
+| # | rule | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **BB-1** | the blocks | one macro per station kind under `services/`, args: cars of each type, patrol on / off and radius (police), `building` = the label of the building it stands at | one "all stations" macro — cannot be dropped into a town with a different set |
+| **BB-2** | the kits | per terrain, `towns/<terrain>/services` and `towns/<terrain>/life`, anchored at the terrain's origin; first `demo-city-green` and `living-town` | kits without a terrain — the buildings and districts are the terrain's |
+| **BB-3** | the building link | the station's `@Key` = the `building` arg; ⚠ if a nested expansion scopes or rewrites keys, the block writes the key from the arg after expansion — measure first (step ①) | baking positions into the block — it would fit one terrain only |
+| **BB-4** | adoption | the existing Living City scenarios move onto the kits; a scenario keeps by hand only what is unique to its story | new scenarios only — the 28 copies would stay and drift |
+| **BB-5** | later pieces | the taxi station block (with drone's CE-13444), the city director and household planner markers (when built) join the blocks / the life kit | — |
+
+**Steps** *(one lane, in order)*: ① measure: a station inside a macro inside a macro still finds its building (its `@Key` after nested expansion) — a rail; ② the
+station blocks; ③ the two kits for `living-town`, then `demo-city-green`; ④ move the Living City scenarios onto them; ⑤ a short authoring page: "a new city
+scenario in two macros" (in `docs/`).
+
+**Scenarios and success conditions** *(R-4277; the same check rows before and after — a golden may change only in ids and entity order, and the report says which)*
+
+| scenario / rail | what it proves | machine rows — ALL must pass |
+|---|---|---|
+| **`bb-nested-station`** *(rail + feature test, `living-town`)* | a station two macro levels deep finds its building | ① the station's `@Key` after expansion equals its `building` arg · ② `StationSites.TryBuildingOf` finds that building · ③ its launch puts the vehicle at that building's bay (≤ 2 m), facing out · ④ a replay / second load gives the same entity ids |
+| **`bb-town-kit-living-town`** | a scenario with ONLY the two living-town kits | ① every station of the kit stands at its own building · ② the dispatch HQ takes every station under it · ③ traffic runs (SUMO cars present), the population areas fill · ④ a witness call is answered by the nearest car of the right station (inject `traffic-accident`) · ⑤ no entity from the kit stands inside a building wall or on a carriageway |
+| **`bb-town-kit-demo-city-green`** | the same on the nice city | rows ① – ⑤ as above |
+| **`bb-args`** | a block's args are honoured | a police-station block with `cars: 2, patrol: on, radius: 300`: ① exactly two police cars in its stock · ② they patrol within 300 m · with `patrol: off` ③ none leaves until called |
+| **the migrated scenarios** | the duplication removed | ① every `scenarios/demos/living-city/*` (and `lc-showcase-*`) that placed a station, the HQ or the traffic by hand now uses the kits — a rail counts hand-placed `Station_*` (660–664) and `TrafficDemand` (8850) entities in those folders: **0**, except where a scenario's story needs its own (named in the scenario's description) · ② every check row of each migrated scenario green before AND after, the same rows · ③ goldens: changed only in ids / entity order, said per scenario |
+| **the smoke** | nothing else broken | `scripts/scenario-regression.sh --smoke` once before the hand-back |

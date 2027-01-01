@@ -447,7 +447,7 @@ command missile then loses the tank by the existing rule (`GuidedRoundSystem`: a
 
 ```mermaid
 classDiagram
-  class VehicleLights { <<existing component, topic 244>> OnMask · Discipline · Since · SearchAz · SearchEl · +Emergency byte APPENDED (bit 0 beacon, bit 1 siren, bit 2 crew switch) }
+  class VehicleLights { <<existing component, topic 244>> OnMask · Discipline · Since · SearchAz · SearchEl · +Emergency byte APPENDED (bit 0 beacon, bit 1 siren, bit 2 crew beacon switch, bit 3 crew siren switch CE-3936) }
   class LightKind { <<enum>> ... Landing = 8 · +EmergencyBeacon = 9 }
   class LightDto { socket light_emergency for EmergencyBeacon }
   class LightsRequestEvent { <<existing request, extended>> vehicle · discipline · +Beacon Keep/On/Off }
@@ -467,7 +467,8 @@ lights switch uses, so `LightRuleSystem` stays the only writer.*
 |---|---|
 | wire | `Emergency` (byte) APPENDED at the end of `VehicleLights` — nothing reordered; the IDL regenerated; `wire-id-check.py --ref origin/<lane>` for every lane |
 | beacon | on while the vehicle is switched on (bit 2, the request; engine off too) OR has an unfinished move with `RoadUse.InTrafficPriority` · ⭐ `CE-3918` (`2026-12-29`): a traffic leg that ends short (or no traffic at all) goes on as our own path WITH the priority road use kept, so the beacon and siren stay on (⛔ SUPERSEDED: the drive-on stepped priority down to `StronglyPrefer` and both went dark) |
-| siren | on while it has such a priority move AND moves faster than 0.5 m/s; off once it stops |
+| siren | on while it has such a priority move AND moves faster than 0.5 m/s; once sounding it KEEPS down to 0.2 m/s (hysteresis — a creep in a jam does not wail on-off); stopped, stuck or on scene: beacon only. ⛔ SUPERSEDED `2027-01-01` (CE-3936): one threshold for on and off — stop-and-go in the jam toggled it |
+| ⭐⭐ **CE-3936 (`2027-01-01`) — the ONE writer, kept** | a behaviour that puts the beacon on (a crew RESPONDING) writes the crew's SWITCHES — bit 2 beacon and bit 3 siren: the siren then sounds whenever it moves, a priority move or not (the police car to its stand drives StronglyPrefer), and it is lit and silent while it stands; a crew's manual beacon (bit 2 alone) stays silent — `EmergencyRunBehavior.SetBeacon`, used by the emergency runs and the traffic stop — ⛔ never bits 0 / 1, which the rule recomputes every frame. 📐 Before: `SetBeacon` wrote bits 0 + 1 itself, the rule wiped them the next frame on a car that was not priority-driving ⇒ 3 → 0 → 3 every frame (222 / min in `s6-traffic-stop`; ~2 400 beacon / siren changes in 20 min in `lc-showcase-square`, seen live by the user). Rail `CE3936_ASwitchedBeacon_StaysLitWhileStanding_AndTheSirenHoldsThroughACrawl` |
 | blackout | `Discipline` Blackout / Off: neither lit nor sounding; the switch is kept |
 | types | only a type carrying `Gen.EmergencyService`; it gets light group id 9 `EmergencyBeacon` (socket `light_emergency`) beside its class's groups |
 | request | `LightsRequestEvent.Beacon` (Keep · On · Off; not Keep ⇒ the discipline is ignored) — the existing interaction kind 16 with one appended byte; `VehicleRequests.SwitchBeacon` |
@@ -502,7 +503,7 @@ classDiagram
   OpeningDto --> "2" BoardingClipDto
   BoardingDoors ..> BoardingClipDto : ClipOf(door, out)
   class VehicleOpeningsCatalog { <<existing>> ServingMask by SEAT · + DoorServing(vehicle, seat) · + DoorPoint(vehicle, door) }
-  class LinkTraversal { <<existing, + fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · not on the wire: + Vehicle · + Moves, Turns, Yaw }
+  class LinkTraversal { <<existing, + fields>> Kind · From · To · Elapsed · Duration · + OpeningIdPlus1 · + Side · + Vehicle (wire: VehicleId, CE-13433) · + Moves, Turns, Yaw }
   class TraversalKind { <<existing, appended>> EnterVehicle 9 · ExitVehicle 10 }
   class LinkTraversals { <<existing>> At(): + ONE arm of its own for 9 and 10, the lab clip · the trench arm untouched }
   class BoardingDoors { <<NEW static>> TryEnter · TryExit · PointFor(man, vehicle) · Busy(vehicle, seat) · StillGettingIn · InDoorwayOf(man, vehicle) }

@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../city-life/DESIGN_Taxi_Service.md — OWNS the taxi service; it reuses this design's stations, launch, HQ lookup and the patrol's cruising legs (a fare is not an incident)
   - ../city-life/DESIGN_City_Director.md — needs an incident that CLOSES and an HQ that holds several (its CD-0): today one per run (§21.5)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — §7 OWNS a vehicle against a vehicle, and the 425 m jump (CE-18118)
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
@@ -946,6 +947,7 @@ CHOOSER that drives built parts through one order seam.*
 | **FR-3** | a casualty within a fire's danger radius is carried out **by firefighters** | ⚠ *"medics never enter"* is **already MD-2's**, through SP-2's `HazardTest` — ⛔ this row does not re-implement it, and must not |
 | **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
 | **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
+| **FR-2a / FR-3a** *(as built, `2027-01-01`, tutorial, CE-13436; the user, watching `lc-showcase-square`: "no firefighters on scene, only the fire truck")* | a STATION's engine brings its OWN crew: its type's seats start with a driver and three firefighters, as the ambulance's and the police car's do. Its group is the engine alone, so the rescuers are read from the engine (`FireResponseState.Crew*`, the driver left out): with a man lying in the fire the engine goes AT ONCE, the first man out fetches him, and a man back from a rescue takes up his hose (`Extinguish`). The driver stays at the pump. On the way it drives through the traffic with right of way, beacon and siren on; the last 80 m are its own careful drive | 📐 before: no seat had a starting occupant ⇒ every station's engine drove out EMPTY, at 8 m/s, dark and silent, and with a casualty in the fire it was HELD at its station until somebody else had carried him out. An engine whose commander has his own men keeps FR-2 as it was: they go in first, the engine waits |
 
 ### ✅ `FR-4` AS BUILT — **the water order lives in the ROOM PICK, not in the play** *(ship, `2026-12-29`)*
 
@@ -1226,7 +1228,7 @@ stock, the group unit, its play — the ship's boat waves already use it, `ShipT
 | DIS | vehicles `1.1.0.81.211/212`, helicopters `1.2.0.21.210/211/212`, stations `5.1.0.30.210–213` (`BuiltInDisTypes.cs`) |
 | SUMO | `VClass "emergency", Weight 0` on 166, 170, 176 |
 | ⭐ **as built `CE-3924`** *(supersedes the crews row for 176 and the SUMO row's list)* | 176's driver and partner are the **Paramedic 1118**; 176 is 5.90 × 2.20 × 2.62 with rear-leaf openings 0 / 1 (driver's door = 4); **178** police cruiser joins the emergency types (SUMO `emergency`, weight 0; not in any station's stock) |
-| look | stations: the class `StationPost` (`5.1.*.30.210-213`) and `VisualFamily.StationPost` (a sign on a pole); vehicles and helicopters take the car (van body) and helicopter families; nine picker photos in the atlas (size cap 2.05 -> 2.15 MB) |
+| look | stations: the class `StationPost` (`5.1.*.30.210-214`) and `VisualFamily.StationPost` (a sign on a pole); vehicles and helicopters take the car (van body) and helicopter families; nine picker photos in the atlas (size cap 2.05 -> 2.15 MB) |
 | rails | `NedTkbBuilderCombatTests.CE13294_CE13296_...` |
 
 ✅ **Closed `2026-12-29` (backend, cross-lane edit in behaviors files):** a station is never a drone post — `DroneHqs.IsDronePost` (`Gen.DroneHq` and not `Gen.Station`) is the one rule,
@@ -2602,6 +2604,53 @@ drove over the walking wounded man at 160 s. Both are looked out for from 60 m o
 | ⭐ `CE-18122`: and so does a living man lying in its way (`IncidentScene.ManDownAhead`) | 📐 `ir-incident-medics`: the second ambulance rolled over the casualty waiting at the CCS. Here and not in the mover: a tank under fire keeps its own rule (CE-6014), a crew that has come for him gets out |
 | ⭐ `CE-18121`: whoever holds a man keeps him until he sets him down (`Embarkation.HeldBy`) | both medics raised one casualty in the same tick |
 
+### 21.6i AS BUILT — CE-13434: the vehicles of a big incident do not pile up *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Emergency_Vehicle_Pileup.md); build-state: BUILT)*
+
+🔒 User, watching `lc-showcase-square`: the emergency vehicles *"crash into each other and never get free"* · *"recovery from mutual block mechanism might be missing?"* (it was).
+
+**INVENTORY** *(grep over the run, the HQ and the mover; the codebase graph on this machine held only a scratch project, so it was not used: coverage is grep's)*: the HQ sends every run from `IncidentScene.Run`; the places are
+`IncidentPlaces` (§21.6g); the run is `EmergencyRunBehavior.Tick`; braking and going round are `CarKinematicsSystem` (Motion Domains §5f.3). Nothing new owns a thing: each rule went where its neighbour is.
+
+```mermaid
+classDiagram
+  class IncidentPlaces { <<existing>> Take() HeldBy() Release() ; HasFree() NEW }
+  class IncidentPicture { <<existing>> Stands Waiting AmbulancesCalledIn ; AmbulancesWaiting NEW }
+  class IncidentScene { <<existing>> Run() CallIn() ; FreePlaces() NEW }
+  class EmergencyRunBehavior { <<existing>> Tick() ; LevelWith() NEW ; ExitDetourM NEW }
+  class CarKinematicsSystem { <<existing>> AnimalYieldSpeed GoRound ; MeetSpeed MutualBlock LeavesItRoom NEW }
+  IncidentPicture *-- "2" IncidentPlaces
+  IncidentScene --> IncidentPicture
+  IncidentScene ..> EmergencyRunBehavior : the order
+  EmergencyRunBehavior ..> CarKinematicsSystem : the move
+```
+*What the picture shows: three owners, one rule each: who gets a place (the HQ), how it is stood on (the run), what two that meet do (the mover, every vehicle).*
+
+```mermaid
+sequenceDiagram
+  participant HQ as dispatch HQ
+  participant T as Stands
+  participant A2 as ambulance 2
+  participant A1 as ambulance 1
+  HQ->>T: Take(ambulance 2)
+  T-->>HQ: none free
+  HQ->>A2: EmergencyRun to its own waiting place, NOT called in
+  A1->>A1: casualty aboard, drives home
+  HQ->>T: FreePlaces: its holder carries a casualty away (or is gone)
+  HQ->>A2: called in, to the stand that came free
+```
+*What the picture shows: a stand is never shared; the wait ends by a place coming free, not by a timer.*
+
+| what was wrong *(measured)* | the rule now |
+|---|---|
+| no stand left ⇒ the service's FIRST stand again: 📐 the user's run, (710, 400) to two ambulances, (720, 400) to two police cars | its own waiting place; an ambulance is called in when a stand is free, a police car's crew walks |
+| a place was held for good, by vehicles long gone | `FreePlaces`: free once the holder is no living vehicle of the HQ, a stand also once its ambulance has left the scene with a casualty |
+| 4 waiting places for 8 vehicles, the rest sent to the first one: 📐 five at (650, 510), the first contact there | waiting places up to 160 m from the rendezvous (was 80): 📐 each vehicle its own, in three streets |
+| the stand is a point in the MIDDLE of the road: 📐 each drove up level with it, turned square across the street and stood so (31°, 47°, 54°) | level with it in its own lane, along the street, it stops there (`LevelWith`) |
+| the exit road is the rendezvous: 📐 the loaded ambulance drove 130 m north and back through the scene to a hospital in the west, bumping a parked one | straight home when the exit road makes the way more than 40 m longer |
+| two that meet: nothing braked for one coming the other way, and two nose to nose each waited for the other | Motion Domains §5f.3 |
+
+⏳ Not here: an empty ambulance nobody needs stays on its stand until the incident closes (CE-13432, §21.5a slice S3). ⚠ The user's full jam was never reproduced headless; each cause above was.
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 21.6i AS BUILT — CE-15056: the hurt man who can walk, and two medics at one scene *(drone, `2027-01-01`; found walking tutorial T119)*
@@ -2642,7 +2691,7 @@ sequenceDiagram
 | the second medic was left standing in the street | `GoBack` | `MedicalResponseBehavior` |
 
 ⭐ C4 holds: a walking man never takes the place while a living man lies down within the medic's search radius (`SomebodyIsWorse`).
-⛔ Still open, not this row's: a man beside the hull is sent to two corners in turn (CE-13421), and the ambulance waits for him.
+⭐ **CE-15057** *(same day)*: the admission at the hospital (`HospitalAdmission.AdmitFrom`: it unloads and deletes the patient and takes a bed) is a follow-up of the brains' phase (`EmergencyRunBehavior.AdmitAfterPhase`), as the handover of prisoners is.
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
 

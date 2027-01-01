@@ -161,5 +161,13 @@ namespace Fdp.Core
         {
             public const byte First = 1, Last = 9;
         }
+
+        /// <summary>⭐ <c>CE-13439</c> — a CIVIL unit's Category (arm codes below 50 are the military ones, <c>UnitArm</c>); they mirror the person's organisation
+        /// (<see cref="LifeFormCategory"/>). Everything from <see cref="CivilFirst"/> up is civil: it files no military contact report.</summary>
+        public static class UnitCategory
+        {
+            public const byte CivilFirst = 50;
+            public const byte Police = 50, FireService = 70, Medical = 120, CivilOrganisation = 130;
+        }
     }
 }

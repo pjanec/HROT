@@ -36,7 +36,7 @@ namespace Fdp.Toolkit.Navigation
         public byte OpeningIdPlus1;
         /// <inheritdoc cref="OpeningIdPlus1"/>
         public sbyte Side;
-        /// <summary>⭐ <c>CE-13409</c> (APPENDED, ⛔ not on the wire) — the vehicle whose door it is, where the crossing began: it stands meanwhile and never runs him over (§6h DB-4).</summary>
+        /// <summary>⭐ <c>CE-13409</c> (APPENDED; on the wire as <c>EntityLinkTraversal.VehicleId</c>, CE-13433) — the vehicle whose door it is, where the crossing began: it stands meanwhile and never runs him over (§6h DB-4).</summary>
         public Fdp.Core.Entity Vehicle;
         /// <summary>⭐ <c>CE-13418</c> (APPENDED, ⛔ not on the wire: a replica's place and heading arrive as his transform) — a door's clip on this crossing: when (0…1) he moves between the two ends, and when he
         /// turns. <see cref="MovesTo"/> 0 = none stated.</summary>

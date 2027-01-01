@@ -131,8 +131,11 @@ def main():
         sm = unreal.load_asset(f"{DEST}/{e['name']}")
         if not sm: log(f"{e['name']}: NOT imported"); continue
         slots = list(sm.get_editor_property("static_materials")); names = []
+        # ⚠ measured 2027-01-01 (the taxi's body): the legacy importer names the OBJ's FIRST group "defaultMat" - its material is the first the file names
+        first = next((l.split()[1] for l in open(os.path.join(JOB["dir"], e["file"]), encoding="utf-8", errors="replace") if l.startswith("usemtl ")), "")
         for s in slots:
             n = str(s.get_editor_property("material_slot_name")); names.append(n)
+            if n == "defaultMat" and first: n = first
             digits = "".join(ch for ch in n.split("Mat", 1)[-1] if ch.isdigit())
             if digits and int(digits) in mats: s.set_editor_property("material_interface", mats[int(digits)])
         sm.set_editor_property("static_materials", slots)

@@ -2645,35 +2645,46 @@ namespace Hrot.Map.Definitions.Tkb
             });
 
             // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
-            var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
-            // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
-            cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.02f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13409 — he had no place; hips 0.60 m up (the IG measured the cushion on its mesh, step 2): at 0.75 a man's head was through a sedan's roof
-            // ⭐ CE-13375 (D3) — the back seat: seats 1–3 sit behind the cage (a prisoner takes the last free one)
-            cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.92f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.92f, Y = 0f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.92f, Y = 0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
-            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.02f, Y = 0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
-            builder
-                .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")
-                .WithVisual(TkbEntityTypes.Car_PoliceCruiser, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
-                .WithPhysics(TkbEntityTypes.Car_PoliceCruiser, p =>
-                {
-                    p.Mass = 1_900; p.Length = 5.30f; p.Width = 2.18f; p.Height = 1.64f;
-                    p.MaxSpeed = 45f; p.MaxSpeedRev = 6f; p.Acceleration = 4f; p.TurnRate = 35f; p.Mobility = TerrainMobility.Wheeled;
-                    p.Preset = CarKinem.Core.VehicleClass.PersonalCar;
-                })
-                .WithCombat(TkbEntityTypes.Car_PoliceCruiser, c =>
-                {
-                    c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
-                    c.MaxHealth = 300; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.3f; c.SensorRange = 500;
-                })
-                .WithCarrier(TkbEntityTypes.Car_PoliceCruiser, cruiser)
-                .WithFaction(TkbEntityTypes.Car_PoliceCruiser, Civil)
-                .WithBehavior(TkbEntityTypes.Car_PoliceCruiser)
-                .WithSignatures(TkbEntityTypes.Car_PoliceCruiser, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
-                .WithDisType(TkbEntityTypes.Car_PoliceCruiser, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_PoliceCruiser));
+            // ⭐ CE-13444 (T-8) — ONE body, two types: the police cruiser and the TAXI differ in colour, crew and roof light only
+            void CityCar(long type, string name, string color, long driverSeat, long frontSeat)
+            {
+                var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
+                // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
+                cruiser.Seats[0] = cruiser.Seats[0] with { X = 0.02f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = frontSeat };   // ⭐ CE-13409 — he had no place; hips 0.60 m up (the IG measured the cushion on its mesh, step 2): at 0.75 a man's head was through a sedan's roof
+                // ⭐ CE-13375 (D3) — the back seat: seats 1–3 sit behind the cage (a prisoner takes the last free one)
+                cruiser.Seats[1] = cruiser.Seats[1] with { X = -0.92f, Y = -0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+                cruiser.Seats[2] = cruiser.Seats[2] with { X = -0.92f, Y = 0f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+                cruiser.Seats[3] = cruiser.Seats[3] with { X = -0.92f, Y = 0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
+                cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.02f, Y = 0.40f, Z = 0.60f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = driverSeat });
+                builder
+                    .DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = color; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
+                    .WithPhysics(type, p =>
+                    {
+                        p.Mass = 1_900; p.Length = 5.30f; p.Width = 2.18f; p.Height = 1.64f;
+                        p.MaxSpeed = 45f; p.MaxSpeedRev = 6f; p.Acceleration = 4f; p.TurnRate = 35f; p.Mobility = TerrainMobility.Wheeled;
+                        p.Preset = CarKinem.Core.VehicleClass.PersonalCar;
+                    })
+                    .WithCombat(type, c =>
+                    {
+                        c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
+                        c.MaxHealth = 300; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.3f; c.SensorRange = 500;
+                    })
+                    .WithCarrier(type, cruiser)
+                    .WithFaction(type, Civil)
+                    .WithBehavior(type)
+                    .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+                FourDoors(type, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, -0.20f);   // ⭐ CE-13409
+            }
+            CityCar(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser", "#2A4B8D", driverSeat: TkbEntityTypes.Security_Patrol, frontSeat: TkbEntityTypes.Security_Patrol);
             Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
-            FourDoors(TkbEntityTypes.Car_PoliceCruiser, 2.18f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.Sit, 0.95f, -0.20f);   // ⭐ CE-13409
+            CityCar(TkbEntityTypes.Car_Taxi, "Taxi", "#F2C230", driverSeat: Crew, frontSeat: 0L);   // ⭐ CE-13444 — a civilian at the wheel, the seat beside him free
+            tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleLightsDto
+            {
+                Lights = { new() { Id = 10, Kind = Fdp.Toolkit.Tkb.Domain.LightKind.TaxiSign, Socket = "light_taxi" } },   // ⭐ T-7 — ⛔ no EmergencyServiceDto: a taxi is no emergency vehicle
+            });
+            tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "passenger", Weight = 0f });   // ⭐ an ordinary car to SUMO (SumoSharp knows no "taxi" class); ⛔ SUMO never spawns one of its own (T-8)
             FourDoors(TkbEntityTypes.Car_DefenderPolice, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
             FourDoors(TkbEntityTypes.Car_ArmedResponse, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
             tkbDb.GetByType(TkbEntityTypes.Truck_FireEngine)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
@@ -2810,7 +2821,24 @@ namespace Hrot.Map.Definitions.Tkb
                     (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
             Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
                     (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
+            Station(TkbEntityTypes.Station_Taxi, "Taxi station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Taxi, pad: false,
+                    (TkbEntityTypes.Car_Taxi, 4));   // ⭐ CE-13444 (T-3)
             tkbDb.GetByType(TkbEntityTypes.Station_Hospital)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = 4, BedsP2 = 8, BedsP3 = 20 });
+
+            // ⭐ CE-13439 — the groups a civil station launches: a body-less commander like a squad, of a CIVIL DIS type (11.1.0.<service>.1.1), with no slots (the station
+            //   hands it its vehicles) and no squad drills (InertSop: its orders come from the HQ).
+            void Crew_(long type, string name, Hrot.Core.Tkb.UnitArm arm)
+                => builder
+                    .DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.IconName = "infantry_squad"; v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#8A2BE2"; v.Scale = 1.2f; })
+                    .WithFaction(type, Civil)
+                    .WithBehavior(type, defaultSop: Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop)
+                    .AsComposite(type, comp => { comp.Echelon = "Team"; comp.AutoCreateChildren = false; })
+                    .AsLandUnit(type, arm, Fdp.Core.DisCodes.Country.Other);
+            Crew_(TkbEntityTypes.Unit_PolicePatrol, "Police patrol", Hrot.Core.Tkb.UnitArm.Police);
+            Crew_(TkbEntityTypes.Unit_FireCrew, "Fire crew", Hrot.Core.Tkb.UnitArm.FireService);
+            Crew_(TkbEntityTypes.Unit_AmbulanceCrew, "Ambulance crew", Hrot.Core.Tkb.UnitArm.Medical);
+            Crew_(TkbEntityTypes.Unit_NewsCrew, "News crew", Hrot.Core.Tkb.UnitArm.CivilOrganisation);
         }
 
         /// <summary>
@@ -4217,7 +4245,7 @@ namespace Hrot.Map.Definitions.Tkb
                     ElevationMinDeg = -15f, ElevationMaxDeg = 75f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f })
                 .WithCarrier(TkbEntityTypes.Truck_FireEngine, engine)
                 .WithFaction(TkbEntityTypes.Truck_FireEngine, 3)
-                .WithBehavior(TkbEntityTypes.Truck_FireEngine, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithBehavior(TkbEntityTypes.Truck_FireEngine)   // ⭐ CE-13436 — no fighting vehicle's reflexes, as the ambulance and the police car: 📐 scraped at the scene with its crew aboard, it "pushed through the ambush" and drove 150 m away
                 .WithSignatures(TkbEntityTypes.Truck_FireEngine, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Truck_FireEngine, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Truck_FireEngine));
 

@@ -393,13 +393,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg == Leg.Home && carries)
             {
                 var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
-                // ⭐⭐ CE-16049 (R-4212) — it takes OTHER people out of the vehicle and the world: after the phase, never inside it. 📐 lc-showcase-patrol-notices under HROT_READ_CHECK=1 threw here (an undeclared
-                //   read of the patient's ownership), and the writes behind it raced. The run is over at this leg, so nothing it decides needs the new load.
-                if (!hospital.IsNull)
-                {
-                    if (ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, self, 0, (long)hospital.PackedValue);
-                    else Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital);
-                }
+                // ⭐⭐ CE-15057 — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
+                //   under HROT_READ_CHECK=1
+                if (!hospital.IsNull && ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, self, 0, (long)hospital.PackedValue);
+                else if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
+                    s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
             }
 
             if (leg == Leg.Home) HandOverPrisoners(world, self);
@@ -467,7 +465,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ExitDetourM = 40f;
 
         /// <summary>⭐ <c>CE-13434</c> — how far past its stopping distance it starts to stop (m), how hard it brakes there (m/s²), and how straight along the street it must be driving (cosine: 15 degrees).</summary>
-        public const float LevelAheadM = 1f, LevelBrake = 4f, LevelCos = 0.966f;
+        public const float LevelAheadM = 1f, LevelBrake = 4f, LevelCos = 0.966f, KerbSlackM = 1f;   // ⭐ KerbSlackM — pushed aside by the others it drives up to a metre over the edge of the road (📐 7.1 m off the middle of a 12.8 m street)
 
         /// <summary>
         /// ⭐⭐ <c>CE-13434</c> — <paramref name="self"/> drives along the street <paramref name="place"/> (a point in the middle of it) lies on, in a lane of that street, and is about to be level with it. Stopped now it
@@ -494,7 +492,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (segment < 0) return false;
             ref readonly var road = ref roads.Segments[segment];
             float half = 0.5f * road.LaneWidth * Math.Max(1, road.LaneCount);
-            if (off > half || beside > half) return false;
+            if (off > half || beside > half + KerbSlackM) return false;
             // the street's direction there
             int steps = Fdp.Toolkit.Spatial.Eqs.RoadWalk.Steps(road.Length, 5f);
             float best = float.MaxValue;
@@ -593,8 +591,13 @@ namespace Hrot.AI.Behaviors.Brains
             var lights = world.GetComponentRO<VehicleLights>(self);
             // ⭐ MEASURED 2026-12-29: the beacon and siren live in VehicleLights.Emergency (BeaconBit | SirenBit), NOT in a 'Bits' field — a first
             //   draft guessed the name and did not compile. LightRuleSystem sounds the siren only above a speed (CE-13297).
-            byte want = (byte)(on ? (lights.Emergency | VehicleLights.BeaconBit | VehicleLights.SirenBit)
-                                  : (lights.Emergency & ~(VehicleLights.BeaconBit | VehicleLights.SirenBit)));
+            // ⭐⭐ CE-3936 — the crew's SWITCH (BeaconSwitchBit), which LightRuleSystem keeps frame to frame, ⛔ never the beacon / siren bits it recomputes
+            //   every frame: written directly they fought the rule — 3 → 0 → 3 every frame a car was not priority-driving (stuck, on scene): ~2 400 changes
+            //   in 20 min in lc-showcase-square. The beacon bit is set at once (shown this frame); the SIREN stays the rule's alone (driving with priority, moving).
+            //   A crew responding switches BOTH (beacon + siren switch): the rule then sounds the siren whenever it moves, lit and silent while it stands.
+            const byte Switches = VehicleLights.BeaconSwitchBit | VehicleLights.SirenSwitchBit;
+            byte want = (byte)(on ? (lights.Emergency | Switches | VehicleLights.BeaconBit)
+                                  : (lights.Emergency & ~(Switches | VehicleLights.BeaconBit | VehicleLights.SirenBit)));
             if (want == lights.Emergency) return;                // ⛔ no write when nothing changes: a chunk-version bump per frame is churn
             lights.Emergency = want;
             world.SetComponent(self, lights);

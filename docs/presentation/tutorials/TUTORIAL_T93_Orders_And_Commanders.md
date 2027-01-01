@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R83 (this row, CE-13263)
   - docs/DESIGN_Entity_Control.md — ⭐ the owning design: who may drive an entity, and the operator's order
@@ -10,6 +11,23 @@ related-designs:
   - docs/DESIGN_Simulated_User_Input.md — the camera recipe, the picker-name traps, the TKB-type rule
 -->
 # T93 — Orders and commanders  *(batch 10 row 1, CE-13263)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-93-orders-and-commanders` on `test-town`: KEY93
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 93.1 | 🖥 | **test-town** ▸ Friendly **Rifleman**, Hostile **Rifleman**; the first ▸ **Orders ▸ Attack**, *Target* the second ▸ **Apply**, with the clock stopped | An order given in silence is not lost. |
+| 93.2 | 🖥 | Friendly **Pickup (Toyota)** ▸ **Move** along the street ▸ **Apply** | It has a plan of its own. |
+| 93.3 | 🎬 | Preview: the rifleman goes for his man; seeing him does not change his order | He keeps his order. |
+| 93.4 | 🖥 | while it runs: the pickup ▸ an operator's **Move** to another point | The newest voice wins. |
+| 93.5 | 🎬 | the plan waits; the pickup drives to the operator's point | It waits. It is not gone. |
+| 93.6 | 🖥 | **Resume** | And it goes on. |
+
+**Weak spots — shown, not hidden:** once he is SHOT AT he fights from cover first, and then goes on with the order: under fire an order pauses by design (`ia-attack-order-live` is red for that today). The operator's two inputs are `do` rows of the key: a person gives them.
+
+**Editor gaps found:** none.
 
 ## 1 · ⭐ What it teaches — **an order is a thing with a TIME and an OWNER**
 
