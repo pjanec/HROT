@@ -19,7 +19,7 @@ namespace Fdp.Toolkit.Combat
         /// <summary>The hands mount every person type ends with: a thrown-item mount that names no round of its own.</summary>
         public static WeaponMountDto Mount() => new()
         {
-            Hands = true, Category = WeaponCategory.Grenade, MuzzleVelocity = ThrowSpeed, Range = ThrowRange,
+            WeaponType = "Hands", Hands = true, Category = WeaponCategory.Grenade, MuzzleVelocity = ThrowSpeed, Range = ThrowRange,
         };
 
         /// <summary>How fast a hand throws (m/s) — the stun grenade's.</summary>

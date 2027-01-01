@@ -1,0 +1,145 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-lot-full, §8.4 Q4 (CE-13445)",
+  "runFor": 20,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "Car 1 is granted bay 0",
+      "on": "field",
+      "who": "Car 1",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Granted",
+      "also": [
+        {
+          "path": "BayGrant.Bay",
+          "op": "==",
+          "value": 0
+        }
+      ],
+      "before": 10
+    },
+    {
+      "name": "Car 2 is granted bay 1",
+      "on": "field",
+      "who": "Car 2",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Granted",
+      "also": [
+        {
+          "path": "BayGrant.Bay",
+          "op": "==",
+          "value": 1
+        }
+      ],
+      "before": 10
+    },
+    {
+      "name": "Car 3 is granted bay 2",
+      "on": "field",
+      "who": "Car 3",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Granted",
+      "also": [
+        {
+          "path": "BayGrant.Bay",
+          "op": "==",
+          "value": 2
+        }
+      ],
+      "before": 10
+    },
+    {
+      "name": "Car 4 is granted bay 3",
+      "on": "field",
+      "who": "Car 4",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Granted",
+      "also": [
+        {
+          "path": "BayGrant.Bay",
+          "op": "==",
+          "value": 3
+        }
+      ],
+      "before": 10
+    },
+    {
+      "name": "Car 5 is refused: the lot is full",
+      "on": "field",
+      "who": "Car 5",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Refused",
+      "before": 10
+    },
+    {
+      "name": "Car 6 is refused: the lot is full",
+      "on": "field",
+      "who": "Car 6",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Refused",
+      "before": 10
+    },
+    {
+      "name": "Car 1 gets one answer, to its one request",
+      "on": "field",
+      "who": "Car 1",
+      "path": "BayGrant.Seq",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "Car 2 gets one answer, to its one request",
+      "on": "field",
+      "who": "Car 2",
+      "path": "BayGrant.Seq",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "Car 3 gets one answer, to its one request",
+      "on": "field",
+      "who": "Car 3",
+      "path": "BayGrant.Seq",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "Car 4 gets one answer, to its one request",
+      "on": "field",
+      "who": "Car 4",
+      "path": "BayGrant.Seq",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "Car 5 gets one answer, to its one request",
+      "on": "field",
+      "who": "Car 5",
+      "path": "BayGrant.Seq",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    },
+    {
+      "name": "Car 6 gets one answer, to its one request",
+      "on": "field",
+      "who": "Car 6",
+      "path": "BayGrant.Seq",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    }
+  ]
+}

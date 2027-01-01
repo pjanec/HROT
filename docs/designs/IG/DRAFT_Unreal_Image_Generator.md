@@ -1442,6 +1442,18 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-98 Live fixes from `lc-showcase-armed-response` *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
+
+| the user saw (live) | cause (measured) | built |
+|---|---|---|
+| *"soldiers in cruiser rendered 1 meter below … making the cruiser entering/exiting animation invisible"* | `PlaceBoarding` solved the actor from `Body->GetRelativeTransform()` — relative to the mesh's PARENT; the US soldier's leader (`SkeletalMesh_0`) hangs under a component carrying his 90 cm origin height | the body's transform relative to the ACTOR; lab: the soldier and a police officer board the City car through the borrowed cruiser rows and sit in it |
+| *"a weapons is flying over a dead soldier"* | the dropped gun was laid at the actor's Z + 3 cm; the soldier's actor stands `MeshZ` (90 cm) above his feet | at actor Z − `MeshZ` |
+| *"medic still holding the patient around 1 meter way too far"* | `CarriedForwardCm` 80 — lab pelvis gap 91 cm | 20 cm (lab gap 20 cm; 0 cm gives 45 cm behind); `PlacedForwardCm` 60 → 0 (the same 20 cm relation) |
+| (a kit whose seats were fitted on another body) | the rider correction assumed every kit's seats fit the US soldier (the cruiser's do: police and soldier feet both at −35 cm, head 127 cm under a 164 cm roof) | `UHrotVehicleKit.SeatsFittedOn` (none = the US soldier); the rider log names the body |
+
+⏳ Not fixed: the LEFT hand on a gun shorter than the Lyra rifle (the AK on the insurgent / civilian bodies reaches past the handguard) — needs left-hand IK to a per-gun handguard point; the police bodies' pistol clip holds the hands OPEN (the kit's own 9 mm too — their retargeted hand pose, not the gun).
+⭐ HROT's (in [NOTE_UnrealIg_To_Coordinator_Armed_Response_Live](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Armed_Response_Live.md), measured from the run's recording): the ambulance's loop round the block and its weaving; the endless treatment; idle paramedics.
+
 ## ⭐ U-97 The gun in his hands by HROT's weapon name *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
 
 > 🔒 **User:** *"It would be nice to have different weapon type which looks as what it should be … Please check and tell me what weapon models should I provide."* (then gave them)

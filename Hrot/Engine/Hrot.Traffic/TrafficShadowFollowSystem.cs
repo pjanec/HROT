@@ -74,10 +74,12 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
                 if (car.Id is { } id && id.StartsWith(ShadowPrefix, StringComparison.Ordinal)) _shadows[id] = car;
 
         bool intents = world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>();
+        bool trips = world.IsComponentTypeRegistered<Fdp.Toolkit.Traffic.TripLeg>();
         foreach (var e in world.Query().With<NavState>().With<SimTransform>().WithOwned<SimTransform>().With<NetworkIdentity>().Build())
         {
             var nav = world.GetComponent<NavState>(e);
             if (nav.Mode != KinematicsMode.Traffic) continue;
+            if (trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e)) continue;   // ⭐ CE-13445 Q1 — switched to a PLAIN SUMO car: no shadow to follow, TrafficSwitchSystem ends it
             int id = world.GetComponentRO<NetworkIdentity>(e).Value;
             uint intentId = intents && world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)
                 ? world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).IntentId : 0u;

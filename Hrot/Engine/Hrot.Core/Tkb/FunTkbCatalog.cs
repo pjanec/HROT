@@ -106,7 +106,7 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ NA-1 — the TOMAHAWK as a mount: the thrown hatchet, two of them, thrown at 15 m/s inside 25 m (the grenade's throw).</summary>
         public static WeaponMountDto Tomahawk() => new()
         {
-            Category = WeaponCategory.Grenade, InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = TkbEntityTypes.Munition_ThrowingHatchet,
+            WeaponType = "Throwing_Hatchet", Category = WeaponCategory.Grenade, InitialAmmunition = 2, MuzzleVelocity = 15f, Range = 25f, AmmoGuid = TkbEntityTypes.Munition_ThrowingHatchet,
         };
     }
 }
