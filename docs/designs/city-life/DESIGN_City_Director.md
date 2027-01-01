@@ -117,6 +117,26 @@ graph TD
 | CD-6 | it looks only when a draw is due: no cost per frame (R-2084) |
 | CD-7 | no script of a trainee's fate: nothing in the draw reads the player. ⭐ The author may give a play `NearKey` to hold it to a street |
 
+## 4a. The plays — what the director picks from, and where they are stored *(coordinator, `2027-01-01`; the user: "I meant the types of the plays. What kind of play the random generator, the director, picks from")*
+
+⭐ **A play is a ROW in the director marker's settings** (the `CityDirector` macro's params ⇒ the marker's `Behavior.Params` ⇒ a fixed table of ≤ 16 on its blackboard). It NAMES something that already exists — ⛔ no code per play (CD-2). Two kinds of `Do`:
+
+| kind | what it starts | exists today |
+|---|---|---|
+| **recruit** — an order to a person already in the circle | a behaviour he runs | `StreetRobbery`, `StealCar` (+ `carjack`) — today hard-coded as BackgroundCrimes' two flags |
+| **insert** — `InsertMacro` of an inject macro, placed out of sight | a scenario fragment (its own people, cars, story) | `macros/inject/`: `street-fight`, `traffic-accident`, `incident-bomb`, `incident-car-bomb`, `incident-ram-then-blast`, `civilian-car` |
+| ⏳ **everyday life** (the user's approval) | a taxi call, a quarrel, a stray dog | the taxi (CE-13444), talk / argue (CE-13405), animals |
+
+```json
+{ "name": "street robbery", "size": "small", "weight": 3, "hourly": [0.5,0.3,0.3,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1.5,2,2,2,1.5,1],
+  "cooldownS": 600, "needs": ["PersonWithBag"], "do": [{ "recruit": "StreetRobbery" }] }
+{ "name": "traffic accident", "size": "major", "weight": 1, "cooldownS": 1800, "needs": ["Road", "CrewsFree", "OutOfSight"],
+  "do": [{ "insertMacro": "inject/traffic-accident" }] }
+```
+*`needs` is a small fixed vocabulary the director checks before it picks (a person with a bag, a parked car, a road, free crews at the HQ, a place out of sight, night) — a play whose needs fail is out of that draw. `hourly` is the 24-value curve (`CityPacing`); `NightFactor` in §3 is its simple form.*
+
+⭐ **Presets:** the macro ships with a default menu (the small crimes, the accident, the fight; bombs OFF — Q3); `background-crimes` becomes the preset with its two small plays (CD-1). ⭐ **A new kind of incident** = build its inject macro once (with its scenarios); then any director — and the instructor's live list, which reads the SAME menu — can name it. ⚠ The exact `needs` words and the row's JSON are settled when it is built.
+
 ## 5. The player's and the instructor's incidents
 
 | | today | to add |
