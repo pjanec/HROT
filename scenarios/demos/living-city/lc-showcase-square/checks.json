@@ -133,6 +133,16 @@
    }
   },
   {
+   "name": "REALISM: no service vehicle is held up in its drive for longer than half a minute (CE-13434)",
+   "never": {
+    "on": "field",
+    "who": "* strike ",
+    "path": "FrustrationTicks.YieldingSeconds",
+    "op": ">",
+    "value": 30
+   }
+  },
+  {
    "name": "REALISM: no policeman is lost",
    "never": {
     "on": "field",
