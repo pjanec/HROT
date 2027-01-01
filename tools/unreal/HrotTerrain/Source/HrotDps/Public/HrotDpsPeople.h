@@ -165,6 +165,16 @@ namespace HrotDpsPeople
 	constexpr int32 DoorSlotOpening = 100;
 	struct FBoardDonor { const TCHAR* Kit; const TCHAR* Donor[4]; int32 Opening[4]; };
 	HROTDPS_API const FBoardDonor* BoardDonor(const FString& Kit);
+
+	/** U-97 (user 2027-01-01: "It would be nice to have different weapon type which looks as what it should be"): the gun in his hands by HROT's
+	 *  name for it - the active mount's WeaponMountDto.WeaponType (TkbType) - matched by keyword, case ignored ("M4_Carbine", "PKM_LMG", "SVD_DMR" ...).
+	 *  Each model is converted barrel +X, up +Z, standing on z 0 (hrot_gltf_kit.py + gun_obj_fix.py); Grip = where the right hand holds it (cm). A
+	 *  long gun is placed where the kit's rifle (Lyra's SK_Rifle: barrel +Y, its origin at the grip) sits, a pistol where the kit's 9 mm sits -
+	 *  so every body's own hand offset holds every gun. None = the kit's own (an unnamed rifle keeps the Lyra rifle: the wire did not say) */
+	struct FGunLook { const TCHAR* Name; const TCHAR* Keys[3]; const TCHAR* Mesh; FVector Grip; bool bPistol; };
+	HROTDPS_API const FGunLook* GunLookFor(const FString& WeaponType);
+	/** the gun's transform in the kit weapon's own frame (then the kit's WeaponOffset / PistolOffset puts it in the hand) */
+	HROTDPS_API FTransform GunToKitWeapon(const FGunLook& G);
 	// the seated weight (0 standing .. 1 seated) at the clip's time T, the lab's keys linearly
 	HROTDPS_API float BoardWeight(const FBoardRow& R, float T);
 	inline constexpr uint8 DescentNone = 0, DescentFastRope = 1, DescentStaticLine = 2, DescentFreeFall = 3, DescentEjection = 4;

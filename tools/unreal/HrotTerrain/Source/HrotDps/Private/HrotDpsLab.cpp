@@ -90,6 +90,18 @@ bool UHrotDpsWorld::LabTick(double Real)
 			}
 			R.Kit = O->HasField(TEXT("kit")) ? O->GetStringField(TEXT("kit")) : FString::Printf(TEXT("type %lld"), R.TypeId);
 			R.Dis = O->HasField(TEXT("dis")) ? O->GetStringField(TEXT("dis")) : TEXT("3.1.0.130.0.0.70");
+			// U-97: the row type's weapon mounts, as HROT's TkbType WeaponSuiteDto gives them: {"mounts": [{"category": "smallarms", "weaponType": "M4_Carbine"}]}
+			if (O->HasField(TEXT("mounts")))
+			{
+				TArray<FString> Cats, Names;
+				for (const TSharedPtr<FJsonValue>& MV : O->GetArrayField(TEXT("mounts")))
+				{
+					const TSharedPtr<FJsonObject> M = MV->AsObject();
+					Cats.Add(M->HasField(TEXT("category")) ? M->GetStringField(TEXT("category")).ToLower() : FString(TEXT("smallarms")));
+					Names.Add(M->HasField(TEXT("weaponType")) ? M->GetStringField(TEXT("weaponType")) : FString());
+				}
+				MountCategories.Add(R.TypeId, Cats); MountWeaponTypes.Add(R.TypeId, Names);
+			}
 			const FVector3d At = Vec(O, TEXT("at"));
 			R.P = FVector3d(At.X, At.Y, 0);
 			R.Heading = FMath::DegreesToRadians(O->HasField(TEXT("heading")) ? O->GetNumberField(TEXT("heading")) : 0.0);
@@ -105,6 +117,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				St.LinkVehicle = S->HasField(TEXT("vehicle")) ? S->GetStringField(TEXT("vehicle")) : FString();
 				St.LinkFrom = Vec(S, TEXT("from")); St.LinkTo = Vec(S, TEXT("to")); St.LinkDuration = float(N(TEXT("duration"), 0));
 				St.SeatIn = S->HasField(TEXT("seatIn")) ? S->GetStringField(TEXT("seatIn")) : FString(); St.Seat = uint8(N(TEXT("seat"), 255));
+				St.HeldLook = uint8(N(TEXT("heldLook"), 0));
 				R.Steps.Add(St);
 			}
 			LabRows.Add(R); ++I;
@@ -217,7 +230,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 		if (SeatIn) R.P = SeatIn->P;
 		if (E.Board) R.Boardings.Add(E.Board->Role);
 		P.Stance = P.TargetStance = P.StanceFrom = S->Stance; P.StanceChangedAt = 0;
-		P.Held = S->Held; P.Gesture = S->Gesture; P.Injury = S->Injury; P.CarryRole = S->Carry;
+		P.Held = S->Held; P.HeldLook = S->HeldLook; P.Gesture = S->Gesture; P.Injury = S->Injury; P.CarryRole = S->Carry;
 		E.CarryOtherId = With ? With->Id : 0;
 		FHrotDpsTrackPoint K;
 		// ⚠ measured 2027-01-01: stamped with the LAB's time, the track was extrapolated from the IG clock's time (anchored to real time, ~10 s ahead

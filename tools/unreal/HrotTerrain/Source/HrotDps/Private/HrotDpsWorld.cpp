@@ -1522,7 +1522,7 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 	};
 	static const TCHAR* Categories[] = { TEXT("unknown"), TEXT("smallarms"), TEXT("machinegun"), TEXT("autocannon"), TEXT("tankgun"), TEXT("atgm"),
 		TEXT("mortar"), TEXT("grenade"), TEXT("bomb"), TEXT("rocket"), TEXT("howitzer"), TEXT("sam") };
-	TArray<FString> Mounts;
+	TArray<FString> Mounts, WeaponTypes;
 	BombRack.Remove(D.TypeId);   // U-75: counted afresh from this record
 	DoorSlots.Remove(D.TypeId);  // U-95: likewise
 	bool bOutfit = false, bUniformTop = false;   // U-32: an outfit whose top options name no "Uniform" = an irregular
@@ -1631,12 +1631,15 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				if (C.IsValid() && C->Type == EJson::String) Cat = C->AsString().ToLower();
 				else if (C.IsValid() && C->Type == EJson::Number) { const int32 N = int32(C->AsNumber()); if (N >= 0 && N < UE_ARRAY_COUNT(Categories)) Cat = Categories[N]; }
 				Mounts.Add(Cat);
+				const TSharedPtr<FJsonValue> Wt = Field(M->AsObject(), TEXT("weaponType"));   // U-97: HROT's name for the weapon ("M4_Carbine", "PKM_LMG")
+				WeaponTypes.Add(Wt.IsValid() && Wt->Type == EJson::String ? Wt->AsString() : FString());
 				if (Cat == TEXT("bomb"))   // U-75: the drop rack's rounds
 					if (const TSharedPtr<FJsonValue> Am = Field(M->AsObject(), TEXT("ammunition")); Am.IsValid() && Am->Type == EJson::Number)
 						BombRack.Add(D.TypeId, BombRack.FindRef(D.TypeId) + int32(Am->AsNumber()));
 			}
 		}
 	MountCategories.Add(D.TypeId, Mounts);
+	MountWeaponTypes.Add(D.TypeId, WeaponTypes);
 	// U-32 — an irregular type: its soldiers get an insurgent body; one already drawn with another body (spawned before this record came) is re-spawned
 	const bool bIrregular = bOutfit && !bUniformTop;
 	const bool bWas = IrregularTypes.Contains(D.TypeId);
@@ -1686,6 +1689,26 @@ void UHrotDpsWorld::DrawStreams(double SimNow)
 		for (double Dd = Phase; Dd < Front; Dd += Spacing)
 			R->AddDash(Muzzle + D * Dd, Muzzle + D * FMath::Min(Dd + DashLength, Front), Strength);
 	}
+}
+
+const HrotDpsPeople::FGunLook* UHrotDpsWorld::GunLookOf(const FEnt& E) const
+{
+	// U-97: the selected mount's name; with the slot out of range, his first named small-arm mount (as the armed test above takes "any he has")
+	const TArray<FString>* W = MountWeaponTypes.Find(E.TypeId);
+	if (!W) return nullptr;
+	if (W->IsValidIndex(E.ActiveSlot)) return HrotDpsPeople::GunLookFor((*W)[E.ActiveSlot]);
+	for (const FString& N : *W) if (const HrotDpsPeople::FGunLook* G = HrotDpsPeople::GunLookFor(N)) return G;
+	return nullptr;
+}
+
+UStaticMesh* UHrotDpsWorld::GunMeshOf(const HrotDpsPeople::FGunLook& G)
+{
+	// loaded once and held (a mesh loaded on demand and held by nothing is collected - the U-77 trap)
+	if (const TObjectPtr<UStaticMesh>* M = GunMeshes.Find(G.Name)) return M->Get();
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, G.Mesh, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!M) UE_LOG(LogHrotDpsWorld, Warning, TEXT("gun %s: no model at %s - the kit's own weapon is drawn"), G.Name, G.Mesh);
+	GunMeshes.Add(G.Name, M);
+	return M;
 }
 
 bool UHrotDpsWorld::HoldsTube(const FEnt& E, double Real) const
@@ -2094,7 +2117,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		if (AActor* Body = E.Actor.Get())
 		{
 			static UStaticMesh* RifleSM = HrotLoadRooted<UStaticMesh>(TEXT("/Game/Weapons/Rifle/Mesh/SM_Rifle.SM_Rifle"));   // rooted: a plain static dangles
-			UStaticMesh* GunSM = E.bWasPistol ? K->Pistol.Get() : RifleSM;
+			UStaticMesh* GunSM = E.DropMesh.IsValid() ? E.DropMesh.Get() : E.bWasPistol ? K->Pistol.Get() : RifleSM;
+			const bool bBarrelX = E.DropMesh.IsValid();   // U-97: ours and the 9 mm lie barrel +X; the Lyra rifle +Y
 			USkeletalMeshComponent* Skin = Body->FindComponentByClass<USkeletalMeshComponent>();
 			if (GunSM && Skin)
 			{
@@ -2105,7 +2129,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 				G->SetStaticMesh(GunSM); G->SetMobility(EComponentMobility::Movable); G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				G->SetupAttachment(Body->GetRootComponent()); G->RegisterComponent();
 				// on its side: about its own barrel (the rifle's Y, the 9mm's X)
-				G->SetWorldLocationAndRotation(Hand, E.bWasPistol ? FRotator(0.f, Yaw, 90.f) : FRotator(90.f, Yaw, 0.f));
+				G->SetWorldLocationAndRotation(Hand, E.bWasPistol || bBarrelX ? FRotator(0.f, Yaw, 90.f) : FRotator(90.f, Yaw, 0.f));
 				E.DroppedGun = G; Count(TEXT("drawn: weapon dropped by the dead"));
 			}
 		}
@@ -2142,12 +2166,21 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		}
 	}
 	const bool bPistol = !bTube && L.bWeapon && L.bPistol && K->Pistol;   // U-77: HeldLook Pistol - the kit's pistol in the hand
-	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : bPistol ? static_cast<UStreamableRenderAsset*>(K->Pistol.Get())
-		: L.bWeapon ? K->Rifle.Get() : nullptr;
+	// U-97: the gun HROT names for his active mount (WeaponMountDto.WeaponType), in the kit weapon's place - a long gun where the rifle is held, a
+	// pistol where the 9 mm is; a name with no model, or a pistol name in a rifle pose (or back), keeps the kit's own
+	const HrotDpsPeople::FGunLook* Gun = !bTube && L.bWeapon ? GunLookOf(E) : nullptr;
+	if (Gun && Gun->bPistol != bPistol) Gun = nullptr;
+	UStaticMesh* GunMesh = Gun ? GunMeshOf(*Gun) : nullptr;
+	if (!GunMesh) Gun = nullptr;
+	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : GunMesh ? static_cast<UStreamableRenderAsset*>(GunMesh)
+		: bPistol ? static_cast<UStreamableRenderAsset*>(K->Pistol.Get()) : L.bWeapon ? K->Rifle.Get() : nullptr;
+	if (L.bWeapon && !bTube) E.DropMesh = GunMesh ? GunMesh : bPistol ? K->Pistol.Get() : nullptr;   // U-79 / U-97: the one he drops
 	if (St->Weapon != Weapon)
 	{
 		St->Weapon = Weapon;
-		St->WeaponOffset = bTube ? K->LauncherOffset : bPistol ? K->PistolOffset : K->WeaponOffset;
+		St->WeaponOffset = bTube ? K->LauncherOffset : Gun ? HrotDpsPeople::GunToKitWeapon(*Gun) * (bPistol ? K->PistolOffset : K->WeaponOffset)
+			: bPistol ? K->PistolOffset : K->WeaponOffset;
+		if (Gun) Count(FString::Printf(TEXT("drawn: gun %s"), Gun->Name));
 		if (bPistol) Count(TEXT("drawn: pistol in the hand"));
 		St->ApplyWeapon();
 		if (bTube) Count(TEXT("drawn: tube on the shoulder"));

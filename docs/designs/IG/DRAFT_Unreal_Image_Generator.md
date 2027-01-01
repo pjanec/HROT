@@ -1442,6 +1442,37 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-97 The gun in his hands by HROT's weapon name *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
+
+> 🔒 **User:** *"It would be nice to have different weapon type which looks as what it should be … Please check and tell me what weapon models should I provide."* (then gave them)
+
+```mermaid
+graph LR
+  T["DPS_TkbType · WeaponSuiteDto.Mounts[i]<br/>Category + WeaponType"] --> C["MountCategories[type][i]"]
+  T --> W["MountWeaponTypes[type][i]"]
+  P["PersonState.ActiveSlot"] --> G["GunLookOf(E)"]
+  W --> G
+  G --> L["HrotDpsPeople::GunLookFor<br/>keyword → FGunLook (mesh, grip, pistol?)"]
+  L --> X["GunToKitWeapon × kit WeaponOffset / PistolOffset<br/>→ UHrotPersonState.Weapon"]
+```
+*What the picture shows: the gun comes from the wire's NAME on the selected mount; the body's own hand offset is reused — a gun is placed where the kit's rifle (SK_Rifle: barrel +Y, origin at the grip) or 9 mm sits, so no body needs new tuning.*
+
+| HROT WeaponType (keyword) | model | grip (cm) |
+|---|---|---|
+| M1014 / SHOTGUN | M1014 | (−20, 0, 5) |
+| M249 | M249 | (−19, 0, 10) |
+| M110 | M110 | (−27, 0, 6) |
+| M24 | M24 | (−26, 0, 6) |
+| PKM / PKP | PKM (`Weapons/NC`, CC-BY-NC) | (−30, 0, 12) |
+| SVD / DRAGUNOV | SVD | (−30, 0, 6) |
+| AK | AK-47 | (−20, 0, 12) |
+| GLOCK / 9MM / PISTOL | Glock 17 (pistol pose only) | (−6.5, 0, 6) |
+| M4 / M16 | M4 | (−16, 0, 7) |
+| *(empty — HROT's unnamed `Rifle()`)* | the kit's Lyra rifle, as before | — |
+
+⭐ A long-gun name in a pistol pose (or back) keeps the kit's own. The dead man drops the gun he held (barrel +X, on its side).
+⭐ Conversion: `hrot_gltf_kit.py --length <real m> --forward=<axis> --up=<axis> --spec '{"parts":{"Gun":".*"},"hull":"*"}'` → `gun_obj_fix.py` (the AK: `--drop` its loose spare magazine, `--roll=-90 --yaw=180`; the PKM: `--pitch=9`) → `hrot_kit_assets.py` with `"dest": "/Game/Hrot/Weapons/<name>"`. Lab: rows' `"mounts"` (category + weaponType) and `"heldLook"`.
+
 ## ⭐ U-96 The helicopters' lights, the EC 135's glass and seats *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
 
 > 🔒 **User, live `lc-showcase-air-ambulance`:** *"adac heli has weird location & orientation of seats"* · *"helicopters (police, rescue, newspaper) have no

@@ -312,7 +312,7 @@ private:
 		double NextMoanAt = 0; double ScreamedFor = 0;
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
-		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun;   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh;   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
 		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
@@ -596,6 +596,10 @@ private:
 	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
+	TMap<int64, TArray<FString>> MountWeaponTypes;   // U-97: each mount's WeaponMountDto.WeaponType, by the same index
+	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> GunMeshes;   // U-97: the guns drawn (held: a loaded-and-unheld mesh is collected)
+	const HrotDpsPeople::FGunLook* GunLookOf(const FEnt& E) const;
+	UStaticMesh* GunMeshOf(const HrotDpsPeople::FGunLook& G);
 	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
 	 *  kit (feet at its origin) is drawn at position + rotate(orientation, (0, 0, drop)). HROT note Dragon_Height_Answer (ui 1d35c4fcb) */
@@ -735,6 +739,7 @@ private:
 		uint8 Link = 0, LinkOpening = 255, LinkSide = 0; FString LinkVehicle; FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector; float LinkDuration = 0;
 		// U-96: seated in a lab vehicle (PersonState.SeatVehicleId / SeatIndex, as HROT sends it): {"seatIn": "<vehicle name>", "seat": N}
 		FString SeatIn; uint8 Seat = 255;
+		uint8 HeldLook = 0;   // U-97: PersonState.HeldLook (the pistol's pose)
 	};
 	struct FLabRow
 	{
