@@ -6249,7 +6249,7 @@ namespace Hrot.SimHost.Tests
         /// 🔴 Red-proof (compiles): the Securing timeout dropped ⇒ still Securing.
         /// </summary>
         [Fact]
-        public void CE13315_PoliceThatNeverReport_WorkStartsAfterTheStandoff()
+        public void CE13315_PoliceThatNeverReport_WorkStartsAfterTheStandoff_Unsecured()
         {
             var p = Headquarters();
             EmergencyTypes(p);
@@ -6263,7 +6263,8 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, Incident(p).State);
             p.S.Pause(11.0);
             p.Ticks(4);
-            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Working, 0), (Incident(p).State, (int)Incident(p).Secure));
+            Assert.True(Incident(p).State >= Fdp.Toolkit.Squad.Command.IncidentState.Working, "work started");   // ⭐ CE-13432 S3 — with nothing else to do it closes at once
+            Assert.Equal(0, (int)Incident(p).Secure);
         }
 
         // ── ⭐ CE-13315 slice C (§21.6) — the run: rendezvous and stand from the scene plan ────────────────────────
@@ -6841,6 +6842,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, (int)runs.Last(r => r.Entity.Equals(police)).Run.HoldsStand);
             Assert.Equal(0, (int)runs.Last(r => r.Entity.Equals(ambulance)).Run.HoldsStand);
 
+            Running(p, ambulance, BehaviorNames.EmergencyRun);   // ⭐ CE-13432 S3 — on its run still: an ambulance nothing is ordered of closes the incident
             Drive(p, ambulance, heldShort ? ambulanceStand + new Vector3(-20f, 0f, 0f) : ambulanceStand);
             if (heldShort)
             {
@@ -6976,6 +6978,146 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((0, 1), (p.OrdersTo(police, BehaviorNames.MoveToLocation), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
             Near(far, RunTo(p, police).Stand, "to the far call");
             Assert.Equal(far, Book(p).Slots[1].Point);
+        }
+
+        // ── ⭐ CE-13432 S3 (§21.5a D-5) — an incident closes and its slot is reused ─────────────────────────────
+
+        /// <summary>A police car on its stand at a called incident, securing it (no police report comes).</summary>
+        private static (Platoon P, Entity Car) PoliceSecuring()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (_, car) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            SceneTimesOut(p);
+            Running(p, car, BehaviorNames.EmergencyRun);
+            Drive(p, car, RunTo(p, car).Stand);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, Incident(p).State);
+            return (p, car);
+        }
+
+        private static void After(Platoon p, double seconds)
+        {
+            p.S.Pause(seconds);
+            p.Ticks(4);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13432</c> S3 — with nothing left to do it goes Closing, then Closed, and its slot is free 60 s later. 🔴 Red-proof (compiles): <c>Reuse</c> never
+        /// frees ⇒ still Closed.
+        /// </summary>
+        [Fact]
+        public void CE13432_S3_AnIncidentWhoseUnitsAreDone_Closes_AndItsSlotIsFreed()
+        {
+            var (p, _) = PoliceSecuring();
+            After(p, SupportCommandBehavior.DefaultStandoffSeconds + 1.0);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Closing, Incident(p).State);
+            After(p, SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            var closed = Incident(p);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Closed, closed.State);
+            After(p, Fdp.Toolkit.Squad.Command.IncidentPicture.HoldSeconds - 10.0);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Closed, Incident(p).State);   // kept for a review
+            After(p, 11.0);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.None, 0), (Incident(p).State, (int)Incident(p).Id));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13432</c> S3 — a car holding its stand is sent home by its own run when the incident closes. 🔴 Red-proof (compiles): <c>DriveHome</c> never
+        /// called ⇒ one run only.</summary>
+        [Fact]
+        public void CE13432_S3_AStandHolder_IsSentHomeOnClosing()
+        {
+            var (p, car) = PoliceSecuring();
+            var stand = RunTo(p, car).Stand;
+            Assert.Equal(1, (int)RunTo(p, car).HoldsStand);
+            After(p, SupportCommandBehavior.DefaultStandoffSeconds + 1.0);
+            var home = RunTo(p, car);
+            Assert.Equal((2, 0, 1), (p.OrdersTo(car, BehaviorNames.EmergencyRun), (int)home.HoldsStand, (int)home.CalledIn));
+            Near(stand, home.Stand, "it leaves from where it stands");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13432</c> S3 — an officer still at his job keeps the incident Working, however long; once he is done it closes, and he is told to get back in.
+        /// 🔴 Red-proof (compiles): the men's jobs not asked ⇒ it closes under him.
+        /// </summary>
+        [Fact]
+        public void CE13432_S3_AUnitStillWorking_KeepsItWorking()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (_, car) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            Entity officer = repo.CreateEntity();
+            var crew = new PassengerBuffer { Count = 1 };
+            crew.Passengers[0] = officer;
+            repo.AddComponent(car, crew);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Disturbance, Blast);
+            SceneTimesOut(p);
+            Running(p, car, BehaviorNames.EmergencyRun);
+            Drive(p, car, RunTo(p, car).Stand);
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(officer, BehaviorNames.BreakUpFight));
+            Running(p, officer, BehaviorNames.BreakUpFight);
+            After(p, 600.0);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+
+            repo.SetComponent(officer, new BehaviorState { Origin = BehaviorOrigin.Superior });   // his job is done
+            After(p, SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Closing, Incident(p).State);
+            Assert.Equal(1, p.OrdersTo(officer, BehaviorNames.Embark));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13432</c> S3 — a car with a man in custody is still delivering him: the incident stays Working. 🔴 Red-proof (compiles): the custody test
+        /// dropped ⇒ it closes and the car is ordered anew.</summary>
+        [Fact]
+        public void CE13432_S3_ACarWithAPrisoner_IsStillWorking()
+        {
+            var (p, car) = PoliceSecuring();
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Custody>()) repo.RegisterComponent<Fdp.Toolkit.Civilians.Custody>();
+            Entity prisoner = repo.CreateEntity();
+            repo.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Restrained = 1 });
+            var aboard = new PassengerBuffer { Count = 1 };
+            aboard.Passengers[0] = prisoner;
+            repo.AddComponent(car, aboard);
+            After(p, SupportCommandBehavior.DefaultStandoffSeconds + 1.0);
+            After(p, SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal(1, p.OrdersTo(car, BehaviorNames.EmergencyRun));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13432</c> S3 — a call where a closed incident was is a new incident with a new number. 🔴 Red-proof (compiles): <c>SlotFor</c> joins a closed
+        /// slot ⇒ nothing opens.</summary>
+        [Fact]
+        public void CE13432_S3_ACallAtTheSamePlaceAfterClosed_OpensANewIncident()
+        {
+            var (p, _) = PoliceSecuring();
+            After(p, SupportCommandBehavior.DefaultStandoffSeconds + 1.0);
+            After(p, SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Closed, Incident(p).State);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(4);
+            var book = Book(p);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Closed, 2), (book.Slots[0].State, (int)book.Slots[1].Id));
+            Assert.NotEqual(Fdp.Toolkit.Squad.Command.IncidentState.None, book.Slots[1].State);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13432</c> S3 — a closed incident's car is free for the next call while it is still on its way home. 🔴 Red-proof (compiles):
+        /// <c>GoingHome</c> always false ⇒ it is busy and not sent.</summary>
+        [Fact]
+        public void CE13432_S3_AClosedIncidentsCar_IsPickedForTheNext()
+        {
+            var (p, car) = PoliceSecuring();
+            After(p, SupportCommandBehavior.DefaultStandoffSeconds + 1.0);
+            After(p, SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            Assert.Equal(2, p.OrdersTo(car, BehaviorNames.EmergencyRun));   // sent home, and still on that run
+            var next = Blast + new Vector3(500f, 0f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, next);
+            SceneTimesOut(p);
+            Assert.Equal(3, p.OrdersTo(car, BehaviorNames.EmergencyRun));
+            Near(next, RunTo(p, car).Stand, "to the next one");
         }
 
         // ── ⭐ CE-13432 S2 (§21.5a) — several incidents ─────────────────────────────────────────────────────────

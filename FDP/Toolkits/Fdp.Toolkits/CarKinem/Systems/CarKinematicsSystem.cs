@@ -616,6 +616,8 @@ namespace CarKinem.Systems
                             }
                             break;
                         }
+                        if (HullClearance.HasHull(in @params))   // ⭐ CE-13461 — a point of its path no forward turn reaches is passed over
+                            nav.ProgressS = HullClearance.PastTheUnreachable(_terrain, _trajectoryPool, in nav, in @params, nav.ProgressS, state.Speed, pos2D, fwd2D, tf.Position.Z);
                         // ⭐ CE-3029 (§5.2b C7) — …but never across a curve: the lookahead shrinks until the path to it is nearly straight
                         float ld = CapLookaheadByChord(_trajectoryPool, nav.TrajectoryId, nav.ProgressS, PathLookahead(in @params, state.Speed),
                                                        MathF.Max(MinPathLookaheadMetres, @params.WheelBase * ChordCapFloorWheelBases));

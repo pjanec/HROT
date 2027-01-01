@@ -4026,6 +4026,43 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("needs path with what field", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ <c>CE-13461</c> — <c>flicker what turn</c>: a vehicle that circles in a junction (5 m radius, 240°) holds; one turning a corner (90°), one that goes 270° round a city block and one weaving ±60° do not.
+    /// 🔴 Red-proofs: the place not asked ⇒ the block · the way it turns not asked ⇒ the weaver.</summary>
+    [Fact]
+    public void CE13461_Flicker_Turn_ACircleInAJunction_NotACornerNorABlock()
+    {
+        string Row(string who) => "{\"name\": \"" + who + "\", \"on\": \"flicker\", \"what\": \"turn\", \"who\": \"" + who + "\", \"deg\": 200, \"m\": 15}";
+        var checks = Parse("{ \"runFor\": 30, \"expect\": [" + string.Join(",", new[] { "Circler", "Corner", "Block", "Weaver" }.Select(Row)) + "] }", out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        world.RegisterComponent<NetworkIdentity>();
+        world.RegisterComponent<SimTransform>();
+        var w = new FakeWorld { World = world };
+        var bodies = new Dictionary<int, Entity>();
+        void Car(string name, int id, float x, float y, float yawDeg)
+        {
+            if (!bodies.TryGetValue(id, out var e)) { e = world.CreateEntity(); world.AddComponent(e, new NetworkIdentity { Value = id }); world.AddComponent(e, new SimTransform()); bodies[id] = e; }
+            world.SetComponent(e, new SimTransform { Position = new System.Numerics.Vector3(x, y, 0f), Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, yawDeg * MathF.PI / 180f) });
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 }, ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, y, 0) } };
+        }
+        var book = new ConditionBook(checks, w, 0);
+        for (int t = 0; t <= 12; t++)
+        {
+            float a = t * 20f * MathF.PI / 180f;
+            Car("Circler", 1, 5f * MathF.Sin(a), 5f - 5f * MathF.Cos(a), t * 20f);
+            Car("Corner", 2, t * 3f, t > 6 ? (t - 6) * 3f : 0f, Math.Clamp((t - 4) * 30f, 0f, 90f));
+            Car("Block", 3, 40f * MathF.Sin(a), 40f - 40f * MathF.Cos(a), t * 22f);
+            Car("Weaver", 4, t, 0f, t % 2 == 0 ? 0f : 60f);
+            book.Observe(t);
+        }
+        book.Finish(13);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.Equal((true, false, false, false), (v["Circler"].Ok, v["Corner"].Ok, v["Block"].Ok, v["Weaver"].Ok));
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "flicker", "who": "A", "what": "turn", "deg": 200}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("needs m", StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// ⭐ <c>CE-2539</c> — <c>flicker</c>: a man whose stance ORDER flips 4 times in 10 s holds; one change (going prone at a post) does not; a man whose heading
     /// swings back and forth by 60° four times in 6 s holds; one turn to a new threat does not. 🔴 Red-proof: no change counted ⇒ red.

@@ -7,7 +7,11 @@ using Fdp.Toolkit.Tkb.Domain;
 namespace Fdp.Toolkit.Squad.Command
 {
     /// <summary>⭐ <c>CE-13315</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5, IR-24) — where an incident stands. It never goes back.</summary>
-    public enum IncidentState : byte { None = 0, Called = 1, Dispatched = 2, Assessing = 3, Securing = 4, Working = 5 }
+    public enum IncidentState : byte { None = 0, Called = 1, Dispatched = 2, Assessing = 3, Securing = 4, Working = 5,
+        /// <summary>⭐ <c>CE-13432</c> S3 (§21.5a D-5) — every job is done: the units that only hold a place are being sent home.</summary>
+        Closing = 6,
+        /// <summary>The incident is over: its units are free, its slot is kept <see cref="IncidentPicture.HoldSeconds"/> for a review, then reused.</summary>
+        Closed = 7 }
 
     /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — what the call said it is: it sizes the response.</summary>
     public enum IncidentKind : byte
@@ -112,6 +116,28 @@ namespace Fdp.Toolkit.Squad.Command
         public IncidentUnitOrders UnitOrders;
         public byte UnitCount;
 
+        /// <summary>⭐ <c>CE-13432</c> S3 — when the HQ last gave an order for this incident (an order takes a moment to land), and when it closed.</summary>
+        public SimInstant LastOrderAt, ClosedAt;
+        /// <summary>A closed incident's slot is reused this long (s) after <see cref="ClosedAt"/>.</summary>
+        public const double HoldSeconds = 60d;
+        /// <summary>Men an incident can record.</summary>
+        public const int MaxCrew = MaxUnits;
+        /// <summary>⭐ <c>CE-13432</c> S3 — the men the HQ sent out of a unit's vehicle (officers, medics, a cordon's crew) and, per man, that unit: closing waits for their job
+        /// and brings them back.</summary>
+        public IncidentCrew Crew;
+        public IncidentUnits CrewUnit;
+        public byte CrewCount;
+
+        /// <summary>Records <paramref name="man"/> as out of <paramref name="unit"/> for this incident (once; a full table keeps no more).</summary>
+        public void Sent(Entity man, int unit)
+        {
+            for (int i = 0; i < CrewCount; i++) if (Crew[i] == man) { CrewUnit[i] = unit; return; }
+            if (CrewCount >= MaxCrew) return;
+            Crew[CrewCount] = man;
+            CrewUnit[CrewCount] = unit;
+            CrewCount++;
+        }
+
         private readonly int IndexOfUnit(int unit)
         {
             if (unit == 0) return -1;
@@ -142,7 +168,10 @@ namespace Fdp.Toolkit.Squad.Command
 
     /// <summary>⭐ <c>CE-13432</c> — the orders an incident gives a unit ONCE.</summary>
     [Flags]
-    public enum IncidentOrders : byte { GaveCordon = 1, GaveLaneClosure = 2, GaveArmedResponse = 4, GaveArrest = 8, GaveMedics = 16 }   // ⚠ the DDS code generator puts every enum here in one scope: names unique
+    public enum IncidentOrders : byte { GaveCordon = 1, GaveLaneClosure = 2, GaveArmedResponse = 4, GaveArrest = 8, GaveMedics = 16, GaveHome = 32 }   // ⚠ the DDS code generator puts every enum here in one scope: names unique
+
+    [System.Runtime.CompilerServices.InlineArray(IncidentPicture.MaxCrew)]
+    public struct IncidentCrew { private Entity _0; }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPicture.MaxUnits)]
     public struct IncidentUnits { private int _0; }
@@ -169,11 +198,20 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>The number of the incident opened last.</summary>
         public ushort NextId;
 
-        /// <summary>⭐ <c>CE-13432</c> (D-3) — <paramref name="unit"/> belongs to an open incident other than <paramref name="slot"/> (−1: to any).</summary>
+        /// <summary>⭐ <c>CE-13432</c> (D-3) — <paramref name="unit"/> belongs to an incident other than <paramref name="slot"/> (−1: to any) that is not over: a closed one holds nobody.</summary>
         public readonly bool HeldElsewhere(int slot, int unit)
         {
             for (int i = 0; i < Capacity; i++)
-                if (i != slot && Slots[i].State != IncidentState.None && Slots[i].Holds(unit)) return true;
+                if (i != slot && Slots[i].State is not (IncidentState.None or IncidentState.Closed) && Slots[i].Holds(unit)) return true;
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S3 — <paramref name="unit"/> was sent home by an incident that is over and no other has taken it: still on its way, it is free for the next call.</summary>
+        public readonly bool GoingHome(int unit)
+        {
+            if (HeldElsewhere(-1, unit)) return false;
+            for (int i = 0; i < Capacity; i++)
+                if (Slots[i].State == IncidentState.Closed && Slots[i].Ordered(unit, IncidentOrders.GaveHome)) return true;
             return false;
         }
     }
@@ -278,24 +316,34 @@ namespace Fdp.Toolkit.Squad.Command
 
         /// <summary>
         /// ⭐⭐ <c>CE-13432</c> (§21.5a D-2) — the ONE answer to "which incident is this call about": the nearest open slot within its merge distance whose kind
-        /// is compatible (the same kind, or <see cref="IsServiceCall"/>); else the first free slot (the call opens it); a full book ⇒ the nearest open slot.
+        /// is compatible (the same kind, or <see cref="IsServiceCall"/>); else the first free slot (the call opens it); a full book ⇒ the oldest closed one, else the nearest open slot.
+        /// ⭐ S3 — an incident that is closing or closed is never joined.
         /// </summary>
         public static int SlotFor(in IncidentBook book, Vector3 at, RequestKind call)
         {
-            int best = -1, free = -1;
+            int best = -1, free = -1, closed = -1;
             float bestM = float.MaxValue;
             for (int i = 0; i < IncidentBook.Capacity; i++)
             {
                 ref readonly var p = ref book.Slots[i];
                 if (p.State == IncidentState.None) { if (free < 0) free = i; continue; }
+                if (p.State == IncidentState.Closed && (closed < 0 || p.ClosedAt < book.Slots[closed].ClosedAt)) closed = i;
+                if (!IsLive(p.State)) continue;
                 float d = Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y));
                 float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
                 if (d <= merge && d < bestM && (IsServiceCall(call) || p.Kind == KindOf(call))) { bestM = d; best = i; }
             }
-            return best >= 0 ? best : free >= 0 ? free : NearestOpen(in book, at);
+            if (best >= 0) return best;
+            if (free >= 0) return free;
+            if (closed >= 0) return closed;
+            int near = NearestOpen(in book, at);
+            return near >= 0 ? near : 0;   // ⛔ a call is never dropped: a book of closing incidents only takes it into one of them
         }
 
-        /// <summary>The open slot whose point is nearest <paramref name="at"/>, or −1.</summary>
+        /// <summary>⭐ <c>CE-13432</c> S3 — an incident calls join and orders are given for: opened and not yet closing.</summary>
+        public static bool IsLive(IncidentState state) => state is >= IncidentState.Called and <= IncidentState.Working;
+
+        /// <summary>The live slot whose point is nearest <paramref name="at"/>, or −1.</summary>
         public static int NearestOpen(in IncidentBook book, Vector3 at)
         {
             int best = -1;
@@ -303,7 +351,7 @@ namespace Fdp.Toolkit.Squad.Command
             for (int i = 0; i < IncidentBook.Capacity; i++)
             {
                 ref readonly var p = ref book.Slots[i];
-                if (p.State == IncidentState.None) continue;
+                if (!IsLive(p.State)) continue;
                 float d = Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y));
                 if (d < bestM) { bestM = d; best = i; }
             }
@@ -334,7 +382,7 @@ namespace Fdp.Toolkit.Squad.Command
             ref var held = ref repo.GetComponentRW<IncidentBook>(toUnit);
             int slot = SlotFor(in held, r.At, kind);
             ref var p = ref held.Slots[slot];
-            if (p.State == IncidentState.None)
+            if (p.State is IncidentState.None or IncidentState.Closed)
             {
                 p = Opened(kind, in r, now, suspect);
                 p.Id = ++held.NextId;
@@ -384,7 +432,12 @@ namespace Fdp.Toolkit.Squad.Command
             if (!HasBook(repo, toUnit)) return;
             ref readonly var book = ref repo.GetComponentRO<IncidentBook>(toUnit);
             ref readonly var p = ref book.Slots[SlotFor(in book, r.At, (RequestKind)r.Subtype)];
-            if (p.State == IncidentState.None) return;   // it opens a new incident
+            if (!IsLive(p.State))   // it opens a new incident
+            {
+                // ⭐ CE-13432 S3 — unless they are the officer's own shots at an animal incident that is over: nobody is asked for
+                if ((RequestKind)r.Subtype == RequestKind.ShotsFired && AreItsOwnShots(repo, toUnit, r.At)) police = false;
+                return;
+            }
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) > merge) return;
             police = false;
@@ -397,7 +450,8 @@ namespace Fdp.Toolkit.Squad.Command
             if (AreItsOwnShots(repo, toUnit, at)) return false;
             if (!HasBook(repo, toUnit)) return true;
             ref readonly var book = ref repo.GetComponentRO<IncidentBook>(toUnit);
-            return book.Slots[SlotFor(in book, at, RequestKind.ShotsFired)].ShotsFired == 0;   // a free slot has none
+            ref readonly var p = ref book.Slots[SlotFor(in book, at, RequestKind.ShotsFired)];
+            return !IsLive(p.State) || p.ShotsFired == 0;   // a new incident has none
         }
 
         /// <summary>⭐⭐ <c>CE-13379</c> — "they are shooting", heard where the HQ's own officer is dealing with a dangerous animal: it is he who shoots, and the call changes nothing.
@@ -406,10 +460,18 @@ namespace Fdp.Toolkit.Squad.Command
         {
             if (!HasBook(repo, toUnit)) return false;
             ref readonly var book = ref repo.GetComponentRO<IncidentBook>(toUnit);
-            ref readonly var p = ref book.Slots[SlotFor(in book, at, RequestKind.ShotsFired)];
-            return p.State != IncidentState.None && p.Kind == IncidentKind.DangerousAnimal && p.State >= IncidentState.Working
-                && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y)) <= (p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres);
+            int joins = SlotFor(in book, at, RequestKind.ShotsFired);
+            if (IsLive(book.Slots[joins].State)) return DealsWithAnAnimal(in book.Slots[joins], at);
+            // ⭐ CE-13432 S3 — they can be phoned in after it is over: 📐 s6-dog-attack, a call 50 s after the officer fired, his incident closed, brought a second car
+            for (int i = 0; i < IncidentBook.Capacity; i++)
+                if (DealsWithAnAnimal(in book.Slots[i], at)) return true;
+            return false;
         }
+
+        /// <summary>The HQ's officer is, or was, at work on a dangerous animal there.</summary>
+        private static bool DealsWithAnAnimal(in IncidentPicture p, Vector3 at)
+            => p.State >= IncidentState.Working && p.Kind == IncidentKind.DangerousAnimal
+               && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y)) <= (p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres);
 
         private static bool HasBook(EntityRepository repo, Entity unit)
             => repo.IsComponentTypeRegistered<IncidentBook>() && repo.HasComponent<IncidentBook>(unit);

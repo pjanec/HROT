@@ -126,6 +126,27 @@
     "within": 50
    },
    "before": "(F4) the team reports the scene safe"
+  },
+  {
+   "name": "REALISM: no service vehicle turns round inside a junction (CE-13461)",
+   "never": {
+    "on": "flicker",
+    "what": "turn",
+    "who": "* strike ",
+    "deg": 200,
+    "m": 15
+   }
+  },
+  {
+   "name": "REALISM: no service vehicle weaves: its heading does not swing back and forth more than twice in 20 s (CE-13461)",
+   "never": {
+    "on": "flicker",
+    "what": "heading",
+    "who": "* strike ",
+    "changes": 3,
+    "over": 20,
+    "deg": 25
+   }
   }
  ]
 }

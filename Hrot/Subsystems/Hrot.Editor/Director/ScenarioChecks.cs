@@ -1887,11 +1887,12 @@ namespace Hrot.Editor.Director
             if (on == "flicker")   // ⭐ CE-2539 (DESIGN_Combat_Realism_Pack §4)
             {
                 if (parsed.Who == null) problems.Add($"{where}: a flicker cue needs who");
-                if (what is not ("stance" or "heading" or "field")) problems.Add($"{where}: a flicker cue's what is stance or heading or field");
+                if (what is not ("stance" or "heading" or "field" or "turn")) problems.Add($"{where}: a flicker cue's what is stance or heading or field or turn");
+                if (what == "turn" && !(m > 0f)) problems.Add($"{where}: a flicker cue with what turn needs m (the place it turns round in, metres > 0)");   // ⭐ CE-13461
                 if ((what == "field") != (path != null)) problems.Add($"{where}: a flicker cue needs path with what field, and only then");
-                if (changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
-                if (!(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
-                if (!(deg > 0d && deg <= 180d)) problems.Add($"{where}: deg is degrees, 0..180");
+                if (what != "turn" && changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
+                if (what != "turn" && !(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
+                if (!(deg > 0d && deg <= (what == "turn" ? 720d : 180d))) problems.Add($"{where}: deg is degrees, 0..180");
             }
             else if (what != null || changes != 0 || over != 0d) problems.Add($"{where}: what, changes and over belong to a flicker cue");
             if (on == "slow")   // ⭐ CE-2539 — moving slower than speed while an enemy sees him upright

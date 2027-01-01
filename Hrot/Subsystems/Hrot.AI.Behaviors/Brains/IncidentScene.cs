@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using Fdp.Core;
+using Fdp.Toolkit.Behavior;
 using Fdp.Core.CommandHierarchy;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Combat;
@@ -426,6 +427,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (Vector2.Distance(new Vector2(at.X, at.Y), StandOf(world, v, EmergencyService.Police, in picture) is var stand ? new Vector2(stand.X, stand.Y) : default) > LaneClosureNearM) return;
                 if (picture.Ordered(unit, IncidentOrders.GaveLaneClosure) && CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.CloseLane) return;   // once per incident
                 picture.Give(unit, IncidentOrders.GaveLaneClosure);
+                picture.LastOrderAt = CommandPictureOps.Now(world);
                 var way = new Vector3(picture.LaneWay.X, picture.LaneWay.Y, 0f);
                 CommandOrders.Assign(world, self, g, BehaviorNames.CloseLane, JsonSerializer.Serialize(new CloseLaneParamsJsonDto
                 {
@@ -515,6 +517,7 @@ namespace Hrot.AI.Behaviors.Brains
             ref var places = ref picture;
             int id = CommandPictureOps.NetIdOf(world, vehicle);
             picture.Give(id);   // ⭐ CE-13432 (D-3) — the incident's unit from now
+            picture.LastOrderAt = CommandPictureOps.Now(world);
             bool armed = service == EmergencyService.ArmedResponse;   // ⭐ CE-13391 — it stands where the police do, and leaves once its team is back
             if (armed) service = EmergencyService.Police;
             bool off = StandsOff(service, in picture);   // ⭐ CE-13391
@@ -611,6 +614,9 @@ namespace Hrot.AI.Behaviors.Brains
                 int unit = CommandPictureOps.NetIdOf(world, v);
                 if (picture.Ordered(unit, IncidentOrders.GaveCordon) && CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once per incident
                 picture.Give(unit, IncidentOrders.GaveCordon);
+                picture.LastOrderAt = now;
+                for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var rider);)   // ⭐ S3 — who the cordon takes out of the car
+                    if (!Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, rider)) picture.Sent(rider, unit);
                 var scene = picture.Point;
                 // ⭐ CE-13360 (R-4466) — the INCIDENT cordon carries the first-aid step and the CCS (the rendezvous until the plan answers one)
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : picture.Rvp;
@@ -657,8 +663,10 @@ namespace Hrot.AI.Behaviors.Brains
                     if (IsDriver(world, v, man) || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man)) continue;
                     if (given && CommandOrders.LastOrder(world, self, man, out var last, out _) && last == job) continue;   // once per incident
                     CommandOrders.Assign(world, self, man, job, json, newOrder: true);
-                    picture.Give(unit, IncidentOrders.GaveArrest);
+                    picture.Sent(man, unit);
+                    picture.LastOrderAt = now;
                 }
+                picture.Give(unit, IncidentOrders.GaveArrest);   // ⭐ S3 — its officer's step is reached, whoever could take it
             }
         }
 
@@ -707,6 +715,7 @@ namespace Hrot.AI.Behaviors.Brains
                     Scene = new Fdp.Toolkit.Replication.PointLink(new Fdp.Core.WorldPoint(picture.Point.X, picture.Point.Y, picture.Point.Z)),
                 }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
                 picture.Give(unit, IncidentOrders.GaveArmedResponse);
+                picture.LastOrderAt = now;
             }
         }
 
@@ -790,8 +799,10 @@ namespace Hrot.AI.Behaviors.Brains
                     if (Fdp.Toolkit.Combat.Injury.StateOf(world, man) is Fdp.Toolkit.Combat.InjuryState.Incapacitated or Fdp.Toolkit.Combat.InjuryState.Wounded) continue;
                     if (given && CommandOrders.LastOrder(world, self, man, out var last, out _) && last == BehaviorNames.MedicalResponse) continue;   // once per incident
                     CommandOrders.Assign(world, self, man, BehaviorNames.MedicalResponse, json, newOrder: true);   // ⭐ he gets out himself (MedicalResponse's first step)
-                    picture.Give(unit, IncidentOrders.GaveMedics);
+                    picture.Sent(man, unit);
+                    picture.LastOrderAt = now;
                 }
+                picture.Give(unit, IncidentOrders.GaveMedics);   // ⭐ S3 — its medics' step is reached
             }
         }
 
@@ -862,6 +873,105 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        private static readonly int SecureSceneHash = BehaviorHash.FromName(BehaviorNames.SecureScene), WatchOrbitHash = BehaviorHash.FromName(BehaviorNames.WatchOrbit),
+            RunHash = BehaviorHash.FromName(BehaviorNames.EmergencyRun), EmbarkHash = BehaviorHash.FromName(BehaviorNames.Embark);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13432</c> S3 (§21.5a D-5) — a closing incident sends home what only holds a place: a cordon is lifted and its men get back in, each parked car goes
+        /// home through its <c>EmergencyRun</c>, a helicopter flies to its station. True while something is still to send. ⛔ Not a lane closure: its police stay to keep
+        /// the traffic past wrecks nobody can tow yet.
+        /// </summary>
+        public static bool StandDown(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
+        {
+            ref var picture = ref book.Slots[slot];
+            if (!world.HasComponent<UnitRoster>(self)) return false;
+            bool pending = IncidentMachine.Landing(in picture, now);
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g)) continue;
+                var v = SupportCommandBehavior.CarOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
+                int unit = CommandPictureOps.NetIdOf(world, v);
+                if (!picture.Holds(unit) || picture.Ordered(unit, IncidentOrders.GaveLaneClosure)) continue;
+                if (IncidentMachine.Runs(world, self, g, BehaviorNames.SecureScene, SecureSceneHash))
+                {
+                    CommandOrders.Clear(world, self, g, BehaviorNames.SecureScene);
+                    picture.LastOrderAt = now;
+                    pending = true;
+                    continue;   // the men are brought in once the cordon is lifted
+                }
+                if (SupportCommandBehavior.IsAircraft(world, v))
+                {
+                    if (!picture.Ordered(unit, IncidentOrders.GaveHome) && IncidentMachine.Runs(world, self, v, BehaviorNames.WatchOrbit, WatchOrbitHash)) { FlyHome(ref picture, self, world, v, unit, now); pending = true; }
+                    continue;
+                }
+                if (BringIn(ref picture, self, world, v, unit, now)) { pending = true; continue; }
+                if (picture.Ordered(unit, IncidentOrders.GaveHome)) continue;
+                bool idle = !CommandOrders.Busy(world, self, v);
+                if (!idle && !IncidentMachine.Runs(world, self, v, BehaviorNames.EmergencyRun, RunHash)) continue;                       // on another job of its own
+                if (!IncidentMachine.OnScene(in picture, world, v, SupportCommandBehavior.KindOf(world, g))) continue;   // it left by itself
+                if (IncidentMachine.Transports(world, v)) continue;
+                DriveHome(ref picture, self, world, v, unit, now);
+                pending = true;
+            }
+            return pending;
+        }
+
+        /// <summary>The men the incident sent out of <paramref name="vehicle"/> are told to get back in; true while one is still on his way.</summary>
+        private static bool BringIn(ref IncidentPicture picture, Entity self, EntityRepository world, Entity vehicle, int unit, SimInstant now)
+        {
+            bool waiting = false;
+            for (int i = 0; i < picture.CrewCount; i++)
+            {
+                if (picture.CrewUnit[i] != unit) continue;
+                var man = picture.Crew[i];
+                if (!world.IsAlive(man) || !CombatLife.IsAlive(world, man)
+                    || Fdp.Toolkit.Combat.Injury.StateOf(world, man) is Fdp.Toolkit.Combat.InjuryState.Incapacitated or Fdp.Toolkit.Combat.InjuryState.Wounded) continue;
+                if (world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man)) continue;   // he is aboard something
+                if (IncidentMachine.Runs(world, self, man, BehaviorNames.Embark, EmbarkHash)) { waiting = true; continue; }
+                if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == BehaviorNames.Embark) continue;   // he was told and did not get in: nobody waits for good
+                SquadManeuverRunner.Board(world, self, man, vehicle, 0f);
+                picture.LastOrderAt = now;
+                waiting = true;
+            }
+            return waiting;
+        }
+
+        /// <summary>A parked car is sent home by the run it is on, from where it stands.</summary>
+        private static void DriveHome(ref IncidentPicture picture, Entity self, EntityRepository world, Entity vehicle, int unit, SimInstant now)
+        {
+            var here = (Vector3)world.GetComponentRO<SimTransform>(vehicle).Position;
+            CommandOrders.Assign(world, self, vehicle, BehaviorNames.EmergencyRun, JsonSerializer.Serialize(new EmergencyRunOrder
+            {
+                Rvp = here, Stand = here, ExitRoad = here, Home = HomeOf(world, self, vehicle), CalledIn = 1,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+            picture.Give(unit, IncidentOrders.GaveHome);
+            picture.LastOrderAt = now;
+        }
+
+        /// <summary>A watching helicopter is released to its station.</summary>
+        private static void FlyHome(ref IncidentPicture picture, Entity self, EntityRepository world, Entity heli, int unit, SimInstant now)
+        {
+            var home = HomeOf(world, self, heli);
+            home.Z = (float)world.GetComponentRO<SimTransform>(heli).Position.AsVector3.Z;
+            CommandOrders.Assign(world, self, heli, BehaviorNames.WatchOrbit, JsonSerializer.Serialize(new WatchOrbitOrder
+            {
+                Scene = picture.Point, GoHome = 1, Home = home,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+            picture.Give(unit, IncidentOrders.GaveHome);
+            picture.LastOrderAt = now;
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S3 — the slot is freed: a scene-plan ask of its incident still out is dropped.</summary>
+        public static void DropSensors(int slot, Entity self, EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<EqsSensor>()) return;
+            foreach (int site in (System.ReadOnlySpan<int>)[RendezvousSite, PoliceStandSite, AmbulanceStandSite, CcsSite])
+                if (EqsChildSensor.Find(world, self, site, slot) is { IsNull: false } old) EqsChildSensor.Destroy(world, old);
+        }
+
         /// <summary>⭐ Once the incident is Working, every ambulance the HQ sent to wait at the rendezvous is called in (its order again, CalledIn 1), once. ⭐ <c>CE-13434</c> — one for whom no stand was left
         /// as soon as one is free.</summary>
         public static void CallIn(ref IncidentBook book, int slot, Entity self, EntityRepository world)
@@ -891,6 +1001,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 order.CalledIn = 1;
                 CommandOrders.Assign(world, self, v, BehaviorNames.EmergencyRun, JsonSerializer.Serialize(order, json), newOrder: true);
+                picture.LastOrderAt = CommandPictureOps.Now(world);
             }
         }
     }
