@@ -5058,6 +5058,62 @@ namespace CarKinem.Tests.Systems
             Assert.True(r.EndX < 17f, "past a parked car it had no room for:" + r.Log);
         }
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13434</c> (Motion Domains §5f.3) — two cars on their own drives meet nose to nose in one lane of a street, standing or driving: one of them gives way and goes round, both get where they go, neither touches
+        /// the other. 📌 The user, watching lc-showcase-square: the emergency vehicles "pile up … and never get free". Each was on its own drive, so neither was "parked" and both waited for good.
+        /// 🔴 Red-proofs: the mutual block not told from a queue ⇒ all red · the one that waits drives on while the other is still before its nose ⇒ touched.
+        /// </summary>
+        [Theory]
+        [InlineData(6.4f, 10f, 0f)]
+        [InlineData(5f, 10f, 0f)]
+        [InlineData(6.4f, 10f, 1.2f)]
+        [InlineData(6.4f, 60f, 0f)]
+        [InlineData(6.4f, 60f, 1.2f)]
+        [InlineData(6.4f, 60f, 1.95f)]
+        [InlineData(6.4f, 60f, 2.6f)]
+        public void CE13434_TwoCarsNoseToNose_OneGivesWay_AndBothGetPast(float half, float apart, float beside)
+        {
+            float from = -0.5f * apart, to = 0.5f * apart, speed = apart > 20f ? 8f : 0f;
+            var (repo, a, pool) = HullWorld(new Vector2(from, 0f), Quaternion.Identity, new[] { new Vector3(from, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: speed, world: Street(half));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(a, car);
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            var nav = repo.GetComponent<NavState>(a); nav.TargetSpeed = 8f; repo.SetComponent(a, nav);
+            var b = StandingCar(repo, new Vector3(to, beside, 0f));
+            var west = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI);
+            repo.SetComponent(b, car);
+            repo.SetComponent(b, new SimTransform { Position = new Vector3(to, beside, 0f), Rotation = west });
+            repo.SetComponent(b, new SimVelocity { Linear = new Vector3(-speed, 0f, 0f) });
+            repo.SetComponent(b, new VehicleState { Speed = speed });
+            repo.SetAuthority<SimTransform>(b, true);
+            repo.AddComponent(b, new FrustrationTicks());
+            repo.AddComponent(a, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 1.2f, CollisionLayer = 1 });   // in the spatial hash: b sees it
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(to, beside, 0f), new Vector3(-35f, beside, 0f) }, 12);
+            nav.TrajectoryId = 12; nav.FinalDestination = new Vector3(-35f, beside, 0f); repo.SetComponent(b, nav);
+            foreach (var e in new[] { a, b })
+            {
+                repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.PathToPoint });
+                repo.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationStatus { Result = Fdp.Toolkit.Navigation.NavigationResult.InProgress });
+            }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            bool touched = false; var log = new System.Text.StringBuilder();
+            (Vector2 At, Vector2 Fwd) Pose(Entity e) { var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); return (new Vector2(t.Position.X, t.Position.Y), Vector2.Normalize(new Vector2(f3.X, f3.Y))); }
+            bool There(Entity e) => repo.GetComponent<NavState>(e).HasArrived != 0;
+            int i = 0;
+            for (; i < 60 * 60 && !(There(a) && There(b)); i++)
+            {
+                repo.Tick();   // the tick-start view each reads the other from is this tick's
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var (pa, fa) = Pose(a); var (pb, fb) = Pose(b);
+                touched |= new CarKinem.Controllers.ParkedHull(pb, fb, 0.5f * car.Length, 0.5f * car.Width).Overlaps(pa, fa, car.Length, car.Width);
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" {i / 60}s(a {pa.X:F1},{pa.Y:F1} b {pb.X:F1},{pb.Y:F1}{(touched ? " TOUCHED" : "")})"));
+            }
+            bool both = There(a) && There(b);
+            pool.Dispose(); repo.Dispose();
+            Assert.False(touched, "they touched:" + log);
+            Assert.True(both, "they never got past each other:" + log);
+        }
+
         /// <summary>⭐ <c>CE-13369</c> — the car ahead is still on its own drive (a queue, a barrier): it waits behind it, room or not. 🔴 Red-proof: parked = standing ⇒ it overtakes the queue.</summary>
         [Fact]
         public void CE13369_ACarWaitingInItsOwnDrive_IsNotOvertaken()
