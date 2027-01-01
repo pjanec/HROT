@@ -40,7 +40,7 @@
    "name": "the HQ takes it for an arrest",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.Kind",
+   "path": "IncidentBook.Slots.0.Kind",
    "op": "==",
    "value": "Arrest"
   },

@@ -88,12 +88,39 @@ namespace Fdp.Toolkit.Navigation
         private static bool TryStanding(EntityRepository repo, Entity e, float standingMps, out VesselBox box)
         {
             box = default;
+            if (Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, e)) return TryLanded(repo, e, out box);
             if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e) || Fdp.Toolkit.Motion.Locomotions.SpeedOf(repo, e) >= standingMps || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e)
                 || repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) return false;
             ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
             var (length, width) = Fdp.Toolkit.Spatial.Eqs.VehicleCover.DimensionsOf(repo, e, in repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e));
             float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation);
             box = new VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y), Axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), HalfLength = 0.5f * length, HalfWidth = 0.5f * width, Entity = e, Z = t.Position.Z };
+            return true;
+        }
+
+        /// <summary>How far an aircraft's nose reaches ahead of its foremost wheel or skid (m).</summary>
+        private const float NoseAheadM = 1.5f;
+
+        /// <summary>
+        /// ⭐ <c>CE-16047</c> (the user, live: <i>"medic carrying the patient went through the landed helicopter, not around it"</i>) — an aircraft ON THE GROUND, as its BODY stands there: as wide as its wheels or skids, from
+        /// its tail to just ahead of its nose. ⛔ Not its type's width, which is the rotor disc or the wings (its doors would lie inside), and none men walk into (a ramp, a deck: their way aboard is their own).
+        /// </summary>
+        private static bool TryLanded(EntityRepository repo, Entity e, out VesselBox box)
+        {
+            box = default;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightState>() || !repo.HasComponent<Fdp.Toolkit.Motion.FlightState>(e) || repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(e).Airborne != 0
+                || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e) || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, e, out var type)
+                || type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is not { GroundContacts.Count: > 0, Length: > 0f } body || type.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>() != null) return false;
+            var openings = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(type);
+            for (int i = 0; i < openings.Length; i++) if (openings[i].Kind == Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp) return false;
+            float side = 0f, front = 0f;
+            for (int i = 0; i < body.GroundContacts.Count; i++) { side = MathF.Max(side, MathF.Abs(body.GroundContacts[i].Y)); front = MathF.Max(front, body.GroundContacts[i].X); }
+            front = MathF.Min(front + NoseAheadM, body.Length * 0.5f);
+            ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
+            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(e) && repo.GetComponentRO<SimVelocity>(e).Linear.LengthSquared() > 0.36f) return false;   // it taxies
+            float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation), back = body.Length * 0.5f;
+            var axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw));
+            box = new VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y) + axis * ((front - back) * 0.5f), Axis = axis, HalfLength = (front + back) * 0.5f, HalfWidth = side, Entity = e, Z = t.Position.Z };
             return true;
         }
 

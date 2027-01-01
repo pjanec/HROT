@@ -1,13 +1,31 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R79 (this row, CE-13259)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md — batch 3 row 1 (dispatched at `fbda9ba9ad`; retargeted from drone, which never started it)
   - docs/presentation/tutorials/TUTORIAL_T107_Rescue_And_The_Air_Threat.md — the SAM's own sequence (`sam-site`); THIS row is what happens when its radar is taken away
 -->
 # T89 — Pilots and radars  *(batch 3 row 1, CE-13259)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-89-pilots-and-radars` on `city-battle`: KEY89
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 89.1 | 🖥 | **city-battle** ▸ Hostile **Radar SAM vehicle** on the hill | It sees further than you think. |
+| 89.2 | 🖥 | Friendly **UH-60A Black Hawk** ▸ **Move** east past it, *Speed* 40 ▸ **Apply** | Straight past it. |
+| 89.3 | 🖥 | a second **UH-60A**, **Wait** *after* 1.3 min, then the same **Move** | The same flight. A little later. |
+| 89.4 | 🎬 | Preview: the first is tracked, drops to the ground and flies on | Too low to be seen. |
+| 89.5 | 🖥 | 70 s: the instructor knocks out the SAM's radar | Now it is blind. |
+| 89.6 | 🎬 | the second flies the same way, high; nobody warns it | Nothing happens. That is the point. |
+
+**Weak spots — shown, not hidden:** who wins a duel between two pilots is the models' (`ac-ir-hits-late`, `ac-stalemate-lapse`); `rs-transit-react` has one red row: the recon drone does not climb back.
+
+**Editor gaps found:** ⭐ CE-18105 (the *Home runway* tab published nothing) — fixed.
 
 ## 1 · ⭐ What it teaches — **a radar is a thing you can break, and a pilot is a man who can be late**
 

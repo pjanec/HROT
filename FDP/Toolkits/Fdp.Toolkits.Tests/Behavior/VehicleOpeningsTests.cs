@@ -542,6 +542,36 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(0, _w.GetComponentRO<PassengerBuffer>(car).Count);
         }
 
+        /// <summary>⭐⭐ <c>CE-16047</c> — a helicopter ON THE GROUND is gone round, by its body (its rotor is 10 m across and its doors lie under it); in the air it is not there. 🔴 Red-proof: <c>TryLanded</c> false.</summary>
+        [Fact]
+        public void CE16047_ALandedHelicopter_IsGoneRound_ByItsBodyNotItsRotor()
+        {
+            var (_, man, _) = Car();
+            const long Heli = 39447;
+            var type = new TkbTemplate("LandedHeli", Heli) { DisType = new DISEntityType { Kind = 1, Domain = 2, Category = 21 } };
+            type.AddDescriptor(new BodyGeometryDto { ReferencePoint = ReferencePointKind.GroundCentre, Length = 12.2f, Width = 10.4f, Height = 3.9f,
+                GroundContacts = { new() { X = 1.4f, Y = 1f }, new() { X = -1f, Y = 1f }, new() { X = 1.4f, Y = -1f }, new() { X = -1f, Y = -1f } } });
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) _w.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightState>()) _w.RegisterComponent<Fdp.Toolkit.Motion.FlightState>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var heli = Vehicle(Heli, SeatRole.Passenger);
+            _w.AddComponent(heli, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.Rotorcraft });
+            _w.AddComponent(heli, new Fdp.Toolkit.Motion.FlightState());
+            _w.AddComponent(heli, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 2f });
+            var bearer = man(new System.Numerics.Vector3(-2f, -4f, 0));
+            _w.GetComponentRW<SimTransform>(bearer).Position = new System.Numerics.Vector3(98, 46, 0);
+            var door = new System.Numerics.Vector3(100.9f, 51.45f, 0);                                     // the far side's door, 1.45 m off its middle
+            var next = HeadsFor(bearer, door);
+            Assert.NotEqual(door, next);                                                                   // ★ round it
+            Assert.True(next.X > 102.5f || next.X < 94f, $"{next}");                                       // ★ past the nose or the tail
+            _w.GetComponentRW<Fdp.Toolkit.Motion.FlightState>(heli).Airborne = 1;
+            Assert.False(Fdp.Toolkit.Navigation.VesselBoxes.InStanding(_w, new System.Numerics.Vector3(100, 50, 0), 0.6f, 0.1f));
+            _w.GetComponentRW<Fdp.Toolkit.Motion.FlightState>(heli).Airborne = 0;
+            Assert.True(Fdp.Toolkit.Navigation.VesselBoxes.InStanding(_w, new System.Numerics.Vector3(100, 50, 0), 0.6f, 0.1f));
+        }
+
         /// <summary>⭐ <c>CE-13447</c> — the watcher behind the scenarios' <c>pops</c> cue: in and out through the door, silent; put in a seat or set down at once, it names him. 🔴 Red-proof: the crossing not asked ⇒ the door is a pop.</summary>
         [Fact]
         public void CE13447_TheWatcher_NamesWhoPops_AndNobodyWhoUsesTheDoor()

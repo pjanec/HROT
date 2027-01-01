@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31
+updated: 2027-01-01
 current-answer: §0
 stale-below: nothing
 related-designs:
@@ -9,7 +9,18 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2027-01-01` 03:35)* — CE-13430, tutorial T119 the instructor's injects ([handoff](HANDOFF_Coordinator_To_Drone_T119_Instructor_Injects.md)), started at the merge of `coordinator` 45f447e7d4
+## 0. Now *(`2027-01-01` 15:55)* — CE-13444 the taxi service ([handoff](HANDOFF_Coordinator_To_Drone_Taxi_Service.md), [steer](STEER_Coordinator_To_Drone_Taxi_Shared_Pieces_First.md))
+
+| row | state |
+|---|---|
+| **CE-13444** S-1, S-2, S-3 (the shared pieces) | PUSHED ([NOTE](NOTE_Drone_To_Coordinator_Shared_Pieces_For_Trips.md)) |
+| **CE-13444** stages 2–5 | built; its scenarios are being run |
+| **CE-13430** tutorial T119 | 15 of 16; the last row waits for CE-13434 ([NOTE](NOTE_Drone_To_Coordinator_T119_After_Aeros_Fix.md)) |
+| **CE-13446** household trips, behaviour half | next |
+
+Smoke `2027-01-01`: 76 / 78, 2 without a result (`audio-glass`, `tr-station-screens-bad-pin`: they need a display). Self-wake-up: on, hourly at :31.
+
+## 0b. Before *(`2026-12-31`)*
 
 | row | state |
 |---|---|

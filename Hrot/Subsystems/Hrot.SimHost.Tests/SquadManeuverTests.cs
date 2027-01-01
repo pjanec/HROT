@@ -6130,7 +6130,7 @@ namespace Hrot.SimHost.Tests
         private static readonly Vector3 Blast = new(0f, 1000f, 0f);
 
         private static Fdp.Toolkit.Squad.Command.IncidentPicture Incident(Platoon p)
-            => p.S.Repo.GetComponentRO<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander);
+            => p.S.Repo.GetComponentRO<Fdp.Toolkit.Squad.Command.IncidentBook>(p.S.Commander).Slots[0];
 
         /// <summary>A group of the HQ's with a vehicle of <paramref name="type"/> standing at <paramref name="at"/>: (group, vehicle).</summary>
         private static (Entity Group, Entity Vehicle) Responder(Platoon p, long type, Vector3 at)
@@ -6615,7 +6615,7 @@ namespace Hrot.SimHost.Tests
             repo.AddComponent(police, seats);
             repo.AddComponent(police, crew);
             p.Ticks(8);
-            Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentPicture>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander));
+            Assert.False(repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Command.IncidentBook>() && repo.HasComponent<Fdp.Toolkit.Squad.Command.IncidentBook>(p.S.Commander));
             Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
 
             Ask(p, call, Blast);

@@ -31,15 +31,14 @@ namespace Fdp.Toolkit.Squad.Command
     }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-13315</c> (§21.5) — the dispatch HQ's picture of the incident it answers: the FOLD of an emergency request writes the point and the counts
-    /// (<see cref="IncidentPictureOps.FoldRequest"/>), the HQ's own brain the state and the leads. Both on the HQ's own entity; brain-local, never saved.
+    /// ⭐⭐ <c>CE-13315</c> (§21.5) — the dispatch HQ's picture of ONE incident it answers: the FOLD of an emergency request writes the point and the counts
+    /// (<see cref="IncidentPictureOps.FoldRequest"/>), the HQ's own brain the state and the leads. ⭐ <c>CE-13432</c> (Urban Incident Response §21.5a D-1) — a SLOT of
+    /// the HQ's <see cref="IncidentBook"/>, no component of its own.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
-    [ComponentId(GlobalComponentIds.IncidentPicture)]
-    [DataPolicy(DataPolicy.NoScenario)]
     public struct IncidentPicture
     {
-        /// <summary>One incident for now: 1.</summary>
+        /// <summary>The incident's number, from <see cref="IncidentBook.NextId"/>; the first is 1.</summary>
         public ushort Id;
         public IncidentState State;
         public SimInstant StateSince, CalledAt;
@@ -90,8 +89,39 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-16046</c> — 1 once a small incident turned out to be a blast: the scene is planned again round it (<see cref="IncidentPictureOps.Raise"/>) · 2 once the vehicles
         /// already on their way were sent to the new places.</summary>
         public byte Raised;
+        /// <summary>⭐ <c>CE-13432</c> (§21.5a D-4) — orders and station launches made for THIS incident: the first moves it Called → Dispatched.</summary>
+        public ushort Dispatches;
+        /// <summary>⭐ <c>CE-13315</c> — when a station of the service was last ordered to launch (asked once per <c>LaunchRetrySeconds</c>).</summary>
+        public SimInstant AmbulanceLaunchedAt, PoliceLaunchedAt;
+        /// <summary>⭐ <c>CE-13356</c> — when a fire station was last ordered to launch an engine (the same retry as the ambulance's and the police's).</summary>
+        public SimInstant FireLaunchedAt;
+        /// <summary>⭐ <c>CE-13391</c> — when a police station was last ordered to launch its armed response vehicle.</summary>
+        public SimInstant ArmedLaunchedAt;
+        /// <summary>⭐ <c>CE-13357</c> (PD-1 / PD-2) — the incident's watching helicopters: 1 once each is ordered over it; when its station was last asked to launch one.</summary>
+        public byte PoliceHeliSent, NewsHeliSent;
+        public SimInstant PoliceHeliLaunchedAt, NewsHeliLaunchedAt;
         /// <summary>⭐ <c>CE-13434</c> — 1 while an ambulance waits for a stand to come free: no stand was left when it was sent or called in.</summary>
         public byte AmbulancesWaiting;
+    }
+
+    /// <summary>The slots of <see cref="IncidentBook"/>.</summary>
+    [System.Runtime.CompilerServices.InlineArray(IncidentBook.Capacity)]
+    public struct IncidentSlots { private IncidentPicture _element; }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13432</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md, Urban Incident Response §21.5a D-1) — the dispatch HQ's incidents, on the HQ's
+    /// own entity: a slot is open when its <see cref="IncidentPicture.State"/> is not <see cref="IncidentState.None"/>. Brain-local, never saved.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    [ComponentId(GlobalComponentIds.IncidentPicture)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct IncidentBook
+    {
+        /// <summary>Incidents an HQ holds at once.</summary>
+        public const int Capacity = 8;
+        public IncidentSlots Slots;
+        /// <summary>The number of the incident opened last.</summary>
+        public ushort NextId;
     }
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
@@ -190,6 +220,7 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>
         /// A Casevac / Police / FireService / accident / held-suspect request that landed at <paramref name="toUnit"/>: the first one makes the picture (Called, at the point); a later
         /// one within the merge distance moves the point to it; Casevac counts keep the highest of each. Any other request is ignored.
+        /// ⭐ <c>CE-13432</c> S1 — the incident is slot 0 of <see cref="IncidentBook"/>.
         /// Serial code only (the staff's inbox): it adds the component with its values.
         /// </summary>
         public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default)
@@ -199,17 +230,29 @@ namespace Fdp.Toolkit.Squad.Command
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
                 or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
             int suspect = (kind is RequestKind.ArmedMan or RequestKind.Theft) && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
-            if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
-            if (!repo.HasComponent<IncidentPicture>(toUnit))
+            if (!repo.IsComponentTypeRegistered<IncidentBook>()) return;
+            if (!HasIncident(repo, toUnit))
             {
-                var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
+                var fresh = new IncidentPicture { State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
                     Kind = KindOf(kind), SuspectNetId = suspect,
                     ShotsFired = kind == RequestKind.ShotsFired ? (byte)1 : (byte)0 };
                 Count(ref fresh, kind, in r);
-                repo.AddComponent(toUnit, fresh);
+                if (repo.HasComponent<IncidentBook>(toUnit))
+                {
+                    ref var held = ref repo.GetComponentRW<IncidentBook>(toUnit);
+                    fresh.Id = ++held.NextId;
+                    held.Slots[0] = fresh;
+                }
+                else
+                {
+                    var book = new IncidentBook();
+                    fresh.Id = ++book.NextId;
+                    book.Slots[0] = fresh;
+                    repo.AddComponent(toUnit, book);
+                }
                 return;
             }
-            ref var p = ref repo.GetComponentRW<IncidentPicture>(toUnit);
+            ref var p = ref repo.GetComponentRW<IncidentBook>(toUnit).Slots[0];
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
             if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
@@ -251,8 +294,8 @@ namespace Fdp.Toolkit.Squad.Command
         {
             bool manDown = (RequestKind)r.Subtype == RequestKind.ManDown;   // ⭐ CE-16046 — an ambulance, and a patrol that is near (the HQ launches none for it); a later caller adds an ambulance only when he reports more hurt
             police = true; casevac = r.Wia > 0;
-            if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return;
-            ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
+            if (!HasIncident(repo, toUnit)) return;
+            ref readonly var p = ref repo.GetComponentRO<IncidentBook>(toUnit).Slots[0];
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) > merge) return;
             police = false;
@@ -261,17 +304,22 @@ namespace Fdp.Toolkit.Squad.Command
 
         /// <summary>⭐ <c>CE-13391</c> — does this <see cref="RequestKind.ShotsFired"/> call still ask for the armed response team: the first one does. Called BEFORE <see cref="FoldRequest"/>.</summary>
         public static bool FirstShots(EntityRepository repo, Entity toUnit, Vector3 at)
-            => !AreItsOwnShots(repo, toUnit, at) && (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit) || repo.GetComponentRO<IncidentPicture>(toUnit).ShotsFired == 0);
+            => !AreItsOwnShots(repo, toUnit, at) && (!HasIncident(repo, toUnit) || repo.GetComponentRO<IncidentBook>(toUnit).Slots[0].ShotsFired == 0);
 
         /// <summary>⭐⭐ <c>CE-13379</c> — "they are shooting", heard where the HQ's own officer is dealing with a dangerous animal: it is he who shoots, and the call changes nothing.
         /// 📐 <c>s6-buffalo</c>: a man in a shop called the officer's shots in 30 s later; the incident became a MAJOR one and his car was sent off without him.</summary>
         public static bool AreItsOwnShots(EntityRepository repo, Entity toUnit, Vector3 at)
         {
-            if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return false;
-            ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
+            if (!HasIncident(repo, toUnit)) return false;
+            ref readonly var p = ref repo.GetComponentRO<IncidentBook>(toUnit).Slots[0];
             return p.Kind == IncidentKind.DangerousAnimal && p.State >= IncidentState.Working
                 && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y)) <= (p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres);
         }
+
+        /// <summary>⭐ <c>CE-13432</c> S1 — the unit's book has its incident (slot 0) open.</summary>
+        private static bool HasIncident(EntityRepository repo, Entity unit)
+            => repo.IsComponentTypeRegistered<IncidentBook>() && repo.HasComponent<IncidentBook>(unit)
+               && repo.GetComponentRO<IncidentBook>(unit).Slots[0].State != IncidentState.None;
 
         private static IncidentKind KindOf(RequestKind call) => call switch
         {
