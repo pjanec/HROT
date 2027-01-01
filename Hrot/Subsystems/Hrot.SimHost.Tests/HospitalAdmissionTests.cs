@@ -22,9 +22,9 @@ namespace Hrot.SimHost.Tests
     /// </summary>
     public sealed class HospitalAdmissionTests
     {
-        private const long HospitalType = 9101, ManType = 9102, AmbulanceType = 9103;
+        private const long HospitalType = 9101, ManType = 9102, AmbulanceType = 9103, AirAmbulanceType = 9104, TroopHeliType = 9105;
 
-        private static EntityRepository World(int bedsP1 = 2, int bedsP2 = 4, int bedsP3 = 6)
+        private static EntityRepository World(int bedsP1 = 2, int bedsP2 = 4, int bedsP3 = 6, float? padLeftM = null)
         {
             var w = new EntityRepository();
             HrotSharedComponentRegistry.RegisterAll(w);
@@ -32,9 +32,15 @@ namespace Hrot.SimHost.Tests
             var db = new Fdp.Toolkit.Tkb.TkbDatabase();
             var hospital = new Fdp.Interfaces.TkbTemplate("test hospital", HospitalType);
             hospital.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = bedsP1, BedsP2 = bedsP2, BedsP3 = bedsP3 });
+            if (padLeftM is { } left)   // ⭐ CE-13456 — a station's roof pad, as the catalogue's hospital has
+                hospital.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, Pad = new Fdp.Toolkit.Tkb.Domain.StationPadDto { ForwardM = 0f, LeftM = left, HeightM = 10f } });
             db.Register(hospital);
             db.Register(new Fdp.Interfaces.TkbTemplate("test man", ManType));
             db.Register(new Fdp.Interfaces.TkbTemplate("test ambulance", AmbulanceType));
+            var air = new Fdp.Interfaces.TkbTemplate("test air ambulance", AirAmbulanceType);
+            air.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance });
+            db.Register(air);
+            db.Register(new Fdp.Interfaces.TkbTemplate("test troop helicopter", TroopHeliType));
             w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             return w;
         }
@@ -170,6 +176,52 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, HospitalAdmission.AdmitFrom(w, heli, roof));
             Assert.Equal(2, HospitalAdmission.FreeBeds(w, roof, 2));
             Assert.False(w.IsAlive(hurt));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13456</c> — a hospital is found at its ROOF PAD too (<c>StationDto.Pad</c>), where the air ambulance sets down: 28 m from the station (beyond
+        /// <see cref="HospitalAdmission.AtHospitalM"/>) but 8 m from its pad. 🔴 Red-proof: the pad arm removed ⇒ none found.</summary>
+        [Fact]
+        public void CE13456_AHospitalIsFoundAtItsRoofPad_FartherThanItsStation()
+        {
+            var w = World(padLeftM: -20f);                                     // the pad 20 m to its right (identity: −y)
+            var h = Hospital(w, new Vector3(100, 100, 0));
+            Assert.Equal(h, HospitalAdmission.HospitalAt(w, new Vector3(100, 72, 12)));
+            Assert.True(HospitalAdmission.HospitalAt(w, new Vector3(100, 140, 0)).IsNull);   // the other side: far from both
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13456</c> — AN AIR AMBULANCE HELD ON THE HOSPITAL'S PAD HANDS ITS PATIENT OVER: held at its Unload stop, it admits the casualty (a bed taken) through the
+        /// one admission; its paramedic is not a patient and stays aboard, and the hold ends once no casualty is left. ⛔ A troop helicopter at the same pad keeps the
+        /// Unload rule: nobody admitted, and it holds while a man is aboard. 🔴 Red-proofs: no call to the admission ⇒ the casualty still aboard ⇒ red; the release
+        /// rule unchanged ⇒ the hold never ends (the paramedic aboard) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13456_AnAirAmbulanceOnTheHospitalsPad_AdmitsItsPatient_ItsParamedicStays_AndTheHoldEnds()
+        {
+            var w = World(bedsP1: 2, padLeftM: -20f);
+            var h = Hospital(w, new Vector3(100, 100, 0));
+            var hurt = Man(w, new Vector3(100, 80, 12), hp: 10);                 // a P1
+            var medic = Man(w, new Vector3(100, 80, 12), hp: 100);
+            var heli = Carrier(w, new Vector3(100, 80, 12), hurt, medic);
+            w.SetComponent(heli, new TkbIdentity { TkbType = (TkbTypeId)AirAmbulanceType });
+            w.AddComponent(heli, new Fdp.Toolkit.Navigation.NavigationStatus { Phase = Fdp.Toolkit.Navigation.NavigationPhase.Unloading });
+
+            Assert.False(Hrot.AI.Behaviors.Brains.AirHolds.ShouldRelease(w, heli, 0));    // a patient aboard: it holds
+            Hrot.AI.Behaviors.Brains.AirHolds.AdmitAtHospitalPad(w, heli);
+            Assert.False(w.IsAlive(hurt));                                               // admitted
+            Assert.Equal(1, HospitalAdmission.FreeBeds(w, h, 1));                        // a P1 bed taken
+            Assert.True(w.IsAlive(medic));
+            Assert.Equal(medic, w.GetComponentRO<PassengerBuffer>(heli).Passengers[1]);  // ⭐ the paramedic stays with the machine
+            Assert.True(Hrot.AI.Behaviors.Brains.AirHolds.ShouldRelease(w, heli, 0));     // ⭐ and the hold ends
+
+            // ⛔ a troop helicopter on the same pad: nobody admitted, and it holds while a man is aboard
+            var hurt2 = Man(w, new Vector3(100, 80, 12), hp: 10);
+            var troop = Carrier(w, new Vector3(100, 80, 12), hurt2);
+            w.SetComponent(troop, new TkbIdentity { TkbType = (TkbTypeId)TroopHeliType });
+            w.AddComponent(troop, new Fdp.Toolkit.Navigation.NavigationStatus { Phase = Fdp.Toolkit.Navigation.NavigationPhase.Unloading });
+            Hrot.AI.Behaviors.Brains.AirHolds.AdmitAtHospitalPad(w, troop);
+            Assert.True(w.IsAlive(hurt2));
+            Assert.False(Hrot.AI.Behaviors.Brains.AirHolds.ShouldRelease(w, troop, 0));
         }
 
         /// <summary>⭐ A carrier finds its hospital by being AT it; one far away finds none.</summary>

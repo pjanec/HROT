@@ -475,6 +475,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   (📐 ab-c130-heavy-drop-raid: the HMMWVs never stopped at the dismount point)
                 newOrder = cur.ActiveAction == NavigationConstants.ActionIdFollowRoute && cur.BehaviorInstanceId != mine;
             }
+            AirHolds.AdmitAtHospitalPad(world, self);   // ⭐ CE-13456 — an air ambulance held on a hospital's pad hands its patients over
             WriteFollowRoute(world, self, p.TrajectoryId, p.RouteNetworkId, p.Loop, newOrder);
             return NodeStatus.Running;
         }

@@ -33,12 +33,38 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!world.HasComponent<NavigationStatus>(aircraft)) return false;
             var phase = world.GetComponentRO<NavigationStatus>(aircraft).Phase;
+            if (phase == NavigationPhase.Unloading && AirAmbulanceAtHospital(world, aircraft, out _)) return !EmergencyRunBehavior.CarriesCasualty(world, aircraft);   // ⭐ CE-13456 — its patients admitted; its crew and paramedic stay with it
             if (phase is NavigationPhase.Unloading or NavigationPhase.Dropping) return !AnyLiveAboard(world, aircraft);
             // ⭐ airborne insertion B-3 (D-7) — Unload's rule alone would fly off with men hanging: they leave the passenger list at the door
             if (phase == NavigationPhase.Roping) return !AnyLiveAboard(world, aircraft) && !AnyOnRopes(world, aircraft);
             if (phase != NavigationPhase.Loading) return false;
             var unit = PickupUnitAt(world, routeNetworkId, aircraft);
             return !unit.IsNull && SquadEmbarkBehavior.AllAboard(world, unit, aircraft);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13456</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §20.1e) — AN AIR AMBULANCE DOWN ON A HOSPITAL'S PAD HANDS ITS PATIENTS
+        /// OVER: held at its Unload stop there, it admits every casualty aboard through the ONE admission step (<see cref="EmergencyRunBehavior.AdmitAt"/>, the ground
+        /// ambulance's own). ⛔ Its pilot, crewman and paramedic are not patients and stay with the machine for the next call — the ground ambulance's rule
+        /// (CE-13348) — so the hold ends once no casualty is left aboard (<see cref="ShouldRelease"/>). 📐 Before: nothing admitted at the roof, and the Unload
+        /// hold (nobody alive aboard) never ended — the machine sat there with all four seated (the user, live <c>lc-showcase-air-ambulance</c>).
+        /// Called from the aircraft's own route step, every tick it writes its route: it does nothing unless held at a hospital with a casualty aboard.
+        /// </summary>
+        public static void AdmitAtHospitalPad(EntityRepository world, Entity aircraft)
+        {
+            if (!world.HasComponent<NavigationStatus>(aircraft) || world.GetComponentRO<NavigationStatus>(aircraft).Phase != NavigationPhase.Unloading) return;
+            if (!EmergencyRunBehavior.CarriesCasualty(world, aircraft) || !AirAmbulanceAtHospital(world, aircraft, out var hospital)) return;
+            EmergencyRunBehavior.AdmitAt(world, aircraft, hospital);
+        }
+
+        /// <summary>⭐ <c>CE-13456</c> — <paramref name="aircraft"/> is an AMBULANCE-service flyer standing at a hospital (its pad or its station, <see cref="Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt"/>).
+        /// ⛔ Any other aircraft (a troop helicopter unloading near a hospital) keeps the Unload rule unchanged.</summary>
+        private static bool AirAmbulanceAtHospital(EntityRepository world, Entity aircraft, out Entity hospital)
+        {
+            hospital = Entity.Null;
+            if (SupportCommandBehavior.ServiceOf(world, aircraft)?.Service != Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance || !world.HasComponent<SimTransform>(aircraft)) return false;
+            hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(aircraft).Position.AsVector3);
+            return !hospital.IsNull;
         }
 
         /// <summary>True when somebody alive RIDES in <paramref name="vehicle"/> (the dead stay aboard and do not hold it).</summary>

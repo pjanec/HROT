@@ -3,18 +3,21 @@ state: LIVE
 updated: 2027-01-01
 current-answer: IN PROGRESS
 -->
-# STATUS — ship lane queue (`2027-01-01` 15:40)
+# STATUS — ship lane queue (`2027-01-01` 17:50)
 
 ## DONE since `2026-12-31`
 CE-13394 · CE-15028 · CE-3794 · CE-16043 (a ramp and those on their way over it) · CE-13403 (`lc-showcase-patrol-notices`) · CE-16044 · CE-16046 · CE-16048 · CE-16049 · CE-13421 (the APC's rear). Gates: [the report](NOTE_Ship_To_Coordinator_Patrol_Showcase_And_Apc_Ramps.md).
 
-## IN PROGRESS *(15:40)*
+## IN PROGRESS *(17:50)*
 | row | where it stands | next |
 |---|---|---|
-| **CE-16047** (people walk round a parked vehicle) | ✅ built ([Motion Domains §5n](../../designs/motion-models/DESIGN_Motion_Domains.md)); `wk-round-parked-cars` 29 / 29, `hv-squad-rear-ramp` 28 / 28, 11 more boarding and street scenarios pass | the rest of the 32, strict parallel, threads 1 / 4 / 8, smoke; then close |
+| **CE-16047** (people walk round a parked vehicle, and a landed aircraft) | ✅ built; its scenarios, strict parallel and threads pass | the full smoke (running), then close |
+| **CE-13447** (through the doors, never a teleport) | ✅ built; `hv-hmmwv-doors` 22 / 22, `lc-showcase-air-ambulance` 21 / 21, strict clean | the same smoke, then close |
+
+Report: [Round vehicles and through doors](NOTE_Ship_To_Coordinator_Round_Vehicles_And_Through_Doors.md) (its gates fill in then).
 
 ## NEXT
-**CE-13447** — men leave and board the HMMWV, the VAB and the Puma through their doors, never by a teleport ([handoff](HANDOFF_Coordinator_To_Ship_Dismount_Through_Doors.md)).
+Nothing queued: take a new handoff, else idle.
 
 ## FILED, NOT TAKEN
 CE-16045 (a swimmer never gets back aboard a landing craft under way; older, CE-16039's family).

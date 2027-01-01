@@ -274,6 +274,42 @@
   {
    "type": "Feature",
    "properties": {
+    "kind": "surface",
+    "surface": "paved",
+    "tag": "amenity=parking",
+    "label": "Shop lot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       200.0,
+       133.0
+      ],
+      [
+       212.0,
+       133.0
+      ],
+      [
+       212.0,
+       144.0
+      ],
+      [
+       200.0,
+       144.0
+      ],
+      [
+       200.0,
+       133.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
     "kind": "poi",
     "poiKind": "Venue",
     "tag": "amenity=cafe",
