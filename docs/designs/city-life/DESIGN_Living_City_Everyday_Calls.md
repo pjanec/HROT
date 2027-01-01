@@ -1828,6 +1828,7 @@ graph TD
 | | |
 |---|---|
 | 📐 the seen one (`s6-background-crime`) | the place starts the robbery at 9 s · the bag at 17 s · three people phone from 21 s · the officer on foot 41 s · the car leaves with the robber 154 s |
+| ⚠ **found `2027-01-01` — CE-3945** (measured on `lc-showcase-noticing`, demo-city-green) | the crowd deals SEVERAL robber-type men (1119), each with a hidden pistol; the officer stopped an ARMED LOOKALIKE (Street 15) first, the rule above ("let go: neither a weapon nor somebody's bag") took him away, and the robber (Street 11) kept the bag. `s6-background-crime` passes only because its officer reaches the robber first. ⭐ Open decision (lean in the row): a robbery's proof is the stolen thing — an armed lookalike without the bag is held for the weapon and the hunt goes on |
 | 📐 the unseen one (`s6-unseen-crime`) | a man takes a parked car and is gone; nobody phones, no police car leaves |
 | ⭐ a theft is a call of its own (`Theft`, request 14, incident 5) | small, the police only, and they look for the man by his looks: the coordinator's decision of `2026-12-31` for CE-13384. ⚠ Before, a witness of a theft reported "two men fighting" |
 | ⭐ §12 changed with it | the street robbery's officer also gets the description, no longer the man. Still 21 of 21 |
