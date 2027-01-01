@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: the taxi service — CE-13444 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after T119**. 🔒 User: *"approved"* — with T-9 his: SUMO drives every road leg (no priority), the taxi is ours only while a passenger gets in or out; the look across the switch is the IG's.
+Dispatched at `541b5faf35`. Your scope is FROZEN at that sha. ⭐ Start: **after T119**. 🔒 User: *"approved"* — with T-9 his: SUMO drives every road leg (no priority), the taxi is ours only while a passenger gets in or out; the look across the switch is the IG's.
 
 | row | what |
 |---|---|
