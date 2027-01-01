@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: breakpoints over HTTP on a cluster node (G9) — CE-13431 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-3938, smoke 78/78; your note said G9 is now ONE wire).
+Dispatched at `e1c48b7650`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-3938, smoke 78/78; your note said G9 is now ONE wire).
 
 | row | what | done when |
 |---|---|---|
