@@ -420,6 +420,7 @@ private:
 		const HrotDpsPeople::FBoardRow* Board = nullptr;
 		int32 BoardVehicleId = 0;
 		double BoardFor = -1;
+		double PoseCheckAt = 0;   // U-90: the next drawn-pose check (real s)
 		double PunchAt = -1, PunchedAt = -1;   // U-82: a blow struck by him / at him (real s; -1 none)
 		double ThrowAt = -1; bool bThrowing = false; bool bFlamerLook = false, bFlamerChecked = false;   // the flamethrower man by his mount category - looked up once   // CE-12016: a grenade / stone thrown (its Fire), drawn for the throw clip's length
 		bool bRiding = false, bNoSeatCounted = false;
@@ -717,6 +718,9 @@ private:
 	UHrotVehicleKit* KitFor(int32 Id, const FEnt& E) const;
 	void ResolveBoarding(FEnt& E, const UHrotPersonKit* K);   // U-89
 	bool PlaceBoarding(FEnt& E);                              // U-89: true = placed
+	bool CivilSpeaker(int32 Id);                              // U-90: no soldiers' voice for police / ambulance / fire
+	TMap<int32, bool> CivilSpeakers;
+	void PoseCheck(FEnt& E, AActor* A, class UHrotPersonState* St, const UHrotPersonKit* K, const UAnimSequence* Base, const HrotDpsPeople::FLook& L, double Real);   // U-90
 	void Place(FEnt& E, double Real);
 	double FirstEntityReal = -1.0;   // U-57: when the first entity arrived
 	FHrotDpsPose PoseAt(const FEnt& E, double Real) const;

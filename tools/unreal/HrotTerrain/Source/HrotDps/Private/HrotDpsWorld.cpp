@@ -1026,6 +1026,7 @@ void UHrotDpsWorld::OnReport(const FHrotDpsSample& S)
 	R.Size = int32(D.Size); R.Equipment = D.Equipment; R.Ammo = int32(D.Ammo);
 	const FVoiceCue Cue = HrotVoiceLines::ForReport(R);
 	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (report)")); return; }
+	if (CivilSpeaker(D.FromId)) { Count(TEXT("voice: civil speaker, no military line (report)")); return; }   // U-90
 	static const TCHAR* const KindNames[] = { TEXT("None"), TEXT("Contact"), TEXT("Spot"), TEXT("Sitrep"), TEXT("Lace"), TEXT("Progress"), TEXT("Request") };
 	const int32 K = int32(D.Kind);
 	FString GKey, GSig; double GHold = 0;   // §9.3 R-1: HROT's sim time, so a replay gates the same way
@@ -1052,7 +1053,23 @@ void UHrotDpsWorld::OnOrder(const FHrotDpsSample& S)
 		SayRepeatSilenced(FString::Printf(TEXT("Order %s unit %d -> %d (the same order family as within %.0f s)"), *Name, D.FromId, D.ToId, HrotVoiceLines::OrderHold));
 		return;
 	}
+	if (CivilSpeaker(D.FromId ? D.FromId : D.ToId)) { Count(TEXT("voice: civil speaker, no military line (order)")); return; }   // U-90
 	SayCue(Cue, D.FromId, D.ToId, false, FString::Printf(TEXT("Order %s {who} -> %d"), *Name, D.ToId));
+}
+
+// U-90 (user 2027-01-01, lc-showcase-square: "voices keep talking 'advancing on the enemy', 'push forward' - military voices in civil scenario"): the
+// voice bank is a soldiers' one - a CIVIL speaker (police, ambulance, fire: HROT's civilian types, DIS country 0 / kind 3 category 130+) gets none of
+// it. A speaker the IG does not know (a unit drawn as no entity) keeps the voice. Decided once per speaker, logged with its DIS
+bool UHrotDpsWorld::CivilSpeaker(int32 Id)
+{
+	if (const bool* B = CivilSpeakers.Find(Id)) return *B;
+	const FEnt* E = Id ? Ents.Find(Id) : nullptr;
+	if (!E || E->Dis.IsEmpty()) return false;
+	TArray<FString> F; E->Dis.ParseIntoArray(F, TEXT("."));
+	const bool bCivil = F.Num() >= 3 && (F[2] == TEXT("0") || (F[0] == TEXT("3") && F.Num() >= 4 && FCString::Atoi(*F[3]) >= 130));
+	CivilSpeakers.Add(Id, bCivil);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("voice: speaker %d (%s) DIS %s - %s"), Id, *E->Name, *E->Dis, bCivil ? TEXT("CIVIL, no military lines") : TEXT("military voice"));
+	return bCivil;
 }
 
 void UHrotDpsWorld::SayRepeatSilenced(const FString& Why)
@@ -1345,6 +1362,7 @@ void UHrotDpsWorld::ApplyDamage(FEnt& E)
 	// the worse of EntityState.Damage and VehicleLook (a kill or a fire = destroyed: fire, then smoke; smoking = damaged)
 	const uint8 Want = FMath::Min<uint8>(FMath::Max(E.StateDamage, E.LookDamage), 2);
 	if (Want == E.Damage) return;
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("damage: %s %s -> %d (EntityState.Damage %d, VehicleLook %d)"), *E.Name, *E.DrawnAs, int32(Want), int32(E.StateDamage), int32(E.LookDamage));   // U-90: as received
 	E.Damage = Want;
 	if (AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get())) V->SetDamage(EHrotVehicleDamage(Want));
 	Count(Want == 2 ? TEXT("vehicle destroyed / burning") : Want == 1 ? TEXT("vehicle damaged / smoking") : TEXT("vehicle intact"));
@@ -1944,6 +1962,9 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			if (bArmed) In.Held = HrotDpsPeople::HeldWeapon;
 		}
 	In.Speed = float(FVector2D(E.Track.V.X, E.Track.V.Y).Size());
+	// ⚠ U-90 (live 2027-01-01, "casualty carried still wrongly oriented"): the speed lived only on this COPY - Place's carry turn (C->Person.Speed > 0.3)
+	// and the down-while-moving read (P.bDownMoving) saw 0 for ever, so U-84's walking turn never happened. Stored on the entity too
+	E.Person.Speed = In.Speed;
 	In.LastGait = E.LastGait;
 	{   // U-76: how fast HROT turns him (the drawn pose's heading), smoothed over ~0.25 s - the turn-on-the-spot clips are looped while he turns
 		const double Yaw = HrotDpsMotion::ToUnreal(E.Shown.Q).Rotator().Yaw;
@@ -1991,6 +2012,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			*Role.ToString(), int32(L.Stance), int32(In.Held), int32(In.Injury));
 	St->BaseAnim = Base;
 	St->bBaseLoops = L.bLoops;
+	PoseCheck(E, A, St, K, Base, L, Real);   // U-90: a shown body drawn in its T-pose or tilted - logged with what drew it
 	St->BlendTime = L.BlendTime;
 	// the ACTION layer (additive, on top of the pose, held at its time since the event): the flinch of a hit on him wins over the kick
 	// of his own shot. ⚠ measured (U-18e): both clips are ADDITIVE (MM_HitReact_* local-space, MM_Rifle_Fire mesh-space) — played as
@@ -4365,6 +4387,46 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	return true;
 }
 
+// U-90 (user 2027-01-01, lc-showcase-square: "civilian animation broken, often sliding in T pose, tilted forward"): every 4 s, a body shown within 40 m
+// of a view is measured on its LEADER's bones - the T-pose (both hands at shoulder height, 1.2 m+ apart) or a trunk tilted > 20 deg while he stands -
+// and logged with the clip, the kit, the leader's animation state and its LOD; the carried man's yaw against his carrier's (the user: "still wrongly oriented")
+void UHrotDpsWorld::PoseCheck(FEnt& E, AActor* A, UHrotPersonState* St, const UHrotPersonKit* K, const UAnimSequence* Base, const HrotDpsPeople::FLook& L, double Real)
+{
+	if (!A || A->IsHidden() || Real < E.PoseCheckAt) return;
+	E.PoseCheckAt = Real + 4.0;
+	const FVector At = A->GetActorLocation();
+	bool bNear = false;
+	for (const FVector& V : GetWorld()->ViewLocationsRenderedLastFrame) bNear |= FVector::DistSquared(V, At) < FMath::Square(4000.f);
+	if (!bNear) return;
+	USkeletalMeshComponent* Lead = St->FindLeader();
+	if (!Lead || !Lead->GetSkinnedAsset()) return;
+	auto Bone = [&](std::initializer_list<const TCHAR*> Names, FVector& Out)
+	{
+		for (const TCHAR* N : Names) if (Lead->GetBoneIndex(N) != INDEX_NONE) { Out = Lead->GetBoneLocation(N); return true; }
+		return false;
+	};
+	FVector Pel, Head, HL, HR, Neck;
+	if (!Bone({ TEXT("pelvis"), TEXT("Hips") }, Pel) || !Bone({ TEXT("head"), TEXT("Head") }, Head) || !Bone({ TEXT("hand_l"), TEXT("LeftHand") }, HL)
+		|| !Bone({ TEXT("hand_r"), TEXT("RightHand") }, HR) || !Bone({ TEXT("neck_01"), TEXT("Neck") }, Neck)) return;
+	const bool bT = FMath::Abs(HL.Z - Neck.Z) < 30.f && FMath::Abs(HR.Z - Neck.Z) < 30.f && FVector::Dist2D(HL, HR) > 120.f;
+	const FVector Up = (Head - Pel).GetSafeNormal();
+	const float Tilt = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Up.Z, -1.f, 1.f)));
+	const bool bTilt = L.Stance == HrotDpsPeople::Standing && !L.bBoarding && Tilt > 20.f && E.Person.CarryRole != HrotDpsPeople::CarryRoleCarried;
+	if (bT || bTilt)
+	{
+		const UAnimInstance* AI = Lead->GetAnimInstance();
+		Count(bT ? TEXT("pose: T-pose drawn") : TEXT("pose: tilted drawn"));
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("pose: person %d %s - tilt %.0f deg, hands %.0f cm apart at %.0f / %.0f cm from the neck; clip %s (role %s), kit %s, leader %s anim %s tick %d noSkel %d paused %d LOD %d visible %d"),
+			int32(EntityOfActor(A)), bT ? TEXT("T-POSE") : TEXT("TILTED"), Tilt, FVector::Dist2D(HL, HR), HL.Z - Neck.Z, HR.Z - Neck.Z, Base ? *Base->GetName() : TEXT("none"),
+			*L.Base.ToString(), K ? *K->GetName() : TEXT("-"), *Lead->GetSkinnedAsset()->GetName(), AI ? *AI->GetClass()->GetName() : TEXT("none"),
+			int32(Lead->IsComponentTickEnabled()), int32(Lead->bNoSkeletonUpdate), int32(Lead->bPauseAnims), Lead->GetPredictedLODLevel(), int32(Lead->IsVisible()));
+	}
+	if (E.Person.CarryRole == HrotDpsPeople::CarryRoleCarried && E.CarryOtherId != 0)
+		if (const FEnt* C = Ents.Find(E.CarryOtherId); C && C->Actor.IsValid())
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("carry: person %d carried by %d - his yaw %.0f, the carrier's %.0f, carrier speed %.2f m/s, clip %s, pelvis-to-head %.0f deg from vertical"),
+				int32(EntityOfActor(A)), E.CarryOtherId, A->GetActorRotation().Yaw, C->Actor->GetActorRotation().Yaw, C->Person.Speed, Base ? *Base->GetName() : TEXT("none"), Tilt);
+}
+
 FHrotDpsPose UHrotDpsWorld::PoseAt(const FEnt& E, double Real) const
 {
 	const FHrotDpsPose Pose = HrotDpsMotion::Extrapolate(E.Track, Clock.Now(Real));
@@ -4745,6 +4807,9 @@ void UHrotDpsWorld::DefaultLife()
 	// U-62 (2026-12-27, user: "we need firefighter character"): HROT's FIREFIGHTER (TKB 1117, CE-3902) - "Character (Type Fire Fighter)" (LokitoBlu, CC-BY), rigged
 	// on Mixamo, our clips retargeted onto it (Anims_Firefighter); a civilian by DIS, so routed by TYPE before the crowd bodies
 	if (!PersonKitsByType.Contains(1117)) PersonKitsByType.Add(1117, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Firefighter.DA_Person_Firefighter"))));
+	// U-90 (user 2027-01-01, lc-showcase-square: "medics do not look like medics but like ordinary civilians"): HROT's PARAMEDIC (TKB 1118, CE-3924 -
+	// asked for in NOTE_UnrealIg_To_Backend_City_Models ②D) was never routed here, so a paramedic fell to the crowd bodies - the Doctor body
+	if (!PersonKitsByType.Contains(1118)) PersonKitsByType.Add(1118, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Doctor.DA_Person_Doctor"))));
 	// U-68 (2026-12-29, user: "few more soldier variation characters"): HROT's SECURITY police (TKB 1201 shield, 1202 baton, 1203 less-lethal launcher,
 	// CE-2239) - "Swat" (doctortex, CC-BY), Mixamo-rigged in its file. The other new bodies (UkrSoldier, RusSoldier, Marine, Sailor, SoldierB, Doctor)
 	// have kits but no HROT type to route them by yet (NOTE_UnrealIg_To_Backend_City_Models)
