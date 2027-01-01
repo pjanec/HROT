@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: one breakpoint composition for the editor and the CGF node — CE-3938 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13420, smoke 76/76). Moved from backend (unstarted; it is on its showcase). Stability + the replay analysis the user made the first tool (R-4475).
+Dispatched at `979d9d318f`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13420, smoke 76/76). Moved from backend (unstarted; it is on its showcase). Stability + the replay analysis the user made the first tool (R-4475).
 
 | row | what | done when |
 |---|---|---|
