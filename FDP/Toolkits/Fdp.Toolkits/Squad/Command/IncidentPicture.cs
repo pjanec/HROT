@@ -200,6 +200,13 @@ namespace Fdp.Toolkit.Squad.Command
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
             if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
+            // ⭐⭐ CE-16046 — the man down turns out to lie at a BLAST (a plain Police call is "an explosion"): it is a major incident after all, nobody works at it until it is secured.
+            //   📐 ir-incident-medics: a bystander who only SAW a victim phoned first, the bombing stayed small and the medics walked in before the police had it
+            if (kind == RequestKind.Police && p.Kind == IncidentKind.ManDown && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge)
+            {
+                p.Kind = IncidentKind.Major;
+                if (p.State >= IncidentState.Assessing) { p.State = IncidentState.Assessing; p.StateSince = now; p.Secure = 0; }
+            }
             if (kind == RequestKind.ShotsFired)    // ⭐ CE-13391 — a man with a gun, a fight: it grew, and nobody works at it until it is secured again
             {
                 if (p.ShotsFired == 0 && p.State >= IncidentState.Assessing) { p.State = IncidentState.Assessing; p.StateSince = now; p.Secure = 0; }
@@ -215,8 +222,8 @@ namespace Fdp.Toolkit.Squad.Command
         /// </summary>
         public static void Split(EntityRepository repo, Entity toUnit, in CommandReport r, out bool police, out bool casevac)
         {
-            bool manDown = (RequestKind)r.Subtype == RequestKind.ManDown;   // ⭐ CE-16046 — nobody but an ambulance is asked for; a later caller adds one only when he reports more hurt
-            police = !manDown; casevac = r.Wia > 0;
+            bool manDown = (RequestKind)r.Subtype == RequestKind.ManDown;   // ⭐ CE-16046 — an ambulance, and a patrol that is near (the HQ launches none for it); a later caller adds an ambulance only when he reports more hurt
+            police = true; casevac = r.Wia > 0;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return;
             ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;

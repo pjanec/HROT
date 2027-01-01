@@ -5940,7 +5940,6 @@ namespace Hrot.SimHost.Tests
             Join(p, car);
 
             Ask(p, call, Blast);
-            if (call == Fdp.Toolkit.Squad.Command.RequestKind.ManDown) Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);   // as the patrol says it
             SceneTimesOut(p);
             p.Ticks(8);
             var run = RunTo(p, car);
@@ -5957,8 +5956,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-16046</c> (Everyday Calls, CE-13372) — "a man is lying here": a SMALL incident of its own kind. The ambulance goes straight to him (called in at once, no rendezvous), nobody sends the
-        /// police, and a second caller about the same man adds nothing. 🔴 Red-proofs: ManDown out of <c>IsSmall</c> ⇒ the ambulance waits at the rendezvous · <c>Split</c> asking the police ⇒ a police car
-        /// leaves its station · the kind not mapped ⇒ Major, a bomb's response.
+        /// police, and a second caller about the same man adds nothing. 🔴 Red-proofs: ManDown out of <c>IsSmall</c> ⇒ the ambulance waits at the rendezvous · the station launched for it ⇒ a police car
+        /// leaves its station · the blast call not raising it ⇒ it stays small · the kind not mapped ⇒ Major, a bomb's response.
         /// </summary>
         [Fact]
         public void CE16046_AManDown_IsASmallIncident_TheAmbulanceGoesStraightToHim()
@@ -5981,6 +5980,12 @@ namespace Hrot.SimHost.Tests
             Caller();
             p.Ticks(8);
             Assert.Equal((0, 0), (p.OrdersTo(police, BehaviorNames.StationLaunch), p.OrdersTo(hospital, BehaviorNames.StationLaunch)));   // ★ nobody else
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);   // "there has been an explosion" — he lies at a blast
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(p).Kind);                                              // ★ a major incident after all
+            Assert.True(Incident(p).State < Fdp.Toolkit.Squad.Command.IncidentState.Working && Incident(p).Secure == 0, "nobody works there until it is secured");
+            Assert.Equal(1, p.OrdersTo(police, BehaviorNames.StationLaunch));
         }
 
         /// <summary>

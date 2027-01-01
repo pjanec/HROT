@@ -341,6 +341,11 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.EmergencyJobs++;
                 return;
             }
+            if (service == EmergencyService.Police && IncidentAt(world, self, at, out var small) && small.Kind == IncidentKind.ManDown)
+            {
+                CommandPictureOps.Answered(world, self, req);   // ⭐ CE-16046 — a man down: a patrol near by goes to him, no car leaves its station for it
+                return;
+            }
             ref SimInstant last = ref (service == EmergencyService.Ambulance ? ref ws.AmbulanceLaunchedAt : ref service == EmergencyService.ArmedResponse ? ref ws.ArmedLaunchedAt : ref ws.PoliceLaunchedAt);
             if (last > 0d && now - last < LaunchRetrySeconds) return;
             var station = NearestStation(world, self, service, at, out long type);

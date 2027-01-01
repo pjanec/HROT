@@ -1409,10 +1409,11 @@ ordered its own ambulance (a second one at 38.75 s for the same man). Built: `Su
 
 ⭐⭐ **CE-16046 (`2027-01-01`): a man down is a situation of its OWN KIND.** 📐 The same showcase: seen and nothing heard, he was reported as a plain `Police` call, which is a MAJOR incident (a possible bomb): the
 ambulance waited at the rendezvous for the cordon to report the scene safe, and he bled to death at 117 s. Now `RequestKind.ManDown` with the number hurt ⇒ `IncidentKind.ManDown`, a small incident
-(`IncidentPictureOps.IsSmall`): the ambulance goes straight to him, no police, no helicopter. The patrolling policeman says `ManDown` first and then `Police`, so the HQ gives the scene to the nearest free car, his own.
+(`IncidentPictureOps.IsSmall`): the ambulance goes straight to him, no police, no helicopter. The patrolling policeman says the same; the HQ gives the
+scene to the nearest free patrol, his own, and launches no car for it.
 ⭐ **And the patrol's officer treats him** (R-4466, police first aid; `IncidentScene.OrderArrest`, the one place an officer gets a small incident's job): `MedicalResponse` without a vehicle, the medics' own behaviour, which then only
 treats. 📐 The patrol car stood 5 m from the man from 20 s on and he bled to death at 117 s, 15 s after the ambulance's medics had reached him. ⏳ The patrol stays on the scene afterwards (nothing sends it back to its beat).
-⚠ The kind is the FIRST call's: a later `Police` call about a blast at the same place does not raise it to MAJOR (only shots do).
+⭐ A later plain `Police` call ("there has been an explosion") at the same place raises it to MAJOR and nobody works there until it is secured, as shots do. 📐 `ir-incident-medics` without it: a bystander who only SAW a victim phoned first and the medics walked into an unsecured bombing (4 of 11).
 
 ~~⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end.~~ The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
