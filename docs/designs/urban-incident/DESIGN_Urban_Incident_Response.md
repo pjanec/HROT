@@ -1505,6 +1505,14 @@ needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (th
 
 
 
+#### 20.1c The civil medic on a secured scene — as built *(behaviors, `2027-01-01`; CE-13435, unreal-ig's live `lc-showcase-square`)*
+
+| 📐 measured (ir-incident-medics) | ⭐ as built | rail |
+|---|---|---|
+| the medics ran the soldiers' BOUND (crouched → prone → crouched every 1.5 s): `TacticalGait.Threatened` counted the police they saw and the crowd's footsteps they heard | a NEUTRAL man is threatened only by FIRE — a hit, a near miss, a heard shot / blast / flame (`IsFire`); the men he knows are no threat to him. ⭐ And nobody is threatened by a NEUTRAL he remembers — the one enemy test's rule (`SquadContacts.IsEnemy`, CE-2353) | `TacticsTreesTests.CE13435_ANeutralMan_*` |
+| one medic per casualty | ⭐ drone's CE-15056 (the farther of two medics lets go) — ⛔ not built twice here (coordinator STEER `CE13435_Not_Fear_Side_Blind_Threat`) | — |
+| the scenario rows | ⭐ the coordinator's two CE-13435 realism rows (no stance flicker, 4 changes in 10 s · one medic treats a casualty — `close` + `gesturing`, CE-13436's grammar), in `lc-showcase-square` and now `ir-incident-medics`. ⚠ A treatment re-kneel (kneel, rise as the man shifts, kneel again: 3 changes in 6 s) is within the row — measured, not a defect | — |
+
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
@@ -2648,6 +2656,7 @@ sequenceDiagram
 | the stand is a point in the MIDDLE of the road: 📐 each drove up level with it, turned square across the street and stood so (31°, 47°, 54°) | level with it in its own lane, along the street, it stops there (`LevelWith`) |
 | the exit road is the rendezvous: 📐 the loaded ambulance drove 130 m north and back through the scene to a hospital in the west, bumping a parked one | straight home when the exit road makes the way more than 40 m longer |
 | two that meet: nothing braked for one coming the other way, and two nose to nose each waited for the other | Motion Domains §5f.3 |
+| a run on its own way stood still with its move on and nothing noticed: 📐 drone's `tut-119` | after 20 s still it asks for the move again, with fresh tries to get free |
 
 ⏳ Not here: an empty ambulance nobody needs stays on its stand until the incident closes (CE-13432, §21.5a slice S3). ⚠ The user's full jam was never reproduced headless; each cause above was.
 

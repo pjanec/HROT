@@ -13,7 +13,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-97-into-the-earth` on `city-battle`: KEY97
+`scenarios/tutorials/tut-97-into-the-earth` on `city-battle`: ⭐ **PASS 4 / 4**, golden recorded (`2027-01-01`): in by the east door, down the stair at a walking pace, 3.8 m under the ground at the end
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|

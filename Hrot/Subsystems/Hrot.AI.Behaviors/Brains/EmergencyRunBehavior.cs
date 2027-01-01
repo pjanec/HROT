@@ -368,6 +368,14 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
 
+            // ⭐⭐ CE-13434 — driving by itself and standing still this long with a move on: it asks again, with fresh tries to get free. 📌 drone's NOTE (tut-119): the move neither failed nor moved, and nothing noticed
+            if (leg != Leg.ToStand && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self))
+            {
+                if (!IncidentScene.Standing(world, self)) s.StillAt = 0d;
+                else if (s.StillAt <= 0d) s.StillAt = Math.Max(now, 1e-6);
+                else if (now - s.StillAt >= HeldSeconds) { s.StillAt = 0d; s.Issued = 0; return NodeStatus.Running; }
+            }
+
             // ⭐ CE-13364 — beside the wrecks it does not have to REACH the point: as soon as the next stretch is clear it drives on (📐 a car circled a point it could not turn onto)
             if (s.Round != 0 && world.HasComponent<SimTransform>(self) && WayRound((Vector3)world.GetComponentRO<SimTransform>(self).Position, goal, in p) != s.RoundAt)
             {
@@ -393,7 +401,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg == Leg.Home && carries)
             {
                 var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
-                // ⭐⭐ CE-15057 — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
+                // ⭐⭐ CE-15057 (and ship's CE-16049, the same fix found from lc-showcase-patrol-notices) — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
                 //   under HROT_READ_CHECK=1
                 if (!hospital.IsNull && ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, self, 0, (long)hospital.PackedValue);
                 else if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)

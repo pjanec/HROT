@@ -438,6 +438,32 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(straight ? (byte)EmergencyRunBehavior.Leg.Home : (byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
         }
 
+        /// <summary>⭐⭐ <c>CE-13434</c> — leaving on its own way, it stands still with its move on: after <c>HeldSeconds</c> it asks for the move again (fresh tries to get free). It drives, or the traffic has it: not.
+        /// 🔴 Red-proof: the rule dropped ⇒ row 1 · its two conditions dropped ⇒ rows 2, 3.</summary>
+        [Theory]
+        [InlineData(0f, false, true)]
+        [InlineData(3f, false, false)]
+        [InlineData(0f, true, false)]
+        public void CE13434_StandingStillOnItsWayHome_ItAsksAgain(float speed, bool traffic, bool asks)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            w.AddComponent(v, new SimVelocity { Linear = new Vector3(speed, 0, 0) });
+            w.AddComponent(v, new NavigationIntent { Mode = traffic ? NavigationMode.Traffic : NavigationMode.PathToPoint });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(100, 0, 0), Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Home, Issued = 1 };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            bool again = false;
+            for (double t = 10d; t < 10d + EmergencyRunBehavior.HeldSeconds + 2d && !again; t += 0.5d)
+            {
+                w.SetSingletonUnmanaged(new GlobalTime { TotalTime = (SimInstant)t, DeltaTime = 0.5f, TimeScale = 1f });
+                EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+                again = s.Issued == 0;
+            }
+            Assert.Equal(asks, again);
+        }
+
         /// <summary>⭐⭐ <c>CE-13434</c> — the exit road is no way home (the rendezvous beyond the scene, home behind it): straight home, never round through its own colleagues. On the way home it is taken.
         /// 📐 lc-showcase-square: the loaded ambulance drove 130 m north and back down past the whole row. 🔴 Red-proof: the detour test dropped ⇒ row 1 · its allowance dropped ⇒ row 3.</summary>
         [Theory]

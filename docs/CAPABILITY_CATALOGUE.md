@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 39 | 29 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 41 | 30 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -111,7 +111,7 @@ Aggregate units take orders by kind, march by road on time, retry routes, report
 
 - `GROUND-AGG-ORDER-BY-KIND` — A physical commander orders each subordinate unit by its kind, so a stochastic unit runs the generic play and a physical one its physical play · `agg-battalion-fight`, `agg-commanded-split`, `agg-defend-fires`, `agg-mixed-company-attack` …
 - `GROUND-AGG-HQ-CENSUS-SITREP` — A higher HQ counts stochastic units' slot-table men in objectives and sees their status and ammunition colour in its SITREP · `agg-battalion-fight`, `agg-mixed-company-attack`, `agg-out-of-ammo`, `agg-platoon-under-company` …
-- `GROUND-AGG-MARCH` — A stochastic unit marches as a column, dismounted or mounted on roads, and arrives at the predicted time · `agg-march-mounted`, `agg-march-open`
+- `GROUND-AGG-MARCH` — A stochastic unit marches as a column, dismounted or mounted on roads, and arrives at the predicted time · `agg-march-mounted`, `agg-march-open`, `tut-96-units-on-the-march`
 - `GROUND-AGG-ROUTE-RETRY` — A marching stochastic unit re-requests a dropped route and after repeated failures reports the task failed · `agg-route-dropped`
 - `GROUND-AGG-REFUSED-ORDER` — An order with no behaviour for that unit kind and resolution is refused and reported as TaskFailed · `agg-refused-order`
 
@@ -123,7 +123,7 @@ A unit held as one stochastic aggregate splits into squads and men near the enem
 - `GROUND-AGG-FORCED-HANDOVER` — An enemy very close forces an immediate de-aggregation that skips planning, before any stochastic fire · `agg-forced-handover`
 - `GROUND-AGG-MERGE-BACK` — Physical men merge back into stochastic units when contact ends or the instructor pins it, keeping every loss · `agg-merge-back`, `agg-platoon-merges-back`
 - `GROUND-AGG-ORDER-SURVIVES-RESOLUTION` — A unit keeps its order across split and merge, re-resolved to the play of its new resolution · `agg-commanded-split`, `agg-merge-keeps-order`, `agg-platoon-splits-into-squads`, `agg-split-keeps-order`
-- `GROUND-AGG-SPLIT-INTO-BUILDING` — A stochastic squad holding a house de-aggregates with its men created on planned window, door and roof posts · `agg-squad-holds-house`
+- `GROUND-AGG-SPLIT-INTO-BUILDING` — A stochastic squad holding a house de-aggregates with its men created on planned window, door and roof posts · `agg-squad-holds-house`, `tut-96b-the-squad-becomes-men`
 - ⚠ `PEOPLE-AGG-SPLIT-MERGE` — A platoon held as one unit splits into squads and men near the enemy and merges back, keeping its order · `tut-18-one-unit-many-squads`
 - `GROUND-AGG-RECORD-REPLAY` — A run with stochastic units records and replays so their state at every keyframe equals live · `agg-recorded`
 
@@ -244,7 +244,7 @@ Men open and route round doors and go down stairs into bunkers, dugouts and unde
 - `TERRAIN-DOORS-ROUTE-OBSTACLES` — A walking man routes round a locked door and opens a closed one to get to a room. · `bt-doors`
 - `TERRAIN-DOOR-UNLOCK-OPEN` — A behaviour unlocks and opens a door and walks through it. · `bt-doors`
 - `TERRAIN-VEHICLE-GARAGE-DOOR` — A car drives out of a house garage through its Garage door (it opens for it) and back in, and never through a Single door (CE-13292, door rule N2). · `lc-garage-drive`
-- `TERRAIN-UNDERGROUND-POST-STAIR` — A man goes down the stair into a two-storey underground post and is hidden there from an outside observer. · `ug-underground-post`
+- `TERRAIN-UNDERGROUND-POST-STAIR` — A man goes down the stair into a two-storey underground post and is hidden there from an outside observer. · `ug-underground-post`, `tut-97-into-the-earth`
 - `FRONT-ENTER-BUNKER` — A man walks from a trench into a bunker through its door and stays below ground · `front-bunker`
 - `FRONT-ENTER-SIDE-DUGOUT` — A man goes from a trench down steps through a door into a buried side dugout · `front-side-dugout`
 - `TERRAIN-SIGHT-FIRE-DUGOUT-DOORWAY` — Sight and fire pass through a dugout's doorway. · `ug-dugout-doorway-fire`
@@ -302,9 +302,9 @@ Operator and LLM commander orders, multi-leg mission plans, attack and hold-fire
 - ⚠ `GROUND-LLM-COMMANDER` — A scripted or LLM commander seat commands a company or platoon, reacting to reports by running plays and ordering subordinates · `llm-company-aggregated`, `llm-platoon-attack`, `llm-platoon-duel`
 - ⚠ `GROUND-LLM-SIDE-ISOLATION` — Two opposing commander seats each receive reports only from their own side's subordinates · `llm-platoon-duel`
 - `GROUND-CMD-OPERATOR-ORDER-TIMING` — An operator order given while paused takes effect on the next step · `intent-order-while-paused`
-- `GROUND-CMD-ORDER-HOLDS-PLAN` — An operator order holds the unit's mission plan until Resume restarts it at the held task · `plan-held-by-order`, `tut-113b-the-mission-plan-held`
+- `GROUND-CMD-ORDER-HOLDS-PLAN` — An operator order holds the unit's mission plan until Resume restarts it at the held task · `plan-held-by-order`, `tut-113b-the-mission-plan-held`, `tut-93-orders-and-commanders`
 - `GROUND-CMD-MISSION-LEGS` — A unit runs a multi-leg mission plan combined with its combat posture · `ua-universal-soldier`, `test-move`, `tut-113-the-mission-plan`
-- `GROUND-CMD-ATTACK-ORDER` — A direct attack order on a man, vehicle or squad is carried through without the contact reaction pausing it · `ia-attack-order-live`, `va-attack-order-live`, `uf-corner-assault`
+- `GROUND-CMD-ATTACK-ORDER` — A direct attack order on a man, vehicle or squad is carried through without the contact reaction pausing it · `ia-attack-order-live`, `va-attack-order-live`, `uf-corner-assault`, `tut-93-orders-and-commanders`
 - `FRONT-ATTACK-ORDER` — Riflemen ordered to attack open fire on their target · `front-foxhole-vs-rifle`
 - `TERRAIN-HOLD-FIRE-HONOURED` — A man ordered to hold fire never shoots even while under fire. · `gw-shoot-the-window`
 
@@ -440,7 +440,7 @@ Vehicles choose weapons by target and need missile locks, armour stops small arm
 - `PEOPLE-VEHICLE-KILL-KINDS` — A killing hit decides a kill kind (catastrophic ammunition fire) and a destroyed part stays destroyed without a kill · `tank-kill-kinds`, `audio-fire`
 - `GROUND-VEH-KILL-KINDS` — A destroyed vehicle records its kill kind and destroyed parts · `va-tank-kill-kinds`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
 - `PEOPLE-WEAPON-CHOICE` — A vehicle picks the weapon and ammunition by target (kinetic or TOW for armour, soft rounds for people and trucks) · `tank-ammo`, `weapon-choice`
-- `FIRES-TANK-AMMO-CHOICE` — A tank picks kinetic rounds for armour and HE/HEAT for soft targets. · `ua-tank-ammo`
+- `FIRES-TANK-AMMO-CHOICE` — A tank picks kinetic rounds for armour and HE/HEAT for soft targets. · `ua-tank-ammo`, `tut-105-armour-against-armour`
 - `FIRES-VEHICLE-WEAPON-CHOICE` — An IFV uses its autocannon in bursts on infantry and its missile on a tank. · `ua-weapon-choice`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
 - `FIRES-GUIDED-MISSILE-LOCK` — A guided AT missile needs seconds of continuous sight to lock, so short exposures deny it. · `ua-javelin-lock`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
 - `DEVICES-AI-ATGM` — An AI gunner acquires and fires an anti-tank guided missile without a fire-control device. · `dv-ai-tow-unchanged`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
@@ -636,7 +636,7 @@ Platoons attack with a base of fire and manoeuvre squads, flank machine guns and
 - ⚠ `GROUND-INF-PLATOON-FLANK-CONTACT` — A platoon contacted on one squad keeps manoeuvring with other squads rather than freezing · `of-platoon-attack`, `of-platoon-flank-contact`
 - ⚠ `GROUND-INF-MACHINE-GUN-FLANK` — A platoon attacks a machine-gun house by suppressing it and going round through back gardens while staying off the street · `village-street-mg-flank`
 - ⚠ `GROUND-CMD-BATTALION-CHAIN` — A battalion HQ to company to platoon chain executes a timed attack against a defending company · `cc-battalion`, `cc-battalion-collapse`, `cc-battalion-stall`
-- ⚠ `GROUND-CMD-BOUND-HOLD-RESUME` — A platoon bounds squad by squad on set reports, holds on an enemy spot and then resumes its task · `cc-platoon-bound`
+- ⚠ `GROUND-CMD-BOUND-HOLD-RESUME` — A platoon bounds squad by squad on set reports, holds on an enemy spot and then resumes its task · `cc-platoon-bound`, `tut-94-the-platoon-attack`
 - `GROUND-CMD-SKIP-DEAD-SQUAD` — A platoon march orders only its live squads and does not wait for a wiped-out one · `sl0-platoon-march`
 
 ## `REACT-TO-CONTACT` — Reacting to being fired on
@@ -753,12 +753,12 @@ Vehicles drive and route round obstacles within their grade, stop at each other,
 - `TERRAIN-LOW-WALL-VEHICLE-BARRIER` — Vehicles roll over a 10 cm kerb but are stopped by a 1 m garden wall. · `tt-dozer-breach`
 - `TERRAIN-VEHICLE-ROUTES-ROUND-BUILDING` — A vehicle drives around a building on the vehicle route to reach its point. · `tt-nav-los`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
 - `FRONT-VEHICLE-GRADE-LIMIT` — A vehicle only drives slopes its type's grade allows and slows on steep ones · `front-slope-vehicles`, `front-vehicle-unreachable`
-- `FRONT-VEHICLE-ROUTE-OBSTACLES` — Vehicles route around anti-tank ditches and berms · `front-line-terrain`, `front-line-terrain-short`, `front-slope-vehicles`
+- `FRONT-VEHICLE-ROUTE-OBSTACLES` — Vehicles route around anti-tank ditches and berms · `front-line-terrain`, `front-line-terrain-short`, `front-slope-vehicles`, `tut-103-slopes-and-steep-ground`
 - `FRONT-VEHICLE-NEAREST-REACHABLE` — A vehicle sent somewhere it cannot go drives to the nearest point it can reach · `front-vehicle-unreachable`
 - `FRONT-VEHICLE-HULL-TILT` — A vehicle hull pitches to follow the ground and stays level on the flat · `front-slope-vehicles`
 - `GROUND-VEH-CREW-SWITCHES` — Vehicle lights, light discipline and crew hatches follow the crew's settings, including blackout at night · `va-crew-switches`, `va-lights-night`
 - `GROUND-VEH-RAM-STOP` — Vehicles are impenetrable: a ramming car stops at the other vehicle and both are damaged · `vv-car-rams-truck`
-- `GROUND-VEH-HEAVY-PUSH-CRUSH` — A heavy vehicle shoves a light one aside (bulldozer) or drives over and crushes it (tank) · `vv-dozer-pushes-car`, `vv-tank-crushes-car`
+- `GROUND-VEH-HEAVY-PUSH-CRUSH` — A heavy vehicle shoves a light one aside (bulldozer) or drives over and crushes it (tank) · `vv-dozer-pushes-car`, `vv-tank-crushes-car`, `tut-92-rams-and-crushes`
 - `GROUND-VEH-RUN-OVER-PERSON` — A heavy vehicle driving over a man kills him and leaves a bystander unharmed · `ua-dozer-runover`
 - `PEOPLE-CAR-RAM-BARRIER` — A car rams through a weak barrier at speed · `cp-ram-barrier`, `tut-20b-ram-barrier`
 
@@ -865,10 +865,10 @@ Charges, dozers and wrecks open and close passages, ground is raised or ditched 
 Mines strike by weight, sides learn and mark minefields, route round them and engineers breach lanes.
 
 - `FIRES-MINE-STRIKE` — A mine detonates once under a man or vehicle that steps on it, maiming a man without killing him or damaging a tank from below. · `mf-at-vs-vehicle`, `mf-clear-lane-and-cross`, `mf-strike-and-halt`
-- `FIRES-MINE-TYPE-WEIGHT` — An anti-tank mine ignores a man on foot and only triggers under a vehicle's weight. · `mf-at-vs-vehicle`
+- `FIRES-MINE-TYPE-WEIGHT` — An anti-tank mine ignores a man on foot and only triggers under a vehicle's weight. · `mf-at-vs-vehicle`, `tut-104-mines-that-tell-man-from-vehicle`
 - ⚠ `FIRES-MINE-BREACH-LANE` — A mine-clearing vehicle cuts a lane through a minefield, supported by fire, without its own mine bursts hurting anyone. · `mf-clear-lane-and-cross`, `mf-engineers-answer`
 - ⚠ `PEOPLE-MINE-CLEAR-LANE` — An engineer vehicle clears a lane in a minefield and a convoy crosses inside it · `tut-12-mines-and-weather`
-- `FIRES-MINE-STRIKE-DRILL` — A unit hit by a mine halts in a MineStrike drill, and men on foot back out along their own tracks. · `mf-at-vs-vehicle`, `mf-clear-lane-and-cross`, `mf-strike-and-halt`
+- `FIRES-MINE-STRIKE-DRILL` — A unit hit by a mine halts in a MineStrike drill, and men on foot back out along their own tracks. · `mf-at-vs-vehicle`, `mf-clear-lane-and-cross`, `mf-strike-and-halt`, `tut-104-mines-that-tell-man-from-vehicle`
 - `FIRES-MINE-HALT-SHORT` — A squad whose march leads into a known minefield halts short of it, holds and does not enter. · `mf-engineers-answer`, `mf-no-way-round`
 - ⚠ `FIRES-MINE-RECON-MARK` — An engineer traces an unknown minefield at detector pace without stepping into it and marks it for his side. · `mf-clear-lane-and-cross`, `mf-recon-and-mark`
 - `FIRES-MINE-ROUTE-AROUND` — Route planning skirts a known minefield with clearance so nobody is blown up. · `mf-no-way-round`, `mf-way-round`
@@ -1166,3 +1166,5 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-HELICOPTER-WATCH` — Police and news helicopters fly to an incident and circle it · `ir-helicopters`, `ir-searchlight`
 - `CITY-AIR-AMBULANCE` — The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof · `ir-air-ambulance`, `lc-showcase-air-ambulance`
 - ⚠ `CITY-WITNESS-CALL` — A civilian who sees an incident calls it in with a phone-call gesture, and the dispatch HQ answers his call · `pl-witness`
+- ⚠ `CITY-FIRE-CREW` — A fire engine leaves its station with its crew, beacon and siren on; the firefighters fetch whoever lies in the fire, put it out and climb back in · `lc-showcase-square`
+- `CITY-CAR-BOMB-GONE` — A car or motorcycle blown up by the charge it carries is gone with everyone in it: only the crater is left · `lc-showcase-square`, `ir-ram-then-blast`
