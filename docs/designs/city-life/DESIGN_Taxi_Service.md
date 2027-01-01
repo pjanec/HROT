@@ -160,26 +160,28 @@ tick there (locomotion → traffic hand-over, embarkation, the light rule) — n
 The proven solution for this problem class is greedy nearest-idle ride-hailing dispatch; we adopt it (T-2) because one HQ and tens of taxis make anything
 cleverer pointless, and it is deterministic at any thread count.
 
-## 6. Scenarios *(R-4277; feature tests on a small terrain — `living-town`; the showcase on `demo-city-green`, R-4477)*
+## 6. Scenarios *(R-4277 — each states its expectation in its `description` (What · Judge) AND as `checks.json` rows + a golden; feature tests on `living-town` (small data), the showcase on `demo-city-green` (R-4477); realism rows strict (R-3130), timings are bands; ⚠ a row the grammar cannot say ⇒ extend the grammar, never judge it by eye)*
 
-| scenario | what happens | machine rows |
+| scenario | the story (authored in the scenario, ⛔ not `do` rows — CE-2618) | machine rows — ALL must pass |
 |---|---|---|
-| `tx-call-ride` | one civilian phones; a taxi leaves the station garage, stops at his kerb, he gets in by a rear door, it drives him 600 m, he gets out and walks on | phone gesture seen · taxi launched · stops within 3 m of the kerb point · he is seated in seat 1–3 · seated while moving · gets out within 15 m of the drop-off · walks, never stands in the road · ⛔ never run over · sign off while hired, on after |
-| `tx-nearest-free` | two taxis cruising, one hired; a call goes to the nearer FREE one | the free one answers, the hired one keeps its fare |
-| `tx-queue` | three calls, one taxi, garage empty | fares served in call order; nobody waits forever (a bound) |
-| `tx-go-home` | a taxi idle past its time goes back to the garage and is removed behind the shut door | removed only with the door shut, never in view |
-| `tx-parallel` | `tx-call-ride` under `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1` and `stepped-hash --threads 1,4,8` | the parallel rule (not part of the verdict) |
-| `lc-showcase-taxi` | the nice city at its business: taxis cruising and answering calls among the traffic | the realism rows above, for every fare |
+| **`tx-call-ride`** | one calm civilian C whose next errand is 600 m away phones a taxi; the station's garage holds one taxi, none cruising | ① C shows the phone gesture, then a fare request reaches the taxi station · ② a taxi is made INSIDE the station garage with the door SHUT, the door opens, it drives out, the door shuts behind it · ③ the taxi's sign is OFF from its fare order until C is out, ON otherwise · ④ the taxi stops (speed < 0.3 m/s) with its centre ≤ 4 m from C's kerb point · ⑤ C boards by a REAR door (2 or 3) into a rear seat (1–3) within 30 s of the stop · ⑥ the taxi moves off only after C is seated · ⑦ each road leg is driven by SUMO (the taxi in traffic mode, its shadow present), never priority, beacon never lit · ⑧ C is aboard (never on foot) the whole ride · ⑨ the taxi stops ≤ 15 m from the drop-off kerb; C gets out by the door he took within 20 s · ⑩ C then walks ≥ 10 m off the carriageway within 30 s and on to his spot · ⑪ nobody hurt, no vehicle contact · ⑫ the whole fare done by 300 s |
+| **`tx-nearest-free`** | taxis A (free, ~150 m from the caller), B (free, ~400 m) and H (hired, ~80 m) all in the town; one civilian calls | ① A gets the fare order · ② B keeps cruising, its sign on · ③ H keeps its own fare and is never given the new one · ④ C is picked up by A |
+| **`tx-queue`** | a fleet of ONE taxi; three civilians call within 10 s of each other | ① the fares are served in call order · ② each of the three is picked up and dropped · ③ no caller waits longer than 360 s from his call to his pick-up · ④ no fare is lost or served twice |
+| **`tx-cruise`** | two free taxis launched to cruise | ① each drives road point to road point in its district (within its radius), in SUMO traffic · ② sign on throughout · ③ never stops in a junction · ④ no contact with any vehicle |
+| **`tx-go-home`** | a free taxi with nothing to do past its idle time | ① it drives back into its station garage through the opened door · ② the door shuts behind it · ③ the taxi and its driver are removed only AFTER the door is shut (the removal frame reads the door closed) · ④ never removed in view |
+| **`tx-regression`** *(the shared extractions)* | the existing `ir-patrol`, `pl-witness` and `CityPatrolTests` | unchanged and green — `CruiseLegs` out of `CityPatrol` and the generalised `HqFor` change nothing for the police or the witness |
+| **`lc-showcase-taxi`** *(demo-city-green)* | the nice city at its business: taxis cruising among the traffic, civilians calling them over 10 min | ① every fare started is completed (pick-up and drop-off) · ② nobody run over, no taxi in contact with another vehicle · ③ no passenger on foot on a carriageway > 5 s · ④ the sign always matches free / hired |
+| *(parallel safety — NOT part of a scenario's verdict)* | `tx-call-ride` under `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1`, and `scripts/stepped-hash.py --threads 1,4,8` | no undeclared cross-entity read; the same world at 1, 4 and 8 threads |
 
 ## 7. Stages *(one lane, in order; each ends with its rows green)*
 
 | stage | what | proof |
 |---|---|---|
 | **1** | TKB: `EmergencyService.Taxi`, `Station_Taxi`, `Car_Taxi` (cruiser body by reference, livery colour, `LightKind.TaxiSign`), traffic weight 0 · unreal-ig note: the kit and the sign | rails on the types; the IG's answer |
-| **2** | extract `CruiseLegs` from `CityPatrol` (the police rails unchanged) · generalise `HqFor` to a behaviour hash · `TaxiDriver` Cruise + sign rule | `CityPatrolTests` green untouched; a taxi cruises |
+| **2** | extract `CruiseLegs` from `CityPatrol` (the police rails unchanged) · generalise `HqFor` to a behaviour hash · `TaxiDriver` Cruise + sign rule | `tx-regression`, `tx-cruise` |
 | **3** | `TaxiDispatch` (queue, greedy, launch when none free) · `TaxiDriver` fare legs with the kerb stop | `tx-nearest-free`, `tx-queue` |
 | **4** | `CivilianBehavior.RideState` (want, phone, wait, board, ride, alight, resume round the drop-off) | `tx-call-ride` |
-| **5** | go home + remove in the garage; the showcase | `tx-go-home`, `lc-showcase-taxi`; the smoke |
+| **5** | go home + remove in the garage; the showcase | `tx-go-home`, `lc-showcase-taxi`; `scripts/scenario-regression.sh --smoke` once before the hand-back |
 
 ## 8. Shared with the household car trips — Pattern of Life §8.1 / §8.2 / PL-18 *(`2027-01-01`; the user: "check if there are any similarity, or if planning this together with the taxis brings some advantage")*
 
