@@ -1,13 +1,31 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R80 (this row, CE-13260)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md — batch 3 row 2 (dispatched at `fbda9ba9ad`; retargeted from drone)
   - docs/presentation/tutorials/TUTORIAL_T105_Armour_Against_Armour.md — the land half: where the round goes THROUGH; here it goes IN and stays
 -->
 # T90 — Damage at sea  *(batch 3 row 2, CE-13260)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-90-damage-at-sea` on `coast`: KEY90
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 90.1 | 🖥 | **coast** ▸ Friendly **Landing craft (LCM)** off the beach; an **InfantrySoldier** placed in her hold, *Hold stance* crouched | A wall of steel. A man behind it. |
+| 90.2 | 🖥 | Hostile **AfghanFighterRpg** on the beach | He has a rocket. And a rifle. |
+| 90.3 | 🖥 | **Brain ▸ Rules of engagement**: *Fire* **Fire at will**, *Reactions* **Stay on task** | He shoots when he is told. |
+| 90.4 | 🖥 | **Wait** 0.3 min ▸ **Fire at point** on her side, *Mount* 0, *Rounds* 1 ▸ **Wait** 0.3 ▸ **Fire at point** the same place, *Mount* 1, *Rounds* 40 ▸ **Apply** | First the one. Then the other. |
+| 90.5 | 🎬 | Preview: the rocket opens her side | A hole. Not a door. |
+| 90.6 | 🎬 | the rifle reaches the man behind it | That is what a hole is for. |
+
+**Weak spots — shown, not hidden:** *Mount* is a number, not the weapon's name (CE-18092). The magazine, the engine and the man taking cover on deck are the models' (`nv-cb90-magazine`, `nv-lcm-engine-hit`, `nv-deck-cover`: all green).
+
+**Editor gaps found:** none new.
 
 ## 1 · ⭐ What it teaches — **a boat is not a health bar: the hit must reach SOMETHING**
 

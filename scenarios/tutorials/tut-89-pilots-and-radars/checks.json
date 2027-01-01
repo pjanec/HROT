@@ -1,0 +1,120 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T89_Pilots_And_Radars.md - the answer key of tutorial T89 (CE-13259), built in the editor UI only on city-battle. What: a radar SAM stands on the hill at (1404,736); two UH-60 get the same Move east past it, the second 78 s later. At 70 s the instructor destroys the SAM (the key's one do row). How to judge: the first is tracked, dives below what the radar can see and still arrives; the second flies the same way high and nobody warns it, because nothing looks for it any more; a SAM that lives but has lost its radar is the model ad-radar-hit's.",
+  "runFor": 170,
+  "golden": true,
+  "$doOrdersAreOperatorInputs": "the instructor destroys the SAM between the two flights",
+  "do": [
+    {
+      "name": "the SAM is destroyed",
+      "at": 70,
+      "set": {
+        "who": "Radar SAM vehicle 1",
+        "component": "Health",
+        "patch": {
+          "Current": 0
+        }
+      }
+    }
+  ],
+  "anchors": {
+    "tracked": {
+      "on": "field",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Tracked",
+        2
+      ],
+      "who": "UH-60A Black Hawk 1"
+    }
+  },
+  "expect": [
+    {
+      "name": "the first helicopter is warned: TRACKED",
+      "on": "field",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Tracked",
+        2
+      ],
+      "who": "UH-60A Black Hawk 1",
+      "before": 70
+    },
+    {
+      "name": "it drops below 15 m over the ground within 30 s",
+      "on": "field",
+      "who": "UH-60A Black Hawk 1",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 17,
+      "after": "tracked",
+      "before": "tracked+30"
+    },
+    {
+      "name": "and still gets there",
+      "on": "close",
+      "who": "UH-60A Black Hawk 1",
+      "point": [
+        1300,
+        300
+      ],
+      "m": 60
+    },
+    {
+      "name": "nobody shoots it down",
+      "never": {
+        "on": "field",
+        "who": "UH-60A Black Hawk 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "with the SAM gone, the second is never warned",
+      "never": {
+        "on": "field",
+        "path": "RadarWarning.Level",
+        "op": "in",
+        "value": [
+          "Searched",
+          "Tracked",
+          1,
+          2
+        ],
+        "who": "UH-60A Black Hawk 2"
+      },
+      "after": 80
+    },
+    {
+      "name": "so it stays high all the way",
+      "on": "field",
+      "who": "UH-60A Black Hawk 2",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 40,
+      "after": 95,
+      "before": 110
+    },
+    {
+      "name": "and gets there",
+      "on": "close",
+      "who": "UH-60A Black Hawk 2",
+      "point": [
+        1300,
+        200
+      ],
+      "m": 60,
+      "after": 100
+    },
+    {
+      "name": "and nothing is fired at it",
+      "never": {
+        "on": "shot",
+        "by": "Radar SAM vehicle 1"
+      },
+      "after": 72
+    }
+  ]
+}

@@ -1,0 +1,330 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "indirect-fire-range",
+  "description": "What: A team of five gets into a parked HMMWV, gets out again and gets in once more: driver, the man beside him, two in the back and the gunner in the roof ring. How to judge: every man goes through a door, in and out, never appears in his seat or beside the vehicle; each door opens before its man and shuts behind him; the gunner uses the back right door, after the man who sits there; no two men are in one doorway."
+ },
+ "entities": {
+  "2a23e34b-597b-58a2-9b4e-1fd91b0f3784": {
+   "SimTransform": {
+    "Position": [
+     600,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 111
+   },
+   "EntityInfo": {
+    "Name": "Jeep",
+    "ForceId": "Friend"
+   }
+  },
+  "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6": {
+   "SimTransform": {
+    "Position": [
+     594,
+     158,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Jeep Team",
+    "ForceId": "Friend"
+   }
+  },
+  "d462ca00-a96e-5242-a495-17d79cdb4d6c": {
+   "SimTransform": {
+    "Position": [
+     596.0,
+     158,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Jeep Soldier 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+    "Designation": "SquadLeader"
+   }
+  },
+  "13f3f9a1-2f30-52ca-afd9-9f55c3b3bf01": {
+   "SimTransform": {
+    "Position": [
+     594.5,
+     158,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Jeep Soldier 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+    "Designation": "Wingman"
+   }
+  },
+  "a8f772e9-2fe6-54cd-b27d-1485c0dd6df0": {
+   "SimTransform": {
+    "Position": [
+     593.0,
+     158,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Jeep Soldier 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+    "Designation": "Wingman"
+   }
+  },
+  "4fc5dcb1-8117-5c43-99ee-bcd14e61a9f7": {
+   "SimTransform": {
+    "Position": [
+     591.5,
+     158,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Jeep Soldier 4",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+    "Designation": "Wingman"
+   }
+  },
+  "b0b97b5c-14ff-595f-ad6f-92e86e1d59c5": {
+   "SimTransform": {
+    "Position": [
+     590.0,
+     158,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Jeep Soldier 5",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+    "Designation": "Wingman"
+   }
+  },
+  "a8ec05c4-48e7-5622-9b5d-cdfaff8c06e1": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Jeep: get in (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Jeep: get in",
+      "subject": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "2a23e34b-597b-58a2-9b4e-1fd91b0f3784",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "0935b902-07db-5ef5-b40c-34c53280ac4b": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Jeep: get out (t = 60 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Jeep: get out",
+      "subject": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 60
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+        "behavior": "SquadDismount",
+        "params": {
+         "timeoutSeconds": 40
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "d778be0d-a43c-5ae1-ac50-7cb77523db34": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Jeep: get in again (t = 100 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Jeep: get in again",
+      "subject": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 100
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "d86bb0c4-d6dc-51ec-9045-bb61a80e84b6",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "2a23e34b-597b-58a2-9b4e-1fd91b0f3784",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

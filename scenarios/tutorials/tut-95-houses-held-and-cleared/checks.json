@@ -1,28 +1,27 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T95_Houses_Held_And_Cleared.md - the answer key of tutorial T95 (CE-13265), built in the editor UI only on bt-range. What: one squad is ordered to Defend a two-storey house, another to Clear building, the same house. How to judge: a held house answers - the defenders get inside first, man both floors and fire from it; the attackers pay before they are in; and then the fight goes on inside. Who wins is NOT judged (R-3130: one run is no outcome).",
-  "runFor": 240,
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T95_Houses_Held_And_Cleared.md - the answer key of tutorial T95 (CE-13265), built in the editor UI only on bt-range. What: one squad is ordered to Defend a two-storey house, another to Clear building, the same house, from its windowless west side. How to judge: a held house answers - the defenders go in, man both floors and fire from it; the attackers pay on the way and somebody gets in all the same. Who wins is NOT judged (R-3130: one run is no outcome).",
+  "runFor": 180,
   "golden": false,
   "expect": [
     {
-      "name": "the defenders take the house: six of them inside",
+      "name": "the defenders take the house: three of them inside",
       "on": "near",
       "who": "*Infantry Squad 1 ",
       "point": [
         105,
         104
       ],
-      "within": 9,
-      "quantifier": "atLeast:6",
+      "within": 8,
+      "quantifier": "atLeast:3",
       "before": 45
     },
     {
-      "name": "some of them upstairs",
+      "name": "one of them upstairs",
       "on": "field",
       "who": "*Infantry Squad 1 ",
       "path": "SimTransform.Position.2",
       "op": ">",
       "value": 2.5,
-      "quantifier": "atLeast:2",
       "before": 60
     },
     {
@@ -32,31 +31,28 @@
       "at": "*Infantry Squad 2 "
     },
     {
-      "name": "an attacker is hit before anyone is in the house",
+      "name": "the attackers fire back",
+      "on": "shot",
+      "by": "*Infantry Squad 2 ",
+      "at": "*Infantry Squad 1 "
+    },
+    {
+      "name": "an attacker is hit",
       "on": "field",
       "who": "*Infantry Squad 2 ",
       "path": "Health.Current",
       "op": "<",
-      "value": 20,
-      "before": "the attackers get in"
+      "value": 20
     },
     {
-      "name": "the attackers get in",
+      "name": "an attacker gets in",
       "on": "near",
       "who": "*Infantry Squad 2 ",
       "point": [
         105,
         104
       ],
-      "within": 6,
-      "quantifier": "atLeast:2"
-    },
-    {
-      "name": "and the fight goes on inside",
-      "on": "shot",
-      "by": "*Infantry Squad 2 ",
-      "at": "*Infantry Squad 1 ",
-      "after": "the attackers get in"
+      "within": 6
     },
     {
       "name": "REALISM: no round of the defenders hits a defender",

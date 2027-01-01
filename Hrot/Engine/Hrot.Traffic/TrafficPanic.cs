@@ -256,17 +256,23 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         // ⭐ Player Join D-9 (user, 2026-12-02: "would be nice if these became possessable after the conversion; same for the drivers") — the car and its
         //   driver are PLAYABLE, on the Neutral side civilians carry. Through the creation ATTRIBUTES (Playable.Side / SlotName are BrainLocal attributes,
         //   applied on the creating brain): ⛔ never InitialComponents — the forwarded request keeps only a whitelist, and Playable never rides NED (R-4102).
+        // ⭐⭐ CE-13442 — it KEEPS its paint: the same function that painted the traffic car (TrafficPaint.Of — the SUMO id and its type, so every node
+        //   agrees), as a component (kept where the request is processed here) AND as the Appearance.Colour attribute (kept when it crosses to another node —
+        //   a forwarded request keeps its attributes, not its components). Was: no EntityAppearance ⇒ the type's default colour: the user saw a car change colour.
+        long carType = c.ExternalType > 0 ? c.ExternalType : TkbEntityTypes.Urban_CivilianCar;
+        uint paint = TrafficPaint.Of(c.Name, carType);
+        var look = EntityAppearance.Of((byte)(paint >> 16), (byte)(paint >> 8), (byte)paint);
         string heading = string.Create(CultureInfo.InvariantCulture,
-            $"{{\"Name\":\"Car {netId}\",\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###},{PlayableJson("Car " + netId)}}}");   // ⭐ CE-13419 — named, as its driver is
+            $"{{\"Name\":\"Car {netId}\",\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###},{PlayableJson("Car " + netId)},\"Appearance\":{{\"Colour\":{look.ColorRgba}}}}}");   // ⭐ CE-13419 — named, as its driver is
         world.Bus.PublishManaged(new EntityCreationRequest
         {
             RequestId = Guid.NewGuid(),
             OwnerAppInstanceId = 0,
-            TkbType = (Fdp.Core.TkbTypeId)(c.ExternalType > 0 ? c.ExternalType : TkbEntityTypes.Urban_CivilianCar),
+            TkbType = (Fdp.Core.TkbTypeId)carType,
             PreAllocatedNetworkId = netId,
             InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
             IsTransient = true,
-            InitialComponents = new List<object> { new SimTransform { Position = at, Rotation = rot } },
+            InitialComponents = new List<object> { new SimTransform { Position = at, Rotation = rot }, look },
             InitialAttributesJson = heading,
         });
         var left = new Vector2(-MathF.Sin((float)yaw), MathF.Cos((float)yaw)) * DriverOffsetMetres;

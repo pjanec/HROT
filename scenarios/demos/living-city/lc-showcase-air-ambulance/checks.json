@@ -148,6 +148,97 @@
         "op": "<=",
         "value": 0
       }
+    },
+    {
+      "name": "(R) the paramedic's way never passes through the landed helicopter (x -3.0) (CE-16047)",
+      "never": {
+        "on": "near",
+        "in": "Air ambulance",
+        "who": "Paramedic",
+        "point": [
+          -3.0,
+          0,
+          0
+        ],
+        "within": 0.8
+      }
+    },
+    {
+      "name": "(R) the paramedic's way never passes through the landed helicopter (x -1.5) (CE-16047)",
+      "never": {
+        "on": "near",
+        "in": "Air ambulance",
+        "who": "Paramedic",
+        "point": [
+          -1.5,
+          0,
+          0
+        ],
+        "within": 0.8
+      }
+    },
+    {
+      "name": "(R) the paramedic's way never passes through the landed helicopter (x 2.3) (CE-16047)",
+      "never": {
+        "on": "near",
+        "in": "Air ambulance",
+        "who": "Paramedic",
+        "point": [
+          2.3,
+          0,
+          0
+        ],
+        "within": 0.8
+      }
+    },
+    {
+      "name": "(R) the casualty's way never passes through the landed helicopter (x -3.0) (CE-16047)",
+      "never": {
+        "on": "near",
+        "in": "Air ambulance",
+        "who": "Casualty",
+        "point": [
+          -3.0,
+          0,
+          0
+        ],
+        "within": 0.8
+      }
+    },
+    {
+      "name": "(R) the casualty's way never passes through the landed helicopter (x -1.5) (CE-16047)",
+      "never": {
+        "on": "near",
+        "in": "Air ambulance",
+        "who": "Casualty",
+        "point": [
+          -1.5,
+          0,
+          0
+        ],
+        "within": 0.8
+      }
+    },
+    {
+      "name": "(R) the casualty's way never passes through the landed helicopter (x 2.3) (CE-16047)",
+      "never": {
+        "on": "near",
+        "in": "Air ambulance",
+        "who": "Casualty",
+        "point": [
+          2.3,
+          0,
+          0
+        ],
+        "within": 0.8
+      }
+    },
+    {
+      "name": "(R) nobody appears in a seat or beside a vehicle without going through a door (CE-13447)",
+      "never": {
+        "on": "pops",
+        "who": "Paramedic"
+      }
     }
   ]
 }

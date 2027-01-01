@@ -690,8 +690,10 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     if (!world.HasComponent<SimTransform>(self) || now >= ws.Until) { ws.Phase = (byte)TalkPhase.Over; break; }
                     var me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
-                    var other = Conversation.MutualSeeker(world, self);
-                    if (other.IsNull) other = Conversation.ChosenBy(world, self);
+                    // ⭐ CE-13453 — whoever already attends to him first, and only then a mutual seeker: one answers the man who came up to him. The other order left that man
+                    //   unanswered when brains run one after another (he no longer seeks, so a third man became the "mutual" one).
+                    var other = Conversation.ChosenBy(world, self);
+                    if (other.IsNull) other = Conversation.MutualSeeker(world, self);
                     Vector3 place;
                     if (!other.IsNull)
                         place = self.Index < other.Index ? me : Conversation.Beside(world.GetComponentRO<SimTransform>(other).Position.AsVector3, me);   // the lower index waits where he is
@@ -868,8 +870,8 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 case 1:
                 {
-                    var other = Conversation.MutualSeeker(world, self);
-                    if (other.IsNull) other = Conversation.ChosenBy(world, self);
+                    var other = Conversation.ChosenBy(world, self);
+                    if (other.IsNull) other = Conversation.MutualSeeker(world, self);
                     if (other.IsNull) other = Conversation.PairToJoin(world, self);
                     if (other.IsNull) { if (now >= ws.TalkUntil) EndSeatedTalk(ref ws, self, world, now); return; }
                     Partners.Set(world, self, other);

@@ -53,7 +53,11 @@ namespace Fdp.Toolkit.Behavior.Systems
                 // Capability check: no locomotion -- fail the channel immediately.
                 // Guard applies unconditionally (not only when Running) to prevent a
                 // first-activation bypass where Status is Inactive before OnEnter sets Running.
-                if (!caps.Capabilities.HasFlag(ActorCapabilities.CanMove))
+                // ⭐ CE-18141 — nor can a body with nothing to move it (no NavigationIntent: a type with a brain and no kinematics): every locomotion executor writes its order there, and threw.
+                //   📌 T89: the plain Black Hawk, ordered to Move, stopped the whole program.
+                bool immobile = channel.ActiveAction != 0 && repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>()
+                                && !repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(entity);
+                if (immobile || !caps.Capabilities.HasFlag(ActorCapabilities.CanMove))
                 {
                     // ⭐ CE-3091 — losing CanMove (death, a mobility hit, embarking) ENDS the running move: its executor's OnExit runs
                     //   ONCE here — for MoveTo that is the STOP (NavigationIntent Mode None) the mover on SimHost follows. ⛔ Before,

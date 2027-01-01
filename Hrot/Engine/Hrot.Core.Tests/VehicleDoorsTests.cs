@@ -16,6 +16,17 @@ namespace Hrot.Core.Tests
         private readonly ITestOutputHelper _out;
         public VehicleDoorsTests(ITestOutputHelper o) => _out = o;
 
+        /// <summary>⭐ <c>CE-13447</c> DB-19 — the man in the HMMWV's roof ring is served by the back right door, every variant; no other seat is left without one but the cabin commander's (DB-22: the nearest).</summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Truck_HMMWV)]
+        [InlineData(TkbEntityTypes.Truck_HMMWV_Rws)]
+        [InlineData(TkbEntityTypes.Truck_HMMWV_Cabin)]
+        public void CE13447_TheGunner_GoesByTheBackRightDoor(long type)
+        {
+            Assert.True(HrotEnvironment.CreateTkb().TryGetByType(type, out var t));
+            Assert.Equal(DoorName.RearRight, Assert.Single(VehicleOpeningsCatalog.Of(t!), d => d.Seats.Contains(3)).Name);
+        }
+
         /// <summary>🔴 Red-proofs (compiling): a seat left without a place · the seats not asked in <c>ServingMask</c> ⇒ both back doors serve every passenger.</summary>
         [Theory]
         [InlineData(TkbEntityTypes.Car_PoliceCruiser, BoardingStyle.Sit)]

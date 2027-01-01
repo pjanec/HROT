@@ -1,13 +1,30 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R81 (this row, CE-13261)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md — batch 3 row 3 (dispatched at `fbda9ba9ad`; retargeted from drone)
   - docs/presentation/tutorials/TUTORIAL_T8a_APC_Dropoff.md — §2b: the drop falls out of the route ENDING where the men are wanted; this row is the same idea at sea and in the air
 -->
 # T91 — Loading, recovering and range  *(batch 3 row 3, CE-13261)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+Two keys. `tut-91-past-the-edge-and-back` on `air-range`: ⭐ **PASS 7 / 7**, golden recorded (`2027-01-01`): 5 km beyond the edge and back, one height per leg, the ground-collision guard never needed; it circles at the end · `tut-91b-no-way-by-water` on `coast`: ⭐ **PASS 3 / 3**, golden recorded (`2027-01-01`): "no way" in the first second; the boat stays where it lies
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 91.1 | 🖥 | **air-range** ▸ Friendly **F-16C Fighting Falcon**; *Map Graphics… ▸* **Route**, four points, two of them far off the map ▸ **Enter** | The map ends. The world does not. |
+| 91.2 | 🖥 | the jet ▸ **Follow route**, the route by name, *Speed* 220 ▸ **Apply** | Out, round and back. |
+| 91.3 | 🎬 | Preview: one height out, one height home; then it circles | A jet cannot stop. |
+| 91.4 | 🖥 | **coast** ▸ **Speedboat** on the lagoon ▸ **Move** to the lake in the hills ▸ **Apply** | Water. But not this water. |
+| 91.5 | 🎬 | Preview: it does not move | It says so, and stays. |
+
+**Weak spots — shown, not hidden:** troops over a ramp and a helicopter home to its ship are the models' (`os-carrier-loads`, `nv-carrier-heli-plan-authored-return`) and T19's. A *Follow route* with no route chosen flies straight on for ever.
+
+**Editor gaps found:** ⭐ CE-18105, CE-18110 (the terrain palette and the *Home runway* tab could not be read or driven from outside) — fixed.
 
 ## 1 · ⭐ What it teaches — **a vehicle that comes BACK, and a limit you only meet by flying at it**
 

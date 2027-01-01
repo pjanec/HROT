@@ -80,7 +80,7 @@
       "name": "the HQ takes it for a traffic accident",
       "on": "field",
       "who": "Dispatch",
-      "path": "IncidentPicture.Kind",
+      "path": "IncidentBook.Slots.0.Kind",
       "op": "==",
       "value": "TrafficAccident"
     },
@@ -120,7 +120,7 @@
       "how": "seated"
     },
     {
-      "name": "KNOWN RED (CE-13434, the ambulance is boxed in by the wrecks): and driven to the hospital",
+      "name": "and driven to the hospital",
       "on": "near",
       "who": "Hospital station 1 strike 1 #1",
       "point": [

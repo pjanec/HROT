@@ -1,0 +1,397 @@
+{
+ "$doc": "docs/designs/motion-models/DESIGN_Motion_Domains.md §5n (CE-16047). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 85,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(R) Walker 1 never walks through Car 1 (x -1.5)",
+   "never": {
+    "on": "near",
+    "in": "Car 1",
+    "who": "Walker 1",
+    "point": [
+     -1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 1 never walks through Car 1 (x 0)",
+   "never": {
+    "on": "near",
+    "in": "Car 1",
+    "who": "Walker 1",
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 1 never walks through Car 1 (x 1.5)",
+   "never": {
+    "on": "near",
+    "in": "Car 1",
+    "who": "Walker 1",
+    "point": [
+     1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(F) Walker 1 gets past, to where he was sent",
+   "on": "near",
+   "who": "Walker 1",
+   "point": [
+    618,
+    120
+   ],
+   "within": 2,
+   "before": 45
+  },
+  {
+   "name": "(R) Walker 2 never walks through Car 2 (x -1.5)",
+   "never": {
+    "on": "near",
+    "in": "Car 2",
+    "who": "Walker 2",
+    "point": [
+     -1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 2 never walks through Car 2 (x 0)",
+   "never": {
+    "on": "near",
+    "in": "Car 2",
+    "who": "Walker 2",
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 2 never walks through Car 2 (x 1.5)",
+   "never": {
+    "on": "near",
+    "in": "Car 2",
+    "who": "Walker 2",
+    "point": [
+     1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(F) Walker 2 gets past, to where he was sent",
+   "on": "near",
+   "who": "Walker 2",
+   "point": [
+    618,
+    141
+   ],
+   "within": 2,
+   "before": 45
+  },
+  {
+   "name": "(R) Section Soldier never walks through Truck (x -3.5)",
+   "never": {
+    "on": "near",
+    "in": "Truck",
+    "who": "*Section Soldier",
+    "point": [
+     -3.5,
+     0,
+     0
+    ],
+    "within": 0.8
+   }
+  },
+  {
+   "name": "(R) Section Soldier never walks through Truck (x -1.75)",
+   "never": {
+    "on": "near",
+    "in": "Truck",
+    "who": "*Section Soldier",
+    "point": [
+     -1.75,
+     0,
+     0
+    ],
+    "within": 0.8
+   }
+  },
+  {
+   "name": "(R) Section Soldier never walks through Truck (x 0)",
+   "never": {
+    "on": "near",
+    "in": "Truck",
+    "who": "*Section Soldier",
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "within": 0.8
+   }
+  },
+  {
+   "name": "(R) Section Soldier never walks through Truck (x 1.75)",
+   "never": {
+    "on": "near",
+    "in": "Truck",
+    "who": "*Section Soldier",
+    "point": [
+     1.75,
+     0,
+     0
+    ],
+    "within": 0.8
+   }
+  },
+  {
+   "name": "(R) Section Soldier never walks through Truck (x 3.5)",
+   "never": {
+    "on": "near",
+    "in": "Truck",
+    "who": "*Section Soldier",
+    "point": [
+     3.5,
+     0,
+     0
+    ],
+    "within": 0.8
+   }
+  },
+  {
+   "name": "(F) Section Soldier 1 gets past, to where he was sent",
+   "on": "near",
+   "who": "Section Soldier 1",
+   "point": [
+    630,
+    180
+   ],
+   "within": 8,
+   "before": 80
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 1 (x -1.5)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 1",
+    "who": "Walker 3",
+    "point": [
+     -1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 1 (x 0)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 1",
+    "who": "Walker 3",
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 1 (x 1.5)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 1",
+    "who": "Walker 3",
+    "point": [
+     1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 2 (x -1.5)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 2",
+    "who": "Walker 3",
+    "point": [
+     -1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 2 (x 0)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 2",
+    "who": "Walker 3",
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 2 (x 1.5)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 2",
+    "who": "Walker 3",
+    "point": [
+     1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 3 (x -1.5)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 3",
+    "who": "Walker 3",
+    "point": [
+     -1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 3 (x 0)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 3",
+    "who": "Walker 3",
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 3 never walks through Row Car 3 (x 1.5)",
+   "never": {
+    "on": "near",
+    "in": "Row Car 3",
+    "who": "Walker 3",
+    "point": [
+     1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(F) Walker 3 gets past, to where he was sent",
+   "on": "near",
+   "who": "Walker 3",
+   "point": [
+    618,
+    220
+   ],
+   "within": 2,
+   "before": 50
+  },
+  {
+   "name": "(R) Walker 4 never walks through Wall Car (x -1.5)",
+   "never": {
+    "on": "near",
+    "in": "Wall Car",
+    "who": "Walker 4",
+    "point": [
+     -1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 4 never walks through Wall Car (x 0)",
+   "never": {
+    "on": "near",
+    "in": "Wall Car",
+    "who": "Walker 4",
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(R) Walker 4 never walks through Wall Car (x 1.5)",
+   "never": {
+    "on": "near",
+    "in": "Wall Car",
+    "who": "Walker 4",
+    "point": [
+     1.5,
+     0,
+     0
+    ],
+    "within": 0.6
+   }
+  },
+  {
+   "name": "(F) Walker 4 gets past, to where he was sent",
+   "on": "near",
+   "who": "Walker 4",
+   "point": [
+    618,
+    251
+   ],
+   "within": 2,
+   "before": 50
+  },
+  {
+   "name": "(R) Walker 4 goes by the open end",
+   "on": "near",
+   "in": "Wall Car",
+   "who": "Walker 4",
+   "point": [
+    -3.1,
+    0,
+    0
+   ],
+   "within": 1.2,
+   "before": 30
+  }
+ ]
+}
