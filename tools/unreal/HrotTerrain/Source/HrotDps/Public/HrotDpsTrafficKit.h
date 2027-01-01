@@ -15,7 +15,14 @@ namespace HrotDpsTrafficKit
 	inline EFamily FamilyOf(const FString& Dis, int32 TypeId)
 	{
 		TArray<FString> P; Dis.ParseIntoArray(P, TEXT("."));
-		if (P.Num() < 4 || P[0] != TEXT("1") || P[1] != TEXT("1")) return EFamily::None;
+		if (P.Num() < 4)   // U-92: a Mover has no DIS on the wire, only its TKB type - the traffic types by kind (UrbanCombatTkbCatalog.cs)
+		{
+			if (TypeId == 1052) return EFamily::Bus;
+			if (TypeId == 1051 || TypeId == 1053) return EFamily::Van;
+			if (TypeId == 1002 || TypeId == 1050 || TypeId == 1054 || TypeId == 1055 || TypeId == 1056) return EFamily::Car;
+			return EFamily::None;
+		}
+		if (P[0] != TEXT("1") || P[1] != TEXT("1")) return EFamily::None;
 		const FString& Cat = P[3];
 		if (Cat == TEXT("82")) return EFamily::Bus;
 		if (Cat == TEXT("83")) return EFamily::Van;
