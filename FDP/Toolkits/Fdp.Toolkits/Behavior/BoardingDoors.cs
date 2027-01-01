@@ -115,7 +115,11 @@ namespace Fdp.Toolkit.Behavior
         /// ⭐⭐ <c>CE-13447</c> DB-20 — <paramref name="vehicle"/> still drives and <paramref name="man"/>, on his feet, has a door or a ramp to use: he waits until it stands, in and out.
         /// </summary>
         public static bool WaitsForStop(EntityRepository repo, Entity man, Entity vehicle, int seat)
-            => repo.IsComponentTypeRegistered<LinkTraversal>() && repo.IsAlive(vehicle) && repo.IsAlive(man) && Drives(repo, vehicle) && Walks(repo, man)
+            => repo.IsAlive(vehicle) && Drives(repo, vehicle) && Crosses(repo, man, vehicle, seat);
+
+        /// <summary>⭐ <c>CE-13447</c> — a man on his feet with a door or a ramp for <paramref name="seat"/> of <paramref name="vehicle"/>: he gets in and out over time, never at once.</summary>
+        public static bool Crosses(EntityRepository repo, Entity man, Entity vehicle, int seat)
+            => repo.IsComponentTypeRegistered<LinkTraversal>() && repo.IsAlive(vehicle) && repo.IsAlive(man) && Walks(repo, man)
                && (Of(repo, vehicle, seat, out _, out _) || RampOf(repo, vehicle, seat, out _, out _));
 
         /// <summary>Where a man stands to use <paramref name="door"/>, in the world, on the ground the vehicle stands on.</summary>

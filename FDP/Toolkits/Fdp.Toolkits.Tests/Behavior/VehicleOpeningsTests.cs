@@ -542,6 +542,32 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(0, _w.GetComponentRO<PassengerBuffer>(car).Count);
         }
 
+        /// <summary>⭐ <c>CE-13447</c> — the watcher behind the scenarios' <c>pops</c> cue: in and out through the door, silent; put in a seat or set down at once, it names him. 🔴 Red-proof: the crossing not asked ⇒ the door is a pop.</summary>
+        [Fact]
+        public void CE13447_TheWatcher_NamesWhoPops_AndNobodyWhoUsesTheDoor()
+        {
+            var (car, man, run) = Car();
+            var watch = new SeatPops();
+            var now = new List<(Entity Man, Entity Vehicle, bool Out)>();
+            var seen = new List<(Entity Man, bool Out)>();
+            void Watched(double s) { for (double t = 0; t < s; t += 0.1) { run(0.1); watch.Note(_w, now); foreach (var p in now) seen.Add((p.Man, p.Out)); } }
+            var a = man(new System.Numerics.Vector3(0.5f, 1.8f, 0)); var b = man(new System.Numerics.Vector3(-0.5f, -1.8f, 0));
+            Watched(0.3);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = a, Vehicle = car, Role = SeatRole.Driver });
+            Watched(7);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = a, Vehicle = car });
+            Watched(7);
+            Assert.Empty(seen);                                                                            // ★ by the door, both ways
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, b, car, 1));
+            Embarkation.PlaceInSeat(_w, b);
+            Watched(0.2);
+            Assert.Equal((b, false), Assert.Single(seen));                                                 // ★ in at once
+            seen.Clear();
+            Assert.Equal(1, Embarkation.EjectAll(_w, car));
+            Watched(0.2);
+            Assert.Equal((b, true), Assert.Single(seen));                                                  // ★ out at once
+        }
+
         /// <summary>⭐⭐ <c>CE-13447</c> DB-20 — told to get out of a car that drives, he is told no and keeps his seat; the order is not kept for the next halt. 🔴 Red-proof: <c>WaitsForStop</c> false ⇒ beside it at once.</summary>
         [Fact]
         public void CE13447_OutOfADrivingCar_HeIsToldNo_AndTheOrderIsNotKept()
