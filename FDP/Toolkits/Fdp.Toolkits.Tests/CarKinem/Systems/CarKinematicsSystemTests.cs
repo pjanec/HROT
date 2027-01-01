@@ -5114,6 +5114,23 @@ namespace CarKinem.Tests.Systems
             Assert.True(arrived == arrives, $"arrived {arrived}:" + log);
         }
 
+        /// <summary>⭐⭐ <c>CE-13454</c> — somebody stands beside its front corner, clear of its straight way: it sets off past him. 📐 tut-119: such an onlooker held the loaded ambulance for good. 🔴 Red-proof: everybody ahead of its
+        /// CENTRE counted ⇒ red.</summary>
+        [Fact]
+        public void CE13454_AManBesideItsFrontCorner_DoesNotHoldIt()
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(0f, 0f), Quaternion.Identity, new[] { new Vector3(0f, 0f, 0f), new Vector3(60f, 0f, 0f) }, world: Street(6.4f));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            repo.RegisterComponent<EntityInfo>(); repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var m = StandingCar(repo, new Vector3(2.5f, 1.4f, 0f)); repo.SetComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 20 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++) { repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            float x = repo.GetComponent<SimTransform>(e).Position.X;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(x > 50f, $"it stands at {x:F1}");
+        }
+
         /// <summary>
         /// ⭐⭐⭐ <c>CE-13454</c> — a civilian vehicle ARRIVES, forward, and somebody stands in its path: on its line or beside it, in the open and between house fronts, one man or three abreast. It never touches him.
         /// 📌 ship's NOTE, pl-witness 105 s: an emergency vehicle driving in ran over an onlooker.
