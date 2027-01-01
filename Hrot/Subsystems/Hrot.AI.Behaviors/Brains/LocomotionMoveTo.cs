@@ -37,8 +37,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// and the squad's pool; adds no state.</summary>
         public static unsafe bool Threatened(EntityRepository world, Entity self)
         {
-            if (RecentSensesOf.Within(world, self, SensorChange.Hit, ShotAtSeconds)
-                || RecentSensesOf.Within(world, self, SensorChange.NearMiss, ShotAtSeconds)) return true;
+            if (RecentSensesOf.Within(world, self, SensorChange.NearMiss, ShotAtSeconds)) return true;
+            // ⭐⭐ CE-13464 — a HIT is any drop in his health (ThreatEvaluationSystem), a BITE included: hurt while an animal he knows is at his side, with
+            //   no round near him, he was bitten, not shot — no rushes for that. 📐 lc-showcase-dog-attack (a probe in this test): the bitten officer was
+            //   "threatened" by the Hit alone from 111.8 s and lay prone at 120.5 s. A real shooter he knows still counts (the memory, below)
+            if (RecentSensesOf.Within(world, self, SensorChange.Hit, ShotAtSeconds) && !BittenBy(world, self)) return true;
             // ⭐⭐ CE-13435 — a NEUTRAL man (a paramedic, a civilian) is nobody's enemy and has none: the men he knows are no threat to him —
             //   only being shot at (above) or hearing fire (an anonymous contact, below) is. 📐 ir-incident-medics: the ambulance crew (Neutral)
             //   remembered the police (Friendly) and read them as a threat, so every move was a bound — crouched, prone, crouched — on a secured scene.
@@ -64,6 +67,28 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (neutral) return false;   // ⭐ CE-13435 — nor his "squad's" contacts (a crew with a commander is not a squad in contact)
             return SquadInContact(world, self);
+        }
+
+        /// <summary>⭐ <c>CE-13464</c> — within this of him (m) an animal he remembers is the one that went for him: an attacking animal runs in from its
+        /// <c>AttackMetres</c> (6 m, AnimalBehavior), bites and backs off. 📐 lc-showcase-dog-attack: while the Hit was fresh the dog stood 4.0–4.6 m off him.</summary>
+        public const float BiteReachMetres = 8f;
+
+        /// <summary>⭐ <c>CE-13464</c> — a live animal he remembers stands within <see cref="BiteReachMetres"/> of him: his wound is its bite. No allocation.</summary>
+        private static unsafe bool BittenBy(EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<TargetMemory>(self) || !world.HasComponent<SimTransform>(self)) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (TargetMemory.IsAnonymous(in mem, i)) continue;
+                var e = new Entity((ulong)mem.EntityIds[i]);
+                if (!Fdp.Toolkit.Animals.Animals.IsAnimal(world, e) || !world.HasComponent<SimTransform>(e)) continue;
+                var p = world.GetComponentRO<SimTransform>(e).Position;
+                float dx = p.X - at.X, dy = p.Y - at.Y;
+                if (dx * dx + dy * dy <= BiteReachMetres * BiteReachMetres) return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ <c>CE-13435</c> — the heard classes that are FIRE: small arms, a heavy weapon, an explosion, a flamethrower.</summary>

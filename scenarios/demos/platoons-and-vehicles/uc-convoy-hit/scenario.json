@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "demo-city",
-    "description": "What: On demo-city, 'Convoy APC' (TKB 2001) with 'Convoy Squad' (leader + 4 riflemen aboard) drives north up Avenue E from (652,30) at 8 m/s; a placed charge 'IED' lies at (652,200), its 'Trigger man' (Hostile, phone) at (641,170); 'Insurgent RPG' and 'Insurgent rifleman' lie in wait at (659,232-244) and do not fire before the charge goes off: two rules send them into the fight once the carrier is hit. Nothing faked. Judge: (1) the APC drives north; (2) the charge goes off only with the APC within 15 m (kill zone 10 m); (3) the hit carrier pushes through or halts and its squad dismounts; (4) a halted APC's squad is out and fires; a pushing carrier keeps them aboard, runs 100 m past the charge and resumes its route. Fail: a gunman fires before the charge, charge fires with no vehicle near or never goes off, or the squad stands by the vehicle without fighting. Check: python3 scripts/utility-demo-check.py --launch uc-convoy-hit"
+    "description": "What: On demo-city, 'Convoy APC' (TKB 2001) with 'Convoy Squad' (leader + 4 riflemen aboard) drives north up Avenue E from (652,30) at 8 m/s; a placed charge 'IED' lies at (652,200), its 'Trigger man' (Hostile, phone) at (641,170); 'Insurgent RPG' and 'Insurgent rifleman' lie in wait at (659,232-244) and do not fire before the charge goes off: two rules send them into the fight, the rifleman once the carrier is hit, the RPG man once the squad is out in the open. Nothing faked. Judge: (1) the APC drives north; (2) the charge goes off only with the APC within 15 m (kill zone 10 m); (3) the hit carrier pushes through or halts and its squad dismounts; (4) a halted APC's squad is out and fires; a pushing carrier keeps them aboard, runs 100 m past the charge and resumes its route. Fail: a gunman fires before the charge, charge fires with no vehicle near or never goes off, or the squad stands by the vehicle without fighting. Check: python3 scripts/utility-demo-check.py --launch uc-convoy-hit"
   },
   "entities": {
     "d0c00000-0000-4000-8000-000000009500": {
@@ -452,7 +452,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Rule: the RPG opens up once the carrier is hit",
+        "Name": "Rule: the RPG opens up once the squad is out",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -468,13 +468,13 @@
             "ref": "d0c00000-0000-4000-8000-000000009500",
             "predicate": {
               "$type": "PropertyMatch",
-              "componentType": "Health",
-              "propertyPath": "Current",
+              "componentType": "PassengerBuffer",
+              "propertyPath": "Count",
               "operator": "LessThan",
               "predicate": {
                 "$type": "Numeric",
                 "minValue": -1000000000.0,
-                "maxValue": 499
+                "maxValue": 3
               }
             }
           },

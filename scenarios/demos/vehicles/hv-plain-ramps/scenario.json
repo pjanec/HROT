@@ -1,0 +1,962 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "indirect-fire-range",
+  "description": "What: Three armoured vehicles whose rear ramp nobody measured, a Bradley, an AAV7 and an eight-seat APC. A team of five gets into each, gets out again and gets in once more. How to judge: every man walks round to the rear and goes over the ramp, in and out, one after another; the ramp is down before the first man and up after the last; out, they stand behind the vehicle. Fail: a man appears beside the hull or in his seat, or walks through the vehicle."
+ },
+ "entities": {
+  "cb19cc4a-424c-59c2-9df7-a6b18b52bdfe": {
+   "SimTransform": {
+    "Position": [
+     600,
+     140,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 101
+   },
+   "EntityInfo": {
+    "Name": "Bradley",
+    "ForceId": "Friend"
+   }
+  },
+  "afe63464-7df4-5529-911c-08860e5a2891": {
+   "SimTransform": {
+    "Position": [
+     596,
+     147,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Bradley Team",
+    "ForceId": "Friend"
+   }
+  },
+  "77b73acd-c82b-5ad3-9437-4422ed8f310b": {
+   "SimTransform": {
+    "Position": [
+     602.0,
+     147,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Bradley Soldier 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "afe63464-7df4-5529-911c-08860e5a2891",
+    "Designation": "SquadLeader"
+   }
+  },
+  "7d963509-3610-5f1b-a0d0-97689381855e": {
+   "SimTransform": {
+    "Position": [
+     600.5,
+     147,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Bradley Soldier 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "afe63464-7df4-5529-911c-08860e5a2891",
+    "Designation": "Wingman"
+   }
+  },
+  "929daf0d-4de9-57a2-aa13-88211fc3e6d6": {
+   "SimTransform": {
+    "Position": [
+     599.0,
+     147,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Bradley Soldier 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "afe63464-7df4-5529-911c-08860e5a2891",
+    "Designation": "Wingman"
+   }
+  },
+  "6c80774d-0ad5-5124-b466-c47731a4cc59": {
+   "SimTransform": {
+    "Position": [
+     597.5,
+     147,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Bradley Soldier 4",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "afe63464-7df4-5529-911c-08860e5a2891",
+    "Designation": "Wingman"
+   }
+  },
+  "8d5c9aad-e25a-5191-b527-3b03800c6779": {
+   "SimTransform": {
+    "Position": [
+     596.0,
+     147,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Bradley Soldier 5",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "afe63464-7df4-5529-911c-08860e5a2891",
+    "Designation": "Wingman"
+   }
+  },
+  "d9770c77-efd4-5203-bfff-07deb656653d": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Bradley: get in (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Bradley: get in",
+      "subject": "afe63464-7df4-5529-911c-08860e5a2891"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "afe63464-7df4-5529-911c-08860e5a2891",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "cb19cc4a-424c-59c2-9df7-a6b18b52bdfe",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "e4ef5ccc-ffd0-5998-a4b8-a3001e289ce5": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Bradley: get out (t = 60 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Bradley: get out",
+      "subject": "afe63464-7df4-5529-911c-08860e5a2891"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 60
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "afe63464-7df4-5529-911c-08860e5a2891",
+        "behavior": "SquadDismount",
+        "params": {
+         "timeoutSeconds": 40
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "cff4314e-0dc0-55f0-88eb-1445781c9b6a": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Bradley: get in again (t = 100 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Bradley: get in again",
+      "subject": "afe63464-7df4-5529-911c-08860e5a2891"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 100
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "afe63464-7df4-5529-911c-08860e5a2891",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "cb19cc4a-424c-59c2-9df7-a6b18b52bdfe",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "ed96df48-d9a2-529f-b9e2-f0a52be7b52f": {
+   "SimTransform": {
+    "Position": [
+     600,
+     175,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 143
+   },
+   "EntityInfo": {
+    "Name": "Amtrac",
+    "ForceId": "Friend"
+   }
+  },
+  "a6d870f5-8589-5ae8-900a-313e887ec52a": {
+   "SimTransform": {
+    "Position": [
+     596,
+     182,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Amtrac Team",
+    "ForceId": "Friend"
+   }
+  },
+  "799a9a19-813e-5f9c-a22b-858c3465e8c3": {
+   "SimTransform": {
+    "Position": [
+     602.0,
+     182,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Amtrac Soldier 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+    "Designation": "SquadLeader"
+   }
+  },
+  "4636afd9-b46a-547c-a5f6-ffbd2943df6b": {
+   "SimTransform": {
+    "Position": [
+     600.5,
+     182,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Amtrac Soldier 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+    "Designation": "Wingman"
+   }
+  },
+  "a5c5489d-f182-57dc-b87e-951a4c5ca598": {
+   "SimTransform": {
+    "Position": [
+     599.0,
+     182,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Amtrac Soldier 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+    "Designation": "Wingman"
+   }
+  },
+  "ce5b35f9-a051-53fe-aa3b-31ec1245ca29": {
+   "SimTransform": {
+    "Position": [
+     597.5,
+     182,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Amtrac Soldier 4",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+    "Designation": "Wingman"
+   }
+  },
+  "d03dbe49-ec91-515a-9b33-71f421c10f00": {
+   "SimTransform": {
+    "Position": [
+     596.0,
+     182,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Amtrac Soldier 5",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+    "Designation": "Wingman"
+   }
+  },
+  "d27e75b6-3875-511b-aac3-7adde89334c0": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Amtrac: get in (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Amtrac: get in",
+      "subject": "a6d870f5-8589-5ae8-900a-313e887ec52a"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "ed96df48-d9a2-529f-b9e2-f0a52be7b52f",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "8035cc4a-1976-5fc0-9e6a-8501c6c08600": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Amtrac: get out (t = 60 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Amtrac: get out",
+      "subject": "a6d870f5-8589-5ae8-900a-313e887ec52a"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 60
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+        "behavior": "SquadDismount",
+        "params": {
+         "timeoutSeconds": 40
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "555a78f6-4932-59a9-bb59-27f8dc1dafa7": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Amtrac: get in again (t = 100 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Amtrac: get in again",
+      "subject": "a6d870f5-8589-5ae8-900a-313e887ec52a"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 100
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a6d870f5-8589-5ae8-900a-313e887ec52a",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "ed96df48-d9a2-529f-b9e2-f0a52be7b52f",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "ec2e4cca-6ee2-5b9b-bbbc-9295a36d58ce": {
+   "SimTransform": {
+    "Position": [
+     600,
+     210,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2001
+   },
+   "EntityInfo": {
+    "Name": "Apc",
+    "ForceId": "Friend"
+   }
+  },
+  "da4263ad-d8b9-5cec-b083-501984bd5d51": {
+   "SimTransform": {
+    "Position": [
+     596,
+     217,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Apc Team",
+    "ForceId": "Friend"
+   }
+  },
+  "40090888-1353-57fa-aa46-c7bfb8145854": {
+   "SimTransform": {
+    "Position": [
+     602.0,
+     217,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Apc Soldier 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+    "Designation": "SquadLeader"
+   }
+  },
+  "b866e16f-d1b9-5ab0-a2e4-f2e3badfa51e": {
+   "SimTransform": {
+    "Position": [
+     600.5,
+     217,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Apc Soldier 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+    "Designation": "Wingman"
+   }
+  },
+  "2f1c5615-c4aa-54c1-bee7-be5b8fc5ff18": {
+   "SimTransform": {
+    "Position": [
+     599.0,
+     217,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Apc Soldier 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+    "Designation": "Wingman"
+   }
+  },
+  "e89910b7-40f9-54ee-a57e-82a97d6684d3": {
+   "SimTransform": {
+    "Position": [
+     597.5,
+     217,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Apc Soldier 4",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+    "Designation": "Wingman"
+   }
+  },
+  "487d245e-7433-59ca-9be3-0c78a9b2c097": {
+   "SimTransform": {
+    "Position": [
+     596.0,
+     217,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Apc Soldier 5",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+    "Designation": "Wingman"
+   }
+  },
+  "55a2825b-f46b-5f9e-b25b-fefc59239d44": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Apc: get in (t = 2 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Apc: get in",
+      "subject": "da4263ad-d8b9-5cec-b083-501984bd5d51"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "ec2e4cca-6ee2-5b9b-bbbc-9295a36d58ce",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "90175e98-892a-585d-bd78-7aec9f975a39": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Apc: get out (t = 60 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Apc: get out",
+      "subject": "da4263ad-d8b9-5cec-b083-501984bd5d51"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 60
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+        "behavior": "SquadDismount",
+        "params": {
+         "timeoutSeconds": 40
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "1de1edc5-2770-5bad-a89a-361dcb641aff": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Rule Apc: get in again (t = 100 s)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Apc: get in again",
+      "subject": "da4263ad-d8b9-5cec-b083-501984bd5d51"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 100
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "da4263ad-d8b9-5cec-b083-501984bd5d51",
+        "behavior": "SquadEmbark",
+        "params": {
+         "vehicle": "ec2e4cca-6ee2-5b9b-bbbc-9295a36d58ce",
+         "timeoutSeconds": 70
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
