@@ -12,7 +12,7 @@ Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46eh
 ## 1. Now
 
 ⭐ **`2026-12-31` 21:00 — the queue, in order:**
-idle — waiting for a handoff (✅ CE-3936 the beacon / siren flicker fixed; three older reds reported).
+✅ CE-3936 · 🟡 **CE-13442** a hit SUMO car keeps its look ([note](NOTE_Coordinator_To_Backend_CE13442_Narrowed.md)) — BUILDING 14:50 · next: **CE-13445** household trips, the engine half ([steer](STEER_Coordinator_To_Backend_CE13445_Planner_To_The_Brain.md), [scenarios](NOTE_Coordinator_To_Backend_CE13445_Scenarios.md)).
 ✅ done today: CE-3935 (replay-analysis machinery), CE-3940 (headless 60 Hz, regular tick), CE-3939 (the recorder hole behind the replay crash), CE-13414 (two red rails). Filed: CE-3936, CE-3937, CE-3938, CE-3941 (unreal-ig: Windows timing), CE-3942.
 
 ⭐⭐⭐ `2026-12-21` OVERNIGHT — THE DRONE WAR (user: *"build all of them one by one. Work autonomously overnight. Do not stop. If you get stuck on some item or
