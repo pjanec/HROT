@@ -22,8 +22,31 @@ namespace Fdp.Toolkit.Behavior
             => template == null ? Array.Empty<OpeningDto>() : s_cache.GetValue(template, Resolve);
 
         private static OpeningDto[] Resolve(TkbTemplate t)
-            => MergeById(Fdp.Toolkit.Physics.BodyParts.BodyZones.ClassOpeningsOf(t.DisType), t.GetDescriptor<VehicleOpeningsDto>()?.Openings,
-                         static o => o.Id, static o => o.Remove, VehicleOpenings.Capacity);
+        {
+            var all = MergeById(Fdp.Toolkit.Physics.BodyParts.BodyZones.ClassOpeningsOf(t.DisType), t.GetDescriptor<VehicleOpeningsDto>()?.Openings,
+                                static o => o.Id, static o => o.Remove, VehicleOpenings.Capacity);
+            for (int i = 0; i < all.Length; i++) all[i] = Shaped(t, all[i]);
+            return all;
+        }
+
+        /// <summary>A rear ramp nobody measured: its hinge this high (m; the floor of the troop compartment), this long (m), at most this wide (m) and this share of the hull's width. ⚠ Design values.</summary>
+        public const float RampHingeM = 0.75f, RampLengthM = 1.75f, RampWidthM = 1.8f, RampWidthShare = 0.5f;
+
+        /// <summary>A LAND vehicle men do not walk about in: its type has ground dimensions and no deck.</summary>
+        private static bool IsPlainLandVehicle(TkbTemplate t) => t.GetDescriptor<VehicleParametersDto>() is { Length: > 0f } && t.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>() == null;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16050</c> (Vehicle Appearance §6h.3) — a land vehicle's ramp with NO SHAPE (the class template knows only that there is one: the Bradley's, the AAV7's, the demo APC's) gets one from the type's own body:
+        /// hinged on its bottom edge at the rear face, its lip on the ground behind. Without one it was a state with no place: its men were set down beside the hull while it opened. A type's own measured shape wins (the Puma's).
+        /// </summary>
+        private static OpeningDto Shaped(TkbTemplate t, OpeningDto o)
+            => o.Kind != OpeningKind.Ramp || o.LengthM > 0f || !IsPlainLandVehicle(t) ? o
+               : o with
+               {
+                   HingeX = -0.5f * t.GetDescriptor<VehicleParametersDto>()!.Length, HingeY = 0f, HingeZ = RampHingeM, LengthM = RampLengthM,
+                   WidthM = MathF.Min(RampWidthM, RampWidthShare * t.GetDescriptor<VehicleParametersDto>()!.Width),
+                   DownDegrees = 90f + MathF.Asin(RampHingeM / RampLengthM) * 180f / MathF.PI, FacingDegrees = 180f,
+               };
 
         /// <summary>
         /// ⭐ THE class-template merge (HL-12's rule, ONE copy — openings and lights share it, CE-4670): the class's entries by id, then the type's — an entry with
@@ -61,8 +84,18 @@ namespace Fdp.Toolkit.Behavior
             var role = repo.IsComponentTypeRegistered<CarrierSeats>() && repo.HasComponent<CarrierSeats>(vehicle) && (uint)seat < (uint)PassengerBuffer.Capacity
                 ? repo.GetComponentRO<CarrierSeats>(vehicle).Roles[seat] : SeatRole.Passenger;
             int mask = ServingMask(openings, seat, role);
+            bool land = IsPlainLandVehicle(type);
             for (int i = 0; i < openings.Length; i++)
-                if ((mask & (1 << i)) != 0 && openings[i].Kind == OpeningKind.Ramp && openings[i].LengthM > 0f) { slot = i; ramp = openings[i]; return true; }
+                if ((mask & (1 << i)) != 0 && openings[i].Kind == OpeningKind.Ramp && openings[i].LengthM > 0f) { slot = i; ramp = openings[i]; break; }
+            // ⭐ CE-16050 — a crew seat with no door of its own (the gunner inside the demo APC): out through the back, as everybody
+            if (slot < 0 && land && seat >= 0)
+            {
+                for (int i = 0; i < openings.Length; i++) if (openings[i].Kind == OpeningKind.Door && openings[i].HasPoint) return false;
+                for (int i = 0; i < openings.Length && slot < 0; i++) if (openings[i].Kind == OpeningKind.Ramp && openings[i].LengthM > 0f) { slot = i; ramp = openings[i]; }
+            }
+            if (slot < 0) return false;
+            if (!land || RampTraffic.FootInReach(repo, vehicle, ramp)) return true;
+            slot = -1; ramp = null!;   // ⭐ CE-16050 — afloat (the AAV7 swims): nobody walks down it into deep water; he leaves as from a vehicle without one
             return false;
         }
 

@@ -1510,6 +1510,7 @@ needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (th
 | 📐 measured (ir-incident-medics) | ⭐ as built | rail |
 |---|---|---|
 | the medics ran the soldiers' BOUND (crouched → prone → crouched every 1.5 s): `TacticalGait.Threatened` counted the police they saw and the crowd's footsteps they heard | a NEUTRAL man is threatened only by FIRE — a hit, a near miss, a heard shot / blast / flame (`IsFire`); the men he knows are no threat to him. ⭐ And nobody is threatened by a NEUTRAL he remembers — the one enemy test's rule (`SquadContacts.IsEnemy`, CE-2353) | `TacticsTreesTests.CE13435_ANeutralMan_*` |
+| ⭐ **CE-13464** (`2027-01-01`) — the officers bounded (crouched → prone → run) at a goring buffalo and a biting dog | an ANIMAL is no fire threat: a remembered, heard or squad-pool animal never makes the bound (it stays an enemy for ENGAGING it — `SquadContacts.IsEnemy` unchanged); and a HIT (any health drop) with no near miss while an animal he knows is within `BiteReachMetres` (8 m — it attacks from 6 m, bites, backs off; 📐 4.0–4.6 m off him while the Hit was fresh) is a BITE, not a round | `TacticsTreesTests.CE13464_*` |
 | one medic per casualty | ⭐ drone's CE-15056 (the farther of two medics lets go) — ⛔ not built twice here (coordinator STEER `CE13435_Not_Fear_Side_Blind_Threat`) | — |
 | the scenario rows | ⭐ the coordinator's two CE-13435 realism rows (no stance flicker, 4 changes in 10 s · one medic treats a casualty — `close` + `gesturing`, CE-13436's grammar), in `lc-showcase-square` and now `ir-incident-medics`. ⚠ A treatment re-kneel (kneel, rise as the man shifts, kneel again: 3 changes in 6 s) is within the row — measured, not a defect | — |
 
@@ -1552,6 +1553,36 @@ unload per vehicle kind.*
 | "at the hospital" includes its ROOF PAD (`StationDto.Pad`, the one "where a station's aircraft lands") | 📐 the pad stands 21 m from the landing, the station's point 31 m — beyond `AtHospitalM` (25 m). ⚠ The scenario's roof stop and the type's pad are not the same point (the design asks them to be, §10.1); within 25 m of the pad is close enough to count, not exact |
 | ⭐ the paramedic, pilot and crewman STAY ABOARD | the ground ambulance's rule (CE-13348: only the hurt are admitted; the crew ride on) — one rule for both carriers; a flight crew returns to its machine for the next call, and a man left on a roof with no way into the building reads worse than a crew with its aircraft. ⛔ Not decided by the user yet — named in the note |
 | the hold ends once no CASUALTY rides — for an ambulance-service flyer at a hospital only | ⛔ a troop helicopter unloading near a hospital keeps "nobody alive aboard" |
+
+#### 20.1f The medics never finish at the armed response — measured, two decisions open *(behaviors, `2027-01-01`; CE-13462; build-state: DESIGN)*
+
+📐 Measured live, `lc-showcase-armed-response` (HTTP probe every 5 s, 180–470 s; the user's own recording `ca675169` is on unreal-ig's node):
+
+| when | what |
+|---|---|
+| 300–322 s | both ambulances at the scene, all four medics out |
+| 362–368 s | ambulance 2 takes gangster 4 and leaves with medic 1640 — **medic 1639 is left behind** |
+| 322–407 s | gangster 1 (alive, 1.6 HP) is passed from carrier 1622 to medic 1636, put down, seated in ambulance 1 at 407 s (85 s) |
+| 413–418 s | ambulance 1 leaves with 1636 and the gangster — **medic 1635 is left behind**; medic 1639 is found DEAD 1.5 m from where it pulled away (→ aero's CE-13438, a vehicle backing into a man on foot) |
+| 418–480 s | two guards, two gangsters and the dead medic lie there; no ambulance; medic 1635 in `MedicalResponse` with no vehicle — the user's *"medics standing among the dead"* |
+
+```mermaid
+sequenceDiagram
+    participant M as MedicalResponse (a medic)
+    participant C as CasualtyClaim (his, Boards = his ambulance)
+    participant E as EmergencyRun (the ambulance, Working leg)
+    M->>M: his partner seats the casualty
+    E->>E: CarriesCasualty true, MedicComes false (no live claim names it)
+    E->>E: leaves - the second medic never asked it to wait
+    Note over M,E: GoBack (the claim that makes it wait) fires only when NOTHING is left to treat - the dead keep him "busy" for ever
+```
+*What the picture shows that prose hid: the waiting already exists (`MedicComes`, CE-15056); the medic simply never asks for it while the dead remain.*
+
+| decision | options | ⭐ lean |
+|---|---|---|
+| **① who goes with the loaded ambulance** | A: a medic with no LIVING man in hand goes back (`GoBack`) as soon as his own ambulance carries a casualty · B: every medic's claim names his ambulance while he works, so it waits for the whole crew | **A** — the crew leaves together; a dead medic holds no claim (`MedicComes` skips the dead). ⚠ a medic mid-treatment of a second man is still left (a row of its own) · B makes a P1 wait in the ambulance while a partner treats another |
+| **② the dead** (§10a: *after the living, in the same ambulances*) | A: after admitting, the ambulance comes BACK to its stand while bodies remain unloaded at its incident · B: a body rides in a free seat of the run that takes the last living man | **A** — keeps §10a's "after the living" literally; B is simpler but breaks it. ⛔ awaiting the user |
+| ③ the hurt gangster under guard | the row's *"or the design says how"* | not measured yet — in this run no officer went with him |
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
