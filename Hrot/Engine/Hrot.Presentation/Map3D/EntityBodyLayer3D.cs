@@ -260,6 +260,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     public void Draw3D(RenderContext ctx)
     {
         AmbientDrawn = 0; DeadAnimalsDrawn = 0; FlockBirdsDrawn = 0;
+        SittersDrawn = 0;   // ⭐ CE-13406
         BodiesDrawn = PartsDrawn = DoorsDrawn = JumpsDrawn = CarriedDrawn = GunnersDrawn = GunnersTurned = PillionsAimed = ShoulderedDrawn = FaceDetailsDrawn = StainsDrawn = DetailsDrawn = LittersDrawn = TeamLoadsDrawn = 0;
         DescentsDrawn = CanopiesDrawn = RopesDrawn = CutRopesDrawn = 0;
         CargoCanopiesDrawn = CargoPlatformsDrawn = 0;
@@ -455,6 +456,15 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                 }
                 motion = SeatedMotion(world, e, carriage, body, look.Soldier, simTime);   // ⭐ CE-4621 — astride a bike: the lean, or the turn to his aim
             }
+            else if (look.Family == VisualFamily.Person && BenchSitter(world, e, carriage))
+            {
+                // ⭐ CE-13406 (PB-11) — sitting on a bench: the seated figure, his hips at seat height, facing as his body does
+                parts = BlockFigure.Seated(legsOut: false, look.Soldier, talking: Fdp.Toolkit.Combat.Gestures.Of(world, e) == Fdp.Toolkit.Combat.GestureKind.SittingTalking);
+                body = Matrix4x4.CreateTranslation(0f, 0f, SeatHeightM) * body;
+                motion = MotionPose.Still with { HipZ = 0.5f };
+                SittersDrawn++;
+                LastSitterHipZ = body.Translation.Z;
+            }
             else if (look.Family == VisualFamily.Person)
             {
                 armed |= Fdp.Toolkit.Combat.HeldItems.Of(world, e) == Fdp.Toolkit.Combat.Components.HeldItemKind.Weapon;   // ⭐ CE-13393 — a civilian with a drawn weapon: the armed figure, his own clothes
@@ -642,6 +652,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             }
             BodiesDrawn++;
         }
+        DrawBenches(world);   // ⭐ CE-13406
         DrawAmbient(world, tkb, shader, simTime);   // ⭐ CE-4031 (AQ93 §15.8) — SUMO's far people and cars, as ours
         _surface.Plain(shader);   // ⭐ CE-1101 — every later draw (and the next frame's terrain) is plain
         DrawCarried(world, shader);   // ⭐ CE-1085 — pass 2 (⭐ CE-4555 — no per-frame closure: a wreck is read inside)
@@ -1065,6 +1076,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     {
         var kind = Fdp.Toolkit.Combat.Gestures.Of(world, e);
         if (kind == Fdp.Toolkit.Combat.GestureKind.None || carriage.Kind != CarriageKind.Free) return parts;
+        if (kind is Fdp.Toolkit.Combat.GestureKind.Sitting or Fdp.Toolkit.Combat.GestureKind.SittingTalking) return parts;   // ⭐ CE-13406 — the seated figure is the whole pose
         if (Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e) || Cowers(world, e, soldier)) return parts;
         var stance = DrawnStanceOf(world, e);
         if (stance is not (StanceId.Standing or StanceId.Crouched)) return parts;
