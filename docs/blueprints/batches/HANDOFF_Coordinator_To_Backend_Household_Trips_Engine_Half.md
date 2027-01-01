@@ -8,11 +8,22 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: household trips — CE-13445 (`2027-01-01`)
 
-Dispatched at `069ab8c06d`. Your scope is FROZEN at that sha. ⭐ Start: **after CE-3936 and CE-13442**. 🔒 User: *"Sumo can drive the car in front of the garage, but I guess the HROT needs to take over, drive the car into the garage, and remove the car after the garage door has closed, so that removal is not visually distracting, and the reverse operation when we are creating the car."*
+Dispatched at `<DISPATCH>` (⭐ RE-DISPATCHED under rule 1a — the first stamp `069ab8c06d` was never merged by backend nor started, ancestry checked 13:00; the change is the ORDER section below). Your scope is FROZEN at that sha. ⭐ Start: **after CE-3936 and CE-13442**. 🔒 User: *"Sumo can drive the car in front of the garage, but I guess the HROT needs to take over, drive the car into the garage, and remove the car after the garage door has closed, so that removal is not visually distracting, and the reverse operation when we are creating the car."*
 
 | row | what |
 |---|---|
 | **CE-13445** | HOUSEHOLD TRIPS, THE ENGINE HALF ([Pattern of Life §8.1–§8.3](../designs/city-life/DESIGN_City_Pattern_Of_Life.md); §8.3 the order): ① G2 — each house garage / car-park / underground entrance records its DRIVEWAY / ENTRANCE road point, and a trip to it ends there, not on the road nearest the destination · ② C-2 — the two switches keeping ONE network id: ours → a plain SUMO vehicle at the driveway road point, and SUMO → ours at the destination's road point through the ONE conversion path (AQ93's hit-car path, with CE-13442's type + paint kept) · ③ §8.2 — hidden places (house garages, underground levels, covered decks) and open lots with their bays derived at load; the open lot's bay table (C-4, unmanaged, recorded, written only by the muscle's serial step, grants in entity-id order) · ④ C-1 / C-5 — the `TripGenerator` on the muscle: PL-5's ONE hourly profile shared with SUMO's demand (no trip counted twice), seeded, the trip table by car id (unmanaged, recorded), a cap on cars ours at once; it asks for car + driver through the existing creation path. ⛔ None of the taxi's files (drone, CE-13444). Done: `pl-underground`, `pl-carpark-ramp`, `pl-rush-hour` green (§8.3 rows), `pl-house-garage` ④ ⑥ green with a stub trip brain, `pl-regression` green; the smoke. |
+
+## ⭐⭐⭐ THE ORDER — the SHARED pieces first, one owner each *(the user: "keep the overlap, let backend run in parallel. Just make sure the shared parts are created first, of course.")*
+
+Drone builds three pieces FIRST in its taxi (CE-13444, [the steer](STEER_Coordinator_To_Drone_Taxi_Shared_Pieces_First.md)) and pushes each with a note: **S-1 the spot query** (PL-1's first slice) · **S-2 the garage end** (made inside with the door shut / removed once shut; the shared close-behind helper, G5) · **S-3 the person step** (board / alight by the door, walk on to a spot). ⛔ **Do NOT build your own copy of any of them.**
+
+| your order | | waits for |
+|---|---|---|
+| **①** G2 — the driveway / entrance road points | not shared | nothing |
+| **②** C-2 — the two switches with ONE id (ours → SUMO; SUMO → ours through the one conversion path, with your CE-13442) | not shared | your CE-13442 |
+| **③** the hidden places and the open lots' bay table (C-4) | not shared | nothing |
+| **④** the `TripGenerator` (C-1 / C-5, PL-5's one profile) — its DESTINATION from S-1 and its car BIRTH / REMOVAL through S-2 | uses drone's S-1 and S-2 | ⭐ S-1 and S-2 pushed — check by ancestry (`git merge-base --is-ancestor <sha> origin/drone`, the sha from drone's note) and merge `origin/drone` when they are in; until then do ① ② ③, and if you reach ④ first, write the trip table and the profile with a stub for the two calls and say so |
 
 ## ⭐⭐ The feature-test scenarios and their success conditions *(copied from the design §8.3 — the durable home; fold any change back there)*
 
