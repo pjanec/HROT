@@ -18,6 +18,8 @@ namespace Fdp.Toolkit.Tkb.Domain
         Landing = 8,
         /// <summary>⭐ <c>CE-13297</c> — an emergency vehicle's beacon (socket <c>light_emergency</c>; ⛔ <c>light_beacon</c> is the aircraft anti-collision).</summary>
         EmergencyBeacon = 9,
+        /// <summary>⭐ <c>CE-13444</c> (T-7) — a taxi's roof sign (socket <c>light_taxi</c>): lit while the taxi is free.</summary>
+        TaxiSign = 10,
     }
 
     /// <summary>⭐ <c>CE-4670</c> (VA-S3, VA-8) — ONE light group of a vehicle type: its id (stable per type), kind, and the model socket a renderer maps it to.</summary>
@@ -26,7 +28,7 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("The group's id, stable per type.")]
         public byte Id { get; init; }
 
-        [Description("Head, Tail, Brake, Interior, Convoy, Searchlight, Nav, AntiCollision, Landing or EmergencyBeacon.")]
+        [Description("Head, Tail, Brake, Interior, Convoy, Searchlight, Nav, AntiCollision, Landing, EmergencyBeacon or TaxiSign.")]
         public LightKind Kind { get; init; }
 
         [Description("The model socket a renderer maps the group to.")]

@@ -7,7 +7,9 @@ namespace Fdp.Toolkit.Tkb.Domain
     /// service (<see cref="StationDto"/>) and a vehicle's (<see cref="EmergencyServiceDto"/>): a hospital's station is <see cref="Ambulance"/>.
     /// </summary>
     public enum EmergencyService : byte { Police = 0, Fire = 1, Ambulance = 2, News = 3,
-        /** ⭐ CE-13391 (Everyday Calls §15) — the police's ARMED RESPONSE vehicle: kept at a police station, sent only when a call says shots are fired; ⛔ never an ordinary patrol car (it is no Police asset to the HQ) */ ArmedResponse = 4 }
+        /** ⭐ CE-13391 (Everyday Calls §15) — the police's ARMED RESPONSE vehicle: kept at a police station, sent only when a call says shots are fired; ⛔ never an ordinary patrol car (it is no Police asset to the HQ) */ ArmedResponse = 4,
+        /** ⭐ CE-13444 (DESIGN_Taxi_Service.md T-3) — a TAXI station shares the station, its stock and its launch. ⛔ No incident asset, and a taxi itself is no emergency vehicle: Car_Taxi carries no
+            <see cref="EmergencyServiceDto"/> (no beacon, no siren, no priority). */ Taxi = 5 }
 
     /// <summary>
     /// ⭐ <c>CE-13294</c> (§19.1, D-2) — a type that is a STATION: a small static post standing at its building's vehicle bay. What it holds is its

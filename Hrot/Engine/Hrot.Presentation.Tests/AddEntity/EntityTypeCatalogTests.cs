@@ -816,6 +816,7 @@ public sealed class EntityTypeCatalogTests
         178 Police cruiser | dis 1.1.0.81.213.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         179 Armed response vehicle | dis 1.1.0.81.210.1.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         180 VAB armoured personnel carrier | dis 1.1.71.2.200.0.0 | family Afv | folder Platform/Land/France/Armored Fighting Vehicle | icon _afv
+        181 Taxi | dis 1.1.0.81.214.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -921,6 +922,7 @@ public sealed class EntityTypeCatalogTests
         661 Fire station | dis 5.1.0.30.211.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         662 Police station | dis 5.1.0.30.212.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         663 News station | dis 5.1.0.30.213.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
+        664 Taxi station | dis 5.1.0.30.214.0.0 | family StationPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled

@@ -149,6 +149,9 @@ namespace Hrot.Map.Common
         public const long Car_ArmedResponse = 179;
         /// <summary>⭐ <c>CE-13418</c> — the VAB, a French 4×4 armoured personnel carrier: ten men who leave by its two rear doors. Unarmed.</summary>
         public const long Apc_Vab = 180;
+        /// <summary>⭐ <c>CE-13444</c> (docs/designs/city-life/DESIGN_Taxi_Service.md T-8) — the TAXI: the city cruiser's body, doors and seats in a taxi's colour, a civilian driver, a roof sign instead of the beacon.
+        /// ⛔ A permanent wire value (181 measured free on every lane, 2027-01-01).</summary>
+        public const long Car_Taxi = 181;
         /// <summary>⭐ <c>CE-3908</c> (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships, one per IG kit (the IG maps by TKB id):
         /// two crude TANKERS (Suezmax 322 m, VLCC-like 303 m), a small CONTAINER FEEDER (64 m) and two armed PATROL BOATS (18 m, 22 m; a 12.7 mm bow turret, the
         /// M21 a second facing aft). ⛔ Permanent wire values (171–175 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-27).</summary>
@@ -300,6 +303,8 @@ namespace Hrot.Map.Common
         public const long Station_Fire = 661;
         public const long Station_Police = 662;
         public const long Station_News = 663;
+        /// <summary>⭐ <c>CE-13444</c> — the TAXI station's post. ⛔ A permanent wire value (664 measured free on every lane, 2027-01-01).</summary>
+        public const long Station_Taxi = 664;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
