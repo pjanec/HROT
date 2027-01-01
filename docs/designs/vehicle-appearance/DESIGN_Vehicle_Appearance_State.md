@@ -664,10 +664,10 @@ sequenceDiagram
   participant B as BoardingDoors
   participant L as the man
   M->>A: DisembarkEntityCommand
-  A->>B: DoorFor(his seat): his door, else the nearest free one; or his ramp
+  A->>B: DoorFor(his seat): his door, else the nearest free one, or his ramp
   alt it rolls, or a hull stands in every door
-    A-->>M: no, and why (he asks again himself, while his order lasts)
-  else another man is in that doorway
+    A-->>M: no, and why. He asks again himself while his order lasts
+  else the doorway is in use
     A->>A: held, asked again next frame
   else
     A->>L: crossing 10 from his seat to that door's point (or the ramp's foot)
