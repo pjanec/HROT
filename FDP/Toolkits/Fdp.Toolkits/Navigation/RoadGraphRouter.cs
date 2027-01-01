@@ -256,18 +256,54 @@ namespace Fdp.Toolkit.Navigation
                 ? (_forward[0] ? roads.Segments[_segments[0]].StartNodeIndex : roads.Segments[_segments[0]].EndNodeIndex)
                 : (_exitViaStartNode ? roads.Segments[_exit.Segment].StartNodeIndex : roads.Segments[_exit.Segment].EndNodeIndex);
             float entryEnd = firstNode == se.StartNodeIndex ? 0f : se.Length;
+            int leg = output.Count;
             Partial(roads, _entry.Segment, _entry.Along, entryEnd, output, z, lane);
 
             for (int i = 0; i < _segments.Count; i++)
             {
                 var seg = roads.Segments[_segments[i]];
+                int joint = output.Count;
                 if (_forward[i]) Partial(roads, _segments[i], 0f, seg.Length, output, z, lane);
                 else Partial(roads, _segments[i], seg.Length, 0f, output, z, lane);
+                if (lane) leg = JoinLanes(output, leg, joint);
             }
 
             var sx = roads.Segments[_exit.Segment];
+            int last = output.Count;
             Partial(roads, _exit.Segment, _exitViaStartNode ? 0f : sx.Length, _exit.Along, output, z, lane);
+            if (lane) JoinLanes(output, leg, last);
         }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13461</c> (📄 docs/designs/vehicle-tactics/DESIGN_Road_Convoy.md S-4) — at a node, the lane it comes in by and the lane it leaves by are joined WHERE THEY CROSS. ⛔ Each leg ran to / from the line through the node, so a
+        /// right turn overshot its new lane and went back up to the middle of the junction: a hairpin. 📐 <c>lc-showcase-armed-response</c>, east → south at (400, 400): … (400, 395.2), (398.4, 400), (398.4, 395) … — the ambulance drove a
+        /// 270° LEFT turn about the centre (the user). Nearly in line (a straight junction) or turning back ⇒ as emitted. <paramref name="leg"/> = the first point of the leg that came in, <paramref name="joint"/> = the first of the one
+        /// that leaves; returns where the leaving leg now begins.
+        /// </summary>
+        private static int JoinLanes(List<Vector3> output, int leg, int joint)
+        {
+            if (joint - leg < 2 || output.Count - joint < 2) return joint;
+            static Vector2 Xy(Vector3 p) => new(p.X, p.Y);
+            Vector2 a = Xy(output[joint - 1]), b = Xy(output[joint]);
+            Vector2 da = a - Xy(output[joint - 2]), db = Xy(output[joint + 1]) - b;
+            if (da.LengthSquared() < 1e-6f || db.LengthSquared() < 1e-6f) return joint;
+            da = Vector2.Normalize(da); db = Vector2.Normalize(db);
+            float cross = da.X * db.Y - da.Y * db.X;
+            if (MathF.Abs(cross) < JoinMinSine) return joint;
+            var ab = b - a;
+            var x = a + da * ((ab.X * db.Y - ab.Y * db.X) / cross);
+            if (Vector2.Distance(x, a) > JoinReachM || Vector2.Distance(x, b) > JoinReachM) return joint;
+            int from = joint, to = joint;
+            while (from > leg + 1 && Vector2.Dot(Xy(output[from - 1]) - x, da) > -0.1f) from--;       // past the crossing on the way in
+            while (to < output.Count - 1 && Vector2.Dot(Xy(output[to]) - x, db) < 0.1f) to++;         // short of it on the way out
+            float z = output[joint].Z;
+            output.RemoveRange(from, to - from);
+            output.Insert(from, new Vector3(x, z));
+            return from;
+        }
+
+        /// <summary>⭐ <c>CE-13461</c> — two lanes meeting at less than ~12° are not joined at their crossing (it lies far off); nor one farther than this from either lane's end (m).</summary>
+        private const float JoinMinSine = 0.2f, JoinReachM = 25f;
 
         /// <summary>Points from <paramref name="from"/> to <paramref name="to"/> metres along a segment (either direction).</summary>
         private static void Partial(in RoadNetworkBlob roads, int segIndex, float from, float to, List<Vector3> output, Func<int, float, Vector2, float> z, bool keepLane)
