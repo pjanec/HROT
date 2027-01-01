@@ -316,7 +316,8 @@ namespace Hrot.AI.Behaviors.Brains
             public DropState Drop;   // ⭐ CE-13312
             public FetchState Fetch;   // ⭐ CE-13395
             public TalkState Talk;   // ⭐ CE-13405 — appended, so no byte before it moves
-            public BenchState Bench;   // ⭐ CE-13406 — appended last
+            public BenchState Bench;   // ⭐ CE-13406
+            public TaxiRideState Taxi;   // ⭐ CE-13444 — appended last
         }
 
         public static CivilianParams Defaults() => new CivilianParams
@@ -370,6 +371,8 @@ namespace Hrot.AI.Behaviors.Brains
                 Bench = { Share = Math.Clamp(authored.BenchShare, 0f, 1f), TalkShare = talk, MinSeconds = sitLow,   // ⭐ CE-13406
                           MaxSeconds = MathF.Max(sitLow, authored.BenchMaxSeconds > 0f ? authored.BenchMaxSeconds : DefaultBenchMaxSeconds),
                           SearchM = authored.BenchSearchM > 0f ? authored.BenchSearchM : DefaultBenchSearchM },
+                Taxi = { Share = Math.Clamp(authored.TaxiShare, 0f, 1f),   // ⭐ CE-13444
+                         MinMetres = authored.TaxiMinMetres > 0f ? authored.TaxiMinMetres : TaxiRide.DefaultMinMetres, MaxMetres = authored.TaxiMaxMetres > 0f ? authored.TaxiMaxMetres : TaxiRide.DefaultMaxMetres },
             };
         }
 
@@ -419,8 +422,10 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, TalkState>(bb => bb.Params, bb => bb.Talk, Talk);
             var bench = builder.State("Bench")   // ⭐ CE-13406 — declared LAST (no state id moves); it carries every way out Talk has
                 .Activity<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, Bench);
+            var taxi = builder.State("Taxi")   // ⭐ CE-13444 — declared LAST (no state id moves)
+                .Activity<CivilianBlackboard, CivilianParams, TaxiRideState>(bb => bb.Params, bb => bb.Taxi, TaxiRide.Ride);
 
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop, fetch, talk, bench })
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop, fetch, talk, bench, taxi })
             {
                 s.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
                 // ⭐⭐ CE-13333 (PL-8, WC-1) — WHEREVER HE IS, when his call is due he makes it. 📐 Measured on living-town (CE-15037): per-STATE
@@ -432,17 +437,17 @@ namespace Hrot.AI.Behaviors.Brains
             inside.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
             // ⭐ CE-2241 ① (§5h.3) — a man who committed a hostile act raises his hands while the forces cover him: ahead of every other
             //    way out (a wound still wins, priority 2)
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop, talk, bench })
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop, talk, bench, taxi })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Covered).Polled().Priority(1);
             // ⭐⭐ CE-13380 (Everyday Calls §11) — a weapon in view: calm, he keeps away from it; aimed at HIM he stands with his hands up. ⛔ Not a man already running, protesting or rioting
-            foreach (var s in new[] { routine, watch, gather, alarmed, fetch, talk, bench })   // alarmed: he has phoned, or it is no longer aimed: he does not crouch there for as long as he sees it
+            foreach (var s in new[] { routine, watch, gather, alarmed, fetch, talk, bench, taxi })   // alarmed: he has phoned, or it is no longer aimed: he does not crouch there for as long as he sees it
                 s.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, KeepsAway).Polled();
-            foreach (var s in new[] { routine, alarmed, shelter, cower, gather, watch, dispersing, fetch, talk, bench })
+            foreach (var s in new[] { routine, alarmed, shelter, cower, gather, watch, dispersing, fetch, talk, bench, taxi })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Threatened).Polled().Priority(1);
             dispersing.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
             dispersing.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             // ⭐ CE-13312 (SD-2) — a fresh blast drops him flat from wherever fear would have alarmed him; after it: freeze, flee or alarm
-            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot, fetch, talk, bench })   // ⭐ a blast ends a protest too
+            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot, fetch, talk, bench, taxi })   // ⭐ a blast ends a protest too
                 s.On(0).GoTo("Drop").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, BlastFright).Polled().Priority(1);
             drop.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedFrozen).Polled();
             drop.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedPanicked).Polled();
@@ -486,10 +491,14 @@ namespace Hrot.AI.Behaviors.Brains
             bench.On(0).GoTo("Protest").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Protesting).Polled();
             bench.On(0).GoTo("Gather").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Attracted).Polled();
             bench.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, BenchOver).Polled();
+            // ⭐ CE-13444 — a taxi ride: fear, a wound, a weapon and a policeman's warning end it; ⛔ not what is merely interesting (a man whose taxi comes does not join a crowd)
+            routine.On(0).GoTo("Taxi").Guard<CivilianBlackboard, CivilianParams, TaxiRideState>(bb => bb.Params, bb => bb.Taxi, TaxiRide.Due).Polled();
+            taxi.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
+            taxi.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, TaxiRideState>(bb => bb.Params, bb => bb.Taxi, TaxiRide.Done).Polled();
             // ⭐⭐ CE-13320 — A POLICEMAN'S WARNING MOVES THE ONLOOKERS ON, from the modes a man is in while he stands about an incident.
             //   ⛔ NOT from Panic, Shelter, Cower, Casualty, Surrender or Riot: a man already running, hiding, hurt or fighting is not an
             //   onlooker to be moved on, and a shout would not reach him anyway.
-            foreach (var s2 in new[] { routine, watch, gather, protest, talk, bench })
+            foreach (var s2 in new[] { routine, watch, gather, protest, talk, bench, taxi })
                 s2.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, WarnedOff).Polled();
             dispersing.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, Dispersed).Polled();
             gather.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();

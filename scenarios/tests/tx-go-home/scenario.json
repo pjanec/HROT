@@ -1,0 +1,88 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13444 - a free taxi in living-town has had nothing to do for a while and goes home to its station: to the garage, in through the opened door, the door shuts behind it, and only then are the taxi and its driver gone (the station has one more). Judge: it never disappears while the door is open."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000801": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          255.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 664
+      },
+      "EntityInfo": {
+        "Name": "Taxi station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "taxis"
+      },
+      "DroneStock": {
+        "Type0": 181,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 0,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13444000-0000-4000-8000-000000000802": {
+      "SimTransform": {
+        "Position": [
+          150,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi A",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "TaxiDriver",
+        "Params": {
+          "homeAfterSeconds": 20
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

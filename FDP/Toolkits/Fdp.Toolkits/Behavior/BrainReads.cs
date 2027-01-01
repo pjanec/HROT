@@ -21,6 +21,7 @@ namespace Fdp.Toolkit.Behavior
             // measured on the scale rig (CGF, 300 men, squads marching — the survey, HROT_READ_CHECK=2): a squad play reads its members
             ParallelReadCheck.DeclareUnmanaged<SimTransform>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.SopState>();        // ⭐ CE-13444 — whom he calls: a station that dispatches by its type's standing behaviour
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.BehaviorState>();   // ⭐ every unit writes its own in the phase
             // ⭐ CE-4612 — a commander asks whether its member still runs ITS order (CurrentOrders.Of: the member's start record / paused task)
             ParallelReadCheck.DeclareManaged<Fdp.Toolkit.Behavior.Components.BehaviorStartRecord>();
@@ -33,6 +34,8 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Squad.SquadCognitiveState>();          // — and its squad's assigned targets
             ParallelReadCheck.DeclareUnmanaged<Fdp.Core.CommandHierarchy.UnitSubordinate>();      // the ROE through his commander (AimAndFireExecutor)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.CoverClaim>();       // a friend's cover claim (R-4208: seen a tick late)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Civilians.TaxiCall>();                 // ⭐ CE-13444 — the station reads its callers, the driver whether his fare still wants him
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Civilians.TaxiJob>();                  // ⭐ CE-13444 — the dispatcher asks who is free, the customer whether his taxi has come (the taxi's own brain writes it)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.CasualtyClaim>();    // ⭐ CE-15056 — a hurt man asks whether a medic is coming for him (the medic's own brain writes it)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Replication.Components.TkbIdentity>(); // a contact's template (the threat level's weapon count)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.StaticObstacle>();             // CE-7012 — the dozer's blocker (nobody writes it in the phase)

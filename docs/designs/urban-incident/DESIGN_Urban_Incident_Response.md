@@ -2718,6 +2718,9 @@ sequenceDiagram
 | the exit road is the rendezvous: 📐 the loaded ambulance drove 130 m north and back through the scene to a hospital in the west, bumping a parked one | straight home when the exit road makes the way more than 40 m longer |
 | two that meet: nothing braked for one coming the other way, and two nose to nose each waited for the other | Motion Domains §5f.3 |
 | a run on its own way stood still with its move on and nothing noticed: 📐 drone's `tut-119` | after 20 s still it asks for the move again, with fresh tries to get free |
+| a loaded ambulance had its way out turning off before a hurt man 2.3 m ahead, and the 3 m it keeps when driving straight held it for good: 📐 `tut-119` | on a rehearsed way round it creeps past him at the passing crawl, as past a parked car; never nearer its nose than 0.8 m (`CarKinematicsSystem`) |
+| an arriving ambulance at 10 m/s met the loaded one coming out head-on and the knock killed the man aboard: 📐 `ir-incident-medics`, 289 s | within 60 m of a big incident's stand every emergency run drives at `SceneSpeed`, in and out (`EmergencyRunBehavior.OnScene`) |
+| a vehicle with all three tries used waited 20 s more before its move failed | 5 s (`GivesUpAfterSeconds`) |
 
 ⏳ Not here: an empty ambulance nobody needs stays on its stand until the incident closes (CE-13432, §21.5a slice S3). ⚠ The user's full jam was never reproduced headless; each cause above was.
 
