@@ -18,6 +18,8 @@ namespace Fdp.Toolkit.Navigation
         public Vector2 Velocity;
         /// <summary>The vessel (never avoided by itself).</summary>
         public Entity Entity;
+        /// <summary>⭐ CE-16047 — the height of its base (m); only the land table fills it.</summary>
+        public float Z;
     }
 
     /// <summary>
@@ -65,6 +67,56 @@ namespace Fdp.Toolkit.Navigation
                                     Velocity = new Vector2(v.X, v.Y), Entity = e });
             }
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-16047</c> (Motion Domains §5n) — refills the table with the LAND vehicles that stand (under <paramref name="standingMps"/>): what a person on foot goes round. ⛔ None with a layout men walk in (a deck,
+        /// a cabin: its walls and its way aboard are its own, CE-3607), none that rides in another. ⛔ From a SERIAL phase only. 0 B once grown.
+        /// </summary>
+        public void FillStanding(EntityRepository repo, float standingMps)
+        {
+            Clear();
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) return;
+            _standing = _standingOf == repo && _standing != null ? _standing : repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build();
+            _standingOf = repo;
+            foreach (var e in _standing)
+            {
+                if (TryStanding(repo, e, standingMps, out var box)) Add(in box);
+            }
+        }
+
+        /// <summary>⭐ CE-16047 — the one rule: <paramref name="e"/> (with a pose and a collider) is a land vehicle that stands, and its box.</summary>
+        private static bool TryStanding(EntityRepository repo, Entity e, float standingMps, out VesselBox box)
+        {
+            box = default;
+            if (!Fdp.Toolkit.Motion.Locomotions.IsVehicle(repo, e) || Fdp.Toolkit.Motion.Locomotions.SpeedOf(repo, e) >= standingMps || Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e)
+                || repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) return false;
+            ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
+            var (length, width) = Fdp.Toolkit.Spatial.Eqs.VehicleCover.DimensionsOf(repo, e, in repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e));
+            float yaw = Fdp.Toolkit.Terrain.TerrainObstacles.Yaw(t.Rotation);
+            box = new VesselBox { Centre = new Vector2(t.Position.X, t.Position.Y), Axis = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), HalfLength = 0.5f * length, HalfWidth = 0.5f * width, Entity = e, Z = t.Position.Z };
+            return true;
+        }
+
+        [ThreadStatic] private static EntityQuery? t_hulls;
+        [ThreadStatic] private static EntityRepository? t_hullsOf;
+
+        /// <summary>⭐ CE-16047 — does <paramref name="point"/> lie in (or within <paramref name="room"/> m of) a land vehicle that stands? For a brain choosing a PLACE for a man; not per frame per man. 0 B once warm.</summary>
+        public static bool InStanding(EntityRepository repo, System.Numerics.Vector3 point, float standingMps, float room)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) return false;
+            if (t_hullsOf != repo) { t_hulls = repo.Query().With<SimTransform>().With<Fdp.Toolkit.Physics.Components.PhysicsCollider>().Build(); t_hullsOf = repo; }
+            foreach (var e in t_hulls!)
+            {
+                var d3 = repo.GetComponentRO<SimTransform>(e).Position.AsVector3 - point;
+                if (d3.X * d3.X + d3.Y * d3.Y > 400f || MathF.Abs(d3.Z) > 2.5f || !TryStanding(repo, e, standingMps, out var box)) continue;
+                var d = new Vector2(point.X, point.Y) - box.Centre;
+                if (MathF.Abs(Vector2.Dot(d, box.Axis)) < box.HalfLength + room && MathF.Abs(d.Y * box.Axis.X - d.X * box.Axis.Y) < box.HalfWidth + room) return true;
+            }
+            return false;
+        }
+
+        private EntityQuery? _standing;
+        private EntityRepository? _standingOf;
     }
 
     /// <summary>⭐ <c>CE-3866</c> — a mover's kept detour (its own state; unmanaged): which side of which vessel he is rounding. Cleared when his line is clear.</summary>

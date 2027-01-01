@@ -12,7 +12,7 @@ namespace Hrot.Map.Common.Components
     /// §18.1 puts the incident picture on the dispatch HQ.</para>
     ///
     /// <para>⭐ <b>One producer.</b> Only the commander's own <c>SecureScene</c> writes it, on its OWN entity (so the parallel rule holds by
-    /// construction). Behaviors' <c>IncidentPicture</c> (CE-13315) reads THIS when it lands — ⛔ a second "scene secure" is never written.</para>
+    /// construction). The HQ's incident (an <c>IncidentBook</c> slot, CE-13315 / CE-13432) reads THIS when it lands — ⛔ a second "scene secure" is never written.</para>
     ///
     /// <para>⭐ Unmanaged and fixed-size (the NEW COMPONENTS rule), and it changes only when a post changes hands — a handful of times per
     /// cordon, so recording it costs nothing.</para>

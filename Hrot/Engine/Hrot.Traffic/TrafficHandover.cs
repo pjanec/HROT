@@ -55,6 +55,7 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
         bool sized = world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>();
         bool typed = world.IsComponentTypeRegistered<TkbIdentity>();
         bool columns = world.IsComponentTypeRegistered<CarKinem.Formation.FormationController>() && world.IsComponentTypeRegistered<CarKinem.Formation.FormationFollower>();
+        var terrain = world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;   // ⭐ CE-13445 G2
         EntityQuery? followers = null;
         foreach (var e in world.Query().With<NavigationIntent>().With<SimTransform>().With<NetworkIdentity>().Build())
         {
@@ -69,7 +70,9 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
             var front = new Vector2(tf.Position.X, tf.Position.Y) + fwd * (length * 0.5f);
             var (nx, ny) = placement.ToNet(front.X, front.Y);
             var (ax, ay) = placement.ToNet(front.X + fwd.X, front.Y + fwd.Y);   // the heading through the placement (UTM convergence)
-            var dest = new Vector2(intent.FinalDestination.X, intent.FinalDestination.Y);
+            // ⭐ CE-13445 G2 — a destination in a garage / on a deck ends at ITS entrance (the apron, the ramp foot), the road point then nearest that — the arrival test reads the same
+            var entrance = Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.Of(terrain, intent.FinalDestination);
+            var dest = new Vector2(entrance.X, entrance.Y);
             // ⭐ CE-9020 (mode 1 → 2) — SUMO drives to where it CAN take the destination; the rest is ours (MoveToExecutor)
             if (model is not null && TrafficRoadPoint.Near(model, placement, dest, out var road, out _, new Vector2(tf.Position.X, tf.Position.Y), closed)) dest = road;
             var (dx, dy) = placement.ToNet(dest.X, dest.Y);

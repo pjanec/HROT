@@ -3988,6 +3988,8 @@ public sealed class ScenarioChecksTests
         var checks = Parse("""
             { "runFor": 30, "expect": [
                 {"name": "flapping beacon", "on": "flicker", "what": "field", "path": "VehicleLights.Emergency", "who": "Flapper", "changes": 4, "over": 30},
+                {"name": "its siren bit", "on": "flicker", "what": "field", "path": "VehicleLights.Emergency", "mask": 2, "who": "Siren", "changes": 4, "over": 30},
+                {"name": "its beacon bit", "on": "flicker", "what": "field", "path": "VehicleLights.Emergency", "mask": 1, "who": "Siren", "changes": 4, "over": 30},
                 {"name": "steady beacon", "on": "flicker", "what": "field", "path": "VehicleLights.Emergency", "who": "Steady", "changes": 4, "over": 30},
                 {"name": "two on one", "on": "close", "who": "*Medic A", "gesturing": "Treating", "from": "*Hurt A", "m": 2, "around": 2, "for": 3},
                 {"name": "one each", "on": "close", "who": "*Medic B", "gesturing": "Treating", "from": "*Hurt B", "m": 2, "around": 2, "for": 3},
@@ -4008,6 +4010,7 @@ public sealed class ScenarioChecksTests
         {
             Body("Flapper", 1, 500, emergency: t % 2 == 0 ? 3 : 0);
             Body("Steady", 2, 600, emergency: t < 2 ? 0 : 3);
+            Body("Siren", 3, 700, emergency: t % 2 == 0 ? 3 : 1);   // the beacon burns on, the siren comes and goes
             Body("Hurt A 1", 10, 0); Body("Medic A 1", 11, 1, "Treating"); Body("Medic A 2", 12, -1, "Treating");
             Body("Hurt B 1", 20, 100); Body("Hurt B 2", 21, 110); Body("Medic B 1", 22, 101, "Treating"); Body("Medic B 2", 23, 111, "Treating");
             Body("Hurt C 1", 30, 200); Body("Medic C 1", 31, 201, "Treating"); Body("Medic C 2", 32, 199);
@@ -4015,6 +4018,7 @@ public sealed class ScenarioChecksTests
         }
         book.Finish(13);
         var v = book.Verdicts().ToDictionary(x => x.Name, x => x.Ok);
+        Assert.Equal((true, false), (v["its siren bit"], v["its beacon bit"]));
         Assert.Equal((true, false, true, false, false), (v["flapping beacon"], v["steady beacon"], v["two on one"], v["one each"], v["one stands by"]));
         Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "near", "who": "A", "point": [0,0], "around": 2}, {"name": "y", "on": "close", "who": "A", "from": "B", "m": 1, "around": 1}, {"name": "z", "on": "flicker", "what": "field", "who": "A", "changes": 2, "over": 5}] }""", out var bad);
         Assert.Contains(bad, p => p.Contains("around and gesturing belong", StringComparison.Ordinal));

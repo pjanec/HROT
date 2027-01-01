@@ -86,7 +86,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
 | vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 9 |
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
-| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 8 | 8 |
+| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 9 | 9 |
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
@@ -1081,6 +1081,7 @@ Troops board, ride, fire from and dismount buses and APCs, and react when the ve
 - `GROUND-BUS-FIRE-FROM-MOVING` — Men fire out of a moving bus and incoming rounds damage its hull and reach occupants · `bus-firefight-moving`, `tut-83-the-bus`, `tut-83b-under-fire`, `tut-83c-on-the-move`
 - `GROUND-BUS-WINDOWS` — A round breaks only the window pane it hits · `bus-window-shot`
 - `GROUND-SQUAD-BOARDS-ONE` — A squad boards one vehicle: an empty one's driver and gunner seats are taken by its men, a crewed one keeps its crew · `hv-squad-boards-one`
+- `GROUND-SQUAD-APC-REAR` — A squad mounts and dismounts an APC at its rear: round the hull, over the ramp or through the doors one at a time · `hv-squad-rear-ramp`
 - `GROUND-CONVOY-DISMOUNT` — Troops in a halted carrier dismount through its ramp and fight · `uc-convoy-hit`, `uc-urban-battle`
 - `PEOPLE-APC-DROPOFF` — An APC carries a squad, drops it, the squad takes its objective and the APC withdraws · `tut-8a-apc-dropoff`
 

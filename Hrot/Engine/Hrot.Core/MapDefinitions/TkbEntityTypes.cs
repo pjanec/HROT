@@ -479,6 +479,9 @@ namespace Hrot.Map.Common
         // ⛔ PERMANENT WIRE VALUE (as above). ⭐ rules S2-c — a TRIGGER: an objective-like entity (positionless, a brain with no body, ObjectiveStatus with
         //   Role = Trigger) that runs the one `Trigger` behaviour — the §10.11 state machine. Never in the palette.
         public const long Trigger = 8861;
+        // ⛔ PERMANENT WIRE VALUE (as above). ⭐ CE-13449 — a CONTROL MARKER: a place that runs a behaviour for a scenario (the emergency dispatch,
+        //   the background crimes, a city director). A brain with no body and no DIS type: not a military unit on the map or on the wire. Never in the palette.
+        public const long ControlMarker = 8862;
 
         // ⭐ CE-3530 — the TRAINING block 8870–8879, a block like Traffic's and the rules' so two lanes cannot collide. 8870 measured free on every lane 2026-12-04.
         // ⛔ PERMANENT WIRE VALUE (as above). ⭐ marksmanship §25.1 BR-9b (user-approved 2026-12-04) — a COURSE controller: positionless like the Traffic

@@ -19,7 +19,7 @@
       "name": "there is an incident (Called or later)",
       "on": "field",
       "who": "Dispatch",
-      "path": "IncidentPicture.State",
+      "path": "IncidentBook.Slots.0.State",
       "op": "!=",
       "value": "None",
       "after": "the bomb bursts"
@@ -28,7 +28,7 @@
       "name": "it reaches Securing (police on scene)",
       "on": "field",
       "who": "Dispatch",
-      "path": "IncidentPicture.State",
+      "path": "IncidentBook.Slots.0.State",
       "op": "==",
       "value": "Securing",
       "after": "the bomb bursts"
@@ -37,7 +37,7 @@
       "name": "the police lead",
       "on": "field",
       "who": "Dispatch",
-      "path": "IncidentPicture.LeadService",
+      "path": "IncidentBook.Slots.0.LeadService",
       "op": "==",
       "value": "Police",
       "after": "the bomb bursts"
@@ -46,7 +46,7 @@
       "name": "it reaches Working",
       "on": "field",
       "who": "Dispatch",
-      "path": "IncidentPicture.State",
+      "path": "IncidentBook.Slots.0.State",
       "op": "==",
       "value": "Working",
       "after": "it reaches Securing (police on scene)"
@@ -55,7 +55,7 @@
       "name": "the call's casualties are counted (the call says 4)",
       "on": "field",
       "who": "Dispatch",
-      "path": "IncidentPicture.Casualties",
+      "path": "IncidentBook.Slots.0.Casualties",
       "op": ">=",
       "value": 4,
       "after": "the bomb bursts"
@@ -65,7 +65,7 @@
       "never": {
         "on": "field",
         "who": "Dispatch",
-        "path": "IncidentPicture.State",
+        "path": "IncidentBook.Slots.0.State",
         "op": "!=",
         "value": "Working"
       },

@@ -2124,8 +2124,8 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithBehavior(uh60);
             // ⭐ Air Ops slice 2 (docs/designs/air-attack/DESIGN_Air_Operations.md §5, §6) — it FLIES: a route takes it off its gear, rounds
             //   its corners at 60 m, holds 30 m over the ground and sets it down on a Ground waypoint. Public figures, rounded: cruise
-            //   ~70 m/s, climb ~8 m/s; the collider is the fuselage, not the rotor disc. The plain UH-60 (400) stays a static body.
-            foreach (var flying in new[] { TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier, TkbEntityTypes.Heli_UH1Y })   // ⭐ CE-13090 — the carrier flies the same · CE-13187 the UH-1Y
+            //   ~70 m/s, climb ~8 m/s; the collider is the fuselage, not the rotor disc. ⭐ CE-18141 — the plain UH-60 (400) too: ⛔ it was "a static body", yet the picker offers it first, it has a brain and takes orders.
+            foreach (var flying in new[] { TkbEntityTypes.Heli_UH60, TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier, TkbEntityTypes.Heli_UH1Y })   // ⭐ CE-13090 — the carrier flies the same · CE-13187 the UH-1Y
                 builder.WithFlight(flying, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
                 {
                     MaxSpeedMps = 70f, ClimbMps = 8f, TurnRateDeg = 30f, EnduranceSeconds = 7200f,
@@ -2443,6 +2443,18 @@ namespace Hrot.Map.Definitions.Tkb
                 Faction     = ForceId.Neutral,
             });
             tkbDb.Register(trigger);
+            // ⭐ CE-13449 — the control marker: the same bodiless brain, standing somewhere (the dispatch's and the crimes' places come from its position)
+            var marker = new TkbTemplate("Control Marker", TkbEntityTypes.ControlMarker);
+            marker.AddDescriptor(new BehaviorProfileDto
+            {
+                SimTier     = Fdp.Toolkit.Behavior.BehaviorConstants.SimTierTactical,
+                BrainTier   = Fdp.Toolkit.Behavior.BehaviorConstants.BrainTierBTree,
+                CanMove     = false,
+                CanShoot    = false,
+                CanInteract = false,
+                Faction     = ForceId.Neutral,
+            });
+            tkbDb.Register(marker);
             // ⭐ CE-3216 S1 (W-1) — a Weather Region: an area like TacGraphic_Area; its outline, position and WeatherConditions arrive with
             //   the request on the creator and on their descriptors everywhere else.
             var weather = new TkbTemplate("Weather Region", TkbEntityTypes.WeatherRegion);
@@ -2818,7 +2830,7 @@ namespace Hrot.Map.Definitions.Tkb
             Station(TkbEntityTypes.Station_Fire, "Fire station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, pad: false,
                     (TkbEntityTypes.Truck_FireEngine, 3));
             Station(TkbEntityTypes.Station_Police, "Police station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, pad: true,
-                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
+                    (TkbEntityTypes.Car_PoliceCruiser, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
             Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
                     (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
             Station(TkbEntityTypes.Station_Taxi, "Taxi station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Taxi, pad: false,

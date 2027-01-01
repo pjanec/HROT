@@ -213,10 +213,7 @@ namespace Hrot.AI.Behaviors.Brains
                     p.Walks = 0;
                     return NodeStatus.Failure;
                 }
-                // ⭐ CE-13421 — round the vehicle to its door or ramp, never through it: a corner on the way is no walk that failed
-                var door2 = point;
-                if (BoardingDoors.TryPointFor(world, self, vehicle, p.Role, out _)) point = BoardingDoors.RoundHull(world, self, vehicle, point);
-                if (p.Walks > 0 && point != door2 && Vector3.Distance(point, p.WalkTo) > RewalkMetres) p.Walks = 0;
+                // ⭐ CE-13421 / CE-16047 — round the vehicle to its door or ramp: the walker itself goes round what stands (Motion Domains §5n)
                 float gap = Vector3.Distance(at, point);
                 if (p.Walks > 0 && gap < p.Gap - 1f) p.Walks = 0;   // closing on it: not a walk that failed
                 if (p.Walking != 0 && Vector3.Distance(point, p.WalkTo) <= RewalkMetres)

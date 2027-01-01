@@ -13,7 +13,7 @@ namespace Fdp.Toolkits.Tests.Squad.Command
         {
             var world = new EntityRepository();
             world.RegisterComponent<CommandPicture>();
-            world.RegisterComponent<IncidentPicture>();
+            world.RegisterComponent<IncidentBook>();
             return world;
         }
 
@@ -33,13 +33,13 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             var hq = w.CreateEntity();
             var blast = new Vector3(100f, 200f, 0f);
             Ask(w, caller, hq, RequestKind.Casevac, blast, 10.0, count: 4, wia: 3, kia: 1);
-            var p = w.GetComponentRO<IncidentPicture>(hq);
+            var p = w.GetComponentRO<IncidentBook>(hq).Slots[0];
             Assert.Equal((1, IncidentState.Called, blast), ((int)p.Id, p.State, p.Point));
             Assert.Equal((10.0, 10.0), (p.CalledAt.Seconds, p.StateSince.Seconds));
             Assert.Equal((4, 3, 1), ((int)p.Casualties, (int)p.Wia, (int)p.Kia));
 
             Ask(w, caller, hq, RequestKind.Casevac, blast + new Vector3(20f, 0f, 0f), 20.0, count: 2, wia: 5);
-            p = w.GetComponentRO<IncidentPicture>(hq);
+            p = w.GetComponentRO<IncidentBook>(hq).Slots[0];
             Assert.Equal((4, 5, 1), ((int)p.Casualties, (int)p.Wia, (int)p.Kia));
             Assert.Equal(blast + new Vector3(20f, 0f, 0f), p.Point);        // near: the point follows the latest report
             Assert.Equal((IncidentState.Called, 10.0), (p.State, p.CalledAt.Seconds));
@@ -56,9 +56,25 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             var blast = new Vector3(100f, 200f, 0f);
             Ask(w, caller, hq, RequestKind.Police, blast, 10.0);
             Ask(w, caller, hq, RequestKind.Casevac, blast + new Vector3(IncidentPictureOps.DefaultMergeMetres + 1f, 0f, 0f), 11.0, count: 6);
-            var p = w.GetComponentRO<IncidentPicture>(hq);
+            var p = w.GetComponentRO<IncidentBook>(hq).Slots[0];
             Assert.Equal(blast, p.Point);
             Assert.Equal(6, (int)p.Casualties);
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S1 (§21.5a) — the first call opens slot 0 of the HQ's book with <c>Id</c> 1; a later call 500 m away folds into it too,
+        /// and no other slot opens. 🔴 Red-proof (compiles): a call beyond the merge distance opens slot 1 ⇒ slot 1 is not None.</summary>
+        [Fact]
+        public void CE13432_S1_TheFirstCallOpensSlotZero_WithIdOne_AndEveryLaterCallFoldsIntoIt()
+        {
+            using var w = World();
+            var caller = w.CreateEntity();
+            var hq = w.CreateEntity();
+            var blast = new Vector3(100f, 200f, 0f);
+            Ask(w, caller, hq, RequestKind.Police, blast, 10.0);
+            Ask(w, caller, hq, RequestKind.Casevac, blast + new Vector3(500f, 0f, 0f), 11.0, count: 6);
+            var book = w.GetComponentRO<IncidentBook>(hq);
+            Assert.Equal((1, 1, IncidentState.Called, 6), ((int)book.NextId, (int)book.Slots[0].Id, book.Slots[0].State, (int)book.Slots[0].Casualties));
+            for (int i = 1; i < IncidentBook.Capacity; i++) Assert.Equal(IncidentState.None, book.Slots[i].State);
         }
 
         /// <summary>A request that is no emergency makes no picture. 🔴 Red-proof (compiles): the kind test dropped ⇒ a picture for a fire support.</summary>
@@ -68,7 +84,7 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             using var w = World();
             var hq = w.CreateEntity();
             Ask(w, w.CreateEntity(), hq, RequestKind.FireSupport, new Vector3(5f, 5f, 0f), 10.0, count: 3);
-            Assert.False(w.HasComponent<IncidentPicture>(hq));
+            Assert.False(w.HasComponent<IncidentBook>(hq));
             Assert.True(w.HasComponent<CommandPicture>(hq));   // it landed in the command picture as before
         }
 

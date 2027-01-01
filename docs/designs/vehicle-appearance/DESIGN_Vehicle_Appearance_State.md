@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../motion-models/DESIGN_Motion_Domains.md — §5n: a walker goes round ANY vehicle that stands (CE-16047); takes over §6h.2's way round when built
   - ../motion-models/DESIGN_Link_Traversal.md — OWNS the timed crossing (`LinkTraversal`, its kinds and paths) that getting in and out of a vehicle is (§6h)
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — a Beacon light kind and a siren bit on VehicleLights for emergency vehicles
   - ../naval/DESIGN_Gangway.md — a ship's gangway as one more opening (a side ramp)
@@ -467,7 +468,7 @@ lights switch uses, so `LightRuleSystem` stays the only writer.*
 |---|---|
 | wire | `Emergency` (byte) APPENDED at the end of `VehicleLights` — nothing reordered; the IDL regenerated; `wire-id-check.py --ref origin/<lane>` for every lane |
 | beacon | on while the vehicle is switched on (bit 2, the request; engine off too) OR has an unfinished move with `RoadUse.InTrafficPriority` · ⭐ `CE-3918` (`2026-12-29`): a traffic leg that ends short (or no traffic at all) goes on as our own path WITH the priority road use kept, so the beacon and siren stay on (⛔ SUPERSEDED: the drive-on stepped priority down to `StronglyPrefer` and both went dark) |
-| siren | on while it has such a priority move AND moves faster than 0.5 m/s; once sounding it KEEPS down to 0.2 m/s (hysteresis — a creep in a jam does not wail on-off); stopped, stuck or on scene: beacon only. ⛔ SUPERSEDED `2027-01-01` (CE-3936): one threshold for on and off — stop-and-go in the jam toggled it |
+| siren | on while it has such a priority move AND moves faster than 0.5 m/s; once sounding it KEEPS down to 0.2 m/s (hysteresis — a creep in a jam does not wail on-off); a car that STOPS mid-drive (pulling out of its bay, a red light, the jam) keeps it for up to 8 s (`SirenQuietAfterSeconds`; the owner's `VehicleLights.SirenHeldSince`, ⛔ not on the wire) — standing longer is being stuck: beacon only; an ARRIVED car (its drive done) is silent at once. 📐 Measured on `lc-showcase-square` over HTTP: the ambulance paused 5 s at its bay exit and went 15 → 13 → 15 before the hold; stopped, stuck or on scene: beacon only. ⛔ SUPERSEDED `2027-01-01` (CE-3936): one threshold for on and off — stop-and-go in the jam toggled it |
 | ⭐⭐ **CE-3936 (`2027-01-01`) — the ONE writer, kept** | a behaviour that puts the beacon on (a crew RESPONDING) writes the crew's SWITCHES — bit 2 beacon and bit 3 siren: the siren then sounds whenever it moves, a priority move or not (the police car to its stand drives StronglyPrefer), and it is lit and silent while it stands; a crew's manual beacon (bit 2 alone) stays silent — `EmergencyRunBehavior.SetBeacon`, used by the emergency runs and the traffic stop — ⛔ never bits 0 / 1, which the rule recomputes every frame. 📐 Before: `SetBeacon` wrote bits 0 + 1 itself, the rule wiped them the next frame on a car that was not priority-driving ⇒ 3 → 0 → 3 every frame (222 / min in `s6-traffic-stop`; ~2 400 beacon / siren changes in 20 min in `lc-showcase-square`, seen live by the user). Rail `CE3936_ASwitchedBeacon_StaysLitWhileStanding_AndTheSirenHoldsThroughACrawl` |
 | blackout | `Discipline` Blackout / Off: neither lit nor sounding; the switch is kept |
 | types | only a type carrying `Gen.EmergencyService`; it gets light group id 9 `EmergencyBeacon` (socket `light_emergency`) beside its class's groups |
@@ -623,7 +624,77 @@ sequenceDiagram
 | **DB-16** | one man every 0.9 s over the ramp of a vehicle with no deck (`RampPaceSeconds`) | a crossing with a clip as through a door: DB-13 leaves the picture from the foot to the seat to the IG |
 | **DB-17** | nothing turns the APC's rear away from the threat | no design asks for it (searched `docs/` and `.dev/`) |
 
-⭐ Scenario `hv-squad-rear-ramp` (27 rows, small range): a Puma and a VAB. ⚠ **CE-16047, open:** a man walking anywhere else still goes through a parked vehicle: live vehicles are not cut from the walking mesh, only placed obstacles are (`StaticObstacleBake`).
+⭐ Scenario `hv-squad-rear-ramp` (27 rows, small range): a Puma and a VAB. ⭐ CE-16047: the way round is now every walker's own, for any vehicle that stands ([Motion Domains §5n](../motion-models/DESIGN_Motion_Domains.md)); `BoardingDoors.RoundHull` is gone.
+
+### 6h.3 Nobody appears beside a vehicle that has doors *(CE-13447, ship, `2027-01-01`; build-state: READY-TO-BUILD; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Dismount_Through_Doors.md))*
+
+🔒 User: *"make sure this feature works instead of the usual teleporting of the guys from inside the car next to the car"*.
+
+**INVENTORY** *(grep over `TryExit`, `TryEnter`, `StandAt`, `EjectAll`, `DisembarkEntityCommand`, `EjectPassengersCommand`, `ExitKind`, every hit opened; the types by `search_graph` in §6h.2's inventory; coverage cannot be checked through the CLI)*: one arbiter (`EmbarkationSystem`), one way out (`Embarkation.Disembark`), one follower on the node that moves the man (`EmbarkedStateSystem`). ⛔ No third path. They set a man down at once when:
+
+| # | when | where | now |
+|---|---|---|---|
+| T1 | the vehicle rolls at 0.5 m/s or more | `BoardingDoors.TryExit` / `TryEnter`, `Drives` | beside the hull, or in the seat, at once |
+| T2 | his seat is in no door's list, or has no place (the HMMWV's gunner, seat 3) | `BoardingDoors.Of` | the same |
+| T3 | "everyone out" with ONE man aboard who cannot walk | `OutByTheDoors` gives up for all | all set down in a column |
+| T4 | over a ramp with no deck (the Puma) | `Embarkation.Disembark` `overRamp`; `TryEnter` knows doors only | at the foot, or in the seat, at once |
+| T5 | a man who is down, carried, or a load | `Walks` | ⭐ right as it is: others lift him (DB-7) |
+| T6 | a type with no doors at all | DB-1 | ⭐ right as it is |
+| — | a wall or another hull at the door's point | nobody looks | he steps into it |
+
+```mermaid
+classDiagram
+  class EmbarkationSystem { <<exists>> +Execute ; -OutByTheDoors : each man for himself  CHANGED }
+  class Embarkation { <<exists>> +Disembark : ramp crossing  CHANGED }
+  class EmbarkedStateSystem { <<exists>> follower on the moving node  CHANGED }
+  class BoardingDoors { <<exists>> +Of ; +TryExit ; +TryEnter ; +WayFor(seat) NEW ; +Blocked(door) NEW }
+  class LinkTraversal { <<exists>> kinds 9 and 10 ; OpeningIdPlus1 ; Side }
+  EmbarkationSystem --> BoardingDoors : may he go now?
+  Embarkation --> BoardingDoors : his crossing
+  EmbarkedStateSystem --> BoardingDoors : the same crossing
+  BoardingDoors --> LinkTraversal : door or ramp
+```
+*What the picture shows: one answer to "which way does he take", asked by all three.*
+
+```mermaid
+sequenceDiagram
+  participant M as order (get out)
+  participant A as EmbarkationSystem
+  participant B as BoardingDoors
+  participant L as the man
+  M->>A: DisembarkEntityCommand
+  A->>B: WayFor(his seat): his door, else the nearest free one, else the ramp
+  alt it rolls, or every door is blocked or busy
+    A->>A: held, asked again next frame
+  else
+    A->>L: crossing 10 from his seat to that door's point (or the ramp's foot)
+  end
+```
+*What the picture shows: what used to set him down now makes him wait.*
+
+```mermaid
+graph TD
+  E[EmbarkationSystem: the vehicle's owner] --> D[Embarkation.Disembark]
+  S[EmbarkedStateSystem: the node that moves him] --> T[BoardingDoors.TryExit]
+  D --> T
+  T --> K[CarKinematicsSystem plays the crossing]
+  D -. beside the hull: only T5 and T6 .-> X[set down]
+  classDef dead stroke-dasharray: 4 4
+```
+*What the picture shows: who runs it, and the one way left to be set down.*
+
+| id | decision | rejected: the one fact against it |
+|---|---|---|
+| **DB-18** | over the Puma's ramp he CROSSES: kind 9 / 10 with the ramp's opening id, side 0, between the foot (−4.53, 0) and the ramp's top (−3.03, 0, 0.53), at a walk; the 0.9 s pace stays (DB-16). ⛔ Supersedes DB-13's "stand beside the foot" and DB-16's rejected column | leaving it to the IG: with no crossing it draws a man popping out (its note) |
+| **DB-19** | the HMMWV's gunner gets down into the cab and out by the REAR-RIGHT door, and in the same way (seat 3 joins that door; the crossing runs to the rear-right seat's place). ⛔ Supersedes DB-14 | over the roof: the IG has no clip for it |
+| **DB-20** | a vehicle that rolls: he waits for it to stop, in and out. ⛔ Supersedes DB-4's "at once" for a vehicle with doors | a jump from a moving car: no clip, and no design asks for it |
+| **DB-21** | "everyone out": each who can walk goes by his door; only those who cannot are set down as before | all or nothing: one wounded man put a whole crew out at once |
+| **DB-22** | a seat no door serves takes the nearest door of his vehicle | |
+| **DB-23** | a door whose point has no room (no walkable ground, a standing hull over it) is passed over for the nearest other; none free ⇒ he waits | stepping out into a wall |
+
+⚠ **To measure before building DB-20:** how long a brain waits for a man who is held, and that a held order dies with its order (a man must not get out at the next halt for an order long given up).
+
+**Done when** (R-4277): a scenario per vehicle, out and back in: the HMMWV's four and its gunner · a VAB section · a Puma section. Rows: every man out or in has a crossing that names a door or the ramp of THAT vehicle, from his seat to its point; it opens before he steps out and shuts after. And in EVERY door scenario (`lc-car-doors`, `lc-army-doors`, `hv-squad-rear-ramp`, the new ones): ⭐ nobody goes from seated to standing beside a vehicle without a crossing. Rails red-proved, strict parallel, threads 1 / 4 / 8, smoke.
 
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 
