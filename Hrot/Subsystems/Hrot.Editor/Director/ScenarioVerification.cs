@@ -1281,7 +1281,7 @@ namespace Hrot.Editor.Director
                         if (dir != 0)
                         {
                             if (dir == t.Dir) t.Swing += MathF.Abs(d);
-                            else { if (t.Dir != 0 && t.Swing >= c.Deg) t.Changes.Enqueue(_rel); t.Dir = dir; t.Swing = MathF.Abs(d); }
+                            else { if (t.Dir != 0 && t.Swing >= c.Deg && (c.Max >= 180f || t.Swing <= c.Max)) t.Changes.Enqueue(_rel); t.Dir = dir; t.Swing = MathF.Abs(d); }
                         }
                     }
                     t.Yaw = yaw; t.HasYaw = true;

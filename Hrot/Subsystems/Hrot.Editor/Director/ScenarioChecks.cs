@@ -140,6 +140,7 @@ namespace Hrot.Editor.Director
         public string How { get; init; } = "any";
         /// <summary><c>bearing</c>: the absolute angle (0..180°) between the unit's heading and the direction to the nearest <see cref="Of"/> unit.</summary>
         public float Min { get; init; }
+        /// <summary>⭐ <c>CE-13461</c> — also <c>flicker what: heading</c>: a swing larger than this is a turn (a street corner), not a swing; 180 = every one counts.</summary>
         public float Max { get; init; } = 180f;
         /// <summary><c>bearing</c>: the distance to that unit is at most this (m); null = any.</summary>
         public float? WithinM { get; init; }
@@ -1838,6 +1839,7 @@ namespace Hrot.Editor.Director
             {
                 if (!minGiven || !maxGiven || min > max) problems.Add($"{where}: a bearing cue needs min and max (degrees, 0..180, min <= max)");
             }
+            else if (on == "flicker" && what == "heading" && maxGiven && !minGiven) { if (!(max > deg)) problems.Add($"{where}: max (degrees) is more than deg"); }   // ⭐ CE-13461 — a larger swing is a corner
             else if (minGiven || maxGiven) problems.Add($"{where}: min and max belong to a bearing cue");
             if (on != "bearing" && o.ContainsKey("beyond")) problems.Add($"{where}: beyond belongs to a bearing cue");
             if (on == "share")
