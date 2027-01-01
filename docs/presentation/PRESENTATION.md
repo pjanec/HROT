@@ -98,11 +98,11 @@ related-designs:
 
 *Every new feature is checked against everything that already works — easy and safe to extend, cheap to maintain, fast to integrate.*
 
-### 12. From a live look to a fix — almost on its own
+### 12. Features and fixes — almost autonomously
 
-<img alt="From a live look to a fix — almost on its own" src="mgmt-dark/10b-live-look-to-a-fix.svg" width="100%">
+<img alt="Features and fixes — almost autonomously" src="mgmt-dark/10b-live-look-to-a-fix.svg" width="100%">
 
-*A team of AI agents builds HROT; a problem seen live is measured from that run's recording and fixed by a free lane, with a check that keeps it fixed.*
+*A team of AI agents builds HROT: a person says what they want or what looks wrong, the coordinating agent turns it into tasks for free lanes, each lane designs, builds and proves it with scenarios — and a recording explains anything that goes wrong.*
 
 [↑ contents](#contents)
 

@@ -331,32 +331,32 @@ def m11_ai_dev():
     s.save("10-built-for-ai-agents.svg")
 
 
-# ── 10b. from a live look to a fix — the agent loop ──────────────────────────────────────────────────
+# ── 10b. features and fixes, almost autonomously — the agent team ──────────────────────────────────────────────────
 def m12_live_to_fix():
-    s = Svg("HROT — from a live look to a fix")
-    s.header("From a live look to a fix — almost on its own", "A team of AI agents builds HROT; every live run is its own evidence")
-    steps = [("👁️", "A person watches\na live showcase", BLUE, BLUE_BG),
-             ("🎞️", "The run is recorded:\nevery unit, every frame", ORANGE, ORANGE_BG),
-             ("🔍", "An agent asks the\nrecording when, where, why", PURPLE, PURPLE_BG),
-             ("🛠️", "A free lane fixes it\n+ a check keeps it fixed", GREEN, GREEN_BG)]
+    s = Svg("HROT — features and fixes, almost autonomously")
+    s.header("Features and fixes — almost autonomously", "A team of AI agents builds HROT; a coordinating agent runs the team, people decide")
+    steps = [("💬", "A person says what\nthey want — or\nwhat looks wrong", BLUE, BLUE_BG),
+             ("🧭", "The coordinator turns\nit into tasks for\nfree lanes", ORANGE, ORANGE_BG),
+             ("🛠️", "Each lane designs,\nbuilds and proves it\nwith scenarios", PURPLE, PURPLE_BG),
+             ("🔁", "Merged every hour;\na recording explains\nwhat went wrong", GREEN, GREEN_BG)]
     for i, (g, t, c, bg) in enumerate(steps):
         x = 60 + i * 375
         s.box(x, 150, 315, 250, "#FFFFFF", c, rx=16)
-        icon(s, x + 157, 215, 40, g, c, bg)
-        lines(s, x + 157, 300, t, INK, 19, 28, "middle", weight="bold")
+        icon(s, x + 157, 210, 38, g, c, bg)
+        lines(s, x + 157, 285, t, INK, 18, 27, "middle", weight="bold")
         if i < 3:
             s.arrow(x + 320, 275, x + 370, 275, c=INK, sw=3)
-    s.text(800, 450, "⇒  no re-run, no added logging — the recording holds every component of every unit at every frame", SUB, 19, "middle")
-    tiles = [("🤝", "A team of agents", "about ten lanes build in parallel;\na coordinator assigns, merges hourly\nand prevents duplicated work", BLUE, BLUE_BG),
-             ("⏱️", "Minutes, not days", "1 Jan 2027: seven problems seen live,\nmeasured from the recording and\nhanded to four lanes within the hour", ORANGE, ORANGE_BG),
-             ("🧑‍✈️", "People stay in charge", "they watch, decide and correct;\nthe agents measure, fix and prove\n— the machine judges the result", GREEN, GREEN_BG)]
+    s.text(800, 450, "⇒  every run records every unit at every frame — a bug is measured from the recording, no re-run, no added logging", SUB, 18, "middle")
+    tiles = [("🤝", "A team of agents", "about ten lanes build in parallel;\nthe coordinator assigns, merges hourly\nand prevents duplicated work", BLUE, BLUE_BG),
+             ("🌙", "Overnight, not months", "doors on every vehicle: asked at 00:30,\nbuilt across four lanes by morning;\n7 live problems routed within the hour", ORANGE, ORANGE_BG),
+             ("🧑‍✈️", "People stay in charge", "they say what they want, decide the\nforks and correct; the agents design,\nbuild, prove — the machine judges", GREEN, GREEN_BG)]
     for i, (g, t, d, c, bg) in enumerate(tiles):
         x = 60 + i * 500
         s.box(x, 500, 480, 300, "#FFFFFF", c, rx=16)
         icon(s, x + 240, 565, 40, g, c, bg)
         s.text(x + 240, 650, t, c, 23, "middle", weight="bold")
         lines(s, x + 240, 695, d, SUB, 17, 26, "middle")
-    s.footer("docs/CAPABILITIES.md §1f · docs/RUNBOOK_Replay_Analysis_Over_Http.md · README.md 'Built for development with AI agents'")
+    s.footer("docs/CAPABILITIES.md §1f · docs/USAGES.md U-32 / U-33 · README.md 'Built for development with AI agents'")
     s.save("10b-live-look-to-a-fix.svg")
 
 

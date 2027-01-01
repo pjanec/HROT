@@ -394,13 +394,16 @@ safe: the unit tests and the feature-test scenarios catch any change that would 
 | ✅ **Judged by machine, not by eye** | a scenario's verdict comes from its checks and its recording, never from a person or an agent reading a log — the same answer every run |
 | ✅ **Safe in parallel** | automatic checks catch the mistakes that would break the deterministic parallel simulation the moment the code is written |
 | ✅ **Agents drive the whole product** | an AI agent can author scenarios, run the editor headless, drive the real user interface and read back the running simulation over its debug API |
+| ✅ **New features, almost on their own** | a person says what they want; the coordinating agent splits it into tasks for free lanes; each lane designs, builds and proves its part with scenarios, and the coordinator merges them — people decide only the real forks |
 | ✅ **Built by a team of agents** | about ten AI-agent lanes build in parallel, each on its own task; a coordinating agent assigns the work, merges every lane every hour and keeps them from duplicating each other — people watch, decide and correct |
 | ✅ **Bugs found from the recording** | every live run records every unit's state at every frame; an agent opens the recording and finds *when*, *where* and *why* something went wrong — no re-run, no added logging |
 | ✅ **From a live look to a fix** | a person watches a showcase and says what looks wrong; an agent measures it from that run's recording, the fix goes to a free lane, and a new realism check keeps it fixed |
 
 ⇒ Extending the engine is easy and safe, maintenance is cheap, and new features and behaviours are integrated very quickly.
 
-📌 **One morning, `2027-01-01`:** the user watched the Living City's market-square showcase live through the Unreal image generator and named
+📌 **One night and morning, `2027-01-01`:** at 00:30 the user asked for vehicle doors that use Unreal's new boarding animations; by morning four lanes
+had built them — the measured door points and timings in the type database, drivers and crews leaving by their doors, the player boarding by
+the door he stands at, an APC's rear ramp — and Unreal played them from the wire. The same morning the user watched the Living City's market-square showcase live through the Unreal image generator and named
 seven things that looked wrong. Within the hour an agent had measured them from that run's recording — the rammed car was only half
 destroyed, the medics were running the civilians' fear reaction — and four lanes had the fixes, each with a check so the machine sees it
 next time. *([docs/CAPABILITIES.md §1f](docs/CAPABILITIES.md))*
