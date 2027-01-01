@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2027-01-01 (coordinator — first draft from the user's request; leans T-1…T-10 await the user)
+updated: 2027-01-01 (coordinator — T-9 set by the user: SUMO drives every road leg; the switch's look is the IG's) · 2027-01-01 (first draft; leans T-1…T-10 await the user)
 build-state: DESIGN
 current-answer: §3 the picture · §4 decisions with leans · §5 claim table · §6 scenarios · §7 stages
 stale-below: nothing
@@ -97,13 +97,13 @@ sequenceDiagram
   C->>H: Phone gesture -> CommandReport Request(Taxi, at kerb point, to drop-off) (after the phase)
   H->>H: queue, greedy: nearest FREE taxi (cruising or parked), none free -> launch one from the garage (StationLaunch)
   H->>T: fare order (pick-up, drop-off, customer) (after the phase)
-  T->>T: sign OFF, ToPickup in traffic (not priority)
+  T->>T: sign OFF, ToPickup: handed to SUMO (Priority false), SUMO drives it
   C->>C: WaitAtKerb at the kerb road point, facing the road
-  T->>T: pull over at the kerb beside him (the traffic stop's kerb stop)
+  T->>T: SUMO shadow arrives at his kerb point and ends, the taxi stands (ours) beside him
   T-->>C: arrived (his taxi, read from the order on the taxi)
   C->>E: walk to a rear door -> TryEnter -> seat 1..3 (U-93 plain rear clip)
-  T->>T: ToDropoff in traffic
-  T->>T: pull over at the drop-off kerb
+  T->>T: ToDropoff: handed to SUMO again
+  T->>T: shadow arrives at the drop-off kerb, the taxi stands
   C->>E: TryExit by his door -> walks away
   C->>C: Routine round the drop-off (Home anchor moved) or walk into the Venue
   T->>T: sign ON, Cruise (or home to the garage and removed there, §8.2)
@@ -138,7 +138,7 @@ tick there (locomotion → traffic hand-over, embarkation, the light rule) — n
 | **T-6** | which seat | ⭐ rear seats 1–3, by the rear door on the kerb side; the front passenger seat only when the rear is full | the front seat first — not how a taxi is ridden |
 | **T-7** | the roof sign | ⭐ a new `LightKind.TaxiSign` (10) on the type; the light rule lights it while the driver is FREE (Cruise, going home), off while hired | a second `Emergency` bit — a taxi is not an emergency vehicle |
 | **T-8** | the taxi type | ⭐ `Car_Taxi`: the cruiser's body, doors, seats and Unreal's lab numbers copied by reference (one definition, two types), its own livery, a civilian driver preset, no beacon; traffic weight 0 (SUMO never spawns it) | a cruiser with a flag — the IG draws by type, and police rules key on the type |
-| **T-9** | how it drives | ⭐ an HROT entity always, driving in traffic by the existing hand-over (as a patrol car); the kerb stops reuse the traffic stop's pull-over | a SUMO car that converts at each stop — two switches per fare, the blink measured in §8.2 still open |
+| **T-9** | how it drives | ⭐ **SUMO drives it on every road leg** (user `2027-01-01`: *"the taxi should be run by Sumo when taking the people somewhere else … Driving by Sumo ensures they are following the traffic rules and behave well on crossroads … taxis are used in a high density traffic"*): the taxi is handed to SUMO by the EXISTING hand-over (`TrafficHandover`, AQ93 §14 — a SUMO shadow `hrot:<id>` drives under SUMO's rules, the taxi follows it, `TrafficShadowFollowSystem`), with **`Priority = false`** — ordinary traffic rules, never the police's priority run. At the kerb point the shadow ARRIVES and ends; the taxi stands as ours while the passenger gets in or out (SUMO sees it as a lane obstacle, `TrafficBodies`, and drives round it), then the next leg is handed over again. ⭐ The look across the switch is the IG's (user: unreal-ig is building the seamless SUMO ↔ HROT switch, U-92). ⏳ Phase 2, only if measured better: a SUMO kerb / parking-area STOP (SumoSharp has `StopRuntime` with lane position, duration and parking areas — not exposed to HROT today) so the taxi never leaves SUMO at all | a taxi driven by HROT's own driving model in town — it would have to re-learn junctions and right of way that SUMO already does |
 | **T-10** | who builds | ⭐ ONE lane end to end (drone — built the witness call PL-8 and the walking hurt man's boarding; or ui after CE-13441, which touches the cruiser) | split over three lanes — the three new pieces are one conversation |
 
 ## 5. Claim table — what the leans rest on
@@ -151,7 +151,8 @@ tick there (locomotion → traffic hand-over, embarkation, the light rule) — n
 | a walking civilian boards a vehicle by its door | ✅ `Embarkation.TryEmbark` + `BoardingDoors.TryEnter`; CE-15056's walking hurt man | ✅ Vehicle Appearance §6h |
 | the cruiser has four doors, rear seats, lab numbers | ✅ `NedTkbCatalog.cs:2648-2676` | ✅ CE-13418 |
 | a light group can be added by kind without a wire change | ✅ `VehicleLights.OnMask` is a generic bit mask; `LightKind` is a TKB enum | ⛔ searched, no design says the IG reads a new kind without a change ⇒ **unreal-ig must map `TaxiSign`** |
-| an HROT car drives in traffic through SUMO | ✅ `TrafficHandover.cs` (AQ93 §14 G2/G3) | ✅ AQ93 §14 |
+| an HROT car on the road is DRIVEN BY SUMO (its shadow) under SUMO's rules, priority only when asked | ✅ `TrafficHandover.cs` (record has `Priority`), `TrafficShadowFollowSystem.cs` (the body follows `hrot:<id>`; the shadow gone near the destination ⇒ arrived) | ✅ AQ93 §14 G2–G5 |
+| SUMO can stop a vehicle at a kerb / parking area | ✅ SumoSharp `Sim.Core/StopRuntime.cs` (lane, position, duration, `IsParking`, `ParkingAreaId`); ⛔ no HROT call site (grep) | ⏳ phase 2 of T-9 |
 | the calm routine wanders round `Home` | ✅ `CivilianBehavior.cs:597-623` | ✅ Civilians §5 |
 | activity spots (Venue) are usable as HROT destinations today | ⚠ SumoSharp has `PedPoiKind`; ⛔ not measured whether HROT's EQS can ask for them yet (PL-1 / PL-2 approved, build state per Pattern of Life) | Pattern of Life PL-1 / PL-2 ⇒ **T-5's fallback (a road point) covers it** |
 | SUMO has no ride / taxi | ✅ grep over SumoSharp `src` | — |
