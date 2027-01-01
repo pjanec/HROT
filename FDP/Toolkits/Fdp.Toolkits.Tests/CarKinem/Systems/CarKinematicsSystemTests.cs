@@ -5114,6 +5114,29 @@ namespace CarKinem.Tests.Systems
             Assert.True(arrived == arrives, $"arrived {arrived}:" + log);
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — what is never passed over: on open ground the progress goes on past the unreachable point; with a pond on the straight way there, or with the path's own leg in water or over a link, it stays.
+        /// 🔴 Red-proofs: the water on the way not asked ⇒ the pond · the legs' marks not asked ⇒ the last two.</summary>
+        [Theory]
+        [InlineData(false, 0, 0, true)]
+        [InlineData(true, 0, 0, false)]
+        [InlineData(false, 3, 0, false)]
+        [InlineData(false, 0, 3, false)]
+        public void CE13461_WaterAndLinks_AreNeverPassedOver(bool pond, int surface, int traversal, bool passed)
+        {
+            const int N = 101; var z = new float[N * N]; var o = new Vector2(-50f);
+            for (int i = 0; i < z.Length; i++) { float x = o.X + i % N, y = o.Y + i / N; z[i] = pond && x is >= 3f and <= 7f && y is >= -2f and <= 2.5f ? -1f : 0f; }
+            string water = pond ? "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":-0.1},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[3,-2],[7,-2],[7,2.5],[3,2.5],[3,-2]]]}}" : "";
+            var world = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "pond", BoundsMin = o, BoundsMax = o + new Vector2(N - 1), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(o, 1f, N, N, z),
+                                                               Surfaces = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[" + water + "]}", "pond").Surfaces };
+            using var pool = new TrajectoryPoolManager();
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 4f, 0f), new Vector3(60f, 4f, 0f) }, 5, new byte[] { 0, (byte)traversal, 0 }, new byte[] { 0, (byte)surface, 0 });
+            var nav = new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 5, TargetSpeed = 5f, FinalDestination = new Vector3(60f, 4f, 0f) };
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            float a = -61f * MathF.PI / 180f;
+            float s = CarKinem.Controllers.HullClearance.PastTheUnreachable(new Fdp.Toolkit.Terrain.TerrainWorldQuery(world), pool, in nav, in car, 0f, 3f, Vector2.Zero, new Vector2(MathF.Cos(a), MathF.Sin(a)), 0f);
+            Assert.Equal(passed, s > 0f);
+        }
+
         /// <summary>⭐⭐⭐ <c>CE-13461</c> — taken out of the traffic askew in a junction, the lane its path joins beside or behind it, a vehicle turns onto it the short way: it never turns through more than 180° and gets there. 📐 <c>lc-showcase-armed-response</c>,
         /// 1638 at 158 s (row 1, its own numbers) and 1633 at 209 s: full circles about the middle of the crossroads. 🔴 Red-proof: the unreachable point not passed over ⇒ it circles.</summary>
         [Theory]

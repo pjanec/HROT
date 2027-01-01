@@ -371,7 +371,7 @@ namespace CarKinem.Controllers
                 var next = from + f * MathF.Min(s, length);
                 float nz = world.HullSurfaceZ(next.X, next.Y, z);
                 if (StepBlocked(world, at, f, z, next, f, nz, 0.5f, p.Width)) return false;
-                if (world is Fdp.Toolkit.Terrain.TerrainWorld ground && Fdp.Toolkit.Terrain.WaterCells.IsWetAt(ground, next, nz, out _)) return false;   // the path goes round it
+                if (world is Fdp.Toolkit.Terrain.TerrainWorldQuery terrain && Fdp.Toolkit.Terrain.WaterCells.IsWetAt(terrain.World, next, nz, out _)) return false;   // the path goes round it
                 at = next; z = nz;
             }
             return true;
