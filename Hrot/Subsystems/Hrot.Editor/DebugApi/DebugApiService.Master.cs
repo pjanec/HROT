@@ -617,7 +617,7 @@ namespace Hrot.Editor.DebugApi
             {
                 if (OpensRecordingFiles) return OpenRecordingFiles(body);
                 if (body["paths"] is not null || body["path"]?.ToString() is not { Length: > 0 } place)
-                    return (null, "path is the exercise's folder (…/exercises/<id>) or one of its .fdp files; paths (a node group) is the Replay Browser's.", DebugApiHints.Scenario);
+                    return (null, "Only the Replay Browser opens a node group (paths). Here: path = the exercise's folder (…/exercises/<id>) or one of its .fdp files.", DebugApiHints.Scenario);
                 if (body["exerciseId"] is not null) return (null, "path and exerciseId: name one.", DebugApiHints.Scenario);
                 if (RecordingMounts.Open(place, anyNode: _rrController != null, node: OwnNodeId, out mounted) is { } whyNot) return (null, whyNot, DebugApiHints.Scenario);
             }
