@@ -17,7 +17,8 @@ Not an amendment of your handoff — a starting point; measure it, and if you fi
 |---|---|
 | ① the HQ keeps a small FIXED set of incident slots in its own component (e.g. 8: each today's fields + `Id` + a `Closed` state) — ⛔ not one entity per incident | the HQ brain writes only its OWN entity (the parallel rule, R-4212 — a new entity per call would be a command landing next tick); it stays unmanaged and recorded (the components rule); ONE owner (ruling 9) |
 | ② a call joins an open incident only when it is within its merge distance AND of a compatible kind (today's raise rules keep working); else it opens the next free slot with a new `Id` | a fight 50 m from an accident is two incidents |
-| ③ every order the HQ gives carries its incident's `Id`; a unit on an incident is busy for the others | so closing releases exactly that incident's units |
+| ③ each slot keeps the units it sent (a short fixed list of network ids, beside the leads it already keeps); a unit on one incident is busy for the others (`CommandOrders.Busy` already covers a unit with an order) | closing releases exactly that incident's units — ⭐ kept inside the HQ's own data, ⛔ no change to the order struct or the wire *(revised 09:00 from "every order carries the id")* |
 | ④ closing per kind: casualties all taken, the suspect taken, the fire out, the animal dealt with, or nothing left to do ⇒ `Closed`, units released, the slot free after a short hold (so an AAR still sees it) | |
 | ⑤ short of units: a major before a small one; the waiting incident stays open, never dropped | |
 | ⑥ ONE open incident behaves exactly as today | every incident group stays green |
+| ⑦ the per-incident facts now kept ONCE in `SupportCommandState` move into the slot | `AmbulanceLaunchedAt`, `PoliceLaunchedAt`, `FireLaunchedAt`, `ArmedLaunchedAt`, `PoliceHeliSent`, `NewsHeliSent` — else the second incident inherits the first one's "already sent" |
