@@ -83,8 +83,8 @@ public sealed class CordonClosureSource : IRoadClosureSource
     private struct IncidentsTag { }
 
     /// <summary>
-    /// The closed circles, as (centre, radius²): every live cordon's outer ring, and ⭐ <c>CE-15046</c> — every MAJOR incident's inner area, read from the dispatch HQ's
-    /// <see cref="IncidentPicture"/> from the call on. 📐 <c>ir-incident-medics</c>: the hospital's road route to its rendezvous ran through the bombed square, medics in it before the
+    /// The closed circles, as (centre, radius²): every live cordon's outer ring, and ⭐ <c>CE-15046</c> — every MAJOR incident's inner area, read from the open slots of the dispatch HQ's
+    /// <see cref="IncidentBook"/> (⭐ <c>CE-13432</c>) from the call on. 📐 <c>ir-incident-medics</c>: the hospital's road route to its rendezvous ran through the bombed square, medics in it before the
     /// police had secured it (C1). ⛔ Not a traffic accident: its queue has to pass, and its responders drive up the same road.
     /// </summary>
     private static int Rings(EntityRepository repo, Span<Vector3> into)
@@ -97,12 +97,16 @@ public sealed class CordonClosureSource : IRoadClosureSource
                 ref readonly var c = ref repo.GetComponentRO<CordonState>(e);
                 if (c.Outer > 0f) into[count++] = new Vector3(c.Scene.X, c.Scene.Y, c.Outer * c.Outer);
             }
-        if (repo.IsComponentTypeRegistered<IncidentPicture>())
-            foreach (var e in Fdp.Toolkit.World.PerThreadQuery<IncidentsTag>.On(repo, static v => v.Query().With<IncidentPicture>().Build()))
+        if (repo.IsComponentTypeRegistered<IncidentBook>())
+            foreach (var e in Fdp.Toolkit.World.PerThreadQuery<IncidentsTag>.On(repo, static v => v.Query().With<IncidentBook>().Build()))
             {
-                if (count >= into.Length) return count;
-                ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(e);
-                if (p.State != IncidentState.None && p.Kind == IncidentKind.Major) into[count++] = new Vector3(p.Point.X, p.Point.Y, IncidentInnerM * IncidentInnerM);
+                ref readonly var book = ref repo.GetComponentRO<IncidentBook>(e);
+                for (int i = 0; i < IncidentBook.Capacity; i++)
+                {
+                    if (count >= into.Length) return count;
+                    ref readonly var p = ref book.Slots[i];
+                    if (p.State != IncidentState.None && p.Kind == IncidentKind.Major) into[count++] = new Vector3(p.Point.X, p.Point.Y, IncidentInnerM * IncidentInnerM);
+                }
             }
         return count;
     }

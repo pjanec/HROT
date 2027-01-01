@@ -32,7 +32,7 @@ namespace Hrot.SimHost
             world.RegisterComponent<BehaviorState>();
             world.RegisterComponent<Roe>();            // CE-2074 — rules of engagement (R-200)
             world.RegisterComponent<Fdp.Toolkit.Squad.Command.CommandPicture>();          // ⭐ CE-2291 CC-A — what subordinates reported
-            world.RegisterComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>();         // ⭐ CE-13315 — the dispatch HQ's incident
+            world.RegisterComponent<Fdp.Toolkit.Squad.Command.IncidentBook>();            // ⭐ CE-13315 / CE-13432 — the dispatch HQ's incidents
             world.RegisterComponent<Fdp.Toolkit.Squad.Command.ReportingRequirements>();
             // (⭐ CE-3268 — EngagementArea (CE-2282 DA-L) is registered by HrotSharedComponentRegistry: replicated since CE-3261, every node takes it.)
             world.RegisterComponent<Fdp.Toolkit.Squad.Command.ReportOutbox>();            // ⭐ CE-2291 CC-A — reports waiting to go up

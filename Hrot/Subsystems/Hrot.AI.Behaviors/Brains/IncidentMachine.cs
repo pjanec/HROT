@@ -11,19 +11,17 @@ namespace Hrot.AI.Behaviors.Brains
     /// ⭐⭐ <c>CE-13315</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5, IR-24 / IR-41) — the HQ's incident machine: Called →
     /// Dispatched → Assessing → Securing → Working, one step per tick, never back. "On scene" is the HQ's own knowledge of where its vehicles are (a roster
     /// group's vehicle within <c>OnSceneM</c> of the point). The first group on scene leads, then the police; each service's first group on scene is its
-    /// scene commander, replaced by the next one on scene when it is destroyed or leaves the roster. Writes only the HQ's own <see cref="IncidentPicture"/>.
+    /// scene commander, replaced by the next one on scene when it is destroyed or leaves the roster. Writes only the slot of the HQ's own <see cref="IncidentBook"/> it is given.
     /// </summary>
     public static class IncidentMachine
     {
-        public static void Advance(in SupportCommandParams p, in SupportCommandState ws, Entity self, EntityRepository world, SimInstant now)
+        public static void Advance(in SupportCommandParams p, ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
         {
-            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
-            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
             picture.MergeMetres = p.IncidentMergeM;
 
             if (picture.State == IncidentState.Called)
             {
-                if (ws.EmergencyJobs + ws.StationLaunches + ws.FireJobs > 0) Enter(ref picture, IncidentState.Dispatched, now);
+                if (picture.Dispatches > 0) Enter(ref picture, IncidentState.Dispatched, now);
                 return;
             }
 
@@ -33,7 +31,7 @@ namespace Hrot.AI.Behaviors.Brains
                 case IncidentState.Dispatched:
                     if (picture.HasLead != 0) Enter(ref picture, IncidentState.Assessing, now);
                     // ⭐ slice C — with no police at all nobody may ever be on scene (the others wait at the rendezvous until Working): work starts anyway
-                    else if (now - picture.StateSince >= NoPoliceWait(in p) && !PoliceExpected(in p, in ws, self, world, now, picture.Kind))
+                    else if (now - picture.StateSince >= NoPoliceWait(in p) && !PoliceExpected(in p, in picture, self, world, now))
                         Enter(ref picture, IncidentState.Working, now);
                     break;
                 // ⭐ CE-13364 (Everyday Calls §9) — an accident has no attacker: work starts with the first service on scene, nothing has to be secured
@@ -64,9 +62,9 @@ namespace Hrot.AI.Behaviors.Brains
             => p.NoPoliceSeconds > p.StandoffSeconds ? p.NoPoliceSeconds : p.StandoffSeconds;
 
         /// <summary>A police vehicle is in the roster (wherever it is), or a police station was ordered to launch one not long ago.</summary>
-        private static bool PoliceExpected(in SupportCommandParams p, in SupportCommandState ws, Entity self, EntityRepository world, SimInstant now, IncidentKind kind)
+        private static bool PoliceExpected(in SupportCommandParams p, in IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
         {
-            if (ws.PoliceLaunchedAt > 0d && now - ws.PoliceLaunchedAt < p.NoPoliceSeconds) return true;
+            if (picture.PoliceLaunchedAt > 0d && now - picture.PoliceLaunchedAt < p.NoPoliceSeconds) return true;
             if (!world.HasComponent<UnitRoster>(self)) return false;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             for (int i = 0; i < roster.Count; i++)
