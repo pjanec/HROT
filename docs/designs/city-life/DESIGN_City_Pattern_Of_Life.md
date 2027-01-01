@@ -545,6 +545,13 @@ graph TD
 back — the destination road point, type + paint, and WHICH brain entity takes it over; ⛔ the trip's meaning (why, what next) stays in the planner's table on the brain (City Director §9).
 **Q5:** one open lot is added to `living-town` (for `pl-open-lot` / `pl-lot-full`).
 
+**Q4 detailed `2027-01-01` (measured before building)** — the cross-node pattern is EQS's and the animation channel's: a brain-group request + a status in the muscle group, each a
+`GlobalComponentIds` entry, a group bit (`HrotOwnershipGroups.cs:182` precedent) and a NED descriptor (`AllDescriptors.cs` dt 101 precedent). ⇒ **`BayRequest`** (brain group, on the
+asker: `Seq`, `Lot`, `Op` Reserve / Release, `Bay`) and **`BayGrant`** (muscle group, on the asker: the answered `Seq`, `Lot`, `Bay` or −1, `Result`, `NextLot`). ⭐ **A lot needs NO entity**
+(deviation from §8.2's `OpenLot` entity, marked here): it is static terrain (R-3151), so its index in `OpenLots.Of(world)` names it the same on every node. The **`BayTable`** (occupant id per
+lot × bay, unmanaged, recorded) is muscle-LOCAL — the brain learns only its own grant, and "a lot with a free bay" is an EQS answer solved on the muscle (R-3151). Written only by the
+`BayGrantSystem` in the muscle's serial step, requests taken in entity-id order.
+
 **Q5 as built `2027-01-01`** — `TerrainSurface.Tag` (the world file's `tag`, as a POI's) and `OpenLots.Of(world)` (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLots.cs`; derived once per
 world, cached): `TerrainOpenLot` (surface, label, centre, `TerrainBay[]` — centre, nose-in axis, aisle approach; the bay number is the index). Rows run from the longest edge as bay · aisle · bay;
 a row with no room for its aisle is left out. `living-town` gains **"Shop lot"** (200–212 × 133–144, across the y 150 road from shop-b): 4 bays. Rail
