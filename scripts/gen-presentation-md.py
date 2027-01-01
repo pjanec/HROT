@@ -23,6 +23,7 @@ OVERVIEW = [
     ("08-scale-and-a-thinking-enemy", "From squad to battalion — and an enemy that thinks", "Two experimental capabilities that change what a small team can run."),
     ("09-proven-not-promised", "Proven, not promised", "What stays true as the code grows — every claim has a scenario the machine judges."),
     ("10-built-for-ai-agents", "Built for development with AI agents", "Every new feature is checked against everything that already works — easy and safe to extend, cheap to maintain, fast to integrate."),
+    ("10b-live-look-to-a-fix", "Features and fixes — almost autonomously", "A team of AI agents builds HROT: a person says what they want or what looks wrong, the coordinating agent turns it into tasks for free lanes, each lane designs, builds and proves it with scenarios — and a recording explains anything that goes wrong."),
 ]
 
 DEEP = [

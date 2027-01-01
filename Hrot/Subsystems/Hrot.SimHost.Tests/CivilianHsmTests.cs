@@ -283,6 +283,38 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("Casualty", w.State());
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> — a medic has CLAIMED the hurt man: he stops where he is and waits for him (📐 before, the medic followed him for 60 m); told which ambulance to get into, he walks to it
+        /// on his own feet, still a casualty; the claim gone, he goes his own way again. 🔴 Red-proofs (compiling): the claim never read ⇒ he walks on · <c>Boards</c> not taken ⇒ he stays.
+        /// </summary>
+        [Fact]
+        public void CE15056_AClaimedHurtMan_WaitsForTheMedic_AndWalksToTheAmbulanceHeIsTold()
+        {
+            var w = Hurt(40f);
+            AnswerCollectionPoint(w, new Vector3(130f, 240f, 0f));
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);   // on his way
+
+            var medic = w.Repo.CreateEntity();
+            var claim = new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = (long)w.Unit.PackedValue, Until = 1000 };
+            w.Repo.AddComponent(medic, claim);
+            for (int i = 0; i < 40; i++) w.Tick();
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            Assert.Equal(StanceId.Crouched, w.Stance);
+
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new SimTransform { Position = new Vector3(120f, 200f, 0f), Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(ambulance, new PassengerBuffer());
+            if (!w.Repo.HasComponent<InteractionChannel>(w.Unit)) w.Repo.AddComponent(w.Unit, new InteractionChannel());
+            claim.Boards = ambulance;
+            w.Repo.SetComponent(medic, claim);
+            for (int i = 0; i < 40; i++) w.Tick();
+            var walk = Walk(w);
+            Assert.True(Vector2.Distance(new Vector2(walk.Destination.X, walk.Destination.Y), new Vector2(120f, 200f)) < 5f, $"to the ambulance, not {walk.Destination}");
+            Assert.Equal(CivilianBehavior.ToAmbulanceMps, walk.Speed, 3);
+            Assert.Equal("Casualty", w.State());
+        }
+
         /// <summary>⭐ No collection point answered ⇒ he walks to the point 60 m from the fright, straight away; with no fright he crouches where he is.
         /// 🔴 Red-proof (compiles): the point 60 m from HIM instead ⇒ (100, 260) ⇒ red.</summary>
         [Fact]

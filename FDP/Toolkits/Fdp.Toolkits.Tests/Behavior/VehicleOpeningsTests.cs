@@ -374,6 +374,61 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13421</c> (drone's NOTE, two corners in turn) — a man who starts CLOSE to the hull, 0 to 30 cm off any of its sides (he carried a casualty up to the door), is sent one way round it and keeps to it as he
+        /// walks: never back to a point he was sent to before, never through the hull, and he gets there. 📐 <c>ir-traffic-accident</c>: a medic 6 cm off an ambulance's side was sent to two of its corners in turn for
+        /// good, and the ambulance waited for him. 🔴 Red-proof: the way round chosen afresh by bearing (<c>OpenWaterSteer</c>, as built first) ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0.0f, -0.05f, 1.9f)]
+        [InlineData(0.985386f, 0.170335f, 1.9f)]       // the ambulance's own heading there
+        [InlineData(0.985386f, 0.170335f, -1.9f)]
+        public void CE13421_BesideTheHull_HeKeepsToOneWayRound(float qz, float qw, float doorY)
+        {
+            const float L = 5.9f, W = 2.2f;
+            var (_, man, _) = Car();
+            if (!_w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) _w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) _w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var amb = _w.CreateEntity();
+            var rot = System.Numerics.Quaternion.Normalize(new System.Numerics.Quaternion(0, 0, qz, qw));
+            var origin = new System.Numerics.Vector3(118.808f, 146.820f, 0);
+            _w.AddComponent(amb, new SimTransform { Position = origin, Rotation = rot });
+            _w.AddComponent(amb, new SimVelocity());
+            _w.AddComponent(amb, new global::CarKinem.Core.VehicleParams { Length = L, Width = W });
+            _w.AddComponent(amb, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 3f });
+            System.Numerics.Vector3 World(float x, float y) => origin + System.Numerics.Vector3.Transform(new System.Numerics.Vector3(x, y, 0), rot);
+            var goal = World(1.5f, doorY);
+            var starts = new List<(float X, float Y)> { (-2.05f, -1.16f) };                       // drone's medic
+            foreach (float off in new[] { 0f, 0.02f, 0.06f, 0.15f, 0.3f })
+                for (float f = -1f; f <= 1.001f; f += 0.1f)
+                    foreach (int side in new[] { -1, 1 }) { starts.Add((f * L / 2, side * (W / 2 + off))); starts.Add((side * (L / 2 + off), f * W / 2)); }
+            var walker = man(default);
+            foreach (var (x0, y0) in starts)
+            {
+                _w.GetComponentRW<SimTransform>(walker).Position = World(x0, y0);
+                var sent = new List<System.Numerics.Vector3>();
+                bool there = false;
+                for (int k = 0; k < 400 && !there; k++)
+                {
+                    var at = _w.GetComponentRO<SimTransform>(walker).Position.AsVector3;
+                    var next = BoardingDoors.RoundHull(_w, walker, amb, goal);
+                    if (sent.Count == 0 || System.Numerics.Vector3.Distance(sent[^1], next) > 0.05f)
+                    {
+                        Assert.DoesNotContain(sent, was => System.Numerics.Vector3.Distance(was, next) < 0.05f);   // ★ never back to it
+                        sent.Add(next);
+                    }
+                    var way = next - at;
+                    var to = way.Length() <= 0.1f ? next : at + way / way.Length() * 0.1f;
+                    var l = System.Numerics.Vector3.Transform(to - origin, System.Numerics.Quaternion.Conjugate(rot));
+                    Assert.False(MathF.Abs(l.X) < L / 2 - 0.02f && MathF.Abs(l.Y) < W / 2 - 0.02f, $"from ({x0:0.00}, {y0:0.00}) through the hull at ({l.X:0.00}, {l.Y:0.00})");   // ★
+                    _w.GetComponentRW<SimTransform>(walker).Position = to;
+                    there = System.Numerics.Vector3.Distance(to, goal) < 0.05f;
+                }
+                Assert.True(there, $"from ({x0:0.00}, {y0:0.00}) he never gets there: sent to {string.Join(" ", sent)}");
+                Assert.True(sent.Count <= 4, $"from ({x0:0.00}, {y0:0.00}) sent to {sent.Count} points");
+            }
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13418</c> ② — a CUFFED prisoner opens nothing: his escort holds the door open, and it shuts behind him all the same. 🔴 Red-proofs (compiling): <c>ShutsHeld</c> never set ⇒ it stays open until the car
         /// drives; <c>IsRestrained</c> not asked ⇒ the same.
         /// </summary>
