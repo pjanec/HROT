@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../city-life/DESIGN_Taxi_Service.md — OWNS the taxi service; it reuses this design's stations, launch, HQ lookup and the patrol's cruising legs (a fare is not an incident)
   - ../city-life/DESIGN_City_Director.md — needs an incident that CLOSES and an HQ that holds several (its CD-0): today one per run (§21.5)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — §7 OWNS a vehicle against a vehicle, and the 425 m jump (CE-18118)
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
@@ -2643,7 +2644,7 @@ sequenceDiagram
 | the second medic was left standing in the street | `GoBack` | `MedicalResponseBehavior` |
 
 ⭐ C4 holds: a walking man never takes the place while a living man lies down within the medic's search radius (`SomebodyIsWorse`).
-⛔ Still open, not this row's: a man beside the hull is sent to two corners in turn (CE-13421), and the ambulance waits for him.
+⭐ **CE-15057** *(same day)*: the admission at the hospital (`HospitalAdmission.AdmitFrom`: it unloads and deletes the patient and takes a bed) is a follow-up of the brains' phase (`EmergencyRunBehavior.AdmitAfterPhase`), as the handover of prisoners is.
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
 

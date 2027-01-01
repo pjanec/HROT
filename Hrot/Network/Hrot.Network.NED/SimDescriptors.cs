@@ -1315,6 +1315,9 @@ namespace Hrot.NED.Descriptors
         public byte OpeningIdPlus1;
         /// <inheritdoc cref="OpeningIdPlus1"/>
         public byte Side;
+        /// <summary>⭐ CE-13433 (APPENDED) — the vehicle whose door it is (network id; 0 = no vehicle: a climb, a ladder). Getting OUT he has left his seat from the crossing's first moment, so this is the only
+        /// field that names the vehicle then.</summary>
+        public int VehicleId;
     }
 
     /// <summary>⭐ CE-4657 (TD-6, §3c) — one fire spot of <see cref="EntityFireState"/>, in the holder's coordinates; it goes out at <c>Since + Seconds</c>.</summary>

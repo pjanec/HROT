@@ -393,7 +393,10 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg == Leg.Home && carries)
             {
                 var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
-                if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
+                // ⭐⭐ CE-15057 — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
+                //   under HROT_READ_CHECK=1
+                if (!hospital.IsNull && ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, self, 0, (long)hospital.PackedValue);
+                else if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
                     s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
             }
 
@@ -416,6 +419,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (station.IsNull) return;
             if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(HandOverAfterPhase.Instance, self, 0, (long)station.PackedValue); return; }
             Fdp.Toolkit.Civilians.CustodyHandover.HandOverFrom(world, self, station);
+        }
+
+        private sealed class AdmitAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly AdmitAfterPhase Instance = new();
+            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(repo, e, new Entity((ulong)arg));
         }
 
         private sealed class HandOverAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
@@ -456,7 +465,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ExitDetourM = 40f;
 
         /// <summary>⭐ <c>CE-13434</c> — how far past its stopping distance it starts to stop (m), how hard it brakes there (m/s²), and how straight along the street it must be driving (cosine: 15 degrees).</summary>
-        public const float LevelAheadM = 1f, LevelBrake = 4f, LevelCos = 0.966f;
+        public const float LevelAheadM = 1f, LevelBrake = 4f, LevelCos = 0.966f, KerbSlackM = 1f;   // ⭐ KerbSlackM — pushed aside by the others it drives up to a metre over the edge of the road (📐 7.1 m off the middle of a 12.8 m street)
 
         /// <summary>
         /// ⭐⭐ <c>CE-13434</c> — <paramref name="self"/> drives along the street <paramref name="place"/> (a point in the middle of it) lies on, in a lane of that street, and is about to be level with it. Stopped now it
@@ -483,7 +492,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (segment < 0) return false;
             ref readonly var road = ref roads.Segments[segment];
             float half = 0.5f * road.LaneWidth * Math.Max(1, road.LaneCount);
-            if (off > half || beside > half) return false;
+            if (off > half || beside > half + KerbSlackM) return false;
             // the street's direction there
             int steps = Fdp.Toolkit.Spatial.Eqs.RoadWalk.Steps(road.Length, 5f);
             float best = float.MaxValue;
