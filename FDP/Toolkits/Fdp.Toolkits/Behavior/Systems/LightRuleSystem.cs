@@ -37,6 +37,8 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         /// <summary>⭐ CE-13297 — the siren sounds only while the vehicle moves faster than this (m/s).</summary>
         public const float SirenMovingMps = 0.5f;
+        /// <summary>⭐ CE-3936 — once sounding it KEEPS down to this speed: hysteresis, so stop-and-go in a jam does not wail on-off every few seconds.</summary>
+        public const float SirenKeepMps = 0.2f;
 
         private static readonly long LightsKey = Fdp.Toolkit.Replication.Extensions.OwnershipExtensions.PackKey(DescriptorOrdinal, 0);
 
@@ -106,14 +108,16 @@ namespace Fdp.Toolkit.Behavior.Systems
         private static byte EmergencyOf(EntityRepository repo, Entity v, TkbTemplate type, LightDiscipline discipline, byte previous)
         {
             if (type.GetDescriptor<EmergencyServiceDto>() == null) return 0;
-            byte result = (byte)(previous & VehicleLights.BeaconSwitchBit);
+            byte result = (byte)(previous & (VehicleLights.BeaconSwitchBit | VehicleLights.SirenSwitchBit));   // ⭐ CE-3936 — both crew switches are kept
             if (discipline is LightDiscipline.Blackout or LightDiscipline.Off) return result;
             bool priority = DrivingWithPriority(repo, v);
             if (result != 0 || priority) result |= VehicleLights.BeaconBit;
-            if (priority && repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(v))
+            bool responding = priority || (result & VehicleLights.SirenSwitchBit) != 0;   // ⭐ CE-3936 — a priority move, or a crew responding (its siren switch)
+            if (responding && repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(v))
             {
                 var velocity = repo.GetComponentRO<SimVelocity>(v).Linear;
-                if (velocity.X * velocity.X + velocity.Y * velocity.Y > SirenMovingMps * SirenMovingMps) result |= VehicleLights.SirenBit;
+                float v2 = velocity.X * velocity.X + velocity.Y * velocity.Y, at = (previous & VehicleLights.SirenBit) != 0 ? SirenKeepMps : SirenMovingMps;
+                if (v2 > at * at) result |= VehicleLights.SirenBit;
             }
             return result;
         }

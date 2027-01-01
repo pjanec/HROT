@@ -1,13 +1,28 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R93 (this row, CE-13279)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_11.md — batch 11 row 1 (dispatched at `c3f1a9ee94`)
   - docs/presentation/tutorials/TUTORIAL_T97_Into_The_Earth.md — the other "the map is flat and the world is not" row; its z-box two-step applies here too
 -->
 # T103 — Slopes and steep ground  *(batch 11 row 1, CE-13279)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-103-slopes-and-steep-ground` on `city-battle`: KEY103
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 103.1 | 🖥 | **city-battle** ▸ Friendly **M1 Abrams**; *Neutral… ▸* **Anti-tank ditch**, one click per vertex across its way, **Enter** | Eighty metres of ditch. |
+| 103.2 | 🖥 | the tank ▸ **Move to location** straight over it ▸ **Apply** | The order goes straight across. |
+| 103.3 | 🎬 | Preview: the tank turns along the ditch, round its end, and on to the point | The tank does not. |
+
+**Weak spots — shown, not hidden:** the berm and the 24.7° flank are the models' (`front-vehicle-unreachable`, `front-slope-vehicles`).
+
+**Editor gaps found:** none. ⛔ §3's "the key does not claim the go-round: it crosses in 11.5 s" was wrong: read off the arrival time; the track goes round the east end.
 
 ## 1 · ⭐ What it teaches — **the ground refuses, and the vehicle gets as close as it can**
 

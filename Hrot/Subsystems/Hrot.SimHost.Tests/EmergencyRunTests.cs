@@ -464,7 +464,7 @@ namespace Hrot.SimHost.Tests
         [InlineData(190f, -4.8f, 0f, 10f, true)]
         [InlineData(175f, -4.8f, 0f, 10f, false)]
         [InlineData(203f, -4.8f, 0f, 3f, false)]
-        [InlineData(198.5f, -5f, 40f, 4f, false)]
+        [InlineData(199f, -4.6f, 40f, 6f, false)]
         [InlineData(198f, -9f, 0f, 3f, false)]
         public void CE13434_LevelWithItsStand_ItStopsInItsLane(float x, float y, float headingDeg, float speed, bool stops)
         {

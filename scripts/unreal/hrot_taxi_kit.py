@@ -49,8 +49,12 @@ try:
                     log(f"livery {m.get_name()} ({t.get_name()}) -> {name}")
     if not swap: raise RuntimeError("no livery material (a Mat3 texture) on the cruiser's parts")
     # 3. the kit: the cruiser's, beacons out, the livery swapped on every part that uses it
-    if EAL.does_asset_exist(DST_KIT): EAL.delete_asset(DST_KIT)
-    kit = EAL.duplicate_asset(SRC_KIT, DST_KIT)
+    # ⚠ measured: deleting a kit that is loaded fails and duplicate_asset then returns None - an existing taxi kit is REFILLED from the cruiser
+    kit = unreal.load_asset(DST_KIT) if EAL.does_asset_exist(DST_KIT) else EAL.duplicate_asset(SRC_KIT, DST_KIT)
+    if EAL.does_asset_exist(DST_KIT):
+        for prop in ("parts", "lights", "seats", "flash_size", "damage_fx_scale"):
+            try: kit.set_editor_property(prop, src.get_editor_property(prop))
+            except Exception as e: log(f"copy {prop}: {e}")
     parts, dropped = [], []
     for part in kit.get_editor_property("parts"):
         if str(part.get_editor_property("light_kind")) == "Beacon": dropped.append(part.get_editor_property("mesh").get_name()); continue
@@ -59,6 +63,21 @@ try:
         if any(m and m.get_path_name() in swap for m in mats):
             part.set_editor_property("materials", [swap.get(m.get_path_name(), m) if m else m for m in mats])
         parts.append(part)
+    # U-94 b (user: "yes" to the sign and the push bar): the taxi's OWN body (the cruiser's without its push bar, its own materials, the livery
+    # yellow - hrot_kit_assets from the export) and the roof sign: a box lit as HROT's TaxiSign light kind (10, DESIGN_Taxi_Service) + its text plates
+    body = unreal.load_asset(f"{DEST}/SM_Taxi_Body")
+    if body:
+        for part in parts:
+            m = part.get_editor_property("mesh")
+            if m and m.get_name().endswith("_Body"): part.set_editor_property("mesh", body); part.set_editor_property("materials", [])
+        log("the body: SM_Taxi_Body (no push bar)")
+    box, text = unreal.load_asset(f"{DEST}/SM_Taxi_SignBox"), unreal.load_asset(f"{DEST}/SM_Taxi_SignText")
+    if box:
+        sign = unreal.HrotVehiclePart(); sign.set_editor_property("mesh", box)
+        sign.set_editor_property("light_kind", "TaxiSign"); sign.set_editor_property("glow_colour", unreal.LinearColor(0.55, 0.40, 0.08, 1.0))
+        parts.append(sign); log("the roof sign: lit as TaxiSign")
+    if text:
+        t = unreal.HrotVehiclePart(); t.set_editor_property("mesh", text); parts.append(t)
     kit.set_editor_property("parts", parts)
     lights = list(kit.get_editor_property("lights"))   # its point lights: the beacon's go with the beacons
     kept = [l for l in lights if str(l.get_editor_property("light_kind")) != "Beacon"]
