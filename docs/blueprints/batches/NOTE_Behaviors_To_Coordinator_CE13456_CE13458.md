@@ -33,6 +33,6 @@ The undeclared read of `Alerted` was the **rail's own probe** (`PinOtherJob` rea
 | `ThreatEvaluationSystemTests` (CE-13458) | ✅ 24 / 24; `CE13412_*` green under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
 | `lc-showcase-air-ambulance` | ⚠ 4 new CE-13456 rows PASS (admitted ≈110 s, the P1 bed 4 → 3, the paramedic and crew aboard) and every older row; ONE red: **ship's new CE-13447 row** "nobody appears in a seat… without a door" — broken by the Paramedic at 76.5 s, his own boarding at the landing site (`EmbarkNodes.Embark`, not touched here). ship is BUILDING CE-13447 ⇒ evidence only, not fixed. ⚠ not measured at a base without these commits |
 | `ir-air-ambulance` · `ir-hospital-admission` · `ir-triage-transport` | ✅ PASS (after the merge, restored + rebuilt) |
-| smoke | ⏳ running once for CE-13455 + CE-13456 (the first run was killed by a container restart after 9 / 9 PASS); a row follows |
+| smoke | ✅ **78 / 78 PASS, 0 VOID**, 18:20 → 19:40 (80 min), `scripts/smoke-run.sh` at `ed19c4e42` (CE-13455 + CE-13456 + CE-13458 together) |
 
-Ids allocated: none. After smoke: idle, waiting on you.
+Ids allocated: none. **I'm idle — waiting on the coordinator.**

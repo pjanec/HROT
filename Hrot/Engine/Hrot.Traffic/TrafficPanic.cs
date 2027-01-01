@@ -261,20 +261,7 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         //   a forwarded request keeps its attributes, not its components). Was: no EntityAppearance ⇒ the type's default colour: the user saw a car change colour.
         long carType = c.ExternalType > 0 ? c.ExternalType : TkbEntityTypes.Urban_CivilianCar;
         uint paint = TrafficPaint.Of(c.Name, carType);
-        var look = EntityAppearance.Of((byte)(paint >> 16), (byte)(paint >> 8), (byte)paint);
-        string heading = string.Create(CultureInfo.InvariantCulture,
-            $"{{\"Name\":\"Car {netId}\",\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###},{PlayableJson("Car " + netId)},\"Appearance\":{{\"Colour\":{look.ColorRgba}}}}}");   // ⭐ CE-13419 — named, as its driver is
-        world.Bus.PublishManaged(new EntityCreationRequest
-        {
-            RequestId = Guid.NewGuid(),
-            OwnerAppInstanceId = 0,
-            TkbType = (Fdp.Core.TkbTypeId)carType,
-            PreAllocatedNetworkId = netId,
-            InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
-            IsTransient = true,
-            InitialComponents = new List<object> { new SimTransform { Position = at, Rotation = rot }, look },
-            InitialAttributesJson = heading,
-        });
+        PublishCar(world, at, (float)yaw, netId, carType, EntityAppearance.Of((byte)(paint >> 16), (byte)(paint >> 8), (byte)paint).ColorRgba);
         var left = new Vector2(-MathF.Sin((float)yaw), MathF.Cos((float)yaw)) * DriverOffsetMetres;
         var door = new Vector3(at.X + left.X, at.Y + left.Y, at.Z);
         // ⭐⭐ CE-13419 — HE IS IN HIS CAR: born in the driver's seat (PresetSeatIntent, through the attributes — a forwarded request keeps them), his own panic takes him out by the door
@@ -294,6 +281,27 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
             IsTransient = true,
             InitialComponents = new List<object> { new SimTransform { Position = door, Rotation = rot } },
             InitialAttributesJson = FrightJson(yaw, c.FrightFrom, "Driver " + netId)[..^1] + $",\"Name\":\"Driver {netId}\"" + (seat is null ? "" : "," + seat) + "}",
+        });
+    }
+
+    /// <summary>⭐⭐ <c>CE-13445</c> Q3 (and K7) — THE one request that makes a SUMO car ours again: <paramref name="netId"/> kept, stopped at <paramref name="at"/> facing <paramref name="yaw"/>, its type and
+    /// its paint (<c>EntityAppearance.ColorRgba</c>) as a component AND the <c>Appearance.Colour</c> attribute (CE-13442: a forwarded request keeps attributes, not components). A hit car (K7) and a
+    /// switched car coming back (Q3) both go through here; the hit car's panicking driver is the caller's.</summary>
+    public static void PublishCar(EntityRepository world, Vector3 at, float yaw, int netId, long carType, uint paintRgba)
+    {
+        var look = new EntityAppearance { ColorRgba = paintRgba };
+        string heading = string.Create(CultureInfo.InvariantCulture,
+            $"{{\"Name\":\"Car {netId}\",\"Heading\":{90.0 - yaw * 180.0 / Math.PI:0.###},{PlayableJson("Car " + netId)},\"Appearance\":{{\"Colour\":{look.ColorRgba}}}}}");   // ⭐ CE-13419 — named, as its driver is
+        world.Bus.PublishManaged(new EntityCreationRequest
+        {
+            RequestId = Guid.NewGuid(),
+            OwnerAppInstanceId = 0,
+            TkbType = (Fdp.Core.TkbTypeId)carType,
+            PreAllocatedNetworkId = netId,
+            InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
+            IsTransient = true,
+            InitialComponents = new List<object> { new SimTransform { Position = at, Rotation = SimMath.FromYaw(yaw) }, look },
+            InitialAttributesJson = heading,
         });
     }
 
