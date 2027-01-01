@@ -1,0 +1,147 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - THE LIFE OF DEMO-CITY-GREEN: SUMO traffic, a crowd and background crimes. Insert at the terrain's origin, heading 90; leave a part out with its arg = 'services/none'. Judge: cars drive, people walk.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "cars",
+    "TypeId": "int",
+    "Default": 25
+   },
+   {
+    "Name": "perStep",
+    "TypeId": "int",
+    "Default": 5
+   },
+   {
+    "Name": "traffic",
+    "TypeId": "string",
+    "Default": "services/traffic"
+   },
+   {
+    "Name": "crowd",
+    "TypeId": "string",
+    "Default": "towns/demo-city-green/crowd"
+   },
+   {
+    "Name": "crimes",
+    "TypeId": "string",
+    "Default": "services/background-crimes"
+   }
+  ]
+ },
+ "entities": {
+  "13450031-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Traffic",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/traffic",
+    "Args": {
+     "cars": 25,
+     "perStep": 5
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Macro": "traffic",
+     "MacroInstance.Args.cars": "cars",
+     "MacroInstance.Args.perStep": "perStep"
+    }
+   }
+  },
+  "13450031-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Crowd",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "towns/demo-city-green/crowd",
+    "Args": {}
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Macro": "crowd"
+    }
+   }
+  },
+  "13450031-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     650,
+     558,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Background crimes",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/background-crimes",
+    "Args": {}
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Macro": "crimes"
+    }
+   }
+  }
+ }
+}

@@ -15,7 +15,8 @@
     0
    ],
    "Heading": 90
-  }
+  },
+  "Params": [ { "Name": "side", "TypeId": "ForceId", "Default": "Neutral" } ]
  },
  "entities": {
   "13315200-0000-4000-8000-000000000001": {
@@ -39,6 +40,7 @@
     "Name": "Dispatch",
     "ForceId": "Neutral"
    },
+   "ParamBindings": { "Bindings": { "EntityInfo.ForceId": "side" } },
    "RefKey": {
     "Value": "Dispatch"
    },
