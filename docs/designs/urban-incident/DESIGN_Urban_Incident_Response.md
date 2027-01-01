@@ -2480,7 +2480,7 @@ sequenceDiagram
 ⭐ **CE-16046 (`2027-01-01`, ship): and one that stands STILL for 20 s anywhere on scene (60 m, `HeldOnSceneM` = the HQ's own "on scene").** 📐 `ir-incident-medics`, with the scene planned again round the blast: the ambulance came
 down the police cars' one-lane street and stood behind them 39 m from its stand, 31 m from the casualties, its crew aboard to the end. Within 30 m the two rules above are unchanged.
 ⭐ **And it stops short of a WOUNDED civilian who stands waiting, as it does of a man lying down** (CE-18122's rule, `ManDownAhead`): he holds his place for the medics (CE-18124), so neither gave way. 📐 `ir-incident-medics`: the called-in ambulance
-drove over the walking wounded man at 160 s.
+drove over the walking wounded man at 160 s. Both are looked out for from 60 m off the stand (on scene): from 30 m on, he was already 2 m before its nose.
 
 | decision | why |
 |---|---|
