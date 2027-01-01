@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: the door crossing names its vehicle on the wire — CE-13433 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **after T119 (CE-13430)**. From [unreal-ig's note](NOTE_UnrealIg_To_Coordinator_Boarding_Wired_And_VAB_Mephisto.md): the IG now plays the boarding clips from the wire (U-89), but the crossing does not say which vehicle.
+Dispatched at `5ce87fbd09`. Your scope is FROZEN at that sha. ⭐ Start: **after T119 (CE-13430)**. From [unreal-ig's note](NOTE_UnrealIg_To_Coordinator_Boarding_Wired_And_VAB_Mephisto.md): the IG now plays the boarding clips from the wire (U-89), but the crossing does not say which vehicle.
 
 | row | what | done when |
 |---|---|---|
