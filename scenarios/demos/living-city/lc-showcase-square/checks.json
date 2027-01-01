@@ -252,6 +252,26 @@
     "who": "* strike ",
     "m": 0.2
    }
+  },
+  {
+   "name": "KNOWN RED (CE-2639): REALISM (CE-13435): no paramedic moves like a soldier under fire on a secured scene - no stance flicker (3 changes in 10 s); red: a medic treating at the CCS kneels, rises as the man shifts and kneels again",
+   "never": {
+    "on": "flicker",
+    "who": "Paramedic",
+    "what": "stance",
+    "changes": 3,
+    "over": 10
+   }
+  },
+  {
+   "name": "REALISM (CE-13435): one medic per casualty - never two paramedics treating side by side (within 1.6 m) while others lie untreated",
+   "never": {
+    "on": "bunched",
+    "who": "Paramedic",
+    "is": "Treating",
+    "m": 1.6,
+    "men": 2
+   }
   }
  ]
 }

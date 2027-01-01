@@ -1849,6 +1849,10 @@ namespace Hrot.Editor.Director
             {
                 if (parsed.Who == null) problems.Add($"{where}: a bunched cue needs who (the group, e.g. \"*Red Squad 1 \")");
                 if (m <= 0f) problems.Add($"{where}: a bunched cue needs m (metres from the group's centre, > 0)");
+                // ⭐ CE-13435 — "is": a GESTURE: only the men making it count, and the knot is ANY men of them within m of one of them (several knots may
+                //   stand apart — two medics treating one casualty while a third treats another). ⛔ Without "is" the cue is unchanged: all of them, about their centre
+                if (parsed.Is != null && !(parsed.Is is JsonValue bv && Enum.TryParse<Fdp.Toolkit.Combat.GestureKind>(bv.ToString(), false, out _)))
+                    problems.Add($"{where}: a bunched cue's is is a gesture ({string.Join(", ", Enum.GetNames<Fdp.Toolkit.Combat.GestureKind>())})");
             }
             // ⭐ CE-18128 — two hulls run into each other: m = how deep (m), so a mirror's width is no crash
             if (on == "touch")

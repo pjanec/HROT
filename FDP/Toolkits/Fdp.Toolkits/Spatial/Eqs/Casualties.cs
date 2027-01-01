@@ -67,6 +67,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 // ⛔⛔ CE-14042 — another medic is already on his way to him: the next man has nobody. (The claim lives on the CLAIMER,
                 //   so this reads the medics, not the casualties — the CoverClaim pattern.)
                 if (ClaimedByAnother(repo, self, e, now)) continue;
+                // ⭐⭐ CE-13435 — a man another is CARRYING is in hands already: no medic kneels to him on the way (📐 ir-incident-medics, --verify: the medic
+                //   knelt as the policeman lifted the P1, rose 0.25 s later and followed him to the CCS). ⭐ A man SEATED in a vehicle is still offered (CE-13364)
+                if (CarriedByAnother(repo, self, e)) continue;
                 // ⛔ someone has already stabilised him — the next man has not
                 if (!OfferStabilised && repo.IsComponentTypeRegistered<EffectState>() && repo.HasComponent<EffectState>(e)
                     && repo.GetComponentRO<EffectState>(e).Stabilised != 0) continue;
@@ -98,6 +101,37 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 if (medic == self) continue;   // ⭐ my own claim never hides my own man from me
                 ref readonly var claim = ref repo.GetComponentRO<CasualtyClaim>(medic);
                 if (claim.Casualty == want && claim.Until > now) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-13435</c> — is another PERSON carrying (or dragging) this man? ⭐ The carrier's seat is the embark tag's carrier being a person
+        /// (<see cref="Fdp.Toolkit.Behavior.Embarkation.IsPersonCarrier"/>), the one rule every carry reader uses; a vehicle's seat is not a carry.</summary>
+        public static bool CarriedByAnother(EntityRepository repo, Entity self, Entity casualty)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() || !repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(casualty)) return false;
+            var carrier = repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(casualty).VehicleEntity;
+            return !carrier.IsNull && carrier != self && repo.IsAlive(carrier) && Fdp.Toolkit.Behavior.Embarkation.IsPersonCarrier(repo, carrier);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13435</c> — has another medic the BETTER claim on the man I hold? Two medics who ask in the SAME tick (an ambulance's crew getting out
+        /// together) both read the tick-start world — neither sees the other's claim — and both take the nearest man, and each one's claim never hides him
+        /// from himself. ⭐ The tie is broken the same way on every thread: the OLDER claim keeps him; claims made in the same tick, the lower entity index.
+        /// The loser drops him and asks again; the winner's claim then hides him. 📐 ir-incident-medics: both of one ambulance's crew held the same P1.
+        /// </summary>
+        public static bool OutrankedOn(EntityRepository repo, Entity self, Entity casualty, double now)
+        {
+            if (!repo.IsComponentTypeRegistered<CasualtyClaim>() || !repo.HasComponent<CasualtyClaim>(self)) return false;
+            ref readonly var mine = ref repo.GetComponentRO<CasualtyClaim>(self);
+            long want = (long)casualty.PackedValue;
+            if (mine.Casualty != want) return false;
+            foreach (var medic in repo.Query().With<CasualtyClaim>().Build())
+            {
+                if (medic == self) continue;
+                ref readonly var claim = ref repo.GetComponentRO<CasualtyClaim>(medic);
+                if (claim.Casualty != want || claim.Until <= now) continue;
+                if (claim.Since < mine.Since || claim.Since == mine.Since && medic.Index < self.Index) return true;
             }
             return false;
         }

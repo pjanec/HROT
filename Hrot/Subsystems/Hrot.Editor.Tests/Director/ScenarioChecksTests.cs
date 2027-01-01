@@ -3489,6 +3489,46 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-13435</c> — <c>bunched</c> with <c>is</c> (a gesture): only the men making it count, and ANY <c>men</c> of them within <c>m</c> of one of them is a knot —
+    /// two medics treating side by side while a third treats a man 20 m off holds; each medic alone at his own casualty does not; a medic standing by (no gesture) is not
+    /// counted. A gesture the grammar does not know is named. 🔴 Red-proof: the gesture filter ignored ⇒ the bystander beside the lone treater makes a knot ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE13435_BunchedIs_CountsOnlyTheGesture_AnyKnotOfThem()
+    {
+        var checks = Parse("""
+            { "runFor": 10, "expect": [
+                {"name": "two treat one", "on": "bunched", "who": "*Pair ", "is": "Treating", "m": 1.6, "men": 2},
+                {"name": "apart", "on": "bunched", "who": "*Solo ", "is": "Treating", "m": 1.6, "men": 2}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld();
+        void Man(string name, int id, double x, string gesture)
+        {
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject
+            {
+                ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 },
+                ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, 0, 0) },
+                ["Demeanour"] = new JsonObject { ["Kind"] = gesture },
+            };
+        }
+        Man("Pair A", 1, 0.0, "Treating");
+        Man("Pair B", 2, 1.4, "Treating");   // the other side of the same man
+        Man("Solo C", 3, 20.0, "Treating");  // his own casualty, 20 m off
+        Man("Solo D", 4, 21.0, "None");      // standing by C, not treating
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(1);
+        book.Finish(10);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["two treat one"].Ok);
+        Assert.False(v["apart"].Ok);
+
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "bunched", "who": "A", "is": "NoSuchGesture", "m": 1}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a bunched cue's is is a gesture", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-8316</c> — <c>upright</c> on a cover cue: a man lying PRONE counts as using the ground, never as standing in the open — two men in the open, one
     /// of them prone: "all in the open" holds without it and fails with it. 🔴 Red-proof: ignore <c>upright</c> ⇒ the upright row holds ⇒ red.
     /// </summary>

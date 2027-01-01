@@ -1772,10 +1772,23 @@ namespace Hrot.Editor.Director
         private bool BunchedHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who) return false;
+            string? gesture = c.Spec.Is is JsonValue gv ? gv.ToString() : null;   // ⭐ CE-13435 — only the men making this gesture
             var at = new List<System.Numerics.Vector2>();
             foreach (var id in UnitsNamed(who))
-                if (HealthOf(id) is > 0f && (!c.Fighting || InTheFight(id)) && PositionOf(id) is { } p) at.Add(new System.Numerics.Vector2(p.X, p.Y));
+                if (HealthOf(id) is > 0f && (!c.Fighting || InTheFight(id)) && PositionOf(id) is { } p
+                    && (gesture == null || string.Equals(Components(id)?["Demeanour"]?["Kind"]?.ToString(), gesture, StringComparison.Ordinal)))
+                    at.Add(new System.Numerics.Vector2(p.X, p.Y));
             if (at.Count < Math.Max(2, c.Men)) return false;   // ⭐ CE-2466 — fewer than men is no knot
+            if (gesture != null)   // ⭐ CE-13435 — ANY men of them within m of one of them (knots may stand apart)
+            {
+                foreach (var a in at)
+                {
+                    int n = 0;
+                    foreach (var b in at) if (System.Numerics.Vector2.Distance(a, b) <= c.M) n++;
+                    if (n >= Math.Max(2, c.Men)) return true;
+                }
+                return false;
+            }
             var centre = System.Numerics.Vector2.Zero;
             foreach (var p in at) centre += p;
             centre /= at.Count;
