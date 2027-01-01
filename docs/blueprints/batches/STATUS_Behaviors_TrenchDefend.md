@@ -15,7 +15,7 @@ Tracker: CE-13358 `🟡 BUILDING (behaviors)` (R-4470).
 
 ## 0. ⭐ `2027-01-01` 13:50 — CE-13435 (wip pushed, per STEER `Push_Wip_0101`)
 
-Done: the side-blind threat fixed (a Neutral man is threatened only by fire; nobody by a Neutral he remembers) + rails; `bunched` + gesture grammar; the two realism rows in both scenarios. ⛔ My one-medic-per-casualty version REMOVED (duplicated drone's CE-15056, and `lc-showcase-square` lost a paramedic with it). Red: the no-stance-flicker row (→ CE-2639, a treat re-kneel). ⏳ Running: `lc-showcase-square` with coordinator merged. [Note](NOTE_Behaviors_To_Coordinator_CE13435_Medics_Fixed.md).
+Done: the side-blind threat fixed (a Neutral man is threatened only by fire; nobody by a Neutral he remembers) + rails; `bunched` + gesture grammar; the two realism rows in both scenarios. ⛔ My one-medic-per-casualty version REMOVED (duplicated drone's CE-15056, and `lc-showcase-square` lost a paramedic with it). Red: the no-stance-flicker row (→ CE-2639, a treat re-kneel). ✅ both CE-13435 rows green in both scenarios (`ccc14f94b`); the other reds are CE-13434 / CE-3936 / vehicle touch. ⏳ smoke running. [Note](NOTE_Behaviors_To_Coordinator_CE13435_Medics_Fixed.md).
 
 ## 0. ⭐ `2027-01-01` 10:20 — CE-13417 DONE; now CE-13435 (medics, `HANDOFF_Coordinator_To_Behaviors_Medics_Stance_And_Triage.md`)
 
