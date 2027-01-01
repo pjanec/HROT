@@ -1396,6 +1396,53 @@ namespace Hrot.NED.Descriptors
         public byte Emergency;
     }
 
+    // ⭐ CE-13445 Q4 (R-180) — an open-lot bay asked: the asker's Brain group → the muscle (which grants it). Blittable, compared whole; Reliable +
+    //   TransientLocal + KeepLast(1) keyed by entity. On change.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityBayRequest
+    {
+        [DdsKey] public int EntityId;
+        public uint Seq;
+        /// <summary>The lot's index in the terrain's open lots (the same on every node).</summary>
+        public short Lot;
+        public short Bay;
+        /// <summary>The wire's own enum (R-4295): 0 none · 1 reserve · 2 release.</summary>
+        public byte Op;
+    }
+
+    // ⭐ CE-13445 Q1 — the switch asked: the car's Brain group → the traffic node. Same QoS, on change.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityTripLeg
+    {
+        [DdsKey] public int EntityId;
+        /// <summary>The wire's own enum (R-4295): 0 asked (the car's brain) — the record (1) never crosses.</summary>
+        public byte State;
+        public float EndX;
+        public float EndY;
+        public float EndZ;
+        /// <summary>The network id of the brain entity that takes the car back.</summary>
+        public int Taker;
+    }
+
+    // ⭐ CE-13445 Q4 (R-180) — the bay answer: the muscle group → every node (the asker's brain reads it). Same QoS, on change.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityBayGrant
+    {
+        [DdsKey] public int EntityId;
+        public uint Seq;
+        public short Lot;
+        public short Bay;
+        /// <summary>The wire's own enum (R-4295): 0 none · 1 granted · 2 refused · 3 released.</summary>
+        public byte Result;
+        public short NextLot;
+    }
+
     // ⭐ CE-8001 (CE-4616 ST-0 ③, RV-10; docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md) — a stochastic unit's state,
     //   the unit's brain owner → every node (a display node draws the footprint, the staff reads strength). Reliable + TransientLocal +
     //   KeepLast 1, like EntityRadarEmission: a late joiner must know every unit. Sent on change. Instants as doubles (SimInstant's memory).

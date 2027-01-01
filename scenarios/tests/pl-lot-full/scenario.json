@@ -1,0 +1,242 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13445 Q4 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.4 Q4, C-4) - the open-lot bay grants. living-town's 'Shop lot' (200-212 x 133-144, an amenity=parking surface across the road from shop-b) has 4 bays. Six parked cars south of it (Car 1 ... Car 6, x 185-235, y 125) each ask for a bay at once (the ReserveBay behaviour, a stub planner). Judge: every car gets exactly one answer; Car 1-4 (the lowest entity ids) are granted bays 0-3, one bay each; Car 5 and Car 6 are refused (there is no second lot on this map, so they are sent nowhere). The grants are the muscle's (BayGrantSystem), never a brain's. A refused car sent to the next lot, and a bay freed when its car leaves, are proven by BayGrantSystemTests (one lot here)."
+  },
+  "entities": {
+    "13445000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          185.0,
+          125.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car 1",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445100-0000-4000-8000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "ReserveBay",
+              "behaviorParams": {
+                "lot": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          195.0,
+          125.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car 2",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445100-0000-4000-8000-000000000002",
+              "executingEngine": "",
+              "behaviorName": "ReserveBay",
+              "behaviorParams": {
+                "lot": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          205.0,
+          125.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car 3",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445100-0000-4000-8000-000000000003",
+              "executingEngine": "",
+              "behaviorName": "ReserveBay",
+              "behaviorParams": {
+                "lot": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          215.0,
+          125.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car 4",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445100-0000-4000-8000-000000000004",
+              "executingEngine": "",
+              "behaviorName": "ReserveBay",
+              "behaviorParams": {
+                "lot": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          225.0,
+          125.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car 5",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445100-0000-4000-8000-000000000005",
+              "executingEngine": "",
+              "behaviorName": "ReserveBay",
+              "behaviorParams": {
+                "lot": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445000-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          235.0,
+          125.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car 6",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445100-0000-4000-8000-000000000006",
+              "executingEngine": "",
+              "behaviorName": "ReserveBay",
+              "behaviorParams": {
+                "lot": 0
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    }
+  }
+}
