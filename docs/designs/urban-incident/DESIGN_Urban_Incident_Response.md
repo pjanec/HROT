@@ -2643,7 +2643,7 @@ sequenceDiagram
 | the second medic was left standing in the street | `GoBack` | `MedicalResponseBehavior` |
 
 ⭐ C4 holds: a walking man never takes the place while a living man lies down within the medic's search radius (`SomebodyIsWorse`).
-⛔ Still open, not this row's: a man beside the hull is sent to two corners in turn (CE-13421), and the ambulance waits for him.
+⭐ **CE-15057** *(same day)*: the admission at the hospital (`HospitalAdmission.AdmitFrom`: it unloads and deletes the patient and takes a bed) is a follow-up of the brains' phase (`EmergencyRunBehavior.AdmitAfterPhase`), as the handover of prisoners is.
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
 
