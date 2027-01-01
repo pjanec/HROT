@@ -50,7 +50,7 @@ The HMMWV's seat 3 (the man in the roof ring) climbs in as before, with no clip;
 | rails | ten red-proofs, all red. Toolkits 2062 + the door suite 26 / 26 after the merge; SimHost's boarding, arrest and carry 68 (65 with the parallel checks on); Core 561 |
 | the named scenarios and the incident set, 18 | 17 pass; `uc-convoy-hit` red as before (CE-16034, the carrier stops short; its vehicle is untouched) |
 | threads 1 / 4 / 8 | `lc-army-doors` STATE EQUAL |
-| smoke | SMOKE_RESULT |
+| smoke | **76 / 78** in 65 min at `1cd29d066a` plus the showcase; `audio-glass` and `tr-station-screens-bad-pin` gave no result (they need a screen, as before); nothing failed |
 | wire | `DdsOpening.Seconds` appended; rebuild every node together |
 | reds I found and did not cause | `TheDescriptorTopicsDoNotAutodisposeTests` (three Gameplay topics) · `CE4967_EveryTypeThePickerOffers` (717 StrayDog, 718 Buffalo have no picture) |
 
