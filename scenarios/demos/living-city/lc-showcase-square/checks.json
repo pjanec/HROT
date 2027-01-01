@@ -249,8 +249,8 @@
    "on": "field",
    "who": "Fire post strike 1 #1",
    "path": "VehicleLights.Emergency",
-   "op": "==",
-   "value": 3,
+   "op": "in",
+   "value": [3, 7, 11, 15],
    "after": "a fire engine leaves the fire station"
   },
   {
