@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → tutorial: the player drives the stolen car — CE-13466 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **after CE-13440 / CE-13443**. Neighbours: terrain built CE-13420 (the player boards by his door — `SeatFor` is its code; terrain is on CE-13432, do not wait for it), aero's `s6-carjacking` (the player's use key).
+Dispatched at `b7ec45c5d1`. Your scope is FROZEN at `b7ec45c5d1`; documents that change after it are FYI only. ⭐ Start: **after CE-13440 / CE-13443**. Neighbours: terrain built CE-13420 (the player boards by his door — `SeatFor` is its code; terrain is on CE-13432, do not wait for it), aero's `s6-carjacking` (the player's use key).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
