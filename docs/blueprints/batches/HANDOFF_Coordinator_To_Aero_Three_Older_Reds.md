@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → aero: three scenario reds older than CE-3936 — CE-13448 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (after CE-13434 / CE-13438 are closed in the tracker).
+Dispatched at `05813283a0`. Your scope is FROZEN at that sha. ⭐ Start: **now** (after CE-13434 / CE-13438 are closed in the tracker).
 
 | row | what |
 |---|---|
