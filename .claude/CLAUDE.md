@@ -100,6 +100,8 @@ Roslyn costs ~60 s for the first query of a session (+20–40 s per other soluti
   A managed one (only when unmanaged truly cannot hold it) is a `record`/class with `init`-only fields, changed by building a new instance and
   `SetManagedComponent` (change detection is the chunk version; snapshots copy references shallowly). Authoring-only / derivable ⇒ `[DataPolicy(NoReplay)]`.
   A recorded managed component must change rarely, and its design says how often.
+  **Component ids** come from the lane's block (R-2056); ⛔ the 512-bit id space is never enlarged — a lane with no free id asks the coordinator for
+  one of the few left; when none are left it PROPOSES which components to combine, and the USER decides — never combined autonomously (R-4480).
 - **SHARED AND UNIFIED, NEVER DUPLICATED** (ruling 9): one implementation per concept, one owner per piece of state, one place a thing is composed. Before
   building, FIND what already does it (graph + grep) and extend THAT; make hosts agree BY CONSTRUCTION; a difference must be necessary and say why; a duplicate
   found is unified or filed. Duplicate CODE ≠ duplicate SURFACE.
