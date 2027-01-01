@@ -254,7 +254,8 @@ namespace Hrot.NED.Descriptors
         dtVehicleOpenings             = 243,
         dtVehicleLights               = 244,   // ⭐ CE-4670 (VA-S3) — lights (the Brain group → every node)
         dtBayRequest                  = 287,   // ⭐ CE-13445 Q4 (R-180) — an open-lot bay asked (the asker's Brain group → the muscle)
-        dtBayGrant                    = 288,   // ⭐ CE-13445 Q4 — its answer (the muscle group → every node)
+        dtBayGrant                    = 288,
+        dtTripLeg                     = 289,   // ⭐ CE-13445 Q1 — the switch asked by the car's brain (the Brain group → the traffic node)   // ⭐ CE-13445 Q4 — its answer (the muscle group → every node)
         // ⭐ CE-5033 (glass windows GW-2; docs/DESIGN_Glass_Windows.md D-3) — a building's damaged window panes, on its damage entity, the deciding node (no group) → every node.
         //   245 measured free on backend, ui, behaviors, coordinator 2026-11-18 (243 / 244 are backend's). ⚠ the toolkit states it too (BuildingDamageSystem.WindowDescriptorOrdinal; a rail pins it).
         dtWindowDamage                = 245,

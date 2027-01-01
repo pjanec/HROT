@@ -112,6 +112,7 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.VehicleLights);
         // ⭐ CE-13445 Q4 (R-180) — an open-lot bay: the asker's brain writes the request (dtBayRequest) …
         brain.SetBit(GlobalComponentIds.BayRequest);
+        brain.SetBit(GlobalComponentIds.TripLeg);   // ⭐ CE-13445 Q1 — the car's brain asks for the switch to a plain SUMO car (dtTripLeg)
         // ⭐ Weapon systems WS-1 (W-C, R-136) — a weapon system's deploy state: its brain's WeaponDeploySystem writes it (dtWeaponSystemState).
         brain.SetBit(GlobalComponentIds.WeaponSystemState);
         // ⭐ CE-3216 S1-0 (R-3012, W-6) — the scenario clock: the Brain that loads the scenario creates and owns it, applies an edit (dtScenarioClock).

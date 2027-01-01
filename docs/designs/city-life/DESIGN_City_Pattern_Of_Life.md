@@ -560,6 +560,14 @@ network id to `VehicleEntrances.Of(end)`'s road point, and ends our car through 
 arrival (it vanishes from SUMO's frame at its end road point) the row's car is made again by `TrafficPanic.RequestCar` (same id, pose, type + paint — CE-13442) and the row is dropped;
 the taker (the planner, drone's CE-13446) gives the new car its next leg.
 
+**Q1–Q3 as built `2027-01-01`** — `TripLeg` (`FDP/Toolkits/Fdp.Toolkits/Traffic/TripLeg.cs`, id 248; `dtTripLeg` 289, the Brain group), `TrafficHandover.Plain` (the gather marks a
+car carrying a `TripLeg`), `TrafficSession`: a plain hand-over is spawned ONCE under the car's own id (never a shadow, never taken back), `TryTakeSwitched` / `ForgetSwitched`;
+`TrafficSwitchSystem` (`Hrot.Traffic`, in `TrafficPack` after the panic system): the record (type, paint, last pose) + our car ended through `NetworkEntityDestroy`; on the plain car's vanishing
+`TrafficPanicSystem.PublishCar` — the car half split out of K7's `RequestCar` (one request for both; the panicking driver stays K7's). `TrafficShadowFollowSystem` skips a switched car.
+Rails: `AVehicleHandedToSumoArrivesTests.CE13445_APlainHandover_…` (the session; red-proved: no plain branch ⇒ red), `PedestriansPanicIntoCiviliansTests.CE13445_OurCarBecomesSumos_…`
+(end to end: ours ended, SUMO drives it under OUR id, back at its end with the same id, type and paint, no driver; red-proved: the paint not passed). Traffic 132/132, the wiring rails
+505/505. ⏳ The brain's side (a node that puts the `TripLeg` on its car and drives it in traffic) and the garage / ramp scenarios are next.
+
 **Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
 (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
 curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id

@@ -351,7 +351,8 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtDisplaySlot), D(Hrot.NED.Descriptors.EDescriptorType.dtDiveOrder),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtGameplaySettings),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtPartner),
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtBayRequest) },   // ⭐ CE-13445 Q4 (287) — an open-lot bay asked (the asker's brain)
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtBayRequest),
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtTripLeg) },   // ⭐ CE-13445 Q1 (289) — the switch asked (the car's brain)   // ⭐ CE-13445 Q4 (287) — an open-lot bay asked (the asker's brain)
                       // ⭐ CE-13405 (286) — the partner of a talk (sorted by ordinal)   // ⭐ CE-6677 (285) — the scenario's gameplay settings (the respawn delay)   // ⭐ CE-19004 (281) — a place in a display formation   // ⭐ CE-13110 (278) — a stowed squad's ship   // ⭐ CE-6569 (277) — the scenario's fibre-optic share        // ⭐ CE-13030 (276) — a soldier's "watching the sky" mark    // ⭐ CE-6016 (268, devices §3.13h) — the scenario's lethality scales;     // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point;  // ⭐ CE-3538 (265) — where a device points (its operator's look);   // ⭐ CE-2509 (261) — an aircraft's physical condition (its brain decides, the muscle applies). CE-2505 (260) — an entity's malfunction registry; ⭐ CE-2502 (258) — a drone's battery   // SD-S4b (248) - a fire-control device's state: its brain writes it, the muscle that flies the round reads it;  ⭐ CE-4693 (BL-S3) — a bridge engineer's span and order (247, sorted by ordinal)
             map.DescriptorsOf(Fdp.Core.NodeRole.Brain).ToArray());
         Assert.Equal(

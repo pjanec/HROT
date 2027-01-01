@@ -1412,7 +1412,23 @@ namespace Hrot.NED.Descriptors
         public byte Op;
     }
 
-    // ⭐ CE-13445 Q4 (R-180) — its answer: the muscle group → every node (the asker's brain reads it). Same QoS, on change.
+    // ⭐ CE-13445 Q1 — the switch asked: the car's Brain group → the traffic node. Same QoS, on change.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityTripLeg
+    {
+        [DdsKey] public int EntityId;
+        /// <summary>The wire's own enum (R-4295): 0 asked (the car's brain) — the record (1) never crosses.</summary>
+        public byte State;
+        public float EndX;
+        public float EndY;
+        public float EndZ;
+        /// <summary>The network id of the brain entity that takes the car back.</summary>
+        public int Taker;
+    }
+
+    // ⭐ CE-13445 Q4 (R-180) — the bay answer: the muscle group → every node (the asker's brain reads it). Same QoS, on change.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]
     [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
