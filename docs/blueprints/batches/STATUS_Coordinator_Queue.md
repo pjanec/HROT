@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-01` 00:04 hourly check** — merged tutorial 1, behaviors 1, unreal-ig 3, terrain 1, aero, drone, ship 4; checks OK. ✅ aero CE-13419 step ①: a traffic car's driver is born in his seat and leaves by his door · all overnight rows STARTED: drone CE-13418, terrain CE-13420, behaviors CE-13417, ship CE-16043 → CE-13421 · tutorial CE-13379 smoke running · backend CE-3943 (22:55) · ⚠ ui quiet since 22:08 on CE-13401 (watch next hour). ⚠ **unreal-ig: the gateway does not declare `TraversalKind` 9 / 10 yet, and HROT already sends them (CE-13409) — a boarding man vanishes in the clients** ⇒ drone: an egress switch sends them as `Walk` until the gateway's package lands; Puma ramp numbers to drone.
+
 ⭐ **`2027-01-01` 01:50** — user: delegate what is independent of stabilization ⇒ backend **CE-13428** (the instructor inserts an incident macro into a running exercise from the UI, on the existing `InsertMacro` path) after CE-3943 · aero **CE-13429** (the city director's DESIGN only, on the director already designed in Scenario Rules SR-99 / Macros S3b) after CE-13419.
 
 ⭐ **`2027-01-01` 01:40** — user: incidents also caused by the human player (plant a bomb, drive a car bomb) and triggered at run time by the instructor from the UI — added to CE-13427 (the city director idea); ⛔ not started: *"first stabilize"*.
