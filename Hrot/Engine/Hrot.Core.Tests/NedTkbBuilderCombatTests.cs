@@ -692,6 +692,27 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13465</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §17.3c) — the Bell H-13 as unreal-ig measured it: two seats, the pilot on the right inside, a SNIPER on the left in the open door, on a
+        /// FIRING seat whose arc is abeam to the left — not the nose, not the tail, not the pilot's side. 🔴 Red-proof: the arc mirrored to the right ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13465_TheBellH13_CarriesASniper_InTheOpenLeftDoor()
+        {
+            var seats = BuildDatabase().GetByType(TkbEntityTypes.Heli_BellH13)!.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(2, seats.Count);
+            var (pilot, sniper) = (seats[0], seats[1]);
+            Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, pilot.Role);
+            Assert.Equal((3.00f, -0.28f, 0.95f), (pilot.X, pilot.Y, pilot.Z));
+            Assert.NotEqual(true, pilot.Exposed);
+            Assert.Equal(TkbEntityTypes.Infantry_Sniper, sniper.StartWith);
+            Assert.Equal((3.00f, 0.28f, 0.95f), (sniper.X, sniper.Y, sniper.Z));
+            Assert.Equal(true, sniper.Exposed);
+            bool InArc(float deg) => deg >= sniper.TraverseMinDeg && deg <= sniper.TraverseMaxDeg;
+            Assert.True(InArc(90f) && InArc(45f) && InArc(135f));
+            Assert.False(InArc(0f) || InArc(180f) || InArc(-90f) || InArc(270f));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13294</c> / <c>CE-13296</c> (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.1) — the station types carry their service, bay, pad,
         /// stock, launch offsets and (the hospital) beds; the vehicles and helicopters carry their emergency service, a DIS of their own and crew presets that exist;
         /// 166 / 170 / 176 are in SUMO's type list with no random demand. 🔴 Red-proof (compiles): drop the ambulance's paramedic preset ⇒ red.
@@ -733,7 +754,7 @@ namespace Hrot.Map.Common.Tests
                          (TkbEntityTypes.Truck_Ambulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Car_NewsVan, EmergencyService.News, 2),
                          (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Car_PoliceCruiser, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 4),   // ⭐ CE-13436 — was 0: it drove out empty
                          (TkbEntityTypes.Heli_AirAmbulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Heli_Police, EmergencyService.Police, 2),
-                         (TkbEntityTypes.Heli_News, EmergencyService.News, 2),
+                         (TkbEntityTypes.Heli_News, EmergencyService.News, 2), (TkbEntityTypes.Heli_BellH13, EmergencyService.Marksman, 2),
                      })
             {
                 var t = db.GetByType(type)!;
