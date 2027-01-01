@@ -51,7 +51,8 @@ double UHrotDpsWorld::LabGroundM(double X, double Y) const
 	const FVector A = EnuMToUnreal(FVector(X, Y, 3000)), B = EnuMToUnreal(FVector(X, Y, -3000));
 	FHitResult H;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(HrotLabGround), true);
-	return W->LineTraceSingleByChannel(H, A, B, ECC_WorldStatic, Q) ? UnrealToEnuM(H.ImpactPoint).Z : 0.0;
+	// ⚠ measured 2027-01-01: a trace by CHANNEL hit the body standing at the point (a picture's ground was its head) - static world geometry only
+	return W->LineTraceSingleByObjectType(H, A, B, FCollisionObjectQueryParams(ECC_WorldStatic), Q) ? UnrealToEnuM(H.ImpactPoint).Z : 0.0;
 }
 
 bool UHrotDpsWorld::LabTick(double Real)
@@ -159,16 +160,14 @@ bool UHrotDpsWorld::LabTick(double Real)
 		const double Now = Clock.Now(Real);
 		K.T = Now; K.P = R.P; K.Q = FQuat4d(FVector3d::UnitZ(), R.Heading); K.V = Fwd * double(S->Speed);
 		E.Track = K; E.Shown = HrotDpsMotion::Extrapolate(K, Now); E.BlendStart = -1; E.bHasState = true;
-		if (!E.Actor.IsValid())
+		if (!E.Actor.IsValid()) SpawnIfReady(R.Id, E);
+		// ⚠ measured 2027-01-01: a body the GAME camera does not render does not update its animation (the engine's default) - the lab's pictures are
+		// scene captures, so bodies off the main view never took their first clip (the instance's clip NONE: the reference pose). Set EVERY frame: the
+		// Mixamo bodies' parts are merged into a NEW mesh component after the spawn (ApplyPerson's MergeBodyParts), which a spawn-time setting missed
+		if (AActor* A = E.Actor.Get())
 		{
-			SpawnIfReady(R.Id, E);
-			// ⚠ measured 2027-01-01: a body the GAME camera does not render does not update its animation (the engine's default) - the lab's pictures are
-			// scene captures, so the bodies off the main view never took their first clip and were pictured in the reference pose. Lab bodies always animate
-			if (AActor* A = E.Actor.Get())
-			{
-				TInlineComponentArray<USkeletalMeshComponent*> Sk(A);
-				for (USkeletalMeshComponent* C : Sk) C->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-			}
+			TInlineComponentArray<USkeletalMeshComponent*> Sk(A);
+			for (USkeletalMeshComponent* C : Sk) C->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		}
 	}
 	if (!LabPendingName.IsEmpty() && LabFrames >= LabPendingFrame && LabTarget)
