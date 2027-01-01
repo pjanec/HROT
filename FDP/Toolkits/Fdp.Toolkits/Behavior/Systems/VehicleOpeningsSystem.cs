@@ -99,6 +99,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     track.Occupant[s] = who;
                     var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[s] : SeatRole.Passenger;
                     int serving = VehicleOpeningsCatalog.ServingMask(openings, s, role);
+                    if (BoardingDoors.RampOf(repo, v, s, out int over, out _)) serving = 1 << over;   // ⭐ CE-16050 — the way he goes, not the hatch over his seat
                     // ⭐⭐ CE-13409 (§6h, the IG's timing) — a man gets in or out through a door by himself: its leaf opens and closes INSIDE his crossing, so that his hand meets it
                     Fdp.Toolkit.Tkb.Domain.OpeningDto his = null!;
                     bool doored = repo.IsAlive(whom) && BoardingDoors.DoorFor(repo, whom, v, s, out his, out _, out _);

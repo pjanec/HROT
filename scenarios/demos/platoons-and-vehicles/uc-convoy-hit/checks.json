@@ -102,6 +102,21 @@
           1
         ]
       }
+    },
+    {
+      "name": "(R) nobody appears beside the carrier: they leave over its ramp (CE-16050)",
+      "never": {
+        "on": "pops",
+        "who": "*Convoy Rifleman"
+      }
+    },
+    {
+      "name": "all four riflemen cross the ramp",
+      "on": "crossing",
+      "who": "*Convoy Rifleman",
+      "is": "ExitVehicle",
+      "quantifier": "all",
+      "after": "the charge goes off"
     }
   ]
 }
