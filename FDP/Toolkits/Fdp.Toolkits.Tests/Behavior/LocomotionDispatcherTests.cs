@@ -45,6 +45,25 @@ namespace Fdp.Toolkit.Behavior.Tests
             world.Dispose();
         }
 
+        /// <summary>⭐ <c>CE-18141</c> — a move order to a body with nothing to move it (a brain, no <c>NavigationIntent</c>) FAILS; 🔴 before, the real executor threw and the whole program stopped (T89).</summary>
+        [Fact]
+        public void CE18141_AMoveOrder_ToABodyThatCannotMove_Fails()
+        {
+            var world = TestWorldFactory.Create();
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>()) world.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+            var sys = new LocomotionDispatcherSystem();
+            sys.RegisterExecutor(1, new Fdp.Toolkit.Navigation.Executors.MoveToExecutor());
+            var e = world.CreateEntity();
+            world.AddComponent(e, new LocomotionChannel { ActiveAction = 1, ActionInstanceId = 1, Status = NodeStatus.Running });
+            world.AddComponent(e, new ActorCapabilityState { Capabilities = ActorCapabilities.CanMove });
+
+            sys.Execute(world, 0.016f);
+            sys.Execute(world, 0.016f);
+
+            Assert.Equal(NodeStatus.Failure, world.GetComponent<LocomotionChannel>(e).Status);
+            world.Dispose();
+        }
+
         [Fact]
         public void Dispatcher_CallsOnExit_WhenActionChanges()
         {
