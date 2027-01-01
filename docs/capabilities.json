@@ -7084,7 +7084,8 @@
      "capability": "People get into and out of a parked car through their own seats' doors, over time, one at a time through each door, and the doors open and shut with them",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/tests/lc-car-doors"
+      "scenarios/tests/lc-car-doors",
+      "scenarios/tests/lc-army-doors"
      ]
     },
     {
@@ -7137,7 +7138,8 @@
      "capability": "The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/demos/living-city/ir-air-ambulance"
+      "scenarios/demos/living-city/ir-air-ambulance",
+      "scenarios/demos/living-city/lc-showcase-air-ambulance"
      ]
     },
     {

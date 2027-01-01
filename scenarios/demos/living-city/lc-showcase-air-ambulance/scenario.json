@@ -1,0 +1,493 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: THE AIR AMBULANCE AT NIGHT IN THE NICE CITY (CE-13426; the feature tests are ir-air-ambulance and ir-searchlight) - half past midnight, a badly hurt man lies on the open ground behind the shops, and a paramedic is treating him. The air ambulance leaves the hospital's roof, lands beside them and waits. A police helicopter circles and keeps its searchlight on the landing site. The paramedic lifts the man, carries him to the machine, seats him and gets in beside him; only then it leaves, and sets down on the hospital's roof. Judge, watching: it lands at the site, beside the man and not on him; it does not leave without him; the beam stays on the site all the way round; it comes down on the roof and not in the street. Look from the south-west, at (556, 340); then at the hospital roof, (275, 275). Check: scripts/scenario-regression.sh lc-showcase-air-ambulance",
+  "world": {
+   "ScenarioClock": {
+    "Start": "2025-06-22T00:30:00+02:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 25000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     1,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "entities": {
+  "13426001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     306.0,
+     275.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   }
+  },
+  "13426001-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     275.0,
+     275.0,
+     6.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 427
+   },
+   "EntityInfo": {
+    "Name": "Air ambulance",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "heli"
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "13426001-0000-4000-8000-000000000020",
+     "Speed": 18
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13426001-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     275.0,
+     275.0,
+     6.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Ambulance route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 275.0,
+      "Y": 275.0,
+      "Z": 6.0,
+      "TargetSpeed": 18,
+      "HeightAgl": 30
+     },
+     {
+      "X": 556.0,
+      "Y": 340.0,
+      "Z": 0.0,
+      "TargetSpeed": 18,
+      "HeightAgl": 0,
+      "Kind": "Ground",
+      "Hold": "Pickup",
+      "HoldUnit": "@party"
+     },
+     {
+      "X": 275.0,
+      "Y": 275.0,
+      "Z": 6.0,
+      "TargetSpeed": 18,
+      "HeightAgl": 0,
+      "Kind": "Ground",
+      "Hold": "Unload"
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "13426001-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     556.0,
+     340.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "HLS",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hls"
+   }
+  },
+  "13426001-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     564.0,
+     344.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Casualty",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "party"
+   },
+   "Health": {
+    "Current": 25.0,
+    "Max": 100.0
+   }
+  },
+  "13426001-0000-4000-8000-000000000030": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Load when it is down",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the paramedic loads the casualty once the machine is down"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 50
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "13426001-0000-4000-8000-000000000011",
+        "behavior": "StretcherToVehicle",
+        "params": {
+         "casualty": "13426001-0000-4000-8000-000000000010",
+         "vehicle": "13426001-0000-4000-8000-000000000002",
+         "speed": 2.5
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "13426001-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     564.0,
+     345.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1118
+   },
+   "EntityInfo": {
+    "Name": "Paramedic",
+    "ForceId": "Neutral"
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13426001-0000-4000-8000-000000000010",
+    "Designation": "Bearer"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "MedicalResponse",
+    "Params": {
+     "search": 15,
+     "scene": [
+      564,
+      344,
+      0
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13426001-0000-4000-8000-000000000040": {
+   "SimTransform": {
+    "Position": [
+     760.0,
+     180.0,
+     80.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 428
+   },
+   "EntityInfo": {
+    "Name": "Police helicopter",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "WatchOrbit",
+    "Params": {
+     "Scene": [
+      556.0,
+      340.0,
+      0.0
+     ],
+     "RadiusM": 110.0,
+     "HeightAgl": 80.0,
+     "StandoffM": 0.0
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13426001-0000-4000-8000-000000000050": {
+   "SimTransform": {
+    "Position": [
+     548,
+     391.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 1",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13426001-0000-4000-8000-000000000051": {
+   "SimTransform": {
+    "Position": [
+     563,
+     391.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 2",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13426001-0000-4000-8000-000000000052": {
+   "SimTransform": {
+    "Position": [
+     538,
+     391.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 3",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13426001-0000-4000-8000-0000000000ff": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 60,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 10
+   }
+  }
+ }
+}
