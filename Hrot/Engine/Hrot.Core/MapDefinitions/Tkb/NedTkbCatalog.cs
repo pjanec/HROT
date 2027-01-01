@@ -2811,6 +2811,21 @@ namespace Hrot.Map.Definitions.Tkb
             Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
                     (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
             tkbDb.GetByType(TkbEntityTypes.Station_Hospital)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = 4, BedsP2 = 8, BedsP3 = 20 });
+
+            // ⭐ CE-13439 — the groups a civil station launches: a body-less commander like a squad, of a CIVIL DIS type (11.1.0.<service>.1.1), with no slots (the station
+            //   hands it its vehicles) and no squad drills (InertSop: its orders come from the HQ).
+            void Crew_(long type, string name, Hrot.Core.Tkb.UnitArm arm)
+                => builder
+                    .DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.IconName = "infantry_squad"; v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#8A2BE2"; v.Scale = 1.2f; })
+                    .WithFaction(type, Civil)
+                    .WithBehavior(type, defaultSop: Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop)
+                    .AsComposite(type, comp => { comp.Echelon = "Team"; comp.AutoCreateChildren = false; })
+                    .AsLandUnit(type, arm, Fdp.Core.DisCodes.Country.Other);
+            Crew_(TkbEntityTypes.Unit_PolicePatrol, "Police patrol", Hrot.Core.Tkb.UnitArm.Police);
+            Crew_(TkbEntityTypes.Unit_FireCrew, "Fire crew", Hrot.Core.Tkb.UnitArm.FireService);
+            Crew_(TkbEntityTypes.Unit_AmbulanceCrew, "Ambulance crew", Hrot.Core.Tkb.UnitArm.Medical);
+            Crew_(TkbEntityTypes.Unit_NewsCrew, "News crew", Hrot.Core.Tkb.UnitArm.CivilOrganisation);
         }
 
         /// <summary>

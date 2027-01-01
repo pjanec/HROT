@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Replication.Components;
 using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -164,6 +165,10 @@ namespace Fdp.Toolkit.Squad.Command
             /// <c>CarrierStations</c>). 📐 The read-check survey (<c>HROT_READ_CHECK=2</c>, 1 000 men, 4 threads) named exactly these three.</summary>
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
                 .Unmanaged<global::CarKinem.Core.VehicleParams>()
+                .Unmanaged<TkbIdentity>()   // ⭐ CE-13439 — a commander above him: is he civil (never written in this phase)
+                .Unmanaged<UnitSubordinate>()
+                .Unmanaged<UnitRoster>()
+                .Unmanaged<Fdp.Toolkit.Combat.Components.WeaponAmmo>()   // and each man's rounds (same roll-up)   // a member commander's roster (the SITREP's ammunition roll-up) — written by nothing in this phase
                 .Unmanaged<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()
                 .Unmanaged<Fdp.Toolkit.Behavior.Components.CarrierStations>()
                 // ⭐ CE-3450 (D-5) — a CASEVAC compose asks whether a member is still in the fight (Injury.IsInTheFight): his Health and
@@ -183,9 +188,14 @@ namespace Fdp.Toolkit.Squad.Command
             public void Execute(Entity unit, int index, Fdp.Core.Jobs.BatchContext ctx)
             {
                 var repo = Repo; var now = Now;
-                ComposeContact(repo, unit, now);   // ⭐ CE-5068 A — the first word: "contact, under fire, from there"
-                ComposeSpot(repo, unit, now);
-                System.ComposeLaunch(repo, unit, now);
+                // ⭐ CE-13439 — a CIVIL responder (a police patrol, an ambulance crew, their vehicles) files no military contact / SPOT report: what it sees reaches the HQ
+                //   through the incident picture and the call path. 📌 Measured on lc-showcase-square: 620 reports in 400 s, mostly about a wreck.
+                if (!IsCivilResponder(repo, unit))
+                {
+                    ComposeContact(repo, unit, now);   // ⭐ CE-5068 A — the first word: "contact, under fire, from there"
+                    ComposeSpot(repo, unit, now);
+                    System.ComposeLaunch(repo, unit, now);
+                }
                 ComposeSupport(repo, unit, now);
                 ComposeSitrep(repo, unit, now);
                 ComposeCasevac(repo, unit, now);
@@ -193,6 +203,24 @@ namespace Fdp.Toolkit.Squad.Command
             }
 
             public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }
+        }
+
+        /// <summary>⭐ <c>CE-13439</c> — he, or somebody he reports to within a few echelons, is a civil service's: an emergency-service vehicle, or a civil unit
+        /// (DIS unit of category <see cref="DisCodes.UnitCategory.CivilFirst"/> up). Reads only templates and the command chain.</summary>
+        public static bool IsCivilResponder(EntityRepository repo, Entity unit)
+        {
+            var e = unit;
+            for (int depth = 0; depth < 4 && !e.IsNull && repo.IsAlive(e); depth++)
+            {
+                if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, e, out var t))
+                {
+                    if (t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto>() != null) return true;
+                    if (t.DisType.Kind == DisCodes.Kind.Unit && t.DisType.Category >= DisCodes.UnitCategory.CivilFirst) return true;
+                }
+                if (!repo.HasComponent<UnitSubordinate>(e)) break;
+                e = repo.GetComponentRO<UnitSubordinate>(e).Commander;
+            }
+            return false;
         }
 
         /// <summary>A commander that has a live superior to report to.</summary>
