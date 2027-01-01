@@ -38,3 +38,5 @@ Frame: HROT's vehicle frame — **m, x forward, y LEFT, z up from the skids' bot
 | right (the pilot's) | (3.10, −1.15, 0) |
 
 ⚠ The seat points are from the geometry; the IG's seat lab confirms them before the first run — if they move, a follow-up note says so.
+
+⭐ **Confirmed in the IG seat lab (`2027-01-01` 21:30):** the pilot seated on the right behind the see-through glass, the gunner (a soldier with the M24) seated on the left in the open door — the seat points above stand.
