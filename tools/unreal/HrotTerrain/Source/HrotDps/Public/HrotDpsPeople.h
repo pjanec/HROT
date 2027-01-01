@@ -158,6 +158,13 @@ namespace HrotDpsPeople
 	};
 	// the row for this door, or null. A cuffed man takes the cuffed row when there is one, else the plain one; a plain man never a cuffed one
 	HROTDPS_API const FBoardRow* BoardRow(const FString& Kit, int32 Opening, bool bEnter, bool bCuffed);
+
+	// U-95 (user 2027-01-01: "we cannot have animation for every single vehicle type ... We can accept some visual artifacts"): a kit with no tuned
+	// clips of its own BORROWS a tuned vehicle's, per door SLOT (FL 0, FR 1, RL 2, RR 3) - the donor's row, moved to HROT's seat point
+	// (ResolveBoarding). A kit's door part for slot S is opening DoorSlotOpening + S, set from the wire opening of that NAME (OnTkbType)
+	constexpr int32 DoorSlotOpening = 100;
+	struct FBoardDonor { const TCHAR* Kit; const TCHAR* Donor[4]; int32 Opening[4]; };
+	HROTDPS_API const FBoardDonor* BoardDonor(const FString& Kit);
 	// the seated weight (0 standing .. 1 seated) at the clip's time T, the lab's keys linearly
 	HROTDPS_API float BoardWeight(const FBoardRow& R, float T);
 	inline constexpr uint8 DescentNone = 0, DescentFastRope = 1, DescentStaticLine = 2, DescentFreeFall = 3, DescentEjection = 4;

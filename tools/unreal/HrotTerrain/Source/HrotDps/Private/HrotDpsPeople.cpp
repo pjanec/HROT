@@ -291,6 +291,27 @@ namespace HrotDpsPeople
 		return bCuffed ? Plain : nullptr;
 	}
 
+	// U-95: the City Sample cars (hrot_city_doors.py, labs/city_doors.json) - the low ones board as the police cruiser (its front and rear rows), the
+	// high ones (the SUV, the pickup) by the Defender's front rows and the cruiser's rear rows (the Defender has no rear rows), the van's cab as the
+	// ambulance's cab (its openings 2 / 3 are the cab doors)
+	static const TCHAR* Cr = TEXT("DA_Car_PoliceCruiser");
+	static const TCHAR* Df = TEXT("DA_Car_DefenderPolice");
+	static const TCHAR* Am = TEXT("DA_Car_Ambulance");
+	static const FBoardDonor Donors[] = {
+		{ TEXT("DA_City_vehicle02_Car"), { Cr, Cr, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle03_Car"), { Cr, Cr, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle06_Car"), { Cr, Cr, nullptr, nullptr }, { 0, 1, -1, -1 } },   // the coupe: two doors
+		{ TEXT("DA_City_vehicle05_Car"), { Df, Df, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle04_Truck"), { Df, Df, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle01_Van"), { Am, Am, nullptr, nullptr }, { 2, 3, -1, -1 } },   // the sliding side door: no clip yet
+	};
+
+	const FBoardDonor* BoardDonor(const FString& Kit)
+	{
+		for (const FBoardDonor& D : Donors) if (Kit == D.Kit) return &D;
+		return nullptr;
+	}
+
 	float BoardWeight(const FBoardRow& R, float T)
 	{
 		const int32 N = FMath::Clamp(R.NumKeys, 1, 4);

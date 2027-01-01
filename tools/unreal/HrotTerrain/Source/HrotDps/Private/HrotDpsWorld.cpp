@@ -1524,6 +1524,7 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 		TEXT("mortar"), TEXT("grenade"), TEXT("bomb"), TEXT("rocket"), TEXT("howitzer"), TEXT("sam") };
 	TArray<FString> Mounts;
 	BombRack.Remove(D.TypeId);   // U-75: counted afresh from this record
+	DoorSlots.Remove(D.TypeId);  // U-95: likewise
 	bool bOutfit = false, bUniformTop = false;   // U-32: an outfit whose top options name no "Uniform" = an irregular
 	const TSharedPtr<FJsonValue> Ds = Field(Root, TEXT("descriptors"));
 	// CE-11089 (DD-039): a shooting-range target's face (ScoringFaceDto / ArcheryTargetDto) - its entities, waiting as "domain Other", are drawn now
@@ -1534,6 +1535,30 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			const TSharedPtr<FJsonValue> T = O.IsValid() ? Field(O, TEXT("type")) : nullptr;
+			if (T.IsValid() && T->AsString() == TEXT("VehicleOpeningsDto"))
+			{
+				// U-95: which opening is which DOOR - its name (DoorName: FrontLeft 1, FrontRight 2, RearLeft 3, RearRight 4; as a name or a number), so a
+				// kit's doors follow HROT's openings whatever their ids (the traffic cars' are 1-4, the CivilianCar's 0-3)
+				const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
+				const TSharedPtr<FJsonObject> G = Data.IsValid() && Data->Type == EJson::Object ? Data->AsObject() : nullptr;
+				const TSharedPtr<FJsonValue> Os = G.IsValid() ? Field(G, TEXT("openings")) : nullptr;
+				static const TCHAR* Names[] = { TEXT("FrontLeft"), TEXT("FrontRight"), TEXT("RearLeft"), TEXT("RearRight") };
+				if (Os.IsValid() && Os->Type == EJson::Array)
+					for (const TSharedPtr<FJsonValue>& Ov : Os->AsArray())
+					{
+						const TSharedPtr<FJsonObject> Oo = Ov->Type == EJson::Object ? Ov->AsObject() : nullptr;
+						const TSharedPtr<FJsonValue> IdV = Oo.IsValid() ? Field(Oo, TEXT("id")) : nullptr;
+						const TSharedPtr<FJsonValue> NV = Oo.IsValid() ? Field(Oo, TEXT("name")) : nullptr;
+						if (!IdV.IsValid() || IdV->Type != EJson::Number || !NV.IsValid()) continue;
+						int32 Slot = -1;
+						if (NV->Type == EJson::Number) Slot = int32(NV->AsNumber()) - 1;
+						else if (NV->Type == EJson::String) for (int32 K = 0; K < 4; ++K) if (NV->AsString() == Names[K]) Slot = K;
+						if (Slot >= 0 && Slot < 4) DoorSlots.FindOrAdd(D.TypeId).Add(int32(IdV->AsNumber()), Slot);
+					}
+				if (const TMap<int32, int32>* M = DoorSlots.Find(D.TypeId))
+					UE_LOG(LogHrotDpsWorld, Display, TEXT("type %lld (%s): %d named doors"), D.TypeId, *FString(UTF8_TO_TCHAR(D.Name ? D.Name : "")), M->Num());
+				continue;
+			}
 			if (T.IsValid() && T->AsString() == TEXT("BodyGeometryDto"))
 			{
 				// where the position IS (ReferencePoint: GroundCentre = on the ground, CentreOfGravity = the feet are the GroundContacts below it);
@@ -2565,6 +2590,8 @@ UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 {
 	if (E.bStanding) if (const TSoftObjectPtr<UHrotVehicleKit>* K = StandingKitsByType.Find(E.TypeId)) return K->LoadSynchronous();
 	if (const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId)) return K->LoadSynchronous();
+	if (const TArray<TSoftObjectPtr<UHrotVehicleKit>>* Ks = KitChoicesByType.Find(E.TypeId); Ks && Ks->Num())   // U-95
+		return (*Ks)[HrotDpsTrafficKit::Pick(Id, Ks->Num())].LoadSynchronous();
 	const TSoftObjectPtr<UHrotVehicleKit>* Best = nullptr;
 	int32 BestLen = -1;
 	for (const TPair<FString, TSoftObjectPtr<UHrotVehicleKit>>& P : KitsByDis)   // the longest dotted prefix
@@ -4006,15 +4033,18 @@ void UHrotDpsWorld::TickOpenings(double SimNow)
 		if (E.Opens.Num() == 0) continue;
 		AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
 		if (!V) continue;
+		const TMap<int32, int32>* Slots = DoorSlots.Find(E.TypeId);   // U-95: the named doors (a City Sample kit's door parts, openings 100 + slot)
 		for (TPair<int32, FEnt::FOpenIn>& O : E.Opens)
 		{
-			if (O.Key == 0) continue;
+			const int32* Slot = Slots ? Slots->Find(O.Key) : nullptr;
+			if (O.Key == 0 && !Slot) continue;
 			FEnt::FOpenIn& Q = O.Value;
 			const double F = Q.Seconds > 0 ? FMath::Clamp((SimNow - Q.ChangedAt) / Q.Seconds, 0.0, 1.0) : 1.0;
 			const float P = float(FMath::Lerp(1.0 - Q.Target, double(Q.Target), F));
 			if (FMath::Abs(P - Q.Shown) < 0.002f) continue;
 			Q.Shown = P;
-			V->SetOpening(O.Key, P);
+			if (O.Key != 0) V->SetOpening(O.Key, P);   // opening 0 is SetOpen's (above)
+			if (Slot) V->SetOpening(HrotDpsPeople::DoorSlotOpening + *Slot, P);
 		}
 	}
 }
@@ -4363,18 +4393,31 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	const AHrotVehicle* VA = V ? Cast<AHrotVehicle>(V->Actor.Get()) : nullptr;
 	if (!VA || !VA->Kit) return No(TEXT("no seat vehicle drawn"));
 	const bool bEnter = P.LinkKind == HrotDpsPeople::LinkEnterVehicle;
-	const HrotDpsPeople::FBoardRow* R = HrotDpsPeople::BoardRow(VA->Kit->GetName(), P.LinkOpeningId, bEnter, P.Gesture == HrotDpsPeople::GestureCuffed);
+	const bool bCuffed = P.Gesture == HrotDpsPeople::GestureCuffed;
+	const HrotDpsPeople::FBoardRow* R = HrotDpsPeople::BoardRow(VA->Kit->GetName(), P.LinkOpeningId, bEnter, bCuffed);
+	const HrotDpsPeople::FBoardDonor* Dn = R ? nullptr : HrotDpsPeople::BoardDonor(VA->Kit->GetName());
+	if (Dn)   // U-95: a kit with no rows of its own borrows its class's donor row for this door's SLOT (by the opening's name in HROT's type)
+	{
+		const TMap<int32, int32>* Slots = DoorSlots.Find(V->TypeId);
+		const int32* S = Slots ? Slots->Find(P.LinkOpeningId) : nullptr;
+		const int32 Slot = S ? *S : (P.LinkOpeningId < 4 ? int32(P.LinkOpeningId) : -1);   // no names: the doors numbered FL 0 .. RR 3
+		if (Slot < 0 || !Dn->Donor[Slot]) return No(TEXT("no donor clip for this door"));
+		R = HrotDpsPeople::BoardRow(Dn->Donor[Slot], Dn->Opening[Slot], bEnter, bCuffed);
+	}
 	if (!R) return No(TEXT("no row for this vehicle's door"));
 	if (R->Side != P.LinkSide) return No(TEXT("the wire's side is not this door's side"));
 	if (!K || !K->Clip(FName(R->Role))) return No(TEXT("the body has no clip for it"));
 	const FVector Hips = VA->GetActorTransform().TransformPosition(FVector(R->Hips[0] * 100.f, -R->Hips[1] * 100.f, R->Hips[2] * 100.f));
 	const FVector Seat = HrotDpsMotion::ToUnreal(bEnter ? P.LinkTo : P.LinkFrom, OriginCm);
 	const double Off = FVector::Dist(Hips, Seat) / 100.0;
-	if (Off > 0.5) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
+	// U-95: a borrowed row is MOVED to HROT's seat point (the artifact the user accepts: the hands reach a little off the door); an own row must sit there
+	if (Off > (Dn ? 1.2 : 0.5)) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
 	E.Board = R; E.BoardVehicleId = VehicleId;
+	E.BoardShift = Dn ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
 	Count(FString(TEXT("boarding: ")) + R->Role);
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s %s door %d side %d -> %s (%.2f s over HROT's %.2f s, seat point %.2f m off)"), Id,
 		bEnter ? TEXT("in") : TEXT("out"), *VA->Kit->GetName(), int32(P.LinkOpeningId), int32(P.LinkSide), R->Role, R->Length, P.LinkDuration, Off);
+	if (Dn) UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d borrows %s's row, moved %s cm"), Id, R->Kit, *E.BoardShift.ToCompactString());
 }
 
 // U-89: his BODY mesh where the boarding lab put its bare mesh - the row's standing / seated transforms in the vehicle actor's frame, blended by the
@@ -4390,7 +4433,7 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	if (!VA || !Body) return false;
 	const float T = FMath::Clamp(float(SimNow() - E.Person.LinkStart) * R.Length / FMath::Max(0.1f, E.Person.LinkDuration), 0.f, R.Length);
 	const float W = HrotDpsPeople::BoardWeight(R, T);
-	const FVector Loc(FMath::Lerp(R.Stand[0], R.Seated[0], W), FMath::Lerp(R.Stand[1], R.Seated[1], W), FMath::Lerp(R.Stand[2], R.Seated[2], W));
+	const FVector Loc = FVector(FMath::Lerp(R.Stand[0], R.Seated[0], W), FMath::Lerp(R.Stand[1], R.Seated[1], W), FMath::Lerp(R.Stand[2], R.Seated[2], W)) + E.BoardShift;
 	const FRotator Rot(R.SeatedRot[1] * W, FMath::Lerp(R.StandYaw, R.SeatedRot[2], W), R.SeatedRot[0] * W);   // pitch, yaw, roll
 	const FTransform VT(VA->GetActorQuat(), VA->GetActorLocation());
 	const FQuat BodyQ = VT.GetRotation() * Rot.Quaternion();
@@ -4842,7 +4885,20 @@ void UHrotDpsWorld::DefaultLife()
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
 	if (!KitsByType.Contains(115)) KitsByType.Add(115, Kit(TEXT("DA_Motorcycle")));
-	if (!KitsByType.Contains(1053)) KitsByType.Add(1053, Kit(TEXT("DA_Truck_Box")));   // U-50: the box truck (ROY, CC-BY), its rear doors hinged (was the minivan or the pickup)
+	if (!KitsByType.Contains(1053)) KitsByType.Add(1053, Kit(TEXT("DA_Truck_Box")));
+	// U-95 (user 2027-01-01: "every car be able to open the doors and play the animation for get in, get out"): each traffic TYPE its City Sample
+	// kits of ONE boarding class, picked per car by its id (HROT's seats and doors are the type's) - ⛔ no longer any of the four cars: a "sedan" drawn
+	// as the two-door coupe had no rear doors for HROT's rear seats. The coupe (c06) stays for SUMO cars with no type
+	if (KitChoicesByType.Num() == 0)
+	{
+		auto Choice = [&](int64 Type, std::initializer_list<const TCHAR*> Kits) { auto& A = KitChoicesByType.Add(Type); for (const TCHAR* N : Kits) A.Add(Kit(N)); };
+		Choice(1002, { TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle02_Car") });   // CivilianCar (a sedan, the cruiser's numbers)
+		Choice(1054, { TEXT("DA_City_vehicle03_Car") });                                   // Sedan
+		Choice(1055, { TEXT("DA_City_vehicle02_Car") });                                   // Estate
+		Choice(1050, { TEXT("DA_City_vehicle02_Car") });                                   // Hatchback (5 doors)
+		Choice(1056, { TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle04_Truck") });  // Suv: the SUV, the crew-cab pickup
+		Choice(1051, { TEXT("DA_City_vehicle01_Van") });                                   // DeliveryVan
+	}   // U-50: the box truck (ROY, CC-BY), its rear doors hinged (was the minivan or the pickup)
 	// U-22 — HROT's BULLDOZER (TKB 112, NedTkbCatalog DefineBulldozer: a D9-class dozer, 8.0 x 4.3 x 4.0 m, no weapon) was a grey box. The user's JCB
 	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
 	// unusable (a photoscanned WWII wreck lying on its side)
@@ -5982,7 +6038,7 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	// motorcycle driver's need not — the kit's seat list decides
 	// U-43 (HROT CE-3737): aboard a boat from the water HROT SEATS him first and then plays OverSide up to the seat - he sits only when it ends
 	const bool bClimbingAboard = E.Person.LinkKind == HrotDpsPeople::LinkOverSide && E.Person.LinkDuration > 0;
-	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat);
+	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat) && !Seats[Seat].bModelled;   // U-96: a modelled occupant's seat hides HROT's man
 	const bool bCan = bSeatDrawn && !bClimbingAboard;
 	// live 2026-12-11 (user's picture: "funny legs peeking out at the bottom" of the HMMWV - its RWS gunner, an EXPOSED seat): a vehicle model with no
 	// such seat cannot show him where HROT seats him - he stood at HROT's point, inside the stand-in, legs out below ⇒ drawn as inside (hidden)

@@ -101,10 +101,42 @@ bool UHrotDpsWorld::LabTick(double Real)
 				St.At = N(TEXT("at"), 0); St.Speed = float(N(TEXT("speed"), 0)); St.Stance = uint8(N(TEXT("stance"), 0)); St.Held = uint8(N(TEXT("held"), 0));
 				St.Gesture = uint8(N(TEXT("gesture"), 0)); St.Injury = uint8(N(TEXT("injury"), 0)); St.Carry = uint8(N(TEXT("carry"), 0));
 				St.With = S->HasField(TEXT("with")) ? S->GetStringField(TEXT("with")) : FString();
+				St.Link = uint8(N(TEXT("link"), 0)); St.LinkOpening = uint8(N(TEXT("opening"), 255)); St.LinkSide = uint8(N(TEXT("side"), 0));
+				St.LinkVehicle = S->HasField(TEXT("vehicle")) ? S->GetStringField(TEXT("vehicle")) : FString();
+				St.LinkFrom = Vec(S, TEXT("from")); St.LinkTo = Vec(S, TEXT("to")); St.LinkDuration = float(N(TEXT("duration"), 0));
+				St.SeatIn = S->HasField(TEXT("seatIn")) ? S->GetStringField(TEXT("seatIn")) : FString(); St.Seat = uint8(N(TEXT("seat"), 255));
 				R.Steps.Add(St);
 			}
 			LabRows.Add(R); ++I;
 		}
+		// U-95: the parked vehicles the crossings go through - each its own lab type, drawn by its kit, its doors NAMED as HROT's type names them
+		// ({"doors": {"<opening id>": <slot FL 0 .. RR 3>}}), so the IG's own door-name path runs
+		if (J->HasField(TEXT("vehicles")))
+			for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("vehicles")))
+			{
+				const TSharedPtr<FJsonObject> O = V->AsObject();
+				FLabRow R; R.bVehicle = true;
+				R.Name = O->GetStringField(TEXT("name")); R.Id = -3000 - I; R.TypeId = O->HasField(TEXT("type")) ? int64(O->GetNumberField(TEXT("type"))) : -9000 - I;
+				R.Kit = O->GetStringField(TEXT("kit"));
+				// ⚠ measured 2027-01-01: a bare package path ("/Game/…/DA_City_vehicle03_Car") named no object - the kit never loaded, no vehicle was drawn
+				if (!R.Kit.Contains(TEXT("."))) R.Kit += TEXT(".") + FPackageName::GetShortName(R.Kit);
+				KitsByType.Add(R.TypeId, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(R.Kit)));
+				if (UHrotVehicleKit* L = KitsByType[R.TypeId].LoadSynchronous()) Preloaded.Add(L);
+				if (O->HasField(TEXT("doors")))
+					for (const TPair<FString, TSharedPtr<FJsonValue>>& D : O->GetObjectField(TEXT("doors"))->Values)
+						DoorSlots.FindOrAdd(R.TypeId).Add(FCString::Atoi(*D.Key), int32(D.Value->AsNumber()));
+				R.Dis = O->HasField(TEXT("dis")) ? O->GetStringField(TEXT("dis")) : TEXT("1.1.0.81.10.0.0");
+				// U-96: its light groups on, as HROT names them (DPS_TkbType) and switches them (VehicleLook.LightMask): {"lights": ["Nav", "AntiCollision"]}
+				if (O->HasField(TEXT("lights")))
+				{
+					TArray<FName> Kinds; for (const TSharedPtr<FJsonValue>& L : O->GetArrayField(TEXT("lights"))) Kinds.Add(FName(*L->AsString()));
+					LightGroupKinds.Add(R.TypeId, Kinds); R.LightMask = Kinds.Num() >= 32 ? 0xFFFFFFFFu : (1u << Kinds.Num()) - 1u;
+				}
+				const FVector3d At = Vec(O, TEXT("at")); R.P = FVector3d(At.X, At.Y, 0);
+				R.Heading = FMath::DegreesToRadians(O->HasField(TEXT("heading")) ? O->GetNumberField(TEXT("heading")) : 0.0);
+				FLabStep St; R.Steps.Add(St);
+				LabRows.Add(R); ++I;
+			}
 		if (J->HasField(TEXT("pictures")))
 			for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("pictures")))
 			{
@@ -142,8 +174,17 @@ bool UHrotDpsWorld::LabTick(double Real)
 				if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
 					if (AStaticMeshActor* M = GetWorld()->SpawnActor<AStaticMeshActor>(EnuMToUnreal(FVector(R.P.X, R.P.Y - 0.8, R.P.Z + 0.25)), FRotator::ZeroRotator))
 					{ M->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); M->GetStaticMeshComponent()->SetStaticMesh(Cube); M->SetActorScale3D(FVector(0.5)); }
-			E.bHasEntity = true; E.Domain = SimNetGateway_Protocol_DdsPlayer_DomainPerson; E.TypeId = R.TypeId; E.Dis = R.Dis; E.Name = R.Name;
-			E.bHasPerson = true;
+			E.bHasEntity = true; E.Domain = R.bVehicle ? SimNetGateway_Protocol_DdsPlayer_DomainGround : SimNetGateway_Protocol_DdsPlayer_DomainPerson;
+			E.TypeId = R.TypeId; E.Dis = R.Dis; E.Name = R.Name;
+			E.bHasPerson = !R.bVehicle;
+		}
+		if (R.bVehicle)
+		{
+			FHrotDpsTrackPoint K; K.T = Clock.Now(Real); K.P = R.P; K.Q = FQuat4d(FVector3d::UnitZ(), R.Heading); K.V = FVector3d::ZeroVector;
+			E.Track = K; E.Shown = HrotDpsMotion::Extrapolate(K, K.T); E.BlendStart = -1; E.bHasState = true;
+			if (!E.Actor.IsValid()) SpawnIfReady(R.Id, E);
+			if (E.Actor.IsValid() && E.LightMask != R.LightMask) { E.LightMask = R.LightMask; ApplyLights(E); }
+			continue;
 		}
 		const FVector3d Fwd(FMath::Cos(R.Heading), FMath::Sin(R.Heading), 0);
 		const FLabRow* With = nullptr;
@@ -151,6 +192,30 @@ bool UHrotDpsWorld::LabTick(double Real)
 		if (With && S->Carry == HrotDpsPeople::CarryRoleCarried) R.P = With->P;   // HROT puts the carried man on his carrier
 		else R.P += Fwd * double(S->Speed) * Dt;
 		HrotDpsPeople::FIn& P = E.Person;
+		// U-95: a crossing through a parked vehicle's door - started once (LinkStart on the IG clock, as HROT stamps it), its door opened with it
+		const FLabRow* Veh = nullptr;
+		for (const FLabRow& O : LabRows) if (S->Link && O.bVehicle && O.Name == S->LinkVehicle) Veh = &O;
+		const int32 StepIndex = int32(S - R.Steps.GetData());
+		if (Veh && R.LinkStep != StepIndex)
+		{
+			R.LinkStep = StepIndex;
+			const FVector3d VF(FMath::Cos(Veh->Heading), FMath::Sin(Veh->Heading), 0), VL(-VF.Y, VF.X, 0);
+			auto World = [&](const FVector3d& L) { return Veh->P + VF * L.X + VL * L.Y + FVector3d(0, 0, L.Z); };
+			P.LinkKind = S->Link; P.LinkOpeningId = S->LinkOpening; P.LinkSide = S->LinkSide; P.LinkVehicleId = Veh->Id;
+			P.LinkFrom = World(S->LinkFrom); P.LinkTo = World(S->LinkTo); P.LinkStart = Clock.Now(Real); P.LinkDuration = S->LinkDuration;
+			R.P = S->Link == HrotDpsPeople::LinkEnterVehicle ? P.LinkFrom : P.LinkTo;
+			if (FEnt* VE = Ents.Find(Veh->Id)) { FEnt::FOpenIn& Q = VE->Opens.FindOrAdd(S->LinkOpening); Q.Target = 1.f; Q.ChangedAt = P.LinkStart; Q.Seconds = 1.f; }
+			UE_LOG(LogHrotLab, Display, TEXT("lab: %s crosses %s's door %d (%s) over %.1f s"), *R.Name, *Veh->Name, int32(S->LinkOpening),
+				S->Link == HrotDpsPeople::LinkEnterVehicle ? TEXT("in") : TEXT("out"), S->LinkDuration);
+		}
+		else if (!Veh && S->Link == 0 && P.LinkKind != 0) { P.LinkKind = 0; P.LinkOpeningId = 255; P.LinkSide = 0; P.LinkVehicleId = 0; P.LinkDuration = 0; R.LinkStep = -1; }
+		// U-96: seated in a lab vehicle - on it, as HROT puts a seated man at his vehicle
+		const FLabRow* SeatIn = nullptr;
+		for (const FLabRow& O : LabRows) if (!S->SeatIn.IsEmpty() && O.bVehicle && O.Name == S->SeatIn) SeatIn = &O;
+		E.SeatVehicleId = SeatIn ? SeatIn->Id : 0; E.SeatIndex = SeatIn ? S->Seat : 255;
+		E.Person.bInSeat = SeatIn != nullptr;   // as HROT's PersonState says it (the live handler sets it from SeatVehicleId)
+		if (SeatIn) R.P = SeatIn->P;
+		if (E.Board) R.Boardings.Add(E.Board->Role);
 		P.Stance = P.TargetStance = P.StanceFrom = S->Stance; P.StanceChangedAt = 0;
 		P.Held = S->Held; P.Gesture = S->Gesture; P.Injury = S->Injury; P.CarryRole = S->Carry;
 		E.CarryOtherId = With ? With->Id : 0;
@@ -240,6 +305,7 @@ void UHrotDpsWorld::LabReport()
 		TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 		const FEnt* E = Ents.Find(R.Id);
 		O->SetStringField(TEXT("name"), R.Name); O->SetStringField(TEXT("kit"), R.Kit);
+		{ TArray<TSharedPtr<FJsonValue>> Bs; for (const FString& B : R.Boardings) Bs.Add(MakeShared<FJsonValueString>(B)); O->SetArrayField(TEXT("boardings"), Bs); }
 		O->SetStringField(TEXT("drawnKit"), E && E->Kit.IsValid() ? E->Kit->GetName() : TEXT("none"));
 		if (const AActor* A = E ? E->Actor.Get() : nullptr)   // where the body really is, and whether anything of it is drawn
 		{
