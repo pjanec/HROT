@@ -1386,7 +1386,7 @@ R-172 | docs/DESIGN_Ownership_Groups_And_Grants.md | Note the component groups a
 R-173 | docs/DESIGN_Ownership_Groups_And_Grants.md | approved D-4 to D-7, start step 1
 R-174 | docs/DESIGN_Ownership_Groups_And_Grants.md | unify and share
 R-175 | docs/DESIGN_Ownership_Groups_And_Grants.md | whoever creates them should own them including their position
-R-176 | .claude/CLAUDE.md | the lane which is merging the other lane's branch is renumbering
+R-176 | docs/history/CLAUDE_MD_FULL_2027-01-01.md | the lane which is merging the other lane's branch is renumbering
 R-177 | docs/reference/BDC_NED_SST_Descriptor_Rules.md | Ownership is determined by the most recent writer
 R-178 | .claude/CLAUDE.md | assign item number base to each lane so no collisions are possible
 R-179 | docs/DESIGN_Ownership_Groups_And_Grants.md | Isnt the chisen simhost id already traveling with sensor config?
