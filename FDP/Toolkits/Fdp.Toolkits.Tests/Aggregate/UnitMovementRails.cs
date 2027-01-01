@@ -144,10 +144,11 @@ namespace Fdp.Toolkits.Tests.Aggregate
                 using (w)
                 {
                     var b = new global::CarKinem.Road.RoadNetworkBuilder();                   // a road that goes round: 100 m north, 300 m east, 100 m south
-                    b.AddRoadSegment(new Vector2(0, 0), new Vector2(0, 50), new Vector2(0, 50), new Vector2(0, 100), 8f, 10f);
-                    b.AddRoadSegment(new Vector2(0, 100), new Vector2(150, 100), new Vector2(150, 100), new Vector2(300, 100), 8f, 10f);
-                    b.AddRoadSegment(new Vector2(300, 100), new Vector2(300, 50), new Vector2(300, 50), new Vector2(300, 0), 8f, 10f);
-                    w.SetSingletonManaged(new global::CarKinem.Road.RoadNetworkHolder(b.Build(5f, 100, 100), takeOwnership: true));
+                    var nodes = new Vector2[] { new(0, 0), new(0, 100), new(300, 100), new(300, 0) };
+                    foreach (var n in nodes) b.AddNode(n, 0f);
+                    for (int i = 0; i + 1 < nodes.Length; i++)
+                        b.AddSegment(nodes[i], nodes[i + 1] - nodes[i], nodes[i + 1], nodes[i + 1] - nodes[i], laneWidth: 3.5f, laneCount: 2, startNodeIdx: i, endNodeIdx: i + 1);
+                    w.SetSingletonManaged(new global::CarKinem.Road.RoadNetworkHolder(b.Build(cellSize: 10f, gridWidth: 40, gridHeight: 20), takeOwnership: true));
                     UnitMoves.Order(ref w.GetComponentRW<AggregateUnit>(e), new WorldPoint(300, 0, 0), UnitFormation.Column, 0f, SimInstant.Zero, said);
                     new StochasticUnitMovementSystem().Execute(w, 0.1f);
                     return w.GetComponent<UnitRoute>(e).Length;
