@@ -25,12 +25,19 @@ namespace Fdp.Toolkit.Motion
         [Fdp.Core.WorldDerived("scratch refilled per route read")]
         private readonly System.Collections.Generic.List<NavRouteWaypoint> _waypoints = new();
 
+        [Fdp.Core.FrameScratch("the vehicles somebody is getting into or out of this tick")]
+        private readonly System.Collections.Generic.HashSet<Entity> _inDoorways = new();
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<Locomotion>()) return;
             bool intents = repo.IsComponentTypeRegistered<NavigationIntent>();
             bool drives = repo.IsComponentTypeRegistered<ManualDrive>();
             var terrain = Fdp.Toolkit.World.WorldQuery.Of(repo);
+            _inDoorways.Clear();   // ⭐ CE-13447
+            if (repo.IsComponentTypeRegistered<LinkTraversal>())
+                foreach (var man in repo.Query().With<LinkTraversal>().Build())
+                    if (repo.GetComponentRO<LinkTraversal>(man) is { Kind: TraversalKind.EnterVehicle or TraversalKind.ExitVehicle } door) _inDoorways.Add(door.Vehicle);
             var query = repo.Query().With<Locomotion>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var e in query) Step(repo, e, intents, drives, terrain, deltaTime);
             // ⭐ airborne insertion B-1/B-2 (D-1, D-2) — a man coming down a rope or under a canopy: his Descent makes his class Rope /
@@ -65,6 +72,14 @@ namespace Fdp.Toolkit.Motion
             if (Locomotions.DomainOf(cls) != MotionDomain.Air) return;
             var model = MotionModelTable.Model(cls);
             if (model == null) return;
+
+            // ⭐⭐ CE-13447 (Vehicle Appearance §6h.3; DB-4 for aircraft) — on the ground with somebody in its doorway it stays there, whatever its orders. 📐 lc-showcase-air-ambulance: the paramedic had gone round the nose to his
+            //   door, and the machine took off the moment he was given his seat: he was in it at once
+            if (!Flying(repo, e) && (_inDoorways.Contains(e) || Fdp.Toolkit.Behavior.BoardingDoors.AnyoneGettingIn(repo, e)))
+            {
+                repo.GetComponentRW<SimVelocity>(e).Linear = default;
+                return;
+            }
 
             var intent = intents && repo.HasComponent<NavigationIntent>(e) ? repo.GetComponentRO<NavigationIntent>(e) : default;
             // ⭐ CE-13135 — a plane in a runway procedure is not on its route; the climb-out's end asks for a fresh path from where it is then
