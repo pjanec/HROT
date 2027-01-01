@@ -915,6 +915,16 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((Fdp.Toolkit.Navigation.PlacementLayer.Vehicle, 3.5f), (ask.Slots[0].Layer, ask.Slots[0].Radius));
             Assert.Equal(Fdp.Toolkit.Navigation.PlacementLayer.Infantry, ask.Slots[1].Layer);
             Assert.Equal(Fdp.Toolkit.Navigation.PlacementLayer.Infantry, ask.Slots[2].Layer);   // no template ⇒ the DIS guess (0 ⇒ infantry)
+
+            // ⭐ CE-13450 — a station post (at its building's bay) and an area stay where authored. 🔴 Red-proof: LayerOf's station clause removed.
+            const long Post = 7703;
+            var post = new Fdp.Interfaces.TkbTemplate("Post", Post);
+            post.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto());
+            db.Register(post);
+            var area = Child(Man);
+            area.InitialComponents!.Add(new Hrot.Map.Common.Components.EditablePolyline());
+            var sites = MacroExpansionSystem.BuildPlacement(new[] { Child(Post), area, Child(Man) }, 30f, null, sys.LayerOf)!;
+            Assert.Equal(2, Assert.Single(sites.Slots).Key);
         }
 
         /// <summary>⭐ Macros debt A4 (SR-150) — after a RESTORE the transient baseline is gone; it is rebuilt from the instance as it stands, so the
