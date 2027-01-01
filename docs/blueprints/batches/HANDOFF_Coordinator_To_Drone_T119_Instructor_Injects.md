@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: T119 Starting an incident during the exercise — CE-13430 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13418 and the air ambulance; backend's CE-13428 has LANDED: the instructor inserts an incident live). Moved from tutorial (unstarted; it is on its animal showcase). 🔒 User: *".. could become a tutorial"*.
+Dispatched at `60396b0063`. Your scope is FROZEN at that sha. ⭐ Start: **now** (you are idle — thank you for CE-13418 and the air ambulance; backend's CE-13428 has LANDED: the instructor inserts an incident live). Moved from tutorial (unstarted; it is on its animal showcase). 🔒 User: *".. could become a tutorial"*.
 
 | row | what | done when |
 |---|---|---|
