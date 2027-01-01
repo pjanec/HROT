@@ -1442,6 +1442,23 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## 📋 U-100 PLANNED — one person actor layout for every body, and a body conformance lab *(unreal-ig, planned `2027-01-01` by the user: "we can plan it but not do now"; build-state: DESIGN)*
+
+> 🔒 **User:** *"is it feasible to unify the skeletons & models instead of adding exceptions to many character types to handle all of them in the same way?"*
+
+| the cause of the special cases so far | the special cases it produced |
+|---|---|
+| ① the ACTOR layout differs per body — the US soldier is a Character (origin at the hips, mesh −90° yaw, `MeshZ` 90 cm); the other kits put the origin at the feet | the `MeshYaw` / `MeshZ` corrections, the seated rider's −90° / −90 cm correction and `SeatsFittedOn` (U-98), the 1 m-low boarding (U-98 actor-relative fix), the floating dropped gun (U-98) |
+| ② each skeleton's copy of a clip is retargeted DIFFERENTLY | the crowd bodies dropping the boarding clip's root travel (U-99), the police bodies' open pistol hands, the `Anims_<folder>` / `People/Anims` clip lookups (U-96) |
+
+| ⭐ the plan (lean) | |
+|---|---|
+| **A — one person actor layout**: every body in the same actor, its mesh attached at a fixed transform (feet on the origin, facing +X); the US soldier by its bare mesh, not its Character blueprint | removes ① by construction: seats, boarding rows, carry and gun offsets fit every body with one set of numbers; ⚠ then the U-98/U-99 corrections are re-measured and the ones that no longer fire removed (the labs re-run as the proof) |
+| **B — a body conformance lab** every kit passes at import: feet on the ground, facing, the boarding root travel drawn, the grip in the right hand (and the left hand on the handguard once U-98's hand IK exists), the seated hip height | catches ② when a body is ADDED, not in a showcase |
+| ⛔ rejected: one skeleton for all bodies | 24 kits from three sources (Mixamo rigs, the City Sample crowd, the US soldier pack): re-skinning is heavy and fragile; runtime retargeting costs every frame per crowd member; the offline per-body retarget we have gives the same once B holds it consistent |
+
+⭐ When: after the live showcase round, one batch, with the left-hand IK (U-98 ⏳) — ⛔ not before the user says so.
+
 ## ⭐ U-99 The Bell H-13; the seated-after-boarding man; inside-out meshes *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
 
 | the user (live `lc-showcase-buffalo` and asked) | cause (measured) | built |
