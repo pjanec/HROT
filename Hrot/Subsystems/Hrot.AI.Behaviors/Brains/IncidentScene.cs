@@ -293,7 +293,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>
         /// ⭐⭐ <c>CE-13371</c> — <paramref name="v"/> is on its stand (<see cref="OnItsStand"/>), or its run has ENDED its drive short of it because it was held for good
-        /// (<see cref="EmergencyRunBehavior.HeldSeconds"/>): it stands within <see cref="EmergencyRunBehavior.StopShortM"/> with no move left. ⛔ The HQ does not judge WHY: the run does, once.
+        /// (<see cref="EmergencyRunBehavior.HeldSeconds"/>): it stands within <see cref="EmergencyRunBehavior.HeldOnSceneM"/> with no move left. ⛔ The HQ does not judge WHY: the run does, once.
         /// Asked every tick by the order that waits for it, and only once the vehicle has been sent in; it writes only the HQ's own picture (R-4212).
         /// </summary>
         private static bool AtItsStand(EntityRepository world, Entity v, in Fdp.Core.WorldPoint at, EmergencyService service, float near, ref IncidentPicture picture, SimInstant now)
@@ -302,7 +302,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (OnItsStand(world, v, at, stand, near)) return true;
             int i = picture.Stands.HeldBy(CommandPictureOps.NetIdOf(world, v));
             if (i < 0) return false;
-            bool stopped = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y)) <= EmergencyRunBehavior.StopShortM && Standing(world, v)
+            bool stopped = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y)) <= EmergencyRunBehavior.HeldOnSceneM && Standing(world, v)   // ⭐ CE-16046
                 && world.IsComponentTypeRegistered<NavigationIntent>() && world.HasComponent<NavigationIntent>(v) && world.GetComponentRO<NavigationIntent>(v).Mode == NavigationMode.None;
             if (!stopped) { picture.StoppedSince[i] = SimInstant.Zero; return false; }
             if (picture.StoppedSince[i] == SimInstant.Zero) picture.StoppedSince[i] = now;

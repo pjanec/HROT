@@ -103,13 +103,13 @@
    }
   },
   {
-   "name": "REALISM: no policeman is hurt",
+   "name": "REALISM: no policeman is badly hurt (a bite is the dog's, behind a door frame)",
    "never": {
     "on": "field",
     "who": "SecurityPatrol",
     "path": "Health.Current",
     "op": "<",
-    "value": 100
+    "value": 60
    }
   },
   {

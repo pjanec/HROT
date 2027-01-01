@@ -96,6 +96,20 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("TalkShare")]
         public float TalkShare;
 
+        /// <summary>⭐ <c>CE-13406</c> — the chance (0 … 1), drawn every 30 s while he stands, that he looks for a bench seat. 0 (the default) = he never sits.</summary>
+        [JsonPropertyName("BenchShare")]
+        public float BenchShare;
+
+        /// <summary>⭐ <c>CE-13406</c> — how long he sits (s): the low and high ends drawn per sitting; 0 ⇒ 60 and 240.</summary>
+        [JsonPropertyName("BenchMinSeconds")]
+        public float BenchMinSeconds;
+        [JsonPropertyName("BenchMaxSeconds")]
+        public float BenchMaxSeconds;
+
+        /// <summary>⭐ <c>CE-13406</c> — how far he looks for a seat (m); 0 ⇒ 40.</summary>
+        [JsonPropertyName("BenchSearchM")]
+        public float BenchSearchM;
+
         /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the WITNESS CALL: how near the blast he must have been to phone it in (m); 0 ⇒ 150, and a NEGATIVE
         /// value switches it off (a crowd that never calls).</summary>
         [JsonPropertyName("WitnessHeardWithinM")]
