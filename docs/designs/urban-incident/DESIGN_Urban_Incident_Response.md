@@ -1525,6 +1525,34 @@ the man still in his arms.
 | he set off while the ambulance was still settling into its stand; its door came to rest 1.7 m on — inside `RewalkMetres`, so no re-walk — and his walk ended 1.7 m short, outside both the circle and the door | a walk that ends with the door MOVED since he set off (> `DoorMovedM`, 0.5 m) is walked again, to where it is now. ⛔ A door that stood still and was not reached still fails the node, as before — no endless walk | `EmbarkNodesTests.CE13455_TheDoorMovedWhileHeWalked_*` |
 | `ir-triage-transport`'s admission row counted from a FIXED 110 s (the arrival then 96 s, + 14) | R-3130: counted from his own arrival at the hospital (`heReachesHospital+14`) — the load now waits for the ambulance to settle, and the arrival moved to 112 s | — |
 
+#### 20.1e The air ambulance hands its patient over on the roof — as built *(behaviors, `2027-01-01`; CE-13456, the user live in `lc-showcase-air-ambulance`)*
+
+⭐ §10's rule — ONE admission for every carrier (`HospitalAdmission.AdmitFrom`; "the air ambulance from its own run", `EmergencyRunBehavior` CE-13348) — was built
+for the ground ambulance only. 📐 The air ambulance flies a `FollowRoute` whose last stop is a `Ground` + `Unload` on the roof pad; nothing admitted there, and the
+Unload hold (released when nobody alive rides, `AirHolds.ShouldRelease`) never ended: the machine sat on the roof with all four seated.
+
+```mermaid
+sequenceDiagram
+    participant R as FollowRoute step (the aircraft's brain, CgfNodes)
+    participant H as AirHolds
+    participant E as EmergencyRunBehavior.AdmitAt (the ONE step)
+    participant A as HospitalAdmission (FDP)
+    R->>H: AdmitAtHospitalPad - every tick it writes its route
+    H->>H: held Unloading, an AMBULANCE-service flyer, a casualty aboard?
+    H->>A: HospitalAt(position) - the station OR its roof pad (StationDto.Pad)
+    H->>E: AdmitAt(aircraft, hospital)
+    E->>A: AdmitFrom - after the brains' phase (a follow-up, R-4212)
+    R->>H: ShouldRelease - at a hospital: released when no casualty is left aboard
+```
+*What the picture shows that prose hid: the ground and the air carrier reach the SAME `AdmitAt` (the deferral included), from two different steps — ⛔ no second
+unload per vehicle kind.*
+
+| decision | why |
+|---|---|
+| "at the hospital" includes its ROOF PAD (`StationDto.Pad`, the one "where a station's aircraft lands") | 📐 the pad stands 21 m from the landing, the station's point 31 m — beyond `AtHospitalM` (25 m). ⚠ The scenario's roof stop and the type's pad are not the same point (the design asks them to be, §10.1); within 25 m of the pad is close enough to count, not exact |
+| ⭐ the paramedic, pilot and crewman STAY ABOARD | the ground ambulance's rule (CE-13348: only the hurt are admitted; the crew ride on) — one rule for both carriers; a flight crew returns to its machine for the next call, and a man left on a roof with no way into the building reads worse than a crew with its aircraft. ⛔ Not decided by the user yet — named in the note |
+| the hold ends once no CASUALTY rides — for an ambulance-service flyer at a hospital only | ⛔ a troop helicopter unloading near a hospital keeps "nobody alive aboard" |
+
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
