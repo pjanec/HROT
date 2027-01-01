@@ -20,7 +20,15 @@ Answers [your handoff](HANDOFF_Coordinator_To_Aero_Doors_Where_People_Still_Appe
 
 ## Gates
 
-GATES
+| gate | result |
+|---|---|
+| **the smoke set** once (tree `c0d5c9929f`, 45 min) | ✅ **78 / 78** |
+| `s6-driver-under-fire` (new, living-town) | ✅ every row, also with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+| `s6-carjacking` · `lc-car-doors` · `ir-traffic-accident` · `cv-traffic-fire` | ✅ every row; ⚠ the goldens of the first and third differ, not renewed: the cause was not looked into |
+| `ir-incident-medics` | ⚠ one red: *"KNOWN RED: the ambulance takes him to the hospital"*, red before this work too |
+| rails `CE13419_*` | ✅ 7; 8 compiling mutations, all red |
+| the suites: SimHost (attributes, civilians, embarking, patrol, arrest: 660, parallel + read check) · Core 544 · Traffic 122 · Toolkits doors / embark 119 | ✅ except the two old reds below |
+| `s6-carjacking` at 1, 4, 8 threads (1,1 first; `HROT_READ_CHECK=1`) | ✅ state equal. ⚠ The new scenario itself cannot be compared so: SUMO steps on its own thread |
 
 ## Found on the way
 

@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2027-01-01` 00:50)* — CE-13418 ([handoff](HANDOFF_Coordinator_To_Drone_Boarding_Numbers_Into_The_Tkb.md)): ⓪–⑤ built and pushed, rails red-proved; the incident scenarios, the thread check and smoke are running
+## 0. Now *(`2027-01-01` 03:35)* — CE-13430, tutorial T119 the instructor's injects ([handoff](HANDOFF_Coordinator_To_Drone_T119_Instructor_Injects.md)), started at the merge of `coordinator` 45f447e7d4
 
 | row | state |
 |---|---|

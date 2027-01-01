@@ -186,20 +186,5 @@ public static partial class DeviceForm
         ImGui.Dummy(new Vector2(0f, ImGui.GetTextLineHeight()));
     }
 
-    /// <summary>A button whose leading glyph is drawn in the colour of its meaning (R-4139).</summary>
-    private static bool GlyphLabelButton(string label, string glyph, Vector4 colour)
-    {
-        var style = ImGui.GetStyle();
-        float glyphW = ImGui.CalcTextSize(glyph).X, labelW = ImGui.CalcTextSize(label).X;
-        var size = new Vector2(style.FramePadding.X * 2f + glyphW + style.ItemInnerSpacing.X + labelW, ImGui.GetFrameHeight());
-        ImGui.PushID(label);
-        bool clicked = ImGui.Button("##b", size);
-        var min = ImGui.GetItemRectMin();
-        var dl = ImGui.GetWindowDrawList();
-        var at = new Vector2(min.X + style.FramePadding.X, min.Y + style.FramePadding.Y);
-        dl.AddText(at, ImGui.GetColorU32(colour), glyph);
-        dl.AddText(new Vector2(at.X + glyphW + style.ItemInnerSpacing.X, at.Y), ImGui.GetColorU32(ImGuiCol.Text), label);
-        ImGui.PopID();
-        return clicked;
-    }
+    private static bool GlyphLabelButton(string label, string glyph, Vector4 colour) => Hrot.Presentation.Widgets.GlyphLabelButton.Draw(label, glyph, colour);   // ⭐ the shared one (CE-13428)
 }

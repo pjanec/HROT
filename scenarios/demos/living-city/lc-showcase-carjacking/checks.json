@@ -96,11 +96,13 @@
   },
   {
    "name": "(R6) and he left before that on his own feet",
-   "on": "field",
+   "on": "far",
    "who": "Driver",
-   "path": "SimTransform.Position.0",
-   "op": "<",
-   "value": 396,
+   "point": [
+    401.5,
+    386
+   ],
+   "m": 10,
    "after": "(F1) the driver is pulled out by his own door"
   }
  ],

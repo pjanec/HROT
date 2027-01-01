@@ -2620,6 +2620,8 @@ public sealed class Map3DTests
             Assert.NotEqual(windUp[right], Arms(g)[right]);
         }
         Assert.True(Arms(BlockFigure.ArmGesture.Pointing)[right].Centre.X > 0.3f, "the forearm reaches out toward the other man");
+        Assert.Equal((18, 19, "SITTING", "TALKING"), ((int)Fdp.Toolkit.Combat.GestureKind.Sitting, (int)Fdp.Toolkit.Combat.GestureKind.SittingTalking,
+            Hrot.Common.Diagnostics.Gizmos.EffectStateGizmo.GestureWord(Fdp.Toolkit.Combat.GestureKind.Sitting), Hrot.Common.Diagnostics.Gizmos.EffectStateGizmo.GestureWord(Fdp.Toolkit.Combat.GestureKind.SittingTalking)));
         Assert.Equal((15, 16, 17), ((int)Fdp.Toolkit.Combat.GestureKind.Talking, (int)Fdp.Toolkit.Combat.GestureKind.Pointing, (int)Fdp.Toolkit.Combat.GestureKind.Yelling));
         string? Word(Fdp.Toolkit.Combat.GestureKind k) => Hrot.Common.Diagnostics.Gizmos.EffectStateGizmo.GestureWord(k);
         Assert.Equal(("TALKING", "POINTING", "YELLING"), (Word(Fdp.Toolkit.Combat.GestureKind.Talking), Word(Fdp.Toolkit.Combat.GestureKind.Pointing), Word(Fdp.Toolkit.Combat.GestureKind.Yelling)));

@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "demo-city-green",
-  "description": "What: AN ESCAPED BUFFALO IN THE NICE CITY (CE-13425; the feature test is s6-buffalo) - a buffalo has got loose on the shopping street, frightened by the people about it; it runs, and tosses who stands in its way. People run from it, into the shops too; some phone the police. One patrol car comes; its officer goes after the buffalo on foot, leaves it alone while it is calm and shoots it when it runs wild or charges, walks back, and the car drives home. Judge, watching: the buffalo runs from people and not at them on purpose; one car only; no shot at a calm animal; both policemen are in the car when it leaves. Look at the street at (650, 540) from the south. Check: scripts/scenario-regression.sh lc-showcase-buffalo"
+  "description": "What: AN ESCAPED BUFFALO IN THE NICE CITY (CE-13425; the feature test is s6-buffalo) - a buffalo has got loose in the town park opposite the police station, frightened by the people about it; it runs, and tosses who stands in its way. People run from it; some phone the police. One patrol car comes; its officer goes after the buffalo on foot, leaves it alone while it is calm and shoots it when it runs wild or charges, walks back, and the car drives home. Judge, watching: the buffalo runs from people and not at them on purpose; one car only; no shot at a calm animal; both policemen are in the car when it leaves. Look at the park at (275, 550) from the south. Check: scripts/scenario-regression.sh lc-showcase-buffalo"
  },
  "entities": {
   "13425002-0000-4000-8000-000000000001": {
@@ -140,8 +140,8 @@
   "13425002-0000-4000-8000-000000000100": {
    "SimTransform": {
     "Position": [
-     650,
-     530,
+     275,
+     560,
      0
     ],
     "Rotation": [
@@ -166,8 +166,8 @@
   "13425002-0000-4000-8000-000000000111": {
    "SimTransform": {
     "Position": [
-     644,
-     545,
+     265,
+     575,
      0
     ],
     "Rotation": [
@@ -201,8 +201,8 @@
   "13425002-0000-4000-8000-000000000112": {
    "SimTransform": {
     "Position": [
-     656,
-     552,
+     290,
+     570,
      0
     ],
     "Rotation": [
@@ -236,8 +236,8 @@
   "13425002-0000-4000-8000-000000000113": {
    "SimTransform": {
     "Position": [
-     644,
-     560,
+     262,
+     556,
      0
     ],
     "Rotation": [
@@ -271,8 +271,8 @@
   "13425002-0000-4000-8000-000000000114": {
    "SimTransform": {
     "Position": [
-     656,
-     566,
+     288,
+     545,
      0
     ],
     "Rotation": [
@@ -306,8 +306,8 @@
   "13425002-0000-4000-8000-000000000115": {
    "SimTransform": {
     "Position": [
-     656,
-     538,
+     275,
+     585,
      0
     ],
     "Rotation": [
@@ -341,8 +341,8 @@
   "13425002-0000-4000-8000-000000000116": {
    "SimTransform": {
     "Position": [
-     644,
-     518,
+     250,
+     560,
      0
     ],
     "Rotation": [
@@ -376,8 +376,8 @@
   "13425002-0000-4000-8000-000000000117": {
    "SimTransform": {
     "Position": [
-     656,
-     514,
+     300,
+     555,
      0
     ],
     "Rotation": [
@@ -411,8 +411,8 @@
   "13425002-0000-4000-8000-000000000118": {
    "SimTransform": {
     "Position": [
-     644,
-     574,
+     275,
+     530,
      0
     ],
     "Rotation": [

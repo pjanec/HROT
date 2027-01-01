@@ -1743,6 +1743,9 @@ graph TD
 |---|---|
 | nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
 | it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
+| `lc-showcase-dog-attack` (police and dog both Neutral): the dog had let go of its man and was calm; the officer walked past it at 1.5 m, and it bit him | an animal of a KIND that attacks is seen by everyone, calm too |
+| the same again: the dog behind the door frame, then at his back; he HEARD it and looked with his eyes only | he goes to where he hears it, and at arm's length (3 m) he knows it is there (`AnimalInView.NoticedBy`), turns to it and goes up to it until he sees it |
+| `lc-showcase-buffalo`: the stand 90 m inside a park; the traffic led the police car round the block for four minutes | a small incident's stand more than 25 m off every road is driven to over the scene's place on the road (`IncidentScene.FirstStop`), from there by itself |
 | nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
 | `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
 | a man in a shop phoned the officer's own shots in as a shooting: a MAJOR incident, and the car left without the officer | `AreItsOwnShots`: shots where the HQ's officer deals with an animal are his |
@@ -1758,6 +1761,7 @@ graph TD
 | no situation, nothing happens | the ordinary dog keeps its 6 m; a calm animal in view frightens nobody and brings no call |
 | `s6-dog-attack` | bites, people run, one car, the officer shoots it, he drives off; no policeman is hurt, nobody shoots anything else, nobody carries the dog off |
 | `s6-buffalo` | it runs through the street, people run from it, somebody is tossed, one car; calm when the officer finds it, he goes after it, it charges, it is shot; he walks back and they drive home |
+| `lc-showcase-dog-attack` · `lc-showcase-buffalo` (CE-13425) | the same two stories in the nice city: the shopping street, and the park opposite the police station (on the street the buffalo was 110 m away before the police came) |
 
 ## 18. E18 — background crimes (CE-13396) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Background_Crimes.md); build-state: READY-TO-BUILD)*
 
@@ -1834,6 +1838,7 @@ graph TD
 | | |
 |---|---|
 | 📐 the seen one (`s6-background-crime`) | the place starts the robbery at 9 s · the bag at 17 s · three people phone from 21 s · the officer on foot 41 s · the car leaves with the robber 154 s |
+| ⚠ **found `2027-01-01` — CE-3945** (measured on `lc-showcase-noticing`, demo-city-green) | the crowd deals SEVERAL robber-type men (1119), each with a hidden pistol; the officer stopped an ARMED LOOKALIKE (Street 15) first, the rule above ("let go: neither a weapon nor somebody's bag") took him away, and the robber (Street 11) kept the bag. `s6-background-crime` passes only because its officer reaches the robber first. ⭐ Open decision (lean in the row): a robbery's proof is the stolen thing — an armed lookalike without the bag is held for the weapon and the hunt goes on |
 | 📐 the unseen one (`s6-unseen-crime`) | a man takes a parked car and is gone; nobody phones, no police car leaves |
 | ⭐ a theft is a call of its own (`Theft`, request 14, incident 5) | small, the police only, and they look for the man by his looks: the coordinator's decision of `2026-12-31` for CE-13384. ⚠ Before, a witness of a theft reported "two men fighting" |
 | ⭐ §12 changed with it | the street robbery's officer also gets the description, no longer the man. Still 21 of 21 |
@@ -1994,3 +1999,13 @@ graph TD
 | the crews | every order out goes through `Embarkation.Disembark` ⇒ `TryExit`; ⏳ the ambulance's crew uses the cab doors once CE-13418 gives them |
 
 Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own thread). Rails `CE13419_*`.
+
+## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: two BUILT, `lc-showcase-armed-response` waits for CE-19055; no new behaviour, so no diagram)*
+
+| showcase (`demo-city-green`) | the feature test it repeats | where to look |
+|---|---|---|
+| `lc-showcase-carjacking` | `s6-carjacking` | the crossroads (400, 400), from the south |
+| `lc-showcase-armed-response` | `s6-armed-response` | the street of houses at (400, 275) |
+| `lc-showcase-weapon-in-view` | `s6-weapon-in-view` and `s6-gunman-drops-his-pistol` | (396, 480) the rifleman · (535, 393) the policeman · (404, 240) the arrest |
+
+⭐ Each is the small town's story turned onto the two-lane street x = 400, every place and every check row with it, plus ordinary traffic. The rows are the feature tests' own. Two differ: the armed team may set out until 150 s (was 120), its station is farther away; the robbed driver may leave on either side. ⚠ The pavements are 2 m wide, and our own cars swerve for a man on the one beside them (CE-19056): nobody stands on the carjacked car's side.

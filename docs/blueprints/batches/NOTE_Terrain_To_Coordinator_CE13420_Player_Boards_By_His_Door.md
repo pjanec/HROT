@@ -31,7 +31,7 @@ Design: [DESIGN_Entity_Control.md §8t](../../DESIGN_Entity_Control.md) (INVENTO
 | scenario **`s6-player-boards-by-door`** (new, living-town: the rear left door ⇒ seat 3; out on the left; the occupied driver's door ⇒ refused, SeatTaken; REALISM never on the car's right side) | ✅ 7 / 7, golden + preview committed. 🔴 red-proved: the old seat rule ⇒ seat 0, and he walks round the car (the realism row fails at 18.75 s) |
 | `s6-player-car-theft` (the one existing scenario a player boards in) | ✅ passes; golden re-captured — the thief now sits in seat 3, behind the door he reached (was 0), plus the knock-on brain state |
 | stepped-hash `--verify s6-player-boards-by-door` | ✅ 1,1 STATE EQUAL · 1,4,8 STATE EQUAL |
-| SMOKE (R-4443) | ⏳ |
+| SMOKE (R-4443) `scripts/smoke-run.sh` at `4446a00a1b` | ✅ **76 / 76**, 0 VOID, 61.6 min |
 | ids allocated | none (the row is yours, CE-13420) |
 
 ## Found on the way (for you to route — not fixed)

@@ -86,6 +86,8 @@ namespace Hrot.Common.Diagnostics.Gizmos
             GestureKind.Talking => "TALKING",   // ⭐ CE-13405
             GestureKind.Pointing => "POINTING",
             GestureKind.Yelling => "YELLING",
+            GestureKind.Sitting => "SITTING",   // ⭐ CE-13406
+            GestureKind.SittingTalking => "TALKING",
             _ when Gestures.IsIdle(kind) => null,   // ⭐ CE-2368 (behaviors) — an idle mood (AQ103 I) is no act to label
             _ => "PROTEST",
         };
