@@ -1758,6 +1758,24 @@ graph TD
 
 ⭐ Every rail had been green: they handed the people a track of the dog, and the dog a man within reach.
 
+### 17.3b ⭐ REVISED `2027-01-01` — the buffalo is shot from a helicopter; nobody chases it on foot *(coordinator; the user; CE-13465 → drone; build-state: READY-TO-BUILD)*
+
+> 🔒 **User, `2027-01-01`:** *"policemen once out of the car dashes run-prone-run as if under fire. he is chasing the buffalo on foot, running - funny as buffalo easily
+> escapes; one policeman chasing buffalo with a small pistol seems ridiculous"* · *"what about keeping policemen chasing buffalo with car and the vet with rifle in a
+> small helicopter, shooting the buffalo from air?"* · *"for simplicity we can use sniper rifle and simply kill the buffalo, it has same visual effect to the scenario
+> (man fires from heli, buffalo drops down, police goes away, heli flies away, people calm down, scenario ends)"*
+
+⛔ **SUPERSEDES the 17.3 row "a buffalo (`Gores`) he goes after, 4 minutes at most"** for the buffalo (the dog is unchanged: an officer may shoot an attacking dog).
+
+| who | does what |
+|---|---|
+| the police car(s) | follow the buffalo at a distance IN THE CAR (in traffic, then our own path where it leaves the road), keep people away; ⛔ nobody gets out to chase it on foot; an officer out of the car keeps his distance (and never bounds as if under fire — CE-13464) |
+| the dispatch HQ | on its officer's report of a dangerous large animal (`AnimalFlags.Dangerous` + `Gores`), sends the police helicopter with a MARKSMAN aboard (a rifle — the catalogue's M24 / M110) |
+| the helicopter | flies in and circles the buffalo (the circling the police / news helicopters already do), the marksman fires from the open door (the door-gunner firing that exists, `AirAttackBehaviors` §9f) when nobody is in the line of fire; the buffalo dies |
+| then | the incident closes: the police cars leave, the helicopter flies home, people's fear fades and they go back to their day |
+
+*Proven solution: a police marksman (or a wildlife officer) shooting a dangerous loose animal — from a vehicle or a helicopter — is what is done when it cannot be contained; a tranquilliser dart is the gentler real option, set aside here by the user for simplicity (same picture, no new sedation mechanism).*
+
 ### 17.4 Rails and scenarios
 
 | | |
