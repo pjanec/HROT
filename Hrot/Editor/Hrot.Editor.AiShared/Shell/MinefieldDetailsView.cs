@@ -3,12 +3,24 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Fdp.Core;
+using Fdp.Diagnostics.Contracts.Panels;
 using Fdp.Toolkit.Terrain;
 using Hrot.UI.Common.AddEntity;
 using ImGuiNET;
 using NodeEditor.Core.Widgets;
 
 namespace Hrot.Editor.AiShared.Shell;
+
+/// <summary>⭐ One control of the form as the last frame drew it: its name (<see cref="MinefieldDetailsView.Rects"/>' key) and its rectangle, so a walk can click it.</summary>
+public sealed record MinefieldControlViewModel(string Name, float X, float Y, float X2, float Y2);
+
+/// <summary>⭐ <c>CE-18139</c> — the Minefield form's dump. <see cref="Applies"/> false = drawn with no minefield selected, never "published nothing".</summary>
+public sealed record MinefieldDetailsViewPanelViewModel(
+    string PanelId, string PanelKind, bool Applies, string Type, float SpacingM, float OrientationDeg, uint Seed, bool AntiHandling, int KnownAtStartSides,
+    string Mines, int LaneCount, string Lock, IReadOnlyList<MinefieldControlViewModel> Controls) : IPanelViewModel
+{
+    public System.Text.Json.Nodes.JsonNode Dump() => PanelDump.Of(this);
+}
 
 /// <summary>
 /// ⭐⭐ CE-4624 (minefields MS-U3; docs/designs/minefields/minefields-visuals.svg panel "Details - the Minefield form", DESIGN_Minefields MR-8 / MR-18 / MF-12) — the <b>Minefield</b> tab of Details for one placed minefield: Type (AP / AT /
@@ -32,6 +44,26 @@ public sealed class MinefieldDetailsView : IDetailsViewInstance
     /// <summary>The screen rectangles of what the last <see cref="Draw"/> placed, by name — <c>type</c> <c>spacing</c> <c>orientation</c> <c>seed</c> <c>dice</c> <c>antihandling</c> <c>side0…</c> <c>mines</c> <c>lane{i}</c> <c>lane{i}.delete</c> <c>addlane</c> (the frame rail's measure).</summary>
     public Dictionary<string, (Vector2 Min, Vector2 Max)> Rects { get; } = new();
 
+    // ⭐ CE-18139 — the form's dump for GET /panels (the family of CE-18105): published every drawn frame, also when no field is selected; built only while something captures.
+    private void Publish(string idScope, in Minefield? f)
+    {
+        string id = PanelIdOf(idScope);
+        PanelSnapshot.DeclareInstrumented(id);
+        if (!PanelSnapshot.CaptureEnabled) return;
+        var controls = new List<MinefieldControlViewModel>(Rects.Count);
+        foreach (var (name, r) in Rects) controls.Add(new(name, r.Min.X, r.Min.Y, r.Max.X, r.Max.Y));
+        PanelSnapshot.Register(f is { } m
+            ? new MinefieldDetailsViewPanelViewModel(id, MinefieldDetailsViewDescriptor.ViewId, true, TypeName(m.Type), m.SpacingM, m.OrientationDeg, m.Seed, m.AntiHandling != 0, m.KnownAtStartSides, _mines, m.LaneCount, _lock, controls)
+            : new MinefieldDetailsViewPanelViewModel(id, MinefieldDetailsViewDescriptor.ViewId, false, "", 0f, 0f, 0u, false, 0, "", 0, "", controls));
+    }
+
+    private string _scope = "", _panelId = "";
+    private string PanelIdOf(string idScope)
+    {
+        if (_scope != idScope) { _scope = idScope; _panelId = idScope + "/" + MinefieldDetailsViewDescriptor.ViewId; }
+        return _panelId;
+    }
+
     /// <summary>The sides a field can be known to, by <c>ForceId</c> (0 neutral, 1 friend, 2 hostile): the name and the colour the mockup draws them in.</summary>
     public static readonly (int Id, string Name, Vector4 Colour)[] Sides =
     {
@@ -52,9 +84,9 @@ public sealed class MinefieldDetailsView : IDetailsViewInstance
 
     public void Draw(DetailsContext context, string idScope)
     {
-        if (context.Entities is not { Count: 1 } || _world() is not { } world) return;
+        if (context.Entities is not { Count: 1 } || _world() is not { } world) { Rects.Clear(); Publish(idScope, null); return; }
         var e = context.Entities[0];
-        if (!MinefieldOps.Is(world, e)) { ImGui.TextDisabled("Select one minefield."); return; }
+        if (!MinefieldOps.Is(world, e)) { ImGui.TextDisabled("Select one minefield."); Rects.Clear(); Publish(idScope, null); return; }
         if (e != _entity) { _entity = e; _hasShown = false; _hasCounts = false; _struckShown = -1; _seed = world.GetComponentRO<Minefield>(e).Seed.ToString(CultureInfo.InvariantCulture); }
         var f = world.GetComponentRO<Minefield>(e);
         Rects.Clear();
@@ -78,13 +110,17 @@ public sealed class MinefieldDetailsView : IDetailsViewInstance
 
         FormGrid.BeginField(Form, "Type");
         ImGui.SetNextItemWidth(210f * s);
-        if (ImGui.BeginCombo("##type", TypeName(f.Type)))
+        bool typeOpen = ImGui.BeginCombo("##type", TypeName(f.Type));
+        Rects["type"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (typeOpen)
         {
             for (int i = 0; i < Types.Length; i++)
+            {
                 if (ImGui.Selectable(TypeName(Types[i]), Types[i] == f.Type)) MinefieldOps.SetType(world, e, Types[i]);
+                Rects[TypeKeys[i]] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            }
             ImGui.EndCombo();
         }
-        Rects["type"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         ImGui.SameLine(); ImGui.TextDisabled("AP: any person or vehicle · AT: vehicles only");
         FormGrid.EndField();
 
@@ -184,9 +220,11 @@ public sealed class MinefieldDetailsView : IDetailsViewInstance
         if (full) ImGui.EndDisabled();
         ImGui.SameLine(); ImGui.TextDisabled(f.LaneCount >= Minefield.MaxLanes ? "a field holds 8 lanes" : "arms the area tool in line mode: two clicks (MR-18)");
         ImGui.PopID();
+        Publish(idScope, f);
     }
 
     // the keys are built once (a steady frame allocates nothing)
+    private static readonly string[] TypeKeys = { "type.ap", "type.at", "type.mixed" };   // the open list's rows, in the order of Types
     private static readonly string[] SideKeys = { "side0", "side1", "side2" };
     private static readonly string[] LaneKeys = BuildLaneKeys();
     private static string[] BuildLaneKeys() { var k = new string[Minefield.MaxLanes]; for (int i = 0; i < k.Length; i++) k[i] = "lane" + i.ToString(CultureInfo.InvariantCulture); return k; }
