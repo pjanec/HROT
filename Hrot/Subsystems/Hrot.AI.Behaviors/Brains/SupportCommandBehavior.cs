@@ -245,6 +245,7 @@ namespace Hrot.AI.Behaviors.Brains
             IncidentScene.ReportFire(self, world, now);   // ⭐ CE-13356 (SD-12) — a responder on scene who sees the fire reports it
             FireService(ref ws, self, world, now);   // ⭐ CE-2615
             IncidentScene.Ask(in p, self, world, now);   // ⭐ CE-13315 slice C — the scene plan's places, once per incident
+            IncidentScene.SendAgain(self, world);   // ⭐ CE-16046 — before the answers: who is already on the way keeps the first places
             Emergency(ref ws, self, world, RequestKind.Casevac, EmergencyService.Ambulance, SupportAsset.Ambulance, now);   // ⭐ CE-13315
             // ⭐ CE-13316 (SD-13) — the POLICE answer carries the patrol reach bound; ⛔ an ambulance or an engine has no such rule, so it is not given one
             Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now, PatrolAnswerSeconds);
