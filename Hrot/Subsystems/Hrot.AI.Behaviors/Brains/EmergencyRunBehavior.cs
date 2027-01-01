@@ -403,8 +403,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
                 // ⭐⭐ CE-15057 (and ship's CE-16049, the same fix found from lc-showcase-patrol-notices) — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
                 //   under HROT_READ_CHECK=1
-                if (!hospital.IsNull && ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, self, 0, (long)hospital.PackedValue);
-                else if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
+                if (!hospital.IsNull && AdmitAt(world, self, hospital))
                     s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
             }
 
@@ -427,6 +426,17 @@ namespace Hrot.AI.Behaviors.Brains
             if (station.IsNull) return;
             if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(HandOverAfterPhase.Instance, self, 0, (long)station.PackedValue); return; }
             Fdp.Toolkit.Civilians.CustodyHandover.HandOverFrom(world, self, station);
+        }
+
+        /// <summary>
+        /// ⭐⭐ THE one step a carrier at a hospital calls — the ambulance's home leg and (⭐ <c>CE-13456</c>) the air ambulance's Unload stop on the roof pad:
+        /// <see cref="Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom"/>. It unloads and deletes OTHER entities and takes the hospital's beds, so inside the brains'
+        /// parallel phase it is a follow-up (CE-15057, R-4212) and answers false; outside it, true when someone was admitted.
+        /// </summary>
+        public static bool AdmitAt(EntityRepository world, Entity carrier, Entity hospital)
+        {
+            if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(AdmitAfterPhase.Instance, carrier, 0, (long)hospital.PackedValue); return false; }
+            return Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, carrier, hospital) > 0;
         }
 
         private sealed class AdmitAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp

@@ -1419,12 +1419,15 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(3, Fdp.Toolkit.Behavior.Embarkation.SeatFor(_w, prisoner, car, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
         }
 
-        private Vector3 DoorPoint(Entity car, Fdp.Toolkit.Tkb.Domain.DoorName name)
+        /// <summary>The door of that name in the type's openings (⭐ <c>CE-13452</c>: its id is the type's, never a literal here).</summary>
+        private Fdp.Toolkit.Tkb.Domain.OpeningDto Door(Entity car, Fdp.Toolkit.Tkb.Domain.DoorName name)
         {
             Assert.True(Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(_w, car, out var type));
-            foreach (var d in Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(type)) if (d.Name == name && d.HasPoint) return BoardingDoors.PointOf(_w, car, d);
+            foreach (var d in Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(type)) if (d.Name == name && d.HasPoint) return d;
             throw new Xunit.Sdk.XunitException($"no {name} door");
         }
+
+        private Vector3 DoorPoint(Entity car, Fdp.Toolkit.Tkb.Domain.DoorName name) => BoardingDoors.PointOf(_w, car, Door(car, name));
 
         private Entity Player(Vector3 at)
         {
@@ -1451,7 +1454,7 @@ namespace Hrot.SimHost.Tests
             Assert.True(BoardingDoors.TryPointFor(_w, op, car, SeatRole.Passenger, out var walkTo));
             Assert.True(Vector3.Distance(walkTo, rearLeft) < 0.01f, "he walks to the door he stands at");
             Assert.True(BoardingDoors.TryEnter(_w, op, car, 3, out var crossing));
-            Assert.Equal((byte)(2 + 1), crossing.OpeningIdPlus1);   // through the rear left door (id 2 since CE-13418)
+            Assert.Equal((byte)(Door(car, Fdp.Toolkit.Tkb.Domain.DoorName.RearLeft).Id + 1), crossing.OpeningIdPlus1);   // through the rear left door
 
             // the driver's door: Drive, into the driver's seat
             _w.GetComponentRW<SimTransform>(op).Position = DoorPoint(car, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft);

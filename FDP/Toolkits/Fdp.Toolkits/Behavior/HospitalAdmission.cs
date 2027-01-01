@@ -149,6 +149,15 @@ namespace Fdp.Toolkit.Behavior
                 var p = world.GetComponentRO<SimTransform>(e).Position.AsVector3;
                 float dx = p.X - at.X, dy = p.Y - at.Y;
                 float d = dx * dx + dy * dy;
+                // ⭐⭐ CE-13456 — OR AT ITS ROOF PAD (StationDto.Pad, the one "where a station's aircraft lands" — DroneStrikeGroups.TryPadOf): the air ambulance
+                //   sets down on the roof, which can stand farther from the station's point than a ground ambulance's bay (📐 lc-showcase-air-ambulance: 31 m
+                //   from the station, 21 m from its pad)
+                if (t!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>()?.Pad is { } pad)
+                {
+                    var q = DroneHqs.LaunchPointOf(world, e, pad.ForwardM, pad.LeftM);
+                    float px = q.X - at.X, py = q.Y - at.Y;
+                    d = System.MathF.Min(d, px * px + py * py);
+                }
                 if (d < best) { best = d; found = e; }
             }
             return found;

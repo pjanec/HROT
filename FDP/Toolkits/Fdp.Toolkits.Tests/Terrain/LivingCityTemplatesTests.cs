@@ -118,6 +118,35 @@ namespace Fdp.Toolkit.Terrain.Tests
             return (TerrainWorldMerge.Merge(flat, overlay), flat);
         }
 
+        /// <summary>⭐ <c>CE-13445</c> Q5 — the open lots are FOUND from the map: living-town's <c>amenity=parking</c> surface across the road from shop-b is one lot of 4 bays, each wholly in it, nose
+        /// in from the aisle; a deeper lot gets a second row facing the other way across the same aisle. 🔴 Red-proofs (compiling): the tag not read ⇒ no lot · the inside test dropped ⇒ a bay sticking out.</summary>
+        [Fact]
+        public void CE13445_AnOsmParkingSurface_IsAnOpenLot_WithItsBaysDerived()
+        {
+            string root = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!;
+            string def = Path.Combine(root, "assets", "terrain", "living-town", "terrain.json");
+            var w = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "living-town")!;
+            var lot = Assert.Single(OpenLots.Of(w));
+            Assert.Equal("Shop lot", lot.Label);
+            Assert.Equal(4, lot.Bays.Length);
+            var poly = w.Surfaces[lot.Surface].Polygon;
+            foreach (var b in lot.Bays)
+            {
+                Assert.True(PolygonMath.Contains(poly, b.Centre));
+                Assert.True(PolygonMath.Contains(poly, b.Approach), $"the approach {b.Approach} is in the lot's aisle");
+                Assert.Equal(OpenLots.BayDepth * 0.5f + OpenLots.AisleWidth * 0.5f, Vector2.Distance(b.Centre, b.Approach), 3);
+                Assert.True(Vector2.Dot(b.Centre - b.Approach, b.Axis) > 0f, "nose in: the axis points from the aisle into the bay");
+            }
+            Assert.Same(OpenLots.Of(w), OpenLots.Of(w));   // derived once per world
+
+            var deep = new[] { new Vector2(0, 0), new Vector2(20, 0), new Vector2(20, 16), new Vector2(0, 16) };   // bay 5 · aisle 6 · bay 5
+            var bays = OpenLots.BaysOf(deep);
+            Assert.Equal(16, bays.Length);
+            Assert.Equal(8, bays.Count(b => b.Axis.Y < 0f));
+            Assert.Equal(8, bays.Count(b => b.Axis.Y > 0f));
+            Assert.All(bays, b => Assert.Equal(8f, b.Approach.Y, 3));   // both rows come in from the one aisle
+        }
+
         /// <summary>⭐ <c>CE-13445</c> G2 — a trip to the underground garage's deck ends at its ramp's GROUND foot (the ramp is its own building, the shaft), not at the road nearest the deck.
         /// 🔴 Red-proof (compiling): the other-building fallback dropped ⇒ the deck itself.</summary>
         [Fact]
