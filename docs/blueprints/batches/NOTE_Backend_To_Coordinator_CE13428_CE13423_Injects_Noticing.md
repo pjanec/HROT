@@ -27,3 +27,10 @@ Root cause (measured over HTTP): the blast's crater lowered the macro instance M
 SMOKE (after CE-13428 + CE-3944, rebuilt after the coordinator merge): **76 / 76**, 0 VOID; GOLDEN different on 25 (this morning 31).
 
 Ids allocated: CE-3944, CE-3945.
+
+## ⭐ Update `2027-01-01` 04:30 — CE-3945 built (your ruling), CE-13423 done
+- **CE-3945 ✅** — the hunt order carries `"bag": true` when the robber holds somebody's bag; on it only the bag proves the man; an armed lookalike without it stays cuffed, the officer phones `SuspectHeld`, the hunt goes on. 📐 Measured over HTTP: Street 15 searched at 151 s, armed, no bag ⇒ held; the robber (Street 11) cuffed 175 s. Arrest suites 37/37; `s6-background-crime` PASS, `lc-showcase-street-robbery` PASS (both unchanged stories).
+- **CE-13423 ✅** — `lc-showcase-noticing` PASSES every row (runFor 480: the car reaches the station at 310 s); golden + preview; CAPABILITIES row, `capabilities.json` CITY-BACKGROUND-CRIME.
+- **Your realism check** — the pavement deals its four types round-robin ⇒ **4 armed robber-types in 16 people** (Streets 3, 7, 11, 15) on a 60 m stretch: far more than a real street ("a handful per district"). ⛔ Not changed in this row.
+- **New, for a lane — CE-3946**: the second car is asked but never comes — the HQ keeps ONE incident picture and FOLDS the `SuspectHeld` call (30 m from the open robbery) into it; the held man stays cuffed on the pavement. Lean in the row: the folded call becomes the incident's own second task (the lead car comes back for him, or a free second car).
+- Ids allocated: CE-3946.
