@@ -70,7 +70,7 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         var follow = new TrafficShadowFollowSystem();
         Frame(world, new[] { Shadow(x, y, 0f) }, now: 1.0);
         follow.Execute(world, 0.05f);
-        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.5);
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.0 + TrafficShadowFollowSystem.SwapSeconds + 0.1);   // ⭐ CE-16048 — sooner it is being swapped
         follow.Execute(world, 0.05f);
 
         var nav = world.GetComponent<NavState>(e);
@@ -161,7 +161,7 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         var follow = new TrafficShadowFollowSystem();
         Frame(world, new[] { Shadow(x, y, 0f) }, now: 1.0);
         follow.Execute(world, 0.05f);
-        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.5);
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.0 + TrafficShadowFollowSystem.SwapSeconds + 0.1);   // ⭐ CE-16048 — sooner it is being swapped
         follow.Execute(world, 0.05f);
 
         Assert.Equal(KinematicsMode.None, world.GetComponent<NavState>(e).Mode);
@@ -234,6 +234,30 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.False(TrafficRoadPoint.Near(model, place, new Vector2(400, 380), out _, out _, closed: new[] { "east", "west" }));
     }
 
+    /// <summary>⭐⭐ <c>CE-16048</c> — ordered anew while SUMO drives it, through a stop in between (a run ordered again): the OLD intent's shadow is still in the frame and is seen for the new one, then SUMO swaps
+    /// the two. That gap is a HOLD and the body follows the new shadow. 🔴 Red-proof (compiles): the swap test dropped ⇒ mode None in the gap, the drive failed (📐 <c>lc-showcase-square</c>: 17 times in a row).</summary>
+    [Fact]
+    public void CE16048_TheOldShadowSeenForTheNewOrder_ThenSwapped_IsAHold_NotALoss()
+    {
+        using var world = World(out var e);
+        world.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+        world.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, IntentId = 2 });
+        var follow = new TrafficShadowFollowSystem();
+        Frame(world, new[] { Shadow(100, 50, 0f) }, now: 10.0);                                // intent 1's, still there
+        follow.Execute(world, 0.05f);
+        Frame(world, new[] { Shadow(105, 50, 0f) }, now: 10.5);
+        follow.Execute(world, 0.05f);
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 10.6);                                // taken back, the new one not there yet
+        follow.Execute(world, 0.05f);
+        Assert.Equal(KinematicsMode.Traffic, world.GetComponent<NavState>(e).Mode);           // ★ its drive goes on
+        Assert.Equal(1, world.GetComponent<NavState>(e).IsBlocked);
+
+        Frame(world, new[] { Shadow(106, 50, 0f) }, now: 11.1);                                // the new shadow
+        follow.Execute(world, 0.05f);
+        Assert.Equal<Vector3>(new Vector3(106, 50, 0), world.GetComponent<SimTransform>(e).Position);
+        Assert.Equal(0, world.GetComponent<NavState>(e).IsBlocked);
+    }
+
     /// <summary>⭐ <c>CE-9019</c> — a NEW Traffic intent replaces the shadow (the traffic node takes the old one back; the new one spawns a step later):
     /// that gap is a HOLD for the new intent, never "the shadow is gone" — while the SAME intent's shadow gone is still taken back.
     /// 🔴 Red-proof: the follow not keyed on the intent ⇒ mode None in the gap (📌 cv-blocked-road: every re-issue behind the breakdown lost its shadow).</summary>
@@ -255,7 +279,7 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
 
         Frame(world, new[] { Shadow(101, 50, 0f) }, now: 2.0);                                 // the new shadow
         follow.Execute(world, 0.05f);
-        Frame(world, Array.Empty<TrafficCarPose>(), now: 2.5);                                 // and it is gone, same intent: taken back
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 2.0 + TrafficShadowFollowSystem.SwapSeconds + 0.1);                                 // and it is gone, same intent: taken back
         follow.Execute(world, 0.05f);
         Assert.Equal(KinematicsMode.None, world.GetComponent<NavState>(e).Mode);
     }
@@ -311,7 +335,7 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         fresh.SetAuthority<SimTransform>(e, true);
         Assert.True(fresh.HasComponent<TrafficShadowFollow>(e), "the keyframe carries the follow");
 
-        Frame(fresh, shadowStillThere ? new[] { Shadow(105, 50, 0f) } : Array.Empty<TrafficCarPose>(), now: 1.5);
+        Frame(fresh, shadowStillThere ? new[] { Shadow(105, 50, 0f) } : Array.Empty<TrafficCarPose>(), now: shadowStillThere ? 1.5 : 1.0 + TrafficShadowFollowSystem.SwapSeconds + 0.1);
         new TrafficShadowFollowSystem().Execute(fresh, 0.05f);
 
         var nav = fresh.GetComponent<NavState>(e);

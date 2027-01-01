@@ -452,10 +452,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// ⭐⭐ <c>CE-16044</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md IR-2: one request for the scene with a COUNT, not one ambulance each) — the HQ's ambulances out on an order
         /// can take everyone reported hurt. ⛔ Before, every caller brought his own: 📐 lc-showcase-patrol-notices, one man down, a patrol and two shoppers calling ⇒ a second ambulance.
+        /// ⛔ Only at a SMALL incident, where a caller sees everyone who is hurt. At a blast nobody who calls can count them, so every call about hurt people brings one: 📐 lc-showcase-square, two ambulances instead of four.
         /// </summary>
         private static bool EnoughAmbulances(EntityRepository world, Entity self, in IncidentPicture picture)
         {
-            if (picture.Wia == 0 || !world.HasComponent<UnitRoster>(self)) return false;
+            if (!IncidentPictureOps.IsSmall(picture.Kind) || picture.Wia == 0 || !world.HasComponent<UnitRoster>(self)) return false;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             int places = 0;
             for (int i = 0; i < roster.Count; i++)

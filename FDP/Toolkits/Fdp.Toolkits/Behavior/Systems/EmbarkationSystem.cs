@@ -29,10 +29,17 @@ namespace Fdp.Toolkit.Behavior.Systems
         private readonly System.Collections.Generic.HashSet<(Entity, Entity)> _tooDeepLogged = new();   // once per pair AND world (CE-16015)
         private int _epoch;
 
+        /// <summary>⭐ <c>CE-13421</c> — one man at a time over the ramp of a vehicle with no deck (<see cref="BoardingDoors.RampOf"/>): this long (s) after the last one, in or out, the next goes.
+        /// 📐 Before: the six of a section were set down behind a Puma in the same instant.</summary>
+        public const float RampPaceSeconds = 0.9f;
+        /// <summary>When each such ramp is free again (sim s).</summary>
+        [Fdp.Core.SimulationMemory("per-vehicle time its ramp is free again; empty = free now, so after a restore one man may follow the last one sooner")]
+        private readonly System.Collections.Generic.Dictionary<Entity, double> _rampFree = new();
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo) return;
-            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) _tooDeepLogged.Clear();   // ⭐ CE-16015
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) { _tooDeepLogged.Clear(); _rampFree.Clear(); }   // ⭐ CE-16015
 
             if (repo.Bus.IsRegistered<EmbarkEntityCommand>())
             {
@@ -60,7 +67,10 @@ namespace Fdp.Toolkit.Behavior.Systems
                         Held++;
                         continue;
                     }
+                    bool upRamp = !Embarkation.IsAboard(repo, c.Passenger, c.Vehicle) && ByRamp(repo, c.Vehicle, Embarkation.SeatFor(repo, c.Passenger, c.Vehicle, c.Role));
+                    if (upRamp && RampTaken(repo, c.Vehicle)) { repo.Bus.Publish(c); Held++; continue; }   // ⭐ CE-13421 — his turn
                     var result = Embarkation.TryEmbark(repo, c.Passenger, c.Vehicle, c.Role, c.Mode, c.Assistant);   // ⭐ T-a
+                    if (upRamp && result == EmbarkResult.Applied) OverRamp(repo, c.Vehicle);
                     if (result == EmbarkResult.TooDeep && _tooDeepLogged.Add((c.Passenger, c.Vehicle))) Console.WriteLine(Riding.TooDeepMessage(c.Passenger, c.Vehicle));   // ⭐ CE-3623 ②, once
                     bool ok = result is EmbarkResult.Applied or EmbarkResult.AlreadyAboard;
                     Count(ok);
@@ -91,7 +101,10 @@ namespace Fdp.Toolkit.Behavior.Systems
                         continue;
                     }
                     if (HoldForRamp(repo, in c, vehicle)) { Held++; continue; }   // ⭐ CE-3746 (H-8) — the ramp first, then the man
+                    bool downRamp = c.Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && ByRamp(repo, vehicle, Embarkation.SlotOf(repo, c.Passenger, vehicle));
+                    if (downRamp && RampTaken(repo, vehicle)) { var again = c; again.Vehicle = vehicle; repo.Bus.Publish(again); Held++; continue; }   // ⭐ CE-13421 — his turn
                     bool left = Embarkation.Disembark(repo, c.Passenger, vehicle, c.Exit, c.AnchorIndex, c.Target);
+                    if (downRamp && left) OverRamp(repo, vehicle);
                     Count(left);
                     if (left) Fdp.Toolkit.Replication.Edits.InteractionOutcomes.Applied(repo, c.RequestId, vehicle);   // ⭐ edit framework F4
                     else Fdp.Toolkit.Replication.Edits.InteractionOutcomes.Refused(repo, c.RequestId, vehicle, "it is not aboard, or there is no way out");
@@ -143,6 +156,12 @@ namespace Fdp.Toolkit.Behavior.Systems
             if (told > 0) Applied++;
             return told > 0;
         }
+
+        private static bool ByRamp(EntityRepository repo, Entity vehicle, int seat) => repo.HasSingletonUnmanaged<GlobalTime>() && BoardingDoors.RampOf(repo, vehicle, seat, out _, out _);
+
+        private bool RampTaken(EntityRepository repo, Entity vehicle) => _rampFree.TryGetValue(vehicle, out double free) && repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime < free;
+
+        private void OverRamp(EntityRepository repo, Entity vehicle) => _rampFree[vehicle] = repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime + RampPaceSeconds;
 
         /// <summary>⭐ CE-3746 — dismounts held this node until a ramp was down (a rail and a diagnostics counter read it).</summary>
         [field: Fdp.Core.WorldDerived("diagnostic counter — read by tests and diagnostics only")]

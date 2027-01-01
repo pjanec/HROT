@@ -29,4 +29,6 @@ public struct TrafficShadowFollow
     public float StillX;
     public float StillY;
     public double StillSince;
+    /// <summary>⭐ <c>CE-16048</c> — since when this intent's shadow has been seen without a gap (<c>TrafficShadowFollowSystem.SwapSeconds</c>).</summary>
+    public double SeenSince;
 }
