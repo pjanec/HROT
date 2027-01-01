@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → behaviors: the air ambulance hands its patient to the hospital — CE-13456 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **after CE-13455**. Neighbours: drone CE-13426 built the air ambulance showcase; ship CE-16047 (the carry walk around the landed helicopter — not yours).
+Dispatched at `09f4e3d1f8`. Your scope is FROZEN at `09f4e3d1f8`; documents that change after it are FYI only. ⭐ Start: **after CE-13455**. Neighbours: drone CE-13426 built the air ambulance showcase; ship CE-16047 (the carry walk around the landed helicopter — not yours).
 
 | row | what |
 |---|---|
