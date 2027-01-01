@@ -276,7 +276,7 @@ namespace HrotDpsPeople
 	}
 
 	static const FBoardRow BoardRows[] = {
-#include "Generated/HrotBoardClips.gen.inl"
+#include "HrotBoardClips.gen.inl"   // committed (Generated/ is the DDS code, gitignored)
 	};
 
 	const FBoardRow* BoardRow(const FString& Kit, int32 Opening, bool bEnter, bool bCuffed)

@@ -144,7 +144,7 @@ namespace HrotDpsPeople
 	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;
 	inline constexpr uint8 LinkEnterVehicle = 9, LinkExitVehicle = 10, LinkNoOpening = 255;   // U-89 (DD-053)
 
-	// U-89: the boarding table - GENERATED from the boarding lab (scripts/unreal/hrot_board_table.py -> Private/Generated/HrotBoardClips.gen.inl):
+	// U-89: the boarding table - GENERATED from the boarding lab (scripts/unreal/hrot_board_table.py -> Private/HrotBoardClips.gen.inl):
 	// per vehicle kit and opening, in or out, the clip's person-kit role and the man's BODY transforms in the vehicle's frame (Unreal cm, deg) -
 	// standing (feet on the ground) and seated (hips on the cushion) - blended by the lab's keys [t, w] over the clip's own time
 	struct FBoardRow

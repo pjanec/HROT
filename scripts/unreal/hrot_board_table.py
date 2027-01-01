@@ -59,8 +59,8 @@ def rows(labs, ends_dir):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--labs", default=os.path.join(os.path.dirname(__file__), "labs"))
-    ap.add_argument("--ends", required=True)
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "../../tools/unreal/HrotTerrain/Source/HrotDps/Private/Generated/HrotBoardClips.gen.inl"))
+    ap.add_argument("--ends", default=os.path.join(os.path.dirname(__file__), "labs"))   # the lab writes ends_<job>.json; the approved ones are kept there
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "../../tools/unreal/HrotTerrain/Source/HrotDps/Private/HrotBoardClips.gen.inl"))
     a = ap.parse_args()
     R = rows(a.labs, a.ends)
     f3 = lambda v: "{ %s }" % ", ".join(f"{float(x):.3f}" for x in v)
