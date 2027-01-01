@@ -5114,6 +5114,50 @@ namespace CarKinem.Tests.Systems
             Assert.True(arrived == arrives, $"arrived {arrived}:" + log);
         }
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13454</c> — a civilian vehicle ARRIVES, forward, and somebody stands in its path: on its line or beside it, in the open and between house fronts, one man or three abreast. It never touches him.
+        /// 📌 ship's NOTE, pl-witness 105 s: an emergency vehicle driving in ran over an onlooker.
+        /// </summary>
+        [Theory]
+        [InlineData(6.4f, 0f, 10f, 1)]
+        [InlineData(6.4f, 0.6f, 10f, 1)]
+        [InlineData(6.4f, 1.2f, 10f, 1)]
+        [InlineData(4f, 0f, 10f, 1)]
+        [InlineData(4f, 0.8f, 6f, 1)]
+        [InlineData(3f, 0f, 6f, 1)]
+        [InlineData(6.4f, 0f, 6f, 3)]
+        [InlineData(4f, 0f, 10f, 3)]
+        public void CE13454_Arriving_ItNeverRunsOverAManStandingInItsPath(float half, float manY, float speed, int men)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-20f, 0f), Quaternion.Identity, new[] { new Vector3(-20f, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: speed, world: Street(half));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            repo.RegisterComponent<EntityInfo>(); repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = speed; repo.SetComponent(e, nav);
+            var at = new Vector2[men];
+            for (int k = 0; k < men; k++)
+            {
+                at[k] = new Vector2(20f, manY + (k - (men - 1) * 0.5f) * 1.2f);
+                var m = StandingCar(repo, new Vector3(at[k], 0f)); repo.SetComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 30 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                foreach (var a in at)
+                {
+                    var d = a - new Vector2(t.Position.X, t.Position.Y);
+                    float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                    nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                }
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {i / 60f:F1}s({t.Position.X:F1},{t.Position.Y:F1} v{repo.GetComponent<VehicleState>(e).Speed:F1})"));
+            }
+            pool.Dispose(); repo.Dispose();
+            Assert.True(nearest > 0.1f, $"it came {nearest:F2} m to a man:" + log);
+        }
+
         /// <summary>⭐⭐ <c>CE-13438</c> — and driving on slowly past a parked one it does not run over a man who stands beyond it, in its way round.</summary>
         [Theory]
         [InlineData(20f, 3.5f)]
