@@ -10,7 +10,7 @@
    "on": "near",
    "who": "Gunman",
    "point": [
-    396,
+    396.4,
     524
    ],
    "within": 6,
@@ -157,7 +157,7 @@
    "who": "Policeman",
    "point": [
     560,
-    392.6
+    393.2
    ],
    "within": 4,
    "before": 70

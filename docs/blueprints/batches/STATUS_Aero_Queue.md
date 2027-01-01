@@ -21,7 +21,7 @@ related-designs:
 | **CE-15016** an aircraft ignores a *Move* order's height (the user) | ✅ DONE |
 | **CE-13410** the carjacking ([handoff](HANDOFF_Coordinator_To_Aero_Carjacking.md), started 18:35) | ✅ DONE ([report](NOTE_Aero_To_Coordinator_Carjacking_Built.md)) |
 | **CE-13416** the arresting officer in front of the car ([handoff](HANDOFF_Coordinator_To_Aero_Traffic_Stop_Officer_From_Behind.md), started 21:35) | ✅ DONE ([report](NOTE_Aero_To_Coordinator_Traffic_Stop_Officer_Fixed.md)); smoke 77/78 |
-| **CE-13419** the doors where people still appear beside a vehicle ([handoff](HANDOFF_Coordinator_To_Aero_Doors_Where_People_Still_Appear.md), started 23:40) | 🟡 built; smoke running |
+| **CE-13419** the doors where people still appear beside a vehicle ([handoff](HANDOFF_Coordinator_To_Aero_Doors_Where_People_Still_Appear.md), started 23:40) | ✅ DONE ([report](NOTE_Aero_To_Coordinator_Doors_Where_People_Still_Appear_Built.md)); smoke 78/78 |
 | **CE-13429** the city director's design ([handoff](HANDOFF_Coordinator_To_Aero_City_Director_Design.md), started 01:00) | ✅ DESIGNED ([note](NOTE_Aero_To_Coordinator_City_Director_Designed.md)) |
 | **CE-13422** the armed showcases in the nice city ([handoff](HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md)) | 🟡 BUILDING |
 | the incident and stability FIRST ([steer](STEER_Coordinator_To_Aero_Incident_And_Stability_First.md), R-4473) | the order below follows it |
