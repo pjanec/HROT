@@ -26,7 +26,6 @@ related-designs:
 | 8a | CE-13408 follow-up — two people talking | ✅ a man keeps no personal space from his own `Partner` (rail red-proved; 353/0) — ui may set `Conversation.SpacingM` to 1.0–1.3 m |
 | 9 | CE-13420 — the player's use key boards by the door he stands at | ✅ BUILT (rails + scenario red-proved, stepped-hash 1/4/8 equal, smoke 76/76) — [note](NOTE_Terrain_To_Coordinator_CE13420_Player_Boards_By_His_Door.md) |
 | ⭐ | next | **idle — waiting for a handoff** |
-| 8a | CE-13408 follow-up (NOTE_Coordinator_To_Terrain_Conversation_Spacing): two people talking keep 1.0–1.3 m to EACH OTHER | ⏳ when ui's `Partner` (CE-13405, DESIGN_City_Pattern_Of_Life: `Partner { Other }`) lands — one branch in ApplyCollisionAvoidance's neighbour loop |
 
 ### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
 | # | row | state |
