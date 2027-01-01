@@ -30,6 +30,10 @@ class UMaterialInterface;
 
 namespace HrotMark
 {
+	/** U-97: the arrow model (HROT's Arrow / Bolt marks stand out of the surface as it); null when not in the project */
+	HROTDPS_API class UStaticMesh* ArrowMesh();
+	inline constexpr double ArrowLengthCm = 75.0;
+
 	/** the gateway's BodyPart (the DPS contract's enum order) */
 	enum class EPart : uint8 { Unknown, Head, Torso, UpperArmL, ForearmL, UpperArmR, ForearmR, ThighL, ShinL, ThighR, ShinR };
 	/** the gateway's HitMarkKind */

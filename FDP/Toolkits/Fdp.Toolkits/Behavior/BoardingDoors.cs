@@ -87,7 +87,7 @@ namespace Fdp.Toolkit.Behavior
             if (!Of(repo, vehicle, seat, out door, out seatLocal)) return false;
             if (!repo.HasComponent<SimTransform>(vehicle)) return true;
             bool hull = UnderHull(repo, vehicle, door);
-            if (!hull && Ground(repo, man, vehicle, door)) return true;
+            if (!hull && Ground(repo, vehicle, door)) return true;
             Carrier(repo, vehicle, seat, out var openings, out _);
             OpeningDto? other = null;
             float best = float.MaxValue;
@@ -95,7 +95,7 @@ namespace Fdp.Toolkit.Behavior
             {
                 if (!Serves(openings[i]) || ReferenceEquals(openings[i], door)) continue;
                 float dx = openings[i].PointX - seatLocal.X, dy = openings[i].PointY - seatLocal.Y, d = dx * dx + dy * dy;
-                if (d < best && !UnderHull(repo, vehicle, openings[i]) && Ground(repo, man, vehicle, openings[i])) { best = d; other = openings[i]; }
+                if (d < best && !UnderHull(repo, vehicle, openings[i]) && Ground(repo, vehicle, openings[i])) { best = d; other = openings[i]; }
             }
             if (other is not null) door = other; else blocked = hull;
             return true;
@@ -104,11 +104,12 @@ namespace Fdp.Toolkit.Behavior
         private static bool UnderHull(EntityRepository repo, Entity vehicle, OpeningDto door)
             => Fdp.Toolkit.Navigation.VesselBoxes.InStanding(repo, ExitPointOf(repo, vehicle, door), DrivingMps, 0.1f, vehicle);
 
-        private static bool Ground(EntityRepository repo, Entity man, Entity vehicle, OpeningDto door)
+        // ⛔ the walking mesh as such, never the man's own layers: a bearer asks for the casualty he loads, and another man's components are not his to read in the parallel phase (R-4214)
+        private static bool Ground(EntityRepository repo, Entity vehicle, OpeningDto door)
         {
             if (!repo.HasSingletonManaged<INavmeshProvider>() || repo.GetSingletonManaged<INavmeshProvider>() is not { } mesh) return true;
             var at = ExitPointOf(repo, vehicle, door);
-            return global::CarKinem.Controllers.ManualMotion.IsOnMesh(mesh, (uint)NavLayerSelection.For(repo, man, 0u), new Vector2(at.X, at.Y), at.Z);
+            return global::CarKinem.Controllers.ManualMotion.IsOnMesh(mesh, (uint)NavLayerMask.Infantry, new Vector2(at.X, at.Y), at.Z);
         }
 
         /// <summary>
@@ -311,6 +312,17 @@ namespace Fdp.Toolkit.Behavior
             int seat = repo.GetComponentRO<IsEmbarkedTag>(man).Seat;
             if (RampOf(repo, vehicle, seat, out _, out var ramp)) return Vector3.Distance(at, ToWorld(repo, vehicle, VehicleOpeningsCatalog.RampLipLocal(ramp, 0f))) <= NearDoorM;
             return DoorFor(repo, man, vehicle, seat, out var door, out _, out _) && Vector3.Distance(at, PointOf(repo, vehicle, door)) <= NearDoorM;
+        }
+
+        /// <summary>⭐ <c>CE-13447</c> — has anyone a seat in <paramref name="vehicle"/> and is not in it yet (<see cref="StillGettingIn"/>)? 0 B.</summary>
+        public static bool AnyoneGettingIn(EntityRepository repo, Entity vehicle)
+        {
+            if (!repo.IsComponentTypeRegistered<LinkTraversal>() || !repo.IsComponentTypeRegistered<PassengerBuffer>() || !repo.HasComponent<PassengerBuffer>(vehicle)) return false;
+            ref readonly var list = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
+            if (list.Count == 0) return false;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+                if (!list.Passengers[i].IsNull && repo.IsAlive(list.Passengers[i]) && StillGettingIn(repo, list.Passengers[i], vehicle)) return true;
+            return false;
         }
 
         /// <summary>Is somebody other than <paramref name="but"/> using the door of <paramref name="seat"/> now, in or out (DB-3)? He waits his turn.</summary>

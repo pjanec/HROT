@@ -498,6 +498,7 @@ namespace Fdp.Toolkit.Terrain
                             {
                                 Type = type, Polygon = poly, Triangles = PolygonMath.Triangulate(poly), Min = min, Max = max,
                                 Label = (string?)props["label"],   // ⭐ CE-5506
+                                Tag = (string?)props["tag"],   // ⭐ CE-13445 Q5 — OSM's tag: "amenity=parking" makes an open lot (OpenLots)
                                 // ⭐ CE-4369 (R-4190) — a wood's trees per hectare and canopy height; the defaults where absent
                                 Density = props["density"] is JsonNode dn ? ReadFloat(dn, where + ".density") : TerrainWoods.DefaultDensity,
                                 Canopy = props["canopy"] is JsonNode cn ? ReadFloat(cn, where + ".canopy") : TerrainWoods.DefaultCanopy,

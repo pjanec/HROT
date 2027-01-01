@@ -271,17 +271,23 @@ void UHrotDpsHitMarks::Apply(int32 EntityId, FBody& B)
 		else
 		{
 			// an arrow / a bolt: a shaft standing out of the surface along the hit (the cylinder: 100 cm across and tall, its axis Z)
-			if (!Cyl) continue;
+			UStaticMesh* Arrow = HrotMark::ArrowMesh();
+			if (!Cyl && !Arrow) continue;
 			UStaticMeshComponent* Cm = NewObject<UStaticMeshComponent>(A);
 			Cm->SetMobility(EComponentMobility::Movable);
-			Cm->SetStaticMesh(Cyl);
+			Cm->SetStaticMesh(Arrow ? Arrow : Cyl);
 			Cm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Cm->SetCastShadow(false);
 			Cm->SetupAttachment(K, Bone);
 			Cm->RegisterComponent();
-			Cm->SetWorldLocationAndRotation(P.Point + P.Normal * (L.SizeCm * 0.5), FRotationMatrix::MakeFromZ(P.Normal).ToQuat());
-			Cm->SetWorldScale3D(FVector(0.009, 0.009, L.SizeCm / 100.0));
-			if (Plain) { UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Plain, Cm); Mi->SetVectorParameterValue(TEXT("Color"), L.Colour); Cm->SetMaterial(0, Mi); }
+			if (Arrow)   // U-97 (user: "some rods when arrow is poking from body - replace please"): the arrow, its point in, SizeCm of it standing out
+				Cm->SetWorldLocationAndRotation(P.Point + P.Normal * (L.SizeCm - HrotMark::ArrowLengthCm * 0.5), FRotationMatrix::MakeFromX(-P.Normal).ToQuat());
+			else
+			{
+				Cm->SetWorldLocationAndRotation(P.Point + P.Normal * (L.SizeCm * 0.5), FRotationMatrix::MakeFromZ(P.Normal).ToQuat());
+				Cm->SetWorldScale3D(FVector(0.009, 0.009, L.SizeCm / 100.0));
+				if (Plain) { UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Plain, Cm); Mi->SetVectorParameterValue(TEXT("Color"), L.Colour); Cm->SetMaterial(0, Mi); }
+			}
 			Made = Cm;
 		}
 		B.Drawn.Add(M.Seq, { Made, bFresh });
@@ -424,9 +430,18 @@ void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
 		if (L.bShaft)   // an arrow / a bolt stuck in the body, along the surface normal
 		{
 			const HrotMark::FMarkLook S = HrotMark::LookOf(M.Kind, false);
-			UStaticMeshComponent* C = Part(Cyl, FVector(0.01, 0.01, S.SizeCm / 100.0), S.SizeCm * 0.5);
-			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Plain, C); Mi->SetVectorParameterValue(TEXT("Color"), S.Colour); C->SetMaterial(0, Mi);
-			Made = C;
+			if (UStaticMesh* Arrow = HrotMark::ArrowMesh())   // U-97: the arrow model, its point into the surface
+			{
+				UStaticMeshComponent* C = Part(Arrow, FVector::OneVector, 0.0);
+				C->SetWorldLocationAndRotation(Best.ImpactPoint + N * (S.SizeCm - HrotMark::ArrowLengthCm * 0.5), FRotationMatrix::MakeFromX(-N).ToQuat());
+				Made = C;
+			}
+			else
+			{
+				UStaticMeshComponent* C = Part(Cyl, FVector(0.01, 0.01, S.SizeCm / 100.0), S.SizeCm * 0.5);
+				UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Plain, C); Mi->SetVectorParameterValue(TEXT("Color"), S.Colour); C->SetMaterial(0, Mi);
+				Made = C;
+			}
 		}
 		else   // the hole: a Plane just proud of the surface, M_HrotHole's ragged centre and chipped ring
 		{
@@ -447,6 +462,12 @@ void UHrotDpsHitMarks::ApplyVehicle(int32 EntityId, FBody& B, AActor* A)
 
 namespace HrotMark
 {
+	UStaticMesh* ArrowMesh()
+	{
+		static UStaticMesh* M = HrotLoadRooted<UStaticMesh>(TEXT("/Game/Hrot/Munitions/Arrow/SM_Arrow_Gun.SM_Arrow_Gun"));   // U-97: 75 cm, point +X, centred
+		return M;
+	}
+
 	FString HitMaterialName(const FHitResult& H)
 	{
 		UPrimitiveComponent* C = H.GetComponent();
