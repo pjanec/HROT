@@ -501,6 +501,8 @@ namespace Hrot.Editor.Director
                     return AboardHolds(c) ? _rel : null;       // ⭐ CE-13146 — per unit
                 case "crossing":
                     return CrossingHolds(c) ? _rel : null;     // ⭐ CE-13366 — a crossing that HAPPENED (latched at its start)
+                case "pops":
+                    return PopsHolds(c) ? _rel : null;         // ⭐ CE-13447 — for PopSeconds after it happened
                 case "throughwall":
                     return ThroughWallHolds(c) ? _rel : null;  // ⭐ CE-13146 — per unit
                 case "bearing":
@@ -1563,6 +1565,35 @@ namespace Hrot.Editor.Director
             }
         }
 
+        /// <summary>⭐ <c>CE-13447</c> — who was in a seat the frame before and now stands outside with no crossing, or the other way round (<see cref="Fdp.Toolkit.Behavior.SeatPops"/>), and when.</summary>
+        private readonly Fdp.Toolkit.Behavior.SeatPops _seatPops = new();
+        private readonly List<(Fdp.Core.Entity Man, Fdp.Core.Entity Vehicle, bool Out)> _poppedNow = new();
+        private readonly Dictionary<int, (bool Out, double At)> _pops = new();
+        /// <summary>How long a pop is seen by a row (s): longer than a row's sample, short enough that a row's window means what it says.</summary>
+        private const double PopSeconds = 0.6;
+
+        private void NotePops()
+        {
+            if (_w.World is not { } w || !w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) return;
+            _seatPops.Note(w, _poppedNow);
+            foreach (var (man, _, @out) in _poppedNow)
+                if (w.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man))
+                    _pops[(int)w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man).Value] = (@out, _rel);
+        }
+
+        private bool PopsHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                units++;
+                bool popped = _pops.TryGetValue(id, out var p) && _rel - p.At <= PopSeconds && (c.Spec.Is?.ToString() is not { } how || (how == "out") == p.Out);
+                if (Lasted(c, id, popped)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
         /// <summary>⭐ <c>CE-13366</c> — holds when the units <see cref="AnchorSpec.Who"/> names made a crossing: of <c>kind</c> when given, from <c>point</c>
         /// and/or to <c>to</c> within <c>m</c> when given. ⭐ It asks about a crossing that HAPPENED, so it is true ever after.</summary>
         private bool CrossingHolds(CheckCue c)
@@ -2211,6 +2242,7 @@ namespace Hrot.Editor.Director
             // ⭐ the event rows (shots, blasts, reports) ACCUMULATE over the live run, and a REVIEW restores PAST records: reading the rows while one is up would count them twice. (An IndexOutOfRangeException in QueryCandidateIndex.Build during a review's restore is a SEPARATE engine finding — this guard does not fix it.)
             if (_w.InReview) return;
             ReadReports();
+            NotePops();        // ⭐ CE-13447
             NoteCrossings();   // ⭐ CE-13366 — a crossing is transient (~3 s): record it the tick it appears, or a row can never see it
             foreach (var r in _w.Shots().OfType<JsonObject>())
             {

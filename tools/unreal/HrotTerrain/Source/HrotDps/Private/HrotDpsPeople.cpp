@@ -291,6 +291,55 @@ namespace HrotDpsPeople
 		return bCuffed ? Plain : nullptr;
 	}
 
+	// U-95: the City Sample cars (hrot_city_doors.py, labs/city_doors.json) - the low ones board as the police cruiser (its front and rear rows), the
+	// high ones (the SUV, the pickup) by the Defender's front rows and the cruiser's rear rows (the Defender has no rear rows), the van's cab as the
+	// ambulance's cab (its openings 2 / 3 are the cab doors)
+	static const TCHAR* Cr = TEXT("DA_Car_PoliceCruiser");
+	static const TCHAR* Df = TEXT("DA_Car_DefenderPolice");
+	static const TCHAR* Am = TEXT("DA_Car_Ambulance");
+	static const FBoardDonor Donors[] = {
+		{ TEXT("DA_City_vehicle02_Car"), { Cr, Cr, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle03_Car"), { Cr, Cr, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle06_Car"), { Cr, Cr, nullptr, nullptr }, { 0, 1, -1, -1 } },   // the coupe: two doors
+		{ TEXT("DA_City_vehicle05_Car"), { Df, Df, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle04_Truck"), { Df, Df, Cr, Cr }, { 0, 1, 2, 3 } },
+		{ TEXT("DA_City_vehicle01_Van"), { Am, Am, nullptr, nullptr }, { 2, 3, -1, -1 } },   // the sliding side door: no clip yet
+	};
+
+	// U-97: checked in order - a longer name before one it contains (M249 before M24, M1014 before M4)
+	static const FGunLook Guns[] = {
+		{ TEXT("M1014"), { TEXT("M1014"), TEXT("SHOTGUN"), nullptr }, TEXT("/Game/Hrot/Weapons/M1014/SM_M1014_Gun.SM_M1014_Gun"), FVector(-20, 0, 5), false },
+		{ TEXT("M249"), { TEXT("M249"), nullptr, nullptr }, TEXT("/Game/Hrot/Weapons/M249/SM_M249_Gun.SM_M249_Gun"), FVector(-19, 0, 10), false },
+		{ TEXT("M110"), { TEXT("M110"), nullptr, nullptr }, TEXT("/Game/Hrot/Weapons/M110/SM_M110_Gun.SM_M110_Gun"), FVector(-27, 0, 6), false },
+		{ TEXT("M24"), { TEXT("M24"), nullptr, nullptr }, TEXT("/Game/Hrot/Weapons/M24/SM_M24_Gun.SM_M24_Gun"), FVector(-26, 0, 6), false },
+		{ TEXT("PKM"), { TEXT("PKM"), TEXT("PKP"), nullptr }, TEXT("/Game/Hrot/Weapons/NC/PKM/SM_PKM_Gun.SM_PKM_Gun"), FVector(-30, 0, 12), false },   // CC-BY-NC
+		{ TEXT("SVD"), { TEXT("SVD"), TEXT("DRAGUNOV"), nullptr }, TEXT("/Game/Hrot/Weapons/SVD/SM_SVD_Gun.SM_SVD_Gun"), FVector(-30, 0, 6), false },
+		{ TEXT("AK"), { TEXT("AK"), nullptr, nullptr }, TEXT("/Game/Hrot/Weapons/AK47/SM_AK47_Gun.SM_AK47_Gun"), FVector(-20, 0, 12), false },
+		{ TEXT("Glock17"), { TEXT("GLOCK"), TEXT("9MM"), TEXT("PISTOL") }, TEXT("/Game/Hrot/Weapons/Glock17/SM_Glock17_Gun.SM_Glock17_Gun"), FVector(-6.5, 0, 6), true },
+		{ TEXT("M4"), { TEXT("M4"), TEXT("M16"), nullptr }, TEXT("/Game/Hrot/Weapons/M4/SM_M4_Gun.SM_M4_Gun"), FVector(-16, 0, 7), false },
+	};
+	const FGunLook* GunLookFor(const FString& WeaponType)
+	{
+		if (WeaponType.IsEmpty()) return nullptr;
+		const FString U = WeaponType.ToUpper();
+		for (const FGunLook& G : Guns) for (const TCHAR* K : G.Keys) if (K && U.Contains(K)) return &G;
+		return nullptr;
+	}
+	// the kit rifle's grip in ITS frame (SK_Rifle: barrel +Y, up +Z, origin at the grip) and the kit 9 mm's (converted like ours: barrel +X) - measured
+	static const FVector RifleGrip(0, -2, -5), PistolGrip(-6, 0, 5.5);
+	FTransform GunToKitWeapon(const FGunLook& G)
+	{
+		if (G.bPistol) return FTransform(PistolGrip - G.Grip);
+		const FQuat Yaw(FVector::UpVector, FMath::DegreesToRadians(90.0));   // our +X (the barrel) onto the rifle's +Y
+		return FTransform(Yaw, RifleGrip - Yaw.RotateVector(G.Grip));
+	}
+
+	const FBoardDonor* BoardDonor(const FString& Kit)
+	{
+		for (const FBoardDonor& D : Donors) if (Kit == D.Kit) return &D;
+		return nullptr;
+	}
+
 	float BoardWeight(const FBoardRow& R, float T)
 	{
 		const int32 N = FMath::Clamp(R.NumKeys, 1, 4);

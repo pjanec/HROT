@@ -476,7 +476,7 @@ timings are bands; the story authored in the scenario — ⛔ no `do` rows (CE-2
 | **`cd-pacing-rail`** *(drone — `CityPacing`, a rail, not a scenario)* | the pure core on its own | ① the same (seed, count of picks, hour) gives the same draw in any call order · ② the hourly curve scales the rate as authored · ③ a cooldown holds a kind out for its time · ④ a cap refuses past its count · ⑤ no allocation in a steady draw (`GC.GetAllocatedBytesForCurrentThread` == 0) |
 | **`pl-regression`** | `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` and the taxi's `tx-go-home` | unchanged and green — the shared garage end, the switches and the bays change nothing they prove |
 
-### 8.4 CE-13445 — the engine half, as designed *(backend, `2027-01-01`; build-state: DESIGN — G2 BUILDING, the rest waits on §8.4 Q1–Q3)*
+### 8.4 CE-13445 — the engine half, as designed *(backend, `2027-01-01`; build-state: BUILDING — G2 BUILT; Q1–Q5 approved)*
 
 **Proven solution** (mixed traffic co-simulation — SUMO's TraCI co-sim, CARLA–SUMO): a vehicle lives in ONE simulator at a time; a hand-off removes it from one
 and inserts it into the other at the same pose under the same id, and the far end is a named road point, never "the road nearest the goal". Adopted; adapted: the
@@ -541,6 +541,22 @@ graph TD
 ```
 *Who calls each piece each frame: the switch and the grants only in the muscle's serial step; the brain only writes requests.*
 
+⭐ **Q1–Q5 answered `2027-01-01` 17:15** ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13445_Q1_Q5.md)): all five leans ✅. **Q2's limit:** the `TripLeg` holds ONLY what the muscle needs to hand the car
+back — the destination road point, type + paint, and WHICH brain entity takes it over; ⛔ the trip's meaning (why, what next) stays in the planner's table on the brain (City Director §9).
+**Q5:** one open lot is added to `living-town` (for `pl-open-lot` / `pl-lot-full`).
+
+**Q4 detailed `2027-01-01` (measured before building)** — the cross-node pattern is EQS's and the animation channel's: a brain-group request + a status in the muscle group, each a
+`GlobalComponentIds` entry, a group bit (`HrotOwnershipGroups.cs:182` precedent) and a NED descriptor (`AllDescriptors.cs` dt 101 precedent). ⇒ **`BayRequest`** (brain group, on the
+asker: `Seq`, `Lot`, `Op` Reserve / Release, `Bay`) and **`BayGrant`** (muscle group, on the asker: the answered `Seq`, `Lot`, `Bay` or −1, `Result`, `NextLot`). ⭐ **A lot needs NO entity**
+(deviation from §8.2's `OpenLot` entity, marked here): it is static terrain (R-3151), so its index in `OpenLots.Of(world)` names it the same on every node. The **`BayTable`** (occupant id per
+lot × bay, unmanaged, recorded) is muscle-LOCAL — the brain learns only its own grant, and "a lot with a free bay" is an EQS answer solved on the muscle (R-3151). Written only by the
+`BayGrantSystem` in the muscle's serial step, requests taken in entity-id order.
+
+**Q5 as built `2027-01-01`** — `TerrainSurface.Tag` (the world file's `tag`, as a POI's) and `OpenLots.Of(world)` (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLots.cs`; derived once per
+world, cached): `TerrainOpenLot` (surface, label, centre, `TerrainBay[]` — centre, nose-in axis, aisle approach; the bay number is the index). Rows run from the longest edge as bay · aisle · bay;
+a row with no room for its aisle is left out. `living-town` gains **"Shop lot"** (200–212 × 133–144, across the y 150 road from shop-b): 4 bays. Rail
+`LivingCityTemplatesTests.CE13445_AnOsmParkingSurface_…` (red-proved: the tag not read ⇒ no lot). ⚠ For terrain: `demo-city-green`'s parking needs the `amenity=parking` tag on its surfaces.
+
 **G2 as built `2027-01-01`** — `VehicleEntrances.Of` (`FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/VehicleEntrances.cs`), no deviation from the class view. A garage is "in" when the point is
 behind the door plane AND inside the door's building footprint; a deck's ramp is its own building's, else (the underground garage's shaft is a separate building) the
 nearest ramp within 80 m whose far end is at the destination's level. Called by `TrafficHandover.Gather` and `TrafficShadowFollowSystem` (the arrival). Rails:
@@ -553,6 +569,7 @@ nearest ramp within 80 m whose far end is at the destination's level. Called by 
 | **Q2** | where the trip's end lives while SUMO drives | a recorded `TripLeg` row on the traffic node, keyed by the id | on the SUMO vehicle — SUMO keeps no payload and a replay would lose it |
 | **Q3** | SUMO → ours | the external vehicle's arrival (it leaves the sim at its end) ⇒ `RequestCar` with the same id, pose, type + paint (CE-13442), the brain named by the `TripLeg` | a second conversion path — ruling 9 |
 | **Q4** | the bay channel | `BayRequest` in the brain group, `BayGrant` in the muscle group (R-180), grants in entity-id order in the serial step; a brain-side write of the table throws | the brain writes the table — C-4 |
+| **Q5** | where an open lot and its bays come from — ⛔ measured `2027-01-01`: NONE exist (living-town's only `surface` is the paved square; `SpotKind.ParkingLot` has no reader; no bay data anywhere) | a `surface` polygon tagged `amenity=parking` (OSM's own tag) is an open lot; its bays are DERIVED at load — rows of 2.5 × 5 m along its longest edge with a 6 m aisle, each bay its centre + axis; ⭐ living-town gets one lot (4 bays, for `pl-lot-full`) next to the shops | bays authored one by one — every map would need them · OSM `parking_space` ways only — most maps lack them (a later override, not the base) |
 
 ## 9. PL-8 — the witness call: the city reports its own incident *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Witness_Calls.md); PLAN_Living_City §13 WC-1…WC-5)*
 

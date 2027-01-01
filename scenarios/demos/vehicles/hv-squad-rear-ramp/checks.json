@@ -392,6 +392,13 @@
     0
    ],
    "atEnd": true
+  },
+  {
+   "name": "(R) Soldier: nobody appears in a seat or beside a vehicle without going through a door or over a ramp (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "*Soldier"
+   }
   }
  ]
 }

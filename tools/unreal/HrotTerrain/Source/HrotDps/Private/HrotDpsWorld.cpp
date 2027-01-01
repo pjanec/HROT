@@ -1324,9 +1324,56 @@ void UHrotDpsWorld::OnMunitionLook(const FHrotDpsSample& S)
 	if (!S.bValid) return;
 	const FMunitionLook& D = *static_cast<const FMunitionLook*>(S.Data);
 	FRoundLook& L = RoundLooks.FindOrAdd(D.MunitionTypeId);
-	L.Length = D.Length; L.Diameter = D.Diameter; L.bSmokeTrail = D.SmokeTrail;
+	L.Length = D.Length; L.Diameter = D.Diameter; L.bSmokeTrail = D.SmokeTrail; L.Shape = uint8(D.Shape);
 	if (D.Tracer && !L.bTracer) UE_LOG(LogHrotDpsWorld, Display, TEXT("munition type %lld is a TRACER round (its rounds draw HROT's streak)"), (long long)D.MunitionTypeId);
 	L.bTracer = D.Tracer;
+}
+
+UStaticMesh* UHrotDpsWorld::RoundModelOf(const FEnt& E, bool& bAlongFlight)
+{
+	// U-97: the name first (the wire's shape cannot tell a smoke grenade from a fragmentation one, or a GBU-12 from a Mk 82), then the shape.
+	// Shape numbers: DPS MunitionShape (Unknown 0, Grenade 1, Bomb 2, Shell 3, Rocket 4, Missile 5, Bullet 6, Axe 7, Spear 8, Star 9, Arrow 10, Bag 11)
+	enum : uint8 { Grenade = 1, Bomb = 2, Arrow = 10, Bag = 11, Any = 255 };
+	struct FModel { const TCHAR* Name; const TCHAR* Keys[3]; uint8 Shape; bool bAlong; };
+	static const FModel Models[] = {   // checked in order
+		{ TEXT("Gbu12"), { TEXT("GBU-12"), TEXT("GBU12"), TEXT("PAVEWAY") }, Any, true },
+		{ TEXT("Mk82Jdam"), { TEXT("JDAM"), TEXT("GBU-38"), TEXT("GBU38") }, Any, true },
+		{ TEXT("Mk82"), { TEXT("MK82"), TEXT("MK 82"), TEXT("MK-82") }, Any, true },
+		{ TEXT("SmokeGrenade"), { TEXT("SMOKE"), TEXT("TEAR"), nullptr }, Grenade, false },
+		{ TEXT("Flashbang"), { TEXT("STUN"), TEXT("FLASH"), nullptr }, Grenade, false },
+		{ TEXT("Ied"), { TEXT("IED"), nullptr, nullptr }, Any, false },
+		{ TEXT("C4"), { TEXT("C4"), TEXT("EXPLOSIVECHARGE"), TEXT("EXPLOSIVE CHARGE") }, Any, false },
+	};
+	const FRoundLook* L = RoundLooks.Find(E.MunitionType);
+	const uint8 Shape = L ? L->Shape : 0;
+	const FString* NameP = TypeNames.Find(E.MunitionType);
+	const FString Name = NameP ? NameP->ToUpper().Replace(TEXT("_"), TEXT(" ")) : FString();
+	const FString Flat = Name.Replace(TEXT(" "), TEXT(""));
+	const TCHAR* Pick = nullptr;
+	for (const FModel& M : Models)
+	{
+		if (Pick || Name.IsEmpty() || (M.Shape != Any && M.Shape != Shape)) continue;
+		for (const TCHAR* K : M.Keys)
+			if (K && (Name.Contains(K) || Flat.Contains(FString(K).Replace(TEXT(" "), TEXT(""))))) { Pick = M.Name; bAlongFlight = M.bAlong; break; }
+	}
+	if (!Pick) switch (Shape)
+	{
+	case Grenade: Pick = TEXT("GrenadeF1"); break;
+	case Bomb: Pick = TEXT("Mk82"); bAlongFlight = true; break;
+	case Arrow: Pick = TEXT("Arrow"); bAlongFlight = true; break;
+	default: break;
+	}
+	static TSet<int64> Told;
+	if (!Told.Contains(E.MunitionType))
+	{
+		Told.Add(E.MunitionType);
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("munition type %lld (%s): shape %d -> %s"), (long long)E.MunitionType, NameP ? **NameP : TEXT("no TkbType name"), int32(Shape), Pick ? Pick : TEXT("the plain body"));
+	}
+	if (!Pick) return nullptr;
+	if (const TObjectPtr<UStaticMesh>* M = RoundMeshes.Find(Pick)) return M->Get();
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Hrot/Munitions/%s/SM_%s_Gun.SM_%s_Gun"), Pick, Pick, Pick), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	RoundMeshes.Add(Pick, M);
+	return M;
 }
 
 AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
@@ -1351,9 +1398,27 @@ AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
 		Count(TEXT("round: missile"));
 		return M;
 	}
-	// a grenade, a shell: a small body of its own size (MunitionLook), at least 6 cm so it is seen
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// U-97 (user: "ammo/throwable/explosives" - "now you are rendering some weird disc for arrow in flight"): its model, by the type's name, else by its
+	// MunitionLook shape; at HROT's length when it gives one
+	bool bAlong = false;
+	if (UStaticMesh* Model = RoundModelOf(E, bAlong))
+	{
+		AStaticMeshActor* B = GetWorld()->SpawnActor<AStaticMeshActor>(At.GetLocation(), At.Rotator(), P);
+		B->SetMobility(EComponentMobility::Movable);
+		B->GetStaticMeshComponent()->SetStaticMesh(Model);
+		B->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		const FVector Ext = Model->GetBoundingBox().GetSize();
+		const double Longest = FMath::Max3(Ext.X, Ext.Y, Ext.Z);
+		const double Scale = L && L->Length > 0 && Longest > 1.0 ? FMath::Clamp(L->Length * 100.0 / Longest, 0.25, 4.0) : 1.0;
+		B->SetActorScale3D(FVector(Scale));
+		E.bRoundAlongFlight = bAlong; E.bRoundQ = false;
+		E.DrawnAs = FString::Printf(TEXT("round %s"), *Model->GetName());
+		Count(FString::Printf(TEXT("round: %s"), *Model->GetName()));
+		return B;
+	}
+	// a grenade, a shell: a small body of its own size (MunitionLook), at least 6 cm so it is seen
 	AStaticMeshActor* B = GetWorld()->SpawnActor<AStaticMeshActor>(At.GetLocation(), At.Rotator(), P);
 	B->SetMobility(EComponentMobility::Movable);
 	B->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
@@ -1522,8 +1587,9 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 	};
 	static const TCHAR* Categories[] = { TEXT("unknown"), TEXT("smallarms"), TEXT("machinegun"), TEXT("autocannon"), TEXT("tankgun"), TEXT("atgm"),
 		TEXT("mortar"), TEXT("grenade"), TEXT("bomb"), TEXT("rocket"), TEXT("howitzer"), TEXT("sam") };
-	TArray<FString> Mounts;
+	TArray<FString> Mounts, WeaponTypes;
 	BombRack.Remove(D.TypeId);   // U-75: counted afresh from this record
+	DoorSlots.Remove(D.TypeId);  // U-95: likewise
 	bool bOutfit = false, bUniformTop = false;   // U-32: an outfit whose top options name no "Uniform" = an irregular
 	const TSharedPtr<FJsonValue> Ds = Field(Root, TEXT("descriptors"));
 	// CE-11089 (DD-039): a shooting-range target's face (ScoringFaceDto / ArcheryTargetDto) - its entities, waiting as "domain Other", are drawn now
@@ -1534,6 +1600,30 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			const TSharedPtr<FJsonValue> T = O.IsValid() ? Field(O, TEXT("type")) : nullptr;
+			if (T.IsValid() && T->AsString() == TEXT("VehicleOpeningsDto"))
+			{
+				// U-95: which opening is which DOOR - its name (DoorName: FrontLeft 1, FrontRight 2, RearLeft 3, RearRight 4; as a name or a number), so a
+				// kit's doors follow HROT's openings whatever their ids (the traffic cars' are 1-4, the CivilianCar's 0-3)
+				const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
+				const TSharedPtr<FJsonObject> G = Data.IsValid() && Data->Type == EJson::Object ? Data->AsObject() : nullptr;
+				const TSharedPtr<FJsonValue> Os = G.IsValid() ? Field(G, TEXT("openings")) : nullptr;
+				static const TCHAR* Names[] = { TEXT("FrontLeft"), TEXT("FrontRight"), TEXT("RearLeft"), TEXT("RearRight") };
+				if (Os.IsValid() && Os->Type == EJson::Array)
+					for (const TSharedPtr<FJsonValue>& Ov : Os->AsArray())
+					{
+						const TSharedPtr<FJsonObject> Oo = Ov->Type == EJson::Object ? Ov->AsObject() : nullptr;
+						const TSharedPtr<FJsonValue> IdV = Oo.IsValid() ? Field(Oo, TEXT("id")) : nullptr;
+						const TSharedPtr<FJsonValue> NV = Oo.IsValid() ? Field(Oo, TEXT("name")) : nullptr;
+						if (!IdV.IsValid() || IdV->Type != EJson::Number || !NV.IsValid()) continue;
+						int32 Slot = -1;
+						if (NV->Type == EJson::Number) Slot = int32(NV->AsNumber()) - 1;
+						else if (NV->Type == EJson::String) for (int32 K = 0; K < 4; ++K) if (NV->AsString() == Names[K]) Slot = K;
+						if (Slot >= 0 && Slot < 4) DoorSlots.FindOrAdd(D.TypeId).Add(int32(IdV->AsNumber()), Slot);
+					}
+				if (const TMap<int32, int32>* M = DoorSlots.Find(D.TypeId))
+					UE_LOG(LogHrotDpsWorld, Display, TEXT("type %lld (%s): %d named doors"), D.TypeId, *FString(UTF8_TO_TCHAR(D.Name ? D.Name : "")), M->Num());
+				continue;
+			}
 			if (T.IsValid() && T->AsString() == TEXT("BodyGeometryDto"))
 			{
 				// where the position IS (ReferencePoint: GroundCentre = on the ground, CentreOfGravity = the feet are the GroundContacts below it);
@@ -1606,12 +1696,16 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				if (C.IsValid() && C->Type == EJson::String) Cat = C->AsString().ToLower();
 				else if (C.IsValid() && C->Type == EJson::Number) { const int32 N = int32(C->AsNumber()); if (N >= 0 && N < UE_ARRAY_COUNT(Categories)) Cat = Categories[N]; }
 				Mounts.Add(Cat);
+				const TSharedPtr<FJsonValue> Wt = Field(M->AsObject(), TEXT("weaponType"));   // U-97: HROT's name for the weapon ("M4_Carbine", "PKM_LMG")
+				WeaponTypes.Add(Wt.IsValid() && Wt->Type == EJson::String ? Wt->AsString() : FString());
 				if (Cat == TEXT("bomb"))   // U-75: the drop rack's rounds
 					if (const TSharedPtr<FJsonValue> Am = Field(M->AsObject(), TEXT("ammunition")); Am.IsValid() && Am->Type == EJson::Number)
 						BombRack.Add(D.TypeId, BombRack.FindRef(D.TypeId) + int32(Am->AsNumber()));
 			}
 		}
 	MountCategories.Add(D.TypeId, Mounts);
+	MountWeaponTypes.Add(D.TypeId, WeaponTypes);
+	TypeNames.Add(D.TypeId, FString(UTF8_TO_TCHAR(D.Name ? D.Name : "")));
 	// U-32 — an irregular type: its soldiers get an insurgent body; one already drawn with another body (spawned before this record came) is re-spawned
 	const bool bIrregular = bOutfit && !bUniformTop;
 	const bool bWas = IrregularTypes.Contains(D.TypeId);
@@ -1661,6 +1755,26 @@ void UHrotDpsWorld::DrawStreams(double SimNow)
 		for (double Dd = Phase; Dd < Front; Dd += Spacing)
 			R->AddDash(Muzzle + D * Dd, Muzzle + D * FMath::Min(Dd + DashLength, Front), Strength);
 	}
+}
+
+const HrotDpsPeople::FGunLook* UHrotDpsWorld::GunLookOf(const FEnt& E) const
+{
+	// U-97: the selected mount's name; with the slot out of range, his first named small-arm mount (as the armed test above takes "any he has")
+	const TArray<FString>* W = MountWeaponTypes.Find(E.TypeId);
+	if (!W) return nullptr;
+	if (W->IsValidIndex(E.ActiveSlot)) return HrotDpsPeople::GunLookFor((*W)[E.ActiveSlot]);
+	for (const FString& N : *W) if (const HrotDpsPeople::FGunLook* G = HrotDpsPeople::GunLookFor(N)) return G;
+	return nullptr;
+}
+
+UStaticMesh* UHrotDpsWorld::GunMeshOf(const HrotDpsPeople::FGunLook& G)
+{
+	// loaded once and held (a mesh loaded on demand and held by nothing is collected - the U-77 trap)
+	if (const TObjectPtr<UStaticMesh>* M = GunMeshes.Find(G.Name)) return M->Get();
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, G.Mesh, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!M) UE_LOG(LogHrotDpsWorld, Warning, TEXT("gun %s: no model at %s - the kit's own weapon is drawn"), G.Name, G.Mesh);
+	GunMeshes.Add(G.Name, M);
+	return M;
 }
 
 bool UHrotDpsWorld::HoldsTube(const FEnt& E, double Real) const
@@ -2069,7 +2183,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		if (AActor* Body = E.Actor.Get())
 		{
 			static UStaticMesh* RifleSM = HrotLoadRooted<UStaticMesh>(TEXT("/Game/Weapons/Rifle/Mesh/SM_Rifle.SM_Rifle"));   // rooted: a plain static dangles
-			UStaticMesh* GunSM = E.bWasPistol ? K->Pistol.Get() : RifleSM;
+			UStaticMesh* GunSM = E.DropMesh.IsValid() ? E.DropMesh.Get() : E.bWasPistol ? K->Pistol.Get() : RifleSM;
+			const bool bBarrelX = E.DropMesh.IsValid();   // U-97: ours and the 9 mm lie barrel +X; the Lyra rifle +Y
 			USkeletalMeshComponent* Skin = Body->FindComponentByClass<USkeletalMeshComponent>();
 			if (GunSM && Skin)
 			{
@@ -2080,7 +2195,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 				G->SetStaticMesh(GunSM); G->SetMobility(EComponentMobility::Movable); G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				G->SetupAttachment(Body->GetRootComponent()); G->RegisterComponent();
 				// on its side: about its own barrel (the rifle's Y, the 9mm's X)
-				G->SetWorldLocationAndRotation(Hand, E.bWasPistol ? FRotator(0.f, Yaw, 90.f) : FRotator(90.f, Yaw, 0.f));
+				G->SetWorldLocationAndRotation(Hand, E.bWasPistol || bBarrelX ? FRotator(0.f, Yaw, 90.f) : FRotator(90.f, Yaw, 0.f));
 				E.DroppedGun = G; Count(TEXT("drawn: weapon dropped by the dead"));
 			}
 		}
@@ -2117,12 +2232,21 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		}
 	}
 	const bool bPistol = !bTube && L.bWeapon && L.bPistol && K->Pistol;   // U-77: HeldLook Pistol - the kit's pistol in the hand
-	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : bPistol ? static_cast<UStreamableRenderAsset*>(K->Pistol.Get())
-		: L.bWeapon ? K->Rifle.Get() : nullptr;
+	// U-97: the gun HROT names for his active mount (WeaponMountDto.WeaponType), in the kit weapon's place - a long gun where the rifle is held, a
+	// pistol where the 9 mm is; a name with no model, or a pistol name in a rifle pose (or back), keeps the kit's own
+	const HrotDpsPeople::FGunLook* Gun = !bTube && L.bWeapon ? GunLookOf(E) : nullptr;
+	if (Gun && Gun->bPistol != bPistol) Gun = nullptr;
+	UStaticMesh* GunMesh = Gun ? GunMeshOf(*Gun) : nullptr;
+	if (!GunMesh) Gun = nullptr;
+	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : GunMesh ? static_cast<UStreamableRenderAsset*>(GunMesh)
+		: bPistol ? static_cast<UStreamableRenderAsset*>(K->Pistol.Get()) : L.bWeapon ? K->Rifle.Get() : nullptr;
+	if (L.bWeapon && !bTube) E.DropMesh = GunMesh ? GunMesh : bPistol ? K->Pistol.Get() : nullptr;   // U-79 / U-97: the one he drops
 	if (St->Weapon != Weapon)
 	{
 		St->Weapon = Weapon;
-		St->WeaponOffset = bTube ? K->LauncherOffset : bPistol ? K->PistolOffset : K->WeaponOffset;
+		St->WeaponOffset = bTube ? K->LauncherOffset : Gun ? HrotDpsPeople::GunToKitWeapon(*Gun) * (bPistol ? K->PistolOffset : K->WeaponOffset)
+			: bPistol ? K->PistolOffset : K->WeaponOffset;
+		if (Gun) Count(FString::Printf(TEXT("drawn: gun %s"), Gun->Name));
 		if (bPistol) Count(TEXT("drawn: pistol in the hand"));
 		St->ApplyWeapon();
 		if (bTube) Count(TEXT("drawn: tube on the shoulder"));
@@ -2565,6 +2689,8 @@ UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 {
 	if (E.bStanding) if (const TSoftObjectPtr<UHrotVehicleKit>* K = StandingKitsByType.Find(E.TypeId)) return K->LoadSynchronous();
 	if (const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId)) return K->LoadSynchronous();
+	if (const TArray<TSoftObjectPtr<UHrotVehicleKit>>* Ks = KitChoicesByType.Find(E.TypeId); Ks && Ks->Num())   // U-95
+		return (*Ks)[HrotDpsTrafficKit::Pick(Id, Ks->Num())].LoadSynchronous();
 	const TSoftObjectPtr<UHrotVehicleKit>* Best = nullptr;
 	int32 BestLen = -1;
 	for (const TPair<FString, TSoftObjectPtr<UHrotVehicleKit>>& P : KitsByDis)   // the longest dotted prefix
@@ -4006,15 +4132,18 @@ void UHrotDpsWorld::TickOpenings(double SimNow)
 		if (E.Opens.Num() == 0) continue;
 		AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
 		if (!V) continue;
+		const TMap<int32, int32>* Slots = DoorSlots.Find(E.TypeId);   // U-95: the named doors (a City Sample kit's door parts, openings 100 + slot)
 		for (TPair<int32, FEnt::FOpenIn>& O : E.Opens)
 		{
-			if (O.Key == 0) continue;
+			const int32* Slot = Slots ? Slots->Find(O.Key) : nullptr;
+			if (O.Key == 0 && !Slot) continue;
 			FEnt::FOpenIn& Q = O.Value;
 			const double F = Q.Seconds > 0 ? FMath::Clamp((SimNow - Q.ChangedAt) / Q.Seconds, 0.0, 1.0) : 1.0;
 			const float P = float(FMath::Lerp(1.0 - Q.Target, double(Q.Target), F));
 			if (FMath::Abs(P - Q.Shown) < 0.002f) continue;
 			Q.Shown = P;
-			V->SetOpening(O.Key, P);
+			if (O.Key != 0) V->SetOpening(O.Key, P);   // opening 0 is SetOpen's (above)
+			if (Slot) V->SetOpening(HrotDpsPeople::DoorSlotOpening + *Slot, P);
 		}
 	}
 }
@@ -4363,18 +4492,31 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	const AHrotVehicle* VA = V ? Cast<AHrotVehicle>(V->Actor.Get()) : nullptr;
 	if (!VA || !VA->Kit) return No(TEXT("no seat vehicle drawn"));
 	const bool bEnter = P.LinkKind == HrotDpsPeople::LinkEnterVehicle;
-	const HrotDpsPeople::FBoardRow* R = HrotDpsPeople::BoardRow(VA->Kit->GetName(), P.LinkOpeningId, bEnter, P.Gesture == HrotDpsPeople::GestureCuffed);
+	const bool bCuffed = P.Gesture == HrotDpsPeople::GestureCuffed;
+	const HrotDpsPeople::FBoardRow* R = HrotDpsPeople::BoardRow(VA->Kit->GetName(), P.LinkOpeningId, bEnter, bCuffed);
+	const HrotDpsPeople::FBoardDonor* Dn = R ? nullptr : HrotDpsPeople::BoardDonor(VA->Kit->GetName());
+	if (Dn)   // U-95: a kit with no rows of its own borrows its class's donor row for this door's SLOT (by the opening's name in HROT's type)
+	{
+		const TMap<int32, int32>* Slots = DoorSlots.Find(V->TypeId);
+		const int32* S = Slots ? Slots->Find(P.LinkOpeningId) : nullptr;
+		const int32 Slot = S ? *S : (P.LinkOpeningId < 4 ? int32(P.LinkOpeningId) : -1);   // no names: the doors numbered FL 0 .. RR 3
+		if (Slot < 0 || !Dn->Donor[Slot]) return No(TEXT("no donor clip for this door"));
+		R = HrotDpsPeople::BoardRow(Dn->Donor[Slot], Dn->Opening[Slot], bEnter, bCuffed);
+	}
 	if (!R) return No(TEXT("no row for this vehicle's door"));
 	if (R->Side != P.LinkSide) return No(TEXT("the wire's side is not this door's side"));
 	if (!K || !K->Clip(FName(R->Role))) return No(TEXT("the body has no clip for it"));
 	const FVector Hips = VA->GetActorTransform().TransformPosition(FVector(R->Hips[0] * 100.f, -R->Hips[1] * 100.f, R->Hips[2] * 100.f));
 	const FVector Seat = HrotDpsMotion::ToUnreal(bEnter ? P.LinkTo : P.LinkFrom, OriginCm);
 	const double Off = FVector::Dist(Hips, Seat) / 100.0;
-	if (Off > 0.5) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
+	// U-95: a borrowed row is MOVED to HROT's seat point (the artifact the user accepts: the hands reach a little off the door); an own row must sit there
+	if (Off > (Dn ? 1.2 : 0.5)) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
 	E.Board = R; E.BoardVehicleId = VehicleId;
+	E.BoardShift = Dn ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
 	Count(FString(TEXT("boarding: ")) + R->Role);
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s %s door %d side %d -> %s (%.2f s over HROT's %.2f s, seat point %.2f m off)"), Id,
 		bEnter ? TEXT("in") : TEXT("out"), *VA->Kit->GetName(), int32(P.LinkOpeningId), int32(P.LinkSide), R->Role, R->Length, P.LinkDuration, Off);
+	if (Dn) UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d borrows %s's row, moved %s cm"), Id, R->Kit, *E.BoardShift.ToCompactString());
 }
 
 // U-89: his BODY mesh where the boarding lab put its bare mesh - the row's standing / seated transforms in the vehicle actor's frame, blended by the
@@ -4390,7 +4532,7 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	if (!VA || !Body) return false;
 	const float T = FMath::Clamp(float(SimNow() - E.Person.LinkStart) * R.Length / FMath::Max(0.1f, E.Person.LinkDuration), 0.f, R.Length);
 	const float W = HrotDpsPeople::BoardWeight(R, T);
-	const FVector Loc(FMath::Lerp(R.Stand[0], R.Seated[0], W), FMath::Lerp(R.Stand[1], R.Seated[1], W), FMath::Lerp(R.Stand[2], R.Seated[2], W));
+	const FVector Loc = FVector(FMath::Lerp(R.Stand[0], R.Seated[0], W), FMath::Lerp(R.Stand[1], R.Seated[1], W), FMath::Lerp(R.Stand[2], R.Seated[2], W)) + E.BoardShift;
 	const FRotator Rot(R.SeatedRot[1] * W, FMath::Lerp(R.StandYaw, R.SeatedRot[2], W), R.SeatedRot[0] * W);   // pitch, yaw, roll
 	const FTransform VT(VA->GetActorQuat(), VA->GetActorLocation());
 	const FQuat BodyQ = VT.GetRotation() * Rot.Quaternion();
@@ -4555,6 +4697,16 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			T.SetScale3D(Sc);
 		}
 		if (E.bGun) GunOnCarrier(E, T);   // U-19h (live: the technical's gun was hidden inside the pickup): on its carrier's roof line
+		if (E.bRound && E.bRoundAlongFlight)   // U-97: an arrow / a bomb points along its flight (HROT's round carries no flight orientation); still, its last
+		{
+			const FVector3d V = E.Track.V;
+			if (!E.bLying && V.SizeSquared() > 1.0)
+			{
+				const FVector Dir = HrotDpsMotion::ToUnreal(E.Shown.P + V.GetSafeNormal(), OriginCm) - HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
+				E.RoundQ = FRotationMatrix::MakeFromX(Dir).ToQuat(); E.bRoundQ = true;
+			}
+			if (E.bRoundQ) T.SetRotation(E.RoundQ);
+		}
 		if (HrotDpsMotion::NeedsPlace(A->GetActorTransform(), T)) { A->SetActorTransform(T); ++PlacedActors; }   // U-19h ⑱ B: a body standing still is not re-placed
 		// a rocket's motor burns BurnSeconds from its launch (Hrot.Look RoundLook.BurnOf; 0 = no motor data: burning while it flies)
 		if (AHrotMissile* M = Cast<AHrotMissile>(A))
@@ -4842,7 +4994,20 @@ void UHrotDpsWorld::DefaultLife()
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
 	if (!KitsByType.Contains(115)) KitsByType.Add(115, Kit(TEXT("DA_Motorcycle")));
-	if (!KitsByType.Contains(1053)) KitsByType.Add(1053, Kit(TEXT("DA_Truck_Box")));   // U-50: the box truck (ROY, CC-BY), its rear doors hinged (was the minivan or the pickup)
+	if (!KitsByType.Contains(1053)) KitsByType.Add(1053, Kit(TEXT("DA_Truck_Box")));
+	// U-95 (user 2027-01-01: "every car be able to open the doors and play the animation for get in, get out"): each traffic TYPE its City Sample
+	// kits of ONE boarding class, picked per car by its id (HROT's seats and doors are the type's) - ⛔ no longer any of the four cars: a "sedan" drawn
+	// as the two-door coupe had no rear doors for HROT's rear seats. The coupe (c06) stays for SUMO cars with no type
+	if (KitChoicesByType.Num() == 0)
+	{
+		auto Choice = [&](int64 Type, std::initializer_list<const TCHAR*> Kits) { auto& A = KitChoicesByType.Add(Type); for (const TCHAR* N : Kits) A.Add(Kit(N)); };
+		Choice(1002, { TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle02_Car") });   // CivilianCar (a sedan, the cruiser's numbers)
+		Choice(1054, { TEXT("DA_City_vehicle03_Car") });                                   // Sedan
+		Choice(1055, { TEXT("DA_City_vehicle02_Car") });                                   // Estate
+		Choice(1050, { TEXT("DA_City_vehicle02_Car") });                                   // Hatchback (5 doors)
+		Choice(1056, { TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle04_Truck") });  // Suv: the SUV, the crew-cab pickup
+		Choice(1051, { TEXT("DA_City_vehicle01_Van") });                                   // DeliveryVan
+	}   // U-50: the box truck (ROY, CC-BY), its rear doors hinged (was the minivan or the pickup)
 	// U-22 — HROT's BULLDOZER (TKB 112, NedTkbCatalog DefineBulldozer: a D9-class dozer, 8.0 x 4.3 x 4.0 m, no weapon) was a grey box. The user's JCB
 	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
 	// unusable (a photoscanned WWII wreck lying on its side)
@@ -5982,7 +6147,7 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	// motorcycle driver's need not — the kit's seat list decides
 	// U-43 (HROT CE-3737): aboard a boat from the water HROT SEATS him first and then plays OverSide up to the seat - he sits only when it ends
 	const bool bClimbingAboard = E.Person.LinkKind == HrotDpsPeople::LinkOverSide && E.Person.LinkDuration > 0;
-	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat);
+	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat) && !Seats[Seat].bModelled;   // U-96: a modelled occupant's seat hides HROT's man
 	const bool bCan = bSeatDrawn && !bClimbingAboard;
 	// live 2026-12-11 (user's picture: "funny legs peeking out at the bottom" of the HMMWV - its RWS gunner, an EXPOSED seat): a vehicle model with no
 	// such seat cannot show him where HROT seats him - he stood at HROT's point, inside the stand-in, legs out below ⇒ drawn as inside (hidden)

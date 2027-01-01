@@ -88,6 +88,8 @@ namespace Fdp.Toolkit.Terrain
     public sealed class TerrainSurface
     {
         public TerrainSurfaceType Type { get; init; }
+        /// <summary>⭐ <c>CE-13445</c> Q5 — the map's OSM tag (the world file's <c>tag</c>, as a POI's): <c>amenity=parking</c> makes this surface an open lot (<see cref="OpenLots"/>).</summary>
+        public string? Tag { get; init; }
         public Vector2[] Polygon { get; init; } = Array.Empty<Vector2>();
         public int[] Triangles { get; init; } = Array.Empty<int>();
         public Vector2 Min { get; init; }

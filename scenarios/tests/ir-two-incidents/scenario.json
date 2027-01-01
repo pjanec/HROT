@@ -1,0 +1,601 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: TWO incidents at once (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5a, CE-13432 S2). The macro inject/street-fight starts two men quarrelling on the pavement; an onlooker phones the dispatch HQ. At 60 s the scenario drops the macro inject/traffic-accident on the road 70 m east; a passer-by who hears the crash phones it in. The ONE HQ keeps them as two incidents, each with its own call, its own police car and its own places. Judge: the HQ holds a Disturbance in slot 0 and a TrafficAccident in slot 1, both dispatched; one police car reaches the fight and a SECOND one reaches the wrecks, with an ambulance; the fight's car is never pulled to the accident. Fail: the accident is folded into the fight, no second car leaves, or the first car drives off to the wrecks. (Closing the first incident and freeing its car is not in this scenario.) Check: scripts/scenario-regression.sh ir-two-incidents"
+ },
+ "entities": {
+  "13378000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13378000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13378000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13378000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     60,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 663
+   },
+   "EntityInfo": {
+    "Name": "News station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "news"
+   },
+   "DroneStock": {
+    "Type0": 429,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 1,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13378000-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     33,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Street fight"
+   },
+   "MacroInstance": {
+    "Macro": "inject/street-fight",
+    "Args": {}
+   }
+  },
+  "13378000-0000-4000-8000-000000000030": {
+   "SimTransform": {
+    "Position": [
+     22,
+     141.8,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13378000-0000-4000-8000-000000000031": {
+   "SimTransform": {
+    "Position": [
+     19,
+     142.6,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13378000-0000-4000-8000-000000000032": {
+   "SimTransform": {
+    "Position": [
+     46,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 3",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13378000-0000-4000-8000-000000000033": {
+   "SimTransform": {
+    "Position": [
+     49,
+     141.6,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 4",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13378000-0000-4000-8000-000000000034": {
+   "SimTransform": {
+    "Position": [
+     28,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 5",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13378000-0000-4000-8000-000000000035": {
+   "SimTransform": {
+    "Position": [
+     40,
+     157.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 6",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13378000-0000-4000-8000-000000000036": {
+   "SimTransform": {
+    "Position": [
+     54,
+     142.4,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 7",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 2,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 40
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13364000-0000-4000-8000-000000000300": {
+   "SimTransform": {
+    "Position": [
+     112,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Witness 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13364000-0000-4000-8000-000000000301": {
+   "SimTransform": {
+    "Position": [
+     126,
+     141.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Witness 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13364000-0000-4000-8000-000000000302": {
+   "SimTransform": {
+    "Position": [
+     98,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Witness 3",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 30,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13432000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     40,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Second incident",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "A crash at 60 s",
+      "startActive": true
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "FromSeconds": 60,
+      "ToSeconds": 1.7976931348623157e+308
+     },
+     "do": [
+      {
+       "act": "InsertMacro",
+       "args": {
+        "Macro": "inject/traffic-accident",
+        "At": [
+         70,
+         148.3,
+         0
+        ],
+        "Heading": 90,
+        "ArgsRef": -1
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

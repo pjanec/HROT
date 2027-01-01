@@ -1,0 +1,158 @@
+{
+ "$doc": "ir-two-incidents (CE-13432 S2). The launched cars are named by the station's group naming: strike 1 answers the first call, strike 2 the second.",
+ "runFor": 240,
+ "golden": {
+  "every": 10
+ },
+ "later": [
+  "Dispatch",
+  "Fighter A",
+  "Fighter B",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Police station strike 2",
+  "Police station strike 2 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Accident front car",
+  "Accident pickup",
+  "Front driver",
+  "Rear driver",
+  "News station strike 1",
+  "News station strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "they come to blows",
+   "on": "field",
+   "who": "Fighter B",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100
+  },
+  {
+   "name": "the HQ takes the first call for a disturbance",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.0.Kind",
+   "op": "==",
+   "value": "Disturbance"
+  },
+  {
+   "name": "the crash is a SECOND incident, a traffic accident",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.1.Kind",
+   "op": "==",
+   "value": "TrafficAccident"
+  },
+  {
+   "name": "the first call is still the fight, not overwritten by the crash",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.0.Kind",
+   "op": "==",
+   "value": "Disturbance",
+   "after": "the crash is a SECOND incident, a traffic accident"
+  },
+  {
+   "name": "the fight's incident is dispatched",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Dispatched",
+    "Assessing",
+    "Securing",
+    "Working"
+   ]
+  },
+  {
+   "name": "the accident's incident is dispatched",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.1.State",
+   "op": "in",
+   "value": [
+    "Dispatched",
+    "Assessing",
+    "Securing",
+    "Working"
+   ]
+  },
+  {
+   "name": "a police car comes to the fight",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": [
+    33,
+    145
+   ],
+   "within": 20
+  },
+  {
+   "name": "a second police car comes to the wrecks",
+   "on": "near",
+   "who": "Police station strike 2 #1",
+   "point": [
+    80.5,
+    148.2
+   ],
+   "within": 12,
+   "after": "the crash is a SECOND incident, a traffic accident"
+  },
+  {
+   "name": "an ambulance comes to the accident",
+   "on": "near",
+   "who": "Hospital strike 1 #1",
+   "point": [
+    84,
+    148.2
+   ],
+   "within": 25,
+   "after": "the crash is a SECOND incident, a traffic accident"
+  },
+  {
+   "name": "the badly hurt driver is treated",
+   "on": "field",
+   "who": "Front driver",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "REALISM: the fight's car is not pulled to the accident - it takes its arrested man to the police station",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": [
+    188,
+    157
+   ],
+   "within": 30,
+   "after": "a police car comes to the fight"
+  },
+  {
+   "name": "REALISM: nobody sends a car to the fight instead of the crash - the second car stays away from the fight",
+   "never": {
+    "on": "near",
+    "who": "Police station strike 2 #1",
+    "point": [
+     33,
+     145
+    ],
+    "within": 20
+   }
+  },
+  {
+   "name": "REALISM: a brawl makes nobody an enemy",
+   "never": {
+    "on": "field",
+    "who": "*Fighter",
+    "path": "EntityInfo.ForceId",
+    "op": "==",
+    "value": "Hostile"
+   }
+  }
+ ]
+}

@@ -15,8 +15,9 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class IncidentMachine
     {
-        public static void Advance(in SupportCommandParams p, ref IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        public static void Advance(in SupportCommandParams p, ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            ref var picture = ref book.Slots[slot];
             picture.MergeMetres = p.IncidentMergeM;
 
             if (picture.State == IncidentState.Called)
@@ -25,13 +26,13 @@ namespace Hrot.AI.Behaviors.Brains
                 return;
             }
 
-            Leads(ref picture, self, world, p.OnSceneM);
+            Leads(ref book, slot, self, world, p.OnSceneM);
             switch (picture.State)
             {
                 case IncidentState.Dispatched:
                     if (picture.HasLead != 0) Enter(ref picture, IncidentState.Assessing, now);
                     // ⭐ slice C — with no police at all nobody may ever be on scene (the others wait at the rendezvous until Working): work starts anyway
-                    else if (now - picture.StateSince >= NoPoliceWait(in p) && !PoliceExpected(in p, in picture, self, world, now))
+                    else if (now - picture.StateSince >= NoPoliceWait(in p) && !PoliceExpected(in p, in book, slot, self, world, now))
                         Enter(ref picture, IncidentState.Working, now);
                     break;
                 // ⭐ CE-13364 (Everyday Calls §9) — an accident has no attacker: work starts with the first service on scene, nothing has to be secured
@@ -44,7 +45,7 @@ namespace Hrot.AI.Behaviors.Brains
                         Enter(ref picture, IncidentState.Working, now);
                     break;
                 case IncidentState.Securing when picture.ShotsFired != 0:   // ⭐⭐ CE-13391 — nobody goes in to work while they shoot: the armed team has to have the scene (or nobody comes for too long)
-                    if (ArmedTeamHasIt(self, world)) { picture.Secure = 1; Enter(ref picture, IncidentState.Working, now); }
+                    if (ArmedTeamHasIt(in book, slot, self, world)) { picture.Secure = 1; Enter(ref picture, IncidentState.Working, now); }
                     else if (now - picture.StateSince >= NoPoliceWait(in p)) Enter(ref picture, IncidentState.Working, now);
                     break;
                 case IncidentState.Securing:
@@ -62,8 +63,9 @@ namespace Hrot.AI.Behaviors.Brains
             => p.NoPoliceSeconds > p.StandoffSeconds ? p.NoPoliceSeconds : p.StandoffSeconds;
 
         /// <summary>A police vehicle is in the roster (wherever it is), or a police station was ordered to launch one not long ago.</summary>
-        private static bool PoliceExpected(in SupportCommandParams p, in IncidentPicture picture, Entity self, EntityRepository world, SimInstant now)
+        private static bool PoliceExpected(in SupportCommandParams p, in IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            ref readonly var picture = ref book.Slots[slot];
             if (picture.PoliceLaunchedAt > 0d && now - picture.PoliceLaunchedAt < p.NoPoliceSeconds) return true;
             if (!world.HasComponent<UnitRoster>(self)) return false;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -71,7 +73,8 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
-                if (CombatLife.IsAlive(world, SupportCommandBehavior.CarOf(world, g))) return true;
+                var car = SupportCommandBehavior.CarOf(world, g);
+                if (CombatLife.IsAlive(world, car) && !book.HeldElsewhere(slot, CommandPictureOps.NetIdOf(world, car))) return true;   // ⭐ CE-13432 — not another incident's
             }
             return false;
         }
@@ -83,7 +86,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ <c>CE-13391</c> — an armed response team of the roster reported the scene secure.</summary>
-        private static bool ArmedTeamHasIt(Entity self, EntityRepository world)
+        private static bool ArmedTeamHasIt(in IncidentBook book, int slot, Entity self, EntityRepository world)
         {
             if (!world.HasComponent<UnitRoster>(self) || !world.HasComponent<CommandPicture>(self)) return false;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -92,8 +95,10 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.ArmedResponse) continue;
+                var car = SupportCommandBehavior.CarOf(world, g);
+                if (!car.IsNull && book.HeldElsewhere(slot, CommandPictureOps.NetIdOf(world, car))) continue;   // ⭐ CE-13432 — another incident's team
                 int row = CommandPictureOps.RowOf(command, CommandPictureOps.NetIdOf(world, g));
-                if (row >= 0 && command.Subordinates.Items[row].Progress == ProgressKind.ObjectiveSecure) return true;
+                if (row >= 0 && SecureSinceTheCall(in command.Subordinates.Items[row], book.Slots[slot].CalledAt)) return true;
             }
             return false;
         }
@@ -103,12 +108,17 @@ namespace Hrot.AI.Behaviors.Brains
             if (picture.PoliceLeadNetId == 0 || !world.HasComponent<CommandPicture>(self)) return false;
             ref readonly var command = ref world.GetComponentRO<CommandPicture>(self);
             int row = CommandPictureOps.RowOf(command, picture.PoliceLeadNetId);
-            return row >= 0 && command.Subordinates.Items[row].Progress == ProgressKind.ObjectiveSecure;
+            return row >= 0 && SecureSinceTheCall(in command.Subordinates.Items[row], picture.CalledAt);
         }
 
+        /// <summary>⭐ <c>CE-13432</c> — an ObjectiveSecure of THIS incident: reported since its call, on an order (if any) given since it. An earlier incident's row secures nothing.</summary>
+        private static bool SecureSinceTheCall(in SubordinateRow row, SimInstant calledAt)
+            => row.Progress == ProgressKind.ObjectiveSecure && row.LastReportAt >= calledAt && (!(row.OrderedAt > 0f) || row.OrderedAt >= calledAt);
+
         /// <summary>Keeps each service's scene commander and the incident's lead: a held one stays while its group is in the roster with a live vehicle.</summary>
-        private static void Leads(ref IncidentPicture picture, Entity self, EntityRepository world, float onSceneM)
+        private static void Leads(ref IncidentBook book, int slot, Entity self, EntityRepository world, float onSceneM)
         {
+            ref var picture = ref book.Slots[slot];
             float onScene = onSceneM;
             if (!world.HasComponent<UnitRoster>(self)) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
@@ -122,7 +132,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g)) continue;
                 var v = SupportCommandBehavior.CarOf(world, g);
-                if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || book.HeldElsewhere(slot, CommandPictureOps.NetIdOf(world, v))) continue;   // ⭐ CE-13432 — not another incident's
                 var service = SupportCommandBehavior.ServiceOf(world, v)!.Service;
                 if (service == EmergencyService.Police && picture.ShotsFired != 0)   // ⭐ CE-13391 — the patrols wait out of the fight: there is on scene
                     onScene = System.MathF.Max(onSceneM, Vector2.Distance(Flat(IncidentScene.StandOf(world, v, service, in picture)), Flat(picture.Point)) + IncidentScene.PoliceStandM);

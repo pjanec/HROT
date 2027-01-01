@@ -312,7 +312,7 @@ private:
 		double NextMoanAt = 0; double ScreamedFor = 0;
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
-		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun;   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh; bool bRoundAlongFlight = false; FQuat RoundQ = FQuat::Identity; bool bRoundQ = false;   // U-97: an arrow / a bomb points along its flight   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
 		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
@@ -419,6 +419,7 @@ private:
 		// crossing it was resolved for (HROT's LinkStart; resolved once per crossing)
 		const HrotDpsPeople::FBoardRow* Board = nullptr;
 		int32 BoardVehicleId = 0;
+		FVector BoardShift = FVector::ZeroVector;   // U-95: a borrowed row moved to HROT's seat point (the vehicle's frame, cm); 0 for a vehicle's own row
 		double BoardFor = -1;
 		double PoseCheckAt = 0;   // U-90: the next drawn-pose check (real s)
 		float CarryTurnDeg = 0.f; // U-90: the carried man's walking turn this frame (about his pelvis, Place)
@@ -592,13 +593,22 @@ private:
 	/** the real time this frame's bodies were placed at (Tick); PoseNow answers at it, so a camera on a unit sees it exactly where it is drawn */
 	double PlacedReal = -1.0;
 	TMap<FString, int32> Events;
-	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
+	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; uint8 Shape = 0; };   // U-97: MunitionLook.Shape
+	TMap<int64, FString> TypeNames;   // U-97: every TkbType record's name (a munition's picks its model: "smoke", "stun", "GBU", "JDAM", "IED" ...)
+	UStaticMesh* RoundModelOf(const FEnt& E, bool& bAlongFlight);
+	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> RoundMeshes;   // U-97: held (a loaded-and-unheld mesh is collected)
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
+	TMap<int64, TArray<FString>> MountWeaponTypes;   // U-97: each mount's WeaponMountDto.WeaponType, by the same index
+	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> GunMeshes;   // U-97: the guns drawn (held: a loaded-and-unheld mesh is collected)
+	const HrotDpsPeople::FGunLook* GunLookOf(const FEnt& E) const;
+	UStaticMesh* GunMeshOf(const HrotDpsPeople::FGunLook& G);
 	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
 	 *  kit (feet at its origin) is drawn at position + rotate(orientation, (0, 0, drop)). HROT note Dragon_Height_Answer (ui 1d35c4fcb) */
 	TMap<int64, float> RestDropCm;
+	TMap<int64, TMap<int32, int32>> DoorSlots;   // U-95: a type's opening id -> its door slot (FL 0, FR 1, RL 2, RR 3), by the opening's NAME (VehicleOpeningsDto)
+	TMap<int64, TArray<TSoftObjectPtr<UHrotVehicleKit>>> KitChoicesByType;   // U-95: a traffic type's kits (the same boarding class), one per car by its id
 	/** U-32 — the TKB types that are IRREGULAR (their OutfitDto's top options name no "Uniform"), from DPS_TkbType */
 	TSet<int64> IrregularTypes;
 	/** U-30 live (CE-13041) — DPS_TerrainPart by label (HROT's PartsOf, the list the offline look level draws: hrot_parts_mesh.py); drawn as ONE
@@ -724,11 +734,23 @@ private:
 	TMap<int32, double> TakeoverAt;   // U-92: when an entity appeared under a drawn mover's id (real s)
 	TSet<int32> TakenOverIds;   // U-92: ids of drawn SUMO movers - an entity under one is a takeover (logged only; both are drawn by KitFor)
 	// U-91: the PERSON LAB (HrotDpsLab.cpp) - scripted people in Ents, drawn by the live path, measured and pictured; -HrotIgLab=<job.json>
-	struct FLabStep { double At = 0; float Speed = 0; uint8 Stance = 0, Held = 0, Gesture = 0, Injury = 0, Carry = 0; FString With; };
+	struct FLabStep
+	{
+		double At = 0; float Speed = 0; uint8 Stance = 0, Held = 0, Gesture = 0, Injury = 0, Carry = 0; FString With;
+		// U-95: a door crossing (PersonState.LinkKind 9 / 10, LinkOpeningId, LinkSide, LinkVehicleId, LinkFrom / LinkTo, LinkDuration), as HROT sends it;
+		// its ends in the VEHICLE's frame (m, x forward, +y left, z up from its ground) - the type's door point and seat point
+		uint8 Link = 0, LinkOpening = 255, LinkSide = 0; FString LinkVehicle; FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector; float LinkDuration = 0;
+		// U-96: seated in a lab vehicle (PersonState.SeatVehicleId / SeatIndex, as HROT sends it): {"seatIn": "<vehicle name>", "seat": N}
+		FString SeatIn; uint8 Seat = 255;
+		uint8 HeldLook = 0;   // U-97: PersonState.HeldLook (the pistol's pose)
+	};
 	struct FLabRow
 	{
 		FString Name, Kit, Dis; int32 Id = 0; int64 TypeId = 0; FVector3d P = FVector3d::ZeroVector; double Heading = 0; TArray<FLabStep> Steps;
 		int32 Checks = 0, TPose = 0, Tilted = 0; float MaxTilt = 0, MaxCarryGapCm = 0; TSet<FString> Clips; FVector Pelvis = FVector::ZeroVector;
+		bool bVehicle = false; uint32 LightMask = 0; bool bRound = false; FVector3d RoundV = FVector3d::ZeroVector;   // U-97: a round in flight (its munition type = TypeId)   // U-95: a parked vehicle (its kit routed to its lab type, its door names as HROT's type would send them)
+		int32 LinkStep = -1;     // the step whose crossing was started (its LinkStart)
+		TSet<FString> Boardings; // the boarding rows it played
 	};
 	struct FLabPicture { double At = 0; FString Name; FVector3d Eye, Look; };
 	bool LabTick(double Real);
