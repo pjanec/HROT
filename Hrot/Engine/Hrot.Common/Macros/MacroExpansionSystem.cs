@@ -336,11 +336,15 @@ namespace Hrot.Common.Macros
         private static SimTransform AnchorOf(EntityRepository repo, Entity e)
             => repo.HasComponent<SimTransform>(e) ? repo.GetComponentRO<SimTransform>(e) : default;
 
+        /// <summary>⭐ SR-157 — "moving an instance" is the editor's drag or a changed heading: compared on the GROUND PLANE and by heading.
+        /// ⭐⭐ CE-3944 — ⛔ not by height: the ground moving under the marker (a blast's crater lowered it 0.7 m) is the SIMULATION, never the author's
+        /// move, and treating it as one re-placed the whole macro and re-hosted its running triggers — a runtime-inserted car bomb's Emergency call,
+        /// mid-wait, came back Armed with its condition already true and never fired. (The children are placed on the ground by the solver anyway.)</summary>
         private static bool SameAnchor(SimTransform a, SimTransform b)
         {
-            float dx = a.Position.X - b.Position.X, dy = a.Position.Y - b.Position.Y, dz = a.Position.Z - b.Position.Z;
+            float dx = a.Position.X - b.Position.X, dy = a.Position.Y - b.Position.Y;
             float dh = MathF.Abs(a.Rotation.HeadingDeg - b.Rotation.HeadingDeg) % 360f;
-            return dx * dx + dy * dy + dz * dz < 0.01f && MathF.Min(dh, 360f - dh) < 0.1f;
+            return dx * dx + dy * dy < 0.01f && MathF.Min(dh, 360f - dh) < 0.1f;
         }
 
         /// <summary>

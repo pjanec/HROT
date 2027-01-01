@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using Fdp.Toolkit.Runner;
 using Hrot.Common.Infrastructure;
@@ -32,6 +33,11 @@ public sealed class RulesBundle : IUiBundle
             GameMaster = new GameMasterWindow(host.World, p + "game_master", host.Perspective, host.Colour, Editor,
                 createOneShot: CreateOneShot,
                 selection: host.Selection, blocked: blocked, enabled: host.GamePaletteEnabled) { IsOpen = false };
+        if (GameMaster != null)   // ⭐ CE-13428 (DESIGN_Scenario_Macros §1.1) — the instructor's incidents, gated by the End's own run rule
+        {
+            GameMaster.RunRefusal = () => Hrot.UI.Common.Rules.InstructorEnd.RunRefusal(_host.TimeTransport?.Invoke());
+            GameMaster.Incidents = () => Hrot.Editor.AiShared.Browser.IncidentCatalog.Injects().Select(i => (i.Macro, i.Label, i.What)).ToList();
+        }
         BindMenuActions();
         WireInstructorEnd();
     }
@@ -41,8 +47,7 @@ public sealed class RulesBundle : IUiBundle
     private bool CreateOneShot(string json)
     {
         if (_host.Recording || _host.EntityCreation?.Invoke() is not { } creation) return false;
-        creation.RequestEntityCreation(Hrot.UI.Common.Rules.RuleAdd.TkbOf(Hrot.UI.Common.Rules.RuleAdd.TriggerKind), isTransient: true,
-            initialComponents: new object[] { new Fdp.Toolkit.Behavior.Components.UnitIntent { Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = Hrot.UI.Common.Rules.RuleAdd.TriggerKind, Params = json } } });
+        Hrot.UI.Common.Rules.GmOneShot.Create(creation, json);   // ⭐ CE-13428 — the one creation of a one-shot (the debug service's incidents use it too)
         return true;
     }
 

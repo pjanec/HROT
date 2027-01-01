@@ -3696,6 +3696,32 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{}",
             ExampleGist: "how is the squad doing against its objectives"),
 
+        [("GET", "/incidents")] = new RouteDoc(
+            Tool:    "list_incidents",
+            Group:   "L — Mutation / fault injection",
+            Summary: "The incidents the instructor may insert into the running exercise (CE-13428): the macros under macros/inject/ (street fight, traffic accident, bomb, car bomb, ram then blast, civilian car), the same list the Game master's Incidents row shows.",
+            Returns: "{ incidents: [{ macro:'inject/…', label, what }], refusal: null | why an insert is refused now }",
+            Hint:    "No params. Then POST /incidents/insert {macro, at, heading}.",
+            Params: System.Array.Empty<RouteParam>(),
+            ExampleArgsJson: "{}",
+            ExampleGist: "which incidents can the instructor drop in"),
+
+        [("POST", "/incidents/insert")] = new RouteDoc(
+            Tool:    "insert_incident",
+            Group:   "L — Mutation / fault injection",
+            Summary: "The instructor inserts an incident into the RUNNING exercise (CE-13428): an InsertMacro one-shot rule through the node's creation path — the Game master's own path, so it shows under Rules ▸ Game master (live) and its macro expands like any other. Refused outside a running Live exercise.",
+            Returns: "{ inserted: macro, at:[x,y,z], heading, rule:'GM · InsertMacro', note }",
+            Hint:    "Req: macro (from GET /incidents), at [x, y(, z)] scenario metres. Opt: heading (degrees, 0). Example: insert_incident({macro:'inject/incident-car-bomb', at:[200,118], heading:90})",
+            Params: new RouteParam[]
+            {
+                new("macro", "string", true, "an inject macro's path, e.g. inject/incident-car-bomb (GET /incidents)"),
+                new("at", "array", true, "where: [x, y] or [x, y, z] in scenario metres", ItemsJson: "{\"type\":\"number\"}"),
+                new("heading", "number", false, "the incident's heading in degrees (0 = north); default 0"),
+            },
+            Notes: new[] { "⚠ The macro expands on the rule's next tick: read GET /objectives (the GM · InsertMacro row) or the entities it creates.", "Outside Live, or before the run has started, it is refused with the reason (the instructor's End rule)." },
+            ExampleArgsJson: "{\"macro\":\"inject/incident-car-bomb\",\"at\":[200,118],\"heading\":90}",
+            ExampleGist: "drop a car bomb on the street now"),
+
         [("POST", "/objectives/{networkId}/control")] = new RouteDoc(
             Tool:    "control_objective",
             Group:   "L — Mutation / fault injection",

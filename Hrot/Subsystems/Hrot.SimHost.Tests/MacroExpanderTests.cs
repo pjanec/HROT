@@ -844,6 +844,19 @@ namespace Hrot.SimHost.Tests
             Assert.All(men.Values, m => Assert.False(repo.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(m)));   // unchanged by the args ⇒ not written
         }
 
+        /// <summary>⭐⭐ CE-3944 — the GROUND moving under an instance (a blast's crater lowers its marker 0.7 m) is not the author moving it: no
+        /// re-placement and no reconcile (which re-hosted a runtime-inserted car bomb's waiting Emergency call, so it never fired). A drag on the ground
+        /// plane still re-places (A3, below). 🔴 Red-proof (compiles): <c>SameAnchor</c> comparing Z again ⇒ a placement request is published ⇒ red.</summary>
+        [Fact]
+        public void CE3944_TheGroundSinkingUnderAnInstance_DoesNotRePlaceIt()
+        {
+            var (repo, sys, inst, men) = ExpandedTeam();
+            var sunk = repo.GetComponentRO<SimTransform>(inst);
+            sunk.Position = new WorldPoint(sunk.Position.X, sunk.Position.Y, sunk.Position.Z - 0.7f);
+            repo.SetComponent(inst, sunk);
+            Assert.Empty(Frame<Fdp.Toolkit.Navigation.PlacementRequestBatch>(repo, sys));
+        }
+
         /// <summary>⭐ Macros debt A3 (SR-157 / SR-180) — MOVING an instance re-runs placement for its children: one request, every slot naming
         /// the man it moves (so his old spot is not an obstacle), and the men stand where the solver said. 🔴 Red-proof: apply the moved transform
         /// without asking ⇒ no request is published.</summary>
