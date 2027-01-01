@@ -4598,7 +4598,9 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(TEXT("1.1.225.2"), TEXT("DA_FR_VBCI_Green"));      // M2 Bradley IFV (was a box)
 	// HMMWV (was the armoured truck). live 2026-12-11: drawn with TWO guns - the VBL body's own roof MG and HROT's ring weapon (its own entity, drawn by
 	// GunOnCarrier) - so the HMMWV kit is the VBL with that MG cut away (SM_FR_vbl_Body_NoMg: hrot_mesh_cut.py, the SM_HrotRoofMg box inverted)
-	AddDis(TEXT("1.1.225.6"), TEXT("DA_FR_VBL_Green_NoMg"));
+	// U-87i (user 2026-12-31: "hrot's hmmwv now shown as french VBL, let's use correct humvee"): the M1151 (42manako, CC-BY-NC; the LRAS3 left out),
+	// its four doors hinged, its seats in HROT's HmmwvSeats order (0-2 passengers, 3 the ring gunner, 4 the station, 5 the driver, 6 a commander)
+	AddDis(TEXT("1.1.225.6"), TEXT("NC/DA_Car_HMMWV"));
 	AddDis(TEXT("1.1.225.6.1.34.200"), TEXT("DA_FR_Serval_Green"));  // HMMWV drone jammer (CE-6557: M1165 + extra 200; was 1.1.225.6.9)
 	AddDis(TEXT("1.1.222"), TEXT("DA_BTR60"));                // any other Russian ground vehicle
 	// CE-13073 — HROT's COMBAT ROBOTS (NOTE_Backend_To_Ui_UnrealIg_Robots_Built, R-4421): the gun robot 1.1.0.50.200 (TKB 129) and the kamikaze robot 1.1.0.50.201

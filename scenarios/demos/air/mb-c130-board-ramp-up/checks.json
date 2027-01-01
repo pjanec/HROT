@@ -1,0 +1,239 @@
+{
+ "$doc": "docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5q (CE-3794). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 80,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F0) the ramp comes down for them",
+   "on": "field",
+   "who": "Blue C-130",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    1,
+    "Open",
+    2
+   ],
+   "before": 40
+  },
+  {
+   "name": "(F1) rifleman 1 stands at his place in the hold",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 1",
+   "point": [
+    -1.0,
+    0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 60
+  },
+  {
+   "name": "(F1) rifleman 2 stands at his place in the hold",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 2",
+   "point": [
+    -1.0,
+    -0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 60
+  },
+  {
+   "name": "(F1) rifleman 3 stands at his place in the hold",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 3",
+   "point": [
+    1.5,
+    0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 60
+  },
+  {
+   "name": "(F1) rifleman 4 stands at his place in the hold",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 4",
+   "point": [
+    1.5,
+    -0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 60
+  },
+  {
+   "name": "(F2) all four are aboard at the end",
+   "on": "aboard",
+   "who": "*Rifleman",
+   "of": "Blue C-130",
+   "how": "standing",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(R1) nobody passes a wall of the hull",
+   "never": {
+    "on": "throughwall",
+    "who": "*Rifleman",
+    "of": "Blue C-130"
+   }
+  },
+  {
+   "name": "(R2) nobody is under the cargo floor at x -4.0",
+   "never": {
+    "on": "near",
+    "in": "Blue C-130",
+    "who": "*Rifleman",
+    "point": [
+     -4.0,
+     0.0,
+     -2.7
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody is under the cargo floor at x -1.5",
+   "never": {
+    "on": "near",
+    "in": "Blue C-130",
+    "who": "*Rifleman",
+    "point": [
+     -1.5,
+     0.0,
+     -2.7
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody is under the cargo floor at x 1.0",
+   "never": {
+    "on": "near",
+    "in": "Blue C-130",
+    "who": "*Rifleman",
+    "point": [
+     1.0,
+     0.0,
+     -2.7
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody is under the cargo floor at x 3.5",
+   "never": {
+    "on": "near",
+    "in": "Blue C-130",
+    "who": "*Rifleman",
+    "point": [
+     3.5,
+     0.0,
+     -2.7
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody is under the cargo floor at x 5.5",
+   "never": {
+    "on": "near",
+    "in": "Blue C-130",
+    "who": "*Rifleman",
+    "point": [
+     5.5,
+     0.0,
+     -2.7
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R3) rifleman 1 came in over the ramp",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 1",
+   "point": [
+    -7.1,
+    0.0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 60
+  },
+  {
+   "name": "(R3) rifleman 2 came in over the ramp",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 2",
+   "point": [
+    -7.1,
+    0.0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 60
+  },
+  {
+   "name": "(R3) rifleman 3 came in over the ramp",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 3",
+   "point": [
+    -7.1,
+    0.0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 60
+  },
+  {
+   "name": "(R3) rifleman 4 came in over the ramp",
+   "on": "near",
+   "in": "Blue C-130",
+   "who": "Rifleman 4",
+   "point": [
+    -7.1,
+    0.0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 60
+  },
+  {
+   "name": "(F3) the ramp is up, or coming up again, at the end",
+   "on": "field",
+   "who": "Blue C-130",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "atEnd": true
+  }
+ ]
+}

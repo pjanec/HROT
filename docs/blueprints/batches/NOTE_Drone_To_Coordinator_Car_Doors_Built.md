@@ -32,10 +32,10 @@ related-designs:
 | `Hrot.SimHost.Tests`, the whole suite, parallel checks on | 3658 / 3671: 3 pass alone; the other 8 (finding 5) are red on `coordinator` 25c3acc198 too, built and run apart |
 | `Hrot.Core.Tests` | 544 / 544 |
 | `lc-car-doors` (new, golden) | 11 / 11; on 1 / 4 / 8 threads STATE EQUAL |
-| `ir-incident-medics` | 10 / 11, as before the doors: the KNOWN RED row (finding 1) |
+| `ir-incident-medics` | 11 / 11 on the last merged tree; its KNOWN RED row goes both ways (finding 1) |
 | `ir-air-ambulance` · `ir-medics-treat` · `ir-dispatch` · `ir-fire-response` · `s6-shoplifter` · `s6-gunman-drops-his-pistol` · `s6-street-fight-patrol` | all rows pass |
 | `s6-traffic-stop` 16 / 17 · `s6-street-robbery` 24 / 25 · `uc-convoy-hit` 3 / 10 | findings 2, 3, 4: not the doors |
-| SMOKE | 75 / 78 in about 95 min (two other runs beside it): `bc-room-clear` 4 / 5 (known, backend's; one row better than last time); `audio-glass`, `tr-station-screens-bad-pin` not judged (no screen here). Same three as before |
+| SMOKE | 75 / 78 in 71 min on the merged tree (01a0742526): `bc-room-clear` 4 / 5 (known, behaviors' CE-13413); `audio-glass`, `tr-station-screens-bad-pin` not judged (no screen here); with step 2 in |
 
 ⭐ **A defect found on the way and fixed:** two medics stepping out while their ambulance still rolled at under 0.5 m/s were killed under it by the run-over rule.
 
@@ -54,8 +54,7 @@ related-designs:
 
 ## Findings for you to place
 
-1. **`ir-incident-medics`, the row "KNOWN RED: the ambulance takes him to the hospital"** passed once (step 1's timings, 11 / 11) and is red again with the measured ones (10 / 10 of the others, as before the doors).
-   It hangs on timing, not on the doors: keep the KNOWN RED.
+1. **`ir-incident-medics`, the row "KNOWN RED: the ambulance takes him to the hospital"** goes both ways with small shifts of timing (11 / 11 with step 1 and on the last merged tree, 10 / 11 in between). Keep the KNOWN RED.
 2. **`s6-traffic-stop` row "Officer B comes up from behind"** is red with and without the doors, at the same 46.75 s: the drunk driver is taken out and the officer stands ahead of him.
 3. **`s6-street-robbery` row (R4)**: a passer-by within 3 m of the robber at 30 s, before any vehicle comes. It passed before my merge of the personal-space rule; it looks like terrain's CE-13408.
 4. **`uc-convoy-hit`** is red with and without the doors: the carrier never reaches the charge (it stops short, as CE-2352 records).

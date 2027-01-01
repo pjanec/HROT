@@ -41,7 +41,7 @@ namespace Hrot.Core.Tests
             var e = repo.CreateEntity();
             foreach (var t in TkbTranslatorSet.Base()) t.Inject(repo, e, Type(tkb, type));
             Assert.Equal(template, repo.GetComponentRO<FramedBuilding>(e).Template.ToString());
-            Assert.Equal(type == TkbEntityTypes.Urban_TrafficBus, repo.HasComponent<CarrierSeats>(e));
+            Assert.Equal(type == TkbEntityTypes.Urban_TrafficBus ? PassengerBuffer.Capacity : 2, (int)repo.GetComponentRO<CarrierSeats>(e).SeatCount);   // ⭐ CE-13419 — the truck's two are its cab's
         }
 
         [Fact]
@@ -81,7 +81,7 @@ namespace Hrot.Core.Tests
             Assert.True(box.Min.X >= -length * 0.5f - 0.05f && box.Max.X <= length * 0.5f, $"box {box.Min.X}..{box.Max.X} in a truck {length} m long");
             var door = Assert.Single(box.Local.Doors);
             Assert.Equal(0, door.VehicleOpening);
-            Assert.Equal(new byte[] { 0 }, Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(truck).Select(o => o.Id).ToArray());
+            Assert.Equal(new byte[] { 0, 1, 2 }, Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(truck).Select(o => o.Id).ToArray());   // ⭐ CE-13419 — 1 and 2: its cab's doors
             Assert.InRange(door.Center.X, -5.85f, -5.7f);
             Assert.Equal(1.08f, door.SillZ, 2);
             Assert.Equal(2f, box.Local.Panels[door.Panel].Openings[door.Opening].Width, 2);

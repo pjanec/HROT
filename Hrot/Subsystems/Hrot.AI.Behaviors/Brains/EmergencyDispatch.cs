@@ -85,7 +85,7 @@ namespace Hrot.AI.Behaviors.Brains
             float r2 = radiusM * radiusM;
             foreach (var e in t_hqs)
             {
-                if (e == self || !world.IsAlive(e) || !world.HasComponent<Health>(e)) continue;
+                if (e == self || !world.IsAlive(e) || !world.HasComponent<Health>(e) || Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) continue;   // ⭐ CE-13379 — a shot animal is not a wounded man
                 if (!Injury.IsIncapacitated(world, e) && !(walkingToo && Injury.StateOf(world, e) == InjuryState.Wounded)) continue;
                 var p = (Vector3)world.GetComponentRO<SimTransform>(e).Position;
                 if (new Vector2(from.X - p.X, from.Y - p.Y).LengthSquared() <= r2 && ++n >= byte.MaxValue) break;

@@ -329,6 +329,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (DeckNodes.ByTheGangway(world, self, craft, out slot, out ramp) && !(world.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>()
                     && world.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self) && world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self).Swimming != 0)
                 && DeckNodes.GoAboard(self, world, craft, slot, ramp, p.Speed) is var going && going != NodeStatus.Success) return going;
+            if (DeckNodes.WaitsForTheRampOn(world, self, craft, p.Speed, out var waiting)) return waiting;   // ⭐ CE-3794 — onto a deck: once its ramp is down
             var status = LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, place, p.Speed, p.ArrivalRadius);
             if (status == NodeStatus.Success && Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self)) DeckNodes.RampUp(world, self, craft);
             return status;
@@ -405,6 +406,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             bool needsActivation = channel.ActiveAction != NavigationConstants.ActionIdMoveTo
                 || channel.Status == NodeStatus.Failure;
+            if (needsActivation && DeckNodes.WaitsForTheRampOff(world, self, destination)) return NodeStatus.Running;   // ⭐ CE-15028 — off a deck: once its ramp is down
 
             // If this action is already active, forward the executor's terminal status so
             // the BTree can finish and publish BehaviorFinishedEvent.

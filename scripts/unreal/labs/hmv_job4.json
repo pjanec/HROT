@@ -8,7 +8,7 @@
   {
    "name": "LS_Hmv_InRear",
    "clip": "RTG_Car_Enter_HMMWVRear_mixamo_com",
-   "seat": 2,
+   "seat": 0,
    "seatPelvis": [
     -63,
     -55,
@@ -57,7 +57,7 @@
   {
    "name": "LS_Hmv_OutRear",
    "clip": "RTG_Car_Exit_HMMWVRear_mixamo_com",
-   "seat": 2,
+   "seat": 0,
    "seatPelvis": [
     -63,
     -55,
@@ -106,7 +106,7 @@
   {
    "name": "LS_Hmv_InRearR",
    "clip": "RTG_Car_Enter_HMMWVRear_mixamo_com",
-   "seat": 3,
+   "seat": 1,
    "seatPelvis": [
     -63,
     55,
@@ -155,7 +155,7 @@
   {
    "name": "LS_Hmv_OutRearR",
    "clip": "RTG_Car_Exit_HMMWVRear_mixamo_com",
-   "seat": 3,
+   "seat": 1,
    "seatPelvis": [
     -63,
     55,
@@ -204,7 +204,7 @@
   {
    "name": "LS_Hmv_InDriver",
    "clip": "RTG_Car_Enter_HMMWV_mixamo_com",
-   "seat": 0,
+   "seat": 5,
    "seatPelvis": [
     30,
     -55,
@@ -252,7 +252,7 @@
   {
    "name": "LS_Hmv_OutDriver",
    "clip": "RTG_Car_Exit_HMMWV_mixamo_com",
-   "seat": 0,
+   "seat": 5,
    "seatPelvis": [
     30,
     -55,
@@ -300,7 +300,7 @@
   {
    "name": "LS_Hmv_InPass",
    "clip": "RTG_Car_Enter_HMMWVPass_mixamo_com",
-   "seat": 1,
+   "seat": 2,
    "seatPelvis": [
     30,
     55,
@@ -348,7 +348,7 @@
   {
    "name": "LS_Hmv_OutPass",
    "clip": "RTG_Car_Exit_HMMWVPass_mixamo_com",
-   "seat": 1,
+   "seat": 2,
    "seatPelvis": [
     30,
     55,

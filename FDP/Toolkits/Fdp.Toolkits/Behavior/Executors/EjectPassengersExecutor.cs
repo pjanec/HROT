@@ -51,6 +51,7 @@ namespace Fdp.Toolkit.Behavior.Executors
                 s.Sent = 1;
                 channel.Status = NodeStatus.Running;
             }
+            else if (BoardingDoors.InUse(world, entity, Entity.Null)) { s.SinceSent = 0f; channel.Status = NodeStatus.Running; }   // ⭐ CE-13419 — they are getting out, one after another
             else channel.Status = (s.SinceSent += dt) > ResultTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
             fixed (byte* p = channel.State) *(EjectState*)p = s;
         }

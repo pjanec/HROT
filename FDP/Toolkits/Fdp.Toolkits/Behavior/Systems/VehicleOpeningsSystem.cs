@@ -63,7 +63,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 _for = repo;
                 _tracks.Clear();
                 _vehicles = repo.Query().With<PassengerBuffer>().With<TkbIdentity>().Build();
-                _people = null; _aboard = null;
+                _people = null; _aboard = null; _movers = null;
             }
             if (!repo.HasSingletonUnmanaged<GlobalTime>() || !repo.HasSingletonManaged<ITkbDatabase>() || repo.GetSingletonManaged<ITkbDatabase>() is not { } tkb) return;
             double now = repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime;
@@ -151,6 +151,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds)
                     {
                         if (SomeoneOnRamp(repo, v, openings[i])) continue;   // ⭐ CE-3749 (C-5) — never shut on a man walking off
+                        if (SomeoneOnHisWay(repo, v, openings[i])) { track.LastUse[i] = now; continue; }   // ⭐ CE-13394 — nor in the face of one on his way to it
                         if (InDoorway(repo, v, openings[i])) track.LastUse[i] = now;   // ⭐ CE-3757 — never shut on a man in the doorway; the hold restarts when he leaves
                         else toClose |= 1 << i;
                     }
@@ -203,6 +204,17 @@ namespace Fdp.Toolkit.Behavior.Systems
             }
             return false;
         }
+
+        /// <summary>⭐ <c>CE-13394</c> — is anyone on his way over this ramp, off or on (<see cref="RampTraffic.Anyone"/>)? Asked only when a ramp is about to close.</summary>
+        private bool SomeoneOnHisWay(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto o)
+        {
+            if (o.Kind != Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp || o.LengthM <= 0f || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>()) return false;
+            _movers ??= repo.Query().With<Fdp.Toolkit.Navigation.NavigationIntent>().Build();
+            return RampTraffic.Anyone(repo, v, o, _movers);
+        }
+
+        [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
+        private EntityQuery? _movers;
 
         /// <summary>⭐ CE-3801 — a ramp already CLOSING when a man started climbing onto it (the raise and his climb in the same tick) goes down again, from where it is.</summary>
         private void ReopenUnderClimbers(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings, double now)
@@ -270,7 +282,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     || !tkb.TryGetByType(repo.GetComponentRO<TkbIdentity>(v).TkbType, out var type)) continue;
                 var openings = VehicleOpeningsCatalog.Of(type);
                 if (openings.Length == 0 || !repo.HasComponent<PassengerBuffer>(v)) continue;
-                bool way = req.Verb == OpeningVerb.Lower || req.Verb == OpeningVerb.Raise;
+                bool way = req.Verb is OpeningVerb.Lower or OpeningVerb.Raise or OpeningVerb.LowerToPass;
                 int mask;
                 int seat = SeatOf(repo.GetComponentRO<PassengerBuffer>(v), req.Man);
                 if (req.DoorPlus1 != 0)
@@ -289,7 +301,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 // ⭐ CE-3745 (H-8) — HeadOut / HeadIn work the HATCHES; Lower / Raise the ramps and doors (a ramp is no hatch to put a head out of)
                 for (int i = 0; i < openings.Length; i++) if ((openings[i].Kind == OpeningKind.Hatch) == way) mask &= ~(1 << i);
                 if (mask == 0) continue;   // no such opening for him (a passenger in the back, a car)
-                bool opens = req.Verb == OpeningVerb.HeadOut || req.Verb == OpeningVerb.Lower;
+                bool opens = req.Verb is OpeningVerb.HeadOut or OpeningVerb.Lower or OpeningVerb.LowerToPass, holds = req.Verb != OpeningVerb.LowerToPass;   // ⭐ CE-15028 — lowered to pass: not held down
                 if (Fdp.Toolkit.Motion.Gangways.Of(openings, out int gw, out var gwo) && (!opens || !Fdp.Toolkit.Motion.Gangways.MayBeDown(repo, v, gwo))) mask &= ~(1 << gw);   // ⭐ CE-19038 — no man shuts it behind him, none lowers it at sea
                 if (opens && !Fdp.Toolkit.Motion.Moored.MayOpenRamps(repo, v)) mask &= ~Ramps(openings);   // ⭐ CE-5087 — no ramp lowered at sea
                 int layout = LayoutDoors(repo, v, openings);
@@ -304,7 +316,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     var fresh = new VehicleOpenings { Count = (byte)openings.Length };
                     if (opens)
                         for (int i = 0; i < openings.Length; i++)
-                            if ((mask & (1 << i)) != 0) { fresh.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now, CrewExposed = (layout & (1 << i)) == 0 }; Opened++; }
+                            if ((mask & (1 << i)) != 0) { fresh.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now, CrewExposed = holds && (layout & (1 << i)) == 0 }; Opened++; }
                     repo.AddComponent(v, fresh);   // with its final value (D-31)
                     Requests++;
                     continue;
@@ -317,12 +329,12 @@ namespace Fdp.Toolkit.Behavior.Systems
                     if (opens)
                     {
                         if (!open) { rw.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now }; Opened++; }
-                        rw.Slots[i].CrewExposed = (layout & (1 << i)) == 0;   // ⭐ CE-3745 — a LOWERED ramp exposes the compartment behind it, and the mark holds it down (the idle close spares it) until Raise; ⭐ CE-3757 — a layout door closes by itself
+                        if (holds) rw.Slots[i].CrewExposed = (layout & (1 << i)) == 0;   // ⭐ CE-3745 — a LOWERED ramp exposes the compartment behind it, and the mark holds it down (the idle close spares it) until Raise; ⭐ CE-3757 — a layout door closes by itself
                     }
                     else
                     {
                         rw.Slots[i].CrewExposed = false;
-                        if (open && !SomeoneOnRamp(repo, v, openings[i]) && !InDoorway(repo, v, openings[i]))
+                        if (open && !SomeoneOnRamp(repo, v, openings[i]) && !SomeoneOnHisWay(repo, v, openings[i]) && !InDoorway(repo, v, openings[i]))
                             rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };   // ⭐ CE-3749 (C-5), CE-3757
                     }
                 }
