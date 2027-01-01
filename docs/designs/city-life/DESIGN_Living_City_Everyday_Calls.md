@@ -1415,6 +1415,9 @@ scene to the nearest free patrol, his own, and launches no car for it.
 ⭐ **And the patrol's officer treats him** (R-4466, police first aid; `IncidentScene.OrderArrest`, the one place an officer gets a small incident's job): `MedicalResponse` without a vehicle, the medics' own behaviour, which then only
 treats. 📐 The patrol car stood 5 m from the man from 20 s on and he bled to death at 117 s, 15 s after the ambulance's medics had reached him. ⏳ The patrol stays on the scene afterwards (nothing sends it back to its beat).
 ⭐ A later plain `Police` call ("there has been an explosion") at the same place raises it to MAJOR and nobody works there until it is secured, as shots do. 📐 `ir-incident-medics` without it: a bystander who only SAW a victim phoned first and the medics walked into an unsecured bombing (4 of 11).
+⭐ **Raising it plans the scene AGAIN** (`IncidentPictureOps.Raise`, `IncidentScene.SendAgain`): the rendezvous, stands and collection point were planned round the one man, and the ambulance had its order to drive straight
+to him. They are asked again round the blast and every car on its way is sent to its new place, the ambulance to wait outside (⛔ not one with a casualty aboard). A man-down incident publishes no collection point.
+📐 With the kind alone raised: a paramedic within 40 m of the bomb at 66 s, before the police had it (7 of 11), and the police car at a stand of the old plan, 21.7 m off (`ir-incident-helicopters`, limit 20).
 
 ~~⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end.~~ The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
@@ -1741,6 +1744,8 @@ graph TD
 | nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
 | it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
 | `lc-showcase-dog-attack` (police and dog both Neutral): the dog had let go of its man and was calm; the officer walked past it at 1.5 m, and it bit him | an animal of a KIND that attacks is seen by everyone, calm too |
+| the same again: the dog behind the door frame, then at his back; he HEARD it and looked with his eyes only | he goes to where he hears it, and at arm's length (3 m) he knows it is there (`AnimalInView.NoticedBy`), turns to it and goes up to it until he sees it |
+| `lc-showcase-buffalo`: the stand 90 m inside a park; the traffic led the police car round the block for four minutes | a small incident's stand more than 25 m off every road is driven to over the scene's place on the road (`IncidentScene.FirstStop`), from there by itself |
 | nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
 | `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
 | a man in a shop phoned the officer's own shots in as a shooting: a MAJOR incident, and the car left without the officer | `AreItsOwnShots`: shots where the HQ's officer deals with an animal are his |
@@ -1832,6 +1837,7 @@ graph TD
 | | |
 |---|---|
 | 📐 the seen one (`s6-background-crime`) | the place starts the robbery at 9 s · the bag at 17 s · three people phone from 21 s · the officer on foot 41 s · the car leaves with the robber 154 s |
+| ⚠ **found `2027-01-01` — CE-3945** (measured on `lc-showcase-noticing`, demo-city-green) | the crowd deals SEVERAL robber-type men (1119), each with a hidden pistol; the officer stopped an ARMED LOOKALIKE (Street 15) first, the rule above ("let go: neither a weapon nor somebody's bag") took him away, and the robber (Street 11) kept the bag. `s6-background-crime` passes only because its officer reaches the robber first. ⭐ Open decision (lean in the row): a robbery's proof is the stolen thing — an armed lookalike without the bag is held for the weapon and the hunt goes on |
 | 📐 the unseen one (`s6-unseen-crime`) | a man takes a parked car and is gone; nobody phones, no police car leaves |
 | ⭐ a theft is a call of its own (`Theft`, request 14, incident 5) | small, the police only, and they look for the man by his looks: the coordinator's decision of `2026-12-31` for CE-13384. ⚠ Before, a witness of a theft reported "two men fighting" |
 | ⭐ §12 changed with it | the street robbery's officer also gets the description, no longer the man. Still 21 of 21 |

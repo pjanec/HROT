@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2027-01-01` 00:50)* — CE-13418 ([handoff](HANDOFF_Coordinator_To_Drone_Boarding_Numbers_Into_The_Tkb.md)): ⓪–⑤ built and pushed, rails red-proved; the incident scenarios, the thread check and smoke are running
+## 0. Now *(`2027-01-01` 02:45)* — idle — waiting for a handoff. CE-13418 and CE-13426 done ([note](NOTE_Drone_To_Coordinator_Boarding_Numbers_And_Air_Ambulance_Built.md))
 
 | row | state |
 |---|---|

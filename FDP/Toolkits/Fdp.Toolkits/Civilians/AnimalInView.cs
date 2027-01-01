@@ -43,6 +43,44 @@ namespace Fdp.Toolkit.Civilians
             return found;
         }
 
+        /// <summary>At arm's length he knows it is there, whichever way he looks (m).</summary>
+        public const float ArmsLengthM = 3f;
+
+        /// <summary>⭐ <c>CE-13425</c> — the nearest animal of a kind that attacks that <paramref name="unit"/> REMEMBERS, heard or seen (<c>TargetMemory</c>), and where he believes it is.
+        /// 📐 <c>lc-showcase-dog-attack</c>: an officer heard the dog behind a door frame, then at his back; he looked with his eyes only, and it bit him three times.</summary>
+        public static unsafe Entity KnownTo(EntityRepository world, Entity unit, out Vector3 at)
+        {
+            at = default;
+            var found = Entity.Null;
+            if (!world.IsComponentTypeRegistered<TargetMemory>() || !world.HasComponent<TargetMemory>(unit) || !world.HasComponent<SimTransform>(unit)) return found;
+            var me = world.GetComponentRO<SimTransform>(unit).Position.AsVector3;
+            ref readonly var memory = ref world.GetComponentRO<TargetMemory>(unit);
+            float best = float.MaxValue;
+            for (int i = 0; i < memory.Count; i++)
+            {
+                var a = new Entity((ulong)memory.EntityIds[i]);
+                if (!world.IsAlive(a) || !Attacks(world, a) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, a)) continue;
+                var there = new Vector3(memory.PositionsX[i], memory.PositionsY[i], memory.PositionsZ[i]);
+                float d = Vector3.DistanceSquared(me, there);
+                if (d >= best) continue;
+                best = d; found = a; at = there;
+            }
+            return found;
+        }
+
+        /// <summary>⭐ <c>CE-13425</c> — the animal he SEES, or the one he knows of that is at arm's length of him.</summary>
+        public static Entity NoticedBy(EntityRepository world, Entity unit, out Vector3 at)
+        {
+            var seen = SeenBy(world, unit, out at, any: true);
+            if (!seen.IsNull) return seen;
+            var known = KnownTo(world, unit, out _);
+            if (known.IsNull || !world.HasComponent<SimTransform>(known)) return Entity.Null;
+            var there = world.GetComponentRO<SimTransform>(known).Position.AsVector3;
+            if (Vector3.Distance(world.GetComponentRO<SimTransform>(unit).Position.AsVector3, there) > ArmsLengthM) return Entity.Null;
+            at = there;
+            return known;
+        }
+
         /// <summary>Is <paramref name="e"/> an animal of a kind that attacks people (a stray, a buffalo)?</summary>
         public static bool Attacks(EntityRepository world, Entity e)
             => Fdp.Toolkit.Animals.Animals.IsAnimal(world, e) && Fdp.Toolkit.Animals.AnimalFear.TemperamentOf(world, e) is { } t && (t.GoesForPeople || t.Gores);
