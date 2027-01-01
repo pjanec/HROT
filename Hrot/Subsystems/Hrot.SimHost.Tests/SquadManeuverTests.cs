@@ -6008,7 +6008,10 @@ namespace Hrot.SimHost.Tests
             var hospital = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 990f, 0f));
             int Sent() => p.OrdersTo(first, BehaviorNames.EmergencyRun) + p.OrdersTo(second, BehaviorNames.EmergencyRun);
 
-            AskHurt(p, 1);
+            p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.ManDown, At = Blast, Count = 1, Wia = 1,
+            });
             SceneTimesOut(p);
             p.Ticks(8);
             Assert.Equal(1, Sent());
@@ -6022,6 +6025,26 @@ namespace Hrot.SimHost.Tests
             AskHurt(p, 5);
             p.Ticks(8);
             Assert.Equal(2, Sent());                                                             // ★ five hurt: one ambulance is not enough
+        }
+
+        /// <summary>⭐ <c>CE-16044</c> — at a BLAST nobody who calls can count the hurt: the next caller about hurt people brings the next ambulance though the one on its way would do for those he saw.
+        /// 🔴 Red-proof (compiles): the small-incident test dropped ⇒ the second ambulance stays.</summary>
+        [Fact]
+        public void CE16044_AtABlast_EveryCallAboutHurtPeopleBringsAnAmbulance()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var first = EmergencyGroup(p, CallAmbulance);
+            var second = EmergencyGroup(p, CallAmbulance);
+            int Sent() => p.OrdersTo(first, BehaviorNames.EmergencyRun) + p.OrdersTo(second, BehaviorNames.EmergencyRun);
+            AskHurt(p, 1);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal(1, Sent());
+            Running(p, p.OrdersTo(first, BehaviorNames.EmergencyRun) == 1 ? first : second, BehaviorNames.EmergencyRun);
+            AskHurt(p, 1);
+            p.Ticks(8);
+            Assert.Equal(2, Sent());
         }
 
         /// <summary>

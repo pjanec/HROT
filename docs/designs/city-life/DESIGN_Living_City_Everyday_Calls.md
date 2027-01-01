@@ -1407,6 +1407,7 @@ man with **no `BehaviorState`** is invisible to it however hurt he is; and an **
 ⛔⛔ **CORRECTION `2027-01-01` (ship, CE-16044, CE-13403): "needs NO new code" was WRONG.** 📐 `lc-showcase-patrol-notices`, the first scenario with several callers: the incident PICTURE merged, but every `Casevac` call still
 ordered its own ambulance (a second one at 38.75 s for the same man). Built: `SupportCommandBehavior.EnoughAmbulances`, asked when a call is answered: while the ambulances out on an order can take everyone reported hurt (two each,
 `HurtPerAmbulance`), a further call about the same scene is answered and sends nothing (Urban Incident IR-2: one request with a COUNT). Rail `CE16044_ThreeCallersOneHurtMan_IsOneAmbulance_FiveHurtIsAnother`. ⏳ A `Police` call still brings a car each time.
+⛔ **Only at a SMALL incident**, where a caller sees everyone who is hurt. At a blast nobody who calls can count them, so every call about hurt people brings an ambulance, as before. 📐 `lc-showcase-square` with the rule applied to a bombing too: two ambulances instead of four.
 
 ⭐⭐ **CE-16046 (`2027-01-01`): a man down is a situation of its OWN KIND.** 📐 The same showcase: seen and nothing heard, he was reported as a plain `Police` call, which is a MAJOR incident (a possible bomb): the
 ambulance waited at the rendezvous for the cordon to report the scene safe, and he bled to death at 117 s. Now `RequestKind.ManDown` with the number hurt ⇒ `IncidentKind.ManDown`, a small incident
