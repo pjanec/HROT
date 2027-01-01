@@ -246,7 +246,9 @@ namespace Hrot.AI.Behaviors.Brains
                     if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
                     if (!OutOfReach(world, self, vehicle)) { p.Walking = AtTheVehicle; return NodeStatus.Running; }   // ⭐ CE-13409
                     p.Walking = 0;
-                    return NodeStatus.Failure;   // the walk ended and the vehicle is still out of reach
+                    // ⭐⭐ CE-13448 — he got where he was going and the vehicle had rolled on meanwhile, by less than a new walk's worth: he follows it. 📐 ir-triage-transport: the ambulance stopped 1.7 m past the place the bearer had
+                    //   picked; 15 cm out of reach he gave up, and the casualty died in his arms
+                    if (Vector3.Distance(point, p.WalkTo) <= RolledOnM) return NodeStatus.Failure;   // the walk ended and the vehicle is still out of reach
                 }
                 if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : EmbarkNodes.DefaultSpeed, 0.5f, source: MoveSource.Casualty)) return NodeStatus.Failure;
                 p.Walking = 1;
@@ -313,6 +315,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ CE-13409 — how near the casualty's door the bearer lays him down (m); <see cref="AtTheVehicle"/>: he could get no nearer to it.</summary>
         private const float LoadAtDoorM = 1.5f;
         private const byte AtTheVehicle = 2;
+
+        /// <summary>⭐ <c>CE-13448</c> — the vehicle's door is this far (m) from where the walk went: it has moved since.</summary>
+        private const float RolledOnM = 0.3f;
 
         private static bool OutOfReach(EntityRepository world, Entity self, Entity vehicle)
             => Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, world.GetComponentRO<SimTransform>(vehicle).Position) > Embarkation.BoardingRange(world, vehicle);

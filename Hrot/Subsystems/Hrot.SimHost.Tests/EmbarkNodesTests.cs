@@ -871,6 +871,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref none, Man(Vector3.Zero, 100f), _w));  // carrying nobody: done
         }
 
+        /// <summary>⭐⭐ <c>CE-13448</c> — the bearer walks to the vehicle while it still rolls, and it stops 1.7 m farther on, out of his reach: he walks on to it. One that has not moved, still out of reach: he gives up, as before.
+        /// 🔴 Red-proof: the follow dropped ⇒ row 1 · whether it moved not asked ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(1.7f, true)]
+        [InlineData(0f, false)]
+        public void CE13448_TheVehicleRolledOnWhileHeWalked_HeFollowsIt(float rolled, bool follows)
+        {
+            var vehicle = Vehicle(new Vector3(30f, 0f, 0f));
+            var carrier = Man(new Vector3(10f, 0f, 0f), 100f);
+            var down = Man(new Vector3(10f, 0f, 0f), 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+            var p = new LoadCasualtyNodeParams { Vehicle = vehicle };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            var first = p.WalkTo;
+            _w.GetComponentRW<SimTransform>(vehicle).Position = new Vector3(30f + rolled, 0f, 0f);
+            var away = Vector3.Normalize(first - new Vector3(30f, 0f, 0f));
+            _w.GetComponentRW<SimTransform>(carrier).Position = new Vector3(30f, 0f, 0f) + away * (Embarkation.BoardingRange(_w, vehicle) + (rolled > 0f ? 0f : 0.2f));   // where his walk ended
+            _w.GetComponentRW<LocomotionChannel>(carrier).Status = NodeStatus.Success;
+            Assert.Equal(follows ? NodeStatus.Running : NodeStatus.Failure, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            if (follows) Assert.Equal(1.7f, p.WalkTo.X - first.X, 2);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-15051</c> — a loader jostled out of the boarding range after he laid the man down (or while the seating was asked) walks back up to the vehicle, then seats him.
         /// 🔴 Red-proof (compiles): <c>OutOfReach</c> only while carrying ⇒ the seating is started from too far and waits for ever ⇒ red (📐 <c>ir-traffic-accident</c>: 100 s).
