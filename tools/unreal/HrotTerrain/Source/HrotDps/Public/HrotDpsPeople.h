@@ -64,6 +64,7 @@ namespace HrotDpsPeople
 		// U-89 (DD-053, gateway 775ee8f): a boarding crossing's door (PersonState.LinkOpeningId, 255 = none) and the vehicle's side of it
 		// (LinkSide: 0 None, 1 Left, 2 Right); BoardRole = the clip the IG found for it (the boarding table + the vehicle), None = no clip
 		uint8 LinkOpeningId = 255, LinkSide = 0;
+		int32 LinkVehicleId = 0;   // U-89 b: PersonState.LinkVehicleId - the crossing's vehicle (0 = not sent: a replica before HROT CE-13433)
 		FName BoardRole;
 		float BoardRate = 1.f;   // the clip's length / HROT's LinkDuration
 		FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector;

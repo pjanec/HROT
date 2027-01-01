@@ -1,0 +1,1694 @@
+{
+  "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify tx-garage-end --verify-capture (or POST /director/verify {scenario, capture: true})",
+  "scenario": "tx-garage-end",
+  "meaning": 2,
+  "steps": 9001,
+  "times": {
+    "a driver sits at the wheel": 0,
+    "the garage door is shut while the car is inside": 0,
+    "out": 1.5,
+    "the door is shut behind it before it is at the street": 4.25,
+    "the car comes out to the street": 9,
+    "home": 27.25,
+    "REALISM: the car is still there while the door comes down": 30,
+    "the car stands inside": 30,
+    "shut": 30.75
+  },
+  "shots": [],
+  "blasts": [],
+  "snapshots": [
+    {
+      "t": 0,
+      "units": {
+        "Car": {
+          "position": [
+            192.8,
+            260,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Idle",
+            "PassengerBuffer.Count": 1,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "75ca5d0c21d3d8a8",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveMissionPlan": "720563e252e5acc4",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "160173edcb42daff",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "5e4635ff259cb2a5",
+            "EntityGuid": "c3aa7e7e2543f067",
+            "EntityInfo": "d72d3c532afdc0ad",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "4b08dfc3abb8ac7d",
+            "Health": "1554c1926193716b",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "30b07d6358de1215",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionPlan": "13bdd371b68eebe2",
+            "MissionPlanQueue": "8a45b7f8f7c3b6cf",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PassengerBuffer": "bdecbc42ed61abde",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "12fba80f161b9b29",
+            "PhysicsCollider": "2ba68d42707f5700",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "RefKey": "7724eb3407965d90",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SeatPresetsFilled": "cc2d237b13769176",
+            "SensorMount": "a0d97abe5410ca4e",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "3ece40c447da9cac",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "9b4466e156280546",
+            "VehicleParams": "963a09478f485053",
+            "VehicleState": "93adbcbd112837d3",
+            "VisualData": "7042a0ec7fb77fbe",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "CivilianAdultMale": {
+          "position": [
+            192.8,
+            260,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Car",
+              "Seat": 4
+            },
+            "NavigationStatus.Phase": "Idle",
+            "PassengerBuffer.Count": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "74853d939c621655",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "6e081edcdf7aeb11",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "297b086f59fd2072",
+            "EntityInfo": "b7eff37d28cf128d",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "4b08dfc3abb8ac7d",
+            "Health": "2712238ebd632aff",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "c7aaa3f905dd3062",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "6c302b3ea29396c4",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "e6b67bedecd29d96",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "eb254276adbcc26e",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "3ece40c447da9cac",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopState": "b2b3b2f540cfc379",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "802264aa6920956b",
+            "VehicleParams": "8c3f2ba3d4840355",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 10,
+      "units": {
+        "Car": {
+          "position": [
+            192.8,
+            226.935,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "PassengerBuffer.Count": 1,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "90ca3d753816bb5d",
+            "ActionStatus": "695f6e5716905caa",
+            "ActiveMissionPlan": "720563e252e5acc4",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "BehaviorStartRecord": "1aba5b874a0fd6b6",
+            "BehaviorState": "a4255f12556987a5",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "78dcbbec01fbec39",
+            "BrainDiagnostics": "bb446eeb342a0c47",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "8b909f56ff77c6c5",
+            "CarrierSeats": "160173edcb42daff",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "5e4635ff259cb2a5",
+            "EntityGuid": "c3aa7e7e2543f067",
+            "EntityInfo": "d72d3c532afdc0ad",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "b1a81a903d193b6b",
+            "Health": "1554c1926193716b",
+            "HeatSource": "d59bef0ae416e4c3",
+            "HeatTrack": "feafe88c68423533",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "30b07d6358de1215",
+            "LocomotionChannel": "cfc730f98ca56695",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "4da6e3380eef156d",
+            "MissionPlan": "13bdd371b68eebe2",
+            "MissionPlanQueue": "8cdfa5a39a1caf56",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "a9db34f5c4c30aad",
+            "NavigationApplied": "04498c5222e656f6",
+            "NavigationCorridorMuscle": "249feaae791165ab",
+            "NavigationIntent": "02051c66c3c86063",
+            "NavigationStatus": "08468ca06a755369",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PassengerBuffer": "bdecbc42ed61abde",
+            "PathTrace": "f4ec8fb25025eb72",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "12fba80f161b9b29",
+            "PhysicsCollider": "2ba68d42707f5700",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "RefKey": "7724eb3407965d90",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SeatPresetsFilled": "cc2d237b13769176",
+            "SensorMount": "a0d97abe5410ca4e",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "18b4a924788356cb",
+            "SimVelocity": "b8406ca7795b44be",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "9b4466e156280546",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "6a7d2f49ca88525c",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "963a09478f485053",
+            "VehicleState": "96592faf9cebe5f6",
+            "VisualData": "7042a0ec7fb77fbe",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "CivilianAdultMale": {
+          "position": [
+            192.8,
+            226.935,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "CivilianState.Mode": "Routine",
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "Routine",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Car",
+              "Seat": 4
+            },
+            "NavigationStatus.Phase": "Idle",
+            "PassengerBuffer.Count": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "cbe366ee15b2218c",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorStartRecord": "ff0e0efac6570e1b",
+            "BehaviorState": "385e255a86297e58",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard4096": "6e0aca53a3293eef",
+            "BrainDiagnostics": "eea593a4c7e69c44",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "47af5e0946e41fbb",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CivilianState": "c1cbfec42834f352",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "f03fdce8435606a9",
+            "EntityGuid": "297b086f59fd2072",
+            "EntityInfo": "b7eff37d28cf128d",
+            "Fear": "4bee1b629f0199ba",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "4b08dfc3abb8ac7d",
+            "GroupMember": "17026c5c0ff650c3",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "e4be3e3fd10b7d8c",
+            "HeatTrack": "b5c079687b75b328",
+            "Home": "21e66749ef9f7422",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "c7aaa3f905dd3062",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "3535ed52a441bcc8",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "04e06b62cc2351e9",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "6c302b3ea29396c4",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "e6b67bedecd29d96",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "3fb9448c256d99e7",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "18b4a924788356cb",
+            "SimVelocity": "b8406ca7795b44be",
+            "SopStartRecord": "f7819510db70fa9a",
+            "SopState": "610315aee249cfb3",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "802264aa6920956b",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "8c3f2ba3d4840355",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 20,
+      "units": {
+        "Car": {
+          "position": [
+            196.762,
+            236.937,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "PassengerBuffer.Count": 1,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "0934c07d8db284ea",
+            "ActionStatus": "2d4497bb2f3069a3",
+            "ActiveMissionPlan": "720563e252e5acc4",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "BehaviorStartRecord": "2307b5534d2ff36d",
+            "BehaviorState": "6af453503663482d",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "38e140354b570d37",
+            "BrainDiagnostics": "0ece60ff121db866",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "612dfb9038b27b4d",
+            "CarrierSeats": "160173edcb42daff",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "5e4635ff259cb2a5",
+            "EntityGuid": "c3aa7e7e2543f067",
+            "EntityInfo": "d72d3c532afdc0ad",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "5b42371f99637079",
+            "Health": "1554c1926193716b",
+            "HeatSource": "d59bef0ae416e4c3",
+            "HeatTrack": "f1f4bf02cb4e1e5c",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "30b07d6358de1215",
+            "LocomotionChannel": "7e6cd96af7670dce",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "90b3d55b65768838",
+            "MissionPlan": "13bdd371b68eebe2",
+            "MissionPlanQueue": "d3018fb955cbe152",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "127a07b5ef907e9c",
+            "NavigationApplied": "36f75ab449cbfad4",
+            "NavigationCorridorMuscle": "81728f5b3d99ba46",
+            "NavigationIntent": "75ffb9ce45fcbb7b",
+            "NavigationStatus": "2980413e5c6d03b9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PassengerBuffer": "bdecbc42ed61abde",
+            "PathTrace": "2cb85277989fd676",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "12fba80f161b9b29",
+            "PhysicsCollider": "2ba68d42707f5700",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "RefKey": "7724eb3407965d90",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SeatPresetsFilled": "cc2d237b13769176",
+            "SensorMount": "a0d97abe5410ca4e",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f3d2d3915e7d8e1d",
+            "SimVelocity": "ba918564afc8187f",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "9b4466e156280546",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "6a7d2f49ca88525c",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "963a09478f485053",
+            "VehicleState": "edcdb91a998b5862",
+            "VisualData": "7042a0ec7fb77fbe",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "CivilianAdultMale": {
+          "position": [
+            196.762,
+            236.937,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "CivilianState.Mode": "Routine",
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "Routine",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Car",
+              "Seat": 4
+            },
+            "NavigationStatus.Phase": "Idle",
+            "PassengerBuffer.Count": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "Phone"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "95e1ae53e896edfb",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorStartRecord": "ff0e0efac6570e1b",
+            "BehaviorState": "385e255a86297e58",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard4096": "f105f69fa9cccfba",
+            "BrainDiagnostics": "4f1ccf7a529a504b",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ac620e6ed2bf3ccd",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CivilianState": "c1cbfec42834f352",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "f03fdce8435606a9",
+            "EntityGuid": "297b086f59fd2072",
+            "EntityInfo": "b7eff37d28cf128d",
+            "Fear": "4bee1b629f0199ba",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "4b08dfc3abb8ac7d",
+            "GroupMember": "17026c5c0ff650c3",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "e4be3e3fd10b7d8c",
+            "HeatTrack": "024701d34c00a96d",
+            "Home": "21e66749ef9f7422",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "c7aaa3f905dd3062",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "20b697be6783b919",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "f66da94ff2cfc8ef",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "6c302b3ea29396c4",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "e6b67bedecd29d96",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "e9b5c06280719d3d",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "f3d2d3915e7d8e1d",
+            "SimVelocity": "ba918564afc8187f",
+            "SopStartRecord": "f7819510db70fa9a",
+            "SopState": "799b500727ccedff",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "802264aa6920956b",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "8c3f2ba3d4840355",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "49bb48256771aafc",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 30,
+      "units": {
+        "Car": {
+          "position": [
+            192.794,
+            259.369,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "PassengerBuffer.Count": 1,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "b2c43c0b8fa4c0ee",
+            "ActionStatus": "da1754412dd1f7c8",
+            "ActiveMissionPlan": "720563e252e5acc4",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "BehaviorStartRecord": "2307b5534d2ff36d",
+            "BehaviorState": "6af453503663482d",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "198eb78f4bfac412",
+            "BrainDiagnostics": "5cc07b7b23c4d60d",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "d1c8f6503c3c347b",
+            "CarrierSeats": "160173edcb42daff",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "5e4635ff259cb2a5",
+            "EntityGuid": "c3aa7e7e2543f067",
+            "EntityInfo": "d72d3c532afdc0ad",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "37902859a8c81680",
+            "Health": "1554c1926193716b",
+            "HeatSource": "d59bef0ae416e4c3",
+            "HeatTrack": "04d52956c38a669d",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "30b07d6358de1215",
+            "LocomotionChannel": "282ac24dc0bd1cbb",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "90b3d55b65768838",
+            "MissionPlan": "13bdd371b68eebe2",
+            "MissionPlanQueue": "17f10709bcaa678e",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "cb66652fac7ab180",
+            "NavigationApplied": "1db25c5868fb67d7",
+            "NavigationCorridorMuscle": "bbb546f7f9912d4c",
+            "NavigationIntent": "b830f96a8ce9453c",
+            "NavigationStatus": "ffae6e9f1117f6c1",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PassengerBuffer": "bdecbc42ed61abde",
+            "PathTrace": "0e83cfd10b3ade3c",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "12fba80f161b9b29",
+            "PhysicsCollider": "2ba68d42707f5700",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "RefKey": "7724eb3407965d90",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SeatPresetsFilled": "cc2d237b13769176",
+            "SensorMount": "a0d97abe5410ca4e",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "63789cb24da691b9",
+            "SimVelocity": "46d354265af33054",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "9b4466e156280546",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "6a7d2f49ca88525c",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "963a09478f485053",
+            "VehicleState": "4c29fd8c2a91227e",
+            "VisualData": "7042a0ec7fb77fbe",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "CivilianAdultMale": {
+          "position": [
+            192.794,
+            259.369,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "CivilianState.Mode": "Routine",
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "Routine",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Car",
+              "Seat": 4
+            },
+            "NavigationStatus.Phase": "Idle",
+            "PassengerBuffer.Count": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "432a7d60e3514526",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorStartRecord": "ff0e0efac6570e1b",
+            "BehaviorState": "385e255a86297e58",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard4096": "4f0c9478c4f34407",
+            "BrainDiagnostics": "8c316986c8d0afb8",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "86bb43ead289c320",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CivilianState": "c1cbfec42834f352",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "f03fdce8435606a9",
+            "EntityGuid": "297b086f59fd2072",
+            "EntityInfo": "b7eff37d28cf128d",
+            "Fear": "4bee1b629f0199ba",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "4b08dfc3abb8ac7d",
+            "GroupMember": "17026c5c0ff650c3",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "e4be3e3fd10b7d8c",
+            "HeatTrack": "39ec9c6041dcfae6",
+            "Home": "21e66749ef9f7422",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "c7aaa3f905dd3062",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "71099125a6d6c9d3",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "5a3b4edcc7082392",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "6c302b3ea29396c4",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "e6b67bedecd29d96",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "326cba2620386f14",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "63789cb24da691b9",
+            "SimVelocity": "46d354265af33054",
+            "SopStartRecord": "f7819510db70fa9a",
+            "SopState": "10da30d8c1c6c2fa",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "802264aa6920956b",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "8c3f2ba3d4840355",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 40,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 50,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 60,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 70,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 80,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 90,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 100,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 110,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 120,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 130,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 140,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    },
+    {
+      "t": 150,
+      "units": {
+        "Garage bay": {
+          "position": [
+            192.8,
+            261.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "bb00597e205ad0de",
+            "EntityInfo": "d5d96b677f501b40",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "b6ef83522a7f3d4c",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "c9d443e4a31dd0fa",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        },
+        "Street point": {
+          "position": [
+            192.8,
+            226.5,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "b264307e1b7de7e5",
+            "EntityInfo": "00ca4c81e91d234c",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "RefKey": "e311980bd04c3c04",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "afa41fa96b79535d",
+            "TkbIdentity": "7f1a302b2810d119"
+          }
+        }
+      }
+    }
+  ],
+  "verdicts": {
+    "the garage door is shut while the car is inside": 0,
+    "a driver sits at the wheel": 0,
+    "out": 1.5,
+    "the car comes out to the street": 9,
+    "the door is shut behind it before it is at the street": 4.25,
+    "home": 27.25,
+    "the car stands inside": 30,
+    "shut": 30.75,
+    "REALISM: the car is still there while the door comes down": 30,
+    "then the car is gone": null,
+    "and the door stays shut": null
+  }
+}

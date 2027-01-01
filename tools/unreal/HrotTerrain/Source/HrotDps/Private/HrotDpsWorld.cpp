@@ -1761,9 +1761,10 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 				D.EntityId, int32(K), From.X, From.Y, From.Z, To.X, To.Y, To.Z, D.LinkStart, D.LinkDuration, int32(D.Stance), int32(D.TargetStance));
 		P.LinkKind = K; P.LinkFrom = From; P.LinkTo = To; P.LinkDuration = D.LinkDuration;
 		if (!bSame && (K == HrotDpsPeople::LinkEnterVehicle || K == HrotDpsPeople::LinkExitVehicle))   // U-89: a boarding crossing's door and side, as sent
-			UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s door %d side %d seat vehicle %d action target %d"), D.EntityId,
-				K == HrotDpsPeople::LinkEnterVehicle ? TEXT("in") : TEXT("out"), int32(D.LinkOpeningId), int32(D.LinkSide), D.SeatVehicleId, D.ActionTargetId);
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s door %d side %d vehicle %d (seat vehicle %d, action target %d)"), D.EntityId,
+				K == HrotDpsPeople::LinkEnterVehicle ? TEXT("in") : TEXT("out"), int32(D.LinkOpeningId), int32(D.LinkSide), D.LinkVehicleId, D.SeatVehicleId, D.ActionTargetId);
 		P.LinkOpeningId = D.LinkOpeningId; P.LinkSide = uint8(D.LinkSide);   // U-89 (DD-053)
+		P.LinkVehicleId = D.LinkVehicleId;   // U-89 b (DD-053 §9, T-124)
 	}
 	E.ActiveSlot = D.ActiveSlot;
 	E.bPersonBurning = D.Burning;
@@ -4355,7 +4356,10 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d door %d side %d: no clip - %s %.2f"), Id, int32(P.LinkOpeningId), int32(P.LinkSide), Why, Extra);
 	};
 	if (P.LinkOpeningId == HrotDpsPeople::LinkNoOpening || P.LinkSide == 0) return No(TEXT("no door or side on the wire"));
-	const FEnt* V = E.SeatVehicleId ? Ents.Find(E.SeatVehicleId) : nullptr;
+	// U-89 b (gateway T-124, 1779309: PersonState.LinkVehicleId, HROT's LinkTraversal.Vehicle - right for the EXIT too): the crossing's own vehicle;
+	// 0 on a cluster node that only replicates the man (until HROT CE-13433) - then the interim: his seat's vehicle
+	const int32 VehicleId = E.Person.LinkVehicleId ? E.Person.LinkVehicleId : E.SeatVehicleId;
+	const FEnt* V = VehicleId ? Ents.Find(VehicleId) : nullptr;
 	const AHrotVehicle* VA = V ? Cast<AHrotVehicle>(V->Actor.Get()) : nullptr;
 	if (!VA || !VA->Kit) return No(TEXT("no seat vehicle drawn"));
 	const bool bEnter = P.LinkKind == HrotDpsPeople::LinkEnterVehicle;
@@ -4367,7 +4371,7 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	const FVector Seat = HrotDpsMotion::ToUnreal(bEnter ? P.LinkTo : P.LinkFrom, OriginCm);
 	const double Off = FVector::Dist(Hips, Seat) / 100.0;
 	if (Off > 0.5) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
-	E.Board = R; E.BoardVehicleId = E.SeatVehicleId;
+	E.Board = R; E.BoardVehicleId = VehicleId;
 	Count(FString(TEXT("boarding: ")) + R->Role);
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s %s door %d side %d -> %s (%.2f s over HROT's %.2f s, seat point %.2f m off)"), Id,
 		bEnter ? TEXT("in") : TEXT("out"), *VA->Kit->GetName(), int32(P.LinkOpeningId), int32(P.LinkSide), R->Role, R->Length, P.LinkDuration, Off);
@@ -4906,6 +4910,9 @@ void UHrotDpsWorld::DefaultLife()
 			// U-88 (user 2027-01-01: "let's try this one"; coordinator: HROT's VAB is TKB 180 Apc_Vab, DIS 1.1.71.2.200.0.0) - the VAB Mephisto (42manako,
 			// CC-BY-NC), its rear doors hinged (openings 0 / 1)
 			{ 180, TEXT("NC/DA_Car_VABM") },
+			// U-94 (coordinator 2027-01-01, drone CE-13444): HROT's TAXI - TKB 181 Car_Taxi (DIS 1.1.0.81.214) - the cruiser repainted, its roof sign lit
+			// by HROT's TaxiSign light kind (10); it boards as the cruiser (hrot_board_table.py ALIAS)
+			{ 181, TEXT("DA_Car_Taxi") },
 			// stand-ins (no model of their own yet): 132 the 60 m small ship - the 64 m feeder; 2001 the urban APC - the VAB; 107 the M109 - the Leclerc's
 			// hull and turret (a tracked gun); 155 Foxhound - the M-ATV; 143 AAV7 - the VAB; 177 the news van - the city van
 			{ 132, TEXT("Boats/DA_Ship_Coaster") }, { 2001, TEXT("DA_FR_VAB_Green") }, { 107, TEXT("DA_FR_Leclerc_Green") }, { 155, TEXT("DA_MRAP_MATV") },

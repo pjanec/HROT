@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
 
-`scenarios/tutorials/tut-103-slopes-and-steep-ground` on `city-battle`: KEY103
+`scenarios/tutorials/tut-103-slopes-and-steep-ground` on `city-battle`: ⭐ **PASS 3 / 3**, golden recorded (`2027-01-01`): round the ditch's end, never in it, and there
 
 | # | type | the take (on screen) | subtitle |
 |---|---|---|---|
