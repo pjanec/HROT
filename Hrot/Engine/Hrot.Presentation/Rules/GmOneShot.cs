@@ -31,6 +31,11 @@ public static class GmOneShot
         return new ActionStep { Act = "InsertMacro", Args = args };
     }
 
+    /// <summary>⭐ CE-15055 — is <paramref name="step"/> one of the instructor's incidents: an <c>InsertMacro</c> of a <see cref="IncidentFolder"/> macro?</summary>
+    public static bool IsIncident(ActionStep step)
+        => (step.Act == "InsertMacro" || step.Act.EndsWith(".InsertMacro", StringComparison.Ordinal))
+           && step.Args?["Macro"] is JsonValue m && m.TryGetValue<string>(out var macro) && macro.StartsWith(IncidentFolder, StringComparison.Ordinal);
+
     /// <summary>⭐ CE-13428 — the ONE way a one-shot is made: a TRANSIENT trigger with <paramref name="paramsJson"/> through the host's creation path.
     /// Shared by the Rules bundle (the Game master's Run now, the instructor's End without a rule) and the debug service's <c>POST /incidents/insert</c>.</summary>
     public static void Create(Hrot.Common.EntityCreation.EntityCreation creation, string paramsJson)
