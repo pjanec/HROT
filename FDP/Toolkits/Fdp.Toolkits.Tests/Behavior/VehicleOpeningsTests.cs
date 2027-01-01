@@ -301,7 +301,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             _w.GetComponentRW<SimVelocity>(ifv).Linear = new System.Numerics.Vector3(5, 0, 0);
             _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = b, Vehicle = ifv });
             run(0.3);
-            Assert.True(_w.HasComponent<IsEmbarkedTag>(b));
+            Assert.False(_w.HasComponent<IsEmbarkedTag>(b));                              // ★ CE-13470 — it drives: he is not put in it
         }
 
         private readonly struct Open : global::CarKinem.Controllers.HullRound.IGround { public bool Walkable(System.Numerics.Vector2 at) => true; }
@@ -632,6 +632,50 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.False(BoardingDoors.RampOf(_w, v, 0, out _, out _));                                    // ★ 3 m of water behind it
             _w.GetComponentRW<SimTransform>(v).Position = new System.Numerics.Vector3(300, 100, 0);
             Assert.True(BoardingDoors.RampOf(_w, v, 0, out _, out _));                                     // ★ on the beach
+        }
+
+        /// <summary>⭐⭐ <c>CE-13470</c> — a car that still rolls, however slowly: nobody begins to get in or out; once it stands, they do. 🔴 Red-proof: <c>StandsMps</c> 0.5 ⇒ he opens the door of a rolling car; the arbiter not asking ⇒ he is in his seat at once.</summary>
+        [Theory]
+        [InlineData(0.35f)]
+        [InlineData(3f)]
+        public void CE13470_NobodyGetsInOrOut_WhileTheCarRolls(float mps)
+        {
+            var (car, man, run) = Car();
+            Entity a = man(default), b = man(new System.Numerics.Vector3(-0.5f, -1.8f, 0));
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, a, car, 0));
+            Embarkation.PlaceInSeat(_w, a);
+            run(0.2);
+            _w.GetComponentRW<SimVelocity>(car).Linear = new System.Numerics.Vector3(mps, 0f, 0f);
+            void Ask()
+            {
+                _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = a, Vehicle = car });
+                _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = b, Vehicle = car });
+            }
+            Ask();
+            run(1);
+            Assert.True(_w.HasComponent<IsEmbarkedTag>(a) && !_w.HasComponent<IsEmbarkedTag>(b));          // ★
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(a) || _w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(b));
+            _w.GetComponentRW<SimVelocity>(car).Linear = default;
+            Ask();
+            run(0.5);
+            Assert.True(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) && Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+        }
+
+        /// <summary>⭐ <c>CE-13470</c> — the watcher behind <c>pops: moving</c> goes by the ground the vehicle covers, not by the speed it has on record.</summary>
+        [Fact]
+        public void CE13470_TheWatcher_SeesAVehicleThatMovesUnderAManInItsDoor()
+        {
+            var (car, man, run) = Car();
+            var a = man(new System.Numerics.Vector3(0.5f, 1.8f, 0));
+            var watch = new SeatPops(); var moving = new List<(Entity Man, Entity Vehicle)>();
+            double t = 0;
+            void Look() { t += 0.1; watch.NoteMoving(_w, t, moving); }
+            run(0.2); Look();
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = a, Vehicle = car, Role = SeatRole.Driver });
+            for (int i = 0; i < 10; i++) { run(0.1); Look(); Assert.Empty(moving); }
+            _w.GetComponentRW<SimTransform>(car).Position += new System.Numerics.Vector3(0.1f, 0, 0);       // 1 m/s, and no speed on record
+            Look();
+            Assert.Equal((a, car), Assert.Single(moving));                                                 // ★
         }
 
         /// <summary>⭐ <c>CE-13447</c> — the watcher behind the scenarios' <c>pops</c> cue: in and out through the door, silent; put in a seat or set down at once, it names him. 🔴 Red-proof: the crossing not asked ⇒ the door is a pop.</summary>

@@ -1281,7 +1281,7 @@ namespace Hrot.AI.Behaviors.Brains
             var tag = world.GetComponentRO<IsEmbarkedTag>(self);
             var car = tag.VehicleEntity;
             if (!world.IsAlive(car) || !Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, car) || Fdp.Toolkit.Motion.Locomotions.Of(world, car) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled
-                || Fdp.Toolkit.Motion.Locomotions.SpeedOf(world, car) >= BoardingDoors.DrivingMps || CustodyRules.IsRestrained(world, self)
+                || Fdp.Toolkit.Motion.Locomotions.SpeedOf(world, car) >= BoardingDoors.StandsMps || CustodyRules.IsRestrained(world, self)
                 || !world.HasComponent<EntityInfo>(car) || world.GetComponentRO<EntityInfo>(car).ForceId != ForceId.Neutral
                 || tag.Seat != 0 && !BoardingDoors.Of(world, car, tag.Seat, out _, out _)) return false;
             EmbarkNodes.Disembark(ref ws.Out, self, world);   // refused: asked again

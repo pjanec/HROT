@@ -32,6 +32,28 @@ namespace Fdp.Toolkit.Behavior
             _seen = true;
         }
 
+        /// <summary>⭐ <c>CE-13470</c> — a vehicle that covers ground faster than this (m/s) while a man is in its doorway, or as he begins, moves.</summary>
+        public const float MovesMps = 0.3f;
+        private readonly Dictionary<Entity, System.Numerics.Vector3> _where = new();
+        private double _whereAt = double.NaN;
+
+        /// <summary>
+        /// ⭐ <c>CE-13470</c> — the men getting in or out of a vehicle that MOVES, by the ground it covered since the last look (its speed on record may say otherwise). Call it every frame beside <see cref="Note"/>.
+        /// </summary>
+        public void NoteMoving(EntityRepository repo, double now, List<(Entity Man, Entity Vehicle)> moving)
+        {
+            moving.Clear();
+            float dt = (float)(now - _whereAt);
+            if (repo.IsComponentTypeRegistered<LinkTraversal>() && dt > 1e-4f)
+                foreach (var man in repo.Query().With<LinkTraversal>().Build())
+                    if (repo.GetComponentRO<LinkTraversal>(man) is { Kind: TraversalKind.EnterVehicle or TraversalKind.ExitVehicle } c && repo.IsAlive(c.Vehicle)
+                        && _where.TryGetValue(c.Vehicle, out var was) && System.Numerics.Vector3.Distance(was, repo.GetComponentRO<SimTransform>(c.Vehicle).Position.AsVector3) > MovesMps * dt) moving.Add((man, c.Vehicle));
+            if (dt == 0f || !repo.IsComponentTypeRegistered<PassengerBuffer>()) return;
+            _where.Clear();
+            foreach (var v in repo.Query().With<PassengerBuffer>().With<SimTransform>().Build()) _where[v] = repo.GetComponentRO<SimTransform>(v).Position.AsVector3;
+            _whereAt = now;
+        }
+
         private static bool Crossing(EntityRepository repo, Entity man) => repo.IsComponentTypeRegistered<LinkTraversal>() && repo.HasComponent<LinkTraversal>(man);
     }
 }
