@@ -28,6 +28,10 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         {
             if (FormAttributes.TryEnum<Fdp.Toolkit.Motion.PilotSkill>(r.Value, out var skill)) ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.AirCombatState>().Skill = skill;
         });
+        builder.RegisterHandler<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(AttributeIds.PresetSeatVehicle, (ctx, r) =>   // ⭐ CE-13419
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>().HostNetworkId = (int)FormAttributes.AsDouble(r.Value));
+        builder.RegisterHandler<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>(AttributeIds.PresetSeatIndex, (ctx, r) =>
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.PresetSeatIntent>().Seat = (byte)Math.Clamp(FormAttributes.AsDouble(r.Value), 0, 255));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSide, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<Playable>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSlotName, (ctx, r) =>

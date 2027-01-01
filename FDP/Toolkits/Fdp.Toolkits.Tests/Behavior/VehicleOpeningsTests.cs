@@ -227,6 +227,31 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
         }
 
+        /// <summary>⭐⭐ <c>CE-13419</c> — "everyone out" of a car with doors: each by his own, one after another where two share one, nobody set down beside the hull; from a car that still
+        /// rolls all leave at once, as before. 🔴 Red-proof (compiling): the doors not asked ⇒ all three stand outside at once.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13419_EveryoneOut_GoesByTheDoors(bool rolling)
+        {
+            var (car, man, run) = Car();
+            _w.RegisterEvent<Fdp.Toolkit.Behavior.Events.EjectPassengersCommand>();
+            var men = new[] { man(default), man(default), man(default) };
+            for (int i = 0; i < 3; i++) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, men[i], car, i));
+            foreach (var m in men) Embarkation.PlaceInSeat(_w, m);
+            run(0.3);
+            if (rolling) _w.GetComponentRW<SimVelocity>(car).Linear = new System.Numerics.Vector3(3f, 0f, 0f);
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EjectPassengersCommand { Vehicle = car });
+            run(1);
+            bool Out(Entity m) => !_w.HasComponent<IsEmbarkedTag>(m);
+            if (rolling) { Assert.All(men, m => Assert.True(Out(m))); return; }
+            Assert.True(Crossing(men[0], Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) && Crossing(men[1], Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle));
+            Assert.False(Out(men[2]));                                                                    // ★ his door is in use
+            run(12);
+            Assert.All(men, m => Assert.True(Out(m)));
+            Assert.True(Local(men[0]).Y > 1.5f && Local(men[1]).Y < -1.5f && Local(men[2]).Y < -1.5f);    // each on his door's side
+        }
+
         /// <summary>⭐ <c>CE-13409</c> — the car drives off with him half in: he is in his seat at once; a man who is down is loaded, he does not step in; one who stands on the far side is put in, as before.</summary>
         [Fact]
         public void CE13409_WhoCannotCross_IsPutInHisSeat_AsBefore()

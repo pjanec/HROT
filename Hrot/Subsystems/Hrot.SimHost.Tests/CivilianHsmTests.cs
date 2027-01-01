@@ -1087,6 +1087,50 @@ namespace Hrot.SimHost.Tests
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), mid) < 0.01f, "he stays where he stood");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13419</c> — a panicking man at the wheel of a standing civilian car first asks to get out and does not run; in the doorway he still waits; out, he runs. He stays in a car that moves, in a police car, and
+        /// in custody. 🔴 Red-proofs (compiling): the car not asked about ⇒ he runs from his seat · the doorway not ⇒ he runs in it · the speed, the side, the custody not ⇒ he gets out there.
+        /// </summary>
+        [Theory]
+        [InlineData("standing", true)]
+        [InlineData("moving", false)]
+        [InlineData("police", false)]
+        [InlineData("cuffed", false)]
+        public void CE13419_APanickingDriver_GetsOutFirst_ThenRuns(string how, bool leaves)
+        {
+            var w = new World();
+            var car = w.Repo.CreateEntity();
+            w.Repo.AddComponent(car, new SimTransform { Position = new Vector3(100, 200, 0), Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(car, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            w.Repo.AddComponent(car, new EntityInfo { ForceId = how == "police" ? ForceId.Friend : ForceId.Neutral });
+            w.Repo.AddComponent(car, new global::CarKinem.Core.VehicleState { Speed = how == "moving" ? 5f : 0f });
+            w.Repo.AddComponent(car, new SimVelocity { Linear = new Vector3(how == "moving" ? 5f : 0f, 0f, 0f) });
+            var list = new PassengerBuffer { Count = 1 };
+            list.Passengers[0] = w.Unit;
+            w.Repo.AddComponent(car, list);
+            w.Repo.AddComponent(w.Unit, new IsEmbarkedTag { VehicleEntity = car, Seat = 0 });
+            w.Repo.AddComponent(w.Unit, new InteractionChannel());
+            if (how == "cuffed") w.Repo.AddComponent(w.Unit, new Custody { Restrained = 1 });
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.Value = 1f; fear.FrightFrom = new Vector3(80, 200, 0); fear.HasFrightFrom = 1;
+            var p = CivilianBehavior.Defaults();
+            var ws = new CivilianBehavior.PanicState();
+            void Panic() => CivilianBehavior.Panic(ref p, ref ws, w.Unit, w.Repo);
+            Panic();
+            Assert.Equal(leaves, w.Repo.GetComponentRO<InteractionChannel>(w.Unit).ActiveAction == Fdp.Toolkit.Behavior.BehaviorConstants.ActionIdDisembark);
+            if (!leaves) return;
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            w.Repo.GetComponentRW<InteractionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;
+            w.Repo.RemoveComponent<IsEmbarkedTag>(w.Unit);
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle, Vehicle = car, Duration = 5.8f });
+            Panic();
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);                       // in the doorway
+            w.Repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(w.Unit);
+            Panic();
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            Assert.Equal(0, w.Repo.GetComponentRO<InteractionChannel>(w.Unit).ActiveAction);                // the channel given back
+        }
+
         /// <summary>⭐ <c>CE-2236</c> (R-4035) — inside, he hides for a time drawn from [HideMin, HideMax], then deletes himself: ONE
         /// <c>DestroyEntityCommand</c> naming his network id, not one per frame.</summary>
         [Fact]
