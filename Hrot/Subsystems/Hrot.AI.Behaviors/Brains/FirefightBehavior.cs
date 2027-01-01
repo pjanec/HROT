@@ -29,6 +29,8 @@ namespace Hrot.AI.Behaviors.Brains
     public struct FirefightState
     {
         public byte Started, Stage, CrewCount;
+        /// <summary>⭐ CE-13436 — 1 while it is still on the way through the traffic (beacon and siren).</summary>
+        public byte Responding;
         public SimInstant StartedAt, Since;
         public Vector3 Stand;
         public Entity Crew0, Crew1, Crew2, Crew3;
@@ -47,6 +49,8 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public const int MaxCrew = 4;
         public const float DefaultStandOffMetres = 25f, DefaultSearchMetres = 25f, DefaultSeconds = 900f, DriveSpeed = 8f, ArriveMetres = 3f;
+        /// <summary>⭐ <c>CE-13436</c> — farther than this from where it stops, it drives through the traffic with right of way (beacon and siren) at this speed; the last metres are its own careful drive.</summary>
+        public const float RespondBeyondM = 80f, RespondSpeed = 14f;
         /// <summary>How long the crew may take getting out (s) before the engine gives the orders to whoever is out.</summary>
         public const float DismountSeconds = 15f;
 
@@ -85,7 +89,8 @@ namespace Hrot.AI.Behaviors.Brains
             double now = world.SimulationTime;
             var at = world.GetComponentRO<SimTransform>(self).Position;
             if (s.Started == 0) { s.Started = 1; s.StartedAt = (SimInstant)now; s.Since = (SimInstant)now; }
-            if (now - (double)s.StartedAt >= p.Seconds) { ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor); return NodeStatus.Success; }
+            if (now - (double)s.StartedAt >= p.Seconds) { EmergencyRunBehavior.SetBeacon(world, self, false); ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor); return NodeStatus.Success; }
+            if (s.Stage != 0 && s.Responding == 0) EmergencyRunBehavior.SetBeacon(world, self, true);   // ⭐ CE-13436 — at work it keeps its beacon (the one helper every emergency vehicle uses)
             switch (s.Stage)
             {
                 case 0:   // where to stop, and who rides
@@ -94,7 +99,11 @@ namespace Hrot.AI.Behaviors.Brains
                     TakeCrew(world, self, ref s);
                     s.Stage = 1; s.Since = (SimInstant)now;
                     if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(s.Stand.X, s.Stand.Y)) <= ArriveMetres) { s.Stage = 2; return NodeStatus.Running; }
-                    return world.HasComponent<LocomotionChannel>(self) && LocomotionMoveTo.Issue(world, self, s.Stand, DriveSpeed, ArriveMetres, onSurface: true) ? NodeStatus.Running : NodeStatus.Failure;
+                    if (!world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
+                    // ⭐ CE-13436 — a fire engine on call has right of way in the traffic, beacon and siren on (LightRuleSystem). ⛔ Before, it drove across the city at 8 m/s, dark and silent (lc-showcase-square)
+                    if (Flat(at, s.Stand) > RespondBeyondM && EmergencyRunBehavior.TrafficRuns(world)
+                        && LocomotionMoveTo.Issue(world, self, s.Stand, RespondSpeed, ArriveMetres, onSurface: true, roadUse: Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority)) { s.Responding = 1; return NodeStatus.Running; }
+                    return LocomotionMoveTo.Issue(world, self, s.Stand, DriveSpeed, ArriveMetres, onSurface: true) ? NodeStatus.Running : NodeStatus.Failure;
                 }
                 case 1:   // drive there
                 {
@@ -102,6 +111,15 @@ namespace Hrot.AI.Behaviors.Brains
                     //   past the fire, and round again (ir-incident-fire: along the burning wall, damaged).
                     if (TooNearAFire(world, now, at, p.Target, p.SearchMetres, p.StandOffMetres)) { LocomotionMoveTo.Stop(world, self); s.Stage = 2; s.Since = (SimInstant)now; return NodeStatus.Running; }
                     var moving = LocomotionMoveTo.Status(world, self);
+                    if (s.Responding != 0)
+                    {
+                        if (moving == NodeStatus.Running && Flat(at, s.Stand) > RespondBeyondM) return NodeStatus.Running;
+                        s.Responding = 0;   // near the scene, or the traffic let go of it: the rest it drives itself
+                        // from the side it came by: 📐 the stand chosen at the station lay beyond the fire from where the streets brought it (lc-showcase-square)
+                        s.Stand = StandOff(at, p.Target, ClearOfFires(world, now, at, p.Target, p.SearchMetres, p.StandOffMetres));
+                        if (Flat(at, s.Stand) <= ArriveMetres) { s.Stage = 2; s.Since = (SimInstant)now; return NodeStatus.Running; }
+                        return LocomotionMoveTo.Issue(world, self, s.Stand, DriveSpeed, ArriveMetres, onSurface: true) ? NodeStatus.Running : NodeStatus.Failure;
+                    }
                     if (moving == NodeStatus.Running) return NodeStatus.Running;
                     s.Stage = 2; s.Since = (SimInstant)now;   // arrived, or stopped short: the crew gets out here
                     return NodeStatus.Running;
@@ -125,6 +143,7 @@ namespace Hrot.AI.Behaviors.Brains
                     // ⭐ CE-13331 FR-4 — the MONITOR follows the same water order as the crew
                     if (!ExtinguishBehavior.PrioritySpot(world, now, p.Target, p.SearchMetres, at, out Vector4 fire))   // ⭐ CE-13350 — W is the spot radius
                     {
+                        EmergencyRunBehavior.SetBeacon(world, self, false);
                         ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor);
                         return NodeStatus.Success;
                     }
@@ -230,6 +249,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-18115</c> ③ — the monitor is laid again when its aim has moved this far (m): less than its splash (2.5 m), more than a rolling engine's jitter.</summary>
         public const float ReaimMetres = 1f;
 
+        private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
+
         private static void TakeCrew(EntityRepository world, Entity self, ref FirefightState s)
         {
             s.CrewCount = 0;
@@ -238,7 +259,7 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < buf.Count && s.CrewCount < MaxCrew; i++)
             {
                 var man = buf.Passengers[i];
-                if (man.IsNull) continue;
+                if (man.IsNull || IncidentScene.IsDriver(world, self, man)) continue;   // ⭐ CE-13436 — the driver stays at the wheel: he works the pump and the monitor
                 SetCrew(ref s, s.CrewCount++, man);
             }
         }
@@ -253,12 +274,15 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The crew's order, built once per (house, radius) per thread — ⛔ never a string per tick (the hot-path rule).</summary>
-        private static string ExtinguishJson(EntityRepository world, in FirefightParams p)
+        private static string ExtinguishJson(EntityRepository world, in FirefightParams p) => ExtinguishJson(p.Target, p.SearchMetres);
+
+        /// <summary>The same order from the fire commander: a crewman back from a rescue (<c>FireResponse</c>).</summary>
+        internal static string ExtinguishJson(Vector3 target, float searchMetres)
         {
-            if (t_json != null && t_jsonFor == p.Target && t_jsonRadius == p.SearchMetres) return t_json;
-            t_json = JsonSerializer.Serialize(new ExtinguishParamsJsonDto { Target = p.Target, SearchMetres = p.SearchMetres },
+            if (t_json != null && t_jsonFor == target && t_jsonRadius == searchMetres) return t_json;
+            t_json = JsonSerializer.Serialize(new ExtinguishParamsJsonDto { Target = target, SearchMetres = searchMetres },
                                               Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
-            t_jsonFor = p.Target; t_jsonRadius = p.SearchMetres;
+            t_jsonFor = target; t_jsonRadius = searchMetres;
             return t_json;
         }
         [ThreadStatic] private static string? t_json;

@@ -99,6 +99,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Truck_Ambulance] = D(1, 1, 0, 81, 211, 0, 0),                  // ⭐ CE-13296 ambulance — Car · HROT 211
             [TkbEntityTypes.Car_NewsVan] = D(1, 1, 0, 81, 212, 0, 0),                      // ⭐ CE-13296 news van — Car · HROT 212
             [TkbEntityTypes.Car_PoliceCruiser] = D(1, 1, 0, 81, 213, 0, 0),                // ⭐ CE-3924 police cruiser — Car · HROT 213
+            [TkbEntityTypes.Car_Taxi] = D(1, 1, 0, 81, 214, 0, 0),                         // ⭐ CE-13444 taxi — Car · HROT 214
             [TkbEntityTypes.Heli_AirAmbulance] = D(1, 2, 0, 21, 210, 0, 0),                // ⭐ CE-13296 air ambulance — utility helicopter · HROT 210
             [TkbEntityTypes.Heli_Police] = D(1, 2, 0, 21, 211, 0, 0),                      // ⭐ CE-13296 police helicopter · HROT 211
             [TkbEntityTypes.Heli_News] = D(1, 2, 0, 21, 212, 0, 0),                        // ⭐ CE-13296 news helicopter · HROT 212
@@ -378,6 +379,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Station_Fire] = D(5, 1, 0, 30, 211, 0, 0),                     // ⭐ CE-13294 fire station · 211
             [TkbEntityTypes.Station_Police] = D(5, 1, 0, 30, 212, 0, 0),                   // ⭐ CE-13294 police station · 212
             [TkbEntityTypes.Station_News] = D(5, 1, 0, 30, 213, 0, 0),                     // ⭐ CE-13294 news station · 213
+            [TkbEntityTypes.Station_Taxi] = D(5, 1, 0, 30, 214, 0, 0),                     // ⭐ CE-13444 taxi station · 214
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)
             [TkbEntityTypes.TrafficCar] = D(1, 1, 0, 81, 0, 0, 200),   // SUMO car — HROT Car + extra 200 = SUMO traffic car
         };

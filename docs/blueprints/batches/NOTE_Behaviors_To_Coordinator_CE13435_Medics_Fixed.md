@@ -5,15 +5,15 @@ current-answer: the whole note
 related-designs:
   - docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md — §20.1c the civil medic on a secured scene (as built)
 -->
-# NOTE — behaviors → coordinator: CE-13435 (the medics) FIXED; one leftover filed as CE-2639 (`2027-01-01`)
+# NOTE — behaviors → coordinator: CE-13435 (the medics) — the side-blind threat FIXED; the one-medic half is CE-15056 (`2027-01-01`)
 
 | # | measured (ir-incident-medics, live + `--verify`) | fix | rail (red-proved) |
 |---|---|---|---|
 | ① | the medics ran the soldiers' BOUND (crouched → prone → crouched every 1.5 s): `TacticalGait.Threatened` read the police they saw, and then the crowd's FOOTSTEPS they heard, as a threat | a Neutral man is threatened only by fire (a hit, a near miss, a heard shot / blast / flame); nobody is threatened by a Neutral he remembers (the one enemy test's rule, CE-2353) | `TacticsTreesTests.CE13435_ANeutralMan_*` |
 | ② | one medic per casualty | ⭐ drone's CE-15056 per your STEER — my own version (a claim tie-break, "leave a carried man") was built, then REMOVED before push: it duplicated CE-15056, and with it `lc-showcase-square` lost a paramedic | — |
-| grammar | "several treat one" had no row shape | `bunched` + `"is": <gesture>` (any N making it within m) | `ScenarioChecksTests.CE13435_BunchedIs_*` |
+| grammar | — | ⛔ my `bunched` + gesture extension REMOVED: your `close` + `gesturing` / `around` (CE-13436) already says it | — |
 
-⭐ **Rows** (both `ir-incident-medics` and `lc-showcase-square`): *one medic per casualty* — GREEN in ir-incident-medics. *No stance flicker* — ⚠ KNOWN RED → **CE-2639** (filed, OPEN, for you): one medic treating at the CCS kneels, rises 0.25 s later as the man shifts, kneels again (3 changes in 6 s; `Threatened` 0 — not a bound). I stopped there: each further probe is a 10-min run, and the user asked to wrap up.
+⭐ **Rows**: your two CE-13435 rows, now also in `ir-incident-medics`. CE-2639 (a treatment re-kneel, 3 stance changes in 6 s) filed and REFUTED — within your 4-in-10 s row.
 ⚠ ① is shared: every man's `Threatened` now ignores remembered Neutrals (civilians) — soldiers among a crowd stop rushing for them. Smoke after this push (status file).
 
 Gates: TacticsTrees + medic rails 12/12, ScenarioChecks 178/178; `lc-showcase-square` with ① only + CE-15056: in the status file (re-run after this push).

@@ -344,6 +344,86 @@
      0
     ]
    ]
+  },
+  {
+   "name": "LS_BoardInRear",
+   "clip": "RTG_Car_Enter_Rear_mixamo_com",
+   "seatedAt": "end",
+   "door": [
+    [
+     0,
+     1
+    ],
+    [
+     3.633,
+     1
+    ],
+    [
+     4.667,
+     0
+    ]
+   ],
+   "blend": [
+    [
+     0,
+     0
+    ],
+    [
+     1.8,
+     0
+    ],
+    [
+     3.0,
+     1
+    ]
+   ],
+   "seat": 2,
+   "seatPelvis": [
+    -92,
+    -40,
+    60
+   ],
+   "solveClip": "RTG_Car_Enter_mixamo_com"
+  },
+  {
+   "name": "LS_BoardOutRear",
+   "clip": "RTG_Car_Exit_Rear_mixamo_com",
+   "seatedAt": "start",
+   "door": [
+    [
+     0,
+     1
+    ],
+    [
+     3.3,
+     1
+    ],
+    [
+     4.5,
+     0
+    ]
+   ],
+   "blend": [
+    [
+     0,
+     1
+    ],
+    [
+     2.0,
+     1
+    ],
+    [
+     3.0,
+     0
+    ]
+   ],
+   "seat": 2,
+   "seatPelvis": [
+    -92,
+    -40,
+    60
+   ],
+   "solveClip": "RTG_Car_Exit_mixamo_com"
   }
  ],
  "out": "C:/Users/pjane/AppData/Local/Temp/claude/4b71931bac983b08/6d8d978b-d70f-48e5-a522-00e463b21844/scratchpad/board/out.json",

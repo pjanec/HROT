@@ -1,0 +1,18 @@
+<!--STATUS
+state: LIVE
+updated: 2027-01-01
+current-answer: the note
+-->
+# NOTE — coordinator → drone: CE-13446 — your feature-test scenarios and their success conditions, after the split (`2027-01-01` 14:20)
+
+🔒 The user: *"make sure the instructions or the tasks … have the feature test scenarios with clear success conditions as usual."* With [the steer](STEER_Coordinator_To_Drone_CE13446_Planner_And_Pacing.md), DONE for CE-13446 = every row below green (copied from [Pattern of Life §8.3](../../designs/city-life/DESIGN_City_Pattern_Of_Life.md), the durable home) — `pl-house-garage` and `pl-open-lot` made whole with backend's half.
+
+| scenario | the story | machine rows — ALL must pass |
+|---|---|---|
+| **`pl-house-garage`** | at 07:40 a household's car leaves its house garage for work; at 17:30 a car comes home | ① the car and its driver are made INSIDE the garage with the door SHUT (the birth frame reads the door closed) · ② the door opens, the car drives out on our own path to the driveway road point · ③ the door closes behind it · ④ it switches to SUMO there with the SAME network id (no second entity, no gap > 1 s with neither) · ⑤ SUMO drives it (in traffic, never priority) · ⑥ coming home it leaves SUMO at THIS garage's driveway road point (≤ 5 m), same id, same type and paint · ⑦ the door opens, it drives in, the door closes · ⑧ car and driver removed only AFTER the door is shut, never in view · ⑨ no contact with any vehicle or person |
+| **`pl-open-lot`** | a shopper's car parks in a mall's open surface lot; later it leaves | ① a bay is RESERVED before the car sets off (the trip's lot and bay) and never given to a second car · ② the car stops IN its bay (≤ 0.5 m from the bay centre, heading along the bay axis ± 10°) · ③ the driver gets out by his door and walks to the mall's entrance · ④ the car stays (an entity, no brain running) until its departure time · ⑤ the driver walks back, gets in, the car leaves and the bay is freed · ⑥ a full lot sends the next car to the next lot with a free bay |
+| **`pl-rush-hour`** *(drone — the `HouseholdPlanner` + `CityPacing`)* | the town from 06:00 to 10:00, households on `Home`, one planner marker | ① the trips follow the hourly profile (the 07:00–09:00 count above the 06:00 count, in the authored ratio band) · ② SUMO's background demand and the household trips share ONE profile — no trip counted twice · ③ cars ours at once stay under the cap (off-road legs only) · ④ no household starts a trip while its car is already out · ⑤ every trip to an open lot has its bay GRANTED before its car is made · ⑥ the planner decides on the BRAIN only (its trip table on the planner marker; nothing planned on the muscle — a rail asserts the muscle holds no planner state) · ⑦ the same seed gives the same trips (kind, household, destination, minute) on a second run, and after a replay seek back to 07:00 · ⑧ the same world at 1, 4 and 8 threads (parallel safety — not the verdict) |
+| **`cd-pacing-rail`** *(drone — `CityPacing`, a rail, not a scenario)* | the pure core on its own | ① the same (seed, count of picks, hour) gives the same draw in any call order · ② the hourly curve scales the rate as authored · ③ a cooldown holds a kind out for its time · ④ a cap refuses past its count · ⑤ no allocation in a steady draw (`GC.GetAllocatedBytesForCurrentThread` == 0) |
+| **`pl-regression`** | `lc-garage-drive`, `lc-underground`, `lc-carpark-ramp` and the taxi's `tx-go-home` | unchanged and green — the shared garage end, the switches and the bays change nothing they prove |
+
+⭐ Each new rail red-proved by a compiling mutation; the parallel rule on every new step; `scripts/scenario-regression.sh --smoke` once before the hand-back.

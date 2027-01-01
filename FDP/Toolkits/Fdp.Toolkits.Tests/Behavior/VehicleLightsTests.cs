@@ -196,6 +196,46 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ CE-3936 — no flicker: a crew that put its beacon on (the SWITCH bit, as <c>EmergencyRunBehavior.SetBeacon</c> writes it) keeps it lit on every
+        /// frame while it stands (stuck, on scene), silent; and the siren has hysteresis — it starts above <see cref="LightRuleSystem.SirenMovingMps"/>, keeps
+        /// down to <see cref="LightRuleSystem.SirenKeepMps"/>, so a crawl in a jam does not wail on-off. 🔴 Red-proof (compiles): the keep speed = the start speed ⇒
+        /// the 0.4 m/s frame goes silent ⇒ red (and <c>SetBeacon</c> writing the beacon bit alone ⇒ the standing car goes dark next frame).
+        /// </summary>
+        [Fact]
+        public void CE3936_ASwitchedBeacon_StaysLitWhileStanding_AndTheSirenHoldsThroughACrawl()
+        {
+            RegisterEmergencyTypes();
+            var standing = Put(Ambulance, HeatSourceState.Idle);
+            Step();
+            var l = _w.GetComponentRO<VehicleLights>(standing);
+            l.Emergency = (byte)(l.Emergency | VehicleLights.BeaconSwitchBit | VehicleLights.SirenSwitchBit | VehicleLights.BeaconBit);   // what SetBeacon writes (responding)
+            _w.SetComponent(standing, l);
+            for (int i = 0; i < 10; i++)
+            {
+                Step();
+                var now = _w.GetComponentRO<VehicleLights>(standing);
+                Assert.True(now.Beacon && !now.Siren, $"frame {i}: the switched beacon stays lit and silent while he stands");
+            }
+
+            var car = Drive(Ambulance, RoadUse.InTrafficPriority, 10f);
+            void Speed(float mps) => _w.SetComponent(car, new SimVelocity { Linear = new System.Numerics.Vector3(mps, 0f, 0f) });
+            Step(); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);          // driving to the incident: the siren
+            Speed(0.4f); Step(); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);   // a crawl keeps it
+            Speed(0.1f); Step(); Assert.False(_w.GetComponentRO<VehicleLights>(car).Siren); // stuck: beacon only
+            Assert.True(_w.GetComponentRO<VehicleLights>(car).Beacon);
+            Speed(0.4f); Step(); Assert.False(_w.GetComponentRO<VehicleLights>(car).Siren);  // a creep does not start it again
+            Speed(5f); Step(); Assert.True(_w.GetComponentRO<VehicleLights>(car).Siren);   // really driving again
+
+            // a crew RESPONDING without a priority move (the police car to its stand: StronglyPrefer) sounds its siren while it moves — its siren switch
+            var toStand = Drive(Ambulance, RoadUse.StronglyPrefer, 8f);
+            Step(); Assert.False(_w.GetComponentRO<VehicleLights>(toStand).Siren);             // not responding: no siren
+            var r = _w.GetComponentRO<VehicleLights>(toStand);
+            r.Emergency = (byte)(r.Emergency | VehicleLights.BeaconSwitchBit | VehicleLights.SirenSwitchBit | VehicleLights.BeaconBit);
+            _w.SetComponent(toStand, r);
+            Step(); Assert.True(_w.GetComponentRO<VehicleLights>(toStand).Siren && _w.GetComponentRO<VehicleLights>(toStand).Beacon);
+        }
+
+        /// <summary>
         /// ⭐ CE-13297 (§6g) — beacon = switched on OR driving with priority; siren = that AND moving with priority; only an emergency-service type; a blackout
         /// shows nothing and keeps the switch; the steady frame allocates nothing. 🔴 Red-proofs: the moving test dropped ⇒ the stopped one sounds; the service
         /// test dropped ⇒ the plain van flashes.

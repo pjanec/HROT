@@ -113,7 +113,7 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ U-3 <c>gizmo</c>: <c>"inReview": true | false</c> — the cue holds only while the cluster IS (or is NOT) showing a review (the same read the <c>training</c> cue's <c>flow(n).review</c> makes), so a count is tied to the review frames, whose <c>rel</c> no <c>after</c> row can name.</summary>
         public bool? InReview { get; init; }
         /// <summary>⭐ <c>CE-2539</c> (DESIGN_Combat_Realism_Pack §4) — <c>flicker</c>: what flickers, <c>stance</c> (the brain's <c>StanceIntent.TargetStance</c>) or
-        /// <c>heading</c> (the body's yaw reversing).</summary>
+        /// <c>heading</c> (the body's yaw reversing); ⭐ <c>CE-13436</c> — or <c>field</c>: the value at <see cref="Path"/> (a beacon going on and off).</summary>
         public string? What { get; init; }
         /// <summary>⭐ CE-2539 <c>flicker</c>: how many changes (stance) or reversals (heading) within <see cref="Over"/> make a flicker.</summary>
         public int Changes { get; init; }
@@ -121,6 +121,10 @@ namespace Hrot.Editor.Director
         public double Over { get; init; }
         /// <summary>⭐ CE-2539 <c>flicker heading</c>: the smallest swing (degrees) that counts as a turn.</summary>
         public double Deg { get; init; } = 45d;
+        /// <summary>⭐ <c>CE-13436</c> <c>close</c>: at least this many of the units <c>who</c> names stand within <see cref="M"/> of the SAME live unit <see cref="From"/> names (0: not asked).</summary>
+        public int Around { get; init; }
+        /// <summary>⭐ <c>CE-13436</c> <c>close</c>: only the units making this gesture count (<c>Demeanour.Kind</c>, e.g. <c>Treating</c>).</summary>
+        public string? Gesturing { get; init; }
         /// <summary>⭐ CE-2539 <c>slow</c>: the pace (m/s) under which a moving man is slow.</summary>
         public double Speed { get; init; }
 
@@ -1537,6 +1541,7 @@ namespace Hrot.Editor.Director
             string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
             bool? inReview = null;   // ⭐ U-3 — gizmo
             bool? planned = null; (string, JsonNode?)? routeLength = null; System.Numerics.Vector2? ends = null, passes = null, avoids = null;   // ⭐ CE-5130 — route
+            int around = 0; string? gesturing = null;   // ⭐ CE-13436 — close
             string? what = null; int changes = 0; double over = 0d, deg = 45d, speed = 0d;   // ⭐ CE-2539 — flicker / slow
             double forSeconds = 0d;
             var also = new List<(string, string, JsonNode?)>();
@@ -1616,6 +1621,8 @@ namespace Hrot.Editor.Director
                         tolGiven = true;
                         if (v is JsonValue tolv && tolv.TryGetValue<double>(out var td) && td >= 0d && td <= 180d) tol = td; else problems.Add($"{where}: tol is degrees, 0..180");
                         break;
+                    case "around": around = v is JsonValue arv && arv.TryGetValue<int>(out var arn) ? arn : -1; break;   // ⭐ CE-13436
+                    case "gesturing": gesturing = v?.ToString() ?? ""; break;
                     case "what": what = v?.ToString(); break;                     // ⭐ CE-2539 — flicker: stance | heading
                     case "changes": changes = v is JsonValue chv && chv.TryGetValue<int>(out var chn) ? chn : -1; break;
                     case "over": over = v is JsonValue ovv2 && ovv2.TryGetValue<double>(out var ovd) ? ovd : -1d; break;
@@ -1849,10 +1856,6 @@ namespace Hrot.Editor.Director
             {
                 if (parsed.Who == null) problems.Add($"{where}: a bunched cue needs who (the group, e.g. \"*Red Squad 1 \")");
                 if (m <= 0f) problems.Add($"{where}: a bunched cue needs m (metres from the group's centre, > 0)");
-                // ⭐ CE-13435 — "is": a GESTURE: only the men making it count, and the knot is ANY men of them within m of one of them (several knots may
-                //   stand apart — two medics treating one casualty while a third treats another). ⛔ Without "is" the cue is unchanged: all of them, about their centre
-                if (parsed.Is != null && !(parsed.Is is JsonValue bv && Enum.TryParse<Fdp.Toolkit.Combat.GestureKind>(bv.ToString(), false, out _)))
-                    problems.Add($"{where}: a bunched cue's is is a gesture ({string.Join(", ", Enum.GetNames<Fdp.Toolkit.Combat.GestureKind>())})");
             }
             // ⭐ CE-18128 — two hulls run into each other: m = how deep (m), so a mirror's width is no crash
             if (on == "touch")
@@ -1875,7 +1878,8 @@ namespace Hrot.Editor.Director
             if (on == "flicker")   // ⭐ CE-2539 (DESIGN_Combat_Realism_Pack §4)
             {
                 if (parsed.Who == null) problems.Add($"{where}: a flicker cue needs who");
-                if (what is not ("stance" or "heading")) problems.Add($"{where}: a flicker cue's what is stance or heading");
+                if (what is not ("stance" or "heading" or "field")) problems.Add($"{where}: a flicker cue's what is stance or heading or field");
+                if ((what == "field") != (path != null)) problems.Add($"{where}: a flicker cue needs path with what field, and only then");
                 if (changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
                 if (!(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
                 if (!(deg > 0d && deg <= 180d)) problems.Add($"{where}: deg is degrees, 0..180");
@@ -1954,6 +1958,10 @@ namespace Hrot.Editor.Director
                 if (from == null && !hasPoint) problems.Add($"{where}: a {on} cue needs from (a unit or \"@Key\") or point");
                 if (m <= 0f) problems.Add($"{where}: a {on} cue needs m (metres, > 0)");
             }
+            if ((around != 0 || gesturing != null) && on != "close") problems.Add($"{where}: around and gesturing belong to a close cue");
+            else if (around != 0 && (around < 2 || from == null)) problems.Add($"{where}: around is a whole count >= 2 of the units round the same from unit");
+            if (gesturing != null && !Enum.TryParse<Fdp.Toolkit.Combat.GestureKind>(gesturing, true, out _)) problems.Add($"{where}: '{gesturing}' is no gesture ({string.Join(", ", Enum.GetNames<Fdp.Toolkit.Combat.GestureKind>())})");
+            if (on is "cover" or "bunched" or "still" or "exposed" or "touch" or "far" or "close") { }
             else if (on == "between")
             {
                 if (parsed.Who == null) problems.Add($"{where}: a between cue needs who (the units that must or must not be in the corridor)");
@@ -1973,7 +1981,7 @@ namespace Hrot.Editor.Director
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
             if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
-            return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
+            return new CheckCue { Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
                                  Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
                                  In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }

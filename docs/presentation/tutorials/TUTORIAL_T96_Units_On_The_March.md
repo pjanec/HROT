@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R86 (this row, CE-13266)
   - docs/designs/aggregate-units/DESIGN_Aggregate_Squad.md — ⭐ the owning design: a unit as ONE entity
@@ -10,6 +11,23 @@ related-designs:
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_10.md — batch 10 row 4 (dispatched at `f685360120`)
 -->
 # T96 — Units on the march  *(batch 10 row 4, CE-13266)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+Two keys. `tut-96-units-on-the-march` on `test-town`: KEY96a · `tut-96b-the-squad-becomes-men` on `cqb-village`: KEY96b
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 96.1 | 🖥 | *New scenario…* ▸ **test-town** ▸ *Add Entity ▸ Friendly… ▸* **Infantry Platoon**, footer **as one unit**, dragged east | Twenty-seven men. One counter. |
+| 96.2 | 🖥 | **Orders ▸ Move**, *Pick Map* across the town, **Road use** *prefer* ▸ **Apply** | Stay on the streets. |
+| 96.3 | 🎬 | Preview: the counter goes down one street and up the other; its order ends when the tail is in | The head is there. The tail is not. |
+| 96.4 | 🖥 | *New scenario…* ▸ **cqb-village** ▸ **Infantry Squad**, **as one unit**; **Defend**, *Position* on the tall house ▸ **Apply** | Hold that house. |
+| 96.5 | 🖥 | three Hostile **InfantrySoldier** 280 m north, facing it | Too close for a counter. |
+| 96.6 | 🎬 | Preview: nine men stand in the house, four of them upstairs | Each is already at his post. |
+
+**Weak spots — shown, not hidden:** the men appear; nobody is seen walking in. On foot a unit with *Road use* unset crosses the open ground.
+
+**Editor gaps found:** ⭐ [CE-18140](../../blueprints/Blueprint_Issues_Tracker.md): a unit placed as one unit ignored its order's *Road use* — fixed. ⛔ §3's "no way to place an aggregate" was wrong: the picker's footer *as one unit* (CE-6628) is it.
 
 ## 1 · ⭐ What it teaches — **a unit is ONE entity until it cannot be**
 

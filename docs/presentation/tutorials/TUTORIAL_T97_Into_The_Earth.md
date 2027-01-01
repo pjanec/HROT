@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-01
+current-answer: §0 the answer key and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R87 (this row, CE-13267)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_10.md — batch 10 row 5 (dispatched at `f685360120`)
@@ -9,6 +10,20 @@ related-designs:
   - docs/DESIGN_Simulated_User_Input.md — the walk's traps
 -->
 # T97 — Into the earth  *(batch 10 row 5, CE-13267)*
+
+## 0 · The answer key and the final takes — walked `2027-01-01`, through the UI only
+
+`scenarios/tutorials/tut-97-into-the-earth` on `city-battle`: KEY97
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 97.1 | 🖥 | **city-battle** ▸ the terrain strip ▸ **Earthworks ▸ Underground post**, press and drag EAST | Its door looks where you drag. |
+| 97.2 | 🖥 | Friendly **Rifleman** east of it ▸ **Move**, *Pick Map* on the post, then type the depth in *z*: **−3.8**, *Speed* 2 ▸ **Apply** | The map is flat. The world is not. |
+| 97.3 | 🎬 | Preview: he goes in by the door, down the stair, into the lower room | Six metres of earth over him. |
+
+**Weak spots — shown, not hidden:** the pick gives the ground above; the depth is typed (CE-18103).
+
+**Editor gaps found:** ⭐ [CE-18138](../../blueprints/Blueprint_Issues_Tracker.md): a post placed facing east opened to the west — fixed.
 
 ## 1 · ⭐ What it teaches — **the map has a THIRD dimension, and cover is made of it**
 

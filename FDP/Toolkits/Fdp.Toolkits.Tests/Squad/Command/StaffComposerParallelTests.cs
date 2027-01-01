@@ -1,3 +1,4 @@
+using Fdp.Toolkit.Replication.Components;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -110,6 +111,45 @@ namespace Fdp.Toolkits.Tests.Squad.Command
                 var par = Run(true, t);
                 Assert.Equal(serial.Reports, par.Reports);
                 Assert.Equal(serial.Sent, par.Sent);
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13439</c> — a civil responder (an emergency-service vehicle, or a squad under a civil unit) files no SPOT for a launch its men heard; a military
+        /// one still does. 🔴 Red-proofs: the gate off · the chain above him not read.</summary>
+        [Fact]
+        public void CE13439_ACivilResponder_FilesNoSpot_ASoldierStillDoes()
+        {
+            var (w, cs, men) = World(3);
+            using (w)
+            {
+                w.RegisterComponent<TkbIdentity>();
+                var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+                var car = new Fdp.Interfaces.TkbTemplate("police car", 9001);
+                car.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Police });
+                db.Register(car);
+                db.Register(new Fdp.Interfaces.TkbTemplate("crew", 9002) { DisType = new DISEntityType { Kind = DisCodes.Kind.Unit, Category = DisCodes.UnitCategory.Police } });
+                w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+                w.AddComponent(cs[0], new TkbIdentity { TkbType = (TkbTypeId)9001L });
+                var crew = w.CreateEntity();
+                w.AddComponent(crew, new TkbIdentity { TkbType = (TkbTypeId)9002L });
+                w.AddComponent(crew, w.GetComponentRO<UnitSubordinate>(cs[1]));
+                w.SetComponent(cs[1], new UnitSubordinate { Commander = crew });
+
+                var composer = new StaffComposerSystem();
+                var spotted = new HashSet<int>();
+                for (int f = 0; f < 60; f++)
+                {
+                    w.SetSingleton(new GlobalTime { TotalTime = 1.0 + f * 0.1, DeltaTime = 0.1f, TimeScale = 1f });
+                    if (f == 0)
+                        for (int c = 0; c < 3; c++)
+                            w.Bus.Publish(new SoundContactEvent { Observer = men[c][0], X = 500 * c, Y = 500, Radius = 50f, Kind = (byte)Fdp.Toolkit.Perception.Signatures.SoundKind.Shot, Family = (byte)Fdp.Toolkit.Tkb.Domain.SoundFamily.Gun });
+                    w.Bus.SwapBuffers();
+                    composer.Execute(w, 0.1f);
+                    w.Bus.SwapBuffers();
+                    foreach (var n in w.ReadManagedEvents<SquadReportNotification>())
+                        if (n.Report.Kind == ReportKind.Spot) spotted.Add(n.FromUnit.Index);
+                }
+                Assert.Equal(new[] { cs[2].Index }, spotted.ToArray());
             }
         }
 

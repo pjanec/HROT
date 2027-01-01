@@ -3489,46 +3489,6 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
-    /// ⭐ <c>CE-13435</c> — <c>bunched</c> with <c>is</c> (a gesture): only the men making it count, and ANY <c>men</c> of them within <c>m</c> of one of them is a knot —
-    /// two medics treating side by side while a third treats a man 20 m off holds; each medic alone at his own casualty does not; a medic standing by (no gesture) is not
-    /// counted. A gesture the grammar does not know is named. 🔴 Red-proof: the gesture filter ignored ⇒ the bystander beside the lone treater makes a knot ⇒ red.
-    /// </summary>
-    [Fact]
-    public void CE13435_BunchedIs_CountsOnlyTheGesture_AnyKnotOfThem()
-    {
-        var checks = Parse("""
-            { "runFor": 10, "expect": [
-                {"name": "two treat one", "on": "bunched", "who": "*Pair ", "is": "Treating", "m": 1.6, "men": 2},
-                {"name": "apart", "on": "bunched", "who": "*Solo ", "is": "Treating", "m": 1.6, "men": 2}] }
-            """, out var problems);
-        Assert.Empty(problems);
-        var w = new FakeWorld();
-        void Man(string name, int id, double x, string gesture)
-        {
-            w.U.Ids[name] = id;
-            w.Comps[id] = new JsonObject
-            {
-                ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 },
-                ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, 0, 0) },
-                ["Demeanour"] = new JsonObject { ["Kind"] = gesture },
-            };
-        }
-        Man("Pair A", 1, 0.0, "Treating");
-        Man("Pair B", 2, 1.4, "Treating");   // the other side of the same man
-        Man("Solo C", 3, 20.0, "Treating");  // his own casualty, 20 m off
-        Man("Solo D", 4, 21.0, "None");      // standing by C, not treating
-        var book = new ConditionBook(checks, w, 0);
-        book.Observe(1);
-        book.Finish(10);
-        var v = book.Verdicts().ToDictionary(x => x.Name);
-        Assert.True(v["two treat one"].Ok);
-        Assert.False(v["apart"].Ok);
-
-        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "bunched", "who": "A", "is": "NoSuchGesture", "m": 1}] }""", out var bad);
-        Assert.Contains(bad, p => p.Contains("a bunched cue's is is a gesture", StringComparison.Ordinal));
-    }
-
-    /// <summary>
     /// ⭐ <c>CE-8316</c> — <c>upright</c> on a cover cue: a man lying PRONE counts as using the ground, never as standing in the open — two men in the open, one
     /// of them prone: "all in the open" holds without it and fails with it. 🔴 Red-proof: ignore <c>upright</c> ⇒ the upright row holds ⇒ red.
     /// </summary>
@@ -4016,6 +3976,50 @@ public sealed class ScenarioChecksTests
         book2.Observe(2);
         book2.Finish(3);
         Assert.True(book2.Verdicts().Single(x => x.Name == "R P2 no Friend round hits a Friend man").Ok);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-13436</c> (the user, watching <c>lc-showcase-square</c>) — <c>flicker</c> <c>what: field</c>: a beacon that goes on and off holds, one that came on once does not; <c>close</c> with <c>around</c> and
+    /// <c>gesturing</c>: two medics TREATING the same casualty hold, two treating one each, or a second one only standing by, do not. 🔴 Red-proof: counting each medic near ANY casualty ⇒ "one each" holds ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE13436_ABeaconFlickers_AndTwoMedicsTreatOneCasualty()
+    {
+        var checks = Parse("""
+            { "runFor": 30, "expect": [
+                {"name": "flapping beacon", "on": "flicker", "what": "field", "path": "VehicleLights.Emergency", "who": "Flapper", "changes": 4, "over": 30},
+                {"name": "steady beacon", "on": "flicker", "what": "field", "path": "VehicleLights.Emergency", "who": "Steady", "changes": 4, "over": 30},
+                {"name": "two on one", "on": "close", "who": "*Medic A", "gesturing": "Treating", "from": "*Hurt A", "m": 2, "around": 2, "for": 3},
+                {"name": "one each", "on": "close", "who": "*Medic B", "gesturing": "Treating", "from": "*Hurt B", "m": 2, "around": 2, "for": 3},
+                {"name": "one stands by", "on": "close", "who": "*Medic C", "gesturing": "Treating", "from": "*Hurt C", "m": 2, "around": 2, "for": 3}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld { World = new EntityRepository() };
+        void Body(string name, int id, float x, string? gesture = null, int emergency = 0)
+        {
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 },
+                                           ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, 0, 0) },
+                                           ["VehicleLights"] = new JsonObject { ["Emergency"] = emergency } };
+            if (gesture != null) w.Comps[id]["Demeanour"] = new JsonObject { ["Kind"] = gesture };
+        }
+        var book = new ConditionBook(checks, w, 0);
+        for (int t = 0; t <= 12; t++)
+        {
+            Body("Flapper", 1, 500, emergency: t % 2 == 0 ? 3 : 0);
+            Body("Steady", 2, 600, emergency: t < 2 ? 0 : 3);
+            Body("Hurt A 1", 10, 0); Body("Medic A 1", 11, 1, "Treating"); Body("Medic A 2", 12, -1, "Treating");
+            Body("Hurt B 1", 20, 100); Body("Hurt B 2", 21, 110); Body("Medic B 1", 22, 101, "Treating"); Body("Medic B 2", 23, 111, "Treating");
+            Body("Hurt C 1", 30, 200); Body("Medic C 1", 31, 201, "Treating"); Body("Medic C 2", 32, 199);
+            book.Observe(t);
+        }
+        book.Finish(13);
+        var v = book.Verdicts().ToDictionary(x => x.Name, x => x.Ok);
+        Assert.Equal((true, false, true, false, false), (v["flapping beacon"], v["steady beacon"], v["two on one"], v["one each"], v["one stands by"]));
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "near", "who": "A", "point": [0,0], "around": 2}, {"name": "y", "on": "close", "who": "A", "from": "B", "m": 1, "around": 1}, {"name": "z", "on": "flicker", "what": "field", "who": "A", "changes": 2, "over": 5}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("around and gesturing belong", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("around is a whole count", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("needs path with what field", StringComparison.Ordinal));
     }
 
     /// <summary>

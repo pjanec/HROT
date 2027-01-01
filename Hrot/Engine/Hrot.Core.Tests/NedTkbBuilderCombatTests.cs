@@ -688,6 +688,7 @@ namespace Hrot.Map.Common.Tests
                          (TkbEntityTypes.Station_Fire,     EmergencyService.Fire,      false, new[] { (TkbEntityTypes.Truck_FireEngine, 3) }),
                          (TkbEntityTypes.Station_Police,   EmergencyService.Police,    true,  new[] { (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1) }),
                          (TkbEntityTypes.Station_News,     EmergencyService.News,      false, new[] { (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1) }),
+                         (TkbEntityTypes.Station_Taxi,     EmergencyService.Taxi,      false, new[] { (TkbEntityTypes.Car_Taxi, 4) }),   // ⭐ CE-13444
                      })
             {
                 var t = db.GetByType(type)!;
@@ -709,7 +710,7 @@ namespace Hrot.Map.Common.Tests
             foreach (var (type, service, crew) in new[]
                      {
                          (TkbEntityTypes.Truck_Ambulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Car_NewsVan, EmergencyService.News, 2),
-                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Car_PoliceCruiser, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 0),
+                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Car_PoliceCruiser, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 4),   // ⭐ CE-13436 — was 0: it drove out empty
                          (TkbEntityTypes.Heli_AirAmbulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Heli_Police, EmergencyService.Police, 2),
                          (TkbEntityTypes.Heli_News, EmergencyService.News, 2),
                      })
@@ -775,6 +776,37 @@ namespace Hrot.Map.Common.Tests
                 uint Mask(bool beacon) => Fdp.Toolkit.Behavior.Systems.LightRuleSystem.MaskOf(lights, Fdp.Toolkit.Behavior.Components.LightDiscipline.Normal, dark: false, engine: false, beacon: beacon);
                 Assert.Equal((1u << group, 0u), (Mask(true) & (1u << group), Mask(false) & (1u << group)));
             }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13444</c> (docs/designs/city-life/DESIGN_Taxi_Service.md T-7, T-8) — THE TAXI is the city cruiser's body: the same size, doors and seat places (the passengers' animations fit). Its own are the
+        /// colour, one civilian driver, the roof SIGN instead of a beacon. ⛔ It is no emergency vehicle (no service: no siren, no priority), and SUMO never spawns one by itself.
+        /// 🔴 Red-proofs: an emergency service given to it ⇒ red · the sign left out ⇒ red · a policeman left in the front seat ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13444_TheTaxi_IsTheCruisersBody_WithASignAndACivilianDriver()
+        {
+            var db = BuildDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
+            var taxi = db.GetByType(TkbEntityTypes.Car_Taxi)!;
+            var cruiser = db.GetByType(TkbEntityTypes.Car_PoliceCruiser)!;
+
+            var (a, b) = (taxi.GetDescriptor<BodyGeometryDto>()!, cruiser.GetDescriptor<BodyGeometryDto>()!);
+            Assert.Equal((b.Length, b.Width, b.Height), (a.Length, a.Width, a.Height));
+            Assert.Equal(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(cruiser).Select(o => (o.Id, o.Socket, o.PointX, o.PointY, o.Style)),
+                         Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(taxi).Select(o => (o.Id, o.Socket, o.PointX, o.PointY, o.Style)));
+            var seats = taxi.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(cruiser.GetDescriptor<CarrierDefDto>()!.Seats.Select(s => (s.Role, s.X, s.Y, s.Z)), seats.Select(s => (s.Role, s.X, s.Y, s.Z)));
+            var crew = Assert.Single(seats, s => s.StartWith != 0);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Driver, TkbEntityTypes.Civilian_AdultMale), (crew.Role, crew.StartWith));
+
+            Assert.Null(taxi.GetDescriptor<EmergencyServiceDto>());
+            var lights = Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(taxi);
+            Assert.Equal("light_taxi", Assert.Single(lights, l => l.Kind == LightKind.TaxiSign).Socket);
+            Assert.DoesNotContain(lights, l => l.Kind == LightKind.EmergencyBeacon);
+            Assert.Equal(0f, taxi.GetDescriptor<Fdp.Toolkit.Traffic.TrafficVehicleDto>()!.Weight);
+            Assert.NotEqual(cruiser.DisType, taxi.DisType);
+            Assert.NotEqual(cruiser.GetDescriptor<VisualDefinitionDto>()!.ColorHex, taxi.GetDescriptor<VisualDefinitionDto>()!.ColorHex);
         }
 
         /// <summary>

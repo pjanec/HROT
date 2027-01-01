@@ -12,6 +12,11 @@ namespace Hrot.Core.Tkb
         MechanizedInfantry = 3,
         Artillery = 4,
         Reconnaissance = 5,
+        // ⭐ CE-13439 — the civil services' crews (never a military formation)
+        Police = DisCodes.UnitCategory.Police,
+        FireService = DisCodes.UnitCategory.FireService,
+        Medical = DisCodes.UnitCategory.Medical,
+        CivilOrganisation = DisCodes.UnitCategory.CivilOrganisation,
     }
 
     /// <summary>The echelon of a unit — its DIS Subcategory under <see cref="UnitDis.Kind"/>; the MIL-STD-2525 echelon order,

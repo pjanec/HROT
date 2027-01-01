@@ -129,6 +129,7 @@ note: every quote is verified verbatim by scripts/rulings-check.py; a rotted quo
 | `ship` *(added `2026-12-22` by ship; fighting aboard)* | **`R-16000` – `R-16999`** | `R-16002` *(`R-16000` component ids by symbolic constant only; `R-16001` BitMask512 will not widen)* |
 | `unsafe` *(added `2026-12-22` by unsafe; the remaining drone-war regression scenarios; measured: no `CE-17xxx` / `R-17xxx` anywhere in `docs/`, `.dev/`, `scenarios/`)* | **`R-17000` – `R-17999`** | `R-17000` *(none yet)* |
 | `tutorial` *(added `2026-12-23` by coordinator; the editor tutorials, queue B of PLAN_Tutorials)* | **`R-18000` – `R-18999`** | `R-18002` *(R-18001 the lane runs unattended overnight and resolves what its walk finds, in any area; R-18000 a tutorial walk is a UI-gap hunt and the walker fixes what it finds)* |
+| `windebug` *(added `2027-01-01` by coordinator; debugs HROT from recordings of live runs, on the Windows machine)* | **`R-20000` – `R-20999`** | `R-20000` *(none yet)* |
 
 - ⭐ **The same thousands as the tracker's `CE-` blocks**, so a lane's ids are recognisable on sight (`CE-2130`, `R-2001`).
 - ⭐ **Inside a block, plain incrementing numbers.** ⛔ No letter suffixes on NEW rows.

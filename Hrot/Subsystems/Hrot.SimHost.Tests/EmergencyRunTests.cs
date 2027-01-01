@@ -134,6 +134,38 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-15056</c> — the hurt man is in and his medic is still walking to his door: the ambulance stands (📐 T119: it drove off that tick and killed him). Aboard, or his claim run out
+        /// ⇒ it goes. 🔴 Red-proof (compiles): <c>MedicComes</c> never asked ⇒ it leaves at once.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE15056_ALoadedAmbulance_WaitsForTheMedicWhoIsGettingIn(bool heGetsIn)
+        {
+            var w = World();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.CasualtyClaim>()) w.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var casualty = w.CreateEntity();
+            w.AddComponent(casualty, new Fdp.Toolkit.Combat.Components.Health { Current = 20f, Max = 100f });
+            w.AddComponent(casualty, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            var load = new PassengerBuffer { Count = 1 };
+            load.Passengers[0] = casualty;
+            w.AddComponent(v, load);
+            var medic = w.CreateEntity();
+            w.AddComponent(medic, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            w.AddComponent(medic, new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = (long)casualty.PackedValue, Until = 60, Boards = v });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCasualty = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+            void At(float t) { w.SetSimulationTime(t); w.SetSingleton(new GlobalTime { TotalTime = t }); EmergencyRunBehavior.Tick(ref p, ref s, v, w); }
+
+            for (float t = 1f; t < 10f; t += 1f) At(t);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.Working, s.Leg);
+            if (heGetsIn) w.AddComponent(medic, new IsEmbarkedTag { VehicleEntity = v, Seat = 1 });
+            At(heGetsIn ? 11f : 61f);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
+        /// <summary>
         /// ⛔⛔ <c>CE-13330</c> — A FIRE ENGINE IS UNTOUCHED: a run that loads nobody (<c>WaitsForCasualty = 0</c>) leaves its stand as it always
         /// did. 📌 Without this the hold would freeze every fire engine at the scene for ever — the reason the wait is a FLAG and not the default.
         /// </summary>
@@ -395,7 +427,7 @@ namespace Hrot.SimHost.Tests
         /// <summary>⭐ <c>CE-18124</c> — leaving the scene, home nearer than the exit road: straight home; else by the exit road. 🔴 Red-proof: the rule dropped ⇒ row 1 · its distance dropped ⇒ row 2.</summary>
         [Theory]
         [InlineData(100f, true)]
-        [InlineData(400f, false)]
+        [InlineData(-400f, false)]   // home beyond the exit road (CE-13434: home the OTHER way is no reason for it)
         public void CE18124_HomeNearerThanTheExitRoad_ItDrivesStraightHome(float homeOff, bool straight)
         {
             var w = World();
@@ -404,6 +436,54 @@ namespace Hrot.SimHost.Tests
             var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToExitRoad };
             EmergencyRunBehavior.Tick(ref p, ref s, v, w);
             Assert.Equal(straight ? (byte)EmergencyRunBehavior.Leg.Home : (byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13434</c> — the exit road is no way home (the rendezvous beyond the scene, home behind it): straight home, never round through its own colleagues. On the way home it is taken.
+        /// 📐 lc-showcase-square: the loaded ambulance drove 130 m north and back down past the whole row. 🔴 Red-proof: the detour test dropped ⇒ row 1 · its allowance dropped ⇒ row 3.</summary>
+        [Theory]
+        [InlineData(650f, 530f, true)]
+        [InlineData(600f, 400f, false)]
+        [InlineData(600f, 430f, false)]
+        public void CE13434_TheExitRoadIsNoWayHome_ItDrivesStraightHome(float exitX, float exitY, bool straight)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(711, 399, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(exitX, exitY, 0), Stand = new Vector3(711, 399, 0), ExitRoad = new Vector3(exitX, exitY, 0), Home = new Vector3(251, 399, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToExitRoad };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(straight ? (byte)EmergencyRunBehavior.Leg.Home : (byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13434</c> — its stand is a point in the MIDDLE of the street; driving up in its own lane it stops level with it, along the kerb. Farther off than it needs to stop, across the street, on a street that
+        /// leads elsewhere, or past it: not yet. 📐 lc-showcase-square: it turned square across the street onto the point and stood so, in everyone's way. 🔴 Red-proofs: the level stop dropped ⇒ rows 1, 2 · the heading test
+        /// dropped ⇒ row 5 · the lane test dropped ⇒ row 6.
+        /// </summary>
+        [Theory]
+        [InlineData(198f, -4.8f, 0f, 3f, true)]
+        [InlineData(190f, -4.8f, 0f, 10f, true)]
+        [InlineData(175f, -4.8f, 0f, 10f, false)]
+        [InlineData(203f, -4.8f, 0f, 3f, false)]
+        [InlineData(199f, -4.6f, 40f, 6f, false)]
+        [InlineData(198f, -9f, 0f, 3f, false)]
+        public void CE13434_LevelWithItsStand_ItStopsInItsLane(float x, float y, float headingDeg, float speed, bool stops)
+        {
+            var w = World();
+            var b = new CarKinem.Road.RoadNetworkBuilder();
+            b.AddNode(new Vector2(0, 0)); b.AddNode(new Vector2(400, 0));
+            b.AddSegment(new Vector2(0, 0), new Vector2(400, 0), new Vector2(400, 0), new Vector2(400, 0), 14f, 3.2f, 4, 0, 1);
+            using var holder = new CarKinem.Road.RoadNetworkHolder(b.Build(25f, 40, 40), takeOwnership: true);
+            w.SetSingletonManaged(holder);
+            var v = Vehicle(w, new Vector3(x, y, 0));
+            var turned = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, headingDeg * MathF.PI / 180f);
+            w.SetComponent(v, new SimTransform { Position = new Vector3(x, y, 0), Rotation = turned });
+            w.AddComponent(v, new SimVelocity { Linear = Vector3.Transform(Vector3.UnitX, turned) * speed });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(20, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1, HoldsStand = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
         /// <summary>⭐ <c>CE-18123</c> — not called in and on its own way, it stops at the scene's edge; farther off, or driven by the traffic, it goes on to the rendezvous.

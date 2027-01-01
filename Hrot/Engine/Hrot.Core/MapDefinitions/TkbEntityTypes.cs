@@ -149,6 +149,9 @@ namespace Hrot.Map.Common
         public const long Car_ArmedResponse = 179;
         /// <summary>⭐ <c>CE-13418</c> — the VAB, a French 4×4 armoured personnel carrier: ten men who leave by its two rear doors. Unarmed.</summary>
         public const long Apc_Vab = 180;
+        /// <summary>⭐ <c>CE-13444</c> (docs/designs/city-life/DESIGN_Taxi_Service.md T-8) — the TAXI: the city cruiser's body, doors and seats in a taxi's colour, a civilian driver, a roof sign instead of the beacon.
+        /// ⛔ A permanent wire value (181 measured free on every lane, 2027-01-01).</summary>
+        public const long Car_Taxi = 181;
         /// <summary>⭐ <c>CE-3908</c> (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships, one per IG kit (the IG maps by TKB id):
         /// two crude TANKERS (Suezmax 322 m, VLCC-like 303 m), a small CONTAINER FEEDER (64 m) and two armed PATROL BOATS (18 m, 22 m; a 12.7 mm bow turret, the
         /// M21 a second facing aft). ⛔ Permanent wire values (171–175 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-27).</summary>
@@ -300,6 +303,8 @@ namespace Hrot.Map.Common
         public const long Station_Fire = 661;
         public const long Station_Police = 662;
         public const long Station_News = 663;
+        /// <summary>⭐ <c>CE-13444</c> — the TAXI station's post. ⛔ A permanent wire value (664 measured free on every lane, 2027-01-01).</summary>
+        public const long Station_Taxi = 664;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
@@ -559,6 +564,12 @@ namespace Hrot.Map.Common
         public const long Unit_InfantryCompany = 306;
         /// <summary>⭐ <c>CE-19004</c> (docs/designs/air-show/DESIGN_Air_Show.md) — an AIRCRAFT FLIGHT: a body-less commander over aircraft. ⛔ A permanent wire value.</summary>
         public const long Unit_AircraftFlight = 307;
+        /// <summary>⭐ <c>CE-13439</c> — the group a CIVIL station launches (a car and its crew), by its service: a police patrol, a fire crew, an ambulance crew, a news crew.
+        /// ⛔ Never an infantry squad: the DIS type is civil. Permanent wire values.</summary>
+        public const long Unit_PolicePatrol = 308;
+        public const long Unit_FireCrew = 309;
+        public const long Unit_AmbulanceCrew = 310;
+        public const long Unit_NewsCrew = 311;
 
         // Civilian & Insurgent Types
         // ⛔ CE-3220 part 2 — 501 (CivilianPedestrian) retired: a person is the civilian family (Hrot.Core.Tkb.CivilianTkbCatalog 1101–1104).

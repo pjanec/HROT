@@ -757,12 +757,14 @@ namespace Hrot.Editor.Director
             bool far = c.On == "far";
             var point = c.From == null ? PointOf(c) : null;
             if (c.From == null && point == null) return false;
+            if (c.Around > 0) return AroundHolds(c, who);
             bool counted = c.Quantifier != "any";   // ⭐ CE-13290 — all / atLeast count the live units (as land does); "any" keeps reading whoever is there
             int units = 0, held = 0;
             foreach (var id in UnitsNamed(who))
             {
                 if (c.Fighting && !InTheFight(id)) continue;   // ⭐ CE-2466 — a dead man cannot walk back in: only the men still in the fight
                 if (counted && HealthOf(id) is <= 0f) continue;
+                if (c.Gesturing != null && !Gestures(c, id)) continue;
                 if (PositionOf(id) is not { } at) continue;
                 units++;
                 float d = float.MaxValue;
@@ -775,6 +777,27 @@ namespace Hrot.Editor.Director
                 if (Lasted(c, id, d != float.MaxValue && (far ? d > c.M : d <= c.M))) held++;
             }
             return Quantified(c.Quantifier, units, held);
+        }
+
+        private bool Gestures(CheckCue c, int id)
+            => Components(id) is { } comps && string.Equals(At(comps, "Demeanour.Kind")?.ToString(), c.Gesturing, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>⭐ <c>CE-13436</c> — <c>close</c> with <c>around</c>: at least <see cref="CheckCue.Around"/> of the live units <c>who</c> names (making <see cref="CheckCue.Gesturing"/>, when asked) are within
+        /// <see cref="CheckCue.M"/> of the SAME unit <see cref="CheckCue.From"/> names; <c>for</c> is per such unit. 📌 Several medics treating one casualty (the user, watching `lc-showcase-square`).</summary>
+        private bool AroundHolds(CheckCue c, string who)
+        {
+            var at = new List<(int Id, System.Numerics.Vector3 At)>();
+            foreach (var id in UnitsNamed(who))
+                if (HealthOf(id) is not <= 0f && (c.Gesturing == null || Gestures(c, id)) && PositionOf(id) is { } p) at.Add((id, p));
+            bool any = false;
+            foreach (var fid in UnitsNamed(c.From!))
+            {
+                if (PositionOf(fid) is not { } f) continue;
+                int n = 0;
+                for (int i = 0; i < at.Count; i++) if (at[i].Id != fid && System.Numerics.Vector3.Distance(at[i].At, f) <= c.M) n++;
+                any |= Lasted(c, fid, n >= c.Around);
+            }
+            return any;
         }
 
         /// <summary>⭐ <c>CE-13290</c> (§25) — the cue's point this sample: the <c>@Key</c> entity's position (horizontal), else the number pair; null when the key names nothing.</summary>
@@ -1225,6 +1248,12 @@ namespace Hrot.Editor.Director
                     if (Components(id)?["StanceIntent"]?["TargetStance"]?.ToString() is not { } stance) continue;
                     if (t.Stance != null && t.Stance != stance) t.Changes.Enqueue(_rel);
                     t.Stance = stance;
+                }
+                else if (c.What == "field")   // ⭐ CE-13436 — any replicated value that should be steady
+                {
+                    if (Components(id) is not { } comps || At(comps, c.Path!)?.ToString() is not { } value) continue;
+                    if (t.Stance != null && t.Stance != value) t.Changes.Enqueue(_rel);
+                    t.Stance = value;
                 }
                 else
                 {
@@ -1772,23 +1801,10 @@ namespace Hrot.Editor.Director
         private bool BunchedHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who) return false;
-            string? gesture = c.Spec.Is is JsonValue gv ? gv.ToString() : null;   // ⭐ CE-13435 — only the men making this gesture
             var at = new List<System.Numerics.Vector2>();
             foreach (var id in UnitsNamed(who))
-                if (HealthOf(id) is > 0f && (!c.Fighting || InTheFight(id)) && PositionOf(id) is { } p
-                    && (gesture == null || string.Equals(Components(id)?["Demeanour"]?["Kind"]?.ToString(), gesture, StringComparison.Ordinal)))
-                    at.Add(new System.Numerics.Vector2(p.X, p.Y));
+                if (HealthOf(id) is > 0f && (!c.Fighting || InTheFight(id)) && PositionOf(id) is { } p) at.Add(new System.Numerics.Vector2(p.X, p.Y));
             if (at.Count < Math.Max(2, c.Men)) return false;   // ⭐ CE-2466 — fewer than men is no knot
-            if (gesture != null)   // ⭐ CE-13435 — ANY men of them within m of one of them (knots may stand apart)
-            {
-                foreach (var a in at)
-                {
-                    int n = 0;
-                    foreach (var b in at) if (System.Numerics.Vector2.Distance(a, b) <= c.M) n++;
-                    if (n >= Math.Max(2, c.Men)) return true;
-                }
-                return false;
-            }
             var centre = System.Numerics.Vector2.Zero;
             foreach (var p in at) centre += p;
             centre /= at.Count;

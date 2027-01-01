@@ -240,4 +240,12 @@ namespace HrotDisCodes
 		constexpr uint8 First = 1;
 		constexpr uint8 Last = 9;
 	}
+	namespace UnitCategory
+	{
+		constexpr uint8 CivilFirst = 50;
+		constexpr uint8 Police = 50;
+		constexpr uint8 FireService = 70;
+		constexpr uint8 Medical = 120;
+		constexpr uint8 CivilOrganisation = 130;
+	}
 }
