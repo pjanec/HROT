@@ -1202,6 +1202,11 @@ namespace CarKinem.Systems
             }
         }
 
+        /// <summary>Two sides of a fight: each has one, neither is neutral, and they differ.</summary>
+        private static bool Foes(EntityRepository repo, Entity a, Entity b)
+            => repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(a) && repo.HasComponent<EntityInfo>(b)
+               && repo.GetComponentRO<EntityInfo>(a).ForceId is var x && repo.GetComponentRO<EntityInfo>(b).ForceId is var y && x != y && x != ForceId.Neutral && y != ForceId.Neutral;
+
         /// <summary>A vehicle of the civilians: the emergency services' too.</summary>
         private static bool IsCivil(EntityRepository repo, Entity e)
             => repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(e) && repo.GetComponentRO<EntityInfo>(e).ForceId == ForceId.Neutral;
@@ -1239,11 +1244,14 @@ namespace CarKinem.Systems
             }
         }
 
+        /// <summary>⭐ <c>CE-13438</c> — how long (s) a try to back out waits for a person in its way before it is given up.</summary>
+        public const float PersonBehindSeconds = 8f;
+
         /// <summary>⭐ <c>CE-18130</c> — how far before its nose a hull giving up its turn looks for a person (m).</summary>
         private const float NoseClearM = 2.5f;
 
         /// <summary>⭐ <c>CE-18130</c> — is there a person on foot within <see cref="NoseClearM"/> before this hull's nose? 0 B.</summary>
-        private static bool PersonBeforeNose(EntityRepository repo, Entity self, Vector2 at, Vector2 facing, in VehicleParams p, SpatialHashGrid grid)
+        private static bool PersonBeforeNose(EntityRepository repo, Entity self, Vector2 at, Vector2 facing, in VehicleParams p, SpatialHashGrid grid, bool living = false)
         {
             Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
             int n = grid.QueryNeighbors(at, p.Length * 0.5f + NoseClearM + 1f, near);
@@ -1252,6 +1260,9 @@ namespace CarKinem.Systems
                 var (other, where) = near[i];
                 if (other.IsNull || other == self || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) continue;
                 if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) continue;
+                if (living && repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(other)
+                    && repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(other).Current <= 0f) continue;
+                if (living && Foes(repo, self, other)) continue;   // ⭐ CE-13438 — a tank does not wait for the enemy behind it
                 var to = where - at;
                 float along = Vector2.Dot(to, facing);
                 if (along > 0f && along < p.Length * 0.5f + NoseClearM && MathF.Abs(to.X * facing.Y - to.Y * facing.X) < 0.5f * p.Width + CrossingSideM) return true;
@@ -1279,18 +1290,27 @@ namespace CarKinem.Systems
             parked = parked[..StandingAbout(repo, entity, pos2D, tf.Position.Z, grid, parked)];
             Vector2 pos0 = pos2D, fwd0 = fwd2D;
             float target = HullRecovery.Speed(in p, ft.RecoverDir);
+            // ⭐⭐⭐ CE-13438 — somebody on foot behind it (before it, pulling out): it stands until he is clear, and gives this try up when he stays. ⛔ Was: a try looked at walls and vehicles only. 📐 The user's run of
+            //   lc-showcase-square, 357-360 s: an ambulance backing at 2 m/s ran over the paramedic who followed it, and kept backing
+            bool someone = PersonBeforeNose(repo, entity, pos2D, fwd2D * ft.RecoverDir, in p, grid, living: true);
+            ft.YieldingSeconds = (SimDuration)(someone ? (float)ft.YieldingSeconds + dt : 0f);
+            if (someone)
+            {
+                target = 0f;
+                if (MathF.Abs(state.Speed) < HullRecovery.StandingSpeed) state.Speed = 0f;
+            }
             float accel = SpeedController.CalculateAcceleration(state.Speed, target, p.AccelGain, p.MaxAccel, p.MaxDecel);
             float steer = ft.RecoverSteer * p.MaxSteerAngle;
             var before = pos2D;
             float yawRate = BicycleModel.Integrate(ref pos2D, ref fwd2D, ref state, steer, accel, dt, p.WheelBase,
-                ft.RecoverDir < 0 ? -target : 0f, p.MaxSpeedFwd > 0f ? p.MaxSpeedFwd : float.MaxValue, p.MaxLatAccel);
+                ft.RecoverDir < 0 ? HullRecovery.SpeedMps : 0f, p.MaxSpeedFwd > 0f ? p.MaxSpeedFwd : float.MaxValue, p.MaxLatAccel);
             bool bumps = Bumps(parked, in p, pos0, fwd0, pos2D, fwd2D);
             if (bumps) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, fwd2D * state.Speed, yawRate, false, dt, hull: p) || bumps;
             var at = new Vector2(tf.Position.X, tf.Position.Y);
             ft.RecoverMetres += Vector2.Distance(before, at);
             var back = HullRecovery.Rewound(in nav, in ft);   // ⭐ CE-18116 — where it stands on its path now
-            bool over = held || ft.RecoverMetres >= HullRecovery.MaxHullLengths * p.Length;
+            bool over = held || ft.RecoverMetres >= HullRecovery.MaxHullLengths * p.Length || someone && (float)ft.YieldingSeconds >= PersonBehindSeconds;
             bool clear = false;
             if (!over && ft.RecoverMetres - ft.RecoverCheckedMetres >= HullRecovery.CheckEveryM)
             {
@@ -2856,6 +2876,13 @@ namespace CarKinem.Systems
                 if (other.IsNull || other == self) continue;
                 // ⭐⭐ CE-18137 — it stands and somebody stands at it, within its outline: it does not set off before he has stepped clear (no patience: nobody stays there)
                 if (stands && SomeoneAtIt(repo, other, at, pos, travel, in p)) { best = 0f; forAnimal = false; continue; }
+                // ⭐⭐ CE-13438 — on its way round a parked one the avoidance is off, so nothing steers it round a man who STANDS there: it stops short of him
+                if (passing && StandsInTheWay(repo, self, other, at, pos, travel, in p, out float free2))
+                {
+                    float may2 = free2 < 0.25f ? 0f : MathF.Sqrt(2f * decel * free2);
+                    if (may2 < best) { best = may2; forAnimal = false; }
+                    continue;
+                }
                 if (civil && PersonCrossing(repo, other, at, pos, travel, in p, out float toHim))
                 {
                     float mayPass = toHim < 0.5f ? 0f : MathF.Sqrt(2f * decel * toHim);
@@ -3045,6 +3072,22 @@ namespace CarKinem.Systems
             float closing = side * step < 0f ? MathF.Abs(step) * CrossingAheadSeconds : 0f;     // toward the lane
             if (beside > reach && beside - closing > reach) return false;
             gap = MathF.Max(0f, along - 0.5f * p.Length - CrossingGapM);
+            return true;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13438</c> — a living person on foot, no enemy, stands before this hull within its width; <paramref name="gap"/> = how far it may drive before it must stand (m). 0 B.</summary>
+        private static bool StandsInTheWay(EntityRepository repo, Entity self, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p, out float gap)
+        {
+            gap = float.MaxValue;
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(other) || repo.GetComponentRO<VehicleParams>(other).Class != VehicleClass.Pedestrian) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(other)) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(other)
+                && repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(other).Current <= 0f) return false;
+            if (Foes(repo, self, other)) return false;
+            var to = at - pos;
+            float along = Vector2.Dot(to, travel);
+            if (along <= 0f || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + SwingClearM) return false;
+            gap = MathF.Max(0f, along - 0.5f * p.Length - AnimalYieldGapM);   // it rolls on about 1.5 m as it brakes
             return true;
         }
 
