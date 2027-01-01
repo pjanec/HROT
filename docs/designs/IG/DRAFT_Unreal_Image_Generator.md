@@ -1442,6 +1442,14 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-99 The Bell H-13; the seated-after-boarding man; inside-out meshes *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
+
+| the user (live `lc-showcase-buffalo` and asked) | cause (measured) | built |
+|---|---|---|
+| *"policeman stays in this pose out of a car stuck to the car when car drives away"* | ① the seat came on the wire BEFORE the crossing: he was seated (attached) at once, and after the clip `UpdateRiding` never re-seated him (already riding) — he stayed at the clip's last placement; ② HROT's seat 0 was the FRONT PASSENGER (the right door, the seat point 0.00 m off the passenger row), the cruiser kit's seat 0 the driver | no seating while a door crossing (9 / 10) runs; the drawn seat is the kit's NEAREST to HROT's own seat point for him (kept in the vehicle frame at the entry, `FEnt.SeatLocal`). Lab: in by the right front door → on the kit's passenger seat, inside |
+| the paramedic *"cap is turning depending on what side i am looking from, his hands … behind his back"* · the buffalo *"legs on the other side of the body are seen"* | both meshes' materials are OPAQUE and one-sided (measured) — their faces are wound inside out, so the FAR side was drawn | `scripts/unreal/hrot_two_sided.py`: their material instances overridden Two Sided (depth-sorted, each side shaded by its facing) |
+| *"Bell H-13 … i will need the side door removed so the guy will be visible"* · *"please make the heli glass transparent"* · *"tell hrot the parameters of the bell heli and seats"* | the glTF is split by material (no parts) | `hrot_gltf_kit.py` by material: body, glass (see-through), main / tail rotor (pivots (232, 0, 282) / (−410, 22, 181) cm, radius 458); the LEFT half of the bubble dropped (the gunner's door); seats pilot right / gunner left at hips 95 cm (lab ✅); `NC/DA_Air_BellH13`. HROT told: [NOTE_UnrealIg_To_Coordinator_Bell_H13_Helicopter](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Bell_H13_Helicopter.md) — a TKB type asked; the gunner aims by the seated rider's way (Upper.Aimed + the spine's yaw to HROT's aim) |
+
 ## ⭐ U-98 Live fixes from `lc-showcase-armed-response` *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
 
 | the user saw (live) | cause (measured) | built |
