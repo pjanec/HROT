@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: the buffalo shot from a helicopter — CE-13465 (`2027-01-01`)
 
-Dispatched at `<DISPATCH>` (⭐ RE-DISPATCHED under rule 1a — first stamp `0a08e8d73e` not merged by drone nor started; the change: a Bell H-13, seats from unreal-ig). Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **after CE-13444 and CE-13459**. Neighbours: behaviors CE-13464 (an animal is no fire threat — the officer's gait; not yours), terrain CE-13432 (the incident closes).
+Dispatched at `5cd62f6cb8` (⭐ RE-DISPATCHED under rule 1a — first stamp `0a08e8d73e` not merged by drone nor started; the change: a Bell H-13, seats from unreal-ig). Your scope is FROZEN at `5cd62f6cb8`; documents that change after it are FYI only. ⭐ Start: **after CE-13444 and CE-13459**. Neighbours: behaviors CE-13464 (an animal is no fire threat — the officer's gait; not yours), terrain CE-13432 (the incident closes).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
