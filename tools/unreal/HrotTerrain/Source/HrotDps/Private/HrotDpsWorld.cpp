@@ -1324,9 +1324,56 @@ void UHrotDpsWorld::OnMunitionLook(const FHrotDpsSample& S)
 	if (!S.bValid) return;
 	const FMunitionLook& D = *static_cast<const FMunitionLook*>(S.Data);
 	FRoundLook& L = RoundLooks.FindOrAdd(D.MunitionTypeId);
-	L.Length = D.Length; L.Diameter = D.Diameter; L.bSmokeTrail = D.SmokeTrail;
+	L.Length = D.Length; L.Diameter = D.Diameter; L.bSmokeTrail = D.SmokeTrail; L.Shape = uint8(D.Shape);
 	if (D.Tracer && !L.bTracer) UE_LOG(LogHrotDpsWorld, Display, TEXT("munition type %lld is a TRACER round (its rounds draw HROT's streak)"), (long long)D.MunitionTypeId);
 	L.bTracer = D.Tracer;
+}
+
+UStaticMesh* UHrotDpsWorld::RoundModelOf(const FEnt& E, bool& bAlongFlight)
+{
+	// U-97: the name first (the wire's shape cannot tell a smoke grenade from a fragmentation one, or a GBU-12 from a Mk 82), then the shape.
+	// Shape numbers: DPS MunitionShape (Unknown 0, Grenade 1, Bomb 2, Shell 3, Rocket 4, Missile 5, Bullet 6, Axe 7, Spear 8, Star 9, Arrow 10, Bag 11)
+	enum : uint8 { Grenade = 1, Bomb = 2, Arrow = 10, Bag = 11, Any = 255 };
+	struct FModel { const TCHAR* Name; const TCHAR* Keys[3]; uint8 Shape; bool bAlong; };
+	static const FModel Models[] = {   // checked in order
+		{ TEXT("Gbu12"), { TEXT("GBU-12"), TEXT("GBU12"), TEXT("PAVEWAY") }, Any, true },
+		{ TEXT("Mk82Jdam"), { TEXT("JDAM"), TEXT("GBU-38"), TEXT("GBU38") }, Any, true },
+		{ TEXT("Mk82"), { TEXT("MK82"), TEXT("MK 82"), TEXT("MK-82") }, Any, true },
+		{ TEXT("SmokeGrenade"), { TEXT("SMOKE"), TEXT("TEAR"), nullptr }, Grenade, false },
+		{ TEXT("Flashbang"), { TEXT("STUN"), TEXT("FLASH"), nullptr }, Grenade, false },
+		{ TEXT("Ied"), { TEXT("IED"), nullptr, nullptr }, Any, false },
+		{ TEXT("C4"), { TEXT("C4"), TEXT("EXPLOSIVECHARGE"), TEXT("EXPLOSIVE CHARGE") }, Any, false },
+	};
+	const FRoundLook* L = RoundLooks.Find(E.MunitionType);
+	const uint8 Shape = L ? L->Shape : 0;
+	const FString* NameP = TypeNames.Find(E.MunitionType);
+	const FString Name = NameP ? NameP->ToUpper().Replace(TEXT("_"), TEXT(" ")) : FString();
+	const FString Flat = Name.Replace(TEXT(" "), TEXT(""));
+	const TCHAR* Pick = nullptr;
+	for (const FModel& M : Models)
+	{
+		if (Pick || Name.IsEmpty() || (M.Shape != Any && M.Shape != Shape)) continue;
+		for (const TCHAR* K : M.Keys)
+			if (K && (Name.Contains(K) || Flat.Contains(FString(K).Replace(TEXT(" "), TEXT(""))))) { Pick = M.Name; bAlongFlight = M.bAlong; break; }
+	}
+	if (!Pick) switch (Shape)
+	{
+	case Grenade: Pick = TEXT("GrenadeF1"); break;
+	case Bomb: Pick = TEXT("Mk82"); bAlongFlight = true; break;
+	case Arrow: Pick = TEXT("Arrow"); bAlongFlight = true; break;
+	default: break;
+	}
+	static TSet<int64> Told;
+	if (!Told.Contains(E.MunitionType))
+	{
+		Told.Add(E.MunitionType);
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("munition type %lld (%s): shape %d -> %s"), (long long)E.MunitionType, NameP ? **NameP : TEXT("no TkbType name"), int32(Shape), Pick ? Pick : TEXT("the plain body"));
+	}
+	if (!Pick) return nullptr;
+	if (const TObjectPtr<UStaticMesh>* M = RoundMeshes.Find(Pick)) return M->Get();
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Hrot/Munitions/%s/SM_%s_Gun.SM_%s_Gun"), Pick, Pick, Pick), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	RoundMeshes.Add(Pick, M);
+	return M;
 }
 
 AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
@@ -1351,9 +1398,27 @@ AActor* UHrotDpsWorld::SpawnRound(FEnt& E, const FTransform& At)
 		Count(TEXT("round: missile"));
 		return M;
 	}
-	// a grenade, a shell: a small body of its own size (MunitionLook), at least 6 cm so it is seen
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// U-97 (user: "ammo/throwable/explosives" - "now you are rendering some weird disc for arrow in flight"): its model, by the type's name, else by its
+	// MunitionLook shape; at HROT's length when it gives one
+	bool bAlong = false;
+	if (UStaticMesh* Model = RoundModelOf(E, bAlong))
+	{
+		AStaticMeshActor* B = GetWorld()->SpawnActor<AStaticMeshActor>(At.GetLocation(), At.Rotator(), P);
+		B->SetMobility(EComponentMobility::Movable);
+		B->GetStaticMeshComponent()->SetStaticMesh(Model);
+		B->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		const FVector Ext = Model->GetBoundingBox().GetSize();
+		const double Longest = FMath::Max3(Ext.X, Ext.Y, Ext.Z);
+		const double Scale = L && L->Length > 0 && Longest > 1.0 ? FMath::Clamp(L->Length * 100.0 / Longest, 0.25, 4.0) : 1.0;
+		B->SetActorScale3D(FVector(Scale));
+		E.bRoundAlongFlight = bAlong; E.bRoundQ = false;
+		E.DrawnAs = FString::Printf(TEXT("round %s"), *Model->GetName());
+		Count(FString::Printf(TEXT("round: %s"), *Model->GetName()));
+		return B;
+	}
+	// a grenade, a shell: a small body of its own size (MunitionLook), at least 6 cm so it is seen
 	AStaticMeshActor* B = GetWorld()->SpawnActor<AStaticMeshActor>(At.GetLocation(), At.Rotator(), P);
 	B->SetMobility(EComponentMobility::Movable);
 	B->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
@@ -1640,6 +1705,7 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 		}
 	MountCategories.Add(D.TypeId, Mounts);
 	MountWeaponTypes.Add(D.TypeId, WeaponTypes);
+	TypeNames.Add(D.TypeId, FString(UTF8_TO_TCHAR(D.Name ? D.Name : "")));
 	// U-32 — an irregular type: its soldiers get an insurgent body; one already drawn with another body (spawned before this record came) is re-spawned
 	const bool bIrregular = bOutfit && !bUniformTop;
 	const bool bWas = IrregularTypes.Contains(D.TypeId);
@@ -4631,6 +4697,16 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			T.SetScale3D(Sc);
 		}
 		if (E.bGun) GunOnCarrier(E, T);   // U-19h (live: the technical's gun was hidden inside the pickup): on its carrier's roof line
+		if (E.bRound && E.bRoundAlongFlight)   // U-97: an arrow / a bomb points along its flight (HROT's round carries no flight orientation); still, its last
+		{
+			const FVector3d V = E.Track.V;
+			if (!E.bLying && V.SizeSquared() > 1.0)
+			{
+				const FVector Dir = HrotDpsMotion::ToUnreal(E.Shown.P + V.GetSafeNormal(), OriginCm) - HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
+				E.RoundQ = FRotationMatrix::MakeFromX(Dir).ToQuat(); E.bRoundQ = true;
+			}
+			if (E.bRoundQ) T.SetRotation(E.RoundQ);
+		}
 		if (HrotDpsMotion::NeedsPlace(A->GetActorTransform(), T)) { A->SetActorTransform(T); ++PlacedActors; }   // U-19h ⑱ B: a body standing still is not re-placed
 		// a rocket's motor burns BurnSeconds from its launch (Hrot.Look RoundLook.BurnOf; 0 = no motor data: burning while it flies)
 		if (AHrotMissile* M = Cast<AHrotMissile>(A))

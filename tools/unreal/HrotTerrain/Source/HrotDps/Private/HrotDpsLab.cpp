@@ -150,6 +150,22 @@ bool UHrotDpsWorld::LabTick(double Real)
 				FLabStep St; R.Steps.Add(St);
 				LabRows.Add(R); ++I;
 			}
+		// U-97: rounds in flight - {"name", "type", "shape" (DPS MunitionShape number), "typeName" (as its TkbType record), "length" m, "at" [x, y, z above the ground], "vel" [vx, vy, vz]}
+		if (J->HasField(TEXT("rounds")))
+			for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("rounds")))
+			{
+				const TSharedPtr<FJsonObject> O = V->AsObject();
+				FLabRow R; R.bRound = true;
+				R.Name = O->GetStringField(TEXT("name")); R.Id = -3000 - I; R.TypeId = int64(O->GetNumberField(TEXT("type")));
+				FRoundLook& L = RoundLooks.FindOrAdd(R.TypeId);
+				L.Shape = uint8(O->HasField(TEXT("shape")) ? O->GetNumberField(TEXT("shape")) : 0);
+				L.Length = float(O->HasField(TEXT("length")) ? O->GetNumberField(TEXT("length")) : 0);
+				if (O->HasField(TEXT("typeName"))) TypeNames.Add(R.TypeId, O->GetStringField(TEXT("typeName")));
+				R.P = Vec(O, TEXT("at")); R.RoundV = Vec(O, TEXT("vel"));
+				R.Kit = TEXT("round"); R.Dis = TEXT("2.9.0.0.0.0.0");
+				FLabStep St; R.Steps.Add(St);
+				LabRows.Add(R); ++I;
+			}
 		if (J->HasField(TEXT("pictures")))
 			for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("pictures")))
 			{
@@ -181,7 +197,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 		if (!E.bHasEntity)
 		{
 			// ⚠ measured 2027-01-01 (test town): the level's ground is not at z 0 - the bodies stood under it. On the ground under its start
-			R.P.Z = LabGroundM(R.P.X, R.P.Y);
+			R.P.Z = LabGroundM(R.P.X, R.P.Y) + (R.bRound ? R.P.Z : 0.0);   // a round: its height above the ground
 			UE_LOG(LogHrotLab, Display, TEXT("lab: %s at (%.1f, %.1f, %.2f) m"), *R.Name, R.P.X, R.P.Y, R.P.Z);
 			if (bLabMarkers)   // a control: an engine cube beside the body's start - does the capture draw the place at all?
 				if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
@@ -190,6 +206,15 @@ bool UHrotDpsWorld::LabTick(double Real)
 			E.bHasEntity = true; E.Domain = R.bVehicle ? SimNetGateway_Protocol_DdsPlayer_DomainGround : SimNetGateway_Protocol_DdsPlayer_DomainPerson;
 			E.TypeId = R.TypeId; E.Dis = R.Dis; E.Name = R.Name;
 			E.bHasPerson = !R.bVehicle;
+		}
+		if (R.bRound)
+		{
+			if (!E.bRound) { E.bRound = true; E.MunitionType = R.TypeId; E.Domain = SimNetGateway_Protocol_DdsPlayer_DomainMunition; E.bHasPerson = false; }
+			R.P += R.RoundV * Dt;
+			FHrotDpsTrackPoint K; K.T = Clock.Now(Real); K.P = R.P; K.Q = FQuat4d::Identity; K.V = R.RoundV;
+			E.Track = K; E.Shown = HrotDpsMotion::Extrapolate(K, K.T); E.BlendStart = -1; E.bHasState = true;
+			if (!E.Actor.IsValid()) SpawnIfReady(R.Id, E);
+			continue;
 		}
 		if (R.bVehicle)
 		{

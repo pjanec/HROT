@@ -1471,6 +1471,12 @@ graph LR
 | *(empty — HROT's unnamed `Rifle()`)* | the kit's Lyra rifle, as before | — |
 
 ⭐ A long-gun name in a pistol pose (or back) keeps the kit's own. The dead man drops the gun he held (barrel +X, on its side).
+⭐ **Rounds and the stuck arrow (same U-97):** a round's model by its type's **name** (every TkbType record's, `TypeNames`) — GBU-12 / Paveway, JDAM / GBU-38, Mk 82,
+smoke / tear (a grenade), stun / flash (a grenade), IED, C4 / explosive charge — else by `MunitionLook.Shape` (Grenade → F1, Bomb → Mk 82, Arrow → the arrow); at HROT's
+`Length` (uniform). An arrow / a bomb points along its velocity while it flies (HROT's round carries no flight orientation — the old stretched sphere seen end-on was
+the user's *"weird disc"*), its last pose once it stops. A HitMark of kind Arrow / Bolt stands out of the surface as the arrow model, point in (was a brown cylinder).
+⚠ Whether munition types' TkbType records (their names) reach the IG is **unmeasured live** — without a name the shape fallback draws.
+
 ⭐ Conversion: `hrot_gltf_kit.py --length <real m> --forward=<axis> --up=<axis> --spec '{"parts":{"Gun":".*"},"hull":"*"}'` → `gun_obj_fix.py` (the AK: `--drop` its loose spare magazine, `--roll=-90 --yaw=180`; the PKM: `--pitch=9`) → `hrot_kit_assets.py` with `"dest": "/Game/Hrot/Weapons/<name>"`. Lab: rows' `"mounts"` (category + weaponType) and `"heldLook"`.
 
 ## ⭐ U-96 The helicopters' lights, the EC 135's glass and seats *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*

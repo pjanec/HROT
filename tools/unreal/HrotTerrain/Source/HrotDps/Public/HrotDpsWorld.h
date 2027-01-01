@@ -312,7 +312,7 @@ private:
 		double NextMoanAt = 0; double ScreamedFor = 0;
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
-		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh;   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh; bool bRoundAlongFlight = false; FQuat RoundQ = FQuat::Identity; bool bRoundQ = false;   // U-97: an arrow / a bomb points along its flight   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
 		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
@@ -593,7 +593,10 @@ private:
 	/** the real time this frame's bodies were placed at (Tick); PoseNow answers at it, so a camera on a unit sees it exactly where it is drawn */
 	double PlacedReal = -1.0;
 	TMap<FString, int32> Events;
-	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
+	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; uint8 Shape = 0; };   // U-97: MunitionLook.Shape
+	TMap<int64, FString> TypeNames;   // U-97: every TkbType record's name (a munition's picks its model: "smoke", "stun", "GBU", "JDAM", "IED" ...)
+	UStaticMesh* RoundModelOf(const FEnt& E, bool& bAlongFlight);
+	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> RoundMeshes;   // U-97: held (a loaded-and-unheld mesh is collected)
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
 	TMap<int64, TArray<FString>> MountWeaponTypes;   // U-97: each mount's WeaponMountDto.WeaponType, by the same index
@@ -745,7 +748,7 @@ private:
 	{
 		FString Name, Kit, Dis; int32 Id = 0; int64 TypeId = 0; FVector3d P = FVector3d::ZeroVector; double Heading = 0; TArray<FLabStep> Steps;
 		int32 Checks = 0, TPose = 0, Tilted = 0; float MaxTilt = 0, MaxCarryGapCm = 0; TSet<FString> Clips; FVector Pelvis = FVector::ZeroVector;
-		bool bVehicle = false; uint32 LightMask = 0;   // U-95: a parked vehicle (its kit routed to its lab type, its door names as HROT's type would send them)
+		bool bVehicle = false; uint32 LightMask = 0; bool bRound = false; FVector3d RoundV = FVector3d::ZeroVector;   // U-97: a round in flight (its munition type = TypeId)   // U-95: a parked vehicle (its kit routed to its lab type, its door names as HROT's type would send them)
 		int32 LinkStep = -1;     // the step whose crossing was started (its LinkStart)
 		TSet<FString> Boardings; // the boarding rows it played
 	};
