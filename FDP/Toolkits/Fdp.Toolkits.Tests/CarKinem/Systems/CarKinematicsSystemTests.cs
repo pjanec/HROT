@@ -5114,6 +5114,36 @@ namespace CarKinem.Tests.Systems
             Assert.True(arrived == arrives, $"arrived {arrived}:" + log);
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-13461</c> — a vehicle driving along its lane drives STRAIGHT past what stands beside it: a car parked in the next lane (3.2 m aside), one parked askew there with room to spare, a man on the kerb. 📐 lc-showcase-armed-response:
+        /// each service vehicle swung 5 m out at 41° round the patrol car in the next lane and back. 🔴 Red-proof: what stands beside its way not asked ⇒ every row.</summary>
+        [Theory]
+        [InlineData(false, 3.2f, 0f)]
+        [InlineData(false, -3.2f, 180f)]
+        [InlineData(false, 4.2f, 90f)]
+        [InlineData(true, 2.2f, 0f)]
+        public void CE13461_WhatStandsBesideItsWay_IsPassedStraight(bool person, float aside, float turned)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            var n = StandingCar(repo, new Vector3(0f, -40f + aside, 0f));
+            repo.SetComponent(n, new SimTransform { Position = new Vector3(0f, -40f + aside, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, turned * MathF.PI / 180f) });
+            if (person) repo.SetComponent(n, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float off = 0f, swing = 0f;
+            for (int i = 0; i < 20 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+                off = MathF.Max(off, MathF.Abs(t.Position.Y + 40f)); swing = MathF.Max(swing, MathF.Abs(MathF.Atan2(f.Y, f.X)) * 57.3f);
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(there, "it never got there");
+            Assert.True(off < 0.2f && swing < 5f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees"));
+        }
+
         /// <summary>⭐ <c>CE-13461</c> — what is never passed over: on open ground the progress goes on past the unreachable point; with a pond on the straight way there, or with the path's own leg in water or over a link, it stays.
         /// 🔴 Red-proofs: the water on the way not asked ⇒ the pond · the legs' marks not asked ⇒ the last two.</summary>
         [Theory]

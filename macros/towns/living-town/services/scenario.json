@@ -1,0 +1,226 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - THE SERVICES OF LIVING-TOWN: the dispatch HQ and every station at its own building. Insert at the terrain's origin, heading 90. Leave a station out with its arg = 'services/none'. Judge: every station stands at its building and the HQ takes them all.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "side",
+    "TypeId": "ForceId",
+    "Default": "Neutral"
+   },
+   {
+    "Name": "hospital",
+    "TypeId": "string",
+    "Default": "services/hospital"
+   },
+   {
+    "Name": "fire",
+    "TypeId": "string",
+    "Default": "services/fire-station"
+   },
+   {
+    "Name": "police",
+    "TypeId": "string",
+    "Default": "services/police-station"
+   },
+   {
+    "Name": "news",
+    "TypeId": "string",
+    "Default": "services/news-station"
+   }
+  ]
+ },
+ "entities": {
+  "13450008-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side"
+    }
+   }
+  },
+  "13450008-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/hospital",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "building": "hospital",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "hospital"
+    }
+   }
+  },
+  "13450008-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     186.4,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/fire-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/fire-station",
+    "Args": {
+     "name": "Fire station",
+     "building": "fire-station",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "fire"
+    }
+   }
+  },
+  "13450008-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     210.8,
+     168.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/police-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "building": "police-station",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "police"
+    }
+   }
+  },
+  "13450008-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     76.8,
+     168.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/news-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/news-station",
+    "Args": {
+     "name": "News station",
+     "building": "news-station",
+     "side": "Neutral"
+    }
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "MacroInstance.Args.side": "side",
+     "MacroInstance.Macro": "news"
+    }
+   }
+  }
+ }
+}

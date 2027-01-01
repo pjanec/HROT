@@ -1,0 +1,75 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: CE-13450 - the crowd of demo-city-green's square. Judge: people walk in it.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  }
+ },
+ "entities": {
+  "13450030-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 712
+   },
+   "EntityInfo": {
+    "Name": "Market crowd",
+    "ForceId": "Neutral"
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": -42,
+      "Y": -30
+     },
+     {
+      "X": 42,
+      "Y": -30
+     },
+     {
+      "X": 42,
+      "Y": 30
+     },
+     {
+      "X": -42,
+      "Y": 30
+     }
+    ],
+    "Version": 0
+   },
+   "AnimalArea": {
+    "Species": "Cattle",
+    "Enclosed": 0,
+    "Count": 40,
+    "Seed": 1,
+    "Kind": "Civilian",
+    "Type0": 1101,
+    "Type1": 1102,
+    "Behavior": "CivilianHsm"
+   },
+   "SimTransform": {
+    "Position": [
+     710,
+     450,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ }
+}

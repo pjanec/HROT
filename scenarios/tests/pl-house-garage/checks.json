@@ -25,18 +25,28 @@
       "after": 100
     },
     {
-      "name": "⑥ it comes back OURS at house-garage-2's driveway road point (the lane it came on, before the door: 217.8, 243.3; ≤ 5 m)",
+      "name": "⑥ it comes back OURS under the SAME id (1001) at house-garage-2's driveway road point (the lane it came on: 217.8, 243.3; ≤ 5 m)",
       "on": "near",
-      "who": "*Car ",
+      "who": "1001",
       "point": [
         217.8,
         243.3
       ],
       "within": 5,
-      "before": 140
+      "before": 140,
+      "after": 20
+    },
+    {
+      "name": "⑥ … and it is ours by the one conversion (named Car 1001), the same type",
+      "on": "field",
+      "who": "Car 1001",
+      "path": "TkbIdentity.TkbType",
+      "op": "==",
+      "value": 1002,
+      "atEnd": true
     }
   ],
   "later": [
-    "*Car "
+    "Car 1001"
   ]
 }

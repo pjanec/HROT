@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: CE-13316 (IR-26; \ud83d\udcc4 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a724.6) \u2014 THE SHIFT GOES ON THE BEAT. The police station sends its two cars out at 2 s with `OnLaunch: \"CityPatrol\"`, so they go STRAIGHT on patrol \u2014 nobody orders them. Judge: both cars leave the station yard and drive their 400 m district, and neither wanders out of it. \u2b50 Why this exists: a trigger CANNOT order a launched vehicle at all \u2014 a target is \"@Key\", \"^param\" or a GUID, and a car created at run time has none (CE-15041, measured). `OnLaunch` rides the launch's EXISTING play seam, per VEHICLE. \u26a0 The station's own call-answering is NOT tested here \u2014 `ir-patrol` covers that. Check: scripts/scenario-regression.sh ir-shift",
+  "description": "What: CE-13316 (IR-26; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24.6) — THE SHIFT GOES ON THE BEAT. The police station sends its two cars out at 2 s with `OnLaunch: \"CityPatrol\"`, so they go STRAIGHT on patrol — nobody orders them. Judge: both cars leave the station yard and drive their 400 m district, and neither wanders out of it. ⭐ Why this exists: a trigger CANNOT order a launched vehicle at all — a target is \"@Key\", \"^param\" or a GUID, and a car created at run time has none (CE-15041, measured). `OnLaunch` rides the launch's EXISTING play seam, per VEHICLE. ⚠ The station's own call-answering is NOT tested here — `ir-patrol` covers that. Check: scripts/scenario-regression.sh ir-shift",
   "name": "ir-shift"
  },
  "entities": {
@@ -26,34 +26,21 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 660
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Hospital",
+    "Name": "services/hospital",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "hospital"
-   },
-   "DroneStock": {
-    "Type0": 176,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Neutral",
+     "building": "hospital",
+     "cars": 2,
+     "helicopters": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000002": {
@@ -71,46 +58,52 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 662
+    "TkbType": 8813
    },
    "EntityInfo": {
-    "Name": "Police station",
+    "Name": "services/police-station",
     "ForceId": "Neutral"
    },
-   "RefKey": {
-    "Value": "police"
-   },
-   "DroneStock": {
-    "Type0": 178,
-    "Type1": 0,
-    "Type2": 0,
-    "Type3": 0,
-    "Type4": 0,
-    "Type5": 0,
-    "Type6": 0,
-    "Type7": 0,
-    "Count0": 2,
-    "Count1": 0,
-    "Count2": 0,
-    "Count3": 0,
-    "Count4": 0,
-    "Count5": 0,
-    "Count6": 0,
-    "Count7": 0,
-    "Launched": 0,
-    "Recovered": 0
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police",
+     "cars": 2,
+     "drones": 0,
+     "armed": 0
+    }
    }
   },
   "13315000-0000-4000-8000-000000000003": {
-   "TkbIdentity": {
-    "TkbType": 8850
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
    },
-   "TrafficDemand": {
-    "TargetCars": 25,
-    "Seed": 1,
-    "StepSeconds": 0.5,
-    "TargetPedestrians": 0,
-    "CarSpawnPerStep": 5
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/traffic",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/traffic",
+    "Args": {
+     "cars": 25,
+     "perStep": 5,
+     "seed": 1
+    }
    }
   },
   "13315000-0000-4000-8000-000000000004": {

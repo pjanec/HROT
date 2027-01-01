@@ -1,0 +1,45 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6, bb-args) - the same police block with patrol off: its two cars stay in the station until a call. Judge: no police car ever appears."
+ },
+ "entities": {
+  "13450005-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     210.8,
+     168.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Police block Police station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "cars": 2,
+     "patrol": "services/none",
+     "radius": 300,
+     "name": "Police station"
+    }
+   }
+  }
+ }
+}

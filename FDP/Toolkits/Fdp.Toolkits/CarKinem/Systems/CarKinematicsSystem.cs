@@ -2932,6 +2932,24 @@ namespace CarKinem.Systems
             return side <= p.Width * 0.5f + ManDownHullMarginM;
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — the room (m) between a hull's side and one standing beside its way at which it drives straight on: a vehicle, a living person.</summary>
+        public const float StandsBesideMarginM = 0.5f, PersonBesideMarginM = 0.7f;
+
+        /// <summary>⭐⭐ <c>CE-13461</c> — <paramref name="other"/> stands still, and the hull driving along <paramref name="way"/> passes it with <see cref="StandsBesideMarginM"/> to spare (a vehicle as it is turned; a person by his body). 0 B.</summary>
+        private static bool StandsBesideTheWay(EntityRepository repo, Entity other, Vector2 at, Vector2 self, Vector2 way, in VehicleParams p)
+        {
+            if (way.LengthSquared() < 1e-6f || !repo.HasComponent<SimVelocity>(other) || repo.GetComponentRO<SimVelocity>(other).Linear.LengthSquared() > VehicleStandingMps * VehicleStandingMps) return false;
+            var dir = Vector2.Normalize(way);
+            var to = at - self;
+            float reach = PersonHalfM + PersonBesideMarginM;
+            if (repo.HasComponent<VehicleParams>(other) && repo.HasComponent<SimTransform>(other) && HullClearance.HasBody(in repo.GetComponentRO<VehicleParams>(other)))
+            {
+                var hull = HullOf(repo, other, at);
+                reach = hull.HalfLength * MathF.Abs(hull.Fwd.X * dir.Y - hull.Fwd.Y * dir.X) + hull.HalfWidth * MathF.Abs(Vector2.Dot(hull.Fwd, dir)) + StandsBesideMarginM;
+            }
+            return MathF.Abs(to.X * dir.Y - to.Y * dir.X) >= p.Width * 0.5f + reach;
+        }
+
         /// <summary>⭐ <c>CE-3457</c> — the gap (m) a yielding vehicle keeps between its nose and an animal in its way.</summary>
         /// <summary>⭐⭐ <c>CE-18117</c> (R-4465, coordinator steer `2026-12-30`: ship owns it) — room left before a vehicle STANDING on the line (m, nose
         /// to its centre), how far beside the lane one still blocks it, and the speed below which a vehicle counts as STANDING (m/s).
@@ -3525,6 +3543,9 @@ namespace CarKinem.Systems
                     && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)
                     && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, neighborEntity)
                     && !InHullsWay(pos, selfPos, preferredVel, in @params)) continue;
+                // ⭐⭐⭐ CE-13461 — nor for anything else that STANDS beside its way: a parked vehicle, a man on the kerb. 📐 lc-showcase-armed-response: every service vehicle that passed the patrol car parked in the next lane (3.2 m aside,
+                //   1 m clear) swung 5 m out at 41° and back — "snake movements (likely trying to avoid something what was not standing in its way)" (the user)
+                if (@params.Class != VehicleClass.Pedestrian && !neighborEntity.IsNull && StandsBesideTheWay(repo, neighborEntity, pos, selfPos, preferredVel, in @params)) continue;
                 
                 // neighborEntity is a full Entity handle (Index + Generation) — no reconstruction needed.
                 // Check if entity is valid and has SimVelocity (universal)

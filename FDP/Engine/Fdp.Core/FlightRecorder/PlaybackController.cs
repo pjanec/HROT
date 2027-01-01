@@ -85,8 +85,7 @@ namespace Fdp.Core.FlightRecorder
             _prefetchDepth = Math.Max(0, prefetchDepth);
             // Step 1: Load and validate the schema manifest BEFORE opening the binary stream.
             // This prevents silent memory corruption when struct layouts have changed since recording.
-            var metadataPath = filePath + ".meta.json";
-            _metadata = LoadMetadata(metadataPath);
+            _metadata = RecordingSidecar.Read(filePath) ?? new RecordingMetadata();   // none, or malformed: a legacy recording — an empty manifest · ⭐ CE-13467 — shared with its recorder
             // ⭐ CE-4050 — the assemblies that declare the recorded types are loaded BEFORE anything resolves an id: assemblies load lazily,
             //   and a type of one this process has not touched yet was "not found", which stopped playback (the browser, the dumper)
             RecordedAssemblies.EnsureLoaded(_metadata);
@@ -96,7 +95,7 @@ namespace Fdp.Core.FlightRecorder
             // ⭐ CE-3329 P3 (M1, row 43, F16) — ReadWrite: a REVIEW reads the recording its own recorder still holds open for writing
             //   (as RecordingSlice already does). ⛔ FileShare.Read means "no one else may write" — Windows refuses it while the
             //   recorder holds the file; Linux .NET only advises, so a Linux test passes either way.
-            _fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            _fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             _reader = new BinaryReader(_fileStream);
             _playback = new PlaybackSystem();
             _playback.SkipLayoutChanged(layoutChanged);
@@ -112,28 +111,6 @@ namespace Fdp.Core.FlightRecorder
             BuildFrameIndex();
         }
 
-        /// <summary>
-        /// Loads the recording metadata from the <c>.meta.json</c> companion file.
-        /// Returns a default <see cref="RecordingMetadata"/> (null SchemaManifest) when the
-        /// file does not exist or cannot be parsed, for backward compatibility with legacy recordings.
-        /// </summary>
-        private static RecordingMetadata LoadMetadata(string metadataPath)
-        {
-            if (!File.Exists(metadataPath))
-                return new RecordingMetadata(); // Legacy recording — no .meta.json
-
-            try
-            {
-                var json = File.ReadAllText(metadataPath);
-                return MetadataSerializer.Deserialize(json);
-            }
-            catch
-            {
-                // Malformed metadata file — fall back to an empty manifest.
-                return new RecordingMetadata();
-            }
-        }
-        
         private void ReadGlobalHeader()
         {
             // Read magic
@@ -186,6 +163,8 @@ namespace Fdp.Core.FlightRecorder
                     FrameOuterHeader header = FrameOuterHeader.Read(headerBytes, FormatVersion);
 
                     if (header.CompressedSize <= 0) break;
+                    // ⭐ CE-13467 — its payload is not all there: the recorder is writing it now (or was cut off). ⛔ It was listed as a frame, and playing it read past the end
+                    if (_fileStream.Position + header.CompressedSize > _fileStream.Length) break;
 
                     _frameIndex.Add(new FrameMetadata
                     {
@@ -200,7 +179,6 @@ namespace Fdp.Core.FlightRecorder
                     });
 
                     // Skip compressed payload
-                    if (_fileStream.Position + header.CompressedSize > _fileStream.Length) break; // Incomplete payload
                     _fileStream.Position += header.CompressedSize;
                 }
                 catch (EndOfStreamException)

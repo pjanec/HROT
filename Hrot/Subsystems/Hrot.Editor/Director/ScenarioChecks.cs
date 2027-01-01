@@ -314,6 +314,10 @@ namespace Hrot.Editor.Director
         public bool? Run { get; init; }
         /// <summary>⭐ SD-S5e <c>body</c>: presses the body's USE (F / E) once on this unit (its name) — the primary verb the one rule offers (Take, Board, Open …).</summary>
         public string? UseOn { get; init; }
+        /// <summary>⭐ <c>CE-13466</c> <c>body</c>: once he sits at the wheel (a <c>use</c> on a vehicle boarded him as its driver) the STATION drives the vehicle to this unit …</summary>
+        public string? DriveTo { get; init; }
+        /// <summary>… or to this world point (it stops within <c>ScriptedStation.DriveArriveM</c>).</summary>
+        public System.Numerics.Vector3? DrivePoint { get; init; }
         /// <summary>⭐ CE-13062 (V-trench VT-12) <c>body</c>: <c>climb: true</c> — the body's UP key (Space; the frame's <c>Vertical</c> 1) is HELD from now on, <c>false</c> lets it go: at the foot of a climb link,
         /// facing it, he climbs out (the walker's rule, <c>ClimbReach</c>).</summary>
         public bool? Climb { get; init; }
@@ -1352,29 +1356,33 @@ namespace Hrot.Editor.Director
             {
                 // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-180) — the possessed BODY, through the body's control frames (the station's own): walk to a unit or a
                 //   point, and / or press USE once on a unit — the one use rule (OperatorUseActions) decides what it does (Take a lying device, Board a vehicle …)
-                if (bn is not JsonObject bo) { problems.Add($"{where}: body is {{station, walk, use}} (walk: a unit's name or [x, y]; use: a unit's name)"); return null; }
-                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station" or "gait" or "climb")) problems.Add($"{where}: body: unknown key '{k}'");
-                string? walkTo = null; System.Numerics.Vector3? walkPoint = null;
-                switch (bo["walk"])
+                if (bn is not JsonObject bo) { problems.Add($"{where}: body is {{station, walk, use, drive}} (walk, drive: a unit's name or [x, y]; use: a unit's name)"); return null; }
+                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station" or "gait" or "climb" or "drive")) problems.Add($"{where}: body: unknown key '{k}'");
+                (string? Unit, System.Numerics.Vector3? Point) Target(string key)
                 {
-                    case null: break;
-                    case JsonValue wv when wv.TryGetValue<string>(out var unit) && unit.Length > 0: walkTo = unit; break;
-                    case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
-                        walkPoint = new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f); break;
-                    default: problems.Add($"{where}: body.walk is a unit's name or a point [x, y]"); break;
+                    switch (bo[key])
+                    {
+                        case null: return default;
+                        case JsonValue wv when wv.TryGetValue<string>(out var unit) && unit.Length > 0: return (unit, null);
+                        case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
+                            return (null, new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f));
+                        default: problems.Add($"{where}: body.{key} is a unit's name or a point [x, y]"); return default;
+                    }
                 }
+                var (walkTo, walkPoint) = Target("walk");
+                var (driveTo, drivePoint) = Target("drive");   // ⭐ CE-13466
                 string? useOn = bo["use"] is JsonValue uv && uv.TryGetValue<string>(out var u) && u.Length > 0 ? u : null;
                 if (bo["use"] is not null && useOn is null) problems.Add($"{where}: body.use is a unit's name");
                 bool? climb = null;   // ⭐ CE-13062 — hold / let go of the UP key (Space)
                 if (bo["climb"] is { } cv) { if (cv is JsonValue cj && cj.TryGetValue<bool>(out var cb)) climb = cb; else problems.Add($"{where}: body.climb is true or false"); }
-                if (walkTo is null && walkPoint is null && useOn is null && climb is null) problems.Add($"{where}: body needs walk, use or climb");
+                if (walkTo is null && walkPoint is null && useOn is null && climb is null && driveTo is null && drivePoint is null) problems.Add($"{where}: body needs walk, use, drive or climb");
                 bool? run = null;
                 if (bo["gait"] is { } gv)
                 {
                     string? g = gv is JsonValue gj && gj.TryGetValue<string>(out var gs) ? gs : null;
                     if (g is "run") run = true; else if (g is "walk") run = false; else problems.Add($"{where}: body.gait is \"run\" or \"walk\"");
                 }
-                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn, Run = run, Climb = climb };
+                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn, Run = run, Climb = climb, DriveTo = driveTo, DrivePoint = drivePoint };
             }
             if (a["view"] is { } vn)
             {
