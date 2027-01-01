@@ -22,6 +22,14 @@ namespace HrotDpsPeople
 		L.Stance = (In.StanceChangedAt > 0 && Into >= 0) ? In.TargetStance : In.Stance;
 		if (L.bTransition) { L.TransitionLeft = In.StanceSeconds - Into; L.BlendTime = FMath::Clamp(In.StanceSeconds, 0.2f, 1.5f); }
 
+		// U-89 (DD-053): getting in / out through a door - HROT's crossing 9 / 10 with its door and side, and the clip the world found for that
+		// vehicle's door (the boarding table); played once over HROT's LinkDuration from LinkStart, before the seat hides him (HROT may seat him first)
+		if ((In.LinkKind == LinkEnterVehicle || In.LinkKind == LinkExitVehicle) && In.LinkDuration > 0 && !In.BoardRole.IsNone())
+		{
+			L.bBoarding = true; L.Base = In.BoardRole; L.Stance = Standing; L.bLoops = false; L.bWeapon = false; L.BlendTime = 0.25f;
+			L.WinFrom = 0.f; L.WinTo = 0.f; L.WinT0 = In.LinkStart; L.bWinLoop = false; L.WinRate = In.BoardRate;
+			return L;
+		}
 		if (In.bInSeat && !In.bSeatExposed) { L.bHidden = true; L.Base = TEXT("Rifle.Stand.Idle"); return L; }   // inside a vehicle
 
 		// U-75 (user 2026-12-30: "HROT supports a man carrying another man ... we do not have any such animation yet"): the Mixamo pair -
@@ -265,6 +273,35 @@ namespace HrotDpsPeople
 			else if (In.Posture == Ready) L.Upper = TEXT("Upper.Ready");
 		}
 		return L;
+	}
+
+	static const FBoardRow BoardRows[] = {
+#include "Generated/HrotBoardClips.gen.inl"
+	};
+
+	const FBoardRow* BoardRow(const FString& Kit, int32 Opening, bool bEnter, bool bCuffed)
+	{
+		const FBoardRow* Plain = nullptr;
+		for (const FBoardRow& R : BoardRows)
+			if (R.Opening == Opening && R.bEnter == bEnter && Kit == R.Kit)
+			{
+				if (R.bCuffed == bCuffed) return &R;
+				if (!R.bCuffed) Plain = &R;   // a cuffed man without a cuffed row: the plain one; a plain man never takes a cuffed one
+			}
+		return bCuffed ? Plain : nullptr;
+	}
+
+	float BoardWeight(const FBoardRow& R, float T)
+	{
+		const int32 N = FMath::Clamp(R.NumKeys, 1, 4);
+		if (T <= R.Keys[0][0]) return R.Keys[0][1];
+		for (int32 I = 1; I < N; ++I)
+			if (T < R.Keys[I][0])
+			{
+				const float Span = R.Keys[I][0] - R.Keys[I - 1][0];
+				return Span > 1e-4f ? FMath::Lerp(R.Keys[I - 1][1], R.Keys[I][1], (T - R.Keys[I - 1][0]) / Span) : R.Keys[I][1];
+			}
+		return R.Keys[N - 1][1];
 	}
 
 	FName Fallback(FName Role)
