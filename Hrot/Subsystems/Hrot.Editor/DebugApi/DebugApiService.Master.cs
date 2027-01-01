@@ -611,13 +611,22 @@ namespace Hrot.Editor.DebugApi
         {
             // ⭐ RB-2 — {path | paths}: a recording file or node group that need not be in any inventory. Only the standalone Replay
             //   Browser opens files (its own seam); a cluster host replays what its master recorded, so it refuses rather than guess.
+            // ⭐⭐ CE-13467 — on every other host {path} names an exercise's folder (or one .fdp) anywhere on this machine: read where it lies, never written, never copied (RecordingMounts).
+            RecordingMounts.Mount? mounted = null;
             if (body?["path"] is not null || body?["paths"] is not null)
-                return OpenRecordingFiles(body);
+            {
+                if (OpensRecordingFiles) return OpenRecordingFiles(body);
+                if (body["paths"] is not null || body["path"]?.ToString() is not { Length: > 0 } place)
+                    return (null, "path is the exercise's folder (…/exercises/<id>) or one of its .fdp files; paths (a node group) is the Replay Browser's.", DebugApiHints.Scenario);
+                if (body["exerciseId"] is not null) return (null, "path and exerciseId: name one.", DebugApiHints.Scenario);
+                if (RecordingMounts.Open(place, anyNode: _rrController != null, node: OwnNodeId, out mounted) is { } whyNot) return (null, whyNot, DebugApiHints.Scenario);
+            }
 
-            Guid exerciseId = Guid.Empty;
-            var exText = body?["exerciseId"]?.ToString();
+            Guid exerciseId = mounted?.ExerciseId ?? Guid.Empty;
+            var exText = mounted != null ? null : body?["exerciseId"]?.ToString();
             if (!string.IsNullOrWhiteSpace(exText) && !Guid.TryParse(exText, out exerciseId))
                 return (null, $"exerciseId '{exText}' is not a GUID. GET /exercises lists them.", DebugApiHints.Scenario);
+            if (mounted == null && exerciseId != Guid.Empty && InOwnStore(exerciseId)) RecordingMounts.Release(exerciseId);   // named by id: this store's own copy, when it has one
             // ⭐ CE-4090 §5a — "replay the last run" (no exercise named) when the last run was not recorded: refused
             if (exerciseId == Guid.Empty && RefuseWhenNotRecorded("a replay of the last run") is { } refused) return refused;
             // ⭐ R-3055 (the R-3049 rule) — none named ⇒ Guid.Empty: the MASTER picks the run in progress, else the newest finished one
@@ -638,6 +647,15 @@ namespace Hrot.Editor.DebugApi
             {
                 o["exerciseId"] = exerciseId == Guid.Empty ? null : exerciseId.ToString();
                 o["atSeconds"]  = at;
+                if (mounted != null)
+                {
+                    o["folder"]   = mounted.Folder;
+                    o["scenario"] = string.IsNullOrWhiteSpace(mounted.Meta.ScenarioName) ? null : mounted.Meta.ScenarioName;
+                    o["recordedUtc"] = mounted.Meta.Timestamp.ToString("O");
+                    o["finished"] = mounted.Finished;
+                    o["note"] = mounted.Finished ? "Read where it lies; nothing is written there."
+                        : "Still being recorded, or cut off: opened up to its last complete frame now. Open it again for what came after.";
+                }
                 if (exerciseId == Guid.Empty) o["note"] = "No exercise named: the master replays the run in progress, else the newest finished one.";
             }
             return published;
@@ -646,6 +664,18 @@ namespace Hrot.Editor.DebugApi
         /// <summary>⭐ <c>CE-4059</c> P3 (TE-15, docs/DESIGN_Director_Timeline_Editor.md §11r) — this host opens recordings itself (the Replay Browser's
         /// control is the active provider's): the director routes' <c>recording=</c> opens through <see cref="EnterReplay"/>, else it is refused.</summary>
         public bool OpensRecordingFiles => _dispatcher?.ReplayBrowser != null;
+
+        /// <summary>This host's own node id, as its recordings carry it (1: the editor and every single-node host).</summary>
+        private static int OwnNodeId => EditorSubsystem.EditorNodeId;
+
+        private bool InOwnStore(Guid exerciseId)
+        {
+            string nodes = System.IO.Path.Combine(RecordingsRoot(), "nodes");
+            if (!System.IO.Directory.Exists(nodes)) return false;
+            foreach (var node in System.IO.Directory.GetDirectories(nodes))
+                if (System.IO.Directory.Exists(System.IO.Path.Combine(node, OrchestrationConstants.ExercisesDirectoryName, exerciseId.ToString()))) return true;
+            return false;
+        }
 
         private (JsonNode? Result, string? Error, string? HintCategory) OpenRecordingFiles(JsonNode body)
         {
