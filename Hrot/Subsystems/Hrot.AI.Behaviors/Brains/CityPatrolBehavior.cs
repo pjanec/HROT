@@ -34,14 +34,8 @@ namespace Hrot.AI.Behaviors.Brains
     public struct CityPatrolState
     {
         public CityPatrolParams Params;
-        public EqsSensorHandle Sensor;
-        public uint LastAnswerTick;
-        /// <summary>Where this leg ends (valid while <see cref="HasLeg"/> is 1).</summary>
-        public Vector3 Leg;
-        public byte HasLeg;
-        /// <summary>Where the last leg ended, so the next one is somewhere else.</summary>
-        public Vector3 Last;
-        public byte HasLast;
+        /// <summary>The leg he is driving (<see cref="CruiseLegs"/>).</summary>
+        public CruiseLegState Cruise;
 
         /// <summary>⭐⭐ <c>CE-13373</c> — the scene he has already phoned in, so a man on his beat is ONE call, not one per tick.</summary>
         public Vector3 Reported;
@@ -63,10 +57,8 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class CityPatrolBehavior
     {
-        /// <summary>His district (m, SD-13: the whole of `living-town`) · how near the leg's end counts as arrived (m).</summary>
-        public const float DefaultPatrolRadiusM = 400f, ArrivedM = 12f;
-        /// <summary>⭐ Two legs this close are the same corner: the ask is taken again rather than driving 5 m.</summary>
-        public const float SameSpotM = 40f;
+        /// <summary>His district (m, SD-13: the whole of `living-town`).</summary>
+        public const float DefaultPatrolRadiusM = 400f;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct Blackboard
@@ -154,39 +146,10 @@ namespace Hrot.AI.Behaviors.Brains
             //   asked again (the stop drove him off it)
             var stop = TrafficStops.Run(ref ws.Stop, self, world, at);
             if (stop == TrafficStops.Step.Busy) return NodeStatus.Running;
-            if (stop == TrafficStops.Step.Ended) ws.HasLeg = 0;
+            if (stop == TrafficStops.Step.Ended) ws.Cruise.HasLeg = 0;
 
             float radius = p.PatrolRadiusMetres > 0f ? p.PatrolRadiusMetres : DefaultPatrolRadiusM;
-            if (ws.HasLeg != 0 && Flat(at, ws.Leg) > ArrivedM) return NodeStatus.Running;   // still driving this leg
-
-            if (ws.HasLeg != 0) { ws.Last = ws.Leg; ws.HasLast = 1; ws.HasLeg = 0; }        // arrived: that was the last one
-
-            // ⭐ ONE ask, never per frame. ⚠ "no road graph yet" is NOT an answer — ask again (SecureScene's lesson, §22.1e).
-            if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.Sensor, ref ws.LastAnswerTick, FindPatrolRoadPoint.BlueprintId,
-                                                   0, radius, self, p.Station, out var answers) || answers.Count == 0)
-                return NodeStatus.Running;
-
-            var best = answers.GetSpanRO();
-            var fallback = Vector3.Zero;
-            bool hasFallback = false;
-            for (int i = 0; i < answers.Count && i < 16; i++)
-            {
-                var point = new Vector3(best[i].PositionX, best[i].PositionY, best[i].PositionZ);
-                if (Flat(point, p.Station) > radius) continue;                               // ⛔ never out of his district
-                if (!hasFallback) { fallback = point; hasFallback = true; }                  // the best one in his district, whatever else
-                if (ws.HasLast != 0 && Flat(point, ws.Last) <= SameSpotM) continue;          // ⭐ prefer not the corner he has just left
-                ws.Leg = point; ws.HasLeg = 1;
-                break;
-            }
-            // ⭐⭐ "not where I have just been" is a PREFERENCE, not a rule. 📐 Measured (patrol-probe): on a short street every candidate is within
-            //    SameSpotM of the last leg, nothing was chosen, and the car PARKED FOR GOOD after one leg. A patrol does not stop because the only
-            //    road near is the one he was on — he drives it again, and his memory of the last leg is cleared so the next ask is free.
-            if (ws.HasLeg == 0 && hasFallback) { ws.Leg = fallback; ws.HasLeg = 1; ws.HasLast = 0; }
-            if (ws.HasLeg == 0) return NodeStatus.Running;
-
-            float speed = p.Speed > 0f ? p.Speed : 0f;
-            return LocomotionMoveTo.Issue(world, self, ws.Leg, speed, ArrivedM, roadUse: RoadUse.InTraffic, source: MoveSource.Order)
-                ? NodeStatus.Running : NodeStatus.Failure;
+            return CruiseLegs.Next(ref ws.Cruise, self, world, at, p.Station, radius, p.Speed);
         }
 
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Y - b.Y).Length();

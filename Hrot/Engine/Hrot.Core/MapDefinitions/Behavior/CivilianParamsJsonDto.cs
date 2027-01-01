@@ -110,6 +110,14 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("BenchSearchM")]
         public float BenchSearchM;
 
+        /// <summary>⭐ <c>CE-13444</c> — the chance, each half minute he stands about, that he phones for a taxi and goes somewhere far (0 = never); and how far (m; 0 ⇒ 300 to 1500).</summary>
+        [JsonPropertyName("TaxiShare")]
+        public float TaxiShare;
+        [JsonPropertyName("TaxiMinMetres")]
+        public float TaxiMinMetres;
+        [JsonPropertyName("TaxiMaxMetres")]
+        public float TaxiMaxMetres;
+
         /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the WITNESS CALL: how near the blast he must have been to phone it in (m); 0 ⇒ 150, and a NEGATIVE
         /// value switches it off (a crowd that never calls).</summary>
         [JsonPropertyName("WitnessHeardWithinM")]

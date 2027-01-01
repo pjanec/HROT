@@ -1,0 +1,65 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.6 (CE-13444). R-3130: realism rows strict.",
+  "runFor": 900,
+  "golden": false,
+  "expect": [
+    {
+      "name": "caller 1 rides",
+      "on": "aboard",
+      "who": "Caller 1",
+      "of": "Taxi station taxi 1",
+      "how": "seated",
+      "before": 900
+    },
+    {
+      "name": "caller 1 is brought there and gets out",
+      "on": "crossing",
+      "who": "Caller 1",
+      "is": "ExitVehicle",
+      "after": "caller 1 rides"
+    },
+    {
+      "name": "caller 2 rides",
+      "on": "aboard",
+      "who": "Caller 2",
+      "of": "Taxi station taxi 1",
+      "how": "seated",
+      "before": 900
+    },
+    {
+      "name": "caller 2 is brought there and gets out",
+      "on": "crossing",
+      "who": "Caller 2",
+      "is": "ExitVehicle",
+      "after": "caller 2 rides"
+    },
+    {
+      "name": "caller 3 rides",
+      "on": "aboard",
+      "who": "Caller 3",
+      "of": "Taxi station taxi 1",
+      "how": "seated",
+      "before": 900
+    },
+    {
+      "name": "caller 3 is brought there and gets out",
+      "on": "crossing",
+      "who": "Caller 3",
+      "is": "ExitVehicle",
+      "after": "caller 3 rides"
+    },
+    {
+      "name": "one taxi does it all",
+      "never": {
+        "on": "field",
+        "who": "Taxi station",
+        "path": "DroneStock.Launched",
+        "op": ">",
+        "value": 1
+      }
+    }
+  ],
+  "later": [
+    "Taxi station taxi 1"
+  ]
+}

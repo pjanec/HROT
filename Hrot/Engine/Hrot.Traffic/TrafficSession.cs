@@ -224,6 +224,7 @@ public sealed class TrafficSession : IDisposable
     // ⭐ SumoSharp H13 (f252ddc): SpawnExternalVehicle routes "hrot:<id>" from the vehicle's lane to the destination's lane offset;
     //   DespawnExternalVehicle takes it back. Ownership never moves — the body's owner follows the shadow (TrafficShadowFollowSystem).
     private readonly Dictionary<int, double> _capped = new();
+    private Sim.Ingest.NetworkRouter? _router;
 
     private void ApplyHandovers()
     {
@@ -244,8 +245,10 @@ public sealed class TrafficSession : IDisposable
             string id = TrafficShadowFollowSystem.ShadowIdOf(h.NetworkId);
             // ⭐ CE-9000 (C-2) — a PRIORITY handover (a convoy's escort, beacon and siren on) spawns the type's priority twin (SumoSharp H17,
             //   `eb88338`): a blue light, red ignored at the front, approaching junction foes ignored; a queue at a red still holds it until green
-            bool ok = h.VType is { } t && _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, h.DestX, h.DestY, t, h.Priority)
-                      || _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, h.DestX, h.DestY, null, h.Priority);   // an unmapped type: SUMO's default car
+            var (destX, destY) = h.Priority ? (h.DestX, h.DestY)   // ⭐ CE-13444 — a place in the middle of the street is reached on the quicker side
+                               : StreetSide.Quicker(_sim.Network, _router ??= new Sim.Ingest.NetworkRouter(_sim.Network), h.X, h.Y, h.Heading, h.DestX, h.DestY);
+            bool ok = h.VType is { } t && _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, destX, destY, t, h.Priority)
+                      || _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, destX, destY, null, h.Priority);   // an unmapped type: SUMO's default car
             if (ok)
             {
                 Fdp.Core.Logging.FdpLog<TrafficSession>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,   // ⭐ CE-11072 — every hand-over SUMO takes (cold: once per spawn)

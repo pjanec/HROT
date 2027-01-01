@@ -437,6 +437,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string AlightAndWalk = "AlightAndWalk";
         /// <summary>⭐ <c>CE-13444</c> (§9.5) — a taxi on duty.</summary>
         public const string TaxiDriver = "TaxiDriver";
+        /// <summary>⭐ <c>CE-13444</c> (§9.6) — a taxi station takes the calls and sends the taxis.</summary>
+        public const string TaxiDispatch = "TaxiDispatch";
         public const string LeaveGarage = "LeaveGarage", EnterGarage = "EnterGarage";
         /// <summary>⭐ <c>CE-2347</c> (R-2069, Defend &amp; Attack §11a) — the platoon rides a route: the squads in their vehicles, a halt on
         /// contact, secure when it is quiet, remount and carry on.</summary>

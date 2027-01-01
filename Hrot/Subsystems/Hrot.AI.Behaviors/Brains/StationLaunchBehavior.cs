@@ -133,6 +133,8 @@ namespace Hrot.AI.Behaviors.Brains
 
         private static bool Request(EntityRepository world, Entity station, long type, int count, float padZ)
         {
+            // ⭐ CE-13444 — a taxi goes to work alone: no crew group, its own brain drives it out of the garage
+            if (type == Hrot.Map.Common.TkbEntityTypes.Car_Taxi) return TaxiDispatchBehavior.Launch(world, station);
             Span<(long, int)> vehicles = stackalloc (long, int)[1];
             vehicles[0] = (type, count);
             // ⭐ CE-13316 — the play the station authored (CityPatrol for a shift on the beat); "" keeps the old contract (the operator orders them).

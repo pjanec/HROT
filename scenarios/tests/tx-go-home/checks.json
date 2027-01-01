@@ -1,0 +1,67 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_Taxi_Service.md §9.6 (CE-13444). R-3130: realism rows strict.",
+  "runFor": 200,
+  "golden": true,
+  "expect": [
+    {
+      "name": "it goes home",
+      "on": "field",
+      "who": "Taxi A",
+      "path": "TaxiJob.Phase",
+      "op": "==",
+      "value": "GoingHome",
+      "before": 40
+    },
+    {
+      "name": "the garage door opens for it",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Open",
+      "after": "it goes home"
+    },
+    {
+      "name": "it stands inside",
+      "on": "near",
+      "who": "Taxi A",
+      "point": [
+        192.8,
+        260
+      ],
+      "within": 1.2,
+      "after": "the garage door opens for it"
+    },
+    {
+      "name": "REALISM: it is still there while the door comes down",
+      "on": "exists",
+      "who": "Taxi A",
+      "for": 0.5,
+      "after": "it stands inside"
+    },
+    {
+      "name": "the door shuts behind it",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Closed",
+      "after": "it stands inside"
+    },
+    {
+      "name": "then it is gone",
+      "never": {
+        "on": "exists",
+        "who": "Taxi A"
+      },
+      "after": "the door shuts behind it+1"
+    },
+    {
+      "name": "the station has one more",
+      "on": "field",
+      "who": "Taxi station",
+      "path": "DroneStock.Count0",
+      "op": "==",
+      "value": 1,
+      "after": "the door shuts behind it"
+    }
+  ]
+}

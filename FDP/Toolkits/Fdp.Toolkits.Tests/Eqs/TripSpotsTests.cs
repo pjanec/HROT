@@ -108,16 +108,38 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
                 var t = FindTripSpots.Build(null!);
                 var c = new EqsResult[t.MaxCandidates];
                 int n = t.Generator.Generate(self, ref sensor, repo, c);
-                Assert.Equal(4, n);
-                for (int i = 0; i < n; i += 2)
+                Assert.Equal(6, n);   // two places, each with its kerb; then the road point where he starts and where he waits beside it
+                Assert.True(EqsTripSpot.TryStart(c.AsSpan(0, n), out var start, out var wait));
+                Assert.True(start.Length() < 6f, $"his own kerb: {start}");
+                Assert.False(EqsTripSpot.TryStart(c.AsSpan(0, 5), out _, out _));
+                Assert.False(EqsTripSpot.TryRead(c.AsSpan(0, n), 3, out _, out _, out _));   // a kerb and the start are no spot
+                Assert.False(EqsTripSpot.TryRead(c.AsSpan(0, n), 4, out _, out _, out _));
+                for (int i = 0; i < 4; i += 2)
                 {
                     Assert.True(EqsTripSpot.TryRead(c.AsSpan(0, n), i, out var kind, out var at, out var kerb));
                     Assert.Equal(TripSpotKinds.Venue, kind);
-                    Assert.True(MathF.Abs(kerb.Y) < 0.1f && MathF.Abs(kerb.X - at.X) < 3f);
+                    Assert.True(MathF.Sign(kerb.Y) == MathF.Sign(at.Y) && MathF.Abs(kerb.Y) < 4f && MathF.Abs(kerb.X - at.X) < 3f);   // at its own side of the street
                 }
                 Assert.False(EqsTripSpot.TryRead(c.AsSpan(0, n), 1, out _, out _, out _));
             }
             finally { repo.GetSingletonManaged<RoadNetworkHolder>()!.Dispose(); }
+        }
+
+        /// <summary>⭐ He waits beside the road, on his own side, clear of ALL its lanes, however many. 🔴 Red-proof: a fixed distance from the middle line ⇒ he stands in the outer lane of the wide street.</summary>
+        [Theory]
+        [InlineData(3.5f, 2, 8f)]
+        [InlineData(3.2f, 4, -9f)]
+        [InlineData(3.2f, 6, 2f)]   // he stands on the road itself: off it, to his side
+        public void CE13444_HeWaitsClearOfTheLanes_OnHisOwnSide(float laneWidth, int lanes, float y)
+        {
+            float half = laneWidth * lanes / 2f;
+            var w = TripSpots.WaitingPlace(new Vector2(30f, y), new Vector2(30f, 0f), half);
+            Assert.Equal(30f, w.X, 3);
+            Assert.Equal(MathF.Sign(y), MathF.Sign(w.Y));
+            Assert.InRange(MathF.Abs(w.Y), half + 1f, half + 2f);
+            var stop = TripSpots.KerbSide(new Vector2(30f, y), new Vector2(30f, 0f), half);   // and the car stops in the lanes of his side
+            Assert.Equal(MathF.Sign(y), MathF.Sign(stop.Y));
+            Assert.InRange(MathF.Abs(stop.Y), half * 0.5f, half);
         }
     }
 }

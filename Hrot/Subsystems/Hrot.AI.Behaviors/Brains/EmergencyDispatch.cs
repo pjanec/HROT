@@ -24,7 +24,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ The dispatch HQ for <paramref name="self"/>: the nearest entity running <c>SupportCommand</c>. <c>Entity.Null</c> when the city has none
         /// (a scenario with no services — the witness still stands and tries, he simply reaches nobody).</summary>
-        public static Entity HqFor(EntityRepository world, Entity self)
+        public static Entity HqFor(EntityRepository world, Entity self) => HqFor(world, self, SupportCommandHash);
+
+        /// <summary>⭐ <c>CE-13444</c> (T-3) — the nearest entity running <paramref name="behaviour"/>: the one lookup of "whom do I call" (the services' HQ, a taxi station).</summary>
+        public static Entity HqFor(EntityRepository world, Entity self, int behaviour)
         {
             if (!world.IsComponentTypeRegistered<BehaviorState>() || !world.HasComponent<SimTransform>(self)) return Entity.Null;
             if (!ReferenceEquals(t_hqsFor, world) || t_hqs == null)
@@ -37,13 +40,18 @@ namespace Hrot.AI.Behaviors.Brains
             float bestM = float.MaxValue;
             foreach (var e in t_hqs)
             {
-                if (!world.IsAlive(e) || world.GetComponentRO<BehaviorState>(e).ActiveBehaviorHash != SupportCommandHash) continue;
+                if (!world.IsAlive(e) || !Runs(world, e, behaviour)) continue;
                 var p = (Vector3)world.GetComponentRO<SimTransform>(e).Position;
                 float m = new Vector2(at.X - p.X, at.Y - p.Y).LengthSquared();
                 if (m < bestM) { bestM = m; best = e; }
             }
             return best;
         }
+
+        /// <summary>Ordered to it, or as its standing behaviour (a taxi station dispatches by its type's SOP).</summary>
+        private static bool Runs(EntityRepository world, Entity e, int behaviour)
+            => world.GetComponentRO<BehaviorState>(e).ActiveBehaviorHash == behaviour
+               || world.IsComponentTypeRegistered<SopState>() && world.HasComponent<SopState>(e) && world.GetComponentRO<SopState>(e).SopHash == behaviour;
 
         /// <summary>
         /// ⭐ <c>CE-13375</c> — THE CALL: <paramref name="self"/> reports a request at <paramref name="at"/> to his dispatch HQ, after the phase he is ticking in. False when

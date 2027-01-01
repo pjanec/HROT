@@ -223,6 +223,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool TryRecover(EntityRepository world, Entity boat)
         {
             if (world.GetLifecycleState(boat) == EntityLifecycle.TearDown || !world.HasComponent<NavigationIntent>(boat) || !world.HasComponent<NavigationStatus>(boat)) return false;
+            // ⭐ CE-13444 — a taxi is put away by its own brain, once the garage door is shut (GarageNodes.In)
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.TaxiJob>() && world.HasComponent<Fdp.Toolkit.Civilians.TaxiJob>(boat)) return false;
             bool naval = Locomotions.DomainOf(Locomotions.Of(world, boat)) == MotionDomain.Naval;
             if (naval && AirHolds.AnyLiveAboard(world, boat)) return false;
             if (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && world.HasComponent<Fdp.Toolkit.Combat.Components.Health>(boat))

@@ -1,0 +1,167 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13444 - a station with ONE taxi; three civilians in different streets phone within seconds of each other. Judge: the taxi serves them one after another in the order they called; each is picked up and brought to his place; nobody is forgotten."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000701": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          255.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 664
+      },
+      "EntityInfo": {
+        "Name": "Taxi station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "taxis"
+      },
+      "DroneStock": {
+        "Type0": 181,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 1,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13444000-0000-4000-8000-000000000702": {
+      "SimTransform": {
+        "Position": [
+          78,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Caller 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 4,
+          "TaxiShare": 1,
+          "TaxiMinMetres": 100,
+          "TaxiMaxMetres": 300
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000703": {
+      "SimTransform": {
+        "Position": [
+          64,
+          190,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Caller 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 4,
+          "TaxiShare": 1,
+          "TaxiMinMetres": 100,
+          "TaxiMaxMetres": 300
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000704": {
+      "SimTransform": {
+        "Position": [
+          142,
+          80,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Caller 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 4,
+          "TaxiShare": 1,
+          "TaxiMinMetres": 100,
+          "TaxiMaxMetres": 300
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13444000-0000-4000-8000-000000000705": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 8,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    }
+  }
+}
