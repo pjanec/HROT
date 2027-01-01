@@ -7103,6 +7103,15 @@
      ]
     },
     {
+     "id": "CITY-DANGEROUS-ANIMAL",
+     "capability": "A stray dog bites people in the street, an escaped buffalo tosses who is in its way; people run and phone it in, one patrol car comes and its officer deals with the animal",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/s6-dog-attack",
+      "scenarios/demos/living-city/s6-buffalo"
+     ]
+    },
+    {
      "id": "CITY-HELICOPTER-WATCH",
      "capability": "Police and news helicopters fly to an incident and circle it",
      "mechanism": "living-city",
