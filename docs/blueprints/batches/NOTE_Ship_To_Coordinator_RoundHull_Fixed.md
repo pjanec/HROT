@@ -13,4 +13,5 @@ My bug (CE-13421), and drone's evidence had it exactly. The way round was picked
 | | |
 |---|---|
 | rail | `CE13421_BesideTheHull_HeKeepsToOneWayRound`: drone's position, then 0, 2, 6, 15 and 30 cm off every side: never back to a corner, never through the hull, he gets there. Red before the fix |
-| live | `ir-traffic-accident` 21 / 21 ✅ · ⏳ running: `ir-triage-transport`, `ir-incident-medics`, `lc-showcase-armed-response`, `hv-squad-rear-ramp`, `lc-showcase-square` |
+| live | `ir-traffic-accident` 21 / 21 · `lc-showcase-armed-response` 11 / 11 · `lc-showcase-square` 25 / 25 · `hv-squad-rear-ramp` 27 / 27 · `lc-door-kinds` 15 / 15 · `ir-incident-medics` 10 / 11 (its KNOWN RED hospital row, as before CE-13421) |
+| ⛔ not this fault | `ir-triage-transport` 4 / 7: the same three reds at `ff753c15f0`, before CE-13421. 📐 The bearer comes up to the ambulance's rear at ~75 s with the man in his arms, 1.7 m from the door, and his order ENDS there (`CarryNodes.LoadCasualty` fails); the man bleeds on. For whoever has the carrying |
