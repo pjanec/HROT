@@ -1,0 +1,42 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-house-garage 4 and 6, §8.4 Q1-Q3 (CE-13445)",
+  "runFor": 150,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the car drives out of its garage to its driveway on the y 245 street",
+      "on": "near",
+      "who": "Household car",
+      "point": [
+        192.8,
+        247.5
+      ],
+      "within": 6,
+      "before": 60
+    },
+    {
+      "name": "④ on the road it is SUMO's: ours is ended (a plain SUMO car under its id)",
+      "never": {
+        "on": "exists",
+        "who": "Household car"
+      },
+      "after": 100
+    },
+    {
+      "name": "⑥ it comes back OURS at house-garage-2's driveway road point (the lane it came on, before the door: 217.8, 243.3; ≤ 5 m)",
+      "on": "near",
+      "who": "*Car ",
+      "point": [
+        217.8,
+        243.3
+      ],
+      "within": 5,
+      "before": 140
+    }
+  ],
+  "later": [
+    "*Car "
+  ]
+}

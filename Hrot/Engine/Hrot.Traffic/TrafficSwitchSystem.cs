@@ -92,12 +92,30 @@ public sealed class TrafficSwitchSystem : IEcsModuleSystem
             if (leg.Seen == 0) continue;   // not shown yet (the step after the spawn)
             _drop.Add(record);
             if (Live(world, leg.Car)) continue;   // hit on the way (K7 made it ours), or ours still being torn down: nothing to make
-            TrafficPanicSystem.PublishCar(world, new Vector3(leg.LastX, leg.LastY, leg.LastZ), leg.LastYaw, leg.Car,
+            var at = new Vector3(leg.LastX, leg.LastY, leg.LastZ);
+            // ⭐ SUMO ends the car AT the road point it was sent to (H13 arrivalPos); the last frame saw it up to a step before. Recomputed through the SAME two functions the hand-over used
+            //   (VehicleEntrances.Of, TrafficRoadPoint.Near by direction), the car is made there — 📐 pl-house-garage: last seen 7.7 m short of garage-2's road point.
+            if (EndRoadPoint(world, in leg, out var road) && Vector2.Distance(road, new Vector2(at.X, at.Y)) < ArrivalReachMetres) at = new Vector3(road, at.Z);
+            TrafficPanicSystem.PublishCar(world, at, leg.LastYaw, leg.Car,
                 leg.Type > 0 ? leg.Type : Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar, leg.Paint);
             session?.ForgetSwitched(leg.Car);
             Fdp.Core.Logging.FdpLog<TrafficSwitchSystem>.Info("[Traffic] switch: car {0} left SUMO at ({1:0.0}, {2:0.0}) — ours again", leg.Car, leg.LastX, leg.LastY);
         }
         for (int i = 0; i < _drop.Count; i++) world.DestroyEntity(_drop[i]);
+    }
+
+    /// <summary>How far from its end road point a vanished car is taken as ARRIVED there (m) — a step at city speed and some.</summary>
+    public const float ArrivalReachMetres = 20f;
+
+    private static bool EndRoadPoint(EntityRepository world, in TripLeg leg, out Vector2 road)
+    {
+        road = default;
+        var net = TrafficNetCache.Of(world);
+        if (net is null) return false;
+        var terrain = world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
+        var entrance = Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.Of(terrain, leg.End);
+        bool isEntrance = entrance != (Vector3)leg.End;
+        return TrafficRoadPoint.Near(net.Model, net.Placement, new Vector2(entrance.X, entrance.Y), out road, out _, new Vector2(leg.LastX, leg.LastY), byDirection: isEntrance);
     }
 
     private bool Live(EntityRepository world, int id)

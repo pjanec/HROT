@@ -4508,6 +4508,10 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	if (!K || !K->Clip(FName(R->Role))) return No(TEXT("the body has no clip for it"));
 	const FVector Hips = VA->GetActorTransform().TransformPosition(FVector(R->Hips[0] * 100.f, -R->Hips[1] * 100.f, R->Hips[2] * 100.f));
 	const FVector Seat = HrotDpsMotion::ToUnreal(bEnter ? P.LinkTo : P.LinkFrom, OriginCm);
+	// U-99 (live 2027-01-01, lc-showcase-buffalo: the officer "stays in this pose out of a car stuck to the car when car drives away"): HROT's seat
+	// point for this man, in the vehicle's frame - his drawn seat is the kit's NEAREST to it (HROT's seat numbers are not the kit's: its seat 0 here
+	// was the front passenger, the cruiser kit's the driver)
+	if (bEnter) { E.SeatLocal = VA->GetActorTransform().InverseTransformPosition(Seat); E.SeatLocalFor = VehicleId; }
 	const double Off = FVector::Dist(Hips, Seat) / 100.0;
 	// U-95: a borrowed row is MOVED to HROT's seat point (the artifact the user accepts: the hands reach a little off the door); an own row must sit there
 	if (Off > (Dn ? 1.2 : 0.5)) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
@@ -6143,14 +6147,22 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	bool bAnimal = false;
 	if (E.SeatVehicleId != 0) if (const FEnt* C = Ents.Find(E.SeatVehicleId)) { Mount = C->Actor.Get(); bAnimal = C->bAnimal; }
 	const TArray<FHrotSeat> Seats = Mount ? UHrotRiding::SeatsOf(Mount) : TArray<FHrotSeat>();
-	const int32 Seat = E.SeatIndex == 255 ? 0 : E.SeatIndex;
+	int32 Seat = E.SeatIndex == 255 ? 0 : E.SeatIndex;
+	if (!bAnimal && Mount && E.SeatLocalFor == E.SeatVehicleId && Seats.Num() > 0)   // U-99: the kit seat nearest HROT's own seat point for him
+	{
+		double Best = 1e30;
+		for (int32 I = 0; I < Seats.Num(); ++I)
+			if (const double D = FVector::DistSquared(Seats[I].Offset.GetLocation(), E.SeatLocal); D < Best) { Best = D; Seat = I; }
+	}
 	// a kit names only OPEN seats (an animal's saddle, a motorcycle's driver and pillion — U-17j / U-17l); a closed seat (an APC's) has
 	// none, so its man stays hidden inside. ⚠ HROT's SeatExposed is per seat RULE, not "visible": a pillion's firing seat says it, a
 	// motorcycle driver's need not — the kit's seat list decides
 	// U-43 (HROT CE-3737): aboard a boat from the water HROT SEATS him first and then plays OverSide up to the seat - he sits only when it ends
 	const bool bClimbingAboard = E.Person.LinkKind == HrotDpsPeople::LinkOverSide && E.Person.LinkDuration > 0;
 	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat) && !Seats[Seat].bModelled;   // U-96: a modelled occupant's seat hides HROT's man
-	const bool bCan = bSeatDrawn && !bClimbingAboard;
+	// U-99: never seated while a door crossing runs (in or out) - the boarding clip places him; seated only once it has ended
+	const bool bCrossing = (E.Person.LinkKind == HrotDpsPeople::LinkEnterVehicle || E.Person.LinkKind == HrotDpsPeople::LinkExitVehicle) && E.Person.LinkDuration > 0;
+	const bool bCan = bSeatDrawn && !bClimbingAboard && !bCrossing;
 	// live 2026-12-11 (user's picture: "funny legs peeking out at the bottom" of the HMMWV - its RWS gunner, an EXPOSED seat): a vehicle model with no
 	// such seat cannot show him where HROT seats him - he stood at HROT's point, inside the stand-in, legs out below ⇒ drawn as inside (hidden)
 	E.bNoDrawnSeat = Mount && !bAnimal && !bSeatDrawn;   // (not bCan: a man climbing aboard has a seat - he is not hidden inside)

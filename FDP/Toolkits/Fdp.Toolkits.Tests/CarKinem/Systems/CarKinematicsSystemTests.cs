@@ -5114,6 +5114,58 @@ namespace CarKinem.Tests.Systems
             Assert.True(arrived == arrives, $"arrived {arrived}:" + log);
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — what is never passed over: on open ground the progress goes on past the unreachable point; with a pond on the straight way there, or with the path's own leg in water or over a link, it stays.
+        /// 🔴 Red-proofs: the water on the way not asked ⇒ the pond · the legs' marks not asked ⇒ the last two.</summary>
+        [Theory]
+        [InlineData(false, 0, 0, true)]
+        [InlineData(true, 0, 0, false)]
+        [InlineData(false, 3, 0, false)]
+        [InlineData(false, 0, 3, false)]
+        public void CE13461_WaterAndLinks_AreNeverPassedOver(bool pond, int surface, int traversal, bool passed)
+        {
+            const int N = 101; var z = new float[N * N]; var o = new Vector2(-50f);
+            for (int i = 0; i < z.Length; i++) { float x = o.X + i % N, y = o.Y + i / N; z[i] = pond && x is >= 3f and <= 7f && y is >= -2f and <= 2.5f ? -1f : 0f; }
+            string water = pond ? "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":-0.1},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[3,-2],[7,-2],[7,2.5],[3,2.5],[3,-2]]]}}" : "";
+            var world = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "pond", BoundsMin = o, BoundsMax = o + new Vector2(N - 1), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(o, 1f, N, N, z),
+                                                               Surfaces = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[" + water + "]}", "pond").Surfaces };
+            using var pool = new TrajectoryPoolManager();
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 4f, 0f), new Vector3(60f, 4f, 0f) }, 5, new byte[] { 0, (byte)traversal, 0 }, new byte[] { 0, (byte)surface, 0 });
+            var nav = new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 5, TargetSpeed = 5f, FinalDestination = new Vector3(60f, 4f, 0f) };
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            float a = -61f * MathF.PI / 180f;
+            float s = CarKinem.Controllers.HullClearance.PastTheUnreachable(new Fdp.Toolkit.Terrain.TerrainWorldQuery(world), pool, in nav, in car, 0f, 3f, Vector2.Zero, new Vector2(MathF.Cos(a), MathF.Sin(a)), 0f);
+            Assert.Equal(passed, s > 0f);
+        }
+
+        /// <summary>⭐⭐⭐ <c>CE-13461</c> — taken out of the traffic askew in a junction, the lane its path joins beside or behind it, a vehicle turns onto it the short way: it never turns through more than 180° and gets there. 📐 <c>lc-showcase-armed-response</c>,
+        /// 1638 at 158 s (row 1, its own numbers) and 1633 at 209 s: full circles about the middle of the crossroads. 🔴 Red-proof: the unreachable point not passed over ⇒ it circles.</summary>
+        [Theory]
+        [InlineData(-61f, 4f, 0f)]     // off to the left, its path first goes back to the lane: turns left
+        [InlineData(-31f, 5.7f, -2f)]
+        [InlineData(61f, -4f, 0f)]     // the mirror: turns right
+        [InlineData(90f, -5f, 0f)]
+        public void CE13461_ItsPathStartsInsideItsTurningCircle_ItTurnsOntoItTheShortWay(float facing, float laneY, float joinX)
+        {
+            const float X = 0f, Y = -40f;
+            var (repo, e, pool) = HullWorld(new Vector2(X, Y), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, facing * MathF.PI / 180f),
+                new[] { new Vector3(X, Y, 0f), new Vector3(X + joinX, Y + laneY, 0f), new Vector3(X + 60f, Y + laneY, 0f) }, startSpeed: 3f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            repo.SetComponent(e, car);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float turned = 0f, most = 0f, least = 0f; float last = facing * MathF.PI / 180f; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f = Vector3.Transform(Vector3.UnitX, t.Rotation); float yaw = MathF.Atan2(f.Y, f.X);
+                turned += MathF.IEEERemainder(yaw - last, 2f * MathF.PI); last = yaw; most = MathF.Max(most, turned); least = MathF.Min(least, turned);
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {i / 60f:F1}s({t.Position.X:F1},{t.Position.Y:F1} {yaw * 57.3f:F0}° s{repo.GetComponent<NavState>(e).ProgressS:F1})"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True((most - least) * 57.3f < 180f, $"it turned through {(most - least) * 57.3f:F0}°:" + log);
+            Assert.True(there, "it never got there:" + log);
+        }
+
         /// <summary>⭐⭐⭐ <c>CE-13434</c> — a hurt man lies 2.3 m before its nose (he steps aside for nobody), its way turns off to the left at once: it gets away and touches nobody. 📐 tut-119 as it stood at 190 s: a way was found, and the
         /// 3 m it keeps to a man straight ahead held it for good. 🔴 Red-proof: those 3 m kept on the way round ⇒ it stands there.</summary>
         [Fact]

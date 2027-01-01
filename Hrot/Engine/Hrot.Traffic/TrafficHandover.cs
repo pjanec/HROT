@@ -76,7 +76,8 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
             var entrance = Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.Of(terrain, intent.FinalDestination);
             var dest = new Vector2(entrance.X, entrance.Y);
             // ⭐ CE-9020 (mode 1 → 2) — SUMO drives to where it CAN take the destination; the rest is ours (MoveToExecutor)
-            if (model is not null && TrafficRoadPoint.Near(model, placement, dest, out var road, out _, new Vector2(tf.Position.X, tf.Position.Y), closed)) dest = road;
+            bool isEntrance = entrance != (System.Numerics.Vector3)intent.FinalDestination;   // ⭐ CE-13445 G2 — the lane by direction, never SUMO's nearest (the far carriageway)
+            if (model is not null && TrafficRoadPoint.Near(model, placement, dest, out var road, out _, new Vector2(tf.Position.X, tf.Position.Y), closed, byDirection: isEntrance)) dest = road;
             var (dx, dy) = placement.ToNet(dest.X, dest.Y);
             float speed = velocity && world.HasComponent<SimVelocity>(e)
                 ? new Vector2(world.GetComponentRO<SimVelocity>(e).Linear.X, world.GetComponentRO<SimVelocity>(e).Linear.Y).Length() : 0f;

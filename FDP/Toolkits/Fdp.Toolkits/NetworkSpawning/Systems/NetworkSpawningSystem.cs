@@ -123,9 +123,19 @@ namespace Fdp.Toolkit.NetworkSpawning.Systems
             FdpLog<NetworkSpawningSystem>.Debug(
                 "[Node-{0}] ProcessSpawn: NetworkId={1} TkbType={2}", _localNodeId, networkId, cmd.TkbType);
 
-            // 2. Duplicate guard — silently drop if already spawned
-            if (_networkMap.TryGetEntity(networkId, out _))
-                return;
+            // 2. Duplicate guard — drop it if that id is already a LIVE entity here.
+            //    ⭐ CE-13445 — an id whose entity is DEAD (torn down, its map entry not pruned yet) is free again: a car switched to SUMO comes back under its own id
+            //    (📐 pl-house-garage: the returning car 1001 was dropped here, silently, 13 s after ours was destroyed). The stale entry goes, the spawn goes on.
+            if (_networkMap.TryGetEntity(networkId, out var mapped))
+            {
+                if (world.IsAlive(mapped))
+                {
+                    FdpLog<NetworkSpawningSystem>.Warn("[Node-{0}] spawn of network id {1} dropped: it is already a live entity here", _localNodeId, networkId);
+                    return;
+                }
+                FdpLog<NetworkSpawningSystem>.Info("[Node-{0}] network id {1} was a dead entity's (its map entry not yet pruned): freed for the new spawn", _localNodeId, networkId);
+                _networkMap.Unregister(networkId, tick);
+            }
 
             // 3. Validate TKB type before creating the entity
             if (!_tkbDb.TryGetByType(cmd.TkbType, out var template))
