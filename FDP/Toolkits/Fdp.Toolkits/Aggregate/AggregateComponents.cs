@@ -156,7 +156,9 @@ namespace Fdp.Toolkit.Aggregate
 
         // ── movement (M-1 … M-4, B-2) ──
         public UnitMoveState Move;
-        private byte _pad0, _pad1, _pad2;
+        /// <summary>⭐ <c>CE-18140</c> — how the current move uses the roads, as its ORDER said (Unspecified: the movement's own rule, <see cref="UnitMoves.RoadUseOf"/>). Read only where the unit is moved: not on the wire.</summary>
+        public Navigation.RoadUse Roads;
+        private byte _pad1, _pad2;
         /// <summary>Where the current move ends.</summary>
         public WorldPoint Destination;
         /// <summary>The head's distance along the current route (m) — the path follower's state (M-4).</summary>
