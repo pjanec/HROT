@@ -574,6 +574,7 @@ stateDiagram-v2
 | ⭐⭐⭐ `CE-13434`: two nose to nose are no queue (`MutualBlock`): the one created later treats the other as parked and goes round; the other keeps its place (`LeavesItRoom`) and tries itself after 20 s | each was "on its own drive", so both waited for good (📌 the user: *"never get free"*). 📐 in a 10 m street the one that waited crept after the other and took its room |
 | ⭐⭐ `CE-13434`: a DAMAGED vehicle with nobody aboard is parked, whatever order it still holds (`LeftDamaged`) | 📐 `tut-119` (drone's note): the pickup that had rammed the other car, its driver out, still held its move; the loaded ambulance waited behind it as behind a queue, for good. ⛔ Not empty seats alone: most vehicles carry no modelled crew |
 | ⭐⭐⭐ `CE-13438`: a try to back out (or pull out) stands for a living person within 2.5 m in its way, no enemy, and is given up after 8 s; on the way round a parked one it stops short of a man who stands there (`StandsInTheWay`) | 📐 the user's run, 357–360 s: an ambulance backing at 2 m/s killed the paramedic who followed it. The tries looked at walls and vehicles only, and `Passing` has no avoidance |
+| ⭐⭐⭐ `CE-13454`: a CIVILIAN vehicle slows for a living person who stands or lies in its path too, arriving as well as backing (`StandsInTheWay`): slow enough for the avoidance to take it round him; no room: it stands 3 m short, after 4 s edges on, never nearer than 0.8 m | 📐 ship's `pl-witness`, 105 s: an emergency vehicle driving in ran over an onlooker; the rail: in an 8 m street at 10 m/s the avoidance alone drove over him |
 | the nudge is for **animals only** | a car is not pushed aside |
 | no way: it stays behind the parked one | ⛔ never a push |
 
@@ -996,6 +997,8 @@ graph TD
 | **WR-4** | a goal INSIDE the outline (a door, a seat, a body under it) is walked to as today | he would circle it |
 | **WR-5** | each side of the hull is walked 1.05 m off where that is open (walkable, no other hull within 0.25 m), 0.45 m off where it is not (between two parked cars), and is shut where a wall stands up to it; every way shut ⇒ as today | he would press against a wall for good (a car parked at a house) |
 | **WR-7** | he turns off when his path enters the hull within 6 m, and aims past it at the path's own next corner, never at the spot where the line leaves the hull | that spot moves with a man who has no path but a line: he would change sides |
+| **WR-8** | a squad's place (wedge, line) inside a standing hull files its man on the lead's trail, as one in the water does (CE-6617) | 📐 a section formed up behind its Puma: two places lay in the hull and two men walked into it |
+| **WR-9** | each walker looks at the hulls within 25 m only | 📐 300 walkers among 200 cars, Debug, one thread: over the whole table 12.4 ms a tick, over these 4.0, with no hull 2.5; at 30 m spacing 2.6 against 1.4; 0 B |
 | **WR-6** | ⛔ personal space, the frustration watchdog and `AllowReplan` untouched (R-4473) | |
 
 ⚠ **Blast radius: every walker near a parked vehicle** — boarding, cover behind cars, crowds, patrols. ⇒ acceptance: `hv-squad-rear-ramp`'s hull rows to the end of the run · NEW `wk-round-parked-cars` (a man past one car, a squad past a

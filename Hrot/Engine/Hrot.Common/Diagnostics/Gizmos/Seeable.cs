@@ -94,7 +94,7 @@ namespace Hrot.Common.Diagnostics.Gizmos
             if (Has<TkbIdentity>(view, entity))
             {
                 long type = view.GetComponentRO<TkbIdentity>(entity).TkbType;
-                if (type == Hrot.Map.Common.TkbEntityTypes.Objective || type == Hrot.Map.Common.TkbEntityTypes.Trigger) return false;
+                if (type == Hrot.Map.Common.TkbEntityTypes.Objective || type == Hrot.Map.Common.TkbEntityTypes.Trigger || type == Hrot.Map.Common.TkbEntityTypes.ControlMarker) return false;
             }
             return true;
         }

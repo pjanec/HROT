@@ -1605,19 +1605,29 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-16047 — how many points of his path, and how much of it (m), are looked at for a standing hull (longer than any hull is long).</summary>
         private const int RoundPathPoints = 12;
         private const float RoundPathM = 30f;
+        /// <summary>How many standing hulls about him are looked at, and how far off (m).</summary>
+        private const int RoundHulls = 24;
+        private const float RoundHullsM = 25f;
 
         /// <summary>⭐⭐ <c>CE-16047</c> (§5n) — the point he heads for now when a standing vehicle is in his way. ⛔ Not a man aboard something. 0 B.</summary>
         private bool RoundStanding(EntityRepository repo, Entity self, in NavState nav, Vector2 here, float z, Vector2 targetPos, out Vector2 to)
         {
             to = default;
-            var boxes = Standing.Boxes;
-            bool near = false;
-            for (int i = 0; i < boxes.Length && !near; i++)
+            // ⭐ only the hulls about him: everything after this looks at each of them many times. 📐 300 walkers among 200 parked cars: 12.4 ms a tick over the whole table, 4.0 over these (2.5 with no hull standing; Debug, one thread)
+            var all = Standing.Boxes;
+            int count = 0;
+            for (int i = 0; i < all.Length && count == 0; i++)
             {
-                float reach = HullRound.LookM + boxes[i].HalfLength + boxes[i].HalfWidth + 2f;
-                near = Vector2.DistanceSquared(boxes[i].Centre, here) < reach * reach;
+                float reach = HullRound.LookM + all[i].HalfLength + all[i].HalfWidth + 2f;
+                if (Vector2.DistanceSquared(all[i].Centre, here) < reach * reach) count = 1;
             }
-            if (!near || _aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self)) return false;
+            if (count == 0) return false;
+            Span<Fdp.Toolkit.Navigation.VesselBox> near = stackalloc Fdp.Toolkit.Navigation.VesselBox[RoundHulls];
+            count = 0;
+            for (int i = 0; i < all.Length && count < RoundHulls; i++)
+                if (Vector2.DistanceSquared(all[i].Centre, here) < RoundHullsM * RoundHullsM) near[count++] = all[i];
+            ReadOnlySpan<Fdp.Toolkit.Navigation.VesselBox> boxes = near[..count];
+            if (_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self)) return false;
             Span<Vector2> path = stackalloc Vector2[RoundPathPoints];
             int n = 0;
             if (nav.Mode == KinematicsMode.CustomTrajectory && _trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj) && traj.IsLooped == 0 && nav.ProgressS < traj.TotalLength - 0.1f)
@@ -2960,6 +2970,15 @@ namespace CarKinem.Systems
                     if (mayPass < best) { best = mayPass; forAnimal = false; }
                     continue;
                 }
+                // ⭐⭐⭐ CE-13454 — and for one who STANDS (or lies) in its path: it slows as it comes, which gives the avoidance the time to take it round him; no room: it stands short of him, and after PatienceSeconds edges on,
+                //   never nearer than NoseGapM. ⛔ Was: steered round only. 📐 The rail, an 8 m street: at 10 m/s it ran over him
+                if (civil && StandsInTheWay(repo, self, other, at, pos, travel, in p, out float toHim2))
+                {
+                    float nose = toHim2 <= 0f ? Vector2.Dot(at - pos, travel) - 0.5f * p.Length : float.MaxValue;
+                    float slow = toHim2 > 0.25f ? MathF.Max(PassingCrawlMps, MathF.Sqrt(2f * decel * toHim2)) : patienceOver && nose > NoseGapM ? EdgeOnMps : 0f;
+                    if (slow < best) { best = slow; forAnimal = false; }
+                    continue;
+                }
                 // ⭐⭐⭐ CE-18117 — THE SAME YIELD, for a VEHICLE STANDING on his line. ⭐ It rides in THIS scan — one `QueryNeighbors`, no second pass —
                 //   and reuses CE-3457's envelope: an obstacle ahead is an obstacle ahead, animal or hull. ⇒ no new braking model.
                 // ⭐ EVERY vehicle, not only the emergency ones: this is the MUSCLE, so no host or behaviour can lack it.
@@ -3145,6 +3164,9 @@ namespace CarKinem.Systems
             return true;
         }
 
+        /// <summary>⭐ <c>CE-13454</c> — a vehicle edging toward somebody who will not move stops with this much room before its nose (m).</summary>
+        public const float NoseGapM = 0.8f;
+
         /// <summary>⭐⭐ <c>CE-13438</c> — a living person on foot, no enemy, stands before this hull within its width; <paramref name="gap"/> = how far it may drive before it must stand (m). 0 B.</summary>
         private static bool StandsInTheWay(EntityRepository repo, Entity self, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p, out float gap)
         {
@@ -3156,7 +3178,8 @@ namespace CarKinem.Systems
             if (Foes(repo, self, other)) return false;
             var to = at - pos;
             float along = Vector2.Dot(to, travel);
-            if (along <= 0f || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + SwingClearM) return false;
+            // ⭐ before its NOSE: one beside its front corner is passed (its turns have their own rule, CE-18137). 📐 tut-119: an onlooker 1.4 m beside the line, level with the cab, held the loaded ambulance for good
+            if (along <= 0f || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > 0.5f * p.Width + (along > 0.5f * p.Length - AtItM ? SwingClearM : 0.5f * AtItM + 0.05f)) return false;
             gap = MathF.Max(0f, along - 0.5f * p.Length - AnimalYieldGapM);   // it rolls on about 1.5 m as it brakes
             return true;
         }

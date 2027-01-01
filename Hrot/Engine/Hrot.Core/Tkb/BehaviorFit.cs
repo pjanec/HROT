@@ -43,10 +43,13 @@ namespace Hrot.Core.Tkb
         /// these two pseudo-classes match on the entity's TKB type id instead (<see cref="TkbTypeOfPseudoClass"/>).</summary>
         public const string ObjectiveClass = "Objective";
         public const string TriggerClass = "Trigger";
+        /// <summary>⭐ CE-13449 — the control marker (TKB 8862), likewise matched on its TKB type id.</summary>
+        public const string ControlClass = "Control";
 
         /// <summary>The TKB type a pseudo-class names, or 0 when <paramref name="name"/> is an ordinary class.</summary>
         public static long TkbTypeOfPseudoClass(string name)
-            => name == ObjectiveClass ? TkbEntityTypes.Objective : name == TriggerClass ? TkbEntityTypes.Trigger : 0;
+            => name == ObjectiveClass ? TkbEntityTypes.Objective : name == TriggerClass ? TkbEntityTypes.Trigger
+             : name == ControlClass ? TkbEntityTypes.ControlMarker : 0;
 
         private static readonly ConditionalWeakTable<ParamsDtoRegistry, ConcurrentDictionary<string, string[]>> s_default = new();
 

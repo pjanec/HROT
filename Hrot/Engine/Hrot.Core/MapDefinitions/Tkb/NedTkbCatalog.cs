@@ -2443,6 +2443,18 @@ namespace Hrot.Map.Definitions.Tkb
                 Faction     = ForceId.Neutral,
             });
             tkbDb.Register(trigger);
+            // ⭐ CE-13449 — the control marker: the same bodiless brain, standing somewhere (the dispatch's and the crimes' places come from its position)
+            var marker = new TkbTemplate("Control Marker", TkbEntityTypes.ControlMarker);
+            marker.AddDescriptor(new BehaviorProfileDto
+            {
+                SimTier     = Fdp.Toolkit.Behavior.BehaviorConstants.SimTierTactical,
+                BrainTier   = Fdp.Toolkit.Behavior.BehaviorConstants.BrainTierBTree,
+                CanMove     = false,
+                CanShoot    = false,
+                CanInteract = false,
+                Faction     = ForceId.Neutral,
+            });
+            tkbDb.Register(marker);
             // ⭐ CE-3216 S1 (W-1) — a Weather Region: an area like TacGraphic_Area; its outline, position and WeatherConditions arrive with
             //   the request on the creator and on their descriptors everywhere else.
             var weather = new TkbTemplate("Weather Region", TkbEntityTypes.WeatherRegion);
@@ -2818,7 +2830,7 @@ namespace Hrot.Map.Definitions.Tkb
             Station(TkbEntityTypes.Station_Fire, "Fire station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, pad: false,
                     (TkbEntityTypes.Truck_FireEngine, 3));
             Station(TkbEntityTypes.Station_Police, "Police station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, pad: true,
-                    (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
+                    (TkbEntityTypes.Car_PoliceCruiser, 4), (TkbEntityTypes.Heli_Police, 1), (TkbEntityTypes.Car_ArmedResponse, 1));
             Station(TkbEntityTypes.Station_News, "News station", Fdp.Toolkit.Tkb.Domain.EmergencyService.News, pad: false,
                     (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1));
             Station(TkbEntityTypes.Station_Taxi, "Taxi station", Fdp.Toolkit.Tkb.Domain.EmergencyService.Taxi, pad: false,

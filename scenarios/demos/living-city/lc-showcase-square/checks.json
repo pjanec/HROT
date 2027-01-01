@@ -107,7 +107,12 @@
    "who": "Market police post strike 1 #1",
    "path": "VehicleLights.Emergency",
    "op": "in",
-   "value": [3, 7, 11, 15],
+   "value": [
+    3,
+    7,
+    11,
+    15
+   ],
    "after": "the call reaches the HQ"
   },
   {
@@ -318,13 +323,26 @@
    }
   },
   {
-   "name": "REALISM: no beacon or siren goes on and off (CE-3936)",
+   "name": "REALISM: no beacon goes on and off (CE-3936)",
    "never": {
     "on": "flicker",
     "what": "field",
     "path": "VehicleLights.Emergency",
+    "mask": 1,
     "who": "* strike ",
-    "changes": 4,
+    "changes": 3,
+    "over": 20
+   }
+  },
+  {
+   "name": "REALISM: no siren flaps: it may fall silent at a stop, not wail on and off (CE-3936)",
+   "never": {
+    "on": "flicker",
+    "what": "field",
+    "path": "VehicleLights.Emergency",
+    "mask": 2,
+    "who": "* strike ",
+    "changes": 6,
     "over": 20
    }
   },
