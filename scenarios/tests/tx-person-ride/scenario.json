@@ -1,0 +1,205 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13444 S-3 (docs/designs/city-life/DESIGN_Taxi_Service.md §9.4) - a taxi stands at the kerb on living-town, its driver at the wheel. Two fares walk up to it from beside its front door, get into the BACK, sit there, get out again and each walks on to his own place. Judge: nobody takes the seat beside the driver; they get in and out by the rear doors; once out each walks straight on to his place; the driver stays at the wheel."
+  },
+  "entities": {
+    "13444000-0000-4000-8000-000000000101": {
+      "SimTransform": {
+        "Position": [
+          60,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 181
+      },
+      "EntityInfo": {
+        "Name": "Taxi",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "taxi"
+      }
+    },
+    "13444000-0000-4000-8000-000000000102": {
+      "SimTransform": {
+        "Position": [
+          64,
+          143,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Fare one",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13444000-0000-4000-8000-000000000170",
+              "executingEngine": "",
+              "behaviorName": "Embark",
+              "behaviorParams": {
+                "vehicle": "@taxi",
+                "speed": 1.4
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "35"
+                }
+              ]
+            },
+            {
+              "taskId": "13444000-0000-4000-8000-000000000171",
+              "executingEngine": "",
+              "behaviorName": "AlightAndWalk",
+              "behaviorParams": {
+                "spot": "@place-one"
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "13444000-0000-4000-8000-000000000103": {
+      "SimTransform": {
+        "Position": [
+          66,
+          142,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Fare two",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13444000-0000-4000-8000-000000000180",
+              "executingEngine": "",
+              "behaviorName": "Embark",
+              "behaviorParams": {
+                "vehicle": "@taxi",
+                "speed": 1.4
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "45"
+                }
+              ]
+            },
+            {
+              "taskId": "13444000-0000-4000-8000-000000000181",
+              "executingEngine": "",
+              "behaviorName": "AlightAndWalk",
+              "behaviorParams": {
+                "spot": "@place-two"
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "13444000-0000-4000-8000-000000000104": {
+      "SimTransform": {
+        "Position": [
+          78,
+          141,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Place one",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "place-one"
+      }
+    },
+    "13444000-0000-4000-8000-000000000105": {
+      "SimTransform": {
+        "Position": [
+          44,
+          141,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Place two",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "place-two"
+      }
+    }
+  }
+}

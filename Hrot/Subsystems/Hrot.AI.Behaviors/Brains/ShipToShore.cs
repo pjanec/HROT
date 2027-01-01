@@ -245,16 +245,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (!DroneStocks.Put(ref stock, (long)world.GetComponentRO<TkbIdentity>(boat).TkbType, recovered: true)) return false;
             world.SetComponent(ship, stock);
             // its crew and its weapon go with it (the coxswain, the bow gunner, the pintle MG — seat presets)
-            if (world.IsComponentTypeRegistered<PassengerBuffer>() && world.HasComponent<PassengerBuffer>(boat))
-            {
-                var seats = world.GetComponentRO<PassengerBuffer>(boat);
-                for (int i = 0; i < PassengerBuffer.Capacity; i++)
-                {
-                    var o = seats.Passengers[i];
-                    if (!o.IsNull && world.IsAlive(o)) Remove(world, o, naval ? "crew of a boat back in its ship's stock" : "crew of a vehicle back in its station's stock");
-                }
-            }
-            Remove(world, boat, naval ? "boat back in its ship's stock" : "vehicle back in its station's stock");
+            RemoveWithRiders(world, boat, naval ? "crew of a boat back in its ship's stock" : "crew of a vehicle back in its station's stock",
+                             naval ? "boat back in its ship's stock" : "vehicle back in its station's stock");
             if (!naval && !atPad) AskBayDoor(world, ship);   // ⭐ CE-2624 — shut when the EQS answers (ShipToShoreSystem → ShutBayDoorWhenAnswered)
             return true;
         }
@@ -318,8 +310,22 @@ namespace Hrot.AI.Behaviors.Brains
             if (!buffer.IsReady) return;
             var door = buffer.Count > 0 && buffer.GetSpanRO()[0].EntityId > 0 ? new Entity((ulong)buffer.GetSpanRO()[0].EntityId) : Entity.Null;
             EqsChildSensor.Destroy(world, child);
-            if (!door.IsNull && world.IsAlive(door) && world.Bus.IsRegistered<DoorCommandEvent>())
-                world.Bus.Publish(new DoorCommandEvent { Door = door, Verb = DoorVerb.Close, Actor = station });
+            GarageNodes.Shut(world, door, station);   // ⭐ CE-13444 S-2 (G5) — the one "shut it behind"
+        }
+
+        /// <summary>⭐ <c>CE-13444</c> S-2 — a vehicle and everybody in it leave the world (a boat into her ship, a car into its station or its garage). Serial code only.</summary>
+        internal static void RemoveWithRiders(EntityRepository world, Entity vehicle, string whyRiders, string why)
+        {
+            if (world.IsComponentTypeRegistered<PassengerBuffer>() && world.HasComponent<PassengerBuffer>(vehicle))
+            {
+                var seats = world.GetComponentRO<PassengerBuffer>(vehicle);
+                for (int i = 0; i < PassengerBuffer.Capacity; i++)
+                {
+                    var o = seats.Passengers[i];
+                    if (!o.IsNull && world.IsAlive(o)) Remove(world, o, whyRiders);
+                }
+            }
+            Remove(world, vehicle, why);
         }
 
         private static void Remove(EntityRepository world, Entity e, string why)

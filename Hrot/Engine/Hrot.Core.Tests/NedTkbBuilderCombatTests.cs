@@ -796,7 +796,9 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(cruiser).Select(o => (o.Id, o.Socket, o.PointX, o.PointY, o.Style)),
                          Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(taxi).Select(o => (o.Id, o.Socket, o.PointX, o.PointY, o.Style)));
             var seats = taxi.GetDescriptor<CarrierDefDto>()!.Seats;
-            Assert.Equal(cruiser.GetDescriptor<CarrierDefDto>()!.Seats.Select(s => (s.Role, s.X, s.Y, s.Z)), seats.Select(s => (s.Role, s.X, s.Y, s.Z)));
+            Assert.Equal(cruiser.GetDescriptor<CarrierDefDto>()!.Seats.Select(s => (s.X, s.Y, s.Z)), seats.Select(s => (s.X, s.Y, s.Z)));
+            Assert.Equal(new[] { 1, 2, 3 }, Enumerable.Range(0, seats.Count).Where(i => seats[i].Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger).ToArray());   // ⭐ T-6 — a fare sits in the back …
+            Assert.True(seats[1].Y < 0f);   // … the kerb side first
             var crew = Assert.Single(seats, s => s.StartWith != 0);
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Driver, TkbEntityTypes.Civilian_AdultMale), (crew.Role, crew.StartWith));
 
