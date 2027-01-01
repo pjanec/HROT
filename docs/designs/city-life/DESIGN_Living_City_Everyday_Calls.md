@@ -1410,8 +1410,11 @@ ordered its own ambulance (a second one at 38.75 s for the same man). Built: `Su
 
 ⭐⭐ **CE-16046 (`2027-01-01`): a man down is a situation of its OWN KIND.** 📐 The same showcase: seen and nothing heard, he was reported as a plain `Police` call, which is a MAJOR incident (a possible bomb): the
 ambulance waited at the rendezvous for the cordon to report the scene safe, and he bled to death at 117 s. Now `RequestKind.ManDown` with the number hurt ⇒ `IncidentKind.ManDown`, a small incident
-(`IncidentPictureOps.IsSmall`): the ambulance goes straight to him, no police, no helicopter. The patrolling policeman says `ManDown` first and then `Police`, so the HQ gives the scene to the nearest free car, his own.
-⚠ The kind is the FIRST call's: a later `Police` call about a blast at the same place does not raise it to MAJOR (only shots do).
+(`IncidentPictureOps.IsSmall`): the ambulance goes straight to him, no police, no helicopter. The patrolling policeman says the same; the HQ gives the
+scene to the nearest free patrol, his own, and launches no car for it.
+⭐ **And the patrol's officer treats him** (R-4466, police first aid; `IncidentScene.OrderArrest`, the one place an officer gets a small incident's job): `MedicalResponse` without a vehicle, the medics' own behaviour, which then only
+treats. 📐 The patrol car stood 5 m from the man from 20 s on and he bled to death at 117 s, 15 s after the ambulance's medics had reached him. ⏳ The patrol stays on the scene afterwards (nothing sends it back to its beat).
+⭐ A later plain `Police` call ("there has been an explosion") at the same place raises it to MAJOR and nobody works there until it is secured, as shots do. 📐 `ir-incident-medics` without it: a bystander who only SAW a victim phoned first and the medics walked into an unsecured bombing (4 of 11).
 
 ~~⏳ **Not done on this row:** the scenario proving a civilian's call and the policeman's **join ONE incident** end-to-end.~~ The merge it would exercise is built and
 unit-tested (`IncidentPictureTests`); ⛔ what is unproven is the two together in a live run.
@@ -1737,6 +1740,7 @@ graph TD
 |---|---|
 | nobody saw the dog, 3 m away for two minutes: a man's eyes skip his own side, and a stray is Neutral as the passers-by are | an animal that attacks is seen by everyone (`VisionBroadphase`), as a gunman in civilian clothes already was (CE-13380) |
 | it never bit: avoidance led it round its man, 2 to 3 m off; a bite reaches 1.5 m | an animal that attacks does not keep its distance from the man it goes for (`goesForAMan`, the rioter's rule, CE-15052) |
+| `lc-showcase-dog-attack` (police and dog both Neutral): the dog had let go of its man and was calm; the officer walked past it at 1.5 m, and it bit him | an animal of a KIND that attacks is seen by everyone, calm too |
 | nobody called: 35 % is a share fixed by who a man is, and none of the seven was of it, the bitten one neither | 60 %, and whoever it hurt; those who run indoors take note of it as well |
 | `s6-buffalo`: it had tossed a man; calm when the officer found it, it was watched 20 s and left loose in the town | one that gores is gone after, calm or not |
 | a man in a shop phoned the officer's own shots in as a shooting: a MAJOR incident, and the car left without the officer | `AreItsOwnShots`: shots where the HQ's officer deals with an animal are his |
@@ -1989,3 +1993,13 @@ graph TD
 | the crews | every order out goes through `Embarkation.Disembark` ⇒ `TryExit`; ⏳ the ambulance's crew uses the cab doors once CE-13418 gives them |
 
 Scenario: `s6-driver-under-fire` (living-town, no golden: SUMO steps on its own thread). Rails `CE13419_*`.
+
+## 21. The armed incidents in the nice city (CE-13422) *(aero, `2027-01-01`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Armed_Showcases_Nice_City.md); build-state: BUILT; no new behaviour, so no diagram)*
+
+| showcase (`demo-city-green`) | the feature test it repeats | where to look |
+|---|---|---|
+| `lc-showcase-carjacking` | `s6-carjacking` | the crossroads (400, 400), from the south |
+| `lc-showcase-armed-response` | `s6-armed-response` | the street of houses at (400, 275) |
+| `lc-showcase-weapon-in-view` | `s6-weapon-in-view` and `s6-gunman-drops-his-pistol` | (396, 480) the rifleman · (535, 393) the policeman · (404, 240) the arrest |
+
+⭐ Each is the small town's story turned onto the two-lane street x = 400, every place and every check row with it, plus ordinary traffic. The rows are the feature tests' own. One differs: the armed team may set out until 150 s (was 120), its station is farther away.

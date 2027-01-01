@@ -39,7 +39,7 @@
    "on": "near",
    "who": "SecurityArmedResponse",
    "point": [
-    395,
+    395.8,
     282
    ],
    "within": 30,
@@ -80,7 +80,7 @@
     "on": "near",
     "who": "Police station strike 2 #1",
     "point": [
-     395,
+     395.8,
      278
     ],
     "within": 30
@@ -92,7 +92,7 @@
     "on": "near",
     "who": "Police station strike 1 #1",
     "point": [
-     395,
+     395.8,
      278
     ],
     "within": 35
