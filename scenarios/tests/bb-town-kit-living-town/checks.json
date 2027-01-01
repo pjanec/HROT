@@ -42,9 +42,9 @@
    "name": "the HQ takes Hospital under it",
    "on": "field",
    "who": "Hospital",
-   "path": "UnitSubordinate.Commander",
-   "op": "!=",
-   "value": 0,
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
    "before": 30
   },
   {
@@ -58,9 +58,9 @@
    "name": "the HQ takes Fire station under it",
    "on": "field",
    "who": "Fire station",
-   "path": "UnitSubordinate.Commander",
-   "op": "!=",
-   "value": 0,
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
    "before": 30
   },
   {
@@ -74,9 +74,9 @@
    "name": "the HQ takes Police station under it",
    "on": "field",
    "who": "Police station",
-   "path": "UnitSubordinate.Commander",
-   "op": "!=",
-   "value": 0,
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
    "before": 30
   },
   {
@@ -90,9 +90,18 @@
    "name": "the HQ takes News station under it",
    "on": "field",
    "who": "News station",
-   "path": "UnitSubordinate.Commander",
-   "op": "!=",
-   "value": 0,
+   "path": "UnitSubordinate.Designation",
+   "op": "==",
+   "value": "Support",
+   "before": 30
+  },
+  {
+   "name": "the HQ has all four stations under it",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "UnitRoster.Count",
+   "op": ">=",
+   "value": 4,
    "before": 30
   },
   {

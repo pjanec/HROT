@@ -17,6 +17,11 @@
           "path": "BayGrant.Bay",
           "op": "==",
           "value": 0
+        },
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 0
         }
       ],
       "before": 10
@@ -33,6 +38,11 @@
           "path": "BayGrant.Bay",
           "op": "==",
           "value": 1
+        },
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 0
         }
       ],
       "before": 10
@@ -49,6 +59,11 @@
           "path": "BayGrant.Bay",
           "op": "==",
           "value": 2
+        },
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 0
         }
       ],
       "before": 10
@@ -65,27 +80,56 @@
           "path": "BayGrant.Bay",
           "op": "==",
           "value": 3
+        },
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 0
         }
       ],
       "before": 10
     },
     {
-      "name": "Car 5 is refused: the lot is full",
+      "name": "⑥ Car 5: the Shop lot is full, so it is sent on and granted bay 0 of the Corner lot",
       "on": "field",
       "who": "Car 5",
       "path": "BayGrant.Result",
       "op": "==",
-      "value": "Refused",
-      "before": 10
+      "value": "Granted",
+      "before": 10,
+      "also": [
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "BayGrant.Bay",
+          "op": "==",
+          "value": 0
+        }
+      ]
     },
     {
-      "name": "Car 6 is refused: the lot is full",
+      "name": "⑥ Car 6: the Shop lot is full, so it is sent on and granted bay 1 of the Corner lot",
       "on": "field",
       "who": "Car 6",
       "path": "BayGrant.Result",
       "op": "==",
-      "value": "Refused",
-      "before": 10
+      "value": "Granted",
+      "before": 10,
+      "also": [
+        {
+          "path": "BayGrant.Lot",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "path": "BayGrant.Bay",
+          "op": "==",
+          "value": 1
+        }
+      ]
     },
     {
       "name": "Car 1 gets one answer, to its one request",
@@ -124,21 +168,21 @@
       "atEnd": true
     },
     {
-      "name": "Car 5 gets one answer, to its one request",
+      "name": "Car 5 gets its answers: refused by the Shop lot, then granted by the Corner lot (its second request)",
       "on": "field",
       "who": "Car 5",
       "path": "BayGrant.Seq",
       "op": "==",
-      "value": 1,
+      "value": 2,
       "atEnd": true
     },
     {
-      "name": "Car 6 gets one answer, to its one request",
+      "name": "Car 6 gets its answers: refused by the Shop lot, then granted by the Corner lot (its second request)",
       "on": "field",
       "who": "Car 6",
       "path": "BayGrant.Seq",
       "op": "==",
-      "value": 1,
+      "value": 2,
       "atEnd": true
     }
   ]

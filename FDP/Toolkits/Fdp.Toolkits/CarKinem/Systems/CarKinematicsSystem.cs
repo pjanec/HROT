@@ -2938,16 +2938,49 @@ namespace CarKinem.Systems
         /// <summary>⭐⭐ <c>CE-13461</c> — <paramref name="other"/> stands still, and the hull driving along <paramref name="way"/> passes it with <see cref="StandsBesideMarginM"/> to spare (a vehicle as it is turned; a person by his body). 0 B.</summary>
         private static bool StandsBesideTheWay(EntityRepository repo, Entity other, Vector2 at, Vector2 self, Vector2 way, in VehicleParams p)
         {
-            if (way.LengthSquared() < 1e-6f || !repo.HasComponent<SimVelocity>(other) || repo.GetComponentRO<SimVelocity>(other).Linear.LengthSquared() > VehicleStandingMps * VehicleStandingMps) return false;
+            if (way.LengthSquared() < 1e-6f || !Stands(repo, other)) return false;
             var dir = Vector2.Normalize(way);
             var to = at - self;
+            return MathF.Abs(to.X * dir.Y - to.Y * dir.X) >= p.Width * 0.5f + BesideReach(repo, other, at, way);
+        }
+
+        private static bool Stands(EntityRepository repo, Entity other)
+            => repo.HasComponent<SimVelocity>(other) && repo.GetComponentRO<SimVelocity>(other).Linear.LengthSquared() <= VehicleStandingMps * VehicleStandingMps;
+
+        /// <summary>⭐ <c>CE-13461</c> — how far from its centre <paramref name="other"/> and the room kept beside it reach across <paramref name="way"/> (m).</summary>
+        private static float BesideReach(EntityRepository repo, Entity other, Vector2 at, Vector2 way)
+        {
+            var dir = way.LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(way);
             float reach = PersonHalfM + PersonBesideMarginM;
             if (repo.HasComponent<VehicleParams>(other) && repo.HasComponent<SimTransform>(other) && HullClearance.HasBody(in repo.GetComponentRO<VehicleParams>(other)))
             {
                 var hull = HullOf(repo, other, at);
                 reach = hull.HalfLength * MathF.Abs(hull.Fwd.X * dir.Y - hull.Fwd.Y * dir.X) + hull.HalfWidth * MathF.Abs(Vector2.Dot(hull.Fwd, dir)) + StandsBesideMarginM;
             }
-            return MathF.Abs(to.X * dir.Y - to.Y * dir.X) >= p.Width * 0.5f + reach;
+            return reach;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13461</c> — a vehicle going round what STANDS in its way turns no farther off it than clears that: to the side the avoidance chose, by the angle that brings its flank past by the time its nose is there. 📐 <c>lc-showcase-armed-response</c>,
+        /// 68 s: an officer had stepped 0.8 m into its lane; 1.5 m to the side would do, the push of the avoidance (made for movers) swung the car 39° and 3.5 m out, then back. 0 B.
+        /// </summary>
+        private static Vector2 NoWiderThanNeeded(Vector2 answer, Vector2 wanted, Vector2 self, in VehicleParams p, ReadOnlySpan<(Vector2 at, float reach)> standing)
+        {
+            float speed = answer.Length();
+            if (speed < 0.1f || wanted.LengthSquared() < 1e-4f) return answer;
+            var dir = Vector2.Normalize(wanted);
+            float turn = VectorMath.SignedAngle(dir, answer / speed), side = turn >= 0f ? 1f : -1f, need = 0f;
+            foreach (var (at, reach) in standing)
+            {
+                var to = at - self;
+                float along = Vector2.Dot(to, dir), left = dir.X * to.Y - dir.Y * to.X;
+                if (along < -p.Length * 0.5f) continue;
+                float shift = p.Width * 0.5f + reach + side * left;   // how far to that side its line must move
+                if (shift > 0f) need = MathF.Max(need, MathF.Atan2(shift, MathF.Max(2f, along - p.Length * 0.25f)));
+            }
+            if (MathF.Abs(turn) <= need) return answer;
+            float c = MathF.Cos(need), s = side * MathF.Sin(need);
+            return new Vector2(dir.X * c - dir.Y * s, dir.X * s + dir.Y * c) * speed;
         }
 
         /// <summary>⭐ <c>CE-3457</c> — the gap (m) a yielding vehicle keeps between its nose and an animal in its way.</summary>
@@ -3503,6 +3536,8 @@ namespace CarKinem.Systems
             // ⭐ CE-3110 I-2c (R-271) — an EMBARKED neighbour rides inside some hull (an exposed passenger stays in the collider hash so it
             //   can be seen and hit): avoiding the hull covers it, and avoiding it too would make a vehicle swerve around its own riders.
             int k = 0;
+            Span<(Vector2 at, float reach)> standing = stackalloc (Vector2, float)[count];   // ⭐ CE-13461
+            bool allStand = true;
             for (int i = 0; i < count; i++)
             {
                 var (neighborEntity, pos) = neighbors[i];
@@ -3547,6 +3582,11 @@ namespace CarKinem.Systems
                 //   1 m clear) swung 5 m out at 41° and back — "snake movements (likely trying to avoid something what was not standing in its way)" (the user)
                 if (@params.Class != VehicleClass.Pedestrian && !neighborEntity.IsNull && StandsBesideTheWay(repo, neighborEntity, pos, selfPos, preferredVel, in @params)) continue;
                 
+                if (allStand && @params.Class != VehicleClass.Pedestrian)   // ⭐ CE-13461
+                {
+                    allStand = !neighborEntity.IsNull && Stands(repo, neighborEntity);
+                    if (allStand) standing[k] = (pos, BesideReach(repo, neighborEntity, pos, preferredVel));
+                }
                 // neighborEntity is a full Entity handle (Index + Generation) — no reconstruction needed.
                 // Check if entity is valid and has SimVelocity (universal)
                 if (!neighborEntity.IsNull && repo.HasComponent<SimVelocity>(neighborEntity))
@@ -3570,10 +3610,11 @@ namespace CarKinem.Systems
             }
             
             if (k == 0) return preferredVel;
-            return RVOAvoidance.ApplyAvoidance(
+            var answer = RVOAvoidance.ApplyAvoidance(
                 preferredVel, selfPos, selfVel, neighborData.Slice(0, k),
                 space, @params.MaxSpeedFwd,
                 byIntent: @params.Class == VehicleClass.Pedestrian);   // ⭐ CE-18078 — a walker held up still steps round (vehicles as before)
+            return allStand && @params.Class != VehicleClass.Pedestrian ? NoWiderThanNeeded(answer, preferredVel, selfPos, in @params, standing.Slice(0, k)) : answer;
         }
     }
 }

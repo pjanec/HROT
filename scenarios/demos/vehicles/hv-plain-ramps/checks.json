@@ -1,0 +1,562 @@
+{
+ "$doc": "docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6h.3 (CE-16050). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 170,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F) Bradley: all five get in over its ramp",
+   "on": "crossing",
+   "who": "*Bradley Soldier",
+   "quantifier": "all",
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) Bradley: all five sit in it",
+   "on": "aboard",
+   "who": "*Bradley Soldier",
+   "of": "Bradley",
+   "how": "seated",
+   "quantifier": "all",
+   "before": 58
+  },
+  {
+   "name": "(F) Bradley: the ramp is up behind them",
+   "on": "field",
+   "who": "Bradley",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "after": 40,
+   "before": 60
+  },
+  {
+   "name": "(R) Bradley: it comes down to let them out",
+   "on": "field",
+   "who": "Bradley",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    1,
+    "Open",
+    2
+   ],
+   "after": 60,
+   "before": 66
+  },
+  {
+   "name": "(F) Bradley: all five get out over it",
+   "on": "crossing",
+   "who": "*Bradley Soldier",
+   "quantifier": "all",
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) Bradley: soldier 1 stands behind it",
+   "on": "near",
+   "in": "Bradley",
+   "who": "Bradley Soldier 1",
+   "point": [
+    -5.9,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Bradley: soldier 2 stands behind it",
+   "on": "near",
+   "in": "Bradley",
+   "who": "Bradley Soldier 2",
+   "point": [
+    -5.9,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Bradley: soldier 3 stands behind it",
+   "on": "near",
+   "in": "Bradley",
+   "who": "Bradley Soldier 3",
+   "point": [
+    -5.9,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Bradley: soldier 4 stands behind it",
+   "on": "near",
+   "in": "Bradley",
+   "who": "Bradley Soldier 4",
+   "point": [
+    -5.9,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Bradley: soldier 5 stands behind it",
+   "on": "near",
+   "in": "Bradley",
+   "who": "Bradley Soldier 5",
+   "point": [
+    -5.9,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(R) Bradley: nobody walks through its hull on foot (x 2.1)",
+   "never": {
+    "on": "near",
+    "in": "Bradley",
+    "who": "*Bradley Soldier",
+    "point": [
+     2.1,
+     0,
+     0
+    ],
+    "within": 1.1
+   },
+   "before": 8
+  },
+  {
+   "name": "(R) Bradley: nobody walks through its hull on foot (x 0.0)",
+   "never": {
+    "on": "near",
+    "in": "Bradley",
+    "who": "*Bradley Soldier",
+    "point": [
+     0.0,
+     0,
+     0
+    ],
+    "within": 1.1
+   },
+   "before": 8
+  },
+  {
+   "name": "(F) Bradley: all five sit in it again",
+   "on": "aboard",
+   "who": "*Bradley Soldier",
+   "of": "Bradley",
+   "how": "seated",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F) Bradley: and the ramp is up at the end",
+   "on": "field",
+   "who": "Bradley",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "atEnd": true
+  },
+  {
+   "name": "(R) Bradley: nobody appears in a seat or beside it (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "*Bradley Soldier"
+   }
+  },
+  {
+   "name": "(F) Amtrac: all five get in over its ramp",
+   "on": "crossing",
+   "who": "*Amtrac Soldier",
+   "quantifier": "all",
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) Amtrac: all five sit in it",
+   "on": "aboard",
+   "who": "*Amtrac Soldier",
+   "of": "Amtrac",
+   "how": "seated",
+   "quantifier": "all",
+   "before": 58
+  },
+  {
+   "name": "(F) Amtrac: the ramp is up behind them",
+   "on": "field",
+   "who": "Amtrac",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "after": 40,
+   "before": 60
+  },
+  {
+   "name": "(R) Amtrac: it comes down to let them out",
+   "on": "field",
+   "who": "Amtrac",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    1,
+    "Open",
+    2
+   ],
+   "after": 60,
+   "before": 66
+  },
+  {
+   "name": "(F) Amtrac: all five get out over it",
+   "on": "crossing",
+   "who": "*Amtrac Soldier",
+   "quantifier": "all",
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) Amtrac: soldier 1 stands behind it",
+   "on": "near",
+   "in": "Amtrac",
+   "who": "Amtrac Soldier 1",
+   "point": [
+    -6.6,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Amtrac: soldier 2 stands behind it",
+   "on": "near",
+   "in": "Amtrac",
+   "who": "Amtrac Soldier 2",
+   "point": [
+    -6.6,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Amtrac: soldier 3 stands behind it",
+   "on": "near",
+   "in": "Amtrac",
+   "who": "Amtrac Soldier 3",
+   "point": [
+    -6.6,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Amtrac: soldier 4 stands behind it",
+   "on": "near",
+   "in": "Amtrac",
+   "who": "Amtrac Soldier 4",
+   "point": [
+    -6.6,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Amtrac: soldier 5 stands behind it",
+   "on": "near",
+   "in": "Amtrac",
+   "who": "Amtrac Soldier 5",
+   "point": [
+    -6.6,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(R) Amtrac: nobody walks through its hull on foot (x 2.8)",
+   "never": {
+    "on": "near",
+    "in": "Amtrac",
+    "who": "*Amtrac Soldier",
+    "point": [
+     2.8,
+     0,
+     0
+    ],
+    "within": 1.1
+   },
+   "before": 8
+  },
+  {
+   "name": "(R) Amtrac: nobody walks through its hull on foot (x 0.0)",
+   "never": {
+    "on": "near",
+    "in": "Amtrac",
+    "who": "*Amtrac Soldier",
+    "point": [
+     0.0,
+     0,
+     0
+    ],
+    "within": 1.1
+   },
+   "before": 8
+  },
+  {
+   "name": "(F) Amtrac: all five sit in it again",
+   "on": "aboard",
+   "who": "*Amtrac Soldier",
+   "of": "Amtrac",
+   "how": "seated",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F) Amtrac: and the ramp is up at the end",
+   "on": "field",
+   "who": "Amtrac",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "atEnd": true
+  },
+  {
+   "name": "(R) Amtrac: nobody appears in a seat or beside it (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "*Amtrac Soldier"
+   }
+  },
+  {
+   "name": "(F) Apc: all five get in over its ramp",
+   "on": "crossing",
+   "who": "*Apc Soldier",
+   "quantifier": "all",
+   "before": 58,
+   "is": "EnterVehicle"
+  },
+  {
+   "name": "(F) Apc: all five sit in it",
+   "on": "aboard",
+   "who": "*Apc Soldier",
+   "of": "Apc",
+   "how": "seated",
+   "quantifier": "all",
+   "before": 58
+  },
+  {
+   "name": "(F) Apc: the ramp is up behind them",
+   "on": "field",
+   "who": "Apc",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "after": 40,
+   "before": 60
+  },
+  {
+   "name": "(R) Apc: it comes down to let them out",
+   "on": "field",
+   "who": "Apc",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Opening",
+    1,
+    "Open",
+    2
+   ],
+   "after": 60,
+   "before": 66
+  },
+  {
+   "name": "(F) Apc: all five get out over it",
+   "on": "crossing",
+   "who": "*Apc Soldier",
+   "quantifier": "all",
+   "before": 98,
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(F) Apc: soldier 1 stands behind it",
+   "on": "near",
+   "in": "Apc",
+   "who": "Apc Soldier 1",
+   "point": [
+    -6.1,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Apc: soldier 2 stands behind it",
+   "on": "near",
+   "in": "Apc",
+   "who": "Apc Soldier 2",
+   "point": [
+    -6.1,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Apc: soldier 3 stands behind it",
+   "on": "near",
+   "in": "Apc",
+   "who": "Apc Soldier 3",
+   "point": [
+    -6.1,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Apc: soldier 4 stands behind it",
+   "on": "near",
+   "in": "Apc",
+   "who": "Apc Soldier 4",
+   "point": [
+    -6.1,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(F) Apc: soldier 5 stands behind it",
+   "on": "near",
+   "in": "Apc",
+   "who": "Apc Soldier 5",
+   "point": [
+    -6.1,
+    0,
+    0
+   ],
+   "within": 3.2,
+   "after": 62,
+   "before": 98
+  },
+  {
+   "name": "(R) Apc: nobody walks through its hull on foot (x 2.3)",
+   "never": {
+    "on": "near",
+    "in": "Apc",
+    "who": "*Apc Soldier",
+    "point": [
+     2.3,
+     0,
+     0
+    ],
+    "within": 1.1
+   },
+   "before": 8
+  },
+  {
+   "name": "(R) Apc: nobody walks through its hull on foot (x 0.0)",
+   "never": {
+    "on": "near",
+    "in": "Apc",
+    "who": "*Apc Soldier",
+    "point": [
+     0.0,
+     0,
+     0
+    ],
+    "within": 1.1
+   },
+   "before": 8
+  },
+  {
+   "name": "(F) Apc: all five sit in it again",
+   "on": "aboard",
+   "who": "*Apc Soldier",
+   "of": "Apc",
+   "how": "seated",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F) Apc: and the ramp is up at the end",
+   "on": "field",
+   "who": "Apc",
+   "path": "VehicleOpenings.Slots.0.State",
+   "op": "in",
+   "value": [
+    "Closing",
+    3,
+    "Closed",
+    0
+   ],
+   "atEnd": true
+  },
+  {
+   "name": "(R) Apc: nobody appears in a seat or beside it (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "*Apc Soldier"
+   }
+  }
+ ]
+}
