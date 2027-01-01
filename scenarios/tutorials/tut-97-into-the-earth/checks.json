@@ -1,0 +1,49 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T97_Into_The_Earth.md - built in the editor UI only on city-battle (model ug-underground-post).",
+ "runFor": 60,
+ "golden": true,
+ "expect": [
+  {
+   "name": "he reaches the lower storey's west room",
+   "on": "near",
+   "who": "Rifleman 1",
+   "point": [
+    628,
+    60,
+    -3.8
+   ],
+   "within": 1.5
+  },
+  {
+   "name": "and he is DOWN there, below -2.5 m (near is 2-D: a man on the ground above would pass it)",
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -2.5,
+   "atEnd": true
+  },
+  {
+   "name": "the door looks at him, to the east: he never goes round to the west side",
+   "never": {
+    "on": "near",
+    "who": "Rifleman 1",
+    "point": [
+     618,
+     60
+    ],
+    "within": 5
+   }
+  },
+  {
+   "name": "REALISM: he never drops faster than a man on a stair (3 m/s)",
+   "never": {
+    "on": "field",
+    "who": "Rifleman 1",
+    "path": "SimVelocity.Linear.2",
+    "op": "<",
+    "value": -3
+   }
+  }
+ ]
+}

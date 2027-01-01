@@ -202,7 +202,7 @@
    "TerrainFeature": {
     "Kind": 13,
     "Template": "side-dugout",
-    "HeadingDeg": 90,
+    "HeadingDeg": 270,
     "Pad": 0,
     "Seed": 17001011
    },

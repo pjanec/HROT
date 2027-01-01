@@ -42,7 +42,11 @@ namespace Fdp.Toolkit.Terrain
         /// <param name="trenches">⭐ CE-6598 — the composition's V trenches (<see cref="TrenchesOf"/>): a tunnel end inside one opens at its BOARDS. The expander sees only the base world, so the composer names them.</param>
         public static IReadOnlyList<JsonObject> Feature(FeatureSpec s, TerrainWorld baseWorld, TerrainAssets assets, IEnumerable<string?> recipeRoots, IUniqueBuildings? unique = null,
                                                         IReadOnlyList<IReadOnlyList<Vector2>>? trenches = null)
-            => FeatureExpander.OfKind(s.Kind, s.Key, s.Template, s.HeadingDeg, s.Pad, s.Seed, s.At, s.Points, baseWorld, assets, recipeRoots, s.Target, unique, trenches);
+            => FeatureExpander.OfKind(s.Kind, s.Key, s.Template, s.Kind == TerrainFeature.Ground ? CompassOf(s.HeadingDeg) : s.HeadingDeg, s.Pad, s.Seed, s.At, s.Points, baseWorld, assets, recipeRoots, s.Target, unique, trenches);
+
+        /// <summary>⭐⭐ <c>CE-18138</c> — an EARTHWORK's recipe wants the compass bearing its entrance looks to; <see cref="TerrainFeature.HeadingDeg"/> counts anticlockwise from north, as a house's
+        /// (<c>TerrainBirth.HeadingOf</c>). Converted HERE, where every placed feature passes. 📐 T97: a post dragged to face east (270) opened to the west; north and south are the same either way.</summary>
+        public static float CompassOf(float headingDeg) => ((360f - headingDeg) % 360f + 360f) % 360f;
 
         /// <summary>⭐ CE-6598 — the lines of the V trenches among <paramref name="specs"/> (Ground <c>ditch</c>), for <see cref="Feature"/>; a composer collects them before it expands. Null when there is none.</summary>
         public static IReadOnlyList<IReadOnlyList<Vector2>>? TrenchesOf(IEnumerable<FeatureSpec> specs)
