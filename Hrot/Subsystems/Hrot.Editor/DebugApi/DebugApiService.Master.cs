@@ -315,7 +315,7 @@ namespace Hrot.Editor.DebugApi
             var items = _editorExercises?.Invoke() ?? _dispatcher?.ExercisesAnyNode;
             if (items is null) return (null, "No subsystem on this host keeps the cluster's exercise inventory.", DebugApiHints.Panel, 503);
             if (!items.Any(x => x.ExerciseId == id))
-                return (null, $"No unarchived exercise {id} (GET /exercises lists them); a kept exercise is not deleted here.", DebugApiHints.Scenario, 404);
+                return (null, $"No unarchived exercise {id} (GET /exercises lists them); one with source \"disk\" (kept, or copied in) is not deleted here.", DebugApiHints.Scenario, 404);
             var intent = new ExecuteStorageOpIntent { RequestId = Guid.NewGuid(), Operation = StorageOpType.Delete, ExerciseId = (Fdp.Core.ExerciseId)(id) };
             master.Storage(intent);
             return (new JsonObject { ["published"] = true, ["requestId"] = intent.RequestId.ToString(), ["exerciseId"] = id.ToString() }, null, null, 200);
@@ -530,17 +530,31 @@ namespace Hrot.Editor.DebugApi
             }, null, null, 200);
         }
 
-        /// <summary><c>GET /exercises</c> — what the master can replay (its exercise inventory), newest first.</summary>
+        /// <summary>Where the recordings on disk are scanned (test seam): the staging root every node records under.</summary>
+        internal Func<string> RecordingsRoot { get; set; } = () => OrchestrationConstants.ResolveStagingRoot();
+
+        /// <summary><c>GET /exercises</c> — what can be replayed, newest first: the master's exercise inventory, and the recordings on this machine's disk it does not list.</summary>
         public (JsonNode? Result, string? Error, string? HintCategory) ListExercises()
         {
             var items = _editorExercises?.Invoke() ?? _dispatcher?.ExercisesAnyNode;
             if (items is null)
                 return (null, "No subsystem on this host keeps the cluster's exercise inventory (a ClusterUiCache). Ask the node "
                             + "that hosts the master (the orchestrator, or the editor).", DebugApiHints.Panel);
+            // ⭐ CE-13440 ② — and every COMPLETE recording on this machine's disk the master did not make (copied in from elsewhere, or already archived): POST /replay opens it by id,
+            //   so it is named here, marked. ⛔ Not put into the inventory: that reads the ledger only (AQ108 D28, CE-3561), so a stranger is never offered for export or discard.
+            //   The Replay Browser's own inventory IS the disk scan (RecordingGroupInventory, the one scanner): nothing to add there.
+            var known = new System.Collections.Generic.HashSet<Guid>();
+            foreach (var x in items) known.Add(x.ExerciseId);
+            var all = items.Select(x => (Item: x, Listed: true)).ToList();
+            if (!OpensRecordingFiles)
+                foreach (var g in Fdp.Toolkit.ReplayBrowser.Federation.RecordingGroupInventory.Scan(RecordingsRoot()))
+                    if (known.Add(g.ExerciseId))
+                        all.Add((new ExerciseInventoryItem(g.ExerciseId, g.StartTimeUtc, g.Duration, g.ScenarioName, g.ParentExerciseId, g.BranchWallTicks), false));
             var arr = new JsonArray();
-            foreach (var x in items.OrderByDescending(x => x.StartTimeUtc))
+            foreach (var (x, listed) in all.OrderByDescending(x => x.Item.StartTimeUtc))
                 arr.Add(new JsonObject
                 {
+                    ["source"]     = listed ? "inventory" : "disk",
                     ["exerciseId"] = x.ExerciseId.ToString(),
                     ["scenario"]   = x.ScenarioId,
                     ["startUtc"]   = x.StartTimeUtc.ToString("O"),
