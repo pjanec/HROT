@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-31
+updated: 2027-01-01
 current-answer: §1 — START HERE. The live row and its exact next step. Everything below §1 is context you only need if §1's step is blocked
 stale-below: §5 is HISTORY (finished rows, kept for their lessons) — do not read it to find what to do next
 known-rot: none
@@ -14,7 +14,33 @@ related-designs:
 -->
 # RESUME — the **ship** lane *(branch `ship`)*
 
-## 1. ⭐⭐⭐ START HERE — the live row
+## 1. ⭐⭐⭐ START HERE — the queue is empty *(`2027-01-01` 18:45)*
+
+**Idle, waiting for a handoff.** State: [STATUS_Ship_Queue](batches/STATUS_Ship_Queue.md). Look for `HANDOFF_* / STEER_* / NOTE_Coordinator_To_Ship_*` on `origin/coordinator`.
+
+| closed last | where it is described |
+|---|---|
+| CE-16047 people walk round a vehicle that stands, and a landed aircraft | [Motion Domains §5n](../designs/motion-models/DESIGN_Motion_Domains.md) |
+| CE-13447 through the doors, never beside the vehicle; the `pops` check | [Vehicle Appearance §6h.3](../designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md) |
+| CE-13421 the APC's rear · CE-13403 the patrol showcase · CE-16044 / 46 / 48 / 49 | [report](batches/NOTE_Ship_To_Coordinator_Patrol_Showcase_And_Apc_Ramps.md) |
+
+⚠ Known and left: a man boarding from more than 2.5 m from his door, or half in when the vehicle is driven off, is in his seat at once (§6h.3, as built).
+
+⭐ Habits that cost time here: check `git status` for `UU` BEFORE `git add -A` in a merge · never rebuild `Hrot.ClusterRunner` while a scenario runs from its bin (use a second worktree) · a red is "old" only after the same scenario ran on the commit before.
+
+## 2. ⛔⛔⛔ TWO RETRACTED CLAIMS OF SHIP'S — **never quote them**
+| # | ship asserted | the truth |
+|---|---|---|
+| 1 | *"no production file knows both `DoorState` and `VehicleOpenings`"* | 🔴 **FALSE.** `FrameDoors.cs` holds both; **three** production files under `Terrain/` do. ⚠ A `grep -rln` piped into another `grep -ln` was read as an absence — **an absence in a pattern is not an absence in the repo** |
+| 2 | *"the ramp is a door; `DoorPassageSystem` blocks them"* | 🔴 **FALSE** (see the table above). ⚠ Reached from *"`FailBlocked` has two callers, one is the door system"* — **an explanation that FIT, never checked.** The coordinator's ruling B rested on claim 1 |
+
+⭐ **`CE-3757` already bridges the two** in `FrameDoors.StatesOf` (*"a door that IS the vehicle's opening has no door entity: its state is the vehicle's"*) — ⛔ so anything that "publishes a ramp as a door" would be a SECOND answer beside it.
+
+## 5. ⛔ HISTORY — finished rows, kept for their lessons
+
+### The CE-13394 probe and the queue of `2026-12-31` (finished)
+
+#### was §1 — the live row
 
 🔒 **`CE-13394` — men jam on a landing craft's bow ramp.** Row is **`🟡 BUILDING (ship)`**; ⛔ **NO CODE IS WRITTEN.** Cause is NARROWED, not found.
 
@@ -50,15 +76,7 @@ related-designs:
 [`STEER_Coordinator_To_Ship_CE13394_Ruling_B_Withdrawn.md`](batches/STEER_Coordinator_To_Ship_CE13394_Ruling_B_Withdrawn.md) — ⛔ **ruling B (publish the ramp as a `DoorState`) is WITHDRAWN.**
 ⭐ The coordinator asks for: the recording first (done) → the width measurement (next) → the fix where the cause is, with a rail. ⭐ If the cause lands in another lane's open rows (`scripts/who-has.sh`), **tell the coordinator before building.**
 
-## 2. ⛔⛔⛔ TWO RETRACTED CLAIMS OF SHIP'S — **never quote them**
-| # | ship asserted | the truth |
-|---|---|---|
-| 1 | *"no production file knows both `DoorState` and `VehicleOpenings`"* | 🔴 **FALSE.** `FrameDoors.cs` holds both; **three** production files under `Terrain/` do. ⚠ A `grep -rln` piped into another `grep -ln` was read as an absence — **an absence in a pattern is not an absence in the repo** |
-| 2 | *"the ramp is a door; `DoorPassageSystem` blocks them"* | 🔴 **FALSE** (see the table above). ⚠ Reached from *"`FailBlocked` has two callers, one is the door system"* — **an explanation that FIT, never checked.** The coordinator's ruling B rested on claim 1 |
-
-⭐ **`CE-3757` already bridges the two** in `FrameDoors.StatesOf` (*"a door that IS the vehicle's opening has no door entity: its state is the vehicle's"*) — ⛔ so anything that "publishes a ramp as a door" would be a SECOND answer beside it.
-
-## 3. ⭐ How to run the probe that is next
+#### was §3: ⭐ How to run the probe that is next
 ```bash
 HROT_DEBUG_API_PORT=8173 dotnet Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll --mode editor --headless &
 P=8173; j(){ curl -s --noproxy '*' -m 60 -H 'Content-Type: application/json' "$@"; echo; }
@@ -79,7 +97,7 @@ j localhost:$P/entities/1006
 | ⚠ the frustration counters read **zero at the failing frame** — the code zeroes them right after `FailBlocked`; read an earlier frame |
 | ⭐ troopers are network ids **1001, 1003, 1004, 1005, 1006** (T1…T5) |
 
-## 4. ⭐ The queue behind it
+#### was §4: ⭐ The queue behind it
 | row | |
 |---|---|
 | **CE-13403** — ship's showcase | `HANDOFF_Coordinator_To_Ship_S6_Showcase_Nice_City.md` |
@@ -88,7 +106,6 @@ j localhost:$P/entities/1006
 
 ⭐ **PARKED** *(take only when the queue is empty)*: **CE-16038** (the freeboard gate let a man onto a 2.13 m deck; ship's hypothesis was measured and FALSIFIED, cause unknown) · **CE-16039** (the 16 m / 80 m flight to a seat far along a long hull; two fixes tried and BOTH reverted — next measure WHY: water polygon, swim navmesh, or `TryInterceptAim`) · **CE-16028/29/30** (open for the user).
 
-## 5. ⛔ HISTORY — finished rows, kept for their lessons
 | row | the lesson |
 |---|---|
 | **CE-13372** (a civilian who SEES someone down calls it in) | ⭐ the fixture lied before the code did — `InjuryThresholds` are **per man**; three production changes were chased before the fixture was checked |

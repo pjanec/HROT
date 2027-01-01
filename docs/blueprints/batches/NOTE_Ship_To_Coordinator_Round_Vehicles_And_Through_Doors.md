@@ -37,7 +37,7 @@ Every walker goes round a land vehicle that stands and (your 16:50 note) an airc
 | smoke | 78 / 78, no VOID (two lanes, 37 min) |
 | CE-16047 | `wk-round-parked-cars` 29 / 29 (new) · `hv-squad-rear-ramp` 29 / 29 (its hull rows now cover the whole run) · `lc-showcase-air-ambulance` 21 / 21 |
 | CE-13447 | `hv-hmmwv-doors` 22 / 22 (new) · `lc-army-doors` 18 / 18 · `lc-car-doors` 12 / 12 · `ir-air-ambulance` 8 / 8 |
-| related, on earlier builds of these rows | 11 `s6-*` and boarding scenarios and the emergency ones pass; the three below do not |
+| related, on earlier builds of these rows | with CE-16047: all 20 `s6-*`, 6 boarding scenarios, `ir-traffic-accident`; again with the doors: 3 `s6-*`, `hv-squad-boards-one`, `ir-traffic-accident`, `ir-incident-helicopters`, `ir-hospital-admission`, `lc-showcase-shoplifter`. `ir-incident-medics` 12 / 13, its KNOWN RED |
 | strict parallel, threads 1 / 4 / 8 | clean and equal: `wk-round-parked-cars`, `hv-squad-rear-ramp`, `hv-hmmwv-doors`, `lc-showcase-air-ambulance` |
 | rails | `StandingHullTests`, `VehicleOpeningsTests`, `RotorcraftModelTests`: every new rail red-proved but the gunner's door (a data rail) and the `pops` watcher's |
 | reds in the rails, none from these rows | `CE13405_AThirdJoins…` (ui, CE-13453) and `CE13420_ThePlayerAtADoor…` (terrain, CE-13452), before your last merge; two `NavalLayerTests` whose terrains are not on this machine |
