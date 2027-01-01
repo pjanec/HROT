@@ -2185,6 +2185,107 @@ and the police car reaches it; the ambulance's own arrival waits on CE-2633 or s
 | ⚠ **known limit**: `CommandPicture` holds 6 subordinate rows | a police group arriving with all 6 taken gets no row ⇒ its `ObjectiveSecure` is not seen and only the standoff applies |
 | one state step per tick | Called → Dispatched → Assessing → Securing can pass in a few ticks when police are on scene at once (this scenario) — the rows check the states that last |
 
+### 21.5a CD-0 — the HQ answers SEVERAL incidents and CLOSES each one (CE-13432, terrain, `2027-01-01`) — build-state: DESIGN (building slice by slice, below)
+
+🔒 User: *"do CD-0 now with terrain"*. Asked by [City Director CD-0](../city-life/DESIGN_City_Director.md) (the director is worth nothing while the HQ answers one incident per run),
+[Scenario Macros §1.1](../../DESIGN_Scenario_Macros.md) (the instructor's live incident) and drone's T119 walk (two incidents 300 m apart were folded into one; the ambulance
+drove past the second hurt man). ⭐ Supersedes §21.5's *"one incident: `Id` 1 — several can come later"*; §21.5's machine is unchanged and now runs once per open incident.
+
+**INVENTORY** *(`2027-01-01`; graph `search_graph` Class `.*(Incident|SupportCommand).*` → 7, `has_more: false`: `SupportCommandBehavior` / `…Params` / `…State` / `…Blackboard` / `…ParamsJsonDto` and three records that are NOT the HQ's incident — `TrafficIncident` (a panic ring for the traffic, `TrafficPanic.cs:17`), SumoSharp's evacuation `Incident`, the editor's inject catalogue `Incident` ⇒ no second incident owner; then a read-only map of SupportCommandBehavior /
+IncidentScene / IncidentMachine / IncidentPicture / StaffSystems / CommandNodes / EmergencyRunBehavior / CordonClosureSource, file:line below; grep `IncidentPicture` → 8 production
+files, 5 test files, 20 scenarios' checks (`IncidentPicture.Kind` ×17, `.State` ×4, `.Secure` ×3 …); ⚠ `check_index_coverage` is not reachable through the CLI)*
+
+| what assumes ONE incident today | where |
+|---|---|
+| the record: one `IncidentPicture` component, `Id = 1`, created by the first call, never closed (`IncidentState` stops at `Working`) | `IncidentPicture.cs:10, :186-217` |
+| a call anywhere is folded into it (a far one keeps its counts and kind, only the point stays) | `FoldRequest` |
+| per-HQ clocks and latches that are really per incident: `Ambulance/Police/Fire/ArmedLaunchedAt`, `PoliceHeli/NewsHeliSent` + `…LaunchedAt`, and the LIFETIME counters `EmergencyJobs + StationLaunches + FireJobs` that move Called → Dispatched | `SupportCommandState` (SCB:54-90); `IncidentMachine.cs:26, :69` |
+| no order names an incident: a unit is tied to it only by the place it holds (`Stands` / `Waiting` holders), freed only when shots are fired | `IncidentScene.cs:515-524`, `IncidentPicture.cs:110-173` |
+| roster loops that pick units by KIND, not by incident: `RunAgain`, `CallIn`, `OrderArrest` / `OrderMedics` / `OrderArmedResponse`, `EnoughAmbulances`, `Leads`, `PoliceExpected` | IS:718-843, SCB:457-470, IM:66-165 |
+| one scene-plan sensor per site per HQ; the CCS marker named from `Id` | IS:24, :185-191, :558-566 |
+| nothing says "done": units come home when their own behaviour ends; a police car holding its stand (`HoldsStand`, Major / accident / man down) never leaves | `EmergencyRunBehavior.cs:218`; IS:536 |
+| the cordon's road closure reads one ring per HQ | `CordonClosureSource.cs:100-106` |
+
+**The proven solution** — a dispatch centre's CAD incident LIST: numbered incidents, each with a status, a location, a type and its ASSIGNED UNITS; a call is matched to an open
+incident by location and type, else it opens a new one; a unit assigned to one is unavailable to the others until it clears; the incident CLOSES when its last unit clears;
+priority decides who waits. ⭐ **Adopted**, inside the HQ's own data (the parallel rule: the HQ brain writes only its own entity, R-4212) — ⛔ not one entity per incident.
+
+```mermaid
+classDiagram
+  class IncidentBook { <<component on the HQ, replaces IncidentPicture's>> Slots : IncidentSlots[8] ; NextId }
+  class IncidentPicture { <<existing struct, now a SLOT>> Id State … Stands Waiting ; +Units : IncidentUnits[8] ; +LaunchedAt per service ; +HeliSent ; +Dispatches ; +ClosedAt }
+  class IncidentState { None Called Dispatched Assessing Securing Working +Closing +Closed }
+  class IncidentPictureOps { FoldRequest() → the slot the call JOINS or OPENS ; SlotFor(at, kind) ; Split() ; FirstShots() }
+  class IncidentMachine { Advance(ref slot) — unchanged per slot ; +Close(ref slot) }
+  class IncidentScene { every step takes ref slot ; roster loops filter to slot.Units }
+  class SupportCommandBehavior { for each open slot: machine, scene, helicopters ; requests → their slot, majors first }
+  IncidentBook "1" *-- "8" IncidentPicture
+  StaffSystems ..> IncidentPictureOps : a call
+  IncidentPictureOps ..> IncidentBook : join or open a slot
+  SupportCommandBehavior ..> IncidentMachine
+  SupportCommandBehavior ..> IncidentScene
+  CordonClosureSource ..> IncidentBook : one ring per open MAJOR slot
+```
+*What the picture shows that the prose hid: nothing new owns an incident — the struct every function already takes by `ref` becomes one of eight slots, so the machine and the
+scene code run unchanged per slot; the only new behaviour is WHICH slot a call and a unit belong to, and the Closing / Closed tail.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Called : a call opens a free slot (no open slot of a compatible kind within its merge distance)
+  Called --> Dispatched : THIS slot has ordered a unit or a station (its own count)
+  Dispatched --> Assessing
+  Assessing --> Securing
+  Securing --> Working
+  Assessing --> Working
+  Working --> Closing : every unit of the slot that works has ended its job (no one busy with it), the casualties gone
+  Closing --> Closed : the units that only hold a place (HoldsStand) are sent home
+  Closed --> [*] : the slot is free again after HoldSeconds (an AAR still sees it)
+```
+*§21.5's states are unchanged; the new tail is the CAD's "clear": the HQ closes when its own units are done, never on a scenario time.*
+
+```mermaid
+sequenceDiagram
+  participant C as a caller (Request report)
+  participant S as StaffSystems.Fold (serial)
+  participant B as IncidentBook (the HQ's own)
+  participant H as SupportCommand tick (the HQ's brain)
+  C->>S: Casevac / Police / … request at P, kind K
+  S->>B: SlotFor(P, K): an open slot within its merge distance AND of a compatible kind?
+  alt yes
+    S->>B: fold into it (today's rules: counts, raise, shots)
+  else no
+    S->>B: open the first free slot, Id = NextId++
+  end
+  H->>B: for each open slot (majors first): machine, scene, requests of that slot
+  H->>B: a unit ordered for a slot is written into slot.Units — busy for every other slot
+  H->>B: Working and all its units done ⇒ Closing ⇒ send the stand-holders home ⇒ Closed
+```
+
+```mermaid
+graph TD
+  ST["StaffSystems.Fold (serial inbox, every node that runs the HQ brain)"] --> OPS["IncidentPictureOps.FoldRequest → IncidentBook"]
+  SC["SupportCommandBehavior (the HQ's brain, per-entity phase)"] --> IM["IncidentMachine per slot"]
+  SC --> IS["IncidentScene per slot"]
+  TR["CordonClosureSource (traffic node)"] --> BK["IncidentBook: rings of open Major slots"]
+  IM --> BK
+  IS --> BK
+```
+
+| | ⭐ decision (lean) | rejected — one line |
+|---|---|---|
+| D-1 the record | `IncidentBook { IncidentSlots Slots (8 × IncidentPicture); NextId }` on the HQ, taking the component id 387; `IncidentPicture` becomes the slot struct (every `ref IncidentPicture` function unchanged) | one entity per incident — the HQ brain may write only its own entity (R-4212); a second "other incidents" component — two owners (ruling 9) |
+| D-2 which slot a call joins | an OPEN slot within its merge distance whose kind is compatible — the same kind, or the call is a service request / an escalation (Casevac, FireService, Police, ShotsFired: "more help HERE", today's raise rules keep working); else the first free slot opens with `Id = NextId++` | join by place only — a fight 50 m from an accident would be one incident |
+| D-3 which units are the slot's | `slot.Units` (8 net ids): every unit the HQ orders for the slot is written there; a unit on an open slot is busy for every other slot; the kind-only roster loops (`RunAgain`, `CallIn`, `OrderArrest` …) filter to `slot.Units` | an incident id in every order — a change to every order struct and the wire |
+| D-4 the per-incident facts | `SupportCommandState`'s launch clocks, helicopter latches and dispatch counters move into the slot (⑦): Called → Dispatched on the slot's OWN dispatches | keep them on the HQ — the second incident would inherit "already sent" |
+| D-5 closing | Working ⇒ Closing when no unit of the slot is busy with its job and no casualty is left waiting; Closing sends the stand-holders home (their `EmergencyRun` again with `HoldsStand = 0`); Closed once they are gone; the slot is reused `HoldSeconds` (60 s) later | close on a timer — a long job would be cut off; close per kind by bespoke signals — eight rules to drift |
+| D-6 short of units | pending requests are served major slots first, then the rest in call order; a request nobody can take stays in the picture (as today) — ⛔ never dropped | first come first served — a fight would take the last car from a bombing |
+| D-7 the per-HQ singletons | scene-plan sensor sites keyed by slot; the CCS marker named by the slot's unique `Id` (already); the cordon's road rings one per open Major slot | — |
+| D-8 one incident as today | slot 0 is the first call's: every existing scenario's single incident runs in slot 0 with today's logic; their checks' `IncidentPicture.X` become `IncidentBook.Slots.0.X` (20 scenarios, mechanical); goldens re-captured | — |
+
+**Slices** (each its own commit, each incident `--group` green): **S1** the book, per-slot iteration and per-slot facts (D-1, D-4, D-7, D-8) — one incident identical ·
+**S2** the slot a call joins and the units it owns, majors first (D-2, D-3, D-6) — `ir-two-incidents` answers both · **S3** closing (D-5) — the first one's car is free again;
+drone's T119 case.
+
 ### 21.6 Row 4 slice C — the HQ orders the run: RVP and stand from the scene plan, then `EmergencyRun` (CE-13315, IR-28, §18.1 B2) *(behaviors, `2026-12-29`; build-state: BUILT `5509efed04` + `00e4c284d9` — as-built at the end of this section)*
 
 **INVENTORY** *(grep + the merged lanes)*: backend's scene queries (`SceneTemplates.cs`): `FindRendezvous` (a road point beyond the ring, toward slot 2 — the station),
@@ -2480,7 +2581,7 @@ sequenceDiagram
 ⭐ **CE-16046 (`2027-01-01`, ship): and one that stands STILL for 20 s anywhere on scene (60 m, `HeldOnSceneM` = the HQ's own "on scene").** 📐 `ir-incident-medics`, with the scene planned again round the blast: the ambulance came
 down the police cars' one-lane street and stood behind them 39 m from its stand, 31 m from the casualties, its crew aboard to the end. Within 30 m the two rules above are unchanged.
 ⭐ **And it stops short of a WOUNDED civilian who stands waiting, as it does of a man lying down** (CE-18122's rule, `ManDownAhead`): he holds his place for the medics (CE-18124), so neither gave way. 📐 `ir-incident-medics`: the called-in ambulance
-drove over the walking wounded man at 160 s.
+drove over the walking wounded man at 160 s. Both are looked out for from 60 m off the stand (on scene): from 30 m on, he was already 2 m before its nose.
 
 | decision | why |
 |---|---|

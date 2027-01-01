@@ -1,0 +1,113 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T93_Orders_And_Commanders.md - built in the editor UI only on test-town (models ia-attack-order-live, plan-held-by-order).",
+ "runFor": 75,
+ "golden": true,
+ "$doOrdersAreOperatorInputs": "an operator's order over a running plan, and Resume, are what the lesson shows",
+ "do": [
+  {
+   "name": "ordered",
+   "at": 4,
+   "order": {
+    "who": "Pickup (Toyota) 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 5,
+     "arrivalRadius": 5,
+     "target": [
+      60,
+      25,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "resumed",
+   "at": 22,
+   "resume": "Pickup (Toyota) 1"
+  }
+ ],
+ "expect": [
+  {
+   "name": "the ordered rifleman fires",
+   "on": "shot",
+   "by": "Rifleman 1"
+  },
+  {
+   "name": "the enemy shoots back",
+   "on": "shot",
+   "by": "Rifleman 2"
+  },
+  {
+   "name": "he carries the attack order out",
+   "on": "task",
+   "who": "Rifleman 1",
+   "is": "PersonAttack"
+  },
+  {
+   "name": "until he is shot at, seeing the enemy never replaces his order",
+   "never": {
+    "on": "task",
+    "who": "Rifleman 1",
+    "is": "FightFromCover"
+   },
+   "before": "the enemy shoots back"
+  },
+  {
+   "name": "the operator's order holds the plan",
+   "on": "field",
+   "who": "Pickup (Toyota) 1",
+   "path": "MissionPlanQueue.Halted",
+   "op": "==",
+   "value": 2,
+   "after": "ordered",
+   "before": "ordered+0.5"
+  },
+  {
+   "name": "the plan stays held until Resume",
+   "never": {
+    "on": "field",
+    "who": "Pickup (Toyota) 1",
+    "path": "MissionPlanQueue.Halted",
+    "op": "!=",
+    "value": 2
+   },
+   "after": "ordered+0.5",
+   "before": "resumed"
+  },
+  {
+   "name": "it drives to the order's point",
+   "on": "near",
+   "who": "Pickup (Toyota) 1",
+   "point": [
+    60,
+    25
+   ],
+   "within": 8,
+   "after": "ordered",
+   "before": "resumed"
+  },
+  {
+   "name": "Resume releases the plan",
+   "on": "field",
+   "who": "Pickup (Toyota) 1",
+   "path": "MissionPlanQueue.Halted",
+   "op": "==",
+   "value": 0,
+   "after": "resumed",
+   "before": "resumed+0.5"
+  },
+  {
+   "name": "and the plan's own task takes it to its end",
+   "on": "near",
+   "who": "Pickup (Toyota) 1",
+   "point": [
+    118,
+    60
+   ],
+   "within": 9,
+   "atEnd": true
+  }
+ ]
+}

@@ -311,7 +311,7 @@ namespace Hrot.AI.Behaviors.Brains
                 float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
                 // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
                 if (left <= OnStandM || (leg == Leg.ToRvp && p.CalledIn == 0 && left <= StopShortM && IncidentScene.QueueAhead(world, self))   // ⭐ CE-18118 — behind the one already waiting there; ⛔ never one called in: 📐 at an accident the ambulance queued behind the police car and nobody took the hurt man
-                    || (leg == Leg.ToStand && left <= StopShortM && IncidentScene.ManDownAhead(world, self))   // ⭐ CE-18122 — never over the man it comes for
+                    || (leg == Leg.ToStand && left <= HeldOnSceneM && IncidentScene.ManDownAhead(world, self))   // ⭐ CE-18122 — never over the man it comes for; ⭐ CE-16046 — anywhere on scene: 📐 from 30 m off its stand on he was 2 m before its nose at 5 m/s
                     || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero 
                     && (IncidentScene.WreckAhead(world, self) || IncidentScene.WreckOn(world, goal))))
                 {

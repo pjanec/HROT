@@ -1,0 +1,58 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T94_The_Platoon_Attack.md - built in the editor UI only on test-town (model cc-platoon-bound).",
+ "runFor": 110,
+ "golden": true,
+ "expect": [
+  {
+   "name": "the platoon bounds",
+   "on": "task",
+   "who": "Infantry Platoon 1",
+   "is": "PlatoonBound",
+   "before": 5
+  },
+  {
+   "name": "Squad 2 sets off for the support point",
+   "on": "task",
+   "who": "Infantry Platoon 1 Squad 2",
+   "is": "InfantrySquadMove",
+   "before": 5
+  },
+  {
+   "name": "Squad 2 is set at the support point",
+   "on": "near",
+   "who": "Infantry Platoon 1 Squad 2",
+   "point": [
+    195,
+    120
+   ],
+   "within": 20
+  },
+  {
+   "name": "Squad 1 never moves before Squad 2 is set",
+   "never": {
+    "on": "task",
+    "who": "Infantry Platoon 1 Squad 1",
+    "is": "InfantrySquadMove"
+   },
+   "before": "Squad 2 is set at the support point"
+  },
+  {
+   "name": "then Squad 1 is sent on",
+   "on": "task",
+   "who": "Infantry Platoon 1 Squad 1",
+   "is": "InfantrySquadMove",
+   "after": "Squad 2 is set at the support point"
+  },
+  {
+   "name": "Squad 1 reaches the objective",
+   "on": "near",
+   "who": "Infantry Platoon 1 Squad 1",
+   "point": [
+    195,
+    170
+   ],
+   "within": 14,
+   "after": "then Squad 1 is sent on"
+  }
+ ]
+}

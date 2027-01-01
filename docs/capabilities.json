@@ -6965,7 +6965,8 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/tests/lc-street-talk",
-      "scenarios/tests/lc-street-argument"
+      "scenarios/tests/lc-street-argument",
+      "scenarios/demos/living-city/lc-showcase-city-life"
      ]
     },
     {

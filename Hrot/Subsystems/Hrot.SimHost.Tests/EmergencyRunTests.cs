@@ -487,6 +487,27 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-16046</c> — it looks out for them from 60 m off its stand (on scene), not only for the last 30. 🔴 Red-proof (compiles): the bound back at <c>StopShortM</c> ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(45f, true)]
+        [InlineData(75f, false)]
+        public void CE16046_AManLyingInItsWay_AnywhereOnScene_StopsIt(float metresOff, bool stops)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new CarKinem.Core.VehicleParams { Length = 5.9f, Width = 2.2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+            var man = w.CreateEntity();
+            w.AddComponent(man, new SimTransform { Position = new Vector3(205.5f - metresOff, 0, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(man, new CarKinem.Core.VehicleParams { Length = 0.6f, Width = 0.4f, Class = CarKinem.Core.VehicleClass.Pedestrian });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = 20f, Max = 100 });
+            w.AddComponent(man, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-16046</c> — nor over a WOUNDED civilian who stands waiting for help: he steps aside for nobody (CE-18124). One who walks, and a wounded soldier on his feet, give way as ever.
         /// 🔴 Red-proofs (compile): the waiting man not asked ⇒ row 1 · his standing not asked ⇒ row 2 · the civilian not asked ⇒ row 3.</summary>
         [Theory]

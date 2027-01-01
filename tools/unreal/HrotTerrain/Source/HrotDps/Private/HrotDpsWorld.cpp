@@ -1732,6 +1732,10 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("crossing: person %d kind %d from (%.2f, %.2f, %.2f) to (%.2f, %.2f, %.2f) start %.2f duration %.2f, stance %d target %d"),
 				D.EntityId, int32(K), From.X, From.Y, From.Z, To.X, To.Y, To.Z, D.LinkStart, D.LinkDuration, int32(D.Stance), int32(D.TargetStance));
 		P.LinkKind = K; P.LinkFrom = From; P.LinkTo = To; P.LinkDuration = D.LinkDuration;
+		if (!bSame && (K == HrotDpsPeople::LinkEnterVehicle || K == HrotDpsPeople::LinkExitVehicle))   // U-89: a boarding crossing's door and side, as sent
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s door %d side %d seat vehicle %d action target %d"), D.EntityId,
+				K == HrotDpsPeople::LinkEnterVehicle ? TEXT("in") : TEXT("out"), int32(D.LinkOpeningId), int32(D.LinkSide), D.SeatVehicleId, D.ActionTargetId);
+		P.LinkOpeningId = D.LinkOpeningId; P.LinkSide = uint8(D.LinkSide);   // U-89 (DD-053)
 	}
 	E.ActiveSlot = D.ActiveSlot;
 	E.bPersonBurning = D.Burning;
@@ -1951,6 +1955,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		E.LastYawDeg = Yaw;
 	}
 	In.YawRate = E.YawRate; In.bLastTurning = E.bTurning;
+	ResolveBoarding(E, K);   // U-89: the boarding table's row for his door, once per crossing
+	if (E.Board) { In.BoardRole = FName(E.Board->Role); In.BoardRate = E.Board->Length / FMath::Max(0.1f, In.LinkDuration); }
 	const HrotDpsPeople::FLook L = HrotDpsPeople::Look(In);
 	E.LastGait = L.Gait; E.bTurning = L.TurnRate != 0.f;
 	// U-18n — his boots: a step per stride while he walks or runs on his feet (not prone, not riding, not inside), near the view only
@@ -2378,7 +2384,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	{
 		const float Len = float(St->BaseAnim->GetPlayLength());
 		const float To = L.WinTo > L.WinFrom ? FMath::Min(L.WinTo, Len) : Len, From = FMath::Min(L.WinFrom, To);
-		const float D = FMath::Max(0.f, float(SimNow - L.WinT0));
+		const float D = FMath::Max(0.f, float(SimNow - L.WinT0)) * L.WinRate;   // U-89: a boarding clip stretched to HROT's crossing
 		St->BaseTimeForced = (L.bWinLoop && To - From > 0.05f) ? From + FMath::Fmod(D, To - From) : FMath::Min(From + D, To * 0.999f);
 	}
 	else if (!bClimb && !bLadderRim) St->BaseTimeForced = -1.f;
@@ -4289,6 +4295,76 @@ void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 	}
 }
 
+// U-89 (DD-053): the boarding table's row for the door HROT sends him through - resolved ONCE per crossing (its LinkStart). Every fact is the wire's:
+// the crossing (9 in / 10 out), its door (LinkOpeningId) and side (LinkSide) - the row's door side must be that side. ⚠ interim until the
+// gateway names the crossing's vehicle (NOTE-2027-01-01-Unreal-Boarding-Which-Vehicle): his SEAT's vehicle, accepted only when HROT's seat point
+// (in: LinkTo, out: LinkFrom) lies at the row's seated hips on that vehicle. Anything missing ⇒ no clip: he is drawn walking along HROT's path
+void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
+{
+	const HrotDpsPeople::FIn& P = E.Person;
+	const bool bBoard = (P.LinkKind == HrotDpsPeople::LinkEnterVehicle || P.LinkKind == HrotDpsPeople::LinkExitVehicle) && P.LinkDuration > 0;
+	if (!bBoard) { E.Board = nullptr; E.BoardFor = -1; return; }
+	if (E.BoardFor == P.LinkStart) return;
+	E.BoardFor = P.LinkStart; E.Board = nullptr; E.BoardVehicleId = 0;
+	const int32 Id = int32(EntityOfActor(E.Actor.Get()));
+	auto No = [&](const TCHAR* Why, double Extra = 0)
+	{
+		Count(FString(TEXT("boarding: no clip - ")) + Why);
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d door %d side %d: no clip - %s %.2f"), Id, int32(P.LinkOpeningId), int32(P.LinkSide), Why, Extra);
+	};
+	if (P.LinkOpeningId == HrotDpsPeople::LinkNoOpening || P.LinkSide == 0) return No(TEXT("no door or side on the wire"));
+	const FEnt* V = E.SeatVehicleId ? Ents.Find(E.SeatVehicleId) : nullptr;
+	const AHrotVehicle* VA = V ? Cast<AHrotVehicle>(V->Actor.Get()) : nullptr;
+	if (!VA || !VA->Kit) return No(TEXT("no seat vehicle drawn"));
+	const bool bEnter = P.LinkKind == HrotDpsPeople::LinkEnterVehicle;
+	const HrotDpsPeople::FBoardRow* R = HrotDpsPeople::BoardRow(VA->Kit->GetName(), P.LinkOpeningId, bEnter, P.Gesture == HrotDpsPeople::GestureCuffed);
+	if (!R) return No(TEXT("no row for this vehicle's door"));
+	if (R->Side != P.LinkSide) return No(TEXT("the wire's side is not this door's side"));
+	if (!K || !K->Clip(FName(R->Role))) return No(TEXT("the body has no clip for it"));
+	const FVector Hips = VA->GetActorTransform().TransformPosition(FVector(R->Hips[0] * 100.f, -R->Hips[1] * 100.f, R->Hips[2] * 100.f));
+	const FVector Seat = HrotDpsMotion::ToUnreal(bEnter ? P.LinkTo : P.LinkFrom, OriginCm);
+	const double Off = FVector::Dist(Hips, Seat) / 100.0;
+	if (Off > 0.5) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
+	E.Board = R; E.BoardVehicleId = E.SeatVehicleId;
+	Count(FString(TEXT("boarding: ")) + R->Role);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s %s door %d side %d -> %s (%.2f s over HROT's %.2f s, seat point %.2f m off)"), Id,
+		bEnter ? TEXT("in") : TEXT("out"), *VA->Kit->GetName(), int32(P.LinkOpeningId), int32(P.LinkSide), R->Role, R->Length, P.LinkDuration, Off);
+}
+
+// U-89: his BODY mesh where the boarding lab put its bare mesh - the row's standing / seated transforms in the vehicle actor's frame, blended by the
+// lab's keys at the clip's time, mirrored across the body's own left-right axis; the actor is solved from the body's place in it
+bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
+{
+	const HrotDpsPeople::FBoardRow& R = *E.Board;
+	const FEnt* V = Ents.Find(E.BoardVehicleId);
+	AActor* A = E.Actor.Get();
+	const AActor* VA = V ? V->Actor.Get() : nullptr;
+	const UHrotPersonState* St = A ? A->FindComponentByClass<UHrotPersonState>() : nullptr;
+	const USkeletalMeshComponent* Body = St ? St->FindLeader() : nullptr;
+	if (!VA || !Body) return false;
+	const float T = FMath::Clamp(float(SimNow() - E.Person.LinkStart) * R.Length / FMath::Max(0.1f, E.Person.LinkDuration), 0.f, R.Length);
+	const float W = HrotDpsPeople::BoardWeight(R, T);
+	const FVector Loc(FMath::Lerp(R.Stand[0], R.Seated[0], W), FMath::Lerp(R.Stand[1], R.Seated[1], W), FMath::Lerp(R.Stand[2], R.Seated[2], W));
+	const FRotator Rot(R.SeatedRot[1] * W, FMath::Lerp(R.StandYaw, R.SeatedRot[2], W), R.SeatedRot[0] * W);   // pitch, yaw, roll
+	const FTransform VT(VA->GetActorQuat(), VA->GetActorLocation());
+	const FQuat BodyQ = VT.GetRotation() * Rot.Quaternion();
+	const FVector BodyP = VT.TransformPosition(Loc);
+	const FTransform Rel = Body->GetRelativeTransform();
+	const FVector Sc = A->GetActorScale3D().GetAbs();
+	const FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();
+	const FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
+	FVector S = Sc;
+	if (R.bMirror)   // across the body's left-right axis: the actor's Y, or its X when the body is turned 90 deg inside it (U-86's rule)
+	{
+		const FVector Lat = Rel.GetRotation().RotateVector(FVector::YAxisVector);
+		(FMath::Abs(Lat.X) > FMath::Abs(Lat.Y) ? S.X : S.Y) *= -1.0;
+	}
+	E.bCarMirror = false;
+	const FTransform To(ActorQ, ActorP, S);
+	if (HrotDpsMotion::NeedsPlace(A->GetActorTransform(), To)) { A->SetActorTransform(To); ++PlacedActors; }
+	return true;
+}
+
 FHrotDpsPose UHrotDpsWorld::PoseAt(const FEnt& E, double Real) const
 {
 	const FHrotDpsPose Pose = HrotDpsMotion::Extrapolate(E.Track, Clock.Now(Real));
@@ -4335,6 +4411,7 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			Pose.Q = VP.Q; E.bCarMirror = E.Person.ActionSide != HrotDpsPeople::CarClipDoorSide;
 		}
 	E.Shown = Pose;
+	if (E.Board && PlaceBoarding(E)) return;   // U-89: through a door - his body where the boarding lab put it, in the vehicle's frame
 	if (E.bRiding) return;   // U-18i: attached to its mount's seat — the mount carries it
 	if (AActor* A = E.Actor.Get())
 	{

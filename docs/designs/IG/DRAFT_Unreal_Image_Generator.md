@@ -1442,6 +1442,42 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-89 Boarding played from the wire — crossings 9 / 10, the door, the side *(unreal-ig, `2027-01-01`; build-state: BUILT, live ⏳ — the crossing's vehicle asked of the gateway)*
+
+```mermaid
+sequenceDiagram
+  participant G as gateway (DD-053, 775ee8f)
+  participant W as UHrotDpsWorld
+  participant T as HrotDpsPeople::BoardRow (HrotBoardClips.gen.inl)
+  participant P as HrotDpsPeople::Look
+  G->>W: PersonState LinkKind 9 / 10, LinkFrom / To, LinkStart, LinkDuration, LinkOpeningId, LinkSide
+  W->>W: ResolveBoarding - once per crossing (its LinkStart)
+  W->>T: seat vehicle's kit name, opening, in / out, cuffed
+  T-->>W: row (role, length, stand / seated transforms, blend keys, seated hips, door side) or none
+  W->>W: checks - row side == LinkSide, body has the role, HROT's seat point within 0.5 m of the row's hips
+  W->>P: In.BoardRole, In.BoardRate = row length / LinkDuration
+  P-->>W: L.bBoarding, Base = role, window from LinkStart x WinRate
+  W->>W: PlaceBoarding - BODY mesh = lerp(stand, seated, w(t)) x vehicle actor, mirrored by the row
+```
+
+*What the picture shows that prose hid: the table is GENERATED from the lab (`scripts/unreal/hrot_board_table.py` ← `labs/*.json` + the lab's `ends_*.json`), so the IG cannot drift from what the user approved; and every fact the clip needs arrives on the wire or is checked against it — a failed check draws him walking along HROT's path (the log says why).*
+
+| why | |
+|---|---|
+| the body mesh is placed, not the actor | the lab's man is a bare skeletal mesh at identity; an IG body sits in its actor with the kit's yaw / height offsets ⇒ the actor is solved from the body's relative transform, the mirror on the body's own lateral axis (U-86's rule) |
+| a door the lab did not tune | the mirror TWIN of the opposite door (FL 0 ↔ FR 1, RL 2 ↔ RR 3; the Ural's cab 0 ↔ 1) — the kits are symmetric. 28 rows: cruiser, Defender, HMMWV, ambulance cab, Ural |
+| cuffed | HROT's Cuffed gesture takes the cuffed row (the cruiser's rear doors); a plain man never takes a cuffed row — no plain rear-seat clip yet ⇒ walking |
+| ⚠ which vehicle | the crossing names none; interim = his `SeatVehicleId`, accepted only when HROT's seat point (in: `LinkTo`, out: `LinkFrom`) lies at the row's seated hips — asked: gateway `docs/clients/NOTE-2027-01-01-Unreal-Boarding-Which-Vehicle.md` (`d3648c0`) |
+| ⚠ `RTG_Car_Enter.*` | the person kit's old regex took the first sorted name — `…_AmbPass_…` once the variants existed ⇒ pinned; the variants are roles `Board.Enter.<v>` / `Board.Exit.<v>`, baked for every body by `hrot_lowcar_all.py` |
+| supersedes | U-86's car row (`ActionSide`): the old embark-action path stays only as a fallback where no boarding crossing comes |
+
+## ⭐ U-88 The vehicle lab with nobody at the desk; the VAB Mephisto *(unreal-ig, `2027-01-01`; build-state: BUILT)*
+
+| | |
+|---|---|
+| ⚠ measured | with the desktop locked the editor draws no viewport (~3 fps, every screenshot queued until the end — only the last one written) ⇒ each picture is a `SceneCapture2D` into a render target (spawned before Simulate, found in the play world by label); ⚠ a capture has no bounce light — the side away from the sun is black, exposure changes nothing (measured EV 6–14) ⇒ frame the sunny side, or the job's `lamps` |
+| the VAB Mephisto (42manako, CC-BY-NC) | `labs/vabm_kit.json`: the launcher mast's part INSIDE the hull left out (a closed box floor to roof — the "black cube"), the two rear doors cut exactly and hinged on their outer edges (openings 0 / 1, 100°); behind them a compartment 1.1 m deep to a bulkhead |
+
 ## ⭐ U-86 Surrender, the car clips (both sides, mirrored), a second punch reaction *(unreal-ig, `2026-12-31`; build-state: BUILDING)*
 
 | what | as built | waits for |
