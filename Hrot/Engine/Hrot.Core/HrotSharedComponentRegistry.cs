@@ -114,6 +114,9 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatSource>();       // ⭐ CE-4657 (TD-3) — an engine's / a body's heat state (dtHeatSource)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatTrack>();        // ⭐ CE-3565 (R-3039 S1) — HeatSourceSystem's per-entity timers (recorded, never on the wire)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.BayRequest>();   // ⭐ CE-13445 Q4 — an open-lot bay asked (dtBayRequest, the brain group)
+        world.RegisterComponent<Fdp.Toolkit.Terrain.BayGrant>();     // ⭐ CE-13445 Q4 — its answer (dtBayGrant, the muscle group)
+        world.RegisterComponent<Fdp.Toolkit.Terrain.BayTable>();     // ⭐ CE-13445 Q4 — who holds each bay (muscle-local)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();     // ⭐ CE-4670 (VA-S3) — lights (dtVehicleLights)   // ⭐ CE-4670 (VA-S2) — hatches / doors / ramps (dtVehicleOpenings)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();        // ⭐ CE-4657 (TD-6) — the fire spots (dtFireState)
         // ⭐ CE-8001 (CE-4616 ST-0 ③) — the stochastic unit (dtAggregateUnit / dtUnitSlotTable / dtUnitHoldings) on every host; the node-local

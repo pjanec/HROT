@@ -12,7 +12,7 @@ Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46eh
 ## 1. Now
 
 ⭐ **`2026-12-31` 21:00 — the queue, in order:**
-✅ CE-3936 · ✅ **CE-13442** ① ② (⑤ waits on the gateway) · 🟡 **CE-13445** — G2 + Q5 (open lots) built; Q1–Q5 approved ([steer](STEER_Coordinator_To_Backend_CE13445_Q1_Q5.md)); next the bay table + grant (Q4), then the switches (Q1–Q3) — Q4 wiring measured (the `dtVehicleOpenings` precedent): wire struct + `Entity…Translators.cs` egress/ingress, `AllDescriptors.cs` dt, `NedOwnershipGroupBinding.cs`, `HrotOwnershipGroups.cs` (BayRequest brain · BayGrant muscle), `GlobalComponentIds.cs`, registry, the asker type's TKB descriptors · next: **CE-13445** household trips, the engine half ([steer](STEER_Coordinator_To_Backend_CE13445_Planner_To_The_Brain.md), [scenarios](NOTE_Coordinator_To_Backend_CE13445_Scenarios.md)).
+✅ CE-3936 · ✅ **CE-13442** ① ② (⑤ waits on the gateway) · 🟡 **CE-13445** — G2 + Q5 (open lots) + Q4 (the bay grants, `pl-lot-full` ✅) built; next the switches (Q1–Q3), then `pl-house-garage` / `pl-underground` / `pl-carpark-ramp` / `pl-open-lot` · next: **CE-13445** household trips, the engine half ([steer](STEER_Coordinator_To_Backend_CE13445_Planner_To_The_Brain.md), [scenarios](NOTE_Coordinator_To_Backend_CE13445_Scenarios.md)).
 ✅ done today: CE-3935 (replay-analysis machinery), CE-3940 (headless 60 Hz, regular tick), CE-3939 (the recorder hole behind the replay crash), CE-13414 (two red rails). Filed: CE-3936, CE-3937, CE-3938, CE-3941 (unreal-ig: Windows timing), CE-3942.
 
 ⭐⭐⭐ `2026-12-21` OVERNIGHT — THE DRONE WAR (user: *"build all of them one by one. Work autonomously overnight. Do not stop. If you get stuck on some item or

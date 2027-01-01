@@ -91,6 +91,8 @@ namespace Hrot.Map.Definitions.Behavior
         public const string ClearArea = "ClearArea";
         /// <summary>⭐ <c>CE-2257</c> BC-1 (CB-53) — a man opens a door, and breaches it when it is locked.</summary>
         public const string BreachDoor = "BreachDoor";
+        /// <summary>⭐ CE-13445 Q4 — reserve a bay in an open lot (the muscle grants it).</summary>
+        public const string ReserveBay = "ReserveBay";
 
         /// <summary>⭐ <c>CE-2123</c> S3 — the squad marches to a point in File / Wedge / Line, falling back to file on the lead's trail.</summary>
         public const string SquadMarch = "SquadMarch";

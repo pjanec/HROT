@@ -552,6 +552,15 @@ asker: `Seq`, `Lot`, `Op` Reserve / Release, `Bay`) and **`BayGrant`** (muscle g
 lot × bay, unmanaged, recorded) is muscle-LOCAL — the brain learns only its own grant, and "a lot with a free bay" is an EQS answer solved on the muscle (R-3151). Written only by the
 `BayGrantSystem` in the muscle's serial step, requests taken in entity-id order.
 
+**Q4 as built `2027-01-01`** — ids **245–248** (R-4479), descriptors **287 `dtBayRequest` · 288 `dtBayGrant`**. `BayRequest` / `BayGrant` / `BayTable` / `BayGrantSystem`
+(`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLotBays.cs`; the system in `SimHostCoreLogicPack`'s simulation list — the muscle's serial step), the brain's node `BayNodes.ReserveBay` and the
+curated behaviour `ReserveBay` (`Hrot.AI.Behaviors/Brains/ReserveBayBehavior.cs`), the wire pair `EntityBayTranslators.cs` (the VehicleLights shape). A holder is keyed by its network id
+(else its entity). ⚠ Deviations: **"a brain-side write throws"** is by construction, not a throw — only `BayGrantSystem` (Fdp.Toolkits) writes the table, a brain node writes only its own
+`BayRequest`; and the entity-id sort cannot be red-proved today (📐 the query already walks by index, even across archetypes) — it stays as the guarantee. ⏳ Not built: an EQS
+"nearest lot with a free bay" — a refusal names the next lot instead (`NextLot`). Rails: `BayGrantSystemTests` (① one answer each · ② ≤ 4 granted, one bay each · ③ id order, same on a
+rerun · ④ refused ⇒ the next lot · ⑤ a release frees · a vanished holder frees; the held-bay rule red-proved), `TheDescriptorMapIsWiredTests`, `HrotOwnershipGroupsTests`,
+`ComponentIdCatalogueTests`. Scenario `pl-lot-full`.
+
 **Q5 as built `2027-01-01`** — `TerrainSurface.Tag` (the world file's `tag`, as a POI's) and `OpenLots.Of(world)` (`FDP/Toolkits/Fdp.Toolkits/Terrain/OpenLots.cs`; derived once per
 world, cached): `TerrainOpenLot` (surface, label, centre, `TerrainBay[]` — centre, nose-in axis, aisle approach; the bay number is the index). Rows run from the longest edge as bay · aisle · bay;
 a row with no room for its aisle is left out. `living-town` gains **"Shop lot"** (200–212 × 133–144, across the y 150 road from shop-b): 4 bays. Rail

@@ -110,6 +110,8 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.VehicleOpenings);
         // ⭐ CE-4670 (VA-S3, VA-3) — the lights: the crew (the Brain) decides them (dtVehicleLights).
         brain.SetBit(GlobalComponentIds.VehicleLights);
+        // ⭐ CE-13445 Q4 (R-180) — an open-lot bay: the asker's brain writes the request (dtBayRequest) …
+        brain.SetBit(GlobalComponentIds.BayRequest);
         // ⭐ Weapon systems WS-1 (W-C, R-136) — a weapon system's deploy state: its brain's WeaponDeploySystem writes it (dtWeaponSystemState).
         brain.SetBit(GlobalComponentIds.WeaponSystemState);
         // ⭐ CE-3216 S1-0 (R-3012, W-6) — the scenario clock: the Brain that loads the scenario creates and owns it, applies an edit (dtScenarioClock).
@@ -216,6 +218,7 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.LiquidStream);   // ⭐ CE-3909 (flame §9.8, R-3136; user: "hose weapon = intent on brain, arc & landing point calculation is on muscle") — the stream LiquidStreamSystem (DamageAssessmentModule) derives from the brain's WeaponPosture / WeaponAmmo (dtLiquidStream)
         muscle.SetBit(GlobalComponentIds.Aboard);   // ⭐ CE-3611 (C7) — a body in a moving building, written by the node that moves it (dtAboard)
         muscle.SetBit(GlobalComponentIds.LinkTraversal);   // ⭐ CE-3725 (LT-8) — a body's crossing, written by the node that moves it (dtLinkTraversal)
+        muscle.SetBit(GlobalComponentIds.BayGrant);   // ⭐ CE-13445 Q4 (R-180) — … and the muscle's BayGrantSystem answers it (dtBayGrant)
         muscle.SetBit(GlobalComponentIds.HeatSource);   // ⭐ CE-4657 (TD-3) — the engine / body state, written by the node that moves the entity (dtHeatSource)
         muscle.SetBit(GlobalComponentIds.HullFlooding);   // ⭐ CE-19010 — a hull's water and a submarine's depth, written by the node that moves it (dtHullState): the submarine's brain reads its depth (R-2037)
 

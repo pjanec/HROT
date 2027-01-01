@@ -1823,6 +1823,16 @@ namespace Fdp.Core
         /// <summary>⭐ <c>CE-13395</c> (drone, <c>2026-12-31</c>; 📄 docs/DESIGN_Civilians_And_Crowd_Control.md §7.14c) — <c>HeldBag</c>: whose bag a man holds, and whether his own was
         /// taken. Measured free that day on every pushed lane.</summary>
         public const int HeldBag = 511;
+
+        // ⭐ R-4479 (coordinator, `2027-01-01`) — BACKEND's extension block 245–248 (its 434–449 is full; measured free on every branch that day, in the 200–255 "future use" range).
+        /// <summary>⭐ <c>CE-13445</c> Q4 — <c>BayRequest</c>: an asker's reserve / release of an open-lot bay (the BRAIN group, <c>dtBayRequest</c> 287).</summary>
+        public const int BayRequest = 245;
+        /// <summary>⭐ <c>CE-13445</c> Q4 — <c>BayGrant</c>: the answer to it (the MUSCLE group, <c>dtBayGrant</c> 288).</summary>
+        public const int BayGrant = 246;
+        /// <summary>⭐ <c>CE-13445</c> Q4 — <c>BayTable</c>: who holds each open-lot bay (muscle-local, recorded; written only by <c>BayGrantSystem</c>).</summary>
+        public const int BayTable = 247;
+        /// <summary>⭐ <c>CE-13445</c> Q2 — <c>TripLeg</c>: a car SUMO drives for us — where it ends, its type + paint, who takes it back (the traffic node, recorded).</summary>
+        public const int TripLeg = 248;
         /// <summary>⭐ CE-13316 (drone) — what a station's launched vehicles do once out (the launch's play).</summary>
         public const int StationLaunchPlan = 507;
         /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next
