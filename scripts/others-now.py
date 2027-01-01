@@ -7,7 +7,7 @@ import re, sys, datetime, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 T = ROOT / "docs/blueprints/Blueprint_Issues_Tracker.md"
 OUT = ROOT / "docs/blueprints/batches"
-LANES = ["ui", "tutorial", "behaviors", "backend", "terrain", "aero", "drone", "ship", "unreal-ig"]
+LANES = ["ui", "tutorial", "behaviors", "backend", "terrain", "aero", "drone", "ship", "unreal-ig", "windebug"]
 days = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 4
 since = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
 rows = {l: [] for l in LANES}

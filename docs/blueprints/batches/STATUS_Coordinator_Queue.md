@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-01` 11:45 — new lane WINDEBUG** (user: on the Windows machine, debugs HROT from recordings of live runs; reports to the coordinator; fixes only handed rows): id block `CE-20000`–`20999` / `R-20000`–`20999` (tracker header, RULINGS §0a), in CLAUDE.md's lane list and `others-now.py`; first handoff **CE-13437** — measure the `lc-showcase-square` findings from the user's recording for CE-13434 / 13435 / 3936 / 13436 + two unassigned (the ambulance reversing over a medic; radio spot reports / civil units as US aggregates). unreal-ig told the frame pulls moved to windebug.
+
 ⭐ **`2027-01-01` 11:30** — unreal-ig measured the user's recording of `lc-showcase-square`: ⛔ the ram car is NOT removed (health 300 → 150 once, stands to the end) ⇒ my withdrawal of CE-13436 ② was wrong — REINSTATED (tutorial builds the removal) · the medics' crouch / prone = the civilians' fright reaction on responders ⇒ behaviors CE-13435 (lean: responders do not run it) · unreal-ig pulls frames for CE-13434 / 13435 / 3936 and the ambulance reversing over a medic.
 
 ⭐ **`2027-01-01` 10:04 hourly check** — merged ui 1, tutorial 4, unreal-ig 2, aero 3; checks OK. ✅ ui CE-13424 done ⇒ steered to its tutorial rows · ✅ aero smoke 78/78, now CE-13434 (the pile-up) · tutorial CE-18139 · unreal-ig U-90 (the carried casualty's turn). ⚠ **drone's evidence: a medic flips between two corners of the ambulance for good (ship's CE-13421 `RoundHull`) — stops every casualty run** ⇒ ship steered: first.
