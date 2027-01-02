@@ -25,17 +25,17 @@ namespace Fdp.Toolkit.Perception.Sensors
 
         public static uint BlueprintId => EqsTemplateRegistry.BlueprintIdOf(AssetGuid);
 
-        public static EqsQueryTemplate Template(SpatialHashGrid grid, ILosStrategy sight) => new()
+        public static EqsQueryTemplate Template(SpatialHashGrid grid, ILosStrategy sight, Func<Fdp.Interfaces.ITkbDatabase?>? tkb = null) => new()
         {
             BlueprintId   = BlueprintId,
-            Generator     = new VisualSensorGenerator(grid, Optics),
+            Generator     = new VisualSensorGenerator(grid, Optics, tkb),
             FilterCheap   = new IEqsTest[] { new SignatureFilterTest(), new StrategySightTest(sight) },
             ScoreCheap    = new IEqsTest[] { new DistanceScoreTest() },
             MaxCandidates = VisionBroadphase.MaxCandidatesPerObserver,
         };
 
-        public static void Register(EqsTemplateRegistry registry, SpatialHashGrid grid, ILosStrategy sight)
-            => registry.Register(AssetGuid, Template(grid, sight), "Thermal");
+        public static void Register(EqsTemplateRegistry registry, SpatialHashGrid grid, ILosStrategy sight, Func<Fdp.Interfaces.ITkbDatabase?>? tkb = null)
+            => registry.Register(AssetGuid, Template(grid, sight, tkb), "Thermal");
 
         /// <summary>
         /// ⭐⭐ <c>CE-1987</c> (R-1058; docs/DESIGN_Thermal_And_Acoustic_Sensing.md §9, C-1) — a unit's HOTTEST part °C (its body, its engine's hot end, its barrel, a fire on it;

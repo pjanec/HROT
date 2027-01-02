@@ -82,10 +82,10 @@ namespace Hrot.SimHost.Modules
             BeyondThreatRangeTest.InjectTkb(registry, Fdp.Toolkit.Combat.CombatTkb.Live(world));
             module.Solver.Memory.TkbSource = Fdp.Toolkit.Combat.CombatTkb.Live(world);   // ⭐ CE-13025 fix — the concealment's camouflage reads the live TKB too
             var sight = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.ForLiveWorld(world);
-            Fdp.Toolkit.Perception.Sensors.VisualPerception.Register(registry, module.PerceptionGrid, sight);
+            Fdp.Toolkit.Perception.Sensors.VisualPerception.Register(registry, module.PerceptionGrid, sight, Fdp.Toolkit.Combat.CombatTkb.Live(world));   // ⭐ CE-13486 — what kind of animal it is
             // ⭐ CE-3061 — thermal: vision's chain + the signature filter (docs/DESIGN_Thermal_And_Acoustic_Sensing.md §6 F).
             Fdp.Toolkit.Perception.Sensors.ThermalPerception.Register(registry, module.PerceptionGrid,
-                Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.ForLiveWorld(world));
+                Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.ForLiveWorld(world), Fdp.Toolkit.Combat.CombatTkb.Live(world));
             // ⭐ CE-3062 — hearing: anonymous estimates of the sounds in range (§5.1).
             Fdp.Toolkit.Perception.Sensors.AcousticPerception.Register(registry, module.PerceptionGrid);
             // ⭐ CE-4617 (B-1, RS-2) — radar: an aircraft-only generator, the signature filter and the same sight, only while the carrier radiates.

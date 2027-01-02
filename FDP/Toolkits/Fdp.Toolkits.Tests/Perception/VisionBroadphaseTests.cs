@@ -35,10 +35,10 @@ namespace Fdp.Toolkit.Perception.Tests
             SpatialHashGrid.Create(100, 100, 5f, 1000, Allocator.Persistent);
 
         /// <summary>The targets the broadphase selects for <paramref name="observer"/> (its receptor's range and cone).</summary>
-        private static System.Collections.Generic.List<Entity> Selected(ISimulationView view, SpatialHashGrid grid, Entity observer)
+        private static System.Collections.Generic.List<Entity> Selected(ISimulationView view, SpatialHashGrid grid, Entity observer, Fdp.Interfaces.ITkbDatabase? tkb = null)
         {
             var broadphase = new VisionBroadphase();
-            broadphase.Rebuild(view, grid);
+            broadphase.Rebuild(view, grid, tkb);
             ref readonly var r = ref view.GetComponentRO<PerceptionReceptor>(observer);
             var list = new System.Collections.Generic.List<Entity>();
             foreach (var (_, target) in broadphase.Select(view, observer, r.VisionRange, r.FieldOfViewCos)) list.Add(target);
@@ -78,8 +78,9 @@ namespace Fdp.Toolkit.Perception.Tests
         [Theory]
         [InlineData(true, false, true)]
         [InlineData(false, false, false)]
+        [InlineData(false, true, true, true)]    // ⭐ CE-13486 — on a view with no TKB of its own (the solver's snapshot), the live one handed in. 🔴 Red-proof: the one handed in not read ⇒ nobody sees it
         [InlineData(false, true, true)]    // ⭐ CE-13425 — a stray that has calmed down: of a kind that attacks. 🔴 Red-proof: only the flag asked ⇒ nobody sees it
-        public void CE13379_AnAttackingAnimal_IsSeenByItsOwnSide(bool attacks, bool stray, bool seen)
+        public void CE13379_AnAttackingAnimal_IsSeenByItsOwnSide(bool attacks, bool stray, bool seen, bool snapshot = false)
         {
             var world = PerceptionTestWorldFactory.Create();
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>()) world.RegisterComponent<Fdp.Toolkit.Animals.AnimalState>();
@@ -96,16 +97,17 @@ namespace Fdp.Toolkit.Perception.Tests
             world.AddComponent(she, new PerceptionReceptor { VisionRange = 30f, FieldOfViewCos = -1f });
             var dog = Neutral(new Vector3(103f, 100f, 0f));
             world.AddComponent(dog, new Fdp.Toolkit.Animals.AnimalState { Flags = attacks ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : 0 });
+            Fdp.Interfaces.ITkbDatabase? handed = null;
             if (stray)
             {
                 var type = new Fdp.Interfaces.TkbTemplate("StrayDog", 717);
                 type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.AnimalTemperamentDto { Species = (byte)Fdp.Toolkit.Animals.AnimalSpecies.Dog, GoesForPeople = true });
                 var db = new Fdp.Toolkit.Tkb.TkbDatabase(); db.Register(type);
-                world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+                if (snapshot) handed = db; else world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
                 if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
                 world.AddComponent(dog, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)717 });
             }
-            Assert.Equal(seen ? new[] { dog } : Array.Empty<Entity>(), Selected(world, grid, she));
+            Assert.Equal(seen ? new[] { dog } : Array.Empty<Entity>(), Selected(world, grid, she, handed));
             grid.Dispose();
         }
 
