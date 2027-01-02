@@ -3012,9 +3012,10 @@ namespace CarKinem.Systems
                 float along = Vector2.Dot(at - pos, dir);
                 if (along < back || along > AsideFromM) continue;
                 var v = repo.GetComponentRO<SimVelocity>(e).Linear;
-                if (MathF.Abs(v.X * dir.Y - v.Y * dir.X) > CrossingMps) continue;   // one who CROSSES is waited for, never slipped round (CE-18127)
+                bool crosses = MathF.Abs(v.X * dir.Y - v.Y * dir.X) > CrossingMps;
+                if (crosses && along > 0.5f * p.Length) continue;   // one who CROSSES before it is waited for, never slipped round (CE-18127); one beside it is still passed
                 var off = at - line;
-                float left = dir.X * off.Y - dir.Y * off.X, clear = p.Width * 0.5f + BesideReach(repo, e, at, dir);
+                float left = dir.X * off.Y - dir.Y * off.X, clear = p.Width * 0.5f + (crosses ? PersonHalfM + PersonBesideMarginM + 0.5f : BesideReach(repo, e, at, dir));
                 if (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, e) && MathF.Abs(left) > p.Width * 0.5f + ManDownHullMarginM) continue;   // CE-6014 — one who lies clear of its hull needs no more room
                 people[count++] = (left, clear);
                 if (MathF.Abs(left) < clear && along < first) { first = along; firstLeft = left; firstClear = clear; }
@@ -3621,6 +3622,7 @@ namespace CarKinem.Systems
             for (int i = 0; i < count; i++)
             {
                 var (neighborEntity, pos) = neighbors[i];
+                if (neighborEntity == self) continue;   // ⭐ CE-13461 — the grid holds the asker too: moving, it was "a neighbour that does not stand" and no swing was ever kept within need
                 if (!neighborEntity.IsNull && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(neighborEntity)) continue;
                 // ⭐ CE-3748 (Vehicles_With_Decks C-1) — never avoid the frame he stands in (its centre point would push him off its deck), nor a hull the men standing on it
                 if (!neighborEntity.IsNull && (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, self, neighborEntity) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, neighborEntity, self))) continue;
