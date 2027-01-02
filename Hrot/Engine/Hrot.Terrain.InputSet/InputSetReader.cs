@@ -194,7 +194,9 @@ public sealed class InputSetReader
             var c = f.GetProperty("geometry").GetProperty("coordinates");
             var p = f.GetProperty("properties");
             (double, double)? entrance = p.TryGetProperty("entrance", out var e) && e.ValueKind == JsonValueKind.Array ? (e[0].GetDouble(), e[1].GetDouble()) : null;
-            list.Add(new PoiFeature(Str(p, "poiKind") ?? "", c[0].GetDouble(), c[1].GetDouble(), Str(p, "tag") ?? "", Str(p, "name"), entrance));
+            (double, double)? facing = p.TryGetProperty("facing", out var fc) && fc.ValueKind == JsonValueKind.Array ? (fc[0].GetDouble(), fc[1].GetDouble()) : null;
+            int? capacity = p.TryGetProperty("capacity", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt32() : null;
+            list.Add(new PoiFeature(Str(p, "poiKind") ?? "", c[0].GetDouble(), c[1].GetDouble(), Str(p, "tag") ?? "", Str(p, "name"), entrance, facing, capacity));
         }
         return list;
     }
