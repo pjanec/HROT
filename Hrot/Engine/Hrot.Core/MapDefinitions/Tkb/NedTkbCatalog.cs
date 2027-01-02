@@ -2708,7 +2708,10 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 Lights = { new() { Id = 10, Kind = Fdp.Toolkit.Tkb.Domain.LightKind.TaxiSign, Socket = "light_taxi" } },   // ⭐ T-7 — ⛔ no EmergencyServiceDto: a taxi is no emergency vehicle
             });
-            tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "passenger", Weight = 0f });   // ⭐ an ordinary car to SUMO (SumoSharp knows no "taxi" class); ⛔ SUMO never spawns one of its own (T-8)
+            tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "passenger", Weight = 0f });
+            // ⭐⭐ CE-13446 B-5 — the HOUSEHOLD CAR: a civilian at the wheel, its default task CarTrip (it reads its own TripLeg); ⛔ SUMO never spawns one of its own (weight 0)
+            CityCar(TkbEntityTypes.Urban_HouseholdCar, "Household car", "#7F8C99", driverSeat: Crew, frontSeat: 0L, task: Hrot.Map.Definitions.Behavior.BehaviorNames.CarTrip);
+            tkbDb.GetByType(TkbEntityTypes.Urban_HouseholdCar)!.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "passenger", Weight = 0f });   // ⭐ an ordinary car to SUMO (SumoSharp knows no "taxi" class); ⛔ SUMO never spawns one of its own (T-8)
             FourDoors(TkbEntityTypes.Car_DefenderPolice, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
             FourDoors(TkbEntityTypes.Car_ArmedResponse, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
             tkbDb.GetByType(TkbEntityTypes.Truck_FireEngine)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto

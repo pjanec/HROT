@@ -25,7 +25,7 @@ public sealed class NavBakeStamp
     /// <summary>The stamp's file name inside a terrain's <c>navtiles/</c>; the machine cache keeps its own under <c>stamps/</c>.</summary>
     public const string FileName = "bake.stamp";
 
-    private const int Magic = 0x504D5348, Version = 2;   // "HSMP"
+    private const int Magic = 0x504D5348, Version = 3;   // "HSMP" · 3: CE-13469 glazed windows unwalkable
 
     public string Key { get; }
 

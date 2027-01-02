@@ -63,6 +63,13 @@
     "op": ">",
     "value": 2
    }
+  },
+  {
+   "name": "(R) nobody of the crowd goes through a wall, a shut door or a window with glass in it (CE-13469)",
+   "never": {
+    "on": "throughwall",
+    "who": "*Concertgoer"
+   }
   }
  ]
 }

@@ -2798,6 +2798,7 @@ sequenceDiagram
 | a loaded ambulance had its way out turning off before a hurt man 2.3 m ahead, and the 3 m it keeps when driving straight held it for good: 📐 `tut-119` | on a rehearsed way round it creeps past him at the passing crawl, as past a parked car; never nearer its nose than 0.8 m (`CarKinematicsSystem`) |
 | an arriving ambulance at 10 m/s met the loaded one coming out head-on and the knock killed the man aboard: 📐 `ir-incident-medics`, 289 s | within 60 m of a big incident's stand every emergency run drives at `SceneSpeed`, in and out (`EmergencyRunBehavior.OnScene`) |
 | a vehicle with all three tries used waited 20 s more before its move failed | 5 s (`GivesUpAfterSeconds`) |
+| `CE-19058`: the CCS was planned 5.5 m from a bleeding man, so he counted as brought in and nobody treated him: 📐 `ir-incident-medics` | brought in = at the CCS AND his bleeding stopped (`SecureSceneBehavior.Delivered`) |
 
 ⏳ Not here: an empty ambulance nobody needs stays on its stand until the incident closes (CE-13432, §21.5a slice S3). ⚠ The user's full jam was never reproduced headless; each cause above was.
 

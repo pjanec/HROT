@@ -3055,6 +3055,40 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13469</c> (the user, live, lc-showcase-dog-attack: people <i>"left the house through its side wall"</i>) — a man who STANDS inside (no move of his own) and is nudged at the wall is never let through it, nor
+        /// does the speed of the nudge carry him out. 🔴 Red-proof: the path-step fallback taken with no path ⇒ he brakes across the wall.
+        /// </summary>
+        [Theory]
+        [InlineData(0.5f)]
+        [InlineData(1.1f)]
+        [InlineData(2f)]
+        public void CE13469_AStandingManNudgedAtAWall_NeverCoastsThroughIt(float speed)
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 0f, startSpeed: speed, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            const string walls = "\"walls\":[{\"from\":[0,0],\"to\":[30,0]},{\"from\":[30,0],\"to\":[30,10]},{\"from\":[30,10],\"to\":[0,10]},{\"from\":[0,10],\"to\":[0,0]}]";
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,200,100],\"groundZ\":0},\"features\":[" +
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"label\":\"H\",\"building\":{\"footprint\":[[0,0],[30,0],[30,10],[0,10]]," +
+                "\"storeys\":[{\"height\":3," + walls + "}]}},\"geometry\":{\"type\":\"Point\",\"coordinates\":[-5,0.5]}}]}"));
+            // he stands 0.25 m inside the south wall's middle line, heading at it, with the speed of a nudge; the man behind him presses on
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(5f, 0.75f, 0f), Rotation = SimMath.FromYaw(-MathF.PI / 2f) });
+            repo.SetComponent(e, new SimVelocity { Linear = new Vector3(0f, -speed, 0f) });
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.None });
+            Stander(repo, new Vector3(5.05f, 1.15f, 0f));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float south = float.MaxValue;
+            for (int i = 0; i < 5 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                south = MathF.Min(south, repo.GetComponent<SimTransform>(e).Position.Y);
+            }
+            pool.Dispose(); repo.Dispose();
+            Assert.True(south < 0.74f, System.FormattableString.Invariant($"nothing moved him ({south:F2}) — else this proves nothing"));
+            Assert.True(south > 0.5f, System.FormattableString.Invariant($"he went through the wall at y 0.5: {south:F2}"));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2450</c> (behaviors' note: a man inside a house held still on a short planned path) — a walker whose step avoidance bends INTO a
         /// building's wall takes his PATH's step instead (the CE-6014 rule for a hull, now for a person): he walks on along his path, never through the
         /// wall. 📌 Live (<c>pc-defend-house</c>): a rifleman 0.38 m from his path, beside a wall, was refused every step for minutes — speed 0 with
