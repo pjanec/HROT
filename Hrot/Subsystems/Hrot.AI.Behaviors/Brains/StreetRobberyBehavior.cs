@@ -53,6 +53,13 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 RanFrom;
             public byte Tries;
             public EngageState Engage;
+            /// <summary>⭐ <c>CE-13478</c> — the cover ask at his escape (hidden from where he ran from): its sensor, its answer tick, since when he asks,
+            /// 1 once answered (then <see cref="HideAt"/> is where he goes), and that place.</summary>
+            public FDP.Eqs.EqsSensorHandle Cover;
+            public uint CoverTick;
+            public SimInstant CoverSince;
+            public byte Covered;
+            public Vector3 HideAt;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -85,10 +92,37 @@ namespace Hrot.AI.Behaviors.Brains
             if ((Phase)s.Phase == Phase.Hide) { StanceRequest.Set(world, self, StanceId.Crouched, 0.4f); return NodeStatus.Running; }
             if ((Phase)s.Phase == Phase.Flee)
             {
+                // ⭐ CE-13478 — the cover asked: the last run, to it (⛔ not the escape walk again — 📐 the rail: it re-issued the run to the escape point for good)
+                if (s.Covered != 0)
+                {
+                    if (s.Covered == 1 && Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(s.HideAt.X, s.HideAt.Y)) > 1.5f)
+                    {
+                        if (!Walk(ref s, self, world, s.HideAt, RunSpeed, 1f)) return NodeStatus.Running;
+                    }
+                    s.Covered = 2;   // there (or as near as the walk got): he hides
+                    s.Phase = (byte)Phase.Hide;
+                    return NodeStatus.Running;
+                }
                 var to = EscapeOf(s.RanFrom, p.Escape, s.Tries);
                 if (!Walk(ref s, self, world, to, RunSpeed, 1.5f)) return NodeStatus.Running;
                 // ⭐ CE-13396 — no way there: another direction, as far. 📐 The place picked for him lay in a block of houses, and he stood beside his victim with her bag
                 if (Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(to.X, to.Y)) > NotThereM && s.Tries < 7) { s.Tries++; s.Walking = 0; return NodeStatus.Running; }
+                // ⭐⭐ CE-13478 — at his escape he hides where the street he fled CANNOT SEE him: the cover EQS (FindCoverFromTarget — hidden from a point, the
+                //   robbery's place) near him, then the last run there. 📐 lc-showcase-street-robbery (the user, live): "stopped in crouched position on the lawn
+                //   in between houses — did not pick a good cover". ⭐ No answer (none near, or the ask timed out) ⇒ he hides where he is, as before
+                if (s.Covered == 0)
+                {
+                    if (s.CoverSince == default) s.CoverSince = (SimInstant)now;
+                    bool got = SquadManeuverRunner.AskTerrainAll(world, self, ref s.Cover, ref s.CoverTick, Fdp.Toolkit.Spatial.Eqs.FindCoverFromTarget.BlueprintId,
+                                                                 CoverSite, HideSearchM, self, s.RanFrom, out var answers);
+                    if (!got && now - s.CoverSince < CoverAskSeconds) return NodeStatus.Running;
+                    if (!got) SquadManeuverRunner.DropSensor(ref s.Cover, world);   // timed out: the ask goes (an answered one is dropped by the ask itself)
+                    s.Covered = 1;
+                    var found = answers.GetSpanRO();
+                    s.HideAt = got && Math.Clamp(answers.Count, 0, found.Length) > 0 ? new Vector3(found[0].PositionX, found[0].PositionY, found[0].PositionZ) : me;
+                    s.Walking = 0;
+                    return NodeStatus.Running;
+                }
                 s.Phase = (byte)Phase.Hide;
                 return NodeStatus.Running;
             }
@@ -136,6 +170,11 @@ namespace Hrot.AI.Behaviors.Brains
                     return Run(ref s, self, world);
             }
         }
+
+        /// <summary>⭐ <c>CE-13478</c> — the cover ask's site id, how far round him it looks (m), and how long he waits for its answer (s).</summary>
+        public const int CoverSite = 0x13478001;
+        public const float HideSearchM = 40f;
+        public const double CoverAskSeconds = 3.0;
 
         /// <summary>He is not where he ran to when he stopped farther from it than this (m).</summary>
         private const float NotThereM = 6f;
