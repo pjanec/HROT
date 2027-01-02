@@ -1275,7 +1275,9 @@ namespace Hrot.Editor.Director
                 }
                 else if (c.What is "backward" or "creep" or "snap" or "spin")   // ⭐ CE-13468 — the walking rows (DESIGN_Combat_Realism_Pack §4a)
                 {
-                    if (GaitSample(id) is not { } g) continue;
+                    // ⭐ a walker not walking this sample (down, aboard) breaks any run the row was timing: 📐 crowd-panic Concertgoer 91 slowed at 4.9 s, lay in the
+                    //   blast's drop to 12.6 s and got up through 0.3 m/s in 0.1 s — the skipped samples left the timer running and 4.9 → 12.75 s read as a creep
+                    if (GaitSample(id) is not { } g) { Lasted(c, id, false); continue; }
                     units++;
                     if (Lasted(c, id, !(c.Free && InBodyContact(id)) && GaitBreaks(c, t, g.Yaw, g.Velocity))) held++;
                     continue;
