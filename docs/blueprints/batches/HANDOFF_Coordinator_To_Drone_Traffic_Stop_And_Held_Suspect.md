@@ -5,7 +5,7 @@ current-answer: the rows
 -->
 # HANDOFF — coordinator → drone: the taxi broke s6-traffic-stop (first), then the held suspect's second car — CE-13482, CE-13479 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push before the first line of code. Each row carries its DONE WHEN (R-4478). ⛔ No submarines.
+Dispatched at `6b11207eb3`. Your scope is FROZEN at `6b11207eb3`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push before the first line of code. Each row carries its DONE WHEN (R-4478). ⛔ No submarines.
 
 | row | what |
 |---|---|

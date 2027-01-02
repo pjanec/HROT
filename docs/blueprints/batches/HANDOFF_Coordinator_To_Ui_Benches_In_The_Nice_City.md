@@ -5,7 +5,7 @@ current-answer: the rows
 -->
 # HANDOFF — coordinator → ui: the nice city's benches and venues — CE-13480 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push before the first line of code. Each row carries its DONE WHEN (R-4478). ⛔ No submarines.
+Dispatched at `6b11207eb3`. Your scope is FROZEN at `6b11207eb3`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push before the first line of code. Each row carries its DONE WHEN (R-4478). ⛔ No submarines.
 
 | row | what |
 |---|---|
