@@ -552,6 +552,8 @@ namespace Hrot.Editor.Director
                     return PerceivesHolds(c) ? _rel : null;  // ⭐ CE-2476 — per unit
                 case "bunched":
                     return Lasted(c, -1, BunchedHolds(c)) ? _rel : null;
+                case "inhull":
+                    return InHullHolds(c) ? _rel : null;       // ⭐ CE-13490 — per unit
                 case "touch":
                     return Lasted(c, -1, TouchHolds(c)) ? _rel : null;   // ⭐ CE-18128
                 case "hud":
@@ -2015,6 +2017,43 @@ namespace Hrot.Editor.Director
                 _hulls.Add((new CarKinem.Controllers.ParkedHull(at, fwd, length * 0.5f, width * 0.5f), t.Position.Z));
             }
             return false;
+        }
+
+        /// <summary>⭐ <c>CE-13490</c> — <c>inhull</c>: a LIVE man <see cref="AnchorSpec.Who"/> names, on his own feet (no seat, no deck, in no doorway), stands at least <c>m</c> metres inside a vehicle's hull, on its level.
+        /// 📌 The user saw a policeman standing in the middle of his car: he had been authored into a seat somebody else was spawned into, and no row could say it. Quantified.</summary>
+        private bool InHullHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || (_w.SimWorld ?? _w.World) is not { } world || !world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) return false;
+            _hulls.Clear();
+            foreach (var v in world.Query().With<CarKinem.Core.VehicleParams>().With<SimTransform>().Build())
+            {
+                if (!CarKinem.Controllers.HullClearance.HasHull(in world.GetComponentRO<CarKinem.Core.VehicleParams>(v))) continue;
+                Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(world, v, out float length, out float width);
+                if (length <= 2f * c.M || width <= 2f * c.M) continue;
+                var t = world.GetComponentRO<SimTransform>(v);
+                var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, t.Rotation);
+                _hulls.Add((new CarKinem.Controllers.ParkedHull(new System.Numerics.Vector2(t.Position.X, t.Position.Y),
+                    System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(f.X, f.Y) + new System.Numerics.Vector2(1e-6f, 0f)), length * 0.5f - c.M, width * 0.5f - c.M), t.Position.Z));
+            }
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (HealthOf(id) is not > 0f) continue;
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e) || !world.HasComponent<SimTransform>(e)
+                    || world.HasComponent<CarKinem.Core.VehicleParams>(e) && CarKinem.Controllers.HullClearance.HasHull(in world.GetComponentRO<CarKinem.Core.VehicleParams>(e))) continue;
+                units++;
+                bool inside = false;
+                if (!Seated(world, e) && !(world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e))
+                    && !(world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && world.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(e)))
+                {
+                    var p = world.GetComponentRO<SimTransform>(e).Position;
+                    foreach (var (hull, z) in _hulls)
+                        if (MathF.Abs(z - p.Z) < 1.5f && hull.Overlaps(new System.Numerics.Vector2(p.X, p.Y), System.Numerics.Vector2.UnitX, 0.01f, 0.01f)) { inside = true; break; }
+                }
+                if (Lasted(c, id, inside)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
         }
 
         // ── ⭐⭐ CE-5130 — the route cue (DESIGN_Sparse_Terrain_Build §7a): the path the mover HOLDS, never a second plan ──────

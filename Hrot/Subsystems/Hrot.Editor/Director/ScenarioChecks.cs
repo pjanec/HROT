@@ -200,8 +200,8 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ <c>CE-13383</c> — the cues whose <see cref="Quantifier"/> COUNTS the units the name matches (any · all · atLeast:n · atLeast:P%);
         /// any other cue refuses the key at load. Measured from the verifier: each of these reads <c>Quantified</c>.</summary>
         public static readonly IReadOnlyList<string> Counts = new[] { "near", "task", "side", "health", "embark", "gesture", "field", "aboard", "crossing", "throughwall", "bearing", "route",
-            "far", "close", "grows", "indoors", "cover", "exists", "land", "heading", "grade", "still", "exposed", "flicker", "slow", "perceives", "pops" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route", "fire", "grows", "indoors", "edge", "door", "crossing", "touch", "pops" }).ToArray();   // ⭐ CE-13366 — a crossing (LinkTraversal): board, climb, ladder, shore, lift
+            "far", "close", "grows", "indoors", "cover", "exists", "land", "heading", "grade", "still", "exposed", "flicker", "slow", "perceives", "pops", "inhull" };
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route", "fire", "grows", "indoors", "edge", "door", "crossing", "touch", "pops", "inhull" }).ToArray();   // ⭐ CE-13366 — a crossing (LinkTraversal): board, climb, ladder, shore, lift
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
         /// <summary>⭐ <c>CE-13290</c> — what an <c>edge</c> cue's <c>is</c> may say: the SUMO edge is closed (a fallen bridge, a block) or open.</summary>
@@ -1729,7 +1729,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share" or "route" or "fire" or "grows" or "indoors" or "edge" or "door" or "crossing" or "pops" or "touch") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share" or "route" or "fire" or "grows" or "indoors" or "edge" or "door" or "crossing" or "pops" or "touch" or "inhull") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1888,6 +1888,12 @@ namespace Hrot.Editor.Director
                 if (parsed.Who == null) problems.Add($"{where}: a bunched cue needs who (the group, e.g. \"*Red Squad 1 \")");
                 if (m <= 0f) problems.Add($"{where}: a bunched cue needs m (metres from the group's centre, > 0)");
             }
+            // ⭐ CE-13490 — a man on foot standing inside a vehicle
+            if (on == "inhull")
+            {
+                if (parsed.Who == null) problems.Add($"{where}: an inhull cue needs who (the people judged)");
+                if (m <= 0f) problems.Add($"{where}: an inhull cue needs m (metres he stands inside the hull, > 0)");
+            }
             // ⭐ CE-18128 — two hulls run into each other: m = how deep (m), so a mirror's width is no crash
             if (on == "touch")
             {
@@ -1984,7 +1990,7 @@ namespace Hrot.Editor.Director
                 value ??= JsonValue.Create(1);
             }
             else if (side != null) problems.Add($"{where}: side belongs to a knowledge cue");
-            if (on is "cover" or "bunched" or "still" or "exposed" or "touch")
+            if (on is "cover" or "bunched" or "still" or "exposed" or "touch" or "inhull")
             {
                 if (from != null) problems.Add($"{where}: from belongs to a far / close / between cue");
             }
@@ -1998,7 +2004,7 @@ namespace Hrot.Editor.Director
             if ((around != 0 || gesturing != null) && on != "close") problems.Add($"{where}: around and gesturing belong to a close cue");
             else if (around != 0 && (around < 2 || from == null)) problems.Add($"{where}: around is a whole count >= 2 of the units round the same from unit");
             if (gesturing != null && !Enum.TryParse<Fdp.Toolkit.Combat.GestureKind>(gesturing, true, out _)) problems.Add($"{where}: '{gesturing}' is no gesture ({string.Join(", ", Enum.GetNames<Fdp.Toolkit.Combat.GestureKind>())})");
-            if (on is "cover" or "bunched" or "still" or "exposed" or "touch" or "far" or "close") { }
+            if (on is "cover" or "bunched" or "still" or "exposed" or "touch" or "inhull" or "far" or "close") { }
             else if (on == "between")
             {
                 if (parsed.Who == null) problems.Add($"{where}: a between cue needs who (the units that must or must not be in the corridor)");

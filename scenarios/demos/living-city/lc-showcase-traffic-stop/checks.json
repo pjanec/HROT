@@ -166,7 +166,8 @@
     "max": 60,
     "within": 10
    },
-   "after": "patrolBStands"
+   "after": "patrolBStands",
+   "before": "and seated in the back of Patrol B"
   },
   {
    "name": "REALISM: nobody drives the drunk's car away",
@@ -189,6 +190,83 @@
     "max": 180,
     "within": 5
    }
+  },
+  {
+   "name": "Patrol B drives its prisoner away: 60 m from the stopped car within half a minute of his getting in",
+   "on": "far",
+   "who": "Patrol B",
+   "from": "Weaving car",
+   "m": 60,
+   "after": "and seated in the back of Patrol B",
+   "before": "and seated in the back of Patrol B+45"
+  },
+  {
+   "name": "REALISM: and it is under way within 30 s",
+   "on": "field",
+   "who": "Patrol B",
+   "path": "SimVelocity.Linear",
+   "op": ">",
+   "value": 3,
+   "after": "and seated in the back of Patrol B",
+   "before": "and seated in the back of Patrol B+30"
+  },
+  {
+   "name": "REALISM: no patrol car drives a full circle (CE-13487)",
+   "never": {
+    "on": "flicker",
+    "who": "*Patrol ",
+    "what": "turn",
+    "deg": 360,
+    "m": 25
+   }
+  },
+  {
+   "name": "REALISM: nobody drives into the stopped car (CE-13487)",
+   "never": {
+    "on": "field",
+    "who": "Weaving car",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 300
+   }
+  },
+  {
+   "name": "REALISM: nobody is a threat: no officer raises his weapon (CE-13487)",
+   "never": {
+    "on": "field",
+    "who": "*Officer ",
+    "path": "WeaponPosture.Kind",
+    "op": "!=",
+    "value": "AtEase"
+   }
+  },
+  {
+   "name": "REALISM: nobody stands inside a vehicle (CE-13490)",
+   "never": {
+    "on": "inhull",
+    "who": "*",
+    "m": 0.2
+   }
+  },
+  {
+   "name": "REALISM: Officer B gets back in by the front right door, into his own front seat (CE-13490)",
+   "on": "field",
+   "who": "Officer B",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "EnterVehicle",
+   "also": [
+    {
+     "path": "LinkTraversal.OpeningIdPlus1",
+     "op": "==",
+     "value": 2
+    },
+    {
+     "path": "IsEmbarkedTag.Seat",
+     "op": "==",
+     "value": 4
+    }
+   ]
   }
  ]
 }
