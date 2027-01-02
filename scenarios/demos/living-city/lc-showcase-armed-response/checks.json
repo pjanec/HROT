@@ -75,8 +75,7 @@
    "quantifier": "atLeast:1"
   },
   {
-   "name": "(R1) until the scene is safe, the armed team's car never drives up to the gang",
-   "before": "(F4) the team reports the scene safe",
+   "name": "(R1) the armed team's car never drives up to the gang",
    "never": {
     "on": "near",
     "who": "Police station strike 2 #1",
