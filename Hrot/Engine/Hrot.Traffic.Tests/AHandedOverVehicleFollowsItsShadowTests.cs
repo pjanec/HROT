@@ -79,6 +79,24 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Equal(0f, world.GetComponent<VehicleState>(e).Speed);
     }
 
+    /// <summary>⭐⭐ <c>CE-13470</c> — the shadow gone at the destination while the car still drives: it is taken back AT ITS SPEED, to be braked, never stood still from one tick to the next
+    /// (📐 12 m/s, then 0: an officer got out of it at once). 🔴 Red-proof: <c>ResetMotion</c> always ⇒ 0.</summary>
+    [Fact]
+    public void CE13470_TakenBackAtItsSpeed_NotStoodStill()
+    {
+        using var world = World(out var e);
+        var follow = new TrafficShadowFollowSystem();
+        Frame(world, new[] { Shadow(393f, 400f, 0f) }, now: 1.0);
+        follow.Execute(world, 0.05f);
+        Frame(world, new[] { Shadow(393.6f, 400f, 0f) }, now: 1.05);
+        follow.Execute(world, 0.05f);
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.1);
+        follow.Execute(world, 0.05f);
+        Assert.Equal(KinematicsMode.None, world.GetComponent<NavState>(e).Mode);
+        Assert.InRange(world.GetComponent<VehicleState>(e).Speed, 11.5f, 12.5f);
+        Assert.InRange(world.GetComponent<SimVelocity>(e).Linear.Length(), 11.5f, 12.5f);
+    }
+
     /// <summary>⭐ <c>CE-9020</c> ③ — a hand-over SUMO will not take (no shadow ever comes) holds only <see cref="TrafficShadowFollowSystem.RefusedHoldSeconds"/>:
     /// then the traffic leg ends where the body stands (arrived — the move's executor drives on itself). 🔴 Red-proof: no time-out ⇒ it holds for ever
     /// (CE-9020, measured on <c>cv-mode-1-to-2</c>) ⇒ red.</summary>
