@@ -96,6 +96,19 @@ namespace Fdp.Toolkit.Civilians
             => mode is CivilianMode.Alarmed or CivilianMode.Panic or CivilianMode.Shelter or CivilianMode.Cower or CivilianMode.Dispersing;
 
         /// <summary>The modes a civilian may be drawn to an incident in (calm, and not hurt).</summary>
+        /// <summary>⭐ <c>CE-13483</c> — nobody goes to look at who lies near a blast (this far round it, m) until his own time after his fright has passed, between these (s).</summary>
+        public const float BlastKeepOutMetres = 60f, ReturnMinSeconds = 45f, ReturnMaxSeconds = 90f;
+
+        /// <summary>⭐⭐ <c>CE-13483</c> (Urban Incident §3.1: <i>"drop flat, then freeze or flee away, LATER onlookers return"</i>) — too soon for a man frightened by a blast to walk to <paramref name="incident"/> beside it.
+        /// 📐 <c>lc-showcase-crowd-panic</c>: 13 s after the bomb men who had got 50 m clear turned round and strolled back to stand by the wounded at it. Seeded by the man, never the time.</summary>
+        public static bool TooSoonToLook(in Fear fear, Vector3 incident, int man, double now)
+        {
+            if (fear.LastClass != (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion || fear.HasFrightFrom == 0) return false;
+            float dx = incident.X - (float)fear.FrightFrom.X, dy = incident.Y - (float)fear.FrightFrom.Y;
+            if (dx * dx + dy * dy > BlastKeepOutMetres * BlastKeepOutMetres) return false;
+            return now - (double)fear.LastFrightAt < ReturnMinSeconds + Fdp.Toolkit.Determinism.SimRng.FromSim(man, 0x13483, 0f).NextSingle() * (ReturnMaxSeconds - ReturnMinSeconds);
+        }
+
         public static bool MayLook(CivilianMode mode) => mode is CivilianMode.Routine or CivilianMode.Gather;
     }
 
@@ -296,6 +309,7 @@ namespace Fdp.Toolkit.Civilians
                     if (_incidentOf[k] == _civs[i]) continue;
                     float d = Flat2(_at[i], _incidents[k]);
                     if (d > best || (k >= hurt && d > fightReach)) continue;
+                    if (k < hurt && CrowdRules.TooSoonToLook(in repo.GetComponentRO<Fear>(_civs[i]), _incidents[k], (int)_civs[i].Index, repo.SimulationTime)) continue;   // ⭐ CE-13483
                     best = d;
                     mind.Focus = _incidents[k];
                     mind.HasFocus = 1;

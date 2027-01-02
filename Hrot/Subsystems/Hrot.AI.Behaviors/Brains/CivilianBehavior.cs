@@ -514,6 +514,7 @@ namespace Hrot.AI.Behaviors.Brains
             gather.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, NotAttracted).Polled();
             alarmed.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFlees).Polled();
             alarmed.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFrozen).Polled();   // ⭐ CE-13312 (SD-1)
+            alarmed.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, CalmsByTheBlast).Polled();   // ⭐ CE-13483
             alarmed.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Calm).Polled();
             panic.On(0).GoTo("Shelter").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFound).Polled();
             panic.On(0).GoTo("SwimAshore").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, MakesForTheShore).Polled();   // ⭐ CE-13481
@@ -521,6 +522,7 @@ namespace Hrot.AI.Behaviors.Brains
             panic.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, NoShelter).Polled();
             shelter.On(0).GoTo("Inside").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, InsideNow).Polled();
             shelter.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFailed).Polled();
+            cower.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, ThawsByTheBlast).Polled();   // ⭐ CE-13483 — before the next line: the first that holds
             cower.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, BelowPanic).Polled();
             return builder.Build();
         }
@@ -577,11 +579,13 @@ namespace Hrot.AI.Behaviors.Brains
             drop.On(0).GoTo("Alarmed").Guard<CivilianReactBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedAlarmed).Polled();
             alarmed.On(0).GoTo("Panic").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFlees).Polled();
             alarmed.On(0).GoTo("Cower").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFrozen).Polled();
+            alarmed.On(0).GoTo("Panic").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, CalmsByTheBlast).Polled();   // ⭐ CE-13483
             alarmed.On(0).GoTo("Done").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, Calm).Polled();
             panic.On(0).GoTo("Shelter").Guard<CivilianReactBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFound).Polled();
             panic.On(0).GoTo("Cower").Guard<CivilianReactBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, NoShelter).Polled();
             shelter.On(0).GoTo("Inside").Guard<CivilianReactBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, InsideNow).Polled();
             shelter.On(0).GoTo("Cower").Guard<CivilianReactBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFailed).Polled();
+            cower.On(0).GoTo("Panic").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, ThawsByTheBlast).Polled();   // ⭐ CE-13483 — before the next line: the first that holds
             cower.On(0).GoTo("Alarmed").Guard<CivilianReactBlackboard, CivilianParams>(bb => bb.Params, BelowPanic).Polled();
             return builder.Build();
         }
@@ -2348,6 +2352,32 @@ namespace Hrot.AI.Behaviors.Brains
             return fear.LastClass == (byte)SoundSourceClass.Explosion && fear.HasFrightFrom != 0
                 ? new ThreatAim(Entity.Null, 1, fear.FrightFrom) : default;
         }
+
+        /// <summary>After a blast a man who froze, or only crouched, still runs clear of it once he can move: this long after his fright (s), no longer.</summary>
+        public const double LeavesTheBlastSeconds = 30;
+
+        /// <summary>⭐⭐ <c>CE-13483</c> — he is still within <see cref="CivilianParams.ClearOfBlastMetres"/> of a blast of the last <see cref="LeavesTheBlastSeconds"/>, out in the open. 📐 <c>lc-showcase-crowd-panic</c>: those who
+        /// froze (39 of 196) came round 8–12 s after the bomb, crept about beside it and never left.</summary>
+        private static bool StillByTheBlast(in CivilianParams p, Entity self, EntityRepository world)
+        {
+            if (p.ClearOfBlastMetres <= 0f || !world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return false;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HasFrightFrom == 0 || world.SimulationTime - (double)fear.LastFrightAt > LeavesTheBlastSeconds) return false;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            float dx = me.X - fear.FrightFrom.X, dy = me.Y - fear.FrightFrom.Y, clear = p.ClearOfBlastMetres - StoppedShortMetres;
+            return dx * dx + dy * dy < clear * clear && !IsIndoors(world, self);
+        }
+
+        /// <summary>He ran and stopped this near the end of it (m): he has left.</summary>
+        private const float StoppedShortMetres = 8f;
+
+        /// <summary>⭐ <c>CE-13483</c> — the freeze is over and he is still beside the blast: now he runs.</summary>
+        [SharedAiCondition]
+        public static bool ThawsByTheBlast(ref CivilianParams p, Entity self, EntityRepository world) => BelowPanic(ref p, self, world) && StillByTheBlast(in p, self, world);
+
+        /// <summary>⭐ <c>CE-13483</c> — he only crouched at the blast; calm enough to move, he leaves it too.</summary>
+        [SharedAiCondition]
+        public static bool CalmsByTheBlast(ref CivilianParams p, Entity self, EntityRepository world) => Calm(ref p, self, world) && StillByTheBlast(in p, self, world);
 
         /// <summary>⭐ <c>CE-13312</c> (SD-3, §21.1) — after a blast he runs until clear of it before the panic ends in a shelter or a cower. True also when the
         /// fright was no blast, when he has nowhere to run from, when he is indoors (an occupant never runs), and when his run has ended — there, or the way
