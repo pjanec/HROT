@@ -1,0 +1,153 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "beach-deep",
+    "description": "What: three people swim off a beach, two stand on the sand; a shark goes for them. Judge: its fin comes up from the open sea, it dives, comes up behind one of them and runs at him; he is bitten; it turns away; the others swim for the shore. Fail: it comes at him from the front, bites somebody on the beach, or nobody flees. Look from the beach, and from above. Check: scripts/scenario-regression.sh sa-shark-attack"
+  },
+  "entities": {
+    "13481005-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          200,
+          420,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Swimmer 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481005-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          212,
+          440,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Swimmer 2",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481005-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          188,
+          446,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Swimmer 3",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481005-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          200,
+          625,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          -0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Bather 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481005-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          210,
+          630,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          -0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Bather 2",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481005-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          200,
+          360,
+          -0.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 720
+      },
+      "EntityInfo": {
+        "Name": "Shark",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "SeaAnimalHsm",
+        "Params": {
+          "AttackChance": 1
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}
