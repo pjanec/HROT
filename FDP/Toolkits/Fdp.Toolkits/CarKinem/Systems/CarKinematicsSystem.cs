@@ -933,7 +933,18 @@ namespace CarKinem.Systems
             {
                 float dodge = avoidanceVelocity.Length();
                 if (dodge > targetSpeed) avoidanceVelocity *= targetSpeed / dodge;
+                // ⭐ CE-13468 (§5o.1, W2) — a dodge that all but cancels his walk is a WAIT, not a creep. Walking, he stops when the EASED dodge falls under
+                //   StopSnapMps (WB-3 then stops him). Stopped, he sets off again only when the way opens: straight on if the dodge's FORWARD part allows it,
+                //   else toward the (un-eased) dodge itself, which the gait turns him to first (SpeedTarget: nobody walks 30° off his heading). In a crowd the
+                //   raw dodge can flip ±1 m/s sideways every tick, which the ease averages into a ~0.2 m/s press into the bodies; flipping, it never stays within
+                //   30° of him, so he stands.
+                //   📐 city-life Park crowd 5 / crowd-panic Concertgoer 58 crept at 0.06–0.08 m/s for seconds; a 0.9 m gap between two standers, 0.19 m/s for 7 s
+                Vector2 raw = avoidanceVelocity;
+                float ahead = Vector2.Dot(avoidanceVelocity, desiredVelocity) / MathF.Max(desiredVelocity.Length(), 1e-6f);
                 avoidanceVelocity = movedBefore + (avoidanceVelocity - movedBefore) * MathF.Min(1f, MathF.Max(dt, 0f) / HumanGait.AvoidEaseSeconds);
+                bool wasWalking = movedBefore.LengthSquared() >= HumanGait.StopSnapMps * HumanGait.StopSnapMps;
+                if (wasWalking) { if (avoidanceVelocity.LengthSquared() < HumanGait.StopSnapMps * HumanGait.StopSnapMps) avoidanceVelocity = Vector2.Zero; }
+                else if (ahead < HumanGait.StopSnapMps) avoidanceVelocity = raw.LengthSquared() < HumanGait.StopSnapMps * HumanGait.StopSnapMps ? Vector2.Zero : raw;
             }
             
             // Speed control

@@ -3112,6 +3112,35 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        /// <summary>⭐⭐ <c>CE-13468</c> (§5o.1, W2) — a civilian whose way is shut (a 0.9 m gap between standing people) WAITS: walking or standing, never creeping
+        /// under 0.3 m/s for a second; with a way round (one man dead ahead) he still walks round and on.
+        /// 🔴 Red-proof: the wait dropped ⇒ he presses into the gap at 0.19 m/s for 7 s (the ease averaging a dodge that flips sides every tick).</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13468_AWalkerWhoseWayIsShut_Waits_NeverCreeps(bool shut)
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.2f, startSpeed: 1.2f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            Civilian(repo, e, true);
+            if (shut) { for (int k = -4; k <= 4; k++) if (k != 0) Stander(repo, new Vector3(3f, k * 0.45f, 0f)); }
+            else Stander(repo, new Vector3(3f, 0f, 0f));
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            int creep = 0, longest = 0;
+            for (int i = 0; i < 8 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                float v = SpeedOf(repo, e);
+                creep = v > 0.01f && v < CarKinem.Controllers.HumanGait.StopSnapMps ? creep + 1 : 0;
+                longest = Math.Max(longest, creep);
+            }
+            Assert.True(longest < 60, $"crept under {CarKinem.Controllers.HumanGait.StopSnapMps} m/s for {longest / 60f:F2} s");
+            if (!shut) Assert.True(repo.GetComponent<SimTransform>(e).Position.X > 5f, $"he did not get round: x {repo.GetComponent<SimTransform>(e).Position.X:F1} m");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
         /// <summary>⭐⭐ <c>CE-13468</c> WB-5 — sent a metre behind him, a civilian turns and walks it; a soldier backs into it as before (CE-2528).
         /// 🔴 Red-proof: the civilian condition dropped from the short step ⇒ he backs, facing east.</summary>
         [Fact]
