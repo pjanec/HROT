@@ -743,6 +743,15 @@ namespace CarKinem.Systems
                 targetSpeed = MathF.Min(stampedeSpeed, @params.MaxSpeedFwd);
                 progressTangent = null;
             }
+            // ⭐ CE-13472 — a prisoner LED BY THE ARM goes with the man who leads him, at his side, not along a route of his own (📐 re-planned every 1.5 s to where the other would be, he was 1.3 to 2.9 m off).
+            //   His own route is kept for when he is out of arm's reach of him, and for the last steps when the other stands
+            else if (@params.Class == VehicleClass.Pedestrian && !down && !Fdp.Toolkit.Replay.ReplayState.IsActive(repo) && LedByTheArm(repo, entity, tf.Position, out var led))
+            {
+                targetSpeed = MathF.Min(led.Length(), @params.MaxSpeedFwd);
+                targetHeading = targetSpeed > 1e-3f ? Vector2.Normalize(led) : fwd2D;
+                targetPos = pos2D + targetHeading;
+                progressTangent = null;
+            }
 
             // ⭐⭐ CE-3749 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-12, underground §7.4) — OFF THE DECK = A BEHAVIOUR STEP: a man standing in a frame
             //   whose ramp is DOWN, his way leading off its bow, walks to the ramp's FOOT first (through the middle of the bow, never into a gunwale), then on his
@@ -1024,7 +1033,8 @@ namespace CarKinem.Systems
                 //   step and the bent step crosses a closed barrier, his PATH's step is taken instead (the give-way is dropped for this tick).
                 //   📌 Live (pc-defend-house): a rifleman 0.38 m off his path beside a wall had every bent step refused below (FinishMove's
                 //   bentWalker trace) — speed 0, turning on the spot — for minutes, while his neighbour walked on.
-                if (bent && _terrain != null && dt > 0f
+                // ⭐ CE-13469 — a standing man still rolling out a nudge is traced too, though nobody bends his step any more: 📐 in a shop's doorway he slid on into the door's jamb
+                if ((bent || desiredVelocity.LengthSquared() < 1e-4f && state.Speed > 0.01f) && _terrain != null && dt > 0f
                     && CrossesClosedBarrier(stepFrom, tf.Position.Z, pos2D, _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z)))
                 {
                     yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
@@ -3021,9 +3031,10 @@ namespace CarKinem.Systems
                 float along = Vector2.Dot(at - pos, dir);
                 if (along < back || along > AsideFromM) continue;
                 var v = repo.GetComponentRO<SimVelocity>(e).Linear;
-                if (MathF.Abs(v.X * dir.Y - v.Y * dir.X) > CrossingMps) continue;   // one who CROSSES is waited for, never slipped round (CE-18127)
+                bool crosses = MathF.Abs(v.X * dir.Y - v.Y * dir.X) > CrossingMps;
+                if (crosses && along > 0.5f * p.Length) continue;   // one who CROSSES before it is waited for, never slipped round (CE-18127); one beside it is still passed
                 var off = at - line;
-                float left = dir.X * off.Y - dir.Y * off.X, clear = p.Width * 0.5f + BesideReach(repo, e, at, dir);
+                float left = dir.X * off.Y - dir.Y * off.X, clear = p.Width * 0.5f + (crosses ? PersonHalfM + PersonBesideMarginM + 0.5f : BesideReach(repo, e, at, dir));
                 if (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, e) && MathF.Abs(left) > p.Width * 0.5f + ManDownHullMarginM) continue;   // CE-6014 — one who lies clear of its hull needs no more room
                 people[count++] = (left, clear);
                 if (MathF.Abs(left) < clear && along < first) { first = along; firstLeft = left; firstClear = clear; }
@@ -3599,6 +3610,30 @@ namespace CarKinem.Systems
             return c.Restrained != 0 ? c.HeldBy : Entity.Null;
         }
 
+        /// <summary>⭐ <c>CE-13472</c> — how far off his escort's shoulder a prisoner walks (m), how near he must be to be led (m), and the fastest he is pulled along (m/s).</summary>
+        public const float LedBesideM = 0.7f, LedReachM = 4f, LedFastestMps = 2.2f;
+
+        /// <summary>⭐ <c>CE-13472</c> — the velocity of a prisoner in cuffs while the man holding him WALKS within <see cref="LedReachM"/>: that man's own, and toward his place beside him, on the side he is on.
+        /// ⚠ <see cref="Fdp.Toolkit.Civilians.Custody.HeldBy"/> is not on the wire: on a node that does not apply custody he walks his own route beside him (<c>HeldBehavior</c>).</summary>
+        private static bool LedByTheArm(EntityRepository repo, Entity self, in WorldPoint me, out Vector2 velocity)
+        {
+            velocity = default;
+            var holder = HolderOf(repo, self);
+            if (holder.IsNull || !repo.IsAlive(holder) || !repo.HasComponent<SimTransform>(holder) || !repo.HasComponent<SimVelocity>(holder)
+                || repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(holder)) return false;
+            var at = repo.GetComponentRO<SimTransform>(holder).Position;
+            var linear = repo.GetComponentRO<SimVelocity>(holder).Linear;
+            var his = new Vector2(linear.X, linear.Y);
+            var off = new Vector2((float)(me.X - at.X), (float)(me.Y - at.Y));
+            float speed = his.Length();
+            if (speed < 0.25f || off.Length() > LedReachM || MathF.Abs((float)(me.Z - at.Z)) > AvoidanceStoreyGapM) return false;
+            var right = new Vector2(his.Y, -his.X) / speed;
+            velocity = his + (right * (Vector2.Dot(off, right) >= 0f ? LedBesideM : -LedBesideM) - off);   // his place, reached in about a second
+            float v = velocity.Length();
+            if (v > LedFastestMps) velocity *= LedFastestMps / v;
+            return true;
+        }
+
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
         {
@@ -3639,6 +3674,7 @@ namespace CarKinem.Systems
             for (int i = 0; i < count; i++)
             {
                 var (neighborEntity, pos) = neighbors[i];
+                if (neighborEntity == self) continue;   // ⭐ CE-13461 — the grid holds the asker too: moving, it was "a neighbour that does not stand" and no swing was ever kept within need
                 if (!neighborEntity.IsNull && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(neighborEntity)) continue;
                 // ⭐ CE-3748 (Vehicles_With_Decks C-1) — never avoid the frame he stands in (its centre point would push him off its deck), nor a hull the men standing on it
                 if (!neighborEntity.IsNull && (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, self, neighborEntity) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, neighborEntity, self))) continue;

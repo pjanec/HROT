@@ -380,7 +380,7 @@ namespace Hrot.SimHost.Tests
                 var root = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
                 var entities = (root["entities"] ?? root["Entities"])!.AsObject();
                 var header = (root["header"] ?? root["Header"]) as JsonObject;
-                bool said = ((string?)header?["description"] ?? "").Contains("placed by hand on purpose", StringComparison.Ordinal);
+                bool said = ((string?)(header?["description"] ?? header?["Description"]) ?? "").Contains("placed by hand on purpose", StringComparison.Ordinal);
                 read++;
                 foreach (var (_, e) in entities)
                 {
