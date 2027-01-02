@@ -63,7 +63,7 @@ public sealed class EditorToolStripsTests : IDisposable
 
         var buildings = w.StripEntries.Single(e => e.Id == "##ts_t_buildings");
         Assert.Equal(new[] { "Remove building", "Make enterable", "Add door", "Barn", "Car park", "Courtyard house", "Cqb house", "Fire station", "Frame platform", "Hospital", "House 2f", "House 3f",
-            "House garage", "Ladder house", "Ladder tower", "Lift house", "Market hall", "News station", "Office 4f", "Police station", "Shed", "Shop 2f", "Timber house" }, buildings.Family!.Select(m => m.Label).ToArray());
+            "House garage", "Ladder house", "Ladder tower", "Lift house", "Market hall", "News station", "Office 4f", "Police station", "Shed", "Shop 2f", "Taxi station", "Timber house" }, buildings.Family!.Select(m => m.Label).ToArray());
         Assert.Equal(new[] { "Barn" }, buildings.Family!.Where(m => m.SeparatorBefore).Select(m => m.Label).ToArray());
 
         buildings.Pick(Array.IndexOf(buildings.Family!.Select(m => m.Label).ToArray(), "House 2f"));
