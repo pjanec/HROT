@@ -71,7 +71,10 @@ namespace HrotDpsPeople
 		if (In.Injury == InjuryIncapacitated && In.DownSince > 0 && In.Now - In.DownSince >= FallSeconds)
 		{
 			// U-70: he fell forward (a trip while moving) or from prone: face down; otherwise on his back
-			L.Base = (In.bDownMoving || In.bDownProne) ? FName(TEXT("Wounded.FaceDown"))
+			// U-104 (live 2027-01-02, lc-showcase-window-rescue: "placed down the carried man down to the ground face up, he then turned face down"): a man
+			// LAID DOWN by his carrier (Carry.LaidDown ends on his back) stays on his back - how he first went down no longer decides it
+			const bool bLaidOnBack = In.PutDownAt > 0 && In.PutDownRole == CarryRoleCarried;
+			L.Base = (!bLaidOnBack && (In.bDownMoving || In.bDownProne)) ? FName(TEXT("Wounded.FaceDown"))
 			       : FName(*FString::Printf(TEXT("Wounded.Lying.%d"), FMath::Abs(In.EntityId) % WoundedLyingClips));
 			L.Stance = Prone; L.bLoops = true; L.BlendTime = 1.2f;
 			return L;
