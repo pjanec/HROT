@@ -1129,6 +1129,7 @@ graph TD
 | ⛔ found live: she phoned under the gun | a call is not made while a weapon is held on the caller |
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
+| ⭐ **CE-13478** (behaviors, `2027-01-02`) — ⛔ found live: he hid in the OPEN (the user: *"stopped in crouched position on the lawn in between houses — did not pick a good cover"*) | at his escape he asks the cover EQS — ⭐ the existing `FindCoverFromTarget`, aimed at where he RAN FROM (`RanFrom`) — for a place that point cannot see, runs on to it (within 40 m) and hides there; no answer in 3 s ⇒ he hides where he stands, as before. Rail `StreetRobberyTests.CE13478_*`; realism row in both scenarios: never `exposed` to his victim in the 20 s after he settles |
 
 ⭐ **Shown in the nice city** *(CE-13400, `2026-12-31`)*: `demos/living-city/lc-showcase-street-robbery` on `demo-city-green` — the same play on the shopping street (x = 650), the hiding place behind the shops, the police station of `ir-dispatch-green`; the feature test stays `s6-street-robbery`.
 
