@@ -356,7 +356,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>⭐⭐ <c>CE-13462</c> ② (§10a) — A BODY goes to the hospital too: with room in his own ambulance the medic stretchers it, ⛔ never kneeling over it (the treatment
         /// refuses the dead); with no vehicle he passes it by, as before. 📐 lc-showcase-armed-response: the crew came back and got out again, and nobody lifted a body.
-        /// 🔴 Red-proof: the body step removed ⇒ the treatment refuses him and nothing is stretchered.</summary>
+        /// 🔴 Red-proofs: the body step removed ⇒ the treatment refuses him and nothing is stretchered · <c>FirstStep</c> without the dead ⇒ he is told to walk (step 10).</summary>
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
@@ -376,6 +376,7 @@ namespace Hrot.SimHost.Tests
             MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
             Assert.False(Stabilised(w, body), "never knelt over");
             Assert.Equal(hasVehicle ? (long)body.PackedValue : 0L, ws.StretcherPacked);
+            if (hasVehicle) Assert.Equal(1, ws.StretcherStep);                      // ⭐ CARRIED — ⛔ never told to walk (📐 step 10, WalkStep, for good)
         }
 
         /// <summary>⭐⭐ <c>CE-13462</c> ② — he RIDES with his loaded ambulance (not done): while it carries someone he stays in; back at the scene, standing and empty
