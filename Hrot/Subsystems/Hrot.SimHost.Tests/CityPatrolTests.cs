@@ -234,6 +234,27 @@ namespace Hrot.SimHost.Tests
             Assert.False(Restlessness.InsideAVehicle(_w, man, new Vector3(50.7f, 50.4f, 0f)));
         }
 
+        /// <summary>⭐⭐ <c>CE-13469</c> — an idle step never leads through a wall, a shut door or a window's glass (nor up to it, his shoulder in it); along the front and through a gap it may. 🔴 Red-proof: the pane not asked ⇒ red.</summary>
+        [Fact]
+        public void CE13469_AnIdleStep_NeverLeadsThroughAWallOrAWindow()
+        {
+            _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,100,100],"groundZ":0},"features":[{"type":"Feature","properties":{"kind":"building","label":"Shop","building":
+                  {"storeys":[{"height":3.5,"walls":[
+                    {"from":[0,0],"to":[12,0],"thickness":0.3,"material":"brick","openings":[{"kind":"window","at":1,"width":3,"sillZ":0.4,"headZ":2.6},{"kind":"door","at":6,"width":1.2,"doorId":"front","initial":"closed"},{"kind":"gap","at":9,"width":1.5}]},
+                    {"from":[12,0],"to":[12,8],"thickness":0.3,"material":"brick"},{"from":[12,8],"to":[0,8],"thickness":0.3,"material":"brick"},{"from":[0,8],"to":[0,0],"thickness":0.3,"material":"brick"}]}]}},
+                  "geometry":{"type":"Point","coordinates":[20,20]}}]}
+                """, "shop"));
+            bool Blocked(float x0, float y0, float x1, float y1) => Restlessness.ThroughAWall(_w, new Vector3(x0, y0, 0f), new Vector3(x1, y1, 0f));
+            Assert.True(Blocked(22f, 19f, 22f, 20.5f));      // the window
+            Assert.True(Blocked(22f, 18.5f, 22f, 19.8f));    // up to its glass
+            Assert.True(Blocked(25f, 19f, 25f, 21f));        // the wall
+            Assert.True(Blocked(26.6f, 19f, 26.6f, 21f));    // the shut door
+            Assert.False(Blocked(29.7f, 19f, 29.7f, 21f));   // the gap
+            Assert.False(Blocked(22f, 19f, 24f, 19f));       // along the front
+        }
+
         /// <summary>⭐⭐ <c>CE-13373</c> — a man lying on his beat: the patrolling policeman NOTICES him, with no bang and nobody to tell him.
         /// ✅ Red-proof: take the <c>NoticeOnHisBeat</c> call out of <c>Patrol</c>'s tick, or make the predicate always false, and this reds.</summary>
         [Fact]
