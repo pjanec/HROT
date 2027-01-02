@@ -169,7 +169,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Done != 0) return NodeStatus.Success;
             // ⭐⭐ CE-13462 ② (R-4482) — he rode away with his loaded ambulance; it came BACK for the dead (EmergencyRun's Home leg): standing empty near the scene
             //   again, he gets out and carries on — ⛔ no new order (the HQ orders a crew once per incident, IncidentScene.OrderMedics). 📐 §20.1f
-            if (ws.RidesBack != 0)
+            if (ws.RidesBack != 0 && ws.GoesBack == 0)   // ⚠ once aboard: while he still walks to it, GoBack carries him (📐 a first build froze him 9 m short of the door)
             {
                 if (!BackAtTheScene(in p, in ws, world, self)) return NodeStatus.Running;
                 ws.RidesBack = 0; ws.GoesBack = 0; ws.IsOut = 0; ws.Asking = 0; ws.EmptyAsks = 0; ws.HasStarted = 0; ws.Board = default;
@@ -197,7 +197,13 @@ namespace Hrot.AI.Behaviors.Brains
                 if (ws.StretcherStep != WalkStep) KeepBoarding(ref ws, world, self);   // ⭐ CE-15056 — the ambulance waits for me while I hold this claim
                 var status = Stretcher(ref ws, self, world);
                 if (status == NodeStatus.Success) Unclaim(world, self);   // ⭐ CE-15056 — aboard: the ambulance may go
-                if (status == NodeStatus.Success) { ws.Done = 1; return NodeStatus.Success; }   // aboard with him: the run takes them to the hospital
+                if (status == NodeStatus.Success)
+                {
+                    // ⭐⭐ CE-13462 ② — aboard with him: the run takes them to the hospital; with bodies still lying at his scene it comes back for them, and he rides
+                    //   with it (📐 lc-showcase-armed-response: the LOADER's order ended here, so he never got out again)
+                    if (DeadAtMyScene(in ws, world)) { ws.RidesBack = 1; ws.StretcherPacked = 0; ws.StretcherStep = 0; return NodeStatus.Running; }
+                    ws.Done = 1; return NodeStatus.Success;
+                }
                 // ⭐⭐ CE-18129 — he could not, and HOLDS him: he tries again; his vehicle taken or gone ⇒ he lays him down first. ⛔ Was: he let the task go and kept the man, and took nobody else for
                 //   the rest of the incident (📐 ir-incident-medics: one failed walk at the crowded CCS)
                 if (status == NodeStatus.Failure && Embarkation.LoadOf(world, self) is var held && !held.IsNull && (long)held.PackedValue == ws.StretcherPacked)
@@ -224,7 +230,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (ws.CasualtyPacked != 0) TreatCasualtyNodes.Leave(world, self, ref ws.Treating);
                     ws.CasualtyPacked = 0; ws.FromCcs = 0; ws.Treating = default;
                     Unclaim(world, self);
-                    ws.RidesBack = 1;   // ⭐ ② — he rides with it; it may come back for the dead
+                    ws.RidesBack = DeadAtMyScene(in ws, world) ? (byte)1 : (byte)0;   // ⭐ ② — he rides with it when it will come back for the dead
                     return GoBack(ref ws, in p, world, self, world.SimulationTime);
                 }
                 WaitForMe(world, self, p.Vehicle);
@@ -327,6 +333,10 @@ namespace Hrot.AI.Behaviors.Brains
             => !p.Vehicle.IsNull && world.IsAlive(p.Vehicle) && EmergencyRunBehavior.Loaded(world, p.Vehicle)   // ⭐ ② a body too
                && !(world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self) && world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity == p.Vehicle);
 
+        /// <summary>⭐ <c>CE-13462</c> ② — bodies still lie at his scene (the run comes back for them, <see cref="EmergencyRunBehavior.DeadLeftAt"/>): he rides back. ⛔ Otherwise
+        /// he finishes as before — a <c>MedicalResponse</c> that never ends would block an authored medic's next task. Asked once, on boarding.</summary>
+        private static bool DeadAtMyScene(in MedicalResponseState ws, EntityRepository world) => ws.HasScene != 0 && EmergencyRunBehavior.DeadLeftAt(world, ws.Scene);
+
         /// <summary>⭐ <c>CE-13462</c> ② — he sits in his own ambulance, it stands still, carries nobody, within <see cref="BackAtSceneMetres"/> of his scene.</summary>
         private static bool BackAtTheScene(in MedicalResponseParams p, in MedicalResponseState ws, EntityRepository world, Entity self)
         {
@@ -412,7 +422,7 @@ namespace Hrot.AI.Behaviors.Brains
             var status = EmbarkNodes.Embark(ref ws.Board, self, world);
             if (status == NodeStatus.Running) return NodeStatus.Running;
             Unclaim(world, self);
-            if (status == NodeStatus.Success && ws.RidesBack != 0) return NodeStatus.Running;   // ⭐ CE-13462 ② — aboard, riding; not done
+            if (status == NodeStatus.Success && ws.RidesBack != 0) { ws.GoesBack = 0; return NodeStatus.Running; }   // ⭐ CE-13462 ② — aboard, riding; not done
             ws.RidesBack = 0;
             ws.Done = 1;
             return NodeStatus.Success;
