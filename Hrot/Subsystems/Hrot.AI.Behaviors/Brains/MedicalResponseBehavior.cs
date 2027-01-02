@@ -249,6 +249,16 @@ namespace Hrot.AI.Behaviors.Brains
                     Unclaim(world, self);
                     return NodeStatus.Running;
                 }
+                // ⭐⭐ CE-13462 ② (§10a: "the dead go to the hospital too — after the living, in the same ambulances") — a BODY: no kneel (the treatment refuses the dead,
+                //   rightly), straight to the stretcher into his own ambulance when it has room; the triage already offered the living first. 📐 lc-showcase-armed-response:
+                //   the ambulance came back and its crew got out again, but nothing ever lifted a body — the stretcher started only after a successful treatment
+                if (world.IsAlive(casualty) && Fdp.Toolkit.Combat.Injury.StateOf(world, casualty) == Fdp.Toolkit.Combat.InjuryState.Dead)
+                {
+                    if (WantsHim(world, p.Vehicle, casualty) && !SomebodyIsWorse(world, casualty, search)) StartStretcher(ref ws, casualty, p.Vehicle, world);
+                    ws.CasualtyPacked = 0; ws.FromCcs = 0; ws.Treating = default;
+                    if (ws.StretcherPacked == 0) Unclaim(world, self);
+                    return NodeStatus.Running;
+                }
                 var status = TreatCasualtyNodes.Treat(world, self, casualty, treatFor, ref ws.Treating);
                 if (status == NodeStatus.Running) return NodeStatus.Running;
                 if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
@@ -553,7 +563,10 @@ namespace Hrot.AI.Behaviors.Brains
             s_reactHash = BehaviorHash.FromName(BehaviorNames.CivilianReact);
 
         /// <summary>A man who is down is carried; a hurt man who can walk walks (<c>Embarkation.TryEmbark</c>: only a man DOWN is ever carried).</summary>
-        private static byte FirstStep(EntityRepository world, Entity man) => Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, man) ? (byte)1 : WalkStep;
+        /// <summary>⭐ <c>CE-15056</c> — who is carried (step 1) and who is told to walk (<see cref="WalkStep"/>). ⭐⭐ <c>CE-13462</c> — the DEAD are carried: 📐 a body was told to
+        /// walk to the ambulance (it is not "incapacitated") and its medic waited for it for good (lc-showcase-armed-response, a probe: step 10 from 209 s to the end).</summary>
+        private static byte FirstStep(EntityRepository world, Entity man)
+            => Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, man) || Fdp.Toolkit.Combat.Injury.StateOf(world, man) == Fdp.Toolkit.Combat.InjuryState.Dead ? (byte)1 : WalkStep;
 
         /// <summary>
         /// ⭐⭐ <c>CE-15056</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6i) — the hurt man who can walk is TOLD to get into the ambulance (the medic's own claim names it; anyone but a civilian is ordered) and walks there himself; the

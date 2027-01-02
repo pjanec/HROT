@@ -1088,12 +1088,16 @@ namespace Hrot.Editor.Director
         /// </summary>
         private bool HeadingHolds(CheckCue c)
         {
-            if (c.Spec.Who is not { } who || c.Since is not { } since || !_times.ContainsKey(since)) return false;
+            if (c.Spec.Who is not { } who) return false;
+            // ⭐ CE-13446 (pl-open-lot ②) — an ABSOLUTE heading (`yaw`): judged against it, from the start; else against the unit's heading at the named time
+            if (c.Yaw == null && (c.Since is not { } since || !_times.ContainsKey(since))) return false;
             int units = 0, held = 0;
             foreach (var id in UnitsNamed(who))
             {
                 if (YawOf(id, c.Frame == "mount") is not { } yaw) continue;
-                if (!_yawAt.TryGetValue((c, id), out var then)) { _yawAt[(c, id)] = yaw; then = yaw; }
+                float then;
+                if (c.Yaw is { } target) then = (float)target;
+                else if (!_yawAt.TryGetValue((c, id), out then)) { _yawAt[(c, id)] = yaw; then = yaw; }
                 float d = MathF.Abs(yaw - then) % 360f;
                 if (d > 180f) d = 360f - d;
                 units++;

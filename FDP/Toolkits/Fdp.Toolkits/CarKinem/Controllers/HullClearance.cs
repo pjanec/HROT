@@ -401,6 +401,7 @@ namespace CarKinem.Controllers
             float ld = CarKinem.Systems.CarKinematicsSystem.CapLookaheadByChord(pool!, nav.TrajectoryId, s,
                 CarKinem.Systems.CarKinematicsSystem.PathLookahead(in p, speed),
                 MathF.Max(CarKinem.Systems.CarKinematicsSystem.MinPathLookaheadMetres, p.WheelBase * CarKinem.Systems.CarKinematicsSystem.ChordCapFloorWheelBases));
+            if (HasHull(in p)) ld = MathF.Max(ld, CarKinem.Systems.CarKinematicsSystem.LookaheadOffPath(pool!, nav.TrajectoryId, s, in p, speed, at, wide));   // ⭐ CE-13461 — as the follower
             var (ahead, along, _) = pool!.SampleTrajectory(nav.TrajectoryId, s + ld);
             return Shifted(new Vector2(ahead.X, ahead.Y), along, wide);
         }
@@ -412,12 +413,16 @@ namespace CarKinem.Controllers
         /// <summary>The move's end: the path's last point, else its destination.</summary>
         public static Vector2 EndPoint(TrajectoryPoolManager? pool, in NavState nav, bool path)
         {
+            var end = EndPoint3(pool, in nav, path);
+            return new Vector2(end.X, end.Y);
+        }
+
+        /// <summary>⭐ CE-3947 — <see cref="EndPoint"/> with its height (the path's last point, else the move's destination): what "on the end's level" is judged against.</summary>
+        public static Vector3 EndPoint3(TrajectoryPoolManager? pool, in NavState nav, bool path)
+        {
             if (path && pool!.TryGetTrajectory(nav.TrajectoryId, out var traj) && traj.IsLooped == 0 && traj.Waypoints.Length > 0)
-            {
-                var last = traj.Waypoints[traj.Waypoints.Length - 1].Position;
-                return new Vector2(last.X, last.Y);
-            }
-            return new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y);
+                return traj.Waypoints[traj.Waypoints.Length - 1].Position;
+            return nav.FinalDestination;
         }
     }
 }

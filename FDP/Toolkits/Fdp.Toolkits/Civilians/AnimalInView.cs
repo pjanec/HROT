@@ -16,9 +16,10 @@ namespace Fdp.Toolkit.Civilians
         /// <summary>How near is near, and beyond what distance it troubles nobody (m).</summary>
         public const float NearM = 8f, FarM = 30f;
 
-        /// <summary>The fear of seeing <paramref name="animal"/>, <paramref name="distance"/> m away; 0 when it is no animal or attacks nobody.</summary>
+        /// <summary>The fear of seeing <paramref name="animal"/>, <paramref name="distance"/> m away; 0 when it is no animal or attacks nobody, ⭐ or is down (CE-13465): one shot
+        /// in its charge keeps its flag. 📐 s6-buffalo: a man 23 m from the dead buffalo cowered for good.</summary>
         public static float LevelOf(EntityRepository world, Entity animal, float distance)
-            => distance <= FarM && Fdp.Toolkit.Animals.Animals.IsDangerous(world, animal) ? distance <= NearM ? NearLevel : FarLevel : 0f;
+            => distance <= FarM && Fdp.Toolkit.Animals.Animals.IsDangerous(world, animal) && Fdp.Toolkit.Combat.Injury.IsInTheFight(world, animal) ? distance <= NearM ? NearLevel : FarLevel : 0f;
 
         /// <summary>The nearest animal <paramref name="unit"/> SEES (his own eyes, <c>ActiveSensorTracks</c>) that attacks now; <paramref name="any"/> also takes one that could (its temperament), calm or not.</summary>
         public static unsafe Entity SeenBy(EntityRepository world, Entity unit, out Vector3 at, bool any = false)
