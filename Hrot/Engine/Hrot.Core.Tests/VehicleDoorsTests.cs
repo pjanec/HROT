@@ -59,6 +59,7 @@ namespace Hrot.Core.Tests
         [InlineData(TkbEntityTypes.Heli_AirAmbulance, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Heli_Police, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Heli_News, BoardingStyle.StepUp)]
+        [InlineData(TkbEntityTypes.Heli_BellH13, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Truck_HMMWV, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Truck_HMMWV_Observer, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Truck_HMMWV_CabinRws, BoardingStyle.StepUp)]

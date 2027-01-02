@@ -79,6 +79,19 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Equal(0f, world.GetComponent<VehicleState>(e).Speed);
     }
 
+    /// <summary>⭐ <c>CE-13461</c> — a vehicle waiting for SUMO to take it stands, and its velocity says so. 🔴 Red-proof: the motion left as it was ⇒ 6 m/s on the spot.</summary>
+    [Fact]
+    public void CE13461_WaitingToBeTaken_ItStands_AndItsVelocitySaysSo()
+    {
+        using var world = World(out var e);
+        if (!world.IsComponentTypeRegistered<SimVelocity>()) world.RegisterComponent<SimVelocity>();
+        if (world.HasComponent<SimVelocity>(e)) world.SetComponent(e, new SimVelocity { Linear = new Vector3(0f, 6f, 0f) }); else world.AddComponent(e, new SimVelocity { Linear = new Vector3(0f, 6f, 0f) });
+        var follow = new TrafficShadowFollowSystem();
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.0);
+        follow.Execute(world, 0.05f);
+        Assert.Equal(Vector3.Zero, world.GetComponent<SimVelocity>(e).Linear);
+    }
+
     /// <summary>⭐ <c>CE-9020</c> ③ — a hand-over SUMO will not take (no shadow ever comes) holds only <see cref="TrafficShadowFollowSystem.RefusedHoldSeconds"/>:
     /// then the traffic leg ends where the body stands (arrived — the move's executor drives on itself). 🔴 Red-proof: no time-out ⇒ it holds for ever
     /// (CE-9020, measured on <c>cv-mode-1-to-2</c>) ⇒ red.</summary>

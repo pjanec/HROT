@@ -57,7 +57,7 @@ namespace Fdp.Toolkit.Behavior
 
         /// <summary>It stands: nobody is pulled out of a moving car.</summary>
         public static bool Stands(EntityRepository world, Entity car)
-            => Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, car, out _, out var v) && v.LengthSquared() < BoardingDoors.DrivingMps * BoardingDoors.DrivingMps;
+            => Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, car, out _, out var v) && v.LengthSquared() < BoardingDoors.StandsMps * BoardingDoors.StandsMps;
 
         /// <summary>Can <paramref name="attacker"/> pull the driver of <paramref name="car"/> out now: a man on his feet at the driver's door of a standing car. ⛔ Never a player's man.</summary>
         public static bool CanPullOut(EntityRepository world, Entity attacker, Entity car)

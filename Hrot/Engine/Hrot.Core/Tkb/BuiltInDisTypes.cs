@@ -103,6 +103,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Heli_AirAmbulance] = D(1, 2, 0, 21, 210, 0, 0),                // ⭐ CE-13296 air ambulance — utility helicopter · HROT 210
             [TkbEntityTypes.Heli_Police] = D(1, 2, 0, 21, 211, 0, 0),                      // ⭐ CE-13296 police helicopter · HROT 211
             [TkbEntityTypes.Heli_News] = D(1, 2, 0, 21, 212, 0, 0),                        // ⭐ CE-13296 news helicopter · HROT 212
+            [TkbEntityTypes.Heli_BellH13] = D(1, 2, 0, 21, 213, 0, 0),                     // ⭐ CE-13465 Bell H-13 with a marksman · HROT 213
             [TkbEntityTypes.Car_GazTigr] = D(1, 1, 222, 6, 200, 0, 0),                      // GAZ Tigr — Russia small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Matv] = D(1, 1, 225, 6, 200, 0, 0),                        // M-ATV — US small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Foxhound] = D(1, 1, 224, 6, 200, 0, 0),                    // Foxhound — UK small wheeled · HROT 200

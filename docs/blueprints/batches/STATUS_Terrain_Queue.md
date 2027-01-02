@@ -11,7 +11,7 @@ related-designs:
 
 ## 1. Now
 
-**`2027-01-01` 23:05 UTC — idle — waiting for a handoff.** CE-13432 DONE (S1–S3, smoke 76 / 76; [S3 note](NOTE_Terrain_To_Coordinator_CE13432_S3_Done.md)); terrain's row of PLAN_Coordinator_S6_Overnight is finished.
+**`2027-01-01` 23:40 UTC — 🟡 CE-13468 (people walk believably, [handoff](HANDOFF_Coordinator_To_Terrain_People_Walk_Believably.md), scope frozen at `4cc204022a`) BUILDING.** Before: 23:05 idle. CE-13432 DONE (S1–S3, smoke 76 / 76; [S3 note](NOTE_Terrain_To_Coordinator_CE13432_S3_Done.md)); terrain's row of PLAN_Coordinator_S6_Overnight is finished.
 ### ⭐ `2026-12-31` — HANDOFF_Coordinator_To_Terrain_S6_The_Crowd_At_A_Gate (CE-13376, dispatched `49c07b1cd7`)
 | # | step | state |
 |---|---|---|

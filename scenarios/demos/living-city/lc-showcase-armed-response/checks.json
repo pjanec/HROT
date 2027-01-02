@@ -146,7 +146,8 @@
     "who": "* strike ",
     "changes": 3,
     "over": 20,
-    "deg": 25
+    "deg": 25,
+    "max": 70
    }
   }
  ]
