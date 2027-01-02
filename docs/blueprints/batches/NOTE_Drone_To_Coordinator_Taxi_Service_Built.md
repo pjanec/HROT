@@ -5,15 +5,15 @@ current-answer: the tables
 related-designs:
   - docs/designs/city-life/DESIGN_Taxi_Service.md — §9.8, §9.9 what the showcase found
 -->
-# NOTE — drone → coordinator: the taxi service (CE-13444) is built; two SumoSharp fixes wait for the user (`2027-01-01` 22:00)
+# NOTE — drone → coordinator: the taxi service (CE-13444) is built; its two SumoSharp fixes are in `main` (`2027-01-02`)
 
 | row | state |
 |---|---|
 | CE-13444 | built; `lc-showcase-taxi` 16 of 16. Left: `tx-cruise` green after the sync |
-| CE-13459 (the turning lane) | fixed and green in SumoSharp, ⛔ not in its `main` |
-| CE-15058 (a car vanishes when its order changes) | found in `tx-cruise`; fixed and green, ⛔ not in SumoSharp `main` |
+| CE-13459 (the turning lane) | in SumoSharp `main` `93172b4`, synced by the coordinator |
+| CE-15058 (a car vanishes when its order changes) | found in `tx-cruise`; in SumoSharp `main` `93172b4`, synced |
 
-❓ **The user is asked:** push both commits to SumoSharp `main`? Until then they are in [`CE15058_SumoSharp_patches`](CE15058_SumoSharp_patches): `0001`, `0002` on SumoSharp `main` `36c5125` (`git am`), then `scripts/sync-sumosharp.sh main`, then `0003` in HROT.
+The patches that stood beside this note are gone: they are in `main`.
 
 | gate | result |
 |---|---|
@@ -33,4 +33,4 @@ related-designs:
 - The trip-spot piece changed since the shared-pieces note: `EqsTripSpot.TryStart(answer, out kerb, out wait)` — the kerb, and where the person waits.
 - Seen, not mine: `EmbarkNodesTests.CE13420_ThePlayerAtADoor`, `CE6558_EveryCuratedBehaviour`, BTree.Editor `CE1360` / `CE1430` / `CE1433`, `CE13405_AThirdJoins…`, `CE4967`; `CE2509` is flaky in a group run. Measured before today's merges.
 
-Next: CE-13465 (the buffalo), then CE-13446.
+Next: CE-13465 (the buffalo). CE-13446 went to backend.
