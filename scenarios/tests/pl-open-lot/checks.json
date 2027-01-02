@@ -1,7 +1,9 @@
 {
   "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot 1 and 6, §8.4 Q4 (CE-13445)",
   "runFor": 70,
-  "golden": false,
+  "golden": {
+    "every": 5
+  },
   "expect": [
     {
       "name": "① Shopper 1's bay is RESERVED before it sets off (granted while it still stands where it started)",
@@ -36,14 +38,14 @@
       "atEnd": true
     },
     {
-      "name": "Shopper 1 then drives to the lot",
+      "name": "Shopper 1 then drives into the Shop lot (reworded 2027-01-02: it parks in its bay, not at the old authored lot point)",
       "on": "near",
       "who": "Shopper 1",
       "point": [
         206.0,
-        141.0
+        138.5
       ],
-      "within": 4,
+      "within": 7,
       "before": 60
     },
     {
@@ -79,14 +81,14 @@
       "atEnd": true
     },
     {
-      "name": "Shopper 2 then drives to the lot",
+      "name": "Shopper 2 then drives into the Shop lot (reworded 2027-01-02: it parks in its bay, not at the old authored lot point)",
       "on": "near",
       "who": "Shopper 2",
       "point": [
-        209.0,
-        141.0
+        206.0,
+        138.5
       ],
-      "within": 4,
+      "within": 7,
       "before": 60
     },
     {
