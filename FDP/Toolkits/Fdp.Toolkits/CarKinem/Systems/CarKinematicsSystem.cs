@@ -964,7 +964,7 @@ namespace CarKinem.Systems
                 bool wasWalking = movedBefore.LengthSquared() >= HumanGait.StopSnapMps * HumanGait.StopSnapMps;
                 if (GaitTrace.On) { GaitTrace.Raw = raw; GaitTrace.Ahead = ahead; GaitTrace.Walking = wasWalking; }   // ⛔ TEMP CE-13468 trace
                 if (wasWalking) { if (avoidanceVelocity.LengthSquared() < HumanGait.StopSnapMps * HumanGait.StopSnapMps) avoidanceVelocity = Vector2.Zero; }
-                else if (ahead < HumanGait.StopSnapMps) avoidanceVelocity = raw.LengthSquared() < HumanGait.StopSnapMps * HumanGait.StopSnapMps ? Vector2.Zero : raw;
+                else avoidanceVelocity = raw.LengthSquared() < HumanGait.StopSnapMps * HumanGait.StopSnapMps ? Vector2.Zero : raw;   // ⭐ stopped: the dodge itself, his accel the ramp (📐 city-life Park crowd 4: eased from rest, a flipping dodge held him at 0.05 m/s for 2 s)
             }
             
             // Speed control
