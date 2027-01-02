@@ -51,4 +51,4 @@ index b1175830ba..da535a23cb 100644
  }
 ```
 
-Not committed: the lines are aero's ("if aero's, evidence to me"). `lc-showcase-armed-response`, which the line was made for, is running with the patch; the result follows here. ⚠ backend's "reverted: still red" was at a later version, not repeated.
+Not committed: the lines are aero's ("if aero's, evidence to me"). `lc-showcase-armed-response`: 13 / 14 with the patch and 13 / 14 without it, the same red at the same moment (`Hospital strike 1 #1` weaves at 390.75 s) ⇒ not the patch's; ⚠ a red of CE-13461 at ship `8c0184084c`, for aero. ⚠ backend's "reverted: still red" was at a later version, not repeated.
