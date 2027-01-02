@@ -1718,6 +1718,14 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				Mounts.Add(Cat);
 				const TSharedPtr<FJsonValue> Wt = Field(M->AsObject(), TEXT("weaponType"));   // U-97: HROT's name for the weapon ("M4_Carbine", "PKM_LMG")
 				WeaponTypes.Add(Wt.IsValid() && Wt->Type == EJson::String ? Wt->AsString() : FString());
+				// U-102 (user, live lc-showcase-street-robbery: "the robber was showing a machine gun floating above his head while he was holding a pistol"):
+				// a weapon ITEM (the "Pistol (pick-up)" type: a gunner seat for whoever holds it) says its look on its mount - a hand weapon is drawn as one
+				if (const TSharedPtr<FJsonValue> Ap = Field(M->AsObject(), TEXT("appearance")); Ap.IsValid() && Ap->Type == EJson::Object)
+					if (const TSharedPtr<FJsonValue> Lk = Field(Ap->AsObject(), TEXT("look")); Lk.IsValid() && Lk->Type == EJson::String)
+					{
+						static const TCHAR* const Hand[] = { TEXT("Pistol"), TEXT("Rifle"), TEXT("Carbine"), TEXT("Shotgun"), TEXT("Smg"), TEXT("Sniper") };
+						for (const TCHAR* H : Hand) if (Lk->AsString().Equals(H, ESearchCase::IgnoreCase)) HandWeaponTypes.Add(D.TypeId);
+					}
 				if (Cat == TEXT("bomb"))   // U-75: the drop rack's rounds
 					if (const TSharedPtr<FJsonValue> Am = Field(M->AsObject(), TEXT("ammunition")); Am.IsValid() && Am->Type == EJson::Number)
 						BombRack.Add(D.TypeId, BombRack.FindRef(D.TypeId) + int32(Am->AsNumber()));
@@ -2940,6 +2948,18 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 						bBomber ? 1.f : 0.8f, bBomber ? 0.5f : FMath::Clamp(0.6f / FMath::Max(DroneSpanM, 0.2f), 0.7f, 1.6f), FMath::FRandRange(0.f, 5.f),
 						// U-75: heard as far as HROT says (NedTkbCatalog DroneKinds: FPV 400 m, recon 100 m, bomber 500 m - its big props a low hum, x0.5)
 						Sc->Falloff(bBomber ? 8.f : 4.f, bBomber ? 500.f : DroneSpanM <= 0.4f ? 400.f : 100.f));
+		}
+		else if (bWeaponSystem && HandWeaponTypes.Contains(E.TypeId))
+		{
+			// U-102: a hand weapon ITEM - its gun (by its mount's WeaponType, else the kit's 9 mm), lying on its side on the ground; hidden while held
+			const TArray<FString>* WTs = MountWeaponTypes.Find(E.TypeId);
+			const HrotDpsPeople::FGunLook* G = WTs && WTs->Num() > 0 ? HrotDpsPeople::GunLookFor((*WTs)[0]) : nullptr;
+			UStaticMesh* M = G ? GunMeshOf(*G) : nullptr;
+			if (!M) M = HrotLoadRooted<UStaticMesh>(TEXT("/Game/Hrot/Weapons/Pistol9mm/SM_Pistol9mm_Pistol.SM_Pistol9mm_Pistol"));
+			UStaticMeshComponent* C = B->GetStaticMeshComponent();
+			C->SetStaticMesh(M); C->SetRelativeScale3D(FVector::OneVector);
+			C->SetRelativeLocationAndRotation(FVector(0, 0, 2.0), FRotator(0.f, 0.f, 90.f));   // on its side, barrel +X
+			E.bHandItem = true; E.DrawnAs = FString::Printf(TEXT("hand weapon item (%s)"), M ? *M->GetName() : TEXT("-"));
 		}
 		else if (Gun)
 		{
@@ -4537,10 +4557,12 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	// U-99 (user, live lc-showcase-carjacking: "the policeman from its cruiser just floats out, no nice animation"): getting OUT right after the car
 	// stopped, HROT's seat point lay 0.66 - 2.73 m off the car as DRAWN (its smoothing lags) - the clip plays from the drawn seat, so out is
 	// accepted within 3 m; in (the car standing) stays strict. A point farther off (22 m: a stale one) is still no clip
-	const double Tolerance = !bEnter ? 3.0 : Dn ? 1.2 : 0.5;
+	// U-102 (user, live lc-showcase-noticing: the prisoner drawn into the cruiser with no clip - HROT's seat point 0.70 m off its own row): an own row
+	// is accepted to 1.2 m too, moved to HROT's seat point like a borrowed one (< 0.5 m it stays where the lab measured it)
+	const double Tolerance = !bEnter ? 3.0 : 1.2;
 	if (Off > Tolerance) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
 	E.Board = R; E.BoardVehicleId = VehicleId;
-	E.BoardShift = Dn ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
+	E.BoardShift = (Dn || (bEnter && Off > 0.5)) ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
 	Count(FString(TEXT("boarding: ")) + R->Role);
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s %s door %d side %d -> %s (%.2f s over HROT's %.2f s, seat point %.2f m off)"), Id,
 		bEnter ? TEXT("in") : TEXT("out"), *VA->Kit->GetName(), int32(P.LinkOpeningId), int32(P.LinkSide), R->Role, R->Length, P.LinkDuration, Off);
@@ -4640,6 +4662,22 @@ void UHrotDpsWorld::PoseCheck(FEnt& E, AActor* A, UHrotPersonState* St, const UH
 			int32(EntityOfActor(A)), bT ? TEXT("T-POSE") : TEXT("TILTED"), Tilt, FVector::Dist2D(HL, HR), HL.Z - Neck.Z, HR.Z - Neck.Z, Base ? *Base->GetName() : TEXT("none"),
 			*L.Base.ToString(), K ? *K->GetName() : TEXT("-"), *Lead->GetSkinnedAsset()->GetName(), AI ? *AI->GetClass()->GetName() : TEXT("none"),
 			int32(Lead->IsComponentTickEnabled()), int32(Lead->bNoSkeletonUpdate), int32(Lead->bPauseAnims), Lead->GetPredictedLODLevel(), int32(Lead->IsVisible()));
+			// U-102 diagnostic: the clip's ROOT and PELVIS against the drawn ones (the crowd bodies drop the root's travel - do they drop its turn too?)
+			if (PAI && PAI->BaseAnim && Lead->GetNumBones() > 1)
+			{
+				const UAnimSequence* Clip = PAI->BaseAnim;
+				const double Tc = FMath::Fmod(double(GetWorld()->GetTimeSeconds()), double(FMath::Max(0.1f, Clip->GetPlayLength())));
+				FTransform R0, P0;
+				Clip->GetBoneTransform(R0, FSkeletonPoseBoneIndex(0), FAnimExtractContext(Tc), false);
+				const int32 Pi = Clip->GetSkeleton() ? Clip->GetSkeleton()->GetReferenceSkeleton().FindBoneIndex(TEXT("pelvis")) : INDEX_NONE;
+				if (Pi != INDEX_NONE) Clip->GetBoneTransform(P0, FSkeletonPoseBoneIndex(Pi), FAnimExtractContext(Tc), false);
+				const FTransform DR = Lead->GetBoneTransform(0, FTransform::Identity);
+				const int32 DPi = Lead->GetBoneIndex(TEXT("pelvis"));
+				const FTransform DP = DPi != INDEX_NONE ? Lead->GetBoneTransform(DPi, FTransform::Identity) : FTransform::Identity;
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("pose: person %d root clip %s / drawn %s; pelvis (local) clip %s / drawn (component) %s; skel clip %s mesh %s"), int32(EntityOfActor(A)),
+					*R0.Rotator().ToCompactString(), *DR.Rotator().ToCompactString(), *P0.Rotator().ToCompactString(), *DP.Rotator().ToCompactString(),
+					Clip->GetSkeleton() ? *Clip->GetSkeleton()->GetName() : TEXT("-"), *Lead->GetSkinnedAsset()->GetSkeleton()->GetName());
+			}
 	}
 	if (E.Person.CarryRole == HrotDpsPeople::CarryRoleCarried && E.CarryOtherId != 0)
 		if (const FEnt* C = Ents.Find(E.CarryOtherId); C && C->Actor.IsValid())
@@ -6274,7 +6312,11 @@ void UHrotDpsWorld::UpdateCrews()
 		if (E.ParentId != 0) CrewScratch.Add(E.ParentId);
 	}
 	for (const TPair<int32, FEnt>& It : Ents)
+	{
 		if (AHrotVehicle* V = Cast<AHrotVehicle>(It.Value.Actor.Get())) V->bCrewed = CrewScratch.Contains(It.Key);
+		// U-102: a hand weapon item is in its holder's hand (his own drawn pistol) while its gunner seat is taken
+		if (It.Value.bHandItem) if (AActor* A = It.Value.Actor.Get()) { const bool bHeld = CrewScratch.Contains(It.Key); if (A->IsHidden() != bHeld) A->SetActorHiddenInGame(bHeld); }
+	}
 }
 
 int32 UHrotDpsWorld::RidersNow() const

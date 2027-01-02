@@ -313,6 +313,7 @@ private:
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
 		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh; bool bRoundAlongFlight = false; FQuat RoundQ = FQuat::Identity; bool bRoundQ = false;   // U-97: an arrow / a bomb points along its flight   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		bool bHandItem = false;   // U-102: a hand weapon item (hidden while held)
 		FVector SeatLocal = FVector::ZeroVector; int32 SeatLocalFor = 0;   // U-99: HROT's seat point for him (vehicle frame, cm), on that vehicle
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
@@ -600,6 +601,7 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> RoundMeshes;   // U-97: held (a loaded-and-unheld mesh is collected)
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
+	TSet<int64> HandWeaponTypes;   // U-102: weapon ITEM types whose mount looks like a hand weapon
 	TMap<int64, TArray<FVector>> TypeSeats;   // U-102: each type's seat points (CarrierDefDto.Seats) in the kit frame (cm, +y right)
 	TMap<int64, TArray<FString>> MountWeaponTypes;   // U-97: each mount's WeaponMountDto.WeaponType, by the same index
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> GunMeshes;   // U-97: the guns drawn (held: a loaded-and-unheld mesh is collected)

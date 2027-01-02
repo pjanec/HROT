@@ -1442,6 +1442,18 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-102 From the showcase round: seats by the type, weapon items, seated crowd bodies, boarding tolerance *(unreal-ig, `2027-01-02`; build-state: BUILT — lab ✅ except ⏳ rows)*
+
+| the user saw (live) | cause (measured) | built |
+|---|---|---|
+| shoplifter: the officer on the prisoner's seat; in the review *"sometimes there was prisoner, sometimes the policeman driver sitting on the rear seat - seems like client has its own memory"* | U-99 chose the drawn seat from a REMEMBERED entry crossing — not rebuilt on a seek | the type's own seat points (`CarrierDefDto.Seats`, `TypeSeats`): HROT's seat N is drawn on the kit seat nearest its point — from the type alone, the same after any seek; the remembered point only when a type has none |
+| street-robbery: *"a machine gun floating above his head while he was holding a pistol"* | the pistol is an ITEM entity (TKB 617 "Pistol (pick-up)", DIS fixed gun, a gunner seat, mount `Appearance.Look "Pistol"`) — drawn as the standing roof MG | a weapon item whose mount's Look is a hand weapon is drawn as its gun (by its WeaponType, else the 9 mm) lying on its side; hidden while its seat is taken (held). Lab ✅ |
+| noticing / the H-13 lab: a seated crowd civilian lying across the seat (*"strongly oriented"*; the lab: tilted 79°) | ⭐ measured: she played the SOLDIER's clip (`skel clip SK_US_Soldier_Base_Skeleton mesh SK_Base`, the root rolled 180°) — `OwnClip` refused the crowd's own copy (on `metahuman_base_skel`, COMPATIBLE with `SK_Base`, not the same) | `OwnClip` accepts a compatible skeleton's copy. Lab ✅ (no tilt) |
+| noticing: the prisoner drawn into the cruiser with no clip | HROT's seat point 0.70 m off the car's own row (allowed 0.5) | an own row accepted to 1.2 m, moved to HROT's seat point (as a borrowed row) |
+| street-fight: *"i think i could not see any fight"* | no punch was drawn; nothing said whether a Strike came | every Strike received is logged (HROT sent none that run: the fighters only argued — to the coordinator) |
+| ⏳ patrol-notices: the paramedic *"appeared"* inside the ambulance | its REAR doors (openings 0 / 1) have no boarding row | open — the fire truck's climb row turned to face the rear door; needs its own lab |
+| ⏳ the EC 135: the paramedic's legs through the hull | the cabin seat's height for the Mixamo bodies | open |
+
 ## 📋 U-101 The civilians' look — the crowd's own clips, props, standing turns, small talk *(unreal-ig, `2027-01-01`; build-state: DESIGN → next)*
 
 > 🔒 **User (live `lc-showcase-city-life`):** *"overall the civilian movement is looking quite bad and unbelievable"* — the idle *"still tilted, claw like fingers, bent feet … dont they come from unreal sample, so why cant we play them as they were meant to be?"* · *"the turning animations are not using any of provided standing-turning clips"* · *"some civilians having 2 bags (or 2 different items) in the same hand"* · *"no voice (can you prepare some small talk sentences, man/woman voice …)"*
