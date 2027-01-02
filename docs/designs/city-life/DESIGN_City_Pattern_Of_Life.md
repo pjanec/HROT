@@ -696,6 +696,10 @@ graph TD
 `Home` link is a LATER step (B-2). **B-1 as built:** `TrafficDemand.Hourly` (`HourlyCurve`, appended; all 0 = flat, `HourWeight`), on the wire as three packed words (a byte per hour in tenths);
 `TrafficSwitchSystem.BackgroundTarget` = `TargetCars × HourWeight(h)` − the switched household cars, handed to the session (`TrafficRuntime.SetCarTarget` → `SetCarDensity` between steps, only when
 it changes). Rails: `EntityTrafficDemandWireTests.CE13446_…`, `PedestriansPanicIntoCiviliansTests.CE13446_TheBackgroundTarget_…` (red-proved: the household cars not taken off).
+**B-3 as built:** `BayRequest.For` (the row) + `.OnBehalfOf` (whose row — a car for its planner), appended, on the wire; the holder key = owner × 64 + row (`long`; `BayTable` 96 bays, 768 B); a bay
+is freed when RELEASED or when its holder ENTITY is gone (⚠ SUPERSEDES Q4's "a bay whose holder no longer asks is freed" — a planner asks for one row at a time and holds many). Rails:
+`BayGrantSystemTests.CE13446_APlannerHoldsABayPerTripRow_…` (red-proved: the row out of the key), `…CE13445_TheBayTable_HasNoWriterButTheGrantSystem` (`pl-lot-full` ⑥ by construction — a source
+scan; red-proved: a stray mention). `pl-lot-full`, `pl-open-lot` PASS.
 
 | **B-1** | where PL-5's profile lives | `TrafficDemand.Hourly` (24 weights, authored in the scenario; default flat); SUMO's background target = `TargetCars × Hourly[h]` **minus the household cars on the road as plain SUMO cars** (the switched ones — SumoSharp does not count external cars, `LiveCitySim.cs:1500`) ⇒ no trip counted twice | a second curve on the planner — two profiles drift |
 | **B-2** | where a household is | the trip table rows ARE the households: authored on the planner (≤ 32: its garage point, car type, the destinations) — PL-18's "household on the civilian's `Home`" deferred (no civilian need exist for a car to leave a garage) | one entity per household — hundreds of idle entities (the user: not idle) |

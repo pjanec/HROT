@@ -1415,6 +1415,9 @@ namespace Hrot.NED.Descriptors
         public short Bay;
         /// <summary>The wire's own enum (R-4295): 0 none · 1 reserve · 2 release.</summary>
         public byte Op;
+        /// <summary>⭐ CE-13446 B-3 (APPENDED) — the asker's row the bay is for, and whose row it is (0 = the asker's own).</summary>
+        public short For;
+        public int OnBehalfOf;
     }
 
     // ⭐ CE-13445 Q1 — the switch asked: the car's Brain group → the traffic node. Same QoS, on change.
