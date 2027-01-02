@@ -1299,6 +1299,32 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, w.Repo.GetComponentRO<InteractionChannel>(w.Unit).ActiveAction);                // the channel given back
         }
 
+        /// <summary>⭐ <c>CE-13469</c> — running for shelter he does not stop IN the doorway: a hair inside is not hidden; well in, he is, though not at his spot. 🔴 Red-proof: the footprint alone ⇒ he hides in the door.</summary>
+        [Fact]
+        public void CE13469_RunningForShelter_HeDoesNotStopInTheDoorway()
+        {
+            var w = new World();
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "bt-range.world.geojson")),
+                "bt-range", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            w.Repo.SetSingletonManaged(terrain);
+            var house = terrain.Buildings.Single(b => b.Label == "House A").Footprint;
+            var mid = new Vector2(house.Average(v => v.X), house.Average(v => v.Y));
+            var edge = (house[0] + house[1]) * 0.5f;   // the middle of one wall
+            var inward = Vector2.Normalize(mid - edge);
+            byte At(float deep)
+            {
+                w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(edge + inward * deep, 0f);
+                var p = CivilianBehavior.Defaults();
+                var ws = new CivilianBehavior.PanicState { Shelter = new Vector3(mid, 0f) };
+                CivilianBehavior.Shelter(ref p, ref ws, w.Unit, w.Repo);
+                return ws.Arrived;
+            }
+            Assert.Equal(0, At(0.1f));
+            Assert.Equal(0, At(0.8f));
+            Assert.Equal(1, At(1.5f));
+        }
+
         /// <summary>⭐⭐ <c>CE-13470</c> (unreal-ig: the wreck's driver "materialized next to car") — a hurt driver who can walk collects himself, then gets out of the standing car by his door; one who cannot waits in his seat for
         /// the medics. 🔴 Red-proof: the casualty not asked to get out ⇒ he sits there for good.</summary>
         [Theory]
