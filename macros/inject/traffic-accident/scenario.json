@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "Kind": "macro",
-  "description": "What: Living City E1 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9; CE-13364) - a TRAFFIC ACCIDENT: a civilian car (key @FrontCar) and a pickup (@RearCar), each with a driver, drive in the town's traffic one behind the other along the anchor's heading. The car stops at @Stop, 38 m ahead; the pickup, driven by a man who did not see it stop, runs into it at 8.2 m/s: the car's driver is badly hurt, the pickup's can walk; with `burns` on at 9.5 m/s: the car is wrecked and burns (RamTarget with Accident 1: nobody meant it, no hostile act). Both stand as wrecks and everyone aboard is hurt. Place it in a car lane, facing the way the lane drives, 100 m or more before a junction. Nobody is called: a witness who hears the crash does it (PL-8). Judge: the pickup hits the car, both stop and stay, the traffic queues behind them. Fail: they pass each other, or a car drives on.",
+  "description": "What: Living City E1 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9; CE-13364) - a TRAFFIC ACCIDENT: a civilian car (key @FrontCar) and a pickup (@RearCar), each with a driver, drive in the town's traffic one behind the other along the anchor's heading. The car stops at @Stop, 38 m ahead; the pickup, driven by a man who did not see it stop, runs into it at 8.2 m/s: the car's driver is badly hurt, the pickup's can walk; with `burns` on at 10.3 m/s: the car is wrecked and burns (RamTarget with Accident 1: nobody meant it, no hostile act). Both stand as wrecks and everyone aboard is hurt. Place it in a car lane, facing the way the lane drives, 100 m or more before a junction. Nobody is called: a witness who hears the crash does it (PL-8). Judge: the pickup hits the car, both stop and stay, the traffic queues behind them. Fail: they pass each other, or a car drives on.",
   "Anchor": {
    "Position": [
     0,
@@ -119,7 +119,7 @@
   "13364000-0000-4000-8000-000000000002": {
    "SimTransform": {
     "Position": [
-     0,
+     -6,
      0,
      0
     ],
@@ -177,7 +177,7 @@
   "13364000-0000-4000-8000-000000000012": {
    "SimTransform": {
     "Position": [
-     0,
+     -6,
      0,
      0
     ],
@@ -329,7 +329,7 @@
         "behavior": "RamTarget",
         "params": {
          "Target": "@FrontCar",
-         "Speed": 9.5,
+         "Speed": 10.3,
          "Accident": 1
         }
        }
