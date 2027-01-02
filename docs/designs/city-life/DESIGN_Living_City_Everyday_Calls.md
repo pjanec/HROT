@@ -1378,6 +1378,44 @@ graph TD
 | ✅ the HQ's answer to a theft call | ⭐ decided ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_Theft_Call_And_Till.md) #1): a SMALL police call naming the man — `RequestKind.Theft` (14) → `IncidentKind.Theft`, police only, the officers' job `Arrest` + `hunt`. ⭐ Built by aero's CE-13396 (`d649a7ffe5`): the witness's `CloseAct` call with a named man (this section's crime arm sets `Who`) is a `Theft`; a fight names nobody and stays a `Disturbance` — ⛔ no second switch |
 | ⏳ the till — THE PLAN *(steer #2, not built: it waits for a shopkeeper, E4 the shop robbery)* | ⭐ a shop robbery is the MUGGING of the man behind the counter: his till is a held item (`HeldItemKind` + one value), `Bags.Take` the one way it changes hands, `TakeBag` the verb (offered when he holds it and his hands are up), `CrimeActs` marks it a `Mugging` — ⛔ no till entity, no shop mechanism, no second "take" verb |
 
+### 14.5 The stolen car is the first place the police look *(tutorial, `2027-01-02`; CE-13491; the user, live: "police officer searching the place wont find him … while the stolen car with the thief is standing on the street"; build-state: BUILT)*
+
+Searched: `ArrestBehavior.Hunt`, `SuspectLook`, `IncidentPicture`, `Carjacking`, `TrafficStop`. The hunt looked for a MAN by his description; a man seated in a car is not seen, and nobody told the officer of a car.
+
+```mermaid
+sequenceDiagram
+  participant W as the witness
+  participant HQ as dispatch HQ
+  participant O as the officer (Arrest, hunt)
+  participant T as the man in the car
+  W->>HQ: Theft, subject = the thief
+  HQ->>HQ: StolenCarNetId = the car he sits in now
+  HQ->>O: Arrest {hunt, look, car}
+  O->>O: the car stands within 150 m: to its driver's door, at a run
+  alt somebody sits in it
+    O->>T: "come out" (ComplyAtCheckpoint)
+    alt he gets out
+      T->>O: hands up
+    else he stays 6 s (a player, a man who will not)
+      O->>T: Carjacking.PullOut (police): out, held down 8 s
+    end
+    O->>T: cuffed, searched, seated, driven off (Arrest as ever)
+  else it is empty
+    O->>O: the search goes on in rings round the CAR
+  end
+```
+*What it shows: one new step (`TakeOut`) between two existing ones; the "out, hands up" is the checkpoint's, the pull is the carjacker's.*
+
+| decision | why |
+|---|---|
+| a man at its wheel needs no other proof | he sits in the stolen car |
+| it drives: nobody runs after it | the hunt goes on; standing again, somewhere else, it is looked into again |
+| `CustodyVerb.Restrain` takes a man who is KNOCKED DOWN | a player never raises his hands; before, he could not be cuffed at all |
+| ⛔ rejected: the HQ orders the officer to the suspect himself | R-4466, CE-13396: a description goes out, never the man |
+| a policeman who knows of no enemy does not aim at what he hears beside him (`WeaponPostureOf.FaceHeard`) | 📐 he put his pistol on the man he had just taken out of the car |
+
+📐 `s6-stolen-car-searched` (a PLAYER drives 40 m and stays in his seat): the search starts 67 s · at the car 91 s · taken out 98 s · cuffed 104 s · in the police car 173 s · at the station 208 s. ⚠ Only the man at the WHEEL is looked for; a car farther than 150 m off is not. Rails: `AimAndFireExecutorTests.CE13491_*`.
+
 ## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
 
 ### ⭐⭐⭐ `INVENTORY` — **and it changes the row: ONE HALF IS ALREADY BUILT**
@@ -2111,6 +2149,7 @@ graph TD
 | CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
 | CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
 | CJ-4a *(as built `2027-01-01`, CE-13466)* | ⭐ seat 0's ROLE is Driver, as on every other traffic car | ⛔ it stayed a Passenger seat behind a door that serves the Driver. Since the use key boards by the door (CE-13420) a player there got "Get in", not "Drive": no wheel, and no crime (only *Drive* is a car theft), so no witness and no police. Rail over every type: `VehicleDoorsTests.CE13466_*` |
+| CJ-4b *(as built `2027-01-02`, CE-13492)* | ⭐ the AI carjacker boards as the DRIVER (`SeatRole.Driver`), upright. ⛔ Since CJ-4a he asked for a passenger seat and walked round to the other door (the user, live). ⭐ And a civilian by his class is threatened by fire only, whatever side his crime put him on (`TacticalGait.Threatened`): he crawled to the car at the sound of footsteps | — |
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 
