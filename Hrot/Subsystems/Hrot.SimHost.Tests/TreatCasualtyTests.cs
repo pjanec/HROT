@@ -79,6 +79,31 @@ namespace Hrot.SimHost.Tests
             Assert.True(Stabilised(w, casualty), "stabilised once the treatment time is up");
         }
 
+        /// <summary>⭐⭐ <c>CE-13472</c> — his work done he STANDS UP: nobody kneels on over a man who is treated. And a man called away in the middle of it stands up too.
+        /// 🔴 Before: the kneel was never taken back; the officer stayed crouched beside the man until the ambulance came.</summary>
+        [Fact]
+        public void CE13472_TreatedOrCalledAway_HeStandsUp()
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Tkb.Domain.StanceIntent>();
+            var medic = w.Man(0f, Max);
+            w.Repo.AddComponent(medic, new Fdp.Toolkit.Tkb.Domain.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+            Fdp.Toolkit.Tkb.Domain.StanceId Stance() => w.Repo.GetComponentRO<Fdp.Toolkit.Tkb.Domain.StanceIntent>(medic).TargetStance;
+            var casualty = w.Man(1f, 20f);
+            var ws = default(TreatCasualtyNodes.TreatState);
+            TreatCasualtyNodes.Treat(w.Repo, medic, casualty, 1f, ref ws);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Stance());
+            w.Advance(2f);
+            Assert.Equal(NodeStatus.Success, TreatCasualtyNodes.Treat(w.Repo, medic, casualty, 1f, ref ws));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, Stance());
+
+            ws = default;
+            TreatCasualtyNodes.Treat(w.Repo, medic, w.Man(1.2f, 20f), 10f, ref ws);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Stance());
+            TreatCasualtyNodes.Leave(w.Repo, medic, ref ws);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, Stance());
+        }
+
         /// <summary>
         /// ⭐⭐ THE ROW THAT KEEPS MD-4 ALIVE: stabilising is NOT healing. The man's health is untouched, so he is still Incapacitated and still
         /// needs a stretcher to the ambulance.
