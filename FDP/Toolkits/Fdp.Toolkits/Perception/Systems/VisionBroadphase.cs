@@ -171,7 +171,8 @@ namespace Fdp.Toolkit.Perception.Systems
 
         /// <summary>Walks the fine grid's OCCUPIED cells once (row-major, ⭐ CE-5099 — never the whole grid) and buckets every entry that can be SEEN — alive, with an
         /// <see cref="EntityInfo"/> — by coarse cell, with its force read once (not once per observer).</summary>
-        public void Rebuild(ISimulationView view, SpatialHashGrid grid)
+        /// <param name="tkb">⭐ <c>CE-13486</c> — the live TKB: a solver's snapshot has none of its own, and what an animal IS (one that attacks) stands there only.</param>
+        public void Rebuild(ISimulationView view, SpatialHashGrid grid, Fdp.Interfaces.ITkbDatabase? tkb = null)
         {
             foreach (var list in _coarse.Values) { list.Clear(); _pool.Push(list); }
             _coarse.Clear();
@@ -254,7 +255,8 @@ namespace Fdp.Toolkit.Perception.Systems
                     // ⭐⭐ CE-13379 — and an ANIMAL THAT ATTACKS: a stray is Neutral as the passers-by are. 📐 s6-dog-attack: it stood 3 m from a man for two minutes and nobody saw it
                     //   ⭐ and one of a kind that attacks, calm too (CE-13425). 📐 lc-showcase-dog-attack: police and dog both Neutral; the dog had let go of its man, and the officer walked past it at 1.5 m
                     if (Fdp.Toolkit.Animals.Animals.IsDangerous(view, entity)
-                        || view is EntityRepository w && Fdp.Toolkit.Civilians.AnimalInView.Attacks(w, entity)) force = SeenByAll;
+                        || (tkb != null ? Fdp.Toolkit.Civilians.AnimalInView.Attacks(view, tkb, entity)
+                                        : view is EntityRepository w && Fdp.Toolkit.Civilians.AnimalInView.Attacks(w, entity))) force = SeenByAll;
 
                     var pos = grid.Positions[head];
                     long key = Key(Cell(pos.X), Cell(pos.Y));
@@ -315,13 +317,13 @@ namespace Fdp.Toolkit.Perception.Systems
 
         /// <summary>This thread's broadphase, rebuilt from <paramref name="grid"/> when <paramref name="view"/> or its tick
         /// changed since this thread last asked.</summary>
-        public VisionBroadphase For(ISimulationView view, SpatialHashGrid grid)
+        public VisionBroadphase For(ISimulationView view, SpatialHashGrid grid, Fdp.Interfaces.ITkbDatabase? tkb = null)
         {
             var slot = _slots.Value!;
             if (!ReferenceEquals(view, slot.BuiltFor) || view.Tick != slot.BuiltTick)
             {
                 long t0 = Fdp.Toolkit.Diagnostics.QueryTimings.Begin();   // ⭐ CE-3427
-                slot.Broadphase.Rebuild(view, grid);
+                slot.Broadphase.Rebuild(view, grid, tkb);
                 Fdp.Toolkit.Diagnostics.QueryTimings.End(S_Rebuild, t0);
                 slot.BuiltFor  = view;
                 slot.BuiltTick = view.Tick;

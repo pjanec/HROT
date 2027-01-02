@@ -954,6 +954,16 @@ sufficient**, and the missing half was only visible once the rail ran.
 
 ⭐ **Shown in the nice city** *(CE-13400, `2026-12-31`)*: `demos/living-city/lc-showcase-window-rescue` on `demo-city-green` — the same play at the same house template in a terraced street (`res-sgn-06`), onlookers across the road; the feature test stays `s6-window-rescue`.
 
+⭐⭐ **CE-13489** *(behaviors, `2027-01-02`; the user live: *"civilian needed"* · *"i would also expect ambulance to come and take the saved civilian"*)*
+
+| | |
+|---|---|
+| ✅ the man at the window | a civilian (TKB 1101), no weapon |
+| ✅ the commander's call | `FireResponse.CallForThem` — a **`ManDown`** call to the CCS the moment a crewman is sent in, once. ⛔ A `Casevac` opened a MAJOR incident whose ambulance waits for the police to secure it; ⛔ called once he was laid down, he had bled out (117 s) first |
+| ✅ out first, then first aid | `LadderRescue` ends with the shared treat step (CE-13328's `TreatStep`) where he is laid down: he lives (2 HP at 250 s, was dead at 117 s) |
+| ✅ the services | the shared blocks `services/hospital` · `services/police-station` · `services/emergency-services` (as `lc-showcase-street-robbery`): the onlooker's call makes the fire a MAJOR incident, which only police can secure |
+| ⛔ **BLOCKED — the medics are never ordered out** | 📐 both ambulances reach `Working` 10.4 m from their stands (510, 150) / (460, 150) — the stands lie 10 m off the road — and stop, their drive ended (`NavigationIntent.Mode None`). `IncidentScene.OrderMedics` never orders the medics (their journals empty to 365 s): `OnItsStand` wants 10 m, and the held-for-good branch needs the car in the stand book, while `StandOf` answers the RVP for a car the book does not hold. Which is the case here is NOT readable from the recording (the book's inline arrays are not served) ⇒ an instrumented probe of `Stands.HeldBy` is the next step. Rows red: "an ambulance comes within 120 s" (held at 206.5 s) · "it loads him" · "to the hospital" |
+
 ## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-weapon-in-view` 15 / 15)*
 
 ### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
@@ -1970,6 +1980,7 @@ graph TD
 | the sniper circled the standing buffalo for four minutes with `FireAtTarget` and never raised his rifle | `ShootAnimal`: he shoots what he SEES; the order designates the animal, which lifts the hold on a neutral for it alone |
 | the police car stood where the buffalo had died for 65 s: closing sends home only what stands at a stand of the scene | a car that FOLLOWED goes home from where it is |
 | a passer-by phoned the sniper's shots in 64 s after it was over; the HQ had forgotten the incident after 60 s, opened a MAJOR one, and the two policemen cordoned a street | a closed animal incident is kept 300 s (`IncidentPicture.KeptSeconds`) |
+| ⭐ **CE-13486** (the user, live; reproduced in 1 of 8 real-time runs): the buffalo calmed down at 38 s and from then on NOBODY saw it, 30 m away with a clear line; the sniper circled 180 s, the helicopter gave up, the incident closed with it alive. The rule "an animal that attacks is seen calm too" (CE-13425) asks its TYPE, and the solver's snapshot has no TKB | the eyes and the thermal sight get the live TKB (`EqsModule.ForTerrainHost` → `VisualSensorGenerator` → `VisionBroadphase`). Proof: that recording branched live at 60 s ⇒ seen within 1 s, down at 69 s, closed at 71 s. Rails: `VisionBroadphaseTests.CE13379_*` (snapshot), `PerceptionGridSharingTests.*_CE13486`. ⚠ A regression run always takes the same path, and there it never calmed down: a chance situation is judged over several real-time runs |
 | a man 23 m from the dead buffalo cowered for good: it died in its charge, flag and all | an animal that is down frightens nobody |
 | `lc-showcase-buffalo`: sent home from a park, the police car asked for its way every tick and never left: "on the scene, not slow" (CE-13434), for a move through the traffic that cannot be slower | only its OWN driving is asked again slower (`EmergencyRunState.Own`); every emergency vehicle sent home from off the road |
 

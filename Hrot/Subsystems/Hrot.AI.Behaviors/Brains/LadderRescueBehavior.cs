@@ -68,6 +68,9 @@ namespace Hrot.AI.Behaviors.Brains
             public PickUpNodeParams Take;
             public CgfNodes.MoveToLocationParams Bring;
             public PutDownNodeParams Leave;
+            /// <summary>⭐ <c>CE-13489</c> — first aid where he laid him down (CarryCasualty's own treat step, CE-13328).</summary>
+            public TreatCasualtyNodes.TreatParams Aid;
+            public TreatCasualtyNodes.TreatState Aiding;
         }
 
         [BehaviorResolver(BehaviorNames.LadderRescue)]
@@ -78,6 +81,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Ladder.Casualty = him;
             block.Take = new PickUpNodeParams { Casualty = him, Mode = Fdp.Toolkit.Behavior.Components.CarryMode.Carried };   // ⭐ on the shoulder: nobody is dragged down a ladder
             block.Bring = new CgfNodes.MoveToLocationParams { X = authored.X, Y = authored.Y, ArrivalRadius = CarryCasualtyBehavior.ArrivalRadius, Speed = CarryNodes.DefaultSpeed };
+            block.Aid = new TreatCasualtyNodes.TreatParams { Casualty = him, Seconds = TreatCasualtyNodes.DefaultTreatSeconds };
         }
 
         [Behavior(BehaviorNames.LadderRescue, Classes = new[] { "Infantry", "SecurityForce" }, Params = typeof(LadderRescueParamsJsonDto), Categories = BehaviorCategory.Civilian,
@@ -89,7 +93,10 @@ namespace Hrot.AI.Behaviors.Brains
                     .StatefulAction(bb => bb.Ladder, bb => bb.Raising, Raise)
                     .Action(bb => bb.Take, CarryNodes.PickUp)
                     .Action(bb => bb.Bring, CgfNodes.Action_WriteMoveToChannel)
-                    .Action(bb => bb.Leave, CarryNodes.PutDown));
+                    .Action(bb => bb.Leave, CarryNodes.PutDown)
+                    // ⭐⭐ CE-13489 — OUT FIRST, THEN FIRST AID: the treat step CarryCasualty runs before its lift (CE-13328), here AFTER the carry — nobody kneels in the burning
+                    //   room. 📐 lc-showcase-window-rescue: laid down untreated he bled to death at 117 s, before the ambulance could come
+                    .StatefulAction(bb => bb.Aid, bb => bb.Aiding, TreatCasualtyNodes.TreatStep));
 
         /// <summary>
         /// The ladder: which window (the scene's query), to the wall, <see cref="RaiseSeconds"/> of work facing it, then the ladder is asked for and waited for: it is acknowledged only once the bake that

@@ -66,4 +66,23 @@ public sealed class PerceptionGridSharingTests
         using var bare = new EqsModule();
         Assert.False(bare.FollowsTerrain);
     }
+
+    /// <summary>
+    /// ⭐ CE-13486 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §17.3c) — the eyes and the thermal sight of a host read its LIVE TKB: the solver's snapshot has none, so a buffalo that had
+    /// calmed down was seen by nobody. 🔴 Red-proof: the TKB not passed in <c>ForTerrainHost</c> ⇒ null.
+    /// </summary>
+    [Fact]
+    public void TheTerrainHostFactory_HandsTheSensorsTheLiveTkb_CE13486()
+    {
+        using var world = new EntityRepository();
+        using var module = EqsModule.ForTerrainHost(world);
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var registry = (Fdp.Toolkit.Spatial.Eqs.EqsTemplateRegistry)Fdp.Toolkit.Spatial.Eqs.EqsTemplateRegistry.InstallDefault(world);
+        foreach (uint id in new[] { Fdp.Toolkit.Perception.Sensors.VisualPerception.BlueprintId, Fdp.Toolkit.Perception.Sensors.ThermalPerception.BlueprintId })
+        {
+            Assert.True(registry.TryGetTemplate(id, out var template));
+            Assert.Same(db, Assert.IsType<Fdp.Toolkit.Perception.Sensors.VisualSensorGenerator>(template.Generator).Tkb);
+        }
+    }
 }
