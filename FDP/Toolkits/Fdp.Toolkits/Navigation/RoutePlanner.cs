@@ -194,6 +194,39 @@ namespace Fdp.Toolkit.Navigation
             return AppendNavmesh(navmesh, q.Start, q.End, q.LayerMask, doors) ? Finish(out distance, NavigationBackend.Navmesh) : null;
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — how far along the road (m) from the point beside it a vehicle joins it, and leaves it.</summary>
+        public const float MergeM = 12f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13461</c> — a vehicle joins the road AHEAD of where it stands, on a slant, and leaves it the same way. ⛔ It joined at the point beside it: a right angle into the lane, which the corner rounding opened outward —
+        /// 📐 <c>lc-showcase-armed-response</c>: a car in the next lane, facing its way, got a path that began 0.6 m BACKWARDS and ran 1.7 m past its lane; one facing away was led the long way round (260°). At most a third of the road
+        /// leg, and never past the road's first bend (the slant would cut the corner). 0 B.
+        /// </summary>
+        internal static void MergeAhead(List<Vector3> road, bool atEnd)
+        {
+            int n = road.Count;
+            if (n < 2) return;
+            Vector3 P(int i) => road[atEnd ? n - 1 - i : i];
+            float total = 0f;
+            for (int i = 1; i < n; i++) total += Vector2.Distance(Xy(road[i - 1]), Xy(road[i]));
+            float left = MathF.Min(MergeM, total / 3f);
+            var first = Xy(P(1)) - Xy(P(0));
+            if (left < 1f || first.LengthSquared() < 1e-6f) return;
+            first = Vector2.Normalize(first);
+            int drop = 0; var at = P(0);
+            for (int i = 1; i < n && left > 0f; i++)
+            {
+                var step = Xy(P(i)) - Xy(P(i - 1));
+                float length = step.Length();
+                if (length < 1e-4f) { drop = i; continue; }
+                if (Vector2.Dot(step / length, first) < 0.985f) break;   // ~10°: the road bends here
+                if (length >= left) { at = Vector3.Lerp(P(i - 1), P(i), left / length); drop = i - 1; left = 0f; }
+                else { left -= length; at = P(i); drop = i; }
+            }
+            if (atEnd) { road.RemoveRange(n - drop, drop); road[^1] = at; }
+            else { road.RemoveRange(0, drop); road[0] = at; }
+        }
+
         private NavigationBackend? EmitRoadRoute(in RouteQuery q, in RoadNetworkBlob roads, INavmeshProvider? navmesh,
             Fdp.Toolkit.Terrain.DoorStates? doors, RoadAccess entry, RoadAccess exit, out float distance, NavigationBackend backend)
         {
@@ -208,6 +241,7 @@ namespace Fdp.Toolkit.Navigation
             _road.Clear();
             _router.EmitLeg(roads, _road, (seg, along, p) => RoadHeights.At(roadsCopy, seg, along, p, world));
             // ⭐⭐ CE-18136 / CE-15053 (found twice the same day) — it joins and leaves the road IN ITS LANE. 📐 lc-showcase-square: joined at the centre line, the route ran 4 m to the middle of the street and back to the lane: a hairpin
+            if (IsVehicleLayer(q.LayerMask)) { MergeAhead(_road, atEnd: false); MergeAhead(_road, atEnd: true); }
             var entry3 = _road[0];
             var exit3 = _road[^1];
             // access leg

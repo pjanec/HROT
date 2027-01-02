@@ -5144,6 +5144,48 @@ namespace CarKinem.Tests.Systems
             Assert.True(off < 0.2f && swing < 5f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees"));
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-13461</c> — the scene at 68 s of lc-showcase-armed-response: a patrol car parked in the next lane, one officer stepped out 0.8 m into this one, he sets off along the street as the car comes, the other officer on the far side. The car moves
+        /// over ONCE and comes back once: its heading changes side no more than that, by less than 20°. 🔴 Red-proof: the line not shifted (<c>AsideOfPeople</c> = 0) ⇒ the avoidance swings it.</summary>
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(2.4f)]
+        public void CE13461_PastOfficersGettingOut_ItMovesOverOnce(float walks)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-40f, -40f), Quaternion.Identity, new[] { new Vector3(-40f, -40f, 0f), new Vector3(50f, -40f, 0f) }, startSpeed: 8f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            StandingCar(repo, new Vector3(0f, -36.8f, 0f));
+            var at = new[] { new Vector2(0.4f, -39.2f), new Vector2(0.4f, -34.6f) };
+            var men = new Entity[2];
+            for (int m = 0; m < 2; m++) { men[m] = StandingCar(repo, new Vector3(at[m], 0f)); repo.SetComponent(men[m], VehiclePresets.GetPreset(VehicleClass.Pedestrian)); }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float most = 0f, off = 0f, nearest = float.MaxValue; int changes = 0, side = 0; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 30 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                for (int m = 0; m < 2; m++)
+                {
+                    bool goes = walks > 0f && i > 4 * 60;
+                    if (goes) at[m].X += walks / 60f;
+                    repo.SetComponent(men[m], new SimTransform { Position = new Vector3(at[m], 0f), Rotation = Quaternion.Identity }); repo.SetComponent(men[m], new SimVelocity { Linear = new Vector3(goes ? walks : 0f, 0f, 0f) });
+                }
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = new Vector2(f3.X, f3.Y);
+                float yaw = MathF.Atan2(f.Y, f.X) * 57.3f; most = MathF.Max(most, MathF.Abs(yaw)); off = MathF.Max(off, MathF.Abs(t.Position.Y + 40f));
+                int s = yaw > 4f ? 1 : yaw < -4f ? -1 : 0; if (s != 0 && s != side) { changes++; side = s; }
+                var d = at[0] - new Vector2(t.Position.X, t.Position.Y);
+                float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {t.Position.X:F0},{t.Position.Y + 40f:F1},{yaw:F0}"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            string what = System.FormattableString.Invariant($"{changes} sides, {most:F0} degrees, {off:F1} m out, {nearest:F2} m from him:") + log;
+            Assert.True(there, what);
+            Assert.True(nearest > 0.4f, what);
+            Assert.True(changes <= 2 && most < 20f && off < 2.5f, what);
+        }
+
         /// <summary>⭐⭐ <c>CE-13461</c> — a car coming the other way in the next lane (3.2 m aside) is passed straight; one that cuts across into its lane is still given way to. 🔴 Red-proofs: oncoming not asked ⇒ row 1 · what it crosses not asked ⇒ row 2.</summary>
         [Theory]
         [InlineData(0f, true)]
