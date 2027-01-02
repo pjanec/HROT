@@ -42,15 +42,12 @@
       "before": "medicsAtCcs"
     },
     {
-      "name": "and carries him to the CCS",
+      "name": "and then he lies at the CCS: carried there, or treated where he lay when it was set up beside him (CE-19058)",
       "on": "close",
       "who": "Casualty 1",
-      "point": [
-        150,
-        147,
-        0
-      ],
+      "from": "CCS 1",
       "m": 8,
+      "after": "a policeman stabilises him BEFORE any medic comes (C1 holds: the medics wait for secure)",
       "before": "medicsAtCcs"
     },
     {
@@ -78,11 +75,7 @@
       "name": "the walking wounded goes to the CCS himself when a medic tells him (CE-13361) - no medic walks after him",
       "on": "close",
       "who": "Casualty 2",
-      "point": [
-        150,
-        147,
-        0
-      ],
+      "from": "CCS 1",
       "m": 8
     },
     {
