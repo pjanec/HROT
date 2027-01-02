@@ -5,7 +5,7 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — **idle — waiting for a handoff** *(`2027-01-02` 00:00)*
+## ⭐⭐⭐ NOW — [CE-13472](HANDOFF_Coordinator_To_Tutorial_Officer_At_A_Casualty.md) the officer at a casualty, the carry's pace *(`2027-01-02` 00:25)*
 
 ✅ CE-13466, CE-13467: [note](NOTE_Tutorial_To_Coordinator_Stolen_Car_And_Open_By_Path_Done.md), smoke 78 / 78.
 
