@@ -1442,7 +1442,7 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
-## ⭐ U-104 From the second showcase round (`2027-01-02`) — the IG's queue *(unreal-ig; build-state: DESIGN — A–E, K, N, Q in the source, not built; M committed; the rest open)*
+## ⭐ U-104 From the second showcase round (`2027-01-02`) — the IG's queue *(unreal-ig; build-state: A–E, K, M, N, O, P, Q BUILT — lab ✅ (A C D E B O P), tests 49/49; live ⏳; F G H I J L open)*
 
 The user watched buffalo, traffic-stop, weapon-in-view, window-rescue and street-fight live (recordings kept: see the coordinator notes of the day). HROT's findings went to the coordinator; these are the IG's.
 
@@ -1453,7 +1453,7 @@ The user watched buffalo, traffic-stop, weapon-in-view, window-rescue and street
 | C | the firefighters carry a rifle | any mount category but grenade / unknown was taken for a firearm — theirs is `WaterCannon` (`Fire_Hose`) | a firearm is smallarms / machinegun / atgm / rocket; any other category is logged once and holds nothing (in the source) |
 | D | the incendiary device drawn as a standing machine gun | a placed charge (every mount grenade, `explosive_charge`) fell to the armed-item look | `IsPlacedCharge`: the IED model for a home-made one (IED / incendiary), else the C4 block, on the ground (in the source) |
 | E | "Man with a pistol" drawn as a woman | the IG never read the DPS `Appearance` topic (`Sex`, `AgeClass`, `IsWoman`, `IsChild`, `Seed`) — the crowd body is random | subscribe; the crowd body by sex and age class |
-| F | the buffalo's legs drawn unsorted | its materials likely came in as translucent | opaque blend; lab |
+| F | the buffalo's legs drawn unsorted | ⛔ NOT translucency (measured: its one material is opaque) — the mesh or its rig | a lab picture of the buffalo next |
 | G | the rifleman's hands 30+ cm apart; the police pistol in an open hand | the Mixamo retargets | 🔒 user: *"the animation would look good with any rifle if the hands are put closer to each other when aiming standing - no need for per-frame IK"* ⇒ a BAKED correction: the left arm turned in onto the foregrip, fingers closed on the pistol grip, once per skeleton |
 | H | ladder climbing not facing the building (firefighter, crowd body); the carry down slides vertically into the wall | HROT's path is tilted and faces the wall (measured) — the IG's ladder drawing on the non-soldier kits, and the carry ignoring the tilt | lab: the ladder on each kit, the carried pair along the ladder line |
 | I | the casualty laid face up, then turning face down | the placed clip's end vs the casualty's lying pose | lab |
