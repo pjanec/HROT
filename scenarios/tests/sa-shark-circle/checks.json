@@ -1,0 +1,66 @@
+{
+ "$doc": "docs/designs/animals/DESIGN_Sea_Animals.md section 5 (CE-13481). (R) realism rows strict, (F) feature rows.",
+ "runFor": 130,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the shark circles the boat: 10 to 20 m from her for a minute",
+   "on": "field",
+   "who": "Shark",
+   "path": "AnimalState.Mode",
+   "op": "==",
+   "value": "Circling",
+   "for": 60
+  },
+  {
+   "name": "(R1) while it circles it is never farther than 24 m",
+   "never": {
+    "on": "far",
+    "who": "Shark",
+    "from": "Swift",
+    "m": 24
+   },
+   "after": 35,
+   "before": 110
+  },
+  {
+   "name": "(R2) nor nearer than 9 m",
+   "never": {
+    "on": "close",
+    "who": "Shark",
+    "from": "Swift",
+    "m": 9
+   }
+  },
+  {
+   "name": "(F2) it tightens: within 14 m late in the round",
+   "on": "close",
+   "who": "Shark",
+   "from": "Swift",
+   "m": 14,
+   "after": 80
+  },
+  {
+   "name": "(F3) its fin stands out of the water all the way round",
+   "never": {
+    "on": "field",
+    "who": "Shark",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.65
+   },
+   "after": 20,
+   "before": 110
+  },
+  {
+   "name": "(R3) nobody on the boat is hurt",
+   "never": {
+    "on": "field",
+    "who": "Coxswain",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  }
+ ]
+}

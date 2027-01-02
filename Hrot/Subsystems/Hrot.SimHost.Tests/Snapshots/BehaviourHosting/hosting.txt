@@ -9,8 +9,9 @@ AirborneJump | hostedInput=Hrot.Map.Definitions.Behavior.AirborneJumpParamsJsonD
 AlightAndWalk | hostedInput=Hrot.AI.Behaviors.Brains.AlightAndWalkParams | inputBytes=96
 AllMustPass | hostedInput=- | inputBytes=144
 AmphibiousAssault | hostedInput=Hrot.Map.Definitions.Behavior.AmphibiousAssaultParamsJsonDto | inputBytes=40
-AnimalControl | hostedInput=Hrot.Map.Definitions.Behavior.AnimalControlParamsJsonDto | inputBytes=200
+AnimalControl | hostedInput=Hrot.Map.Definitions.Behavior.AnimalControlParamsJsonDto | inputBytes=208
 AnimalHsm | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
+AnimalHuntFromAir | hostedInput=Hrot.Map.Definitions.Behavior.AnimalHuntFromAirParamsJsonDto | inputBytes=72
 ArcheryScore | hostedInput=- | inputBytes=168
 ArmedResponse | hostedInput=Hrot.Map.Definitions.Behavior.ArmedResponseParamsJsonDto | inputBytes=1752
 Arrest | hostedInput=Hrot.Map.Definitions.Behavior.ArrestParamsJsonDto | inputBytes=248
@@ -43,13 +44,14 @@ BreakUpFight | hostedInput=Hrot.Map.Definitions.Behavior.BreakUpFightParamsJsonD
 BurstDiscipline | hostedInput=- | inputBytes=176
 CabinVehicle | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 CanopyTeamFlight | hostedInput=Hrot.Map.Definitions.Behavior.CanopyTeamFlightParamsJsonDto | inputBytes=1896
+CarTrip | hostedInput=Hrot.AI.Behaviors.Brains.CarTripParams | inputBytes=144
 CarryCasualty | hostedInput=Hrot.Map.Definitions.Behavior.CarryCasualtyParamsJsonDto | inputBytes=104
 CarryWeapon | hostedInput=Hrot.Map.Definitions.Behavior.CarryWeaponParamsJsonDto | inputBytes=124
 CasualtyCare | hostedInput=Hrot.Map.Definitions.Behavior.CasualtyCareParamsJsonDto | inputBytes=1520
 Checkpoint | hostedInput=Hrot.Map.Definitions.Behavior.CheckpointParamsJsonDto | inputBytes=1568
 CircleRaid | hostedInput=Hrot.Map.Definitions.Behavior.CircleRaidParamsJsonDto | inputBytes=136
 CityPatrol | hostedInput=Hrot.Map.Definitions.Behavior.CityPatrolParamsJsonDto | inputBytes=216
-CivilianHsm | hostedInput=Hrot.Map.Definitions.Behavior.CivilianParamsJsonDto | inputBytes=880
+CivilianHsm | hostedInput=Hrot.Map.Definitions.Behavior.CivilianParamsJsonDto | inputBytes=936
 CivilianReact | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 CivilianSop | hostedInput=- | inputBytes=0
 ClearArea | hostedInput=Hrot.Map.Definitions.Behavior.ClearAreaParamsJsonDto | inputBytes=2016
@@ -103,7 +105,7 @@ DroneStrike | hostedInput=Hrot.AI.Behaviors.Brains.DroneStrikeOrder | inputBytes
 DroneTeam | hostedInput=Hrot.Map.Definitions.Behavior.DroneTeamParamsJsonDto | inputBytes=28
 Eject | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 Embark | hostedInput=Hrot.Map.Definitions.Behavior.EmbarkParamsJsonDto | inputBytes=40
-EmergencyRun | hostedInput=Hrot.AI.Behaviors.Orders.EmergencyRunOrder | inputBytes=160
+EmergencyRun | hostedInput=Hrot.AI.Behaviors.Orders.EmergencyRunOrder | inputBytes=168
 EngageAircraft | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 EnterGarage | hostedInput=Hrot.AI.Behaviors.Brains.GarageParams | inputBytes=96
 EvadeAndSignal | hostedInput=Hrot.Map.Definitions.Behavior.EvadeAndSignalParamsJsonDto | inputBytes=256
@@ -125,6 +127,7 @@ Flank | hostedInput=- | inputBytes=0
 FloatingBridgeEngineerLayBridge | hostedInput=Hrot.AI.Behaviors.Orders.LayBridgeOrder | inputBytes=68
 FloatingBridgeEngineerRecoverBridge | hostedInput=Hrot.AI.Behaviors.Orders.RecoverBridgeOrder | inputBytes=68
 FlyDisplay | hostedInput=Hrot.Map.Definitions.Behavior.FlyDisplayParamsJsonDto | inputBytes=56
+FollowAnimal | hostedInput=Hrot.Map.Definitions.Behavior.FollowAnimalParamsJsonDto | inputBytes=56
 FollowRoute | hostedInput=- | inputBytes=16
 GreyZoneDash | hostedInput=- | inputBytes=120
 HeartRate | hostedInput=- | inputBytes=200
@@ -136,6 +139,7 @@ HoldAndCall | hostedInput=Hrot.Map.Definitions.Behavior.HoldAndCallParamsJsonDto
 HoldArea | hostedInput=- | inputBytes=256
 HoldStance | hostedInput=Hrot.Map.Definitions.Behavior.HoldStanceParamsJsonDto | inputBytes=1
 HoldTheLine | hostedInput=Hrot.Map.Definitions.Behavior.HoldTheLineParamsJsonDto | inputBytes=88
+HouseholdPlanner | hostedInput=- | inputBytes=160
 HsmChannelE2E | hostedInput=Hrot.AI.Behaviors.Brains.HsmChannelE2EParams | inputBytes=52
 HsmCuratedBindingDemo | hostedInput=- | inputBytes=0
 HsmOrthogonalRegions | hostedInput=- | inputBytes=0
@@ -173,6 +177,8 @@ NoHarm | hostedInput=- | inputBytes=296
 NoShootHits | hostedInput=- | inputBytes=176
 OperatorControl | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 PackUpWeapon | hostedInput=Hrot.Map.Definitions.Behavior.PackUpWeaponParamsJsonDto | inputBytes=124
+ParkHidden | hostedInput=Hrot.Map.Definitions.Behavior.ParkHiddenParamsJsonDto | inputBytes=40
+ParkInLot | hostedInput=Hrot.Map.Definitions.Behavior.ParkInLotParamsJsonDto | inputBytes=84
 ParkedBomb | hostedInput=Hrot.Map.Definitions.Behavior.ParkedBombParamsJsonDto | inputBytes=68
 PassengerUnderFire | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 PersonAttack | hostedInput=Hrot.AI.Behaviors.Orders.AttackOrder | inputBytes=2136
@@ -222,6 +228,7 @@ Sentry | hostedInput=- | inputBytes=16
 SetDepth | hostedInput=Hrot.Map.Definitions.Behavior.SetDepthParamsJsonDto | inputBytes=1
 SetUpWeapon | hostedInput=Hrot.Map.Definitions.Behavior.SetUpWeaponParamsJsonDto | inputBytes=124
 ShelterFromAir | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
+ShootAnimal | hostedInput=Hrot.Map.Definitions.Behavior.ShootAnimalParamsJsonDto | inputBytes=48
 SitDown | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 SpotForFire | hostedInput=Hrot.AI.Behaviors.Orders.SpotForFireOrder | inputBytes=104
 SquadAirborneExit | hostedInput=Hrot.Map.Definitions.Behavior.SquadAirborneExitParamsJsonDto | inputBytes=1896
@@ -294,6 +301,7 @@ TrafficStopTalk | hostedInput=Hrot.Map.Definitions.Behavior.TrafficStopTalkParam
 TrenchClear | hostedInput=Hrot.Map.Definitions.Behavior.TrenchClearParamsJsonDto | inputBytes=1792
 Trigger | hostedInput=- | inputBytes=288
 TriggerIed | hostedInput=Hrot.Map.Definitions.Behavior.TriggerIedParamsJsonDto | inputBytes=24
+TripBySumo | hostedInput=Hrot.Map.Definitions.Behavior.TripBySumoParamsJsonDto | inputBytes=40
 UnitRelayBreakContact | hostedInput=Hrot.AI.Behaviors.Orders.BreakContactOrder | inputBytes=32
 UnitRelayMove | hostedInput=Hrot.AI.Behaviors.Orders.MoveOrder | inputBytes=32
 UrbanMovement | hostedInput=- | inputBytes=308

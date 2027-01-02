@@ -35,7 +35,8 @@
     "Name": "CityPatrol",
     "Params": {
      "PatrolRadiusMetres": 60.0,
-     "Speed": 4.0
+     "Speed": 4.0,
+     "Parked": true
     },
     "Origin": "Superior"
    },
@@ -258,7 +259,8 @@
     "Name": "CityPatrol",
     "Params": {
      "PatrolRadiusMetres": 60.0,
-     "Speed": 6.0
+     "Speed": 6.0,
+     "Parked": true
     },
     "Origin": "Superior"
    },
