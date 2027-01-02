@@ -5144,6 +5144,32 @@ namespace CarKinem.Tests.Systems
             Assert.True(off < 0.2f && swing < 5f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees"));
         }
 
+        /// <summary>⭐⭐ <c>CE-13461</c> — a car coming the other way in the next lane (3.2 m aside) is passed straight; one that cuts across into its lane is still given way to. 🔴 Red-proofs: oncoming not asked ⇒ row 1 · what it crosses not asked ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(0f, true)]
+        [InlineData(-2f, false)]
+        public void CE13461_AnOncomingCarInItsOwnLane_IsNoReasonToSwerve(float across, bool straight)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            var n = StandingCar(repo, new Vector3(30f, -36.8f, 0f));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float off = 0f;
+            for (int i = 0; i < 5 * 60; i++)
+            {
+                float x = 30f - 8f * i / 60f, y = -36.8f;   // the second one is about to cut in: still in its lane, moving across
+                repo.SetComponent(n, new SimTransform { Position = new Vector3(x, y, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+                repo.SetComponent(n, new SimVelocity { Linear = new Vector3(-8f, across, 0f) });
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                off = MathF.Max(off, MathF.Abs(repo.GetComponent<SimTransform>(e).Position.Y + 40f));
+            }
+            pool.Dispose(); repo.Dispose();
+            if (straight) Assert.True(off < 0.2f, $"it swerved {off:F2} m");
+            else Assert.True(off > 0.3f, $"it did not give way ({off:F2} m)");
+        }
+
         /// <summary>⭐⭐ <c>CE-13461</c> — a man who stands 0.8 m into its lane: it goes round him, touches him not, and swings no wider than that takes (3.5 m and 39° before). 🔴 Red-proof: the push of the avoidance taken whole ⇒ too wide.</summary>
         [Theory]
         [InlineData(0.8f, 0f)]

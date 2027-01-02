@@ -119,7 +119,8 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
                 if (!holding) world.AddComponent(e, new TrafficShadowFollow { Seen = 0, At = now, IntentId = intentId });
                 if (!holding || now - f.At < RefusedHoldSeconds)
                 {
-                    if (nav.IsBlocked == 0) { nav.IsBlocked = 1; world.SetComponent(e, nav); }
+                    // ⭐ CE-13461 — it stands while it waits, and says so: 📐 lc-showcase-armed-response, a police car stood 8 s with the 6 m/s it had, and the ambulance swerved 4 m for it
+                    if (nav.IsBlocked == 0) { nav.IsBlocked = 1; world.SetComponent(e, nav); ResetMotion(world, e); }
                     continue;
                 }
                 // ⭐ CE-9020 ③ — SUMO would not take it: the traffic leg ends here, and the executor drives on (MoveToExecutor).
@@ -232,7 +233,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         }
     }
 
-    // Taken back: our kinematics resume at rest, where the shadow left the body.
+    // Taken back, or waiting to be taken: at rest, where the shadow (or its own drive) left the body.
     private static void ResetMotion(EntityRepository world, Entity e)
     {
         if (world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(e))

@@ -2938,10 +2938,19 @@ namespace CarKinem.Systems
         /// <summary>⭐⭐ <c>CE-13461</c> — <paramref name="other"/> stands still, and the hull driving along <paramref name="way"/> passes it with <see cref="StandsBesideMarginM"/> to spare (a vehicle as it is turned; a person by his body). 0 B.</summary>
         private static bool StandsBesideTheWay(EntityRepository repo, Entity other, Vector2 at, Vector2 self, Vector2 way, in VehicleParams p)
         {
-            if (way.LengthSquared() < 1e-6f || !Stands(repo, other)) return false;
+            if (way.LengthSquared() < 1e-6f) return false;
             var dir = Vector2.Normalize(way);
+            if (!Stands(repo, other) && !Oncoming(repo, other, dir)) return false;
             var to = at - self;
             return MathF.Abs(to.X * dir.Y - to.Y * dir.X) >= p.Width * 0.5f + BesideReach(repo, other, at, way);
+        }
+
+        /// <summary>⭐ <c>CE-13461</c> — a vehicle coming the other way: on its own side, with room, it is no reason to swerve (📐 1643 at 317 s: 4 m out and back for a car 1 m clear in the opposite lane). One that cuts across needs more room by what it crosses in a second.</summary>
+        private static bool Oncoming(EntityRepository repo, Entity other, Vector2 dir)
+        {
+            if (!repo.HasComponent<SimVelocity>(other) || Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, other)) return false;
+            var v = repo.GetComponentRO<SimVelocity>(other).Linear;
+            return v.X * dir.X + v.Y * dir.Y < 0f;
         }
 
         /// <summary>A vehicle that stands; a person who stands or WALKS (📐 the officer set off as the car came past him, and the whole push was back).</summary>
@@ -2960,12 +2969,12 @@ namespace CarKinem.Systems
         {
             var dir = way.LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(way);
             float reach = PersonHalfM + PersonBesideMarginM;
-            if (repo.HasComponent<SimVelocity>(other)) { var v = repo.GetComponentRO<SimVelocity>(other).Linear; reach += MathF.Abs(v.X * dir.Y - v.Y * dir.X); }
             if (repo.HasComponent<VehicleParams>(other) && repo.HasComponent<SimTransform>(other) && HullClearance.HasBody(in repo.GetComponentRO<VehicleParams>(other)))
             {
                 var hull = HullOf(repo, other, at);
                 reach = hull.HalfLength * MathF.Abs(hull.Fwd.X * dir.Y - hull.Fwd.Y * dir.X) + hull.HalfWidth * MathF.Abs(Vector2.Dot(hull.Fwd, dir)) + StandsBesideMarginM;
             }
+            if (repo.HasComponent<SimVelocity>(other)) { var v = repo.GetComponentRO<SimVelocity>(other).Linear; reach += MathF.Abs(v.X * dir.Y - v.Y * dir.X); }   // what it crosses in a second
             return reach;
         }
 
