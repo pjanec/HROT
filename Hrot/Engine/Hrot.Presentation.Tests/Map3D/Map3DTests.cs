@@ -2246,6 +2246,12 @@ public sealed class Map3DTests
             Assert.True(Vector3.Distance(BlockFigure.Ends(ease[7]).B, low) < 0.10f, "at ease: still both hands on it");
             var (es, em) = BlockFigure.Ends(ease[BlockFigure.WeaponIndex]);
             Assert.True(em.Z < es.Z - 0.05f, "at ease: the muzzle down");
+            // ⭐ CE-13487 — a policeman nobody threatens: in the holster at his right hip, neither hand on it
+            var holstered = BlockFigure.Held(easeParts, HeldLook.HolsteredPistol, WeaponPostureKind.AtEase);
+            var (hs, hm) = BlockFigure.Ends(holstered[BlockFigure.WeaponIndex]);
+            Assert.True(hs.Y < 0f && hs.Z < easeChest.Z - 0.35f && hm.Z < hs.Z, $"at the right hip, muzzle down: {hs}");
+            foreach (int hand2 in new[] { 7, 9 }) Assert.True(Vector3.Distance(BlockFigure.Ends(holstered[hand2]).B, hs) > 0.08f, "his hands are off it");
+            Assert.True(Vector3.Distance(BlockFigure.Ends(holstered[7]).B, BlockFigure.Ends(holstered[9]).B) > 0.3f, "his arms hang at his sides");
         }
         Assert.True(Length(BlockFigure.Held(aimed, HeldLook.MachineGun, WeaponPostureKind.Aimed)[BlockFigure.WeaponIndex]) > rifle + 0.2f, "a machine gun is longer");
         Assert.Equal(PartShape.Cylinder, BlockFigure.Held(aimed, HeldLook.Rpg, WeaponPostureKind.Aimed)[BlockFigure.WeaponIndex].Shape);

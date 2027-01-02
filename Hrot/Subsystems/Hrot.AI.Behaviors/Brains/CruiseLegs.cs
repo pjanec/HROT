@@ -24,6 +24,10 @@ namespace Hrot.AI.Behaviors.Brains
         public byte HasLast;
         /// <summary>Not before this sim time is the next leg asked (a leg that could not be driven).</summary>
         public double AskAt;
+        /// <summary>⭐ <c>CE-13487</c> — on its own on this leg, it stands since this sim time (0: it drives).</summary>
+        public double StandsSince;
+        /// <summary>⭐ <c>CE-13487</c> — 1: the way ahead is blocked; its next leg goes back the way it came.</summary>
+        public byte Blocked;
     }
 
     /// <summary>
@@ -47,12 +51,19 @@ namespace Hrot.AI.Behaviors.Brains
             if (s.HasLeg != 0 && Flat(at, s.Leg) > ArrivedM)
             {
                 var move = LocomotionMoveTo.Status(world, self);
-                if (move == NodeStatus.Running) return NodeStatus.Running;                // still driving this leg
+                if (move == NodeStatus.Running && !StandsForGood(ref s, self, world)) return NodeStatus.Running;                // still driving this leg
                 if (move == NodeStatus.Failure) s.AskAt = world.SimulationTime + RetrySeconds;
             }
+            s.StandsSince = 0;
             if (s.HasLeg != 0) { s.Last = s.Leg; s.HasLast = 1; s.HasLeg = 0; }           // arrived: that was the last one
 
             if (world.SimulationTime < s.AskAt) return NodeStatus.Running;
+
+            if (s.Blocked != 0 && world.HasComponent<SimTransform>(self))
+            {
+                var ahead = Vector3.Transform(Vector3.UnitX, world.GetComponentRO<SimTransform>(self).Rotation);
+                centre = at - ahead * (BackM + SameSpotM); radius = BackM; s.HasLast = 0;
+            }
 
             // ⭐ ONE ask, never per frame. ⚠ "no road graph yet" is NOT an answer — ask again (SecureScene's lesson, §22.1e).
             if (!SquadManeuverRunner.AskTerrainAll(world, self, ref s.Sensor, ref s.LastAnswerTick, FindPatrolRoadPoint.BlueprintId,
@@ -75,9 +86,28 @@ namespace Hrot.AI.Behaviors.Brains
             //    SameSpotM of the last leg, nothing was chosen, and the car PARKED FOR GOOD after one leg. A patrol does not stop because the only
             //    road near is the one he was on — he drives it again, and his memory of the last leg is cleared so the next ask is free.
             if (s.HasLeg == 0 && hasFallback) { s.Leg = fallback; s.HasLeg = 1; s.HasLast = 0; }
+            bool back = s.Blocked != 0; s.Blocked = 0;                                       // nothing behind him either: asked again as ever
             if (s.HasLeg == 0) return NodeStatus.Running;
+            if (back) { s.Last = at; s.HasLast = 1; }
             return LocomotionMoveTo.Issue(world, self, s.Leg, speed > 0f ? speed : 0f, ArrivedM, roadUse: Road(world), source: MoveSource.Order)
                 ? NodeStatus.Running : NodeStatus.Failure;
+        }
+
+        /// <summary>A car on its own that stands this long on its leg is held for good (s): a colleague's car across the closed street, a wreck. In the traffic SUMO minds the queue.</summary>
+        public const double StandsSeconds = 12;
+        /// <summary>How far back the way it came its next leg may end, from 40 m to twice this and 40 (m).</summary>
+        public const float BackM = 100f;
+
+        /// <summary>⭐ <c>CE-13487</c> — 📐 ir-patrol: on its beat it came to the scene its colleague had closed, and stood nose to nose with that car for good. Now it turns back.</summary>
+        private static bool StandsForGood(ref CruiseLegState s, Entity self, EntityRepository world)
+        {
+            bool onItsOwn = world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(self)
+                            && world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(self).Mode != Fdp.Toolkit.Navigation.NavigationMode.Traffic;
+            if (!onItsOwn || !IncidentScene.Standing(world, self)) { s.StandsSince = 0; return false; }
+            if (s.StandsSince <= 0) { s.StandsSince = world.SimulationTime; return false; }
+            if (world.SimulationTime - s.StandsSince < StandsSeconds) return false;
+            s.Blocked = 1;
+            return true;
         }
 
         /// <summary>⭐ In traffic where SUMO runs; else by the road, on its own. 📐 Asked <c>InTraffic</c> with no traffic (CE-9010) a car is handed to nobody: it stood still and was handed back every frame.</summary>

@@ -31,13 +31,19 @@ namespace Hrot.Common.EntityCreation
         }
 
         /// <summary>The presets to fill for a host of <paramref name="template"/> created with <paramref name="components"/>: none when the
-        /// request carries <see cref="SeatPresetsFilled"/> (a scenario load of a host already filled), else <see cref="Of"/>.</summary>
+        /// request carries <see cref="SeatPresetsFilled"/> (a scenario load of a host already filled), else <see cref="Of"/> less the seats its AUTHOR filled.
+        /// ⭐⭐ <c>CE-13490</c> — ⛔ before, the type's own crew was spawned into them too: the authored man had no seat and stood in the middle of the car, and his mate came back to a taken seat and got another by the
+        /// rear door (the user, live: <i>"the other one kept standing in the vehicle"</i>; lc-showcase-weapon-in-view, s6-gunman-drops-his-pistol).</summary>
         public static List<(int Seat, long Type)> ToFill(TkbTemplate? template, IReadOnlyList<object>? components)
         {
             if (components != null)
                 foreach (var c in components)
                     if (c is SeatPresetsFilled) return new List<(int, long)>();
-            return Of(template);
+            var presets = Of(template);
+            if (components != null && presets.Count > 0)
+                foreach (var c in components)
+                    if (c is Hrot.Common.Serializers.InitialPassengersIntent authored) presets.RemoveAll(p => authored.Seats.Contains(p.Seat));
+            return presets;
         }
 
         /// <summary>SD-S4c (devices sec 3.13f D-147 / D-155) - the seat of the host whose preset weapon the preset DEVICE of seat <paramref name="seat"/> commands (<c>SeatDto.ControlsSeat</c>), or -1.</summary>

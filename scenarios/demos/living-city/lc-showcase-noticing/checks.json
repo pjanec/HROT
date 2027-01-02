@@ -10,6 +10,7 @@
     "Police station strike 1 #1",
     "Police station strike 2",
     "Police station strike 2 #1",
+    "Police station strike 3",
     "Hospital strike 1",
     "Hospital strike 1 #1",
     "Hospital strike 2",
@@ -138,10 +139,41 @@
       }
     },
     {
-      "name": "(RS2) one police car, no ambulance",
+      "name": "(RS2) a second police car comes for the man held, no third one (CE-13479)",
       "never": {
         "on": "exists",
-        "who": "Police station strike 2"
+        "who": "Police station strike 3"
+      }
+    },
+    {
+      "name": "(RS2) and no ambulance: nobody is hurt",
+      "never": {
+        "on": "exists",
+        "who": "Hospital strike 1"
+      }
+    },
+    {
+      "name": "(H1) the second car collects the lookalike held for his pistol: he is seated in it (CE-13479)",
+      "on": "aboard",
+      "who": "*Street",
+      "of": "Police station strike 2 #1",
+      "how": "seated"
+    },
+    {
+      "name": "(H2) and it brings him to the police station",
+      "on": "near",
+      "who": "Police station strike 2 #1",
+      "point": "@police",
+      "within": 30,
+      "after": "heldSeated"
+    },
+    {
+      "name": "REALISM: no officer takes another one's prisoner: the robber never sits in the second car (CE-13479)",
+      "never": {
+        "on": "aboard",
+        "who": "Street 11",
+        "of": "Police station strike 2 #1",
+        "how": "any"
       }
     },
     {
@@ -222,6 +254,12 @@
       "on": "aboard",
       "who": "Street 11",
       "of": "Police station strike 1 #1",
+      "how": "seated"
+    },
+    "heldSeated": {
+      "on": "aboard",
+      "who": "*Street",
+      "of": "Police station strike 2 #1",
       "how": "seated"
     }
   }

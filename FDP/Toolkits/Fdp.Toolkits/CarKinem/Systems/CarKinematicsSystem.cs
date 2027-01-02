@@ -980,6 +980,13 @@ namespace CarKinem.Systems
                     standAside = facingMove = true;
                 }
             }
+            // ⭐ CE-13468 (W1) — a civilian on a SHORT step whose dodge points more than StepAsideMaxOffRad behind him STOPS: he does not walk backwards away from
+            //   somebody. 📐 crowd-panic Concertgoer 90 — in the east gate's jam the dodge flipped east / west-south-west every 0.2 s and carried him 150° off his heading.
+            //   ⛔ Not a slant (tried): a dodge straight back, slanted, sidled a man up to a stranger at his destination (CE13378's control, 1.46 m — inside arm's reach);
+            //   ⛔ nor "a bent walk under 0.3 m/s stands" (tried): its brake overshot into the same reach
+            if (civilian && shortStep && fwd2D.LengthSquared() > 1e-6f && avoidanceVelocity.LengthSquared() > 1e-6f
+                && MathF.Abs(HumanGait.SignedAngle(fwd2D, avoidanceVelocity)) > HumanGait.StepAsideMaxOffRad)
+                avoidanceVelocity = Vector2.Zero;
             // ⭐ CE-13468 WB-4 — a walking civilian's dodge is never faster than he wants to walk, and eases in from the velocity he had (no 6 m/s kick on and off)
             bool easedCivilian = civilian && targetSpeed > 0f && avoidanceVelocity != desiredVelocity;
             if (easedCivilian)

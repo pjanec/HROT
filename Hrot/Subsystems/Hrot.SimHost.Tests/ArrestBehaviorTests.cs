@@ -81,7 +81,7 @@ namespace Hrot.SimHost.Tests
                 _hands.Run(W, Officer);
                 var loco = W.GetComponentRO<LocomotionChannel>(Officer);
                 if (!Seated(Officer) && loco.ActiveAction == NavigationConstants.ActionIdMoveTo && loco.Status == NodeStatus.Running) Step(loco);
-                if (Follows && !Seated(Suspect) && CustodyRules.IsRestrained(W, Suspect) && !Seated(Officer))
+                if (Follows && !Seated(Suspect) && CustodyRules.IsRestrained(W, Suspect) && W.GetComponentRO<Custody>(Suspect).HeldBy == Officer /* as Held does */ && !Seated(Officer))
                     W.GetComponentRW<SimTransform>(Suspect).Position = Pos(Officer) + new Vector3(0.8f, 0f, 0f);
                 W.Bus.SwapBuffers();
                 _custody.Execute(W, 0.1f);
@@ -309,6 +309,53 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal(pistolLies, w.Seated(w.Suspect));
             Assert.Equal(pistolLies, CustodyRules.IsRestrained(w.W, w.Suspect));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13479</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §18.4) — looking for a robber, he finds a man with a weapon and no bag: the man stays cuffed, in NOBODY's hands, so he waits
+        /// there for the second car instead of walking after the hunting officer. 🔴 Red-proof (compiling): the LeaveHeld ask removed ⇒ the officer still holds him.
+        /// </summary>
+        [Fact]
+        public void CE13479_AnArmedLookalike_IsLeftWhereHeStands_StillCuffed()
+        {
+            var w = new Scene(held: true);
+            var pistol = Evidence(w)(new Vector3(20f, 0f, 0f));
+            var person = new Fdp.Interfaces.TkbTemplate("Person", 9604); person.AddDescriptor(Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PersonCarrier());
+            new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(w.W, w.Suspect, person);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(w.W, pistol, w.Suspect));
+            w.P.Look = 1; w.P.Bag = 1;
+            for (int i = 0; i < 2000 && w.Last == NodeStatus.Running && w.S.Phase != (byte)ArrestBehavior.Phase.Hunt; i++) w.Tick();
+            Assert.Equal((byte)ArrestBehavior.Phase.Hunt, w.S.Phase);
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.True(CustodyRules.IsRestrained(w.W, w.Suspect));
+            Assert.True(w.W.GetComponentRO<Custody>(w.Suspect).HeldBy.IsNull, "nobody holds him: he stands");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13479</c> — the second car's officer takes the man nobody leads, not the nearer one another officer is walking to his own car, nor one already seated in a car. With only those there, he goes home.
+        /// 🔴 Red-proofs (compiling): whose hands he is in not asked · the seated man not passed over · a man cuffed already not taken over ⇒ he follows nobody and is never seated.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13479_TheSecondOfficer_TakesTheManNobodyLeads(bool oneIsFree)
+        {
+            var w = new Scene(held: true);
+            var colleague = w.Man(new Vector3(20f, 1f, 0f));
+            w.W.GetComponentRW<SimTransform>(w.Suspect).Position = new Vector3(26f, 0f, 0f);
+            w.W.SetComponent(w.Suspect, oneIsFree ? new Custody { Restrained = 1 } : default);
+            var led = w.Man(new Vector3(20f, 0f, 0f));
+            w.W.AddComponent(led, new Custody { Restrained = 1, HeldBy = colleague });
+            var car = w.Man(new Vector3(21f, 3f, 0f));
+            w.W.AddComponent(car, new PassengerBuffer());
+            var seated = w.Man(new Vector3(21f, 3f, 0f));
+            w.W.AddComponent(seated, new Custody { Restrained = 1 });
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(w.W, seated, car));
+            w.Run(200);
+            Assert.Equal((oneIsFree ? NodeStatus.Success : NodeStatus.Failure, oneIsFree), (w.Last, w.Seated(w.Suspect)));
+            Assert.False(w.Seated(led));
+            Assert.Equal(colleague, w.W.GetComponentRO<Custody>(led).HeldBy);
+            Assert.Equal(car, w.W.GetComponentRO<IsEmbarkedTag>(seated).VehicleEntity);
         }
 
         /// <summary>
