@@ -12,7 +12,7 @@ related-designs:
 
 ## 0 · The answer keys and the final takes — walked `2027-01-02`, through the UI only
 
-On `coast`, golden recorded: `tut-16-fighting-aboard` ⭐ **PASS 9 / 9** · `tut-16b-river-ambush` ⭐ **@@B@@**
+On `coast`, golden recorded: `tut-16-fighting-aboard` ⭐ **PASS 9 / 9** · `tut-16b-river-ambush` ⭐ **PASS 6 / 6**
 
 ### A. Two guns, and a man on the deck — `tut-16-fighting-aboard`
 
