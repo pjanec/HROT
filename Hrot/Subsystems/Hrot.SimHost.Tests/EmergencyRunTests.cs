@@ -319,6 +319,12 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
         }
 
+        private static void TrafficIsRunning(EntityRepository w)
+        {
+            w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { Name = "t", SumoNet = new Fdp.Toolkit.Terrain.TerrainSumoNet("t.net.xml", 0, 0) });
+            w.AddComponent(w.CreateEntity(), Fdp.Toolkit.Traffic.TrafficDemand.Default);
+        }
+
         /// <summary>⭐⭐ <c>CE-13364</c> — a run STARTS in the traffic with right of way where SUMO drives: the way out of the bay is no trip of its own. 🔴 Red-proof (compiles): the
         /// OutOfBay pass dropped ⇒ the first move goes to the rendezvous with RoadUse Never (📐 live: the whole way across yards, siren dark). With no traffic: as before.</summary>
         [Theory]
@@ -327,11 +333,7 @@ namespace Hrot.SimHost.Tests
         public void CE13364_WhereTrafficRuns_TheRunStartsInIt(bool traffic)
         {
             var w = World();
-            if (traffic)
-            {
-                w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { Name = "t", SumoNet = new Fdp.Toolkit.Terrain.TerrainSumoNet("t.net.xml", 0, 0) });
-                w.AddComponent(w.CreateEntity(), Fdp.Toolkit.Traffic.TrafficDemand.Default);
-            }
+            if (traffic) TrafficIsRunning(w);
             var v = Vehicle(w, new Vector3(0, 0, 0));
             var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(100, 0, 0), Speed = 12f };
             var s = default(EmergencyRunBehavior.EmergencyRunState);
@@ -506,13 +508,33 @@ namespace Hrot.SimHost.Tests
             var w = World();
             var v = Vehicle(w, new Vector3(200f - off, 0, 0));
             var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(0, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(0, 0, 0), Home = new Vector3(-400, 0, 0), Speed = 12f, CalledIn = 1 };
-            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)leg, Issued = (byte)(issued == 0 ? 0 : 1), Slowly = (byte)(issued == 2 ? 1 : 0) };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)leg, Issued = (byte)(issued == 0 ? 0 : 1), Own = 1, Slowly = (byte)(issued == 2 ? 1 : 0) };
             ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
             channel.Status = NodeStatus.Running;
             EmergencyRunBehavior.Tick(ref p, ref s, v, w);
             Assert.Equal(issues ? 1 : 0, s.Issued);
             if (!issues) return;
             unsafe { ref var c = ref w.GetComponentRW<LocomotionChannel>(v); fixed (byte* at = c.Params) Assert.Equal(speed, ((MoveToParams*)at)->Speed); }
+        }
+
+        /// <summary>⭐⭐ <c>CE-13465</c> — sent home from off the road, through the traffic: its first stretch back to the road it drives itself, and it asks for that move ONCE. 📐 lc-showcase-buffalo: still "on the scene" and not
+        /// slow, it asked again every tick, no path ever came, and the police car stood in the park for good. 🔴 Red-proof: <c>Own</c> not looked at ⇒ asked again and again.</summary>
+        [Fact]
+        public void CE13465_HomeThroughTheTraffic_FromOffTheRoad_ItAsksOnce()
+        {
+            var w = World();
+            TrafficIsRunning(w);
+            var at = new Vector3(200, 0, 0);
+            var v = Vehicle(w, at);
+            w.AddComponent(v, new NavigationIntent { Mode = NavigationMode.PathToPoint });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = at, Stand = at, ExitRoad = at, Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Home };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((1, 0), ((int)s.Issued, (int)s.Own));
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
+            var asked = w.GetComponentRO<LocomotionChannel>(v).ActionInstanceId;
+            for (int i = 0; i < 10; i++) EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(asked, w.GetComponentRO<LocomotionChannel>(v).ActionInstanceId);
         }
 
         /// <summary>⭐⭐ <c>CE-13434</c> — leaving on its own way, it stands still with its move on: after <c>HeldSeconds</c> it asks for the move again (fresh tries to get free). It drives, or the traffic has it: not.

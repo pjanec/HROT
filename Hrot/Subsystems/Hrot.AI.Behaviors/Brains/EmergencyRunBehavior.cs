@@ -63,6 +63,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte Leg;
             /// <summary>1 once the current leg's move has been issued.</summary>
             public byte Issued;
+            /// <summary>⭐ <c>CE-13465</c> — 1: this leg's move was asked as its OWN driving (not through the traffic): only such a one can be asked again slower or faster.</summary>
+            public byte Own;
             /// <summary>⭐ <c>CE-13325</c> — decided ONCE, on leaving the scene: 1 = a P1 / P2 is aboard ⇒ priority home. ⛔ Never re-read per frame: a
             /// casualty who dies on the way must not stand the run down mid-street, and a flapping beacon is a realism defect (<c>R-3130</c>).</summary>
             public byte CarriesCasualty;
@@ -360,6 +362,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var next = own ? WayRound(here, goal, in p) : goal;
                 s.Round = next != goal ? (byte)1 : (byte)0;
                 s.RoundAt = next;
+                s.Own = own ? (byte)1 : (byte)0;
                 s.Slowly = own && OnScene(here, in p, slowly: false) ? (byte)1 : (byte)0;   // ⭐ CE-13434
                 if (!LocomotionMoveTo.Issue(world, self, next, own && p.RoundStep != Vector3.Zero || s.Slowly != 0 ? MathF.Min(p.Speed, SceneSpeed) : p.Speed, s.Round != 0 ? RoundArriveM : p.RoundStep != Vector3.Zero && leg == Leg.ToStand ? OnStandM + 1f : ArriveM, MoveGait.Keep,
                         source: LocomotionMoveTo.OrderSource(world, self), roadUse: use))
@@ -416,7 +419,9 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             // ⭐⭐ CE-13434 — among the wounded and the other crews it drives slowly, in and out. 📐 ir-incident-medics, 289 s: one arriving at 10 m/s met the loaded one coming out head-on, and the knock killed the man aboard
-            if (leg is Leg.ToStand or Leg.ToExitRoad or Leg.Home && p.RoundStep == Vector3.Zero && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self)
+            // ⛔ Not a leg through the traffic, whose first stretch back to the road it drives itself: asked again it is no slower. 📐 lc-showcase-buffalo (CE-13465): a police car sent home from a park asked again
+            //   every tick, its path never came, and it stood there for good
+            if (s.Own != 0 && leg is Leg.ToStand or Leg.ToExitRoad or Leg.Home && p.RoundStep == Vector3.Zero && !InTheTraffic(world, self) && world.HasComponent<SimTransform>(self)
                 && OnScene((Vector3)world.GetComponentRO<SimTransform>(self).Position, in p, s.Slowly != 0) != (s.Slowly != 0))
             {
                 s.Issued = 0;

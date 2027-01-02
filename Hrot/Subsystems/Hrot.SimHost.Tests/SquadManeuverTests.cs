@@ -5660,6 +5660,7 @@ namespace Hrot.SimHost.Tests
         private const long CallAmbulance = 990_176, CallPoliceCar = 990_166, CallHospital = 990_660, CallPoliceStation = 990_662;
         private const long CallFireEngine = 990_170, CallFireStation = 990_661;   // ⭐ CE-13356
         private const long CallArmed = 990_179;   // ⭐ CE-13391
+        private const long CallMarksman = 990_430;   // ⭐ CE-13465
         private const long CallPoliceHeli = 990_428, CallNewsHeli = 990_429, CallNewsStation = 990_663;   // ⭐ CE-13357
 
         /// <summary>The emergency types in the HQ world's TKB: two vehicles and two stations.</summary>
@@ -5674,10 +5675,11 @@ namespace Hrot.SimHost.Tests
                          (CallFireEngine, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, true), (CallFireStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, false),
                          (CallPoliceHeli, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, true), (CallNewsHeli, Fdp.Toolkit.Tkb.Domain.EmergencyService.News, true),
                          (CallNewsStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.News, false), (CallArmed, Fdp.Toolkit.Tkb.Domain.EmergencyService.ArmedResponse, true),
+                         (CallMarksman, Fdp.Toolkit.Tkb.Domain.EmergencyService.Marksman, true),
                      })
             {
                 var t = new Fdp.Interfaces.TkbTemplate($"test emergency {type}", type);
-                if (type is CallPoliceHeli or CallNewsHeli) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+                if (type is CallPoliceHeli or CallNewsHeli or CallMarksman) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
                 if (vehicle) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = service });
                 else t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Service = service });
                 db.Register(t);
@@ -6648,6 +6650,72 @@ namespace Hrot.SimHost.Tests
             Ask(other, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
             other.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Incident(other).Kind);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13465</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §17.3c) — the officer reports a LARGE animal: his car is told to follow it, once; the police station holding a marksman's helicopter launches
+        /// IT (⛔ not the police helicopter), and it is sent to hunt, once, to where the animal is now; nobody watches the incident from the air. Over: the car goes home from wherever it followed it to, and the shots phoned in two
+        /// minutes later are nobody's new incident. A small dog brings none of it. 🔴 Red-proofs: the service taken for the police's ⇒ the police helicopter flies · the following car sent home only from a stand ⇒ it stays ·
+        /// the animal's incident kept 60 s ⇒ a major incident.
+        /// </summary>
+        [Fact]
+        public void CE13465_ALargeAnimal_TheCarFollowsIt_TheMarksmansHelicopterIsSent_AndEverybodyGoesHome()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            if (!repo.IsComponentTypeRegistered<IsEmbarkedTag>()) repo.RegisterComponent<IsEmbarkedTag>();
+            var station = Station(p, CallPoliceStation, CallPoliceHeli, new Vector3(0f, 700f, 0f));
+            repo.SetComponent(station, Fdp.Toolkit.Motion.DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            { Entries = new() { new() { Type = CallPoliceHeli, Count = 1 }, new() { Type = CallMarksman, Count = 1 } } }));
+            var (_, car) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var officer = repo.CreateEntity();
+            repo.AddComponent(officer, new IsEmbarkedTag { VehicleEntity = car });
+            var crew = new PassengerBuffer { Count = 1 };
+            crew.Passengers[0] = officer;
+            repo.AddComponent(car, crew);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.DangerousAnimal, Blast);
+            SceneTimesOut(p);
+            Running(p, car, BehaviorNames.EmergencyRun);
+            Drive(p, car, RunTo(p, car).Stand);
+            p.Ticks(8);
+            Assert.Equal((1, 0, 0), (p.OrdersTo(officer, BehaviorNames.AnimalControl), p.OrdersTo(car, BehaviorNames.FollowAnimal), p.OrdersTo(station, BehaviorNames.StationLaunch)));
+            Running(p, officer, BehaviorNames.AnimalControl);
+
+            var now = Blast + new Vector3(80f, 0f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.LargeAnimal, now);
+            p.Ticks(8);
+            Assert.Equal((1, 1), (p.OrdersTo(car, BehaviorNames.FollowAnimal), p.OrdersTo(station, BehaviorNames.StationLaunch)));
+            Assert.Equal(CallMarksman, LaunchOrderTo(p, station).Type);
+            Running(p, car, BehaviorNames.FollowAnimal);
+            var heli = EmergencyGroup(p, CallMarksman);
+            repo.AddComponent(heli, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            repo.AddComponent(heli, new SimTransform { Position = new Vector3(0f, 700f, 10f), Rotation = System.Numerics.Quaternion.Identity });
+            p.Ticks(4);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.LargeAnimal, now + new Vector3(5f, 0f, 0f));   // he says it again and again
+            p.Ticks(8);
+            Assert.Equal((1, 1, 0), (p.OrdersTo(heli, BehaviorNames.AnimalHuntFromAir), p.OrdersTo(car, BehaviorNames.FollowAnimal), p.OrdersTo(heli, BehaviorNames.WatchOrbit)));
+            var hunt = System.Text.Json.JsonSerializer.Deserialize<AnimalHuntFromAirParamsJsonDto>(p.S.Orders.Last(o => o.Entity.Equals(heli)).JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Near(now, hunt.Scene, "to where it is now");
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal, Incident(p).Kind);
+
+            var followedTo = Blast + new Vector3(260f, 40f, 0f);
+            Drive(p, car, followedTo);
+            repo.SetComponent(officer, new BehaviorState { Origin = BehaviorOrigin.Superior });   // it is down
+            repo.SetComponent(car, new BehaviorState { Origin = BehaviorOrigin.Superior });
+            int runs = p.OrdersTo(car, BehaviorNames.EmergencyRun);
+            After(p, SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            Assert.Equal(runs + 1, p.OrdersTo(car, BehaviorNames.EmergencyRun));
+            Near(followedTo, RunTo(p, car).Stand, "home from where it is");
+            After(p, SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Closed, Incident(p).State);
+
+            After(p, 120.0);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.ShotsFired, now);
+            p.Ticks(8);
+            for (int i = 0; i < Fdp.Toolkit.Squad.Command.IncidentBook.Capacity; i++) Assert.NotEqual(Fdp.Toolkit.Squad.Command.IncidentKind.Major, Book(p).Slots[i].State == Fdp.Toolkit.Squad.Command.IncidentState.None ? Fdp.Toolkit.Squad.Command.IncidentKind.DangerousAnimal : Book(p).Slots[i].Kind);
         }
 
         /// <summary>⭐⭐ <c>CE-13379</c> — shots heard where the HQ's own officer deals with a dangerous animal are HIS: no armed team, no major incident; heard far away they are somebody else's.

@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17 (CE-13379). R-3130: realism rows; who is hurt, and how badly, is not judged.",
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17.3b and 17.3c (CE-13465; CE-13379). R-3130: realism rows; who is hurt, and how badly, is not judged.",
  "runFor": 300,
  "golden": false,
  "later": [
@@ -7,7 +7,10 @@
   "Police station strike 1",
   "Police station strike 1 #1",
   "Police station strike 2",
-  "SecurityPatrol"
+  "SecurityPatrol",
+  "Police station strike 2 #1",
+  "Police station strike 3",
+  "Sniper (M24)"
  ],
  "expect": [
   {
@@ -47,40 +50,151 @@
    "is": "AnimalControl"
   },
   {
-   "name": "he shoots at it",
+   "name": "he reports a large animal",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.0.LargeAnimal",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "the police car follows it",
+   "on": "task",
+   "who": "Police station strike 1 #1",
+   "is": "FollowAnimal",
+   "after": "he reports a large animal"
+  },
+  {
+   "name": "and stays with it",
+   "on": "close",
+   "who": "Police station strike 1 #1",
+   "from": "Buffalo",
+   "m": 60,
+   "after": "the police car follows it"
+  },
+  {
+   "name": "the marksman's helicopter is sent",
+   "on": "task",
+   "who": "Police station strike 2 #1",
+   "is": "AnimalHuntFromAir",
+   "after": "he reports a large animal"
+  },
+  {
+   "name": "the sniper shoots from the helicopter",
    "on": "shot",
-   "by": "SecurityPatrol",
+   "by": "Sniper (M24)",
    "at": "Buffalo"
   },
   {
-   "name": "the buffalo is stopped",
+   "name": "the buffalo is down",
    "on": "field",
    "who": "Buffalo",
    "path": "Health.Current",
    "op": "<",
-   "value": 30
+   "value": 30,
+   "after": "the sniper shoots from the helicopter"
   },
   {
-   "name": "and the officer gets back into his car",
+   "name": "the incident is over",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.0.State",
+   "op": "==",
+   "value": "Closed",
+   "after": "the buffalo is down"
+  },
+  {
+   "name": "the helicopter lands on its pad and the station takes it back",
+   "on": "field",
+   "who": "Police station",
+   "path": "DroneStock.Count3",
+   "op": "==",
+   "value": 1,
+   "after": "the buffalo is down"
+  },
+  {
+   "name": "the police car leaves",
+   "on": "task",
+   "who": "Police station strike 1 #1",
+   "is": "EmergencyRun",
+   "after": "the buffalo is down",
+   "before": "the buffalo is down+30"
+  },
+  {
+   "name": "with both policemen in it",
    "on": "aboard",
    "who": "SecurityPatrol",
    "of": "Police station strike 1 #1",
    "quantifier": "all",
-   "after": "the buffalo is stopped"
+   "after": "the police car leaves"
+  },
+  {
+   "name": "REALISM: and they stay in it",
+   "never": {
+    "on": "embark",
+    "who": "SecurityPatrol",
+    "is": false
+   },
+   "after": "the police car leaves"
+  },
+  {
+   "name": "REALISM: no policeman goes near it on foot",
+   "never": {
+    "on": "close",
+    "who": "SecurityPatrol",
+    "from": "Buffalo",
+    "m": 20
+   }
+  },
+  {
+   "name": "REALISM: the police shoot at nothing, the sniper does",
+   "never": {
+    "on": "shot",
+    "by": "SecurityPatrol"
+   }
+  },
+  {
+   "name": "REALISM: the sniper hits nobody but the animal",
+   "never": {
+    "on": "shot",
+    "by": "Sniper (M24)",
+    "hit": "*Passer-by"
+   }
+  },
+  {
+   "name": "REALISM: the helicopter keeps it on the sniper's side, the left",
+   "never": {
+    "on": "near",
+    "who": "Buffalo",
+    "in": "Police station strike 2 #1",
+    "point": [
+     0,
+     -45
+    ],
+    "within": 40
+   },
+   "after": "the sniper shoots from the helicopter",
+   "before": "the buffalo is down"
+  },
+  {
+   "name": "REALISM: a minute later nobody is in panic any more",
+   "never": {
+    "on": "field",
+    "who": "*Passer-by",
+    "path": "CivilianState.Mode",
+    "op": "in",
+    "value": [
+     "Panic",
+     "Cower"
+    ]
+   },
+   "after": "the buffalo is down+60"
   },
   {
    "name": "REALISM: one car is enough",
    "never": {
     "on": "exists",
-    "who": "Police station strike 2"
-   }
-  },
-  {
-   "name": "REALISM: the police hit nobody but the animal",
-   "never": {
-    "on": "shot",
-    "by": "SecurityPatrol",
-    "hit": "*Passer-by"
+    "who": "Police station strike 3"
    }
   },
   {
@@ -99,6 +213,16 @@
     "path": "Health.Current",
     "op": "<",
     "value": 100
+   }
+  },
+  {
+   "name": "REALISM: his shots, phoned in later, are no new incident",
+   "never": {
+    "on": "field",
+    "who": "Dispatch",
+    "path": "IncidentBook.Slots.1.ShotsFired",
+    "op": "==",
+    "value": 1
    }
   }
  ]

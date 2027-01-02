@@ -104,6 +104,9 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-13357</c> (PD-1 / PD-2) — the incident's watching helicopters: 1 once each is ordered over it; when its station was last asked to launch one.</summary>
         public byte PoliceHeliSent, NewsHeliSent;
         public SimInstant PoliceHeliLaunchedAt, NewsHeliLaunchedAt;
+        /// <summary>⭐ <c>CE-13465</c> (Everyday Calls §17.3c) — 1 once the officer reported a LARGE dangerous animal; 1 once the marksman's helicopter was sent for it; when its station was last asked to launch it.</summary>
+        public byte LargeAnimal, MarksmanSent;
+        public SimInstant MarksmanLaunchedAt;
         /// <summary>⭐ <c>CE-13434</c> — 1 while an ambulance waits for a stand to come free: no stand was left when it was sent or called in.</summary>
         public byte AmbulancesWaiting;
 
@@ -120,6 +123,11 @@ namespace Fdp.Toolkit.Squad.Command
         public SimInstant LastOrderAt, ClosedAt;
         /// <summary>A closed incident's slot is reused this long (s) after <see cref="ClosedAt"/>.</summary>
         public const double HoldSeconds = 60d;
+        /// <summary>⭐ <c>CE-13465</c> — one where an ANIMAL was shot is kept longer (s): people who ran from it phone the shots in when they have calmed down. 📐 <c>s6-buffalo</c>: 64 s after it was over; forgotten by then,
+        /// the shots were a new, major incident, and its police car was sent to cordon the street off. ⭐ A full book still takes the oldest closed one.</summary>
+        public const double AnimalHoldSeconds = 300d;
+        /// <summary>How long this closed incident is kept (s).</summary>
+        public readonly double KeptSeconds => Kind == IncidentKind.DangerousAnimal ? AnimalHoldSeconds : HoldSeconds;
         /// <summary>Men an incident can record.</summary>
         public const int MaxCrew = MaxUnits;
         /// <summary>⭐ <c>CE-13432</c> S3 — the men the HQ sent out of a unit's vehicle (officers, medics, a cordon's crew) and, per man, that unit: closing waits for their job
@@ -168,7 +176,7 @@ namespace Fdp.Toolkit.Squad.Command
 
     /// <summary>⭐ <c>CE-13432</c> — the orders an incident gives a unit ONCE.</summary>
     [Flags]
-    public enum IncidentOrders : byte { GaveCordon = 1, GaveLaneClosure = 2, GaveArmedResponse = 4, GaveArrest = 8, GaveMedics = 16, GaveHome = 32 }   // ⚠ the DDS code generator puts every enum here in one scope: names unique
+    public enum IncidentOrders : byte { GaveCordon = 1, GaveLaneClosure = 2, GaveArmedResponse = 4, GaveArrest = 8, GaveMedics = 16, GaveHome = 32, GaveFollow = 64 }   // ⚠ the DDS code generator puts every enum here in one scope: names unique
 
     [System.Runtime.CompilerServices.InlineArray(IncidentPicture.MaxCrew)]
     public struct IncidentCrew { private Entity _0; }
@@ -368,7 +376,7 @@ namespace Fdp.Toolkit.Squad.Command
             var kind = (RequestKind)r.Subtype;
             if (kind == RequestKind.ShotsFired && AreItsOwnShots(repo, toUnit, r.At)) return;   // ⭐ CE-13379
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
-                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
+                or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.LargeAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
             int suspect = (kind is RequestKind.ArmedMan or RequestKind.Theft) && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
             if (!repo.IsComponentTypeRegistered<IncidentBook>()) return;
             if (!repo.HasComponent<IncidentBook>(toUnit))
@@ -400,6 +408,7 @@ namespace Fdp.Toolkit.Squad.Command
                 if (p.ShotsFired == 0 && p.State >= IncidentState.Assessing) { p.State = IncidentState.Assessing; p.StateSince = now; p.Secure = 0; }
                 p.ShotsFired = 1; p.Kind = IncidentKind.Major;
             }
+            if (kind == RequestKind.LargeAnimal) p.LargeAnimal = 1;   // ⭐ CE-13465
             Count(ref p, kind, in r);
         }
 
@@ -480,7 +489,7 @@ namespace Fdp.Toolkit.Squad.Command
         {
             var fresh = new IncidentPicture { State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
                 Kind = KindOf(kind), SuspectNetId = suspect,
-                ShotsFired = kind == RequestKind.ShotsFired ? (byte)1 : (byte)0 };
+                ShotsFired = kind == RequestKind.ShotsFired ? (byte)1 : (byte)0, LargeAnimal = kind == RequestKind.LargeAnimal ? (byte)1 : (byte)0 };
             Count(ref fresh, kind, in r);
             return fresh;
         }
@@ -491,7 +500,7 @@ namespace Fdp.Toolkit.Squad.Command
             RequestKind.SuspectHeld => IncidentKind.Arrest,
             RequestKind.ArmedMan => IncidentKind.ArmedMan,
             RequestKind.Disturbance => IncidentKind.Disturbance,
-            RequestKind.DangerousAnimal => IncidentKind.DangerousAnimal,
+            RequestKind.DangerousAnimal or RequestKind.LargeAnimal => IncidentKind.DangerousAnimal,
             RequestKind.ManDown => IncidentKind.ManDown,
             RequestKind.Theft => IncidentKind.Theft,
             _ => IncidentKind.Major,

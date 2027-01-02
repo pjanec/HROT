@@ -55,6 +55,7 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationIntent>();     // ⭐ CE-2601 ② — a stick reads its carrier's drop leg (AirborneDrill.DropLeg); the carrier writes its own ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationStatus>();      // ⭐ CE-2439 — a commander reads a member's route state (hill attack); nobody writes it in the phase
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.TargetMemory>();  // ⭐ CE-4621 MC-4 — a dash bike's lookout reads its riders' memory (last tick)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();  // ⭐ CE-13465 — a police car and a helicopter see what their riders see (written by perception, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.SkillAmplifier>();        // SetSkillAmplifier — the verdict's read of the amplifier
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Aggregate.ResolutionPolicy>();                // SetResolutionPolicy — the verb's read of the live policy
             // ⭐ CE-4622 K-4…K-6 — the checkpoint reads the vehicles on its approach and the people it searches (all written outside the phase: the mover,

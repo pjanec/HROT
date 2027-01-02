@@ -17,6 +17,8 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>
     /// ⭐⭐ <c>CE-13379</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §17) — <c>AnimalControl</c>: the officer gets out, looks for the animal that was reported with HIS OWN eyes
     /// (<see cref="AnimalInView.SeenBy"/>), and shoots it while it attacks. One that has calmed down he watches a while. It is down, calm or nowhere ⇒ back to the car.
+    /// <para>⭐⭐ <c>CE-13465</c> (§17.3c) — he LOOKS from the car first. One that gores (a buffalo) is nobody's to go after on foot: he stays aboard, reports it and where it is, again and again, until it is down; the HQ
+    /// has his car follow it and sends the marksman's helicopter.</para>
     /// <para>⭐ Whether he may fire, with what and past whom stays with the weapon brain (<see cref="PostureNodes"/>). ⭐ He writes only himself.</para>
     /// </summary>
     public static class AnimalControlBehavior
@@ -25,13 +27,13 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ShootM = 40f, StandOffM = 12f;
         /// <summary>He watches a calm one this long (s), makes sure of a dead one this long (s), and looks for one he does not see this long (s).</summary>
         public const float WatchSeconds = 20f, SettleSeconds = 4f, SearchSeconds = 90f;
-        /// <summary>He goes after one that gores (a buffalo), calm or not, this long in all (s). 📐 s6-buffalo: it had tossed a man; calm by then, it was watched 20 s and left loose in the town.</summary>
-        public const float HuntSeconds = 240f;
+        /// <summary>⭐ CE-13465 — before he gets out he looks round from the car this long (s); he says where a large animal is this often (s), and gives it up this long after anybody last saw it (s).</summary>
+        public const float LookSeconds = 3f, ReportSeconds = 5f, HuntSeconds = 240f;
         /// <summary>The search: six points this far round the place it was reported (m).</summary>
         public const float RingM = 30f;
         private const float RunSpeed = 3f, ReachM = 2f, CooldownSeconds = 0.6f;
 
-        public enum Phase : byte { Out = 0, Search = 1, Deal = 2, Settle = 3, Board = 4 }
+        public enum Phase : byte { Out = 0, Search = 1, Deal = 2, Settle = 3, Board = 4, /** ⭐ CE-13465 — aboard, watching a large animal. */ Watch = 5 }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct AnimalControlParams { public Entity Vehicle; public Vector3 Scene; }
@@ -40,7 +42,9 @@ namespace Hrot.AI.Behaviors.Brains
         public struct AnimalControlState
         {
             public byte Phase, Walking, Leg;
-            public SimInstant Since, CalmSince, FirstSeen;
+            /// <summary>⭐ CE-13465 — 1: it gores; once he is back aboard he watches it from the car.</summary>
+            public byte Large;
+            public SimInstant Since, CalmSince, SeenAt, ReportedAt;
             public Vector3 WalkTo, LastSeen;
             public Entity Animal;
             public DisembarkNodeParams Out;
@@ -74,7 +78,15 @@ namespace Hrot.AI.Behaviors.Brains
             switch ((Phase)s.Phase)
             {
                 case Phase.Out:
-                    if (world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self)
+                    if ((double)s.Since <= 0d) s.Since = (SimInstant)Math.Max(now, 1e-6);
+                    if (Large(world, self, out var big, out var there))   // ⭐ CE-13465 — nobody gets out to it
+                    {
+                        s.Animal = big; s.LastSeen = there; s.Large = 1;
+                        Go(ref s, Aboard(world, self) ? Phase.Watch : Phase.Board, now);
+                        return NodeStatus.Running;
+                    }
+                    if (Aboard(world, self) && now - (double)s.Since < LookSeconds) return NodeStatus.Running;
+                    if (Aboard(world, self)
                         && EmbarkNodes.Disembark(ref s.Out, self, world) != NodeStatus.Success) return NodeStatus.Running;   // refused while it moves: asked again
                     s.Out = default;
                     s.LastSeen = p.Scene;
@@ -87,7 +99,6 @@ namespace Hrot.AI.Behaviors.Brains
                     if (!seen.IsNull)
                     {
                         s.Animal = seen; s.LastSeen = at; s.CalmSince = default;
-                        if ((double)s.FirstSeen <= 0d) s.FirstSeen = (SimInstant)Math.Max(now, 1e-6);
                         Go(ref s, Phase.Deal, now);
                         return NodeStatus.Running;
                     }
@@ -115,6 +126,7 @@ namespace Hrot.AI.Behaviors.Brains
                         return NodeStatus.Running;
                     }
                     s.Animal = seen; s.LastSeen = at;
+                    if (Gores(world, seen)) { s.Large = 1; Halt(ref s, self, world); Go(ref s, Phase.Board, now); return NodeStatus.Running; }   // ⭐ CE-13465 — back to the car, he watches it from there
                     // ⭐ CE-13425 — he knows it is there and does not see it (behind the door frame, at his back): he turns to it and goes up to it until he does. 📐 lc-showcase-dog-attack: he stood
                     //   outside the wall with his pistol up, and nothing to shoot at
                     if (AnimalInView.SeenBy(world, self, out _, any: true).IsNull)
@@ -127,10 +139,8 @@ namespace Hrot.AI.Behaviors.Brains
                     if (!Fdp.Toolkit.Animals.Animals.IsDangerous(world, seen))
                     {
                         if ((double)s.CalmSince <= 0d) s.CalmSince = (SimInstant)Math.Max(now, 1e-6);
-                        // ⭐ one that gores is no stray to be left alone: he goes after it, and it turns on him or runs (Dangerous again), or the hunt is given up
-                        bool gores = Fdp.Toolkit.Animals.AnimalFear.TemperamentOf(world, seen) is { Gores: true };
-                        if (gores ? now - (double)s.FirstSeen > HuntSeconds : now - (double)s.CalmSince > WatchSeconds) return Done(ref s, self, world, now);
-                        float near = gores ? StandOffM : StandOffM * 2f;
+                        if (now - (double)s.CalmSince > WatchSeconds) return Done(ref s, self, world, now);
+                        const float near = StandOffM * 2f;
                         if (d > near) Walk(ref s, self, world, at, near); else Halt(ref s, self, world);
                         return NodeStatus.Running;
                     }
@@ -147,10 +157,39 @@ namespace Hrot.AI.Behaviors.Brains
                     return now - (double)s.Since < SettleSeconds ? NodeStatus.Running : Done(ref s, self, world, now);
                 }
 
+                case Phase.Watch:   // ⭐ CE-13465 — from the car, until it is down
+                {
+                    if ((double)s.SeenAt <= 0d) s.SeenAt = (SimInstant)Math.Max(now, 1e-6);
+                    if (!world.IsAlive(s.Animal) || !Injury.IsInTheFight(world, s.Animal)) return NodeStatus.Success;
+                    bool sees = Large(world, self, out var it, out var at);
+                    if (sees) { s.Animal = it; s.LastSeen = at; s.SeenAt = (SimInstant)now; }
+                    else if (now - (double)s.SeenAt > HuntSeconds) return NodeStatus.Success;
+                    if ((sees || (double)s.ReportedAt <= 0d) && now - (double)s.ReportedAt >= ReportSeconds
+                        && EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.LargeAnimal, s.LastSeen)) s.ReportedAt = (SimInstant)now;
+                    return NodeStatus.Running;
+                }
+
                 default:
+                {
                     s.Board.Vehicle = car;
-                    return EmbarkNodes.Embark(ref s.Board, self, world);
+                    var aboard = Aboard(world, self) ? NodeStatus.Success : EmbarkNodes.Embark(ref s.Board, self, world);
+                    if (aboard != NodeStatus.Success || s.Large == 0) return aboard;
+                    Go(ref s, Phase.Watch, now);
+                    return NodeStatus.Running;
+                }
             }
+        }
+
+        private static bool Aboard(EntityRepository world, Entity self) => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self);
+
+        /// <summary>⭐ <c>CE-13465</c> — an animal that gores (a buffalo), calm or not.</summary>
+        public static bool Gores(EntityRepository world, Entity animal) => Fdp.Toolkit.Animals.AnimalFear.TemperamentOf(world, animal) is { Gores: true };
+
+        /// <summary>⭐ <c>CE-13465</c> — the large animal <paramref name="man"/> sees now, and where.</summary>
+        public static bool Large(EntityRepository world, Entity man, out Entity animal, out Vector3 at)
+        {
+            animal = AnimalInView.SeenBy(world, man, out at, any: true);
+            return !animal.IsNull && Gores(world, animal);
         }
 
         /// <summary>Where it was last seen (leg 0), then six points round it.</summary>

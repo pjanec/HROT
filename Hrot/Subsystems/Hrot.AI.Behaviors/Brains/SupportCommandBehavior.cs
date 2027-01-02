@@ -490,6 +490,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         private static void Helicopters(ref SupportCommandState ws, ref IncidentPicture picture, int slot, Entity self, EntityRepository world, SimInstant now)
         {
+            // ⭐⭐ CE-13465 (Everyday Calls §17.3c) — its officer reported a LARGE dangerous animal: the marksman's helicopter is sent for it, the same way
+            if (picture.LargeAnimal != 0 && IncidentPictureOps.IsLive(picture.State) && picture.MarksmanSent == 0)
+                Send(ref picture.MarksmanSent, ref picture.MarksmanLaunchedAt, ref picture, slot, ref ws, self, world, now, EmergencyService.Marksman, picture.Point, BehaviorNames.AnimalHuntFromAir,
+                     JsonSerializer.Serialize(new AnimalHuntFromAirParamsJsonDto { Scene = picture.Point }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
             if (IncidentPictureOps.IsSmall(picture.Kind)) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
             if (picture.State < IncidentState.Called) return;   // ⭐ PD-2 — "when the incident opens"
             var scene = picture.Point;
@@ -501,13 +505,21 @@ namespace Hrot.AI.Behaviors.Brains
             EmergencyService service, Vector3 scene, float radius, float height, float standoff)
         {
             if (sent != 0) return;
+            Send(ref sent, ref launchedAt, ref picture, slot, ref ws, self, world, now, service, scene, BehaviorNames.WatchOrbit, JsonSerializer.Serialize(new WatchOrbitOrder
+            {
+                Scene = scene, RadiusM = radius, HeightAgl = height, StandoffM = standoff,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
+        }
+
+        /// <summary>⭐ A helicopter of <paramref name="service"/> is given <paramref name="behaviour"/> for the incident, once: a free one in the roster, else one the nearest station launches (asked again each
+        /// <see cref="LaunchRetrySeconds"/>).</summary>
+        private static void Send(ref byte sent, ref SimInstant launchedAt, ref IncidentPicture picture, int slot, ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now,
+            EmergencyService service, Vector3 scene, string behaviour, string json)
+        {
             var heli = FreeHelicopter(world, self, service, slot);
             if (!heli.IsNull)
             {
-                CommandOrders.Assign(world, self, heli, BehaviorNames.WatchOrbit, JsonSerializer.Serialize(new WatchOrbitOrder
-                {
-                    Scene = scene, RadiusM = radius, HeightAgl = height, StandoffM = standoff,
-                }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+                CommandOrders.Assign(world, self, heli, behaviour, json, newOrder: true);
                 picture.Give(CommandPictureOps.NetIdOf(world, heli));
                 picture.LastOrderAt = now;
                 sent = 1;
@@ -704,7 +716,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var a = roster.SubordinateEntities[i];
                 if (a.IsNull || !world.IsAlive(a) || !CombatLife.IsAlive(world, a) || KindOf(world, a) != SupportAsset.EmergencyStation) continue;
-                if (!CombatTkb.TryGetTemplate(world, a, out var t) || t.GetDescriptor<StationDto>()?.Service != (service == EmergencyService.ArmedResponse ? EmergencyService.Police : service)) continue;   // ⭐ CE-13391 — a police station keeps it
+                if (!CombatTkb.TryGetTemplate(world, a, out var t) || t.GetDescriptor<StationDto>()?.Service != (service is EmergencyService.ArmedResponse or EmergencyService.Marksman ? EmergencyService.Police : service)) continue;   // ⭐ CE-13391 — a police station keeps it
                 if (!world.HasComponent<DroneStock>(a) || !world.HasComponent<SimTransform>(a)) continue;
                 var p = world.GetComponentRO<SimTransform>(a).Position;
                 float d = Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(to.X, to.Y));
@@ -1037,12 +1049,13 @@ namespace Hrot.AI.Behaviors.Brains
             if (BareCar(world, a))   // ⭐ CE-15042 — a car of the service standing alone in the roster (a patrol car the HQ adopted)
                 return ServiceOf(world, a)!.Service == EmergencyService.Ambulance ? SupportAsset.Ambulance : SupportAsset.Police;
             if (SquadManeuverRunner.IsUnit(world, a) && VehicleOf(world, a) is var vehicle && !vehicle.IsNull
-                && ServiceOf(world, vehicle)!.Service is EmergencyService.Ambulance or EmergencyService.Police or EmergencyService.Fire or EmergencyService.News or EmergencyService.ArmedResponse)   // ⭐ CE-13315 — before GroundUnit
+                && ServiceOf(world, vehicle)!.Service is EmergencyService.Ambulance or EmergencyService.Police or EmergencyService.Fire or EmergencyService.News or EmergencyService.ArmedResponse or EmergencyService.Marksman)   // ⭐ CE-13315 — before GroundUnit
                 return ServiceOf(world, vehicle)!.Service switch
                 {
                     EmergencyService.Ambulance => SupportAsset.Ambulance,
                     EmergencyService.Police => SupportAsset.Police,
                     EmergencyService.ArmedResponse => SupportAsset.ArmedResponse,   // ⭐ CE-13391
+                    EmergencyService.Marksman => SupportAsset.None,   // ⭐ CE-13465 — sent for its animal only (Helicopters)
                     EmergencyService.News => SupportAsset.None,   // ⭐ CE-13357 — a news crew is nobody's support: never a reinforcement (it watches, Helicopters)
                     _ => SupportAsset.FireService,   // ⭐ CE-13356 — a station's engine joins as a group: it is the fire service, not a ground unit
                 };
