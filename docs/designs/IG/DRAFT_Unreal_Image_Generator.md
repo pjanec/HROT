@@ -1454,7 +1454,7 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⏳ patrol-notices: the paramedic *"appeared"* inside the ambulance | its REAR doors (openings 0 / 1) have no boarding row | open — the fire truck's climb row turned to face the rear door; needs its own lab |
 | ⏳ the EC 135: the paramedic's legs through the hull | the cabin seat's height for the Mixamo bodies | open |
 
-## 📋 U-101 The civilians' look — the crowd's own clips, props, standing turns, small talk *(unreal-ig, `2027-01-01`; build-state: DESIGN → next)*
+## ⭐ U-101 The civilians' look — the crowd's own clips, props, standing turns, small talk *(unreal-ig, `2027-01-01`; build-state: A + B BUILT, lab ✅; C D E ⏳)*
 
 > 🔒 **User (live `lc-showcase-city-life`):** *"overall the civilian movement is looking quite bad and unbelievable"* — the idle *"still tilted, claw like fingers, bent feet … dont they come from unreal sample, so why cant we play them as they were meant to be?"* · *"the turning animations are not using any of provided standing-turning clips"* · *"some civilians having 2 bags (or 2 different items) in the same hand"* · *"no voice (can you prepare some small talk sentences, man/woman voice …)"*
 
@@ -1465,6 +1465,8 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | the standing turn loops (U-76) are the ARMED man's only | **C** — an unarmed man turning on the spot plays the user's `Left / Right Turn 90 / 180` |
 | creeping (0.02 – 0.3 m/s, HROT's) drawn as the idle | **D** — a slow walk at its rate |
 | no voice | **E** — small-talk lines (a man's, a woman's voice; generated once, offline, with the Windows speech voices) played now and then near a phone call; near talkers once HROT sends a conversation signal ([NOTE_UnrealIg_To_Coordinator_City_Life_Movement](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_City_Life_Movement.md) row 5) |
+
+⭐ **As built (A, B — `2027-01-02`):** `CrowdClip` — a body whose leader mesh is `[m|f]_tal_[nrw|unw|ovw]_…` plays its build's own set (`MTN…FTO`) for `Unarmed.Stand.Idle` (5 variants by id), `Unarmed.Stand.Walk` (3 variants by id, its rate from its own root speed) and `Phone` / `Phone.1` (`Phone_Talk_A` / `CellPhoneIdle_1`); every other role keeps its clip (the gestures, the hands-up, boarding, carrying — ⛔ nothing lost). Lab: 8 crowd kits, no tilt / T-pose warning, upright idles and walks. **B:** the outfit props on `weapon_l` / `weapon_r` (measured: phoneA, cupB, purseB) hidden while HROT fills the hands (a phone call keeps the outfit's phone). Lab: HROT's bag alone in the hand; the phone call with the outfit's phone at the ear; the free hand keeps its cup.
 
 ⭐ HROT's part (measured live, the note above): walking backwards 4 %, creeping 13 %, heading jitter 15 %, heading snaps > 90° in 0.5 s 7 % of the steps; no conversation signal.
 

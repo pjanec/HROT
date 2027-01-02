@@ -1785,6 +1785,64 @@ void UHrotDpsWorld::DrawStreams(double SimNow)
 	}
 }
 
+UAnimSequence* UHrotDpsWorld::CrowdClip(const USkeletalMeshComponent* Leader, FName Role, int32 Id, float& OutWalkSpeed)
+{
+	// the build from the leader mesh's own name: [m|f]_tal_[nrw|unw|ovw]_… -> the pack's set MTN / MTU / MTO / FTN / FTU / FTO
+	if (!Leader || !Leader->GetSkinnedAsset()) return nullptr;
+	const FString Mesh = Leader->GetSkinnedAsset()->GetName();
+	{   // U-101 B diagnostic: the outfit's own props (a cup, a bag) - what they are and where they hang, once per actor
+		static TSet<const AActor*> Said;
+		if (const AActor* Ow = Leader->GetOwner(); Ow && !Said.Contains(Ow) && Said.Num() < 12)
+		{
+			Said.Add(Ow);
+			TInlineComponentArray<UPrimitiveComponent*> Cs(Ow);
+			for (const UPrimitiveComponent* C : Cs)
+				if (const UStaticMeshComponent* Sm = Cast<UStaticMeshComponent>(C); Sm && Sm->GetStaticMesh())
+					UE_LOG(LogHrotDpsWorld, Display, TEXT("crowd prop: %s %s on %s socket %s visible %d"), *Ow->GetName(), *Sm->GetStaticMesh()->GetName(),
+						Sm->GetAttachParent() ? *Sm->GetAttachParent()->GetName() : TEXT("-"), *Sm->GetAttachSocketName().ToString(), int32(Sm->IsVisible()));
+		}
+	}
+	if (Mesh.Len() < 10 || Mesh.Mid(1, 5) != TEXT("_tal_")) return nullptr;
+	const TCHAR Sex = FChar::ToUpper(Mesh[0]);
+	const FString Build = Mesh.Mid(6, 3);
+	const TCHAR W = Build == TEXT("nrw") ? TEXT('N') : Build == TEXT("unw") ? TEXT('U') : Build == TEXT("ovw") ? TEXT('O') : 0;
+	if ((Sex != TEXT('M') && Sex != TEXT('F')) || !W) return nullptr;
+	const FString Set = FString::Printf(TEXT("%cT%c"), Sex, W);
+	static const TMap<FName, TArray<const TCHAR*>> Names = {   // both sexes' names (they differ), tried in order; missing ones are skipped
+		{ TEXT("Unarmed.Stand.Idle"), { TEXT("N_Idle"), TEXT("N_Idle_B"), TEXT("N_Idle_C"), TEXT("N_Idle_D"), TEXT("N_Idle_E"), TEXT("N_Idle_Base"), TEXT("N_Idle_VarA"), TEXT("N_Idle_VarB"), TEXT("N_Idle_VarC"), TEXT("N_Idle_VarD") } },
+		{ TEXT("Unarmed.Stand.Walk"), { TEXT("N_Walk_F"), TEXT("N_Walk_F_VarA"), TEXT("N_Walk_F_VarB"), TEXT("N_Walk_F_VarE"), TEXT("N_Walk_F_VarF") } },
+		{ TEXT("Phone"), { TEXT("Phone_Talk_A"), TEXT("CellPhoneIdle_1") } },
+		{ TEXT("Phone.1"), { TEXT("Phone_Talk_A"), TEXT("CellPhoneIdle_1") } } };
+	const TArray<const TCHAR*>* Want = Names.Find(Role);
+	if (!Want) return nullptr;
+	const FString Key = Set + TEXT("|") + Role.ToString();
+	TArray<TObjectPtr<UAnimSequence>>* Got = CrowdClips.Find(Key);
+	if (!Got)
+	{
+		Got = &CrowdClips.Add(Key);
+		for (const TCHAR* N : *Want)
+			for (int32 Dir = 0; Dir < 2; ++Dir)   // the build's set, then the Loco folder itself (MTN's walks)
+			{
+				const FString Sub = Dir == 0 ? Set + TEXT("_Set/") : FString();
+				const FString Path = FString::Printf(TEXT("/Game/CitySampleCrowd/Character/Anims/Loco/%s%s_%s.%s_%s"), *Sub, *Set, N, *Set, N);
+				if (UAnimSequence* A = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { Got->AddUnique(A); CrowdClipsHeld.AddUnique(A); break; }
+			}
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("crowd clips: %s %s - %d of the pack's own"), *Set, *Role.ToString(), Got->Num());
+	}
+	if (Got->Num() == 0) return nullptr;
+	UAnimSequence* Clip = (*Got)[Id % Got->Num()];   // by his id: a crowd is not in step
+	if (Role == FName(TEXT("Unarmed.Stand.Walk")))
+	{
+		// its natural speed from its own root travel over one loop (m/s); in place ⇒ a walker's 1.3 m/s
+		FTransform R0, R1;
+		Clip->GetBoneTransform(R0, FSkeletonPoseBoneIndex(0), FAnimExtractContext(0.0), false);
+		Clip->GetBoneTransform(R1, FSkeletonPoseBoneIndex(0), FAnimExtractContext(double(Clip->GetPlayLength())), false);
+		const double D = FVector::Dist2D(R0.GetTranslation(), R1.GetTranslation()) / 100.0;
+		OutWalkSpeed = D > 0.3 ? float(D / FMath::Max(0.1f, Clip->GetPlayLength())) : 1.3f;
+	}
+	return Clip;
+}
+
 const HrotDpsPeople::FGunLook* UHrotDpsWorld::GunLookOf(const FEnt& E) const
 {
 	// U-97: the selected mount's name; with the slot out of range, his first named small-arm mount (as the armed test above takes "any he has")
@@ -2158,6 +2216,11 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// KIT's (a USSoldier clip - every vehicle kit names Anims_USSoldier/RTG_Driving), and a body on another skeleton (the Sketchfab / Mixamo bodies,
 	// U-68) played it through foreign bone axes. Each body has its own retargeted copy under the same name - play that one
 	if (E.bRiding && E.SeatPose.IsValid()) { Base = OwnSeatClip(K, E.SeatPose.Get()); if (Base == E.SeatPose.Get()) Base = UHrotRiding::OwnClip(A, Base); Role = TEXT("Seat.Riding"); }
+	// U-101 A (user, live lc-showcase-city-life: the crowd's idle "still tilted, claw like fingers, bent feet … dont they come from unreal sample, so why
+	// cant we play them as they were meant to be?"): a City Sample crowd body plays its OWN build's clips for the plain roles - idle, walk, phone
+	float CrowdWalkSpeed = 0.f;
+	if (!E.bRiding)
+		if (UAnimSequence* Own = CrowdClip(St->FindLeader(), Role, FMath::Abs(E.Person.EntityId), CrowdWalkSpeed)) Base = Own;
 	// a hit on him (U-18e): the flinch plays once over the body, unless he is going down (his Injury wins) or prone
 	const double Real = RealNow();
 	if (St->BaseAnim != Base)   // the live hunt for the lying civilians (2026-11-22): every change of a person's body clip, on change only
@@ -2196,7 +2259,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		// U-79: a standing UNARMED walk (the civilians', the pistol-lowered walk) has its own clip and speed
 		const bool bUnarmedWalk = L.Stance == HrotDpsPeople::Standing && L.Gait == HrotDpsPeople::EGait::Walk && K->UnarmedWalkSpeed > 0.f
 			&& (L.Base == FName(TEXT("Unarmed.Stand.Walk")) || L.Base == FName(TEXT("Pistol.Stand.Walk")) || L.Base == FName(TEXT("Bag.Walk")));   // U-83: the bag walk too
-		const float Native = L.Stance == HrotDpsPeople::Prone ? K->CrawlSpeed : L.Stance == HrotDpsPeople::Crouched ? K->CrouchSpeed
+		const float Native = CrowdWalkSpeed > 0.f ? CrowdWalkSpeed   // U-101 A: the crowd's own walk, at its own root speed
+		                   : L.Stance == HrotDpsPeople::Prone ? K->CrawlSpeed : L.Stance == HrotDpsPeople::Crouched ? K->CrouchSpeed
 		                   : L.Gait == HrotDpsPeople::EGait::Run ? K->RunSpeed : bUnarmedWalk ? K->UnarmedWalkSpeed : K->WalkSpeed;
 		Rate = HrotDpsPeople::GaitRate(In.Speed, Native);
 	}
@@ -2256,6 +2320,24 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 				const FRotator Face(0.f, Skin->GetOwner()->GetActorRotation().Yaw, 0.f);
 				Bag->SetWorldRotation(Face);
 				Bag->SetWorldLocation(Skin->GetSocketLocation(Hand) - FVector(0, 0, Bags[Pick].HandleCm));
+			}
+		}
+	}
+	// U-101 B (user: "some civilians having 2 bags (or 2 different items) in the same hand"): the crowd outfits carry their own props on the hand
+	// sockets (measured: phoneA on weapon_l, cupB / purseB on weapon_r) - hidden while HROT puts something in his hands (a phone call keeps the
+	// outfit's phone, the rest hidden); shown again when his hands are free
+	{
+		const uint8 Want = In.Held == HrotDpsPeople::HeldNone && !L.bWeapon ? 0 : (In.Held == HrotDpsPeople::HeldPhone ? 1 : 2);
+		if (Want != E.PropsState)
+		{
+			E.PropsState = Want;
+			TInlineComponentArray<UStaticMeshComponent*> Cs(A);
+			for (UStaticMeshComponent* C : Cs)
+			{
+				if (!C || C == E.HeldBag.Get() || C == E.DroppedGun.Get() || !C->GetAttachSocketName().ToString().StartsWith(TEXT("weapon_"))) continue;
+				if (St->Weapon && C->GetStaticMesh() == St->Weapon) continue;
+				const bool bPhone = C->GetStaticMesh() && C->GetStaticMesh()->GetName().StartsWith(TEXT("phone"));
+				C->SetHiddenInGame(Want == 2 || (Want == 1 && !bPhone));
 			}
 		}
 	}

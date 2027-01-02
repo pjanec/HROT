@@ -314,6 +314,7 @@ private:
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
 		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh; bool bRoundAlongFlight = false; FQuat RoundQ = FQuat::Identity; bool bRoundQ = false;   // U-97: an arrow / a bomb points along its flight   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
 		bool bHandItem = false;   // U-102: a hand weapon item (hidden while held)
+		uint8 PropsState = 0;   // U-101 B: the outfit's own props - 0 shown, 1 the phone only, 2 hidden
 		FVector SeatLocal = FVector::ZeroVector; int32 SeatLocalFor = 0;   // U-99: HROT's seat point for him (vehicle frame, cm), on that vehicle
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
@@ -606,6 +607,9 @@ private:
 	TMap<int64, TArray<FString>> MountWeaponTypes;   // U-97: each mount's WeaponMountDto.WeaponType, by the same index
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> GunMeshes;   // U-97: the guns drawn (held: a loaded-and-unheld mesh is collected)
 	const HrotDpsPeople::FGunLook* GunLookOf(const FEnt& E) const;
+	UAnimSequence* CrowdClip(const class USkeletalMeshComponent* Leader, FName Role, int32 Id, float& OutWalkSpeed);   // U-101 A
+	TMap<FString, TArray<TObjectPtr<UAnimSequence>>> CrowdClips;   // U-101 A: by build|role (kept alive: the world's UPROPERTY map below holds them)
+	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> CrowdClipsHeld;
 	UStaticMesh* GunMeshOf(const HrotDpsPeople::FGunLook& G);
 	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
