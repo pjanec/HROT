@@ -1523,7 +1523,13 @@ namespace Fdp.Toolkit.Combat.Tests
         public unsafe void CE13358_AManInATrench_TurnsOnTheCornerAndOnTheManBesideHim(float x, float radius, byte via, int ageFrames, bool fighting, bool aims, int kind)
             => FaceHeardCase(x, radius, via, ageFrames, fighting, aims, (Fdp.Toolkit.Terrain.FightingPositionKind)kind);
 
-        private unsafe void FaceHeardCase(float x, float radius, byte via, int ageFrames, bool fighting, bool aims, Fdp.Toolkit.Terrain.FightingPositionKind position)
+        /// <summary>⭐ <c>CE-13491</c> — a POLICEMAN who knows of no enemy does not put his weapon on somebody he hears beside him: he works among people. 🔴 Red-proof: the line in <c>FaceHeard</c> dropped
+        /// (<see cref="CE2583_AnIdleManWhoHearsAnEnemyClose_AimsAtHim"/>'s first row is the same sound, heard by a soldier).</summary>
+        [Fact]
+        public void CE13491_APolicemanWhoHearsSomebodyClose_DoesNotAim()
+            => FaceHeardCase(3f, 2f, 0, 0, false, false, Fdp.Toolkit.Terrain.FightingPositionKind.None, police: true);
+
+        private unsafe void FaceHeardCase(float x, float radius, byte via, int ageFrames, bool fighting, bool aims, Fdp.Toolkit.Terrain.FightingPositionKind position, bool police = false)
         {
             _world.RegisterComponent<WeaponPosture>();
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>())
@@ -1532,6 +1538,7 @@ namespace Fdp.Toolkit.Combat.Tests
             var man = _world.CreateEntity();
             _world.AddComponent(man, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
             _world.AddComponent(man, new WeaponPosture());
+            if (police) _world.SetDisType(man, new DISEntityType { Kind = Fdp.Toolkit.Combat.Armament.CivilianKind, Domain = Fdp.Toolkit.Combat.Armament.CivilianDomain, Category = Fdp.Toolkit.Combat.Armament.SecurityForceCategory });
             var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
             Fdp.Toolkit.Perception.Components.TargetMemory.HearContact(ref mem, x, 0f, 0f, radius, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps,
                 100f, (uint)(600 - ageFrames), via);

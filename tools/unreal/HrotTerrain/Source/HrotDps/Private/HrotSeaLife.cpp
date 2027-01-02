@@ -119,6 +119,17 @@ void UHrotSeaLife::ScanTiles()
 		const FBox B = C->Bounds.GetBox();
 		WaterTiles.Add(FBox2D(FVector2D(B.Min.X, B.Min.Y), FVector2D(B.Max.X, B.Max.Y)));
 	}
+	double Km2 = 0;
+	for (const FBox2D& B : WaterTiles) Km2 += B.GetArea() / 1e10;   // cm2 -> km2 (the tiles do not overlap: hrot_water_mesh.py's grid)
+	const bool bWas = bSea;
+	bSea = Km2 >= MinSeaKm2;
+	if (bSea != bWas || !bSaidTiles) { bSaidTiles = true; UE_LOG(LogHrotSeaLife, Display, TEXT("sea life: %d water tiles, %.3f km2 - %s"), WaterTiles.Num(), Km2, bSea ? TEXT("a sea") : TEXT("no sea (a pond / a river): no sea life")); }
+}
+
+bool UHrotSeaLife::NearWater(const FVector2D& XY, double Cm) const
+{
+	for (const FBox2D& B : WaterTiles) if (B.ExpandBy(Cm).IsInside(XY)) return true;
+	return false;
 }
 
 bool UHrotSeaLife::UnderWater(const FVector2D& XY) const
@@ -178,7 +189,7 @@ void UHrotSeaLife::Move(FCreature& C, float Dt, double SeaZ)
 		{
 			const bool bWater = G < SeaZ - 30.0 && UnderWater(FVector2D(P.X, P.Y));
 			// a swimmer turns back from the shallows, a crab from deep water or inland - never out of its habitat
-			const bool bOut = C.bLand ? (G < SeaZ - 60.0 || G > SeaZ + 150.0) : (!bWater || G > SeaZ - (C.bBottom ? 40.0 : 120.0));
+			const bool bOut = C.bLand ? (G < SeaZ - 60.0 || G > SeaZ + 150.0 || !NearWater(FVector2D(P.X, P.Y), 2500.0)) : (!bWater || G > SeaZ - (C.bBottom ? 40.0 : 120.0));
 			if (bOut) { C.WantYaw = C.Yaw + 180.0 + Rng.FRandRange(-40.0, 40.0); C.Yaw += 90.0 * Dt; P = A->GetActorLocation(); }
 			else C.GroundZ = G;
 		}
@@ -205,7 +216,7 @@ void UHrotSeaLife::Tick(float Dt)
 	}
 	if (Species.Num() == 0) return;
 	if (Now >= NextTilesAt) { ScanTiles(); NextTilesAt = Now + (WaterTiles.Num() ? 30.0 : 5.0); }   // (streaming can add tiles)
-	if (WaterTiles.Num() == 0) return;
+	if (WaterTiles.Num() == 0 || !bSea) { for (FCreature& C : Creatures) if (C.Actor.IsValid()) C.Actor->Destroy(); Creatures.Reset(); return; }
 	const FVector View = R->ViewLocation();
 	// recycle what the view has left; move the rest
 	for (int32 I = Creatures.Num() - 1; I >= 0; --I)
@@ -225,6 +236,7 @@ void UHrotSeaLife::Tick(float Dt)
 		double G;
 		if (!GroundAt(XY, G)) continue;
 		if (G < SeaZ - 30.0 && !UnderWater(XY)) continue;   // dry lowland below the sea level: no water over it
+		if (G >= SeaZ - 30.0 && !NearWater(XY, 2500.0)) continue;   // U-104: the beach is only a shore - within 25 m of the water
 		HrotSea::KindsAt((SeaZ - G) / 100.0, Kinds, Weights);
 		if (Kinds.Num() == 0) continue;
 		float Sum = 0; for (float W : Weights) Sum += W;

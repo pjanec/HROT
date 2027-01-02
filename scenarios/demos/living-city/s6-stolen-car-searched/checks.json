@@ -1,0 +1,143 @@
+{
+ "$doc": "What: Living City S6 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 14.5; CE-13491) - THE THIEF STAYS IN THE STOLEN CAR. A player takes a parked car, drives forty metres down the street, stops and stays in his seat. A passer-by phones; the police come. Judge: the officer does not walk round the area: he goes to the stolen car first, tells the man to get out, and when he stays in his seat takes him out of it and cuffs him. Fail: he searches the street while the car stands there with the thief in it. Check: scripts/scenario-regression.sh s6-stolen-car-searched",
+ "$doOrdersAreOperatorInputs": "the player's possession, walk, use key and driving ARE the test: a human player's input (CE-2618)",
+ "runFor": 300,
+ "golden": false,
+ "later": [
+  "Police station strike 1 #1",
+  "SecurityPatrol"
+ ],
+ "do": [
+  {
+   "name": "possessed",
+   "at": 0.5,
+   "possess": {
+    "who": "Car thief",
+    "station": 1
+   }
+  },
+  {
+   "name": "behind the car",
+   "at": "possessed+0.25",
+   "body": {
+    "station": 1,
+    "walk": [
+     62,
+     144.5
+    ]
+   }
+  },
+  {
+   "name": "at the driver's door",
+   "at": "possessed+3",
+   "body": {
+    "station": 1,
+    "walk": [
+     67,
+     144.3
+    ]
+   }
+  },
+  {
+   "name": "taken",
+   "at": "possessed+8",
+   "body": {
+    "station": 1,
+    "use": "Parked car"
+   }
+  },
+  {
+   "name": "foot down",
+   "at": "taken+0.25",
+   "body": {
+    "station": 1,
+    "drive": [
+     105,
+     145
+    ]
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "the thief sits at the wheel",
+   "on": "field",
+   "who": "Car thief",
+   "path": "IsEmbarkedTag.Seat",
+   "op": "==",
+   "value": 0,
+   "after": "taken"
+  },
+  {
+   "name": "he drives down the street and stops",
+   "on": "near",
+   "who": "Parked car",
+   "point": [
+    105,
+    145
+   ],
+   "within": 12,
+   "after": "taken"
+  },
+  {
+   "name": "the officer starts to look for him",
+   "on": "task",
+   "who": "SecurityPatrol",
+   "is": "Arrest"
+  },
+  {
+   "name": "the officer is at the stolen car within 60 s",
+   "on": "close",
+   "who": "SecurityPatrol",
+   "from": "Parked car",
+   "m": 4,
+   "after": "the officer starts to look for him",
+   "before": "the officer starts to look for him+60"
+  },
+  {
+   "name": "the man who stays in his seat is taken out of it",
+   "on": "crossing",
+   "who": "Car thief",
+   "is": "ExitVehicle",
+   "after": "the officer is at the stolen car within 60 s"
+  },
+  {
+   "name": "and cuffed",
+   "on": "field",
+   "who": "Car thief",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1,
+   "after": "the man who stays in his seat is taken out of it"
+  },
+  {
+   "name": "he is led to the police car and seated in it",
+   "on": "aboard",
+   "who": "Car thief",
+   "of": "Police station strike 1 #1",
+   "how": "seated",
+   "after": "and cuffed"
+  },
+  {
+   "name": "and brought to the police station",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": [
+    188,
+    157
+   ],
+   "within": 30,
+   "after": "he is led to the police car and seated in it"
+  },
+  {
+   "name": "REALISM: no policeman aims his weapon",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "WeaponPosture.Kind",
+    "op": "==",
+    "value": "Aimed"
+   }
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-rush-hour ①③ (CE-13446); ② by the rail CE13446_TheBackgroundTarget_… (PedestriansPanicIntoCiviliansTests); ④ by construction (a household is drawn only while its row waits, HouseholdPlannerBehavior.Pace). One seed: ① is this seed's expectation (R-3130: outcomes need several seeds).",
+  "runFor": 1200,
+  "golden": {
+    "every": 30
+  },
+  "later": [
+    "*Household car",
+    "*Car "
+  ],
+  "expect": [
+    {
+      "name": "① before 07:00 (hour weight 0.2) at most one household trip",
+      "never": {
+        "on": "exists",
+        "who": "*Household car",
+        "ever": true,
+        "quantifier": "atLeast:2"
+      },
+      "before": 600
+    },
+    {
+      "name": "① by 07:10 (hour weight 1.0) at least four household trips — the rush hour begins",
+      "on": "exists",
+      "who": "*Household car",
+      "ever": true,
+      "quantifier": "atLeast:4",
+      "atEnd": true
+    },
+    {
+      "name": "③ never more than 4 household cars ours at once (the cap; a car on the road is SUMO's, out of the world)",
+      "never": {
+        "on": "exists",
+        "who": "*Household car",
+        "quantifier": "atLeast:5"
+      }
+    }
+  ]
+}

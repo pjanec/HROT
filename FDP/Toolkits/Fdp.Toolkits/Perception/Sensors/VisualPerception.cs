@@ -30,18 +30,18 @@ namespace Fdp.Toolkit.Perception.Sensors
         public static uint BlueprintId => EqsTemplateRegistry.BlueprintIdOf(AssetGuid);
 
         /// <summary>The visual template over <paramref name="grid"/> (the perception grid) and <paramref name="sight"/>.</summary>
-        public static EqsQueryTemplate Template(SpatialHashGrid grid, ILosStrategy sight) => new()
+        public static EqsQueryTemplate Template(SpatialHashGrid grid, ILosStrategy sight, Func<Fdp.Interfaces.ITkbDatabase?>? tkb = null) => new()
         {
             BlueprintId   = BlueprintId,
-            Generator     = new VisualSensorGenerator(grid),
+            Generator     = new VisualSensorGenerator(grid, tkb: tkb),
             FilterCheap   = new IEqsTest[] { new StrategySightTest(sight) },
             ScoreCheap    = new IEqsTest[] { new DistanceScoreTest() },
             MaxCandidates = VisionBroadphase.MaxCandidatesPerObserver,
         };
 
         /// <summary>Registers the visual template in <paramref name="registry"/> (idempotent: a re-register replaces it).</summary>
-        public static void Register(EqsTemplateRegistry registry, SpatialHashGrid grid, ILosStrategy sight)
-            => registry.Register(AssetGuid, Template(grid, sight), "Visual");
+        public static void Register(EqsTemplateRegistry registry, SpatialHashGrid grid, ILosStrategy sight, Func<Fdp.Interfaces.ITkbDatabase?>? tkb = null)
+            => registry.Register(AssetGuid, Template(grid, sight, tkb), "Visual");
 
         /// <summary>
         /// ⭐ The IMPLICIT visual entry of a TKB that lists no sensors but has a vision range (§4: existing TKB data keeps
@@ -116,8 +116,13 @@ namespace Fdp.Toolkit.Perception.Sensors
         private readonly OpticsFn _optics;
         private readonly BroadphaseCache _broadphase = new();   // ⭐ CE-1055 — one per calling thread (the solver, the map's gizmo)
 
-        public VisualSensorGenerator(SpatialHashGrid grid, OpticsFn? optics = null)
+        private readonly Func<Fdp.Interfaces.ITkbDatabase?>? _tkb;
+        /// <summary>⭐ <c>CE-13486</c> — the live TKB it reads, or null (the composition rail asks).</summary>
+        public Fdp.Interfaces.ITkbDatabase? Tkb => _tkb?.Invoke();
+
+        public VisualSensorGenerator(SpatialHashGrid grid, OpticsFn? optics = null, Func<Fdp.Interfaces.ITkbDatabase?>? tkb = null)
         {
+            _tkb    = tkb;
             _grid   = grid;
             _optics = optics ?? VisualPerception.Optics;
         }
@@ -128,7 +133,7 @@ namespace Fdp.Toolkit.Perception.Sensors
             if (unit.IsNull || !view.IsAlive(unit)) return 0;
             if (!_optics(view, observer, unit, out float range, out float fovCos)) return 0;
 
-            var broadphase = _broadphase.For(view, _grid);
+            var broadphase = _broadphase.For(view, _grid, Tkb);
 
             int n = 0;
             foreach (var (_, target) in broadphase.Select(view, unit, range, fovCos))

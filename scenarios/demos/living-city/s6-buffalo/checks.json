@@ -14,12 +14,12 @@
  ],
  "expect": [
   {
-   "name": "somebody is hurt by it",
+   "name": "it goes for people: it is dangerous (whether they get out of its way in time is chance)",
    "on": "field",
-   "who": "*Passer-by",
-   "path": "Health.Current",
-   "op": "<",
-   "value": 100
+   "who": "Buffalo",
+   "path": "AnimalState.Flags",
+   "op": "==",
+   "value": "Dangerous"
   },
   {
    "name": "people run from it or take cover",

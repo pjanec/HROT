@@ -523,7 +523,7 @@ it (only through utility inputs no shipped decision uses) ⇒ a soldier knows on
 | step | where |
 |---|---|
 | ① every move asks whether he is threatened | `LocomotionMoveTo.cs:138` — `bool threatened = UnderFire.Keeps(gait) && StanceRequest.CanCarry(…) && TacticalGait.Threatened(world, self)` |
-| ② **`Threatened` is a UNIT state, not a personal one** | its own summary: *"the unit remembers a live contact (seen or heard), or was hit / near-missed within `ShotAtSeconds`, or ⭐ `CE-8328` **his SQUAD is in contact**: contact is a UNIT state — **every member moves by rushes** (ATP 3-21.8; Squad Tactics §7.6), **also the man whose own memory is empty**"* ⭐ A NEUTRAL man (`CE-13435`) is threatened only by fire; a POLICEMAN (`CE-13472`) by fire or an enemy he knows, never by footsteps he cannot name |
+| ② **`Threatened` is a UNIT state, not a personal one** | its own summary: *"the unit remembers a live contact (seen or heard), or was hit / near-missed within `ShotAtSeconds`, or ⭐ `CE-8328` **his SQUAD is in contact**: contact is a UNIT state — **every member moves by rushes** (ATP 3-21.8; Squad Tactics §7.6), **also the man whose own memory is empty**"* ⭐ A NEUTRAL man (`CE-13435`), and anybody of the civilian CLASS, a criminal too (`CE-13492`), is threatened only by fire; a POLICEMAN (`CE-13472`) by fire or an enemy he knows, never by footsteps he cannot name |
 | ③ a threatened move becomes a rush with drops | `UnderFire.Stamp` → `UnderFireMoveSystem`: `RushSeconds` **4**, `UpBeforeDropSeconds` **3**, its own words *"a rush is 3–5 s (**I'm up, he sees me, I'm down**)"* |
 
 ⇒ 🔒 **The missile puts the UNIT in contact; `CE-8328` then makes EVERY member move by rushes — including a man running to his weapon whom nobody has

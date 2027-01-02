@@ -954,6 +954,16 @@ sufficient**, and the missing half was only visible once the rail ran.
 
 ⭐ **Shown in the nice city** *(CE-13400, `2026-12-31`)*: `demos/living-city/lc-showcase-window-rescue` on `demo-city-green` — the same play at the same house template in a terraced street (`res-sgn-06`), onlookers across the road; the feature test stays `s6-window-rescue`.
 
+⭐⭐ **CE-13489** *(behaviors, `2027-01-02`; the user live: *"civilian needed"* · *"i would also expect ambulance to come and take the saved civilian"*)*
+
+| | |
+|---|---|
+| ✅ the man at the window | a civilian (TKB 1101), no weapon |
+| ✅ the commander's call | `FireResponse.CallForThem` — a **`ManDown`** call to the CCS the moment a crewman is sent in, once. ⛔ A `Casevac` opened a MAJOR incident whose ambulance waits for the police to secure it; ⛔ called once he was laid down, he had bled out (117 s) first |
+| ✅ out first, then first aid | `LadderRescue` ends with the shared treat step (CE-13328's `TreatStep`) where he is laid down: he lives (2 HP at 250 s, was dead at 117 s) |
+| ✅ the services | the shared blocks `services/hospital` · `services/police-station` · `services/emergency-services` (as `lc-showcase-street-robbery`): the onlooker's call makes the fire a MAJOR incident, which only police can secure |
+| ⛔ **BLOCKED — the medics are never ordered out** | 📐 both ambulances reach `Working` 10.4 m from their stands (510, 150) / (460, 150) — the stands lie 10 m off the road — and stop, their drive ended (`NavigationIntent.Mode None`). `IncidentScene.OrderMedics` never orders the medics (their journals empty to 365 s): `OnItsStand` wants 10 m, and the held-for-good branch needs the car in the stand book, while `StandOf` answers the RVP for a car the book does not hold. Which is the case here is NOT readable from the recording (the book's inline arrays are not served) ⇒ an instrumented probe of `Stands.HeldBy` is the next step. Rows red: "an ambulance comes within 120 s" (held at 206.5 s) · "it loads him" · "to the hospital" |
+
 ## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-weapon-in-view` 15 / 15)*
 
 ### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
@@ -1230,7 +1240,7 @@ graph TD
 | whom the officer takes | a man with his fists still up 5 s after the SECOND warning; none ⇒ he goes back to the car |
 | what he recognises | the raised fists (`GestureKind.FistRaised`, replicated), so an officer on another node sees the fight too. ⛔ `CivilianState` is brain-local |
 
-#### 13.3a ⭐ Whoever is left hurt is attended *(tutorial, `2027-01-02`; CE-13472 ⑥, 🔒 R-4484, the user: "yes to both leans"; build-state: BUILDING)*
+#### 13.3a ⭐ Whoever is left hurt is attended *(tutorial, `2027-01-02`; CE-13472 ⑥, 🔒 R-4484, the user: "yes to both leans"; build-state: BUILT — `s6-street-fight-hurt` 13 / 13)*
 
 The two rules stand together: **the man who stops walks away; a man who is hurt is not left.** Searched: `EmergencyDispatch`, `IncidentPictureOps.Split`, `TreatCasualtyNodes`, `CasualtyClaim` — every piece existed, only the officer did not use them.
 
@@ -1377,6 +1387,44 @@ graph TD
 | ✅ scenario | `s6-player-car-theft` 5 / 5 with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: the thief in the seat 5.75 s, the near passer-by notices it as a close act 5.75 s and phones 38.25 s; nobody before; the far one never |
 | ✅ the HQ's answer to a theft call | ⭐ decided ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_Theft_Call_And_Till.md) #1): a SMALL police call naming the man — `RequestKind.Theft` (14) → `IncidentKind.Theft`, police only, the officers' job `Arrest` + `hunt`. ⭐ Built by aero's CE-13396 (`d649a7ffe5`): the witness's `CloseAct` call with a named man (this section's crime arm sets `Who`) is a `Theft`; a fight names nobody and stays a `Disturbance` — ⛔ no second switch |
 | ⏳ the till — THE PLAN *(steer #2, not built: it waits for a shopkeeper, E4 the shop robbery)* | ⭐ a shop robbery is the MUGGING of the man behind the counter: his till is a held item (`HeldItemKind` + one value), `Bags.Take` the one way it changes hands, `TakeBag` the verb (offered when he holds it and his hands are up), `CrimeActs` marks it a `Mugging` — ⛔ no till entity, no shop mechanism, no second "take" verb |
+
+### 14.5 The stolen car is the first place the police look *(tutorial, `2027-01-02`; CE-13491; the user, live: "police officer searching the place wont find him … while the stolen car with the thief is standing on the street"; build-state: BUILT)*
+
+Searched: `ArrestBehavior.Hunt`, `SuspectLook`, `IncidentPicture`, `Carjacking`, `TrafficStop`. The hunt looked for a MAN by his description; a man seated in a car is not seen, and nobody told the officer of a car.
+
+```mermaid
+sequenceDiagram
+  participant W as the witness
+  participant HQ as dispatch HQ
+  participant O as the officer (Arrest, hunt)
+  participant T as the man in the car
+  W->>HQ: Theft, subject = the thief
+  HQ->>HQ: StolenCarNetId = the car he sits in now
+  HQ->>O: Arrest {hunt, look, car}
+  O->>O: the car stands within 150 m: to its driver's door, at a run
+  alt somebody sits in it
+    O->>T: "come out" (ComplyAtCheckpoint)
+    alt he gets out
+      T->>O: hands up
+    else he stays 6 s (a player, a man who will not)
+      O->>T: Carjacking.PullOut (police): out, held down 8 s
+    end
+    O->>T: cuffed, searched, seated, driven off (Arrest as ever)
+  else it is empty
+    O->>O: the search goes on in rings round the CAR
+  end
+```
+*What it shows: one new step (`TakeOut`) between two existing ones; the "out, hands up" is the checkpoint's, the pull is the carjacker's.*
+
+| decision | why |
+|---|---|
+| a man at its wheel needs no other proof | he sits in the stolen car |
+| it drives: nobody runs after it | the hunt goes on; standing again, somewhere else, it is looked into again |
+| `CustodyVerb.Restrain` takes a man who is KNOCKED DOWN | a player never raises his hands; before, he could not be cuffed at all |
+| ⛔ rejected: the HQ orders the officer to the suspect himself | R-4466, CE-13396: a description goes out, never the man |
+| a policeman who knows of no enemy does not aim at what he hears beside him (`WeaponPostureOf.FaceHeard`) | 📐 he put his pistol on the man he had just taken out of the car |
+
+📐 `s6-stolen-car-searched` (a PLAYER drives 40 m and stays in his seat): the search starts 67 s · at the car 91 s · taken out 98 s · cuffed 104 s · in the police car 173 s · at the station 208 s. ⚠ Only the man at the WHEEL is looked for; a car farther than 150 m off is not. Rails: `AimAndFireExecutorTests.CE13491_*`.
 
 ## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
 
@@ -1933,6 +1981,7 @@ graph TD
 | the sniper circled the standing buffalo for four minutes with `FireAtTarget` and never raised his rifle | `ShootAnimal`: he shoots what he SEES; the order designates the animal, which lifts the hold on a neutral for it alone |
 | the police car stood where the buffalo had died for 65 s: closing sends home only what stands at a stand of the scene | a car that FOLLOWED goes home from where it is |
 | a passer-by phoned the sniper's shots in 64 s after it was over; the HQ had forgotten the incident after 60 s, opened a MAJOR one, and the two policemen cordoned a street | a closed animal incident is kept 300 s (`IncidentPicture.KeptSeconds`) |
+| ⭐ **CE-13486** (the user, live; reproduced in 1 of 8 real-time runs): the buffalo calmed down at 38 s and from then on NOBODY saw it, 30 m away with a clear line; the sniper circled 180 s, the helicopter gave up, the incident closed with it alive. The rule "an animal that attacks is seen calm too" (CE-13425) asks its TYPE, and the solver's snapshot has no TKB | the eyes and the thermal sight get the live TKB (`EqsModule.ForTerrainHost` → `VisualSensorGenerator` → `VisionBroadphase`). Proof: that recording branched live at 60 s ⇒ seen within 1 s, down at 69 s, closed at 71 s. Rails: `VisionBroadphaseTests.CE13379_*` (snapshot), `PerceptionGridSharingTests.*_CE13486`. ⚠ A regression run always takes the same path, and there it never calmed down: a chance situation is judged over several real-time runs |
 | a man 23 m from the dead buffalo cowered for good: it died in its charge, flag and all | an animal that is down frightens nobody |
 | `lc-showcase-buffalo`: sent home from a park, the police car asked for its way every tick and never left: "on the scene, not slow" (CE-13434), for a move through the traffic that cannot be slower | only its OWN driving is asked again slower (`EmergencyRunState.Own`); every emergency vehicle sent home from off the road |
 
@@ -2023,6 +2072,7 @@ graph TD
 |---|---|
 | 📐 the seen one (`s6-background-crime`) | the place starts the robbery at 9 s · the bag at 17 s · three people phone from 21 s · the officer on foot 41 s · the car leaves with the robber 154 s |
 | ⚠ **found `2027-01-01` — CE-3945** (measured on `lc-showcase-noticing`, demo-city-green) | the crowd deals SEVERAL robber-type men (1119), each with a hidden pistol; the officer stopped an ARMED LOOKALIKE (Street 15) first, the rule above ("let go: neither a weapon nor somebody's bag") took him away, and the robber (Street 11) kept the bag. `s6-background-crime` passes only because its officer reaches the robber first. ⭐ **RULED `2027-01-01` (coordinator, the lean) and BUILT:** a robbery's proof is the stolen thing. The HQ's hunt order carries `"bag": true` when the man the callers described holds somebody's bag (`IncidentScene.BagOf`); on such a hunt the search counts ONLY somebody's bag on him (or one lying where he was last seen) — an armed lookalike without it stays cuffed, the officer phones `SuspectHeld` for a second car for him, and goes on hunting (`ArrestBehavior` `Bag` / `Armed`). A hunt without `bag` (a plain man with a gun) keeps the old rule. 📐 Measured: the busy pavement holds FOUR armed robber-types in 16 people (the area deals its four types round-robin: Streets 3, 7, 11, 15) — far more than a real street; ⛔ not changed here (the coordinator's call) |
+| ⭐ **CE-13479 (`2027-01-02`, drone) — the man held for his weapon is collected** | the HQ's `IncidentBook` (CE-13432) already made the `SuspectHeld` call an incident of its own and sent a second car. 📐 But its officer took the ROBBER out of the first officer's hands (the nearest cuffed man), and the held man walked after the hunting officer and was left. ⇒ ① the hunting officer LETS GO of him (`CustodyVerb.LeaveHeld`: still cuffed, `HeldBy` nobody ⇒ he stands there) · ② `Arrest` passes over a cuffed man in another living officer's hands, and one already seated (`LedByAnother`). A man only DETAINED by a guard is there to be taken · ③ an officer who finds his man cuffed already takes him over (`HeldBy` himself), else the man follows nobody. Rails `ArrestBehaviorTests.CE13479_*`, `CustodyTests.CE13375_*` |
 | 📐 the unseen one (`s6-unseen-crime`) | a man takes a parked car and is gone; nobody phones, no police car leaves |
 | ⭐ a theft is a call of its own (`Theft`, request 14, incident 5) | small, the police only, and they look for the man by his looks: the coordinator's decision of `2026-12-31` for CE-13384. ⚠ Before, a witness of a theft reported "two men fighting" |
 | ⭐ §12 changed with it | the street robbery's officer also gets the description, no longer the man. Still 21 of 21 |
@@ -2114,6 +2164,7 @@ graph TD
 | CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
 | CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
 | CJ-4a *(as built `2027-01-01`, CE-13466)* | ⭐ seat 0's ROLE is Driver, as on every other traffic car | ⛔ it stayed a Passenger seat behind a door that serves the Driver. Since the use key boards by the door (CE-13420) a player there got "Get in", not "Drive": no wheel, and no crime (only *Drive* is a car theft), so no witness and no police. Rail over every type: `VehicleDoorsTests.CE13466_*` |
+| CJ-4b *(as built `2027-01-02`, CE-13492)* | ⭐ the AI carjacker boards as the DRIVER (`SeatRole.Driver`), upright. ⛔ Since CJ-4a he asked for a passenger seat and walked round to the other door (the user, live). ⭐ And a civilian by his class is threatened by fire only, whatever side his crime put him on (`TacticalGait.Threatened`): he crawled to the car at the sound of footsteps | — |
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 

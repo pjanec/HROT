@@ -3424,6 +3424,36 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("is is one of", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ <c>CE-13446</c> (pl-rush-hour ①) — <c>exists</c> with <c>ever</c> counts every distinct entity the name has matched since the start, gone or not (trips whose
+    /// cars left the world); without it only the live ones. <c>ever</c> on another cue is refused. 🔴 Red-proof: the seen set ignored ⇒ the live count (1) ⇒ red.</summary>
+    [Fact]
+    public void CE13446_ExistsEver_CountsEveryOneSinceTheStart()
+    {
+        var checks = Parse("""
+            { "runFor": 10, "expect": [
+                {"name": "three cars have been out", "on": "exists", "who": "*Household car", "ever": true, "quantifier": "atLeast:3", "atEnd": true},
+                {"name": "never three at once", "never": {"on": "exists", "who": "*Household car", "quantifier": "atLeast:3"}}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld { World = new EntityRepository() };
+        using var _w = w.World;
+        var book = new ConditionBook(checks, w, 0);
+        for (int t = 0; t <= 8; t++)
+        {
+            w.U.Ids.Clear(); w.Comps.Clear();
+            int car = t < 3 ? 1 : t < 6 ? 2 : 3;   // one car at a time: each leaves the world before the next is made
+            w.U.Ids["Household car 9." + car] = 100 + car;
+            w.Comps[100 + car] = new JsonObject();
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["three cars have been out"].Ok);
+        Assert.True(v["never three at once"].Ok);
+        Parse("""{ "runFor": 10, "expect": [{"name": "a", "on": "still", "who": "Tank", "m": 1, "for": 1, "ever": true}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("ever belongs to an exists cue"));
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-13113</c> (Water &amp; Boats §10.6a rows 1 / 5 / 7) — <c>exists</c> counts the live entities a name matches (a boat with no health counts; a dead man
     /// does not), and under <c>never</c> says "gone"; <c>land</c> reads each live unit's position against the terrain's water (dry / water). The grammar names a

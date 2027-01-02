@@ -1608,6 +1608,10 @@ namespace Hrot.SimHost.Tests
             list.Passengers[2] = Entity.Null; list.Count--;
             StealCarBehavior.Tick(ref p, ref s, thief, _w);
             Assert.Equal((byte)StealCarBehavior.Phase.GetIn, s.Phase);
+            // ⭐⭐ CE-13492 — he takes the wheel he emptied, on his feet. 🔴 Before: the front passenger seat, by the other door
+            StealCarBehavior.Tick(ref p, ref s, thief, _w);
+            Assert.Equal((SeatRole.Driver, MoveGait.Upright), (s.Board.Role, s.Board.Gait));
+            Assert.Equal(Carjacking.DriverSeat(_w, car), Embarkation.SeatFor(_w, thief, car, s.Board.Role));
         }
 
         /// <summary>

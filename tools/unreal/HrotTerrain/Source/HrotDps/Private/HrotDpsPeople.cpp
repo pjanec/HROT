@@ -219,6 +219,10 @@ namespace HrotDpsPeople
 			else if (In.Gesture == GestureFistRaised)   // the protest's fist, the street fight's argue: angry - yelling in anger; else shaking it, or yelling
 				L.Base = In.Anger >= 3 ? FName(TEXT("Gesture.YellAngry")) : (Id & 1) ? FName(TEXT("Gesture.ShakeFist")) : FName(TEXT("Gesture.Yell"));
 			else if (In.Gesture == GestureWarning) L.Base = TEXT("Gesture.Point");   // "drop it!" - an unarmed warner points (an armed one keeps his weapon)
+			// U-104 (HROT CE-13405 / CE-13471, gateway T-126): the TALK - 15 his turn in a calm talk, 16 pointing at the man he argues with, 17 yelling at him
+			else if (In.Gesture == GestureTalking || In.Gesture == GestureSittingTalking) L.Base = FName(*FString::Printf(TEXT("Talk.%d"), Id % TalkClips));
+			else if (In.Gesture == GesturePointing) L.Base = In.Anger >= 3 ? FName(TEXT("Gesture.Point")) : FName(TEXT("Gesture.Argue"));
+			else if (In.Gesture == GestureYelling) L.Base = In.Anger >= 3 ? FName(TEXT("Gesture.YellAngry")) : FName(TEXT("Gesture.Yell"));
 			else if (In.Gesture == 0)
 			{
 				static const TCHAR* const Protest[] = { TEXT("Gesture.Cheer"), TEXT("Gesture.Yell"), TEXT("Gesture.ShakeFist") };
