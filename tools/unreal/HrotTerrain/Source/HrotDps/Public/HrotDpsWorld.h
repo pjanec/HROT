@@ -436,6 +436,9 @@ private:
 		bool bStreaked = false;
 		FVector3d Muzzle = FVector3d::ZeroVector;   // U-25: the Round's muzzle (ENU m) - a tracer's streak never reaches behind it
 		int64 MunitionType = 0;
+		// U-104 E: HROT's Appearance (DPS_Appearance): 0 unknown, 1 male, 2 female - the body is chosen by it
+		uint8 Sex = 0; bool bHasAppearance = false; uint8 Redressed = 0;
+		bool bFirstPlace = true; double LastTurnPlaceReal = 0, LastTurnLogReal = 0;   // U-104: the drawn turn's limiter (Place)
 		bool bStanding = false, bStandingDecided = false; double FirstSeenReal = -1.0;   // a weapon system with a standing kit, no vehicle near it (decided 1 s after it first appears)
 		bool bGun = false; int32 GunCarrier = 0;   // U-19h: a weapon system drawn as a gun - it sits on the vehicle it stands on (HROT sends no mount height)
 		double LaunchedAt = 0;
@@ -611,6 +614,9 @@ private:
 	TMap<FString, TArray<TObjectPtr<UAnimSequence>>> CrowdClips;   // U-101 A: by build|role (kept alive: the world's UPROPERTY map below holds them)
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> CrowdClipsHeld;
 	UStaticMesh* GunMeshOf(const HrotDpsPeople::FGunLook& G);
+	/** a placed charge item (every mount grenade-like, a "charge" / IED weapon type) - drawn as the device on the ground */
+	bool IsPlacedCharge(int64 TypeId) const;
+	TSet<FString> ReportedMountCats;
 	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
 	 *  kit (feet at its origin) is drawn at position + rotate(orientation, (0, 0, drop)). HROT note Dragon_Height_Answer (ui 1d35c4fcb) */
@@ -715,6 +721,13 @@ private:
 	void TickMovers(double Real);
 	void ClearLife();
 	UHrotPersonKit* KitOfPerson(int32 Id, const FEnt& E) const;
+	/** U-104 E: a body kit's sex (0 unknown, 1 male, 2 female): "Female" in its name, else its body mesh's City Sample prefix (m_ / f_) - its own or
+	 *  its BodyClass blueprint's; cached */
+	uint8 KitSex(const UHrotPersonKit* K) const;
+	mutable TMap<const UHrotPersonKit*, uint8> KitSexes;
+	/** U-104: how fast a person's drawn body may turn toward HROT's heading (deg/s) - a heading jump is shown as a short turn */
+	double MaxPersonTurnDegPerSec = 300.0;
+	void OnAppearance(const struct FHrotDpsSample& S);
 	void UpdateRiding(FEnt& E);
 	/** U-19g: the ONE owner of "is somebody aboard": a person entity whose seat (PersonState.SeatVehicleId) or ParentId is a vehicle crews it; written to
 	 *  AHrotVehicle::bCrewed each frame (the soundscape reads it - it never scans riders itself) */
@@ -746,6 +759,7 @@ private:
 	struct FLabStep
 	{
 		double At = 0; float Speed = 0; uint8 Stance = 0, Held = 0, Gesture = 0, Injury = 0, Carry = 0; FString With;
+		float TurnDegPerSec = 0;   // U-104: HROT turning him on the spot (deg/s, + = to his left, ENU) - the turn clips
 		// U-95: a door crossing (PersonState.LinkKind 9 / 10, LinkOpeningId, LinkSide, LinkVehicleId, LinkFrom / LinkTo, LinkDuration), as HROT sends it;
 		// its ends in the VEHICLE's frame (m, x forward, +y left, z up from its ground) - the type's door point and seat point
 		uint8 Link = 0, LinkOpening = 255, LinkSide = 0; FString LinkVehicle; FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector; float LinkDuration = 0;
@@ -760,6 +774,8 @@ private:
 		bool bVehicle = false; uint32 LightMask = 0; bool bRound = false; FVector3d RoundV = FVector3d::ZeroVector;   // U-97: a round in flight (its munition type = TypeId)   // U-95: a parked vehicle (its kit routed to its lab type, its door names as HROT's type would send them)
 		int32 LinkStep = -1;     // the step whose crossing was started (its LinkStart)
 		TSet<FString> Boardings; // the boarding rows it played
+		bool bAnimal = false;   // U-104: an animal row ("animal": true) - drawn by its DIS's family, walking at its step's speed
+		uint8 Sex = 0; bool bSex = false;   // U-104 E: HROT's Appearance sex for a person row ("sex": "male" / "female")
 	};
 	struct FLabPicture { double At = 0; FString Name; FVector3d Eye, Look; };
 	bool LabTick(double Real);

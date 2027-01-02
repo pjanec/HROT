@@ -267,6 +267,14 @@
      "value": 0
     }
    ]
+  },
+  {
+   "name": "REALISM: no two vehicles touch - the patrol pulls out past the stopped car (CE-13487)",
+   "never": {
+    "on": "touch",
+    "who": "*",
+    "m": 0.05
+   }
   }
  ]
 }

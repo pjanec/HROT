@@ -29,3 +29,17 @@ Tracing the three breakers now.
 
 ## Findings (not mine to fix, or not in this row)
 1. **The on-mesh guard checks only BENT steps.** A walker whose unbent step (the avoidance changed nothing) goes toward a mesh edge walks off it; from then on he is "off the mesh already" and never guarded again. 📐 A rail world could not hold a walker on a half-plane mesh for this reason; crowd-panic's `(R) nobody of the crowd goes through a wall … (CE-13469)` went red once at 65.75 s (Concertgoer 84): the trace shows him walking his PATH's direction (unbent) through the wall, one kept step a second earlier. It did not recur on the two later builds. ⇒ for whoever owns the guard (CE-2450 / CE-2552 / CE-2557); `who-has.sh` not yet run for it.
+
+## Update `2027-01-02` ~13:50 — W1, W3, W4 green in both showcases; W2 is the one row left (and R5, CE-13483)
+Since the note above (`53175e6b80`): a civilian on a short step whose dodge points more than 105° behind him STOPS (he never walks backwards — W1 fixed); the gait rows' timer resets while a walker is down / aboard (an INSTRUMENT bug — Concertgoer 91's blast drop read as a creep). Toolkits gate 752/753 (the pre-existing `S0WalkerTests` red). ⛔ Neither the short-step stop nor the wall-slide turn has a red-proved rail: a rail world with one stander does not produce the flipping dodge of a jam (both rails I wrote stayed green with the rule off, so I removed them); they are proved by the scenarios only.
+
+| scenario | W1 | W2 | W3 | W4 |
+|---|---|---|---|---|
+| `lc-showcase-city-life` | ✅ | ⛔ 73.5 s (Park crowd 1) — was 8.5 s at the start | ✅ | ✅ |
+| `lc-showcase-crowd-panic` | ✅ | ⛔ 46 s (Concertgoer 84) — was 6.75 s | ✅ | ✅ |
+
+**The W2 tail, traced:** Park crowd 1 — a short step onto a spot among standing people, the dodge on and off every 0.25 s: speed 0.02–0.3 m/s for 2 s. Concertgoer 84 — stopped, the raw dodge 90° across his way (1 m/s), he faces it, yet his speed is reset every ~0.25 s (0.08 ↔ 0.2 m/s) and he moves 6 cm/s: something outside the gait resets it (the held cut `5d-3`, or a wall) — not yet pinned.
+
+⭐ **Lean: hand the row back after the closing gates with W2 as a known tail** (each remaining case is a 30-minute scenario run per guess), OR a generic rule I can build: *a civilian who WANTS to walk but whose actual step this tick is under 0.3 m/s, while not accelerating from rest, holds his place (velocity 0)* — it makes walking quantised (≥ 0.3 or standing) at the cost of a person pressed against something standing still instead of pressing. Changes if: you prefer the tail to be chased case by case.
+
+Not yet run (needed before DONE): parallel checks + stepped-hash on the showcases, `perf-civilians.py --gate`, smoke; the TEMP trace is still in.

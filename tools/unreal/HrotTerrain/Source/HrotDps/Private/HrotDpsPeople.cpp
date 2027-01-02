@@ -71,7 +71,10 @@ namespace HrotDpsPeople
 		if (In.Injury == InjuryIncapacitated && In.DownSince > 0 && In.Now - In.DownSince >= FallSeconds)
 		{
 			// U-70: he fell forward (a trip while moving) or from prone: face down; otherwise on his back
-			L.Base = (In.bDownMoving || In.bDownProne) ? FName(TEXT("Wounded.FaceDown"))
+			// U-104 (live 2027-01-02, lc-showcase-window-rescue: "placed down the carried man down to the ground face up, he then turned face down"): a man
+			// LAID DOWN by his carrier (Carry.LaidDown ends on his back) stays on his back - how he first went down no longer decides it
+			const bool bLaidOnBack = In.PutDownAt > 0 && In.PutDownRole == CarryRoleCarried;
+			L.Base = (!bLaidOnBack && (In.bDownMoving || In.bDownProne)) ? FName(TEXT("Wounded.FaceDown"))
 			       : FName(*FString::Printf(TEXT("Wounded.Lying.%d"), FMath::Abs(In.EntityId) % WoundedLyingClips));
 			L.Stance = Prone; L.bLoops = true; L.BlendTime = 1.2f;
 			return L;
@@ -219,6 +222,10 @@ namespace HrotDpsPeople
 			else if (In.Gesture == GestureFistRaised)   // the protest's fist, the street fight's argue: angry - yelling in anger; else shaking it, or yelling
 				L.Base = In.Anger >= 3 ? FName(TEXT("Gesture.YellAngry")) : (Id & 1) ? FName(TEXT("Gesture.ShakeFist")) : FName(TEXT("Gesture.Yell"));
 			else if (In.Gesture == GestureWarning) L.Base = TEXT("Gesture.Point");   // "drop it!" - an unarmed warner points (an armed one keeps his weapon)
+			// U-104 (HROT CE-13405 / CE-13471, gateway T-126): the TALK - 15 his turn in a calm talk, 16 pointing at the man he argues with, 17 yelling at him
+			else if (In.Gesture == GestureTalking || In.Gesture == GestureSittingTalking) L.Base = FName(*FString::Printf(TEXT("Talk.%d"), Id % TalkClips));
+			else if (In.Gesture == GesturePointing) L.Base = In.Anger >= 3 ? FName(TEXT("Gesture.Point")) : FName(TEXT("Gesture.Argue"));
+			else if (In.Gesture == GestureYelling) L.Base = In.Anger >= 3 ? FName(TEXT("Gesture.YellAngry")) : FName(TEXT("Gesture.Yell"));
 			else if (In.Gesture == 0)
 			{
 				static const TCHAR* const Protest[] = { TEXT("Gesture.Cheer"), TEXT("Gesture.Yell"), TEXT("Gesture.ShakeFist") };

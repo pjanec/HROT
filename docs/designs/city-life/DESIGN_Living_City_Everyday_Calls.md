@@ -954,6 +954,16 @@ sufficient**, and the missing half was only visible once the rail ran.
 
 ⭐ **Shown in the nice city** *(CE-13400, `2026-12-31`)*: `demos/living-city/lc-showcase-window-rescue` on `demo-city-green` — the same play at the same house template in a terraced street (`res-sgn-06`), onlookers across the road; the feature test stays `s6-window-rescue`.
 
+⭐⭐ **CE-13489** *(behaviors, `2027-01-02`; the user live: *"civilian needed"* · *"i would also expect ambulance to come and take the saved civilian"*)*
+
+| | |
+|---|---|
+| ✅ the man at the window | a civilian (TKB 1101), no weapon |
+| ✅ the commander's call | `FireResponse.CallForThem` — a **`ManDown`** call to the CCS the moment a crewman is sent in, once. ⛔ A `Casevac` opened a MAJOR incident whose ambulance waits for the police to secure it; ⛔ called once he was laid down, he had bled out (117 s) first |
+| ✅ out first, then first aid | `LadderRescue` ends with the shared treat step (CE-13328's `TreatStep`) where he is laid down: he lives (2 HP at 250 s, was dead at 117 s) |
+| ✅ the services | the shared blocks `services/hospital` · `services/police-station` · `services/emergency-services` (as `lc-showcase-street-robbery`): the onlooker's call makes the fire a MAJOR incident, which only police can secure |
+| ⛔ **BLOCKED — the medics are never ordered out** | 📐 both ambulances reach `Working` 10.4 m from their stands (510, 150) / (460, 150) — the stands lie 10 m off the road — and stop, their drive ended (`NavigationIntent.Mode None`). `IncidentScene.OrderMedics` never orders the medics (their journals empty to 365 s): `OnItsStand` wants 10 m, and the held-for-good branch needs the car in the stand book, while `StandOf` answers the RVP for a car the book does not hold. Which is the case here is NOT readable from the recording (the book's inline arrays are not served) ⇒ an instrumented probe of `Stands.HeldBy` is the next step. Rows red: "an ambulance comes within 120 s" (held at 206.5 s) · "it loads him" · "to the hospital" |
+
 ## 11. A weapon in view frightens (CE-13380) *(aero, `2026-12-31`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_S6_Weapon_In_View_And_Street_Robbery.md); build-state: BUILT — `s6-weapon-in-view` 15 / 15)*
 
 ### 11.1 INVENTORY *(graph `search_graph(name_pattern=".*(Fear|Civilian|Witness).*", label="Class")` → 22, and grep; ⚠ coverage cannot be checked through the CLI)*
@@ -1378,6 +1388,44 @@ graph TD
 | ✅ the HQ's answer to a theft call | ⭐ decided ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_Theft_Call_And_Till.md) #1): a SMALL police call naming the man — `RequestKind.Theft` (14) → `IncidentKind.Theft`, police only, the officers' job `Arrest` + `hunt`. ⭐ Built by aero's CE-13396 (`d649a7ffe5`): the witness's `CloseAct` call with a named man (this section's crime arm sets `Who`) is a `Theft`; a fight names nobody and stays a `Disturbance` — ⛔ no second switch |
 | ⏳ the till — THE PLAN *(steer #2, not built: it waits for a shopkeeper, E4 the shop robbery)* | ⭐ a shop robbery is the MUGGING of the man behind the counter: his till is a held item (`HeldItemKind` + one value), `Bags.Take` the one way it changes hands, `TakeBag` the verb (offered when he holds it and his hands are up), `CrimeActs` marks it a `Mugging` — ⛔ no till entity, no shop mechanism, no second "take" verb |
 
+### 14.5 The stolen car is the first place the police look *(tutorial, `2027-01-02`; CE-13491; the user, live: "police officer searching the place wont find him … while the stolen car with the thief is standing on the street"; build-state: BUILT)*
+
+Searched: `ArrestBehavior.Hunt`, `SuspectLook`, `IncidentPicture`, `Carjacking`, `TrafficStop`. The hunt looked for a MAN by his description; a man seated in a car is not seen, and nobody told the officer of a car.
+
+```mermaid
+sequenceDiagram
+  participant W as the witness
+  participant HQ as dispatch HQ
+  participant O as the officer (Arrest, hunt)
+  participant T as the man in the car
+  W->>HQ: Theft, subject = the thief
+  HQ->>HQ: StolenCarNetId = the car he sits in now
+  HQ->>O: Arrest {hunt, look, car}
+  O->>O: the car stands within 150 m: to its driver's door, at a run
+  alt somebody sits in it
+    O->>T: "come out" (ComplyAtCheckpoint)
+    alt he gets out
+      T->>O: hands up
+    else he stays 6 s (a player, a man who will not)
+      O->>T: Carjacking.PullOut (police): out, held down 8 s
+    end
+    O->>T: cuffed, searched, seated, driven off (Arrest as ever)
+  else it is empty
+    O->>O: the search goes on in rings round the CAR
+  end
+```
+*What it shows: one new step (`TakeOut`) between two existing ones; the "out, hands up" is the checkpoint's, the pull is the carjacker's.*
+
+| decision | why |
+|---|---|
+| a man at its wheel needs no other proof | he sits in the stolen car |
+| it drives: nobody runs after it | the hunt goes on; standing again, somewhere else, it is looked into again |
+| `CustodyVerb.Restrain` takes a man who is KNOCKED DOWN | a player never raises his hands; before, he could not be cuffed at all |
+| ⛔ rejected: the HQ orders the officer to the suspect himself | R-4466, CE-13396: a description goes out, never the man |
+| a policeman who knows of no enemy does not aim at what he hears beside him (`WeaponPostureOf.FaceHeard`) | 📐 he put his pistol on the man he had just taken out of the car |
+
+📐 `s6-stolen-car-searched` (a PLAYER drives 40 m and stays in his seat): the search starts 67 s · at the car 91 s · taken out 98 s · cuffed 104 s · in the police car 173 s · at the station 208 s. ⚠ Only the man at the WHEEL is looked for; a car farther than 150 m off is not. Rails: `AimAndFireExecutorTests.CE13491_*`.
+
 ## ⭐⭐ `CE-13373` — **NOTICING, the HQ's side** *(ship, `2026-12-31`, S6; build-state: READY-TO-BUILD)*
 
 ### ⭐⭐⭐ `INVENTORY` — **and it changes the row: ONE HALF IS ALREADY BUILT**
@@ -1685,6 +1733,7 @@ graph TD
 | ⏳ not here | the arrested driver is not taken to the station (no HQ incident in a traffic stop) · a drunk who does not weave is not caught |
 | ✅ showcase (CE-13402) | `lc-showcase-traffic-stop` on demo-city-green (four-lane 50 km/h streets; patrols parked at the roadside): the feature's rows, 17 / 17 under the parallel checks |
 | ⭐⭐ after the arrest it LEAVES (CE-13487, ship, `2027-01-02`; the user, live: *"they keep circling in ovals … closeby the drunken car, never actually leaving"*) | ⛔ was: a parked patrol stayed at the stop for good; one on its beat hopped 40 m to and fro beside the car. 📐 Two causes: `FindPatrolRoadPoint` said "far" in its comment and scored NEAR (`PreferFar` never set — every patrol and cruising taxi) · the first leg could end where the stopped car stands. ⭐ Now: the point far across the district wins; with a prisoner aboard (`CityPatrolBehavior.HoldsSomebody`) it drives him away, parked post or not, within a 400 m district. Rows: away within 45 s · under way within 30 s · no full circle · nobody drives into the stopped car |
+| ⭐ patrols that really drive their district (CE-13487) | two faults showed once they did, both 📐 `ir-patrol`: ① a beat car DRIVING PAST an incident became its police lead, and the cordon waited for it while the car that was sent sat there ⇒ only a car sent, or one standing there, leads (`IncidentMachine.Leads`) · ② a beat car came to the closed street and stood nose to nose with its colleague for good ⇒ on its own and standing 12 s it backs off 10 m and its next leg goes back the way it came (`CruiseLegs.StandsForGood`; taxis too). ⚠ In a dead-end street it comes back to look again |
 | ⭐ the pistol in its HOLSTER (CE-13487) | 🔒 the user: *"officer went there with pistol in hands - not OK"*. 📐 his posture was `AtEase` all the time: what was wrong is how at ease is DRAWN. ⭐ One rule, `HeldWeapons.IsHolstered`: a POLICEMAN's pistol at ease is in the holster at his right hip; Ready or Aimed it is in his hands. A soldier's at ease stays lowered in both hands (🔒 `2026-10-30`). ⚠ The IG must apply the same rule (reported) |
 | ⭐ the man standing IN the car (CE-13490, ship, `2027-01-02`) | 📐 not a door fault: the cruiser's type spawned its OWN crew into the seats the scenario had given to others ⇒ the authored driver had no seat and stood in the car; the officer came back to a taken seat and got another, by the rear door. ⭐ Closed by construction: a seat its author filled gets no preset ([Weapon Systems](../weapons/DESIGN_Weapon_Systems.md) §6 W-I). New cue `inhull` ([Scenario Regression](../../DESIGN_Scenario_Regression.md)) |
 
@@ -2115,6 +2164,7 @@ graph TD
 | CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
 | CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
 | CJ-4a *(as built `2027-01-01`, CE-13466)* | ⭐ seat 0's ROLE is Driver, as on every other traffic car | ⛔ it stayed a Passenger seat behind a door that serves the Driver. Since the use key boards by the door (CE-13420) a player there got "Get in", not "Drive": no wheel, and no crime (only *Drive* is a car theft), so no witness and no police. Rail over every type: `VehicleDoorsTests.CE13466_*` |
+| CJ-4b *(as built `2027-01-02`, CE-13492)* | ⭐ the AI carjacker boards as the DRIVER (`SeatRole.Driver`), upright. ⛔ Since CJ-4a he asked for a passenger seat and walked round to the other door (the user, live). ⭐ And a civilian by his class is threatened by fire only, whatever side his crime put him on (`TacticalGait.Threatened`): he crawled to the car at the sound of footsteps | — |
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 

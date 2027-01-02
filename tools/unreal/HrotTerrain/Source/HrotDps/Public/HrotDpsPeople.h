@@ -21,7 +21,8 @@ namespace HrotDpsPeople
 	// U-71 (HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals row 2, CE-13335): HROT's GestureKind appended past the DPS enum's last (IdleLookAbout 10) -
 	// PanicRun 11 (CE-13308: a civilian running clear of a blast, hands over his head), Treating 12 (the medic), PhoneCall 13 (CE-13333: a witness calling it in);
 	// the gateway casts HROT's byte through ((D.Gesture)(byte)), so they arrive by HROT's numbers
-	enum : uint8 { GesturePanicRun = 11, GestureTreating = 12, GesturePhoneCall = 13, GestureCuffed = 14 };   // U-82: Cuffed (HROT CE-13375, the arrest)
+	enum : uint8 { GesturePanicRun = 11, GestureTreating = 12, GesturePhoneCall = 13, GestureCuffed = 14 };
+	enum : uint8 { GestureTalking = 15, GesturePointing = 16, GestureYelling = 17, GestureSitting = 18, GestureSittingTalking = 19 };   // U-104: the talk (gateway T-126, HROT's numbers)   // U-82: Cuffed (HROT CE-13375, the arrest)
 	inline constexpr int32 PanicClips = 2;
 
 	/** HROT's gait thresholds (LocomotionBlend: idle ≤ 0.1, walk 1.5, run ≥ 4.0 m/s) as discrete clips: the switch points, with
@@ -133,7 +134,10 @@ namespace HrotDpsPeople
 	// U-76 (user 2026-12-30: the Mixamo "turn - weapon aimed" set, standing / crouching / prone x left / right): in-place step loops of ~1 s (measured:
 	// the pelvis keeps its heading - HROT does the turning); shown while he stands still and turns faster than TurnOnDegPerSec (off under
 	// TurnOffDegPerSec), one cycle per TurnClipDegPerSec
-	inline constexpr float TurnOnDegPerSec = 30.f, TurnOffDegPerSec = 12.f, TurnClipDegPerSec = 90.f;
+	// U-104 (user 2027-01-02: "the soldiers with rifle, when prone or when crouched ... are still not using the turning left-right animations ... driven
+	// just by yaw"): measured in the lab - at 20 deg/s no stance stepped (the clips started only above 30), at 60 the crouch and prone turns played.
+	// HROT's turns while aiming are slower - the clips now start at 12 deg/s (stop below 6), played at >= 0.6x
+	inline constexpr float TurnOnDegPerSec = 12.f, TurnOffDegPerSec = 6.f, TurnClipDegPerSec = 90.f;
 	inline constexpr float CarriedForwardCm = 20.f;   // the carried man's root ahead of his carrier's - U-98 (user, live twice: "the patient is still too far from his hands", "~1 meter way too far"): the lab's pelvis gap 91 cm at 80, 20 cm at 20, 45 cm (behind) at 0
 	inline constexpr float CarriedLoopEnd = 0.9f, CarriedLayDownEnd = 7.5f;
 	// U-75 b (user 2026-12-30: the Mixamo "Tender Placement" pair, carrier + carried, 9.27 s, one take): played from PlaceFrom (the walk-in before

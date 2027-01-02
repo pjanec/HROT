@@ -14,7 +14,7 @@ related-designs:
 -->
 # RESUME — the **ship** lane *(branch `ship`)*
 
-## 1. ⭐⭐⭐ START HERE — the queue is empty *(`2027-01-01` 18:45)*
+## 1. ⭐⭐⭐ START HERE — the queue is empty *(`2027-01-02` 16:00; last closed CE-13487 / CE-13490)*
 
 **Idle, waiting for a handoff.** State: [STATUS_Ship_Queue](batches/STATUS_Ship_Queue.md). Look for `HANDOFF_* / STEER_* / NOTE_Coordinator_To_Ship_*` on `origin/coordinator`.
 

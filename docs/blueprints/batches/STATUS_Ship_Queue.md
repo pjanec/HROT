@@ -12,6 +12,8 @@ CE-16047 · CE-13447 · CE-16034 · CE-16050 · CE-13470 · CE-13469 ([report](N
 
 **CE-13481** (sea animals, [report](NOTE_Ship_To_Coordinator_Sea_Animals_Done.md)). **CE-13485** bisected to aero, a tested patch handed over ([note](NOTE_Ship_To_Coordinator_CE13485_Parking_Bisected.md)).
 
+**CE-13487 · CE-13490** ([report](NOTE_Ship_To_Coordinator_Traffic_Stop_And_Police_Car_Done.md)).
+
 ## IN PROGRESS
 Nothing. Waiting for a handoff.
 
