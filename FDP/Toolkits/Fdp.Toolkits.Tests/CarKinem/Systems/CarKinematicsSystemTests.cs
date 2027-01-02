@@ -5203,6 +5203,41 @@ namespace CarKinem.Tests.Systems
             Assert.True(off < 2.5f && swing < 27f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees ({nearest:F2} m from him)"));
         }
 
+        /// <summary>⭐⭐ <c>CE-13461</c> — the same from a stand, its path ROUNDED as the solver rounds it (📐 1633 at 286 s: facing south, its lane 4.3 m to the north, bound west; mirrored east here): 100° round, never the 260° the other way. 🔴 Red-proof: the side its
+        /// first metre lies on taken for the side it goes.</summary>
+        [Theory]
+        [InlineData(-98f, 4.3f)]
+        [InlineData(-102f, 4.3f)]
+        [InlineData(-90f, 4.3f)]
+        [InlineData(-80f, 4.3f)]
+        [InlineData(98f, -4.3f)]
+        [InlineData(85f, -4.3f)]
+        public void CE13461_ARoundedWayBehindIt_IsTurnedToTheShortWay(float facing, float laneY)
+        {
+            const float X = 0f, Y = -40f;
+            var pts = new System.Collections.Generic.List<Vector3>(); var kinds = new System.Collections.Generic.List<byte>();
+            float r = 4.2f; int n = 8;   // the arc the solver puts there
+            pts.Add(new Vector3(X, Y, 0f));
+            for (int i = 0; i <= n; i++) { float a = i * MathF.PI * 0.5f / n; pts.Add(new Vector3(X + r - r * MathF.Cos(a), Y + MathF.Sign(laneY) * (MathF.Abs(laneY) - r + r * MathF.Sin(a)), 0f)); }
+            pts.Add(new Vector3(X + 60f, Y + laneY, 0f));
+            var (repo, e, pool) = HullWorld(new Vector2(X, Y), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, facing * MathF.PI / 180f), pts.ToArray());
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            repo.SetComponent(e, car);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float turned = 0f, most = 0f, least = 0f; float last = facing * MathF.PI / 180f; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f = Vector3.Transform(Vector3.UnitX, t.Rotation); float yaw = MathF.Atan2(f.Y, f.X);
+                turned += MathF.IEEERemainder(yaw - last, 2f * MathF.PI); last = yaw; most = MathF.Max(most, turned); least = MathF.Min(least, turned);
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {i / 60f:F1}s({t.Position.X:F1},{t.Position.Y:F1} {yaw * 57.3f:F0}° s{repo.GetComponent<NavState>(e).ProgressS:F1})"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True((most - least) * 57.3f < 180f, $"it turned through {(most - least) * 57.3f:F0}°:" + log);
+            Assert.True(there, "it never got there:" + log);
+        }
+
         /// <summary>⭐ <c>CE-13461</c> — what is never passed over: on open ground the progress goes on past the unreachable point; with a pond on the straight way there, or with the path's own leg in water or over a link, it stays.
         /// 🔴 Red-proofs: the water on the way not asked ⇒ the pond · the legs' marks not asked ⇒ the last two.</summary>
         [Theory]
