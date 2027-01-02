@@ -41,3 +41,34 @@ The user (verbatim): *"sea animal models - please tell HROT to register them and
 | shark | ordinary cruising | slow, deep, turning away from big boats and noise |
 
 ⭐ Showcase candidates once built: a boat trip with dolphins riding the bow; a beach where a fin is spotted, the swimmers flee, a lifeguard boat comes.
+
+
+## ⭐ More sea / beach life — the user (`2027-01-02`)
+
+> 🔒 *"more sea/beach life … Fish (130) - many animated models this one would be nice for underwater if they can be separated to individual and then selected randomly (single HROT type for small fish, for crab, for octopus etc... unreal would pick randomly the shape) - pls tell hrot to add those to its sea life design, likely created randomly around the player"*
+
+⛔ Still **design first**, approved by the user with the coordinator. ⭐ The ask: **ambient sea life spawned around the player** (by habitat and depth), a few HROT types by KIND — the IG picks the species (the shape) at random within the kind, the same one for an entity every time (by its id).
+
+| the IG has (measured on the models) | licence |
+|---|---|
+| **"Fish (130)"** (https://skfb.ly/pRDRF, by \|_. ℳ∆₸♤C$) — 130 named species, rigid parts, ONE locomotion animation for all; the IG splits it per species, each its own swim | CC-BY 4.0 |
+| **Killer whale** (https://skfb.ly/6SI7C, Trouvaille) — rigged, a swim cycle | CC-BY 4.0 |
+| **Tortoise** (https://skfb.ly/o6JWL, Christian) — rigged: walking, looking (a LAND / beach animal) | CC-BY-NC 4.0 (the IG's NC folder) |
+| **Tuna** (https://skfb.ly/ovCAZ, GoldenZtuff) — rigged, swim · **Carp** (https://skfb.ly/oWNQD, huykhoi2407) — rigged, swim · **Koi** (https://skfb.ly/oNCWq, 7PLUS) — a morph-baked swim | CC-BY 4.0 |
+
+| ❓ suggested HROT kind (one type each) | the IG draws at random among | habitat, for the design |
+|---|---|---|
+| reef fish | clownfish, damsels, tangs, angelfish, butterflyfish, triggerfish, wrasse, parrotfish, puffers, boxfish, Moorish idol (~40) | shallow warm reef, in loose groups |
+| schooling sea fish | sardine, anchovy, snapper, pomfret, hilsa, mahi-mahi, barracuda | open water, SCHOOLS; part when a swimmer / boat comes |
+| big game fish | tuna (+ the tuna model), marlin, sailfish, swordfish, needlefish | open sea, fast, alone or in pairs |
+| shark (ambient) | great white, blacktip reef, tiger, blue, zebra / leopard, whale shark | — ⭐ beside the designed shark (the attack, the circling) |
+| ray | manta, stingray, eagle ray, cownose, electric ray | gliding near the bottom |
+| eel | moray (3), ribbon eel, oarfish | in the reef / rocks |
+| deep-sea fish | anglerfish (5) | only deep |
+| seabed crawler | crabs (4), crayfish (3), prawns / shrimp (3), snails (3) | the bottom — ⭐ crabs on the BEACH too |
+| cephalopod | squid (2), octopus (2) | the reef, the bottom |
+| pond / river fish | koi (+ the koi model), goldfish, carp (+ the carp model), trout, salmon, bass, pike, perch, tetra, betta, guppy | fresh water: a park pond, a river |
+| killer whale | the killer whale model | a pod at sea; breaching (as the dolphins' jumps) |
+| tortoise | the tortoise model | on land / the beach, slow |
+
+⭐ What the IG needs: as for the shark and the dolphin above — the pose (with pitch), the speed, alive / dead; and the TYPE ids once registered. ⚠ Ambient life can be many entities: an IG-side "seen only near the view" is natural, but whether they are sim entities at all (or an IG-only decoration seeded by HROT) is a question for the design.
