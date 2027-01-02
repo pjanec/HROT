@@ -1612,6 +1612,17 @@ leaving, for the crew going back, and for the admission.*
 | `MedicalResponse.GoBack` → `Done` | ① boarding a LOADED ambulance ⇒ he rides back (not Done); his ambulance standing empty near the scene ⇒ he gets out and carries on. ⛔ The HQ's order stays once per incident (`IncidentScene.OrderMedics`) |
 | `CasualtiesGenerator` — the dead last (§10a) | unchanged |
 
+⭐ **AS BUILT `2027-01-02` (behaviors) — measured in `lc-showcase-armed-response` with probes in the deterministic run:**
+
+| step | state |
+|---|---|
+| ① the crew leaves together | ✅ BUILT — row `(CE-13462 ①)` PASS at 239 s (casualty + both paramedics aboard) |
+| ② the run comes back for the dead | ✅ BUILT — home at 313.8 s with bodies at its stand ⇒ back to it |
+| ② the crew rides back and gets out again | ✅ BUILT — both out again at 364.3 s (📐 two defects found and fixed on the way: the ride-back check froze a medic 9 m short of the door; the LOADER's order ended on boarding) |
+| ② a body goes on the stretcher | ✅ BUILT — no kneel; ⭐ carried, never told to walk (📐 `FirstStep` gave a body CE-15056's walking step: its medic waited for it to walk from 209 s to the end) |
+| ② **the lift** | ⛔ **BLOCKED on a ruling**: `Embarkation.TryEmbark` — a person carrier takes only an INCAPACITATED passenger (**R-2009 C3**, `DESIGN_Entity_Interactions` §7.4) ⇒ every lift of a body is refused and the medic retries for good (📐 step 1 Running, nothing in his arms, 330–480 s). **R-4462** says the dead go *"by the same ambulances and stretchers"* ⇒ ⭐ lean: C3 reads *"a man DOWN: incapacitated or dead"*. Blast radius: the person carrier's one gate; the casualty offer is used by the medics and the police's `SecureScene` (first aid, out of a fire) |
+
+
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
