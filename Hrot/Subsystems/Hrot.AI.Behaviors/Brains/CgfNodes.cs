@@ -387,6 +387,14 @@ namespace Hrot.AI.Behaviors.Brains
             return query == null ? (new Vector3(x, y, z), false) : (new Vector3(x, y, query.SurfaceZ(x, y, z)), false);
         }
 
+        /// <summary>⭐ CE-3947 — is <paramref name="destination"/> (a given height) on another level than the ground at its (x, y)? Cold: once per move.</summary>
+        private static bool OffTheGround(EntityRepository world, Vector3 destination, bool onSurface)
+        {
+            if (onSurface) return false;
+            var query = Fdp.Toolkit.World.WorldQuery.Of(world);
+            return query != null && Fdp.Toolkit.World.Levels.LevelOf(query, destination) != 0;
+        }
+
         /// <summary>The ONE MoveTo channel write (the blueprint MoveTo node and the order move): activation, the executor's terminal status, the params.</summary>
         private static NodeStatus WriteMoveTo(EntityRepository world, Entity self, float x, float y, Vector3 destination, bool onSurface, float speed, float arrivalRadius, RoadUse roadUse, uint layerMask = 0u)
         {
@@ -426,7 +434,10 @@ namespace Hrot.AI.Behaviors.Brains
             WriteToLocomotionParams(ref channel, new MoveToParams
             {
                 Destination  = destination,
-                Flags        = onSurface ? NavigationConstants.FlagDestinationOnSurface : (byte)0,   // ⭐ CE-1035 Q0b (R-252): a 2-D destination says so
+                Flags        = (byte)((onSurface ? NavigationConstants.FlagDestinationOnSurface : (byte)0)   // ⭐ CE-1035 Q0b (R-252): a 2-D destination says so
+                               // ⭐ CE-3947 — a move to a point OFF the ground's level (a deck, a ramp, below ground) may replan, as CE-13394's deck / ramp path does: 📐
+                               //   nav-turn-into-ramp — a car that missed the ramp's mouth stood over the deck and failed for good; a replan from where it stands enters it
+                               | (OffTheGround(world, destination, onSurface) ? (byte)(1 << NavigationConstants.FlagBitAllowReplan) : (byte)0)),
                 ArrivalRadius = arrivalRadius,
                 Speed        = speed,
                 RoadUse      = roadUse,   // ⭐ CE-3130 — packed into Flags bits 5–7

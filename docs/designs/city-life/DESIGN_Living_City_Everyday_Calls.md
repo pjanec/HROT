@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../motion-models/DESIGN_Motion_Domains.md — §5o OWNS the civilian gait (turn rate, standing, eased avoidance; CE-13468); §5.3 here keeps bodies apart
   - DESIGN_City_Director.md — OWNS the city director: BackgroundCrimes (§18 here) grown into a menu of incidents with pacing (CE-13429)
   - PLAN_Living_City.md — the programme; this is its S6 (everyday calls and situations)
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS the incident machine, the dispatch HQ, the cordon, medics, fire service, helicopters — S6 reuses it at a smaller scale
@@ -733,7 +734,7 @@ that applies his custody (CU-2, Brain group). ⛔ The car does NOT read it (it c
 | piece | ⭐ decision | rejected — one line each |
 |---|---|---|
 | **D1 the held state** | ⭐ a `Held` REACTION from row 0 of `CivilianSop` (`InCustody` ⇒ `React(Held, Break)`): state-driven, re-asked every SOP tick, so a man in custody runs it on ANY task and nothing lower can replace it | an event-delivered reaction from the officer — lost the moment another reaction replaces it (the "never walks free" row would rest on luck) · a new `CivilianHsm` state — misses a man on another task (the thief's `Surrender`) |
-| **D2 the escort** | ⭐ the prisoner's OWN brain follows `Custody.HeldBy` (an APPENDED node-local field, stamped by Detain / Restrain); he writes only himself | the officer CARRIES him in a new `CarryMode.Escorted` — ⛔ the 2-bit mode field on the wire is full (`Stretcher` = 3) · find the escort by scanning who covers him — an escorting policeman holsters |
+| **D2 the escort** | ⭐ the prisoner's OWN brain follows `Custody.HeldBy` (an APPENDED node-local field, stamped by Detain / Restrain); he writes only himself. ⭐ `CE-13472`: BESIDE him, led by the arm (below) | the officer CARRIES him in a new `CarryMode.Escorted` — ⛔ the 2-bit mode field on the wire is full (`Stretcher` = 3) · find the escort by scanning who covers him — an escorting policeman holsters |
 | **D3 the back seat** | ⭐ one rule in `Embarkation`'s seat choice: a man IN CUSTODY takes the LAST free passenger seat; the cruiser's seats 1–3 get rear places (data) | a seat index on `EmbarkEntityCommand` — a wire change for what a rule decides · the officer boarding first — then his free seat-0 rule still has to skip the front |
 | **D4 who leaves when** | ⭐ the car leaves its stand once a crew member got OUT and every one is back IN (`WaitsForCrew`, its own passenger list); the officer boards only after seating him | the car waits for a prisoner — an arrest that finds nobody would hold it for ever · the HQ releases it — one more HQ-to-vehicle loop for what the vehicle can see |
 | **D5 the hand-over** | ⭐ "a police station is `Home` with an unload": `CustodyHandover.HandOverFrom` disembarks every man IN CUSTODY at a police station within 25 m and DESTROYS him (he is in the station's care), tallied in the station's `DroneStock` under key **−5** (`HeldKey`) — `HospitalAdmission`'s shape, ⛔ no component | he walks in through the door — indoor walking + a cell for nothing a trainee watches (asked as an option: [DECISIONS_Ui](../../blueprints/batches/DECISIONS_Ui.md) CE-13375) · he stays in the car — the car is never free again · folding it into `HospitalAdmission` — a patient and a prisoner are two concepts (ruling 9 is about one concept) |
@@ -834,6 +835,19 @@ drawn. NOTE for unreal-ig through the coordinator.
 
 ⭐ No `static` mutable state; the "last free seat" scan is allocation-free (`for` over `PassengerBuffer.Capacity`). Every new behaviour's rails run with
 `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1` (and `HROT_WORLD_GUARD=1`).
+
+### ⭐ `CE-13472` — how the police and their prisoners CARRY themselves *(tutorial, `2027-01-02`; the user, live, five showcases)*
+
+| seen live | cause | now |
+|---|---|---|
+| an officer directing traffic, arresting, walking to a fight goes crouched ↔ prone | `TacticalGait.Threatened`: whatever a policeman heard and could not name was an enemy — the street's footsteps | he works among people: only FIRE he hears is a threat, as for a neutral man (CE-13435); an enemy he KNOWS still is. Soldiers unchanged. His walks (arrest, fight, traffic post) are `MoveGait.Upright`; at his traffic post he stands |
+| the prisoner led crouched ↔ prone | the same rule in HIS walk, and the stance he hid in | `OnHisFeet.Stand` while held; upright |
+| a surrendering man stays crouched | `Surrendered` never touched the stance | he gets up, hands raised (soldier and civilian) |
+| the prisoner walks 2 m BEHIND | D2's `Held` walked to 1.5 m from his escort, and two walkers keep 1.6 m apart | ⭐ **led by the arm** (`CarKinematicsSystem.LedByTheArm`): in cuffs, his escort walking within 4 m, he takes the escort's own velocity plus the way to his place 0.7 m off the shoulder, on the side he is on; the two do not avoid each other. 📐 0.66–0.77 m all the way in `lc-showcase-street-fight`. His own walk (`Held`, to the same place) is for when he is farther off |
+
+⛔ Tried: only re-planning his own walk to where the escort would be in 2 s — 1.3 to 2.9 m off. ⚠ `Custody.HeldBy` is not on the wire: a node that does not apply custody uses his own walk.
+📌 **The "aimed pistol" is not in the engine**: the recordings show `WeaponPosture` AtEase / no weapon in hand throughout — it is how the image generator draws a crouched policeman.
+Rails: `CE13472_*` in `CarKinematicsSystemTests`, `ArrestBehaviorTests`, `TacticsTreesTests`. Scenario rows: *(CE-13472)* in the five `lc-showcase-*`.
 
 ### The API for E3 (drone `CE-13378`) and every later arrest
 

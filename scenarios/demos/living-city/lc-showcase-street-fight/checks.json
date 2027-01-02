@@ -150,6 +150,49 @@
     "on": "exists",
     "who": "Hospital strike 1 #1"
    }
+  },
+  {
+   "name": "REALISM: no policeman crouches or lies down: there is no threat (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   }
+  },
+  {
+   "name": "REALISM: no policeman aims his weapon (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "WeaponPosture.Kind",
+    "op": "==",
+    "value": "Aimed"
+   }
+  },
+  {
+   "name": "REALISM: the prisoner is led upright, never crouched or prone (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "Fighter A",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   },
+   "after": "the officer cuffs the one who kept on+1"
+  },
+  {
+   "name": "REALISM: he walks at his escort's side: never more than 1.5 m from him for 6 s on the way (CE-13472)",
+   "never": {
+    "on": "far",
+    "who": "Fighter A",
+    "from": "SecurityPatrol",
+    "m": 1.5,
+    "for": 6
+   },
+   "after": "the officer cuffs the one who kept on+1",
+   "before": "seated"
   }
  ]
 }

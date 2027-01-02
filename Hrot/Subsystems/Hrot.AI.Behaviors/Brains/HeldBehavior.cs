@@ -22,13 +22,19 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class HeldBehavior
     {
-        /// <summary>He walks to the man holding him when farther than this (m), and stops this close (m).</summary>
-        public const float FollowFromM = 2f, FollowToM = 1.5f;
+        /// <summary>⭐ <c>CE-13472</c> — his place is BESIDE the man holding him, this far off his shoulder (m): a hand on his arm (the user, live: <i>"i would also expect the escorted prisoner to go next to
+        /// the policeman escorting him, not 2 meters behind"</i>). The two keep no distance from each other (<c>CarKinematicsSystem</c>); their bodies stay 0.6 m apart.</summary>
+        public const float BesideM = 0.7f;
+        /// <summary>His holder stands and he is this near (m): he stands too.</summary>
+        public const float FollowFromM = 1.2f;
+        private const float ArriveM = 0.3f;
+        /// <summary>His holder walks ⇒ he walks to where the two will be this much later (s): he keeps level instead of catching up.</summary>
+        private const float AheadSeconds = 2f;
         private const float WalkSpeed = 1.6f;
         /// <summary>The holder moved this far (m) from the place last walked to ⇒ a new move.</summary>
-        private const float RetargetM = 1f;
+        private const float RetargetM = 0.5f;
         /// <summary>A new move is asked no sooner than this (s) after the last: each ask drops the path being planned, so a man asked again every half second never starts.</summary>
-        public const double RetargetSeconds = 2.0;
+        public const double RetargetSeconds = 1.5;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct HeldParams { public byte Unused; }
@@ -76,6 +82,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (Gestures.Of(world, self) != look) Gestures.Set(world, self, look);
             if (!WeaponLaying.AllLaidDown(world, self)) WeaponLaying.LayDownAll(world, self);
             HeldThings.GiveUp(world, self);   // ⭐ CE-13395 — his hands are up, or cuffed: nothing stays in them
+            OnHisFeet.Stand(world, self);     // ⭐ CE-13472 — 📐 lc-showcase-noticing, live: the prisoner went crouched, prone, crouched all the way to the car
 
             var holder = restrained && world.HasComponent<Custody>(self) ? world.GetComponentRO<Custody>(self).HeldBy : Entity.Null;
             bool seated = world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self);
@@ -84,15 +91,28 @@ namespace Hrot.AI.Behaviors.Brains
                 Stand(ref ws, self, world);
                 return NodeStatus.Running;
             }
-            Vector3 at = world.GetComponentRO<SimTransform>(holder).Position.AsVector3;
-            float far = Vector3.Distance(at, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
-            if (ws.Moving == 0 ? far <= FollowFromM : far <= FollowToM) { Stand(ref ws, self, world); return NodeStatus.Running; }
+            Vector3 me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
+            Vector3 at = Beside(world, holder, me, out bool walks);
+            if (!walks && Vector3.Distance(world.GetComponentRO<SimTransform>(holder).Position.AsVector3, me) <= FollowFromM) { Stand(ref ws, self, world); return NodeStatus.Running; }
             double now = world.SimulationTime;
             if (ws.Moving == 0 || (Vector3.Distance(at, ws.Walking) > RetargetM && now - ws.WalkedAt >= RetargetSeconds))
             {
-                if (LocomotionMoveTo.Issue(world, self, at, WalkSpeed, FollowToM, source: MoveSource.Order)) { ws.Walking = at; ws.Moving = 1; ws.WalkedAt = (SimInstant)now; }
+                if (LocomotionMoveTo.Issue(world, self, at, WalkSpeed, ArriveM, MoveGait.Upright, source: MoveSource.Order)) { ws.Walking = at; ws.Moving = 1; ws.WalkedAt = (SimInstant)now; }
             }
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> — his place beside <paramref name="holder"/>, on the side he is already on; ahead of him by the way he makes in <see cref="AheadSeconds"/> while he walks.</summary>
+        private static Vector3 Beside(EntityRepository world, Entity holder, Vector3 me, out bool walks)
+        {
+            ref readonly var t = ref world.GetComponentRO<SimTransform>(holder);
+            Vector3 h = t.Position.AsVector3, v = world.HasComponent<SimVelocity>(holder) ? world.GetComponentRO<SimVelocity>(holder).Linear : Vector3.Zero;
+            v.Z = 0f;
+            walks = v.LengthSquared() > 0.25f * 0.25f;
+            var way = walks ? Vector3.Normalize(v) : Vector3.Transform(Vector3.UnitX, (Quaternion)t.Rotation);
+            var right = new Vector3(way.Y, -way.X, 0f);
+            float side = Vector3.Dot(me - h, right) >= 0f ? 1f : -1f;
+            return h + right * (side * BesideM) + (walks ? v * AheadSeconds : Vector3.Zero);
         }
 
         private static void Stand(ref HeldState ws, Entity self, EntityRepository world)

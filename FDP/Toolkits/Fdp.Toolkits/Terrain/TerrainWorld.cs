@@ -940,6 +940,9 @@ namespace Fdp.Toolkit.Terrain
                 if (i >= Prisms.Count) continue;   // a door leaf: the point queries read the prisms only
                 var prism = Prisms[i];
                 if (!InBox(p, prism.Min, prism.Max) || !PolygonMath.Contains(prism.Footprint, p)) continue;
+                // ⭐⭐ CE-13469 (the user, live: "some crowd members got on top of a tree") — a TREE TRUNK is as thin as a wall panel (CE-3111's rule): it never takes the ground away, and its top is nowhere to stand. 📐 A crowd pressed
+                //   31 of 196 people a few centimetres into six park trees: the ground was gone there, the trunk's top (15 m) the only surface left, and they stood on it. A felled one's stump and log are low: within reach, as before
+                if (prism.Kind == TerrainPrismKind.Tree && prism.TopZ > reach) continue;
                 if (IsScreen(prism)) continue;   // ⭐ CE-13036 — a thin screen (a net, a branch roof) is no surface and no solid to stand on or in
                 // ⭐ Buildings 5d-2 (live, bt-doors) — a piece that STARTS above reach (a door's lintel at 2.1 m, a window's head)
                 //   is OVERHEAD: you stand under it, so it does not take the ground away. ⛔ It did, and an agent walking through a

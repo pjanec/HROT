@@ -622,6 +622,104 @@ nearest ramp within 80 m whose far end is at the destination's level. Called by 
 | **Q4** | the bay channel | `BayRequest` in the brain group, `BayGrant` in the muscle group (R-180), grants in entity-id order in the serial step; a brain-side write of the table throws | the brain writes the table — C-4 |
 | **Q5** | where an open lot and its bays come from — ⛔ measured `2027-01-01`: NONE exist (living-town's only `surface` is the paved square; `SpotKind.ParkingLot` has no reader; no bay data anywhere) | a `surface` polygon tagged `amenity=parking` (OSM's own tag) is an open lot; its bays are DERIVED at load — rows of 2.5 × 5 m along its longest edge with a 6 m aisle, each bay its centre + axis; ⭐ living-town gets one lot (4 bays, for `pl-lot-full`) next to the shops | bays authored one by one — every map would need them · OSM `parking_space` ways only — most maps lack them (a later override, not the base) |
 
+### 8.5 CE-13446 — the behaviour half *(backend, `2027-01-02`, moved from drone; build-state: DESIGN — `CityPacing` BUILDING, the rest waits on §8.5 B-1…B-4)*
+
+**Proven solution** (activity-based travel demand — MATSim, SUMO's `activitygen`): each household has a day plan (home → work/shop → home); trips are drawn from a time-of-day
+departure curve, seeded; the plan, not the vehicle, is the persistent record. Adopted; adapted: the plan is the planner's blackboard (City Director §9), the car exists only while it moves
+or stands where it is seen (§8.2).
+
+**INVENTORY** *(grep; the graph index not ready in this VM)*: `TrafficDemand` (`FDP/Toolkits/Fdp.Toolkits/Traffic/TrafficDemand.cs` — ⛔ NO hourly field: PL-5 is not built) ·
+`ScenarioClock.StartUtcTicks` (the scenario's time of day) · `Home` (`Creatures/CreatureComponents.cs:54` — a civilian's home point) · drone's S-1 `TripSpots.Find` / `FindTripSpots`,
+S-2 `GarageNodes.Out / In / PutAway`, S-3 `RideNodes.GetIn / GetOutAndWalkOn` · the taxi's birth `DroneStrikeGroups.AskForItem` (car + crew, the type's default task; `TaxiDispatchBehavior.Launch`)
+· backend's engine half (§8.4): `TripNodes.AskTheSwitch`, `BayNodes.ReserveBay`, `HiddenPlaceNodes.VanishWhereHidden`, `VehicleEntrances`, the switches · ⛔ searched, none found: a pacing
+core, an hourly curve, a household record, a park move into a bay (G4).
+
+```mermaid
+classDiagram
+  class CityPacing { <<NEW pure, Fdp.Toolkits/CityLife>> +Draw(seed, picks, hour) · +Due(rate, curve, hour) · cooldowns · caps }
+  class HourlyCurve { <<NEW, InlineArray 24>> weight per hour }
+  class TrafficDemand { <<existing + Hourly>> PL-5: the ONE profile SUMO and the planner read }
+  class HouseholdPlanner { <<NEW behaviour, control marker 8862>> blackboard: seed, picks, the trip table (≤ 32 rows) }
+  class CarTrip { <<NEW behaviour, on the car>> legs: garage out, switch, park or garage in, vanish }
+  class GarageNodes { <<existing, drone S-2>> Out In PutAway }
+  class RideNodes { <<existing, drone S-3>> GetIn GetOutAndWalkOn }
+  class TripNodes { <<built §8.4>> AskTheSwitch }
+  class BayNodes { <<built §8.4>> ReserveBay }
+  class HiddenPlaceNodes { <<built §8.4>> VanishWhereHidden }
+  HouseholdPlanner --> CityPacing
+  CityPacing ..> HourlyCurve
+  HouseholdPlanner ..> TrafficDemand : reads Hourly
+  HouseholdPlanner ..> BayNodes : reserves before the car is made
+  HouseholdPlanner ..> CarTrip : the car is made with it (AskForItem)
+  CarTrip --> GarageNodes
+  CarTrip --> TripNodes
+  CarTrip --> RideNodes
+  CarTrip --> HiddenPlaceNodes
+```
+*What the class view shows: the behaviour half adds only the pacing core, the planner and the car's brain; every step a car takes is a node that already exists.*
+
+```mermaid
+sequenceDiagram
+  participant P as HouseholdPlanner (marker brain)
+  participant M as muscle (EQS, bays, creation)
+  participant C as CarTrip (the car's brain)
+  P->>P: due? CityPacing.Due(rate x Hourly[h]) - draw a household (seed + picks)
+  P->>M: EQS - its garage, a destination spot (S-1) / a lot
+  P->>M: BayRequest (a lot trip) - BayGrant before the car is made
+  P->>M: AskForItem - car + driver INSIDE the garage, door shut, CarTrip with the trip
+  C->>M: GarageNodes.Out - door opens, out, door shuts behind
+  C->>M: TripNodes.AskTheSwitch, then the move in traffic - SUMO's, then ours again
+  C->>M: park in the bay (G4) or GarageNodes.In / VanishWhereHidden
+  C-->>P: the trip row closes (read by the planner next tick)
+```
+*The picture shows the one order that matters: a lot trip's bay is granted BEFORE its car exists, and the planner never touches the car — it reads its row back.*
+
+```mermaid
+graph TD
+  BR["brain phase (parallel)"] --> HP["HouseholdPlanner - the marker's BT"]
+  BR --> CT["CarTrip - each car's BT"]
+  HP -->|"follow-up, serial"| AFI["AskForItem (creation)"]
+  SER["muscle serial step"] --> BG["BayGrantSystem (built)"]
+  SER --> SW["TrafficSwitchSystem (built)"]
+  EQS["EqsModule 10 Hz"] --> ANS["garage / spots / hidden answers (built)"]
+  TN["traffic node"] --> DEM["demand target x Hourly[h] minus household cars on the road (NEW)"]
+```
+*Who runs each frame: the planner and the cars in the brain phase; creation only as a serial follow-up; SUMO's background target read from the same curve on the traffic node.*
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+**`CityPacing` as built `2027-01-02`** — `FDP/Toolkits/Fdp.Toolkits/CityLife/CityPacing.cs`: `HourlyCurve` (InlineArray 24), `Draw` / `Unit` / `Pick` (a function of seed, picks and hour only),
+`RateAt`, `NextDue` (the hour's mean interval jittered 0.5–1.5 by the draw), `Cooled`, `UnderCap`, `HourOf` (the scenario clock's local hour). No state, no allocation. Rail `CityPacingTests`
+(`cd-pacing-rail` ①–⑤ + the hour; red-proved: the hour out of the draw · the cooldown flipped · the cap off by one).
+
+⭐ **B-1…B-4 approved `2027-01-02`** ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13446_B1_B4.md)); `pl-lot-full` ⑥ accepted BY CONSTRUCTION (the table's one writer). PL-18's civilian
+`Home` link is a LATER step (B-2). **B-1 as built:** `TrafficDemand.Hourly` (`HourlyCurve`, appended; all 0 = flat, `HourWeight`), on the wire as three packed words (a byte per hour in tenths);
+`TrafficSwitchSystem.BackgroundTarget` = `TargetCars × HourWeight(h)` − the switched household cars, handed to the session (`TrafficRuntime.SetCarTarget` → `SetCarDensity` between steps, only when
+it changes). Rails: `EntityTrafficDemandWireTests.CE13446_…`, `PedestriansPanicIntoCiviliansTests.CE13446_TheBackgroundTarget_…` (red-proved: the household cars not taken off).
+**B-3 as built:** `BayRequest.For` (the row) + `.OnBehalfOf` (whose row — a car for its planner), appended, on the wire; the holder key = owner × 64 + row (`long`; `BayTable` 96 bays, 768 B); a bay
+is freed when RELEASED or when its holder ENTITY is gone (⚠ SUPERSEDES Q4's "a bay whose holder no longer asks is freed" — a planner asks for one row at a time and holds many). Rails:
+`BayGrantSystemTests.CE13446_APlannerHoldsABayPerTripRow_…` (red-proved: the row out of the key), `…CE13445_TheBayTable_HasNoWriterButTheGrantSystem` (`pl-lot-full` ⑥ by construction — a source
+scan; red-proved: a stray mention). `pl-lot-full`, `pl-open-lot` PASS.
+
+| **B-1** | where PL-5's profile lives | `TrafficDemand.Hourly` (24 weights, authored in the scenario; default flat); SUMO's background target = `TargetCars × Hourly[h]` **minus the household cars on the road as plain SUMO cars** (the switched ones — SumoSharp does not count external cars, `LiveCitySim.cs:1500`) ⇒ no trip counted twice | a second curve on the planner — two profiles drift |
+| **B-2** | where a household is | the trip table rows ARE the households: authored on the planner (≤ 32: its garage point, car type, the destinations) — PL-18's "household on the civilian's `Home`" deferred (no civilian need exist for a car to leave a garage) | one entity per household — hundreds of idle entities (the user: not idle) |
+| **B-3** | the bay held for a trip that has no car yet | the planner holds it: `BayRequest` asked by the planner for the row, the grant copied into the row; the CAR inherits it by keeping the same holder key (the planner's id + the row) — needs `BayRequest.For` (the row) and the holder key = asker × 64 + row | the car reserves once made — row ⑤ ("granted before its car is made") fails |
+| **B-4** | how a car gets its brain and its trip | the planner's follow-up calls `AskForItem` with `CarTrip` as the task and the trip in the creation attributes (garage, destination, lot/bay, taker = the planner) | a TKB default task on the car type — every civilian car would start a trip |
+**B-5 / B-6 + the planner as built `2027-01-02` (WIP)** — ✅ approved ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13446_B5_B6.md)). `Urban_HouseholdCar` **1057** (TKB, `CityCar`, a civilian
+at the wheel, default task `CarTrip`; DIS as the civilian car; ⛔ not 1003, retired) · `TripLeg.Leg` (`TripLegKind` Awaiting / Switch / GarageIn / ParkHidden) + `Row`, on the wire · `CarTripBehavior`
+(one node over `GarageNodes.Out / In`, the order move, `VanishWhereHidden`) · `HouseholdPlannerBehavior` (≤ 4 authored rows on the marker's blackboard; the scenario clock's minute; the car made
+through the one creation request after the phase; its id learnt from its leg; ⚠ 📐 the resolver can hand back the DEAD car until the returning one takes the id — a phase moves on "no live car
+still carrying the switch leg", never "no entity"; the returned car's last leg written after the phase) · `CityPacing.MinuteOfDay`. `pl-house-garage` (the planner, 07:40 / 07:41): ①②③④⑤⑥⑦⑧
+and the door shut at the end PASS; 🔴 OPEN: the morning car, back from SUMO at the car park's entrance, never climbs to the covered deck (it stays at ground level inside the car park —
+`pl-carpark-ramp`, starting still on the same ground, climbs) — next, from the recording. 🔴 OPEN: a move DOWN to the underground deck (260, 80, −4) ends on the ground above it in the live
+scenario (`HiddenPlaceNodes`: "(260, 81.9, 0) is not a hidden place"). 📐 Narrowed `2027-01-02`: the move DOES aim at (260, 80, **−4**) (`MoveToExecutor` now logs a
+move off the ground, once per move), the live world query reads the current (merged) terrain, and the navmesh's nearest-poly search favours the polygon nearest in height (±4 m) — yet the car drives
+to the ground over the deck and "arrives" there (a move's arrival is judged flat). ⇒ the muscle's path to a point UNDER another drivable surface ends on the upper one. ⏭ Next: from the recording
+(`POST /replay/search` for the car's intent, `/entities/{id}` for its path), not more reading. `pl-underground`'s second half needs it. ⛔ searched `who-has.sh underground deck vehicle path`: nobody on it.
+
+| **B-5** *(measured `2027-01-02`)* | ⚠ B-4's `AskForItem` carries NO task (`DroneStrikeGroups.cs:196` — a car runs its TYPE's default task); the taxi is told its work by a record the station writes after the phase (`TaxiJob` 502, `TaxiDispatchBehavior.cs:89`) | ⭐ the same shape: a **household car** TKB type whose default task is `CarTrip`; the car's work is its own `TripLeg` with a `Leg` kind (`Switch` to SUMO · `GarageIn` · `ParkHidden` · `ParkInLot`) and the target — ONE component (id 248, dtTripLeg, brain group), no new id | a new `CarJob` component — an id from the nearly empty space (R-4480) |
+| **B-6** | who gives the car that comes BACK from SUMO its last leg (a NEW entity, no brain state — §8.4 Q3) | ⭐ the taker (the planner, Q2): it sees its row's car id alive again and writes its `TripLeg { Leg = GarageIn / ParkHidden / ParkInLot }` after the phase (`RuleAfterPhase.Run`, the taxi's pattern); the car's default `CarTrip` does it | the traffic node restoring the leg — Q2's limit (no trip meaning on the muscle) |
+
 ## 9. PL-8 — the witness call: the city reports its own incident *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Witness_Calls.md); PLAN_Living_City §13 WC-1…WC-5)*
 
 ### 9.1 INVENTORY — measured `2026-12-29` *(⚠ grep + call-site reads; the codebase-memory graph was not consulted — coverage is NOT graph-confirmed)*

@@ -612,6 +612,40 @@ public static class NavDoorways
         return arr;
     }
 
+    /// <summary>Nobody walks here (Recast's null area).</summary>
+    public const int NoWalkArea = 0;
+
+    /// <summary>A window whose sill is at most this high over its floor (m) is low enough to step onto (the mover's 0.4 m step, a voxel, a rise of the ground outside).</summary>
+    public const float LowSillMetres = 0.7f;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13469</c> (the user, live: <i>"they both went into a house through a window (big and with very low parapet …) but with glass, instead of going through the door"</i>; 📄 docs/DESIGN_Glass_Windows.md D-11) —
+    /// every GLAZED window low enough to step onto is no way: its sill is marked unwalkable, in every layer. 📐 The shops' display windows have a sill of 0.4 m, exactly a man's step: six of eight passers-by and a dog walked
+    /// in through the panes, beside the door. ⛔ Not a broken one's way in either (D-7: no rebake for glass); a gap with no glass stays what it was.
+    /// </summary>
+    public static IReadOnlyList<Volume> GlazedWindows(TerrainWorld world)
+    {
+        var list = new List<Volume>();
+        foreach (var panel in world.Panels)
+        {
+            var dir = panel.B - panel.A;
+            float len = dir.Length();
+            if (len < 1e-3f) continue;
+            dir /= len;
+            var n = new Vector2(-dir.Y, dir.X) * (panel.Thickness * 0.5f + 0.1f);
+            foreach (var o in panel.Openings)
+            {
+                if (!o.Glazed || o.Kind != TerrainOpeningKind.Window || o.SillZ - panel.BaseZ > LowSillMetres) continue;
+                var p0 = panel.A + dir * o.At; var p1 = panel.A + dir * (o.At + o.Width);
+                var fp = new[] { p0 - n, p1 - n, p1 + n, p0 + n };
+                var verts = new float[fp.Length * 3];
+                for (int k = 0; k < fp.Length; k++) { verts[k * 3] = fp[k].X; verts[k * 3 + 1] = o.SillZ; verts[k * 3 + 2] = fp[k].Y; }
+                list.Add(new Volume(-1, verts, o.SillZ - 0.5f, o.HeadZ) { Area = NoWalkArea });
+            }
+        }
+        return list;
+    }
+
     /// <summary>The doorway boxes of <paramref name="world"/>, in RECAST coordinates (x east, y up, z north).</summary>
     public static IReadOnlyList<Volume> For(TerrainWorld world)
     {

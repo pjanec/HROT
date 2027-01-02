@@ -2629,6 +2629,18 @@ namespace Hrot.Map.Definitions.Tkb
                     },
                 });
             }
+            // ⭐⭐ CE-13470 (unreal-ig, lc-showcase-traffic-accident: the wrecked pickup's driver "materialized next to car") — the pickups' cab: the driver's door at the front left (0), the front right one (1) nobody's seat.
+            //   The class Car's rear doors go: a pickup has none. Who stands in the bed climbs over its side
+            foreach (long pickup in new[] { TkbEntityTypes.Pickup_Toyota, TkbEntityTypes.Technical_Hmg, TkbEntityTypes.Technical_Atgm, TkbEntityTypes.Technical_Dshk, TkbEntityTypes.Technical_Minigun, TkbEntityTypes.Technical_Zu23 })
+                tkbDb.GetByType(pickup)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+                {
+                    Openings =
+                    {
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontLeft, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.95f, 1.9f, 0.25f, 0.42f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 0),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontRight, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.95f, 1.9f, 0.25f, -0.42f, null),
+                        new() { Id = Hrot.Core.Tkb.VehicleDoors.RearLeft, Remove = true }, new() { Id = Hrot.Core.Tkb.VehicleDoors.RearRight, Remove = true },
+                    },
+                });
             // ⭐ CE-3924 (NOTE_UnrealIg_To_Backend_City_Models ②A) — its two REAR LEAVES: opening 0 the LEFT (+y), 1 the RIGHT, the IG's part ids. The class Car's openings are
             //   1 (driver's door), 2 (front right), 3 (one rear door): the leaves take 0 and 1, ⭐ CE-13418 the cab's two doors 2 (left) and 3 (right), the IG kit's
             tkbDb.GetByType(TkbEntityTypes.Truck_Ambulance)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
@@ -2696,7 +2708,10 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 Lights = { new() { Id = 10, Kind = Fdp.Toolkit.Tkb.Domain.LightKind.TaxiSign, Socket = "light_taxi" } },   // ⭐ T-7 — ⛔ no EmergencyServiceDto: a taxi is no emergency vehicle
             });
-            tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "passenger", Weight = 0f });   // ⭐ an ordinary car to SUMO (SumoSharp knows no "taxi" class); ⛔ SUMO never spawns one of its own (T-8)
+            tkbDb.GetByType(TkbEntityTypes.Car_Taxi)!.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "passenger", Weight = 0f });
+            // ⭐⭐ CE-13446 B-5 — the HOUSEHOLD CAR: a civilian at the wheel, its default task CarTrip (it reads its own TripLeg); ⛔ SUMO never spawns one of its own (weight 0)
+            CityCar(TkbEntityTypes.Urban_HouseholdCar, "Household car", "#7F8C99", driverSeat: Crew, frontSeat: 0L, task: Hrot.Map.Definitions.Behavior.BehaviorNames.CarTrip);
+            tkbDb.GetByType(TkbEntityTypes.Urban_HouseholdCar)!.AddDescriptor(new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "passenger", Weight = 0f });   // ⭐ an ordinary car to SUMO (SumoSharp knows no "taxi" class); ⛔ SUMO never spawns one of its own (T-8)
             FourDoors(TkbEntityTypes.Car_DefenderPolice, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
             FourDoors(TkbEntityTypes.Car_ArmedResponse, 2.04f, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.85f, -0.15f);
             tkbDb.GetByType(TkbEntityTypes.Truck_FireEngine)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
