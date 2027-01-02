@@ -5758,6 +5758,35 @@ namespace CarKinem.Tests.Systems
             Assert.True(there && (most - least) * 57.3f < 90f, $"there {there}, it turned through {(most - least) * 57.3f:F0}°:" + log);
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-13461</c> — 1633 at 381 s: inside the bend on the way out of the hospital's yard, its path round it: one turn to the left and out, no dive at the path and back. 🔴 Red-proof: the aim counted from the progress alone ⇒ both rows.</summary>
+        [Theory]
+        [InlineData(167.1f, 439.6f, -163f, 8.6f, 15.4f)]
+        [InlineData(150.6f, 429.4f, -114f, 7.5f, 35.5f)]
+        public void CE13461_InsideTheBend_ItJoinsItsPathInOneTurn(float x, float y, float facing, float speed, float s)
+        {
+            var o = new Vector2(160f, 460f);   // clear of the small world's wall
+            Vector3 P(float px, float py) => new(px - o.X, py - o.Y, 0f);
+            var (repo, e, pool) = HullWorld(new Vector2(x, y) - o, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, facing * MathF.PI / 180f), new[] {
+                P(173.1f, 450.3f), P(144.7f, 439.9f), P(143.6f, 439.4f), P(142.8f, 438.7f), P(142f, 437.7f), P(141.6f, 436.7f), P(141.3f, 435.6f), P(141.3f, 434.4f), P(142f, 429.1f), P(142f, 407.8f), P(140.7f, 399.6f), P(140.6f, 398.4f),
+                P(140.8f, 397.2f), P(141.3f, 396.1f), P(142.1f, 395.2f), P(143f, 394.4f), P(144.1f, 393.9f), P(145.3f, 393.6f), P(146.5f, 393.7f), P(157.8f, 395.2f), P(191.9f, 395.2f), P(195f, 395.2f) }, startSpeed: speed);
+            var nav0 = repo.GetComponent<NavState>(e); nav0.ProgressS = s; nav0.TargetSpeed = 10f; repo.SetComponent(e, nav0);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            repo.SetComponent(e, car); InTheGrid(repo, e);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float last = facing * MathF.PI / 180f, right = 0f, most = 0f; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f = Vector3.Transform(Vector3.UnitX, t.Rotation); float yaw = MathF.Atan2(f.Y, f.X);
+                float d = MathF.IEEERemainder(yaw - last, 2f * MathF.PI) * 57.3f; last = yaw;
+                right = d < -0.01f ? right - d : d > 0.01f ? 0f : right; most = MathF.Max(most, right);   // how far it turns to the right in one go
+                if (i % 15 == 0) log.Append(System.FormattableString.Invariant($" {i / 60f:F1}s({t.Position.X + o.X:F1},{t.Position.Y + o.Y:F1} {yaw * 57.3f:F0}° s{repo.GetComponent<NavState>(e).ProgressS:F1})"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(there && most < 30f, System.FormattableString.Invariant($"there {there}, it turned {most:F0}° to the right:") + log);
+        }
+
         /// <summary>⭐⭐ <c>CE-3947</c> / <c>CE-13461</c> — a point beside it that no turn reaches is passed over on a street, also a sloping one (5%); never where the path goes down a ramp (15%), nor when it lies on another level. 🔴 Red-proofs: the grade not asked ⇒ row 3 · the
         /// level not asked ⇒ row 4.</summary>
         [Theory]

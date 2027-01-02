@@ -2878,6 +2878,12 @@ namespace CarKinem.Systems
             float off = MathF.Abs(d.X * (at.Y - on.Y) - d.Y * (at.X - on.X) - wide);
             if (off <= OffPathM) return 0f;
             float far = MathF.Max(PathLookahead(in p, speed), OffPathLookahead * off);
+            // ⭐ counted from the point of the path it is BESIDE: cutting inside a bend its progress falls behind, and the aim slid back towards it (📐 1633 at 385 s, out of the hospital's yard: 7 m behind, it dived at its path, over it and back: 57° one way, 58° the other)
+            if (wide == 0f && pool.TryGetTrajectory(id, out var traj) && traj.IsLooped == 0)
+            {
+                float beside = PathProgress.NearestAhead(in traj, s, at, far, out float near);
+                far = beside - s + MathF.Max(PathLookahead(in p, speed), OffPathLookahead * near);
+            }
             return HullClearance.RampNear(pool, id, s, s + far) ? 0f : far;   // ⭐ CE-3947 — a ramp's mouth is met as planned
         }
 
