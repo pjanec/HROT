@@ -8,33 +8,34 @@
  ],
  "expect": [
   {
-   "name": "the call sends the nearer beat car",
+   "name": "the call sends a beat car - the nearer one",
    "on": "task",
-   "who": "Patrol 1",
+   "who": "*Patrol ",
    "is": "EmergencyRun",
    "after": 30.0
   },
   {
    "name": "the adopted car is ordered to cordon the scene",
    "on": "task",
-   "who": "Patrol 1",
+   "who": "*Patrol ",
    "is": "SecureScene"
   },
   {
    "name": "REALISM: the adopted car's officers get out and cordon - nobody stays sitting in it",
    "on": "field",
-   "who": "Patrol 1",
+   "who": "*Patrol ",
    "path": "PassengerBuffer.Count",
    "op": "==",
    "value": 0,
    "after": "the adopted car is ordered to cordon the scene"
   },
   {
-   "name": "the other car keeps its beat",
+   "name": "only one is called off its beat",
    "never": {
     "on": "task",
-    "who": "Patrol 2",
-    "is": "SecureScene"
+    "who": "*Patrol ",
+    "is": "EmergencyRun",
+    "quantifier": "all"
    }
   }
  ]

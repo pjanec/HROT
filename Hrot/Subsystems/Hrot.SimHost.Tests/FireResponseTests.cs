@@ -100,6 +100,35 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Running, FireResponseBehavior.Tick(ref p, ref s, fc, w));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13489</c> — the moment a crewman is sent in for a man in the fire, the commander calls his HQ for an ambulance to the CCS — a <c>ManDown</c> call (an ambulance
+        /// straight away, ⛔ not a Casevac, which waits for the police to secure a MAJOR scene), once; with nobody to rescue he calls nobody.
+        /// 📐 lc-showcase-window-rescue (the user, live): no ambulance came for the saved man. 🔴 Red-proof: CallForThem returns at once ⇒ no call ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13489_AManToRescue_TheCommanderCallsAnAmbulance_Once(bool inTheFire)
+        {
+            var w = World();
+            var scene = new Vector3(100f, 100f, 0f);
+            Burning(w, scene);
+            var ccs = new Vector3(60f, 100f, 0f);
+            Man(w, inTheFire ? new Vector3(104f, 100f, 0f) : new Vector3(200f, 100f, 0f), hp: 5);
+            var crew = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
+            var fc = Commander(w, crew);
+            if (!w.TryGetTable(typeof(SubordinateOrders), out _)) w.RegisterManagedComponent<SubordinateOrders>();
+            w.AddComponent(fc, new BehaviorState { InstanceId = 5, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.FireResponse) });
+            var hq = Man(w, new Vector3(300f, 300f, 0f), hp: 100);
+            w.AddComponent(hq, new BehaviorState { ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.SupportCommand) });
+            var p = new FireResponseBehavior.FireResponseParams { Scene = scene, Ccs = ccs, SearchMetres = 40f };
+            var s = new FireResponseBehavior.FireResponseState();
+            int calls = 0;
+            void Tick() { FireResponseBehavior.Tick(ref p, ref s, fc, w); w.Bus.SwapBuffers(); foreach (var n in w.ReadManagedEvents<Fdp.Toolkit.Squad.Command.SquadReportNotification>()) if (n.ToUnit == hq && n.Report.Subtype == (byte)Fdp.Toolkit.Squad.Command.RequestKind.ManDown && Vector3.Distance(n.Report.At, ccs) < 0.1f) calls++; }
+            Tick(); Tick(); Tick();
+            Assert.Equal(inTheFire ? 1 : 0, calls);
+        }
+
         /// <summary>⭐ <c>FR-3</c> — a casualty lying in the fire's danger is found; one well clear of it is not.</summary>
         [Fact]
         public void CE13332_ACasualtyInTheFiresDanger_IsFound_AndOneWellClearIsNot()

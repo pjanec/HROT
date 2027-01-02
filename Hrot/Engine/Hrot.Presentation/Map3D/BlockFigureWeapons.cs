@@ -85,6 +85,26 @@ public static partial class BlockFigure
                 }
                 break;
             }
+            case HeldLook.HolsteredPistol:
+            {
+                // ⭐ CE-13487 (the user, live: "officer went there with pistol in hands - not OK") — a policeman nobody threatens: the pistol in the holster on his right hip, his arms hanging
+                var shoulderL = Ends(parts[6]).A;
+                var shoulderR = Ends(parts[8]).A;
+                if ((shoulderL.Z + shoulderR.Z) / 2f < 0.5f) return Held(parts, HeldLook.Pistol, posture);   // on his front he has it out
+                for (int side = 0; side < 2; side++)
+                {
+                    int upper = side == 0 ? 6 : 8;
+                    float y = side == 0 ? 1f : -1f;
+                    var shoulder = side == 0 ? shoulderL : shoulderR;
+                    var elbow = shoulder + new Vector3(-0.02f, 0.05f * y, -0.29f);
+                    var hand = shoulder + new Vector3(0.05f, 0.06f * y, -0.56f);
+                    held[upper] = Reshaped(parts[upper], shoulder, elbow, ArmWidth, ArmWidth);
+                    held[upper + 1] = Reshaped(parts[upper + 1], elbow, hand, ArmWidth * 0.9f, ArmWidth * 0.9f);
+                }
+                var hip = shoulderR + new Vector3(-0.02f, 0.01f, -0.46f);
+                held[WeaponIndex] = Reshaped(rifle, hip, hip - Vector3.UnitZ * PistolLength, 0.05f, 0.10f);
+                break;
+            }
             case HeldLook.Hose:
             {
                 // ⭐ CE-3902 look (flame §9.7 V-6) — the nozzle at his waist in both hands, pointing forward and up a little when in use, down at ease

@@ -56,6 +56,8 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13436</c> — the engine's own crew, the riders it came with less its driver (packed): a station's group is its engine alone, so nobody else can go in.</summary>
             public byte CrewCount;
             public long Crew0, Crew1, Crew2, Crew3;
+            /// <summary>⭐ <c>CE-13489</c> — 1 once a crewman was sent in for somebody; 1 once the commander has called an ambulance for them.</summary>
+            public byte Rescued, Called;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -176,7 +178,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!casualty.IsNull)
             {
                 var crew = FreeCrewman(world, self, p.EnginePacked);
-                if (!crew.IsNull) OrderRescue(world, self, crew, casualty, p.Ccs);
+                if (!crew.IsNull) { OrderRescue(world, self, crew, casualty, p.Ccs); s.Rescued = 1; CallForThem(ref p, ref s, self, world); }
                 else if (p.EnginePacked != 0 && s.CrewCount > 0)
                 {
                     // ⭐ CE-13436 — the rescuers ride IN the engine: it goes now (Firefight drives up and lets them out), and the first one out goes in for him. ⛔ Before, the engine was held at its station until
@@ -187,6 +189,8 @@ namespace Hrot.AI.Behaviors.Brains
                         var man = new Entity((ulong)CrewAt(in s, i));
                         if (!FreeAndOut(world, man)) continue;
                         OrderRescue(world, self, man, casualty, p.Ccs);
+                        s.Rescued = 1;
+                        CallForThem(ref p, ref s, self, world);
                         break;
                     }
                 }
@@ -212,6 +216,24 @@ namespace Hrot.AI.Behaviors.Brains
                 CommandOrders.Assign(world, self, man, BehaviorNames.Extinguish, FirefightBehavior.ExtinguishJson(p.Scene, p.SearchMetres), newOrder: true);
             }
             return NodeStatus.Running;
+        }
+
+        /// <summary>How far round the CCS the commander counts the people his crew brought out (m).</summary>
+        public const float CcsCountM = 15f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13489</c> — THE AMBULANCE FOR THE RESCUED: the moment he sends a crewman in for somebody, the commander calls his HQ for an ambulance to the CCS, once —
+        /// ⭐ a <c>ManDown</c> call (an ambulance straight away), ⛔ not a <c>Casevac</c>: that opens a MAJOR incident whose ambulances wait for the police to report the scene
+        /// secure (📐 lc-showcase-window-rescue: no police there, and the ambulance never came). ⭐ At the rescue's START, as crews call EMS when they confirm a casualty:
+        /// 📐 called once he was laid down, the man bled to death (117 s) before it could come. ⛔ Before, nobody called: 📐 lc-showcase-window-rescue (the user, live) — <i>"i would also expect ambulance to come and take the saved
+        /// civilian (laying on the ground) to a hospital"</i>; the witness across the street had not counted a man inside the house. No HQ ⇒ nobody is reached (as before).
+        /// </summary>
+        private static void CallForThem(ref FireResponseParams p, ref FireResponseState s, Entity self, EntityRepository world)
+        {
+            if (s.Rescued == 0 || s.Called != 0) return;
+            s.Called = 1;
+            byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, p.Ccs, CcsCountM);
+            EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.ManDown, p.Ccs, wia > 0 ? wia : (byte)1);
         }
 
         /// <summary>One crewman goes in for <paramref name="casualty"/> and carries him to <paramref name="ccs"/>.</summary>

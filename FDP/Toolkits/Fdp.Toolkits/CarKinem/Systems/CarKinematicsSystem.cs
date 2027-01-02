@@ -980,6 +980,13 @@ namespace CarKinem.Systems
                     standAside = facingMove = true;
                 }
             }
+            // ⭐ CE-13468 (W1) — a civilian on a SHORT step whose dodge points more than StepAsideMaxOffRad behind him STOPS: he does not walk backwards away from
+            //   somebody. 📐 crowd-panic Concertgoer 90 — in the east gate's jam the dodge flipped east / west-south-west every 0.2 s and carried him 150° off his heading.
+            //   ⛔ Not a slant (tried): a dodge straight back, slanted, sidled a man up to a stranger at his destination (CE13378's control, 1.46 m — inside arm's reach);
+            //   ⛔ nor "a bent walk under 0.3 m/s stands" (tried): its brake overshot into the same reach
+            if (civilian && shortStep && fwd2D.LengthSquared() > 1e-6f && avoidanceVelocity.LengthSquared() > 1e-6f
+                && MathF.Abs(HumanGait.SignedAngle(fwd2D, avoidanceVelocity)) > HumanGait.StepAsideMaxOffRad)
+                avoidanceVelocity = Vector2.Zero;
             // ⭐ CE-13468 WB-4 — a walking civilian's dodge is never faster than he wants to walk, and eases in from the velocity he had (no 6 m/s kick on and off)
             bool easedCivilian = civilian && targetSpeed > 0f && avoidanceVelocity != desiredVelocity;
             if (easedCivilian)
@@ -2878,6 +2885,12 @@ namespace CarKinem.Systems
             float off = MathF.Abs(d.X * (at.Y - on.Y) - d.Y * (at.X - on.X) - wide);
             if (off <= OffPathM) return 0f;
             float far = MathF.Max(PathLookahead(in p, speed), OffPathLookahead * off);
+            // ⭐ counted from the point of the path it is BESIDE: cutting inside a bend its progress falls behind, and the aim slid back towards it (📐 1633 at 385 s, out of the hospital's yard: 7 m behind, it dived at its path, over it and back: 57° one way, 58° the other)
+            if (wide == 0f && pool.TryGetTrajectory(id, out var traj) && traj.IsLooped == 0)
+            {
+                float beside = PathProgress.NearestAhead(in traj, s, at, far, out float near);
+                far = beside - s + MathF.Max(PathLookahead(in p, speed), OffPathLookahead * near);
+            }
             return HullClearance.RampNear(pool, id, s, s + far) ? 0f : far;   // ⭐ CE-3947 — a ramp's mouth is met as planned
         }
 

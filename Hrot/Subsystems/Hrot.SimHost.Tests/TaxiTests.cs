@@ -172,6 +172,31 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, s.HasLeg);
         }
 
+        /// <summary>⭐ CE-13487 — a cruising car on its own that stands 12 s on its leg gives the leg up and turns back; while it drives, or in the traffic's own queue, it does not. 🔴 Red-proof: the standing never judged ⇒ the leg is kept.</summary>
+        [Theory]
+        [InlineData(0f, NavigationMode.PathToPoint, true)]
+        [InlineData(6f, NavigationMode.PathToPoint, false)]
+        [InlineData(0f, NavigationMode.Traffic, false)]
+        public void CE13487_ACruisingCarHeldForGood_TurnsBack(float speed, NavigationMode mode, bool gives)
+        {
+            var car = Taxi(0f, 0f);
+            var s = new CruiseLegState { HasLeg = 1, Leg = new Vector3(100f, 0f, 0f) };
+            LocomotionMoveTo.Issue(_w, car, s.Leg, 0f, CruiseLegs.ArrivedM, roadUse: RoadUse.InTraffic);
+            if (!_w.HasComponent<NavigationIntent>(car)) _w.AddComponent(car, new NavigationIntent());
+            _w.GetComponentRW<NavigationIntent>(car).Mode = mode;
+            _w.GetComponentRW<SimVelocity>(car).Linear = new Vector3(speed, 0f, 0f);
+            _w.GetComponentRW<LocomotionChannel>(car).Status = NodeStatus.Running;
+            double t0 = _now;
+            foreach (double dt in new[] { 1d, 6d, CruiseLegs.StandsSeconds + 2 })
+            {
+                Time(t0 + dt);
+                CruiseLegs.Next(ref s, car, _w, new Vector3(50f, 0f, 0f), Vector3.Zero, 400f, 0f);
+                if (dt < 7) Assert.Equal(1, s.HasLeg);
+            }
+            Assert.Equal(gives ? 0 : 1, s.HasLeg);
+            Assert.Equal(gives ? 1 : 0, s.Blocked);
+        }
+
         /// <summary>Whom he calls: the nearest station that dispatches — ordered to, or by its type's standing behaviour. 🔴 Red-proof: only the ordered one is seen ⇒ none.</summary>
         [Fact]
         public void CE13444_TheStationHeCalls_IsTheNearestThatDispatches()

@@ -95,6 +95,17 @@ namespace Fdp.Toolkit.Tests.Eqs
             for (int i = 0; i < m; i++) Assert.InRange(Dist(found[i], 200f, 200f), 99.5f, 160.5f);
         }
 
+        /// <summary>⭐ CE-13487 — a patrol's next road point is across the district, not the next kerb. 🔴 Red-proof: <c>PreferFar</c> off the template (as it was) ⇒ the 45 m one.</summary>
+        [Fact]
+        public void CE13487_APatrolsNextRoadPoint_IsAcrossHisDistrict_NotTheNextKerb()
+        {
+            var self = At(200f, 200f);
+            var sensor = Ask(self, 200f, 200f, 400f);
+            var c = Points((245f, 200f), (200f, 330f), (520f, 200f));
+            foreach (var score in FindPatrolRoadPoint.Build(null!).ScoreCheap!) score.ExecuteBatch(self, ref sensor, _w, c);
+            Assert.True(c[2].Score > c[1].Score && c[1].Score > c[0].Score, $"{c[0].Score:F2} · {c[1].Score:F2} · {c[2].Score:F2}");
+        }
+
         /// <summary>⭐ SP-3 — with hull lengths, a point where the vehicles cannot stand along the road is not offered.
         /// 🔴 Red-proof: skip the <c>FitsArriving</c> call ⇒ the point under the block is offered.</summary>
         [Fact]
