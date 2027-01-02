@@ -233,7 +233,7 @@ public sealed class PedestriansPanicIntoCiviliansTests
         h.World.AddComponent(car, new EntityAppearance { ColorRgba = Paint });
         var end = new Vector3(to.X, to.Y, 0f);
         h.World.AddComponent(car, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, FinalDestination = end, IntentId = 1 });
-        h.World.AddComponent(car, new Fdp.Toolkit.Traffic.TripLeg { State = Fdp.Toolkit.Traffic.TripLegState.Asked, End = end, Taker = 5 });
+        h.World.AddComponent(car, new Fdp.Toolkit.Traffic.TripLeg { State = Fdp.Toolkit.Traffic.TripLegState.Asked, Leg = Fdp.Toolkit.Traffic.TripLegKind.Switch, End = end, Taker = 5 });
 
         h.Run(2.0);
         Assert.False(h.World.IsAlive(car), "ours is ended once SUMO has it");

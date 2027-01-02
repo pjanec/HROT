@@ -110,7 +110,7 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
             // ⭐⭐ CE-13448 (CE-13409 DB-4) — a man is getting in or out through its door: it stands for him, as the mover's own drive does. 📐 lc-beacon: SUMO drove a police car off with a man 5.5 s in its door
             if (Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e)) cap = 0.0;
             // ⭐ CE-13445 Q1 — a car whose brain asked for the switch (a TripLeg on it) goes to SUMO as a PLAIN car named by its id: TrafficSwitchSystem then ends ours
-            bool plain = trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e);
+            bool plain = trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e) && world.GetComponentRO<Fdp.Toolkit.Traffic.TripLeg>(e).Leg == Fdp.Toolkit.Traffic.TripLegKind.Switch;   // ⭐ CE-13446 B-5 — a SWITCH leg only
             into.Add(new TrafficHandover(world.GetComponentRO<NetworkIdentity>(e).Value, intent.IntentId,
                 nx, ny, Math.Atan2(ay - ny, ax - nx), speed, dx, dy, vType, priority, cap, plain));
         }

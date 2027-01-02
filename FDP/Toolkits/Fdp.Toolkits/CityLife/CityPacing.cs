@@ -74,6 +74,15 @@ namespace Fdp.Toolkit.CityLife
         /// <summary>May one more start while <paramref name="count"/> run (a cap of 0 or less refuses all)?</summary>
         public static bool UnderCap(int count, int cap) => count < cap;
 
+        /// <summary>The minute of the day (0–1439) at <paramref name="simSeconds"/> into a scenario that starts at <paramref name="startUtcTicks"/>, shown at <paramref name="utcOffsetMinutes"/>.</summary>
+        public static int MinuteOfDay(long startUtcTicks, int utcOffsetMinutes, double simSeconds)
+        {
+            long ticks = startUtcTicks + (long)(simSeconds * TimeSpan.TicksPerSecond) + utcOffsetMinutes * TimeSpan.TicksPerMinute;
+            long day = ticks % TimeSpan.TicksPerDay;
+            if (day < 0) day += TimeSpan.TicksPerDay;
+            return (int)(day / TimeSpan.TicksPerMinute);
+        }
+
         /// <summary>The hour of the day (0–23) at <paramref name="simSeconds"/> into a scenario that starts at <paramref name="startUtcTicks"/>, shown at <paramref name="utcOffsetMinutes"/>.</summary>
         public static int HourOf(long startUtcTicks, int utcOffsetMinutes, double simSeconds)
         {
