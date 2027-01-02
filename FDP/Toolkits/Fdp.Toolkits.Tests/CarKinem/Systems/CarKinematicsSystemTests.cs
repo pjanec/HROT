@@ -1611,6 +1611,50 @@ namespace CarKinem.Tests.Systems
             else Assert.True(nearest > Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
         }
 
+        /// <summary>⭐⭐ <c>CE-13472</c> — a prisoner in CUFFS is led by the arm: the man holding him walks, and he walks level with him, within 1 m, though he started behind; the two do not push each other apart.
+        /// A man merely detained is not led: he stands. 🔴 Red-proof: <c>LedByTheArm</c> returning false ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13472_APrisonerInCuffs_WalksBesideTheManLeadingHim(bool cuffed)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Fdp.Toolkit.Civilians.Custody>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var pool = new TrajectoryPoolManager();
+            Entity Man(Vector3 at, float speed)
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleState());
+                repo.AddComponent(e, new SimTransform { Position = at, Rotation = SimMath.FacingEast });
+                repo.SetAuthority<SimTransform>(e, true);
+                repo.AddComponent(e, new SimVelocity());
+                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+                repo.AddComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(100f, 0f, 0f), TargetSpeed = speed, ArrivalRadius = 0.5f });
+                return e;
+            }
+            var officer = Man(Vector3.Zero, 1.4f);
+            var prisoner = Man(new Vector3(-1.5f, 0.3f, 0f), 0f);
+            repo.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Detained = 1, Restrained = cuffed ? (byte)1 : (byte)0, HeldBy = officer });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float farthest = 0f;
+            for (int i = 0; i < 10 * 60; i++)
+            {
+                if (Fdp.Core.ParallelReadCheck.HasDeclarations) { repo.Tick(); repo.CaptureLastTick(); }   // as the kernel does before the phase
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                if (i > 4 * 60) farthest = MathF.Max(farthest, Vector3.Distance(repo.GetComponent<SimTransform>(officer).Position, repo.GetComponent<SimTransform>(prisoner).Position));
+            }
+            float walked = repo.GetComponent<SimTransform>(officer).Position.X;
+            Assert.True(walked > 10f, $"the officer walked {walked:0.0} m — this proves nothing");
+            if (cuffed) Assert.True(farthest < 1f, $"{farthest:0.00} m from the man leading him");
+            else Assert.True(farthest > 5f, $"a man not in cuffs was led ({farthest:0.00} m)");
+        }
+
         /// <summary>⭐⭐ <c>CE-13379</c> — a dog that ATTACKS runs up to its man, within a bite (1.5 m), though he stands where it is going; a calm one keeps its distance. 📐 s6-dog-attack: it went round him
         /// 2 to 3 m off for good. 🔴 Red-proof: the attacking animal left out of <c>goesForAMan</c> ⇒ row 1.</summary>
         [Theory]
