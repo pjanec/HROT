@@ -162,7 +162,7 @@
    "name": "(R) no policeman goes through a wall, a shut door or a window with glass in it (CE-13469)",
    "never": {
     "on": "throughwall",
-    "who": "*strike*"
+    "who": "SecurityPatrol"
    }
   }
  ]
