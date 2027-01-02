@@ -1611,6 +1611,50 @@ namespace CarKinem.Tests.Systems
             else Assert.True(nearest > Fdp.Toolkit.Combat.Melee.ReachMetres, $"nearest {nearest:0.00} m");
         }
 
+        /// <summary>⭐⭐ <c>CE-13472</c> — a prisoner in CUFFS is led by the arm: the man holding him walks, and he walks level with him, within 1 m, though he started behind; the two do not push each other apart.
+        /// A man merely detained is not led: he stands. 🔴 Red-proof: <c>LedByTheArm</c> returning false ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13472_APrisonerInCuffs_WalksBesideTheManLeadingHim(bool cuffed)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Fdp.Toolkit.Civilians.Custody>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var pool = new TrajectoryPoolManager();
+            Entity Man(Vector3 at, float speed)
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleState());
+                repo.AddComponent(e, new SimTransform { Position = at, Rotation = SimMath.FacingEast });
+                repo.SetAuthority<SimTransform>(e, true);
+                repo.AddComponent(e, new SimVelocity());
+                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+                repo.AddComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(100f, 0f, 0f), TargetSpeed = speed, ArrivalRadius = 0.5f });
+                return e;
+            }
+            var officer = Man(Vector3.Zero, 1.4f);
+            var prisoner = Man(new Vector3(-1.5f, 0.3f, 0f), 0f);
+            repo.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Detained = 1, Restrained = cuffed ? (byte)1 : (byte)0, HeldBy = officer });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float farthest = 0f;
+            for (int i = 0; i < 10 * 60; i++)
+            {
+                if (Fdp.Core.ParallelReadCheck.HasDeclarations) { repo.Tick(); repo.CaptureLastTick(); }   // as the kernel does before the phase
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                if (i > 4 * 60) farthest = MathF.Max(farthest, Vector3.Distance(repo.GetComponent<SimTransform>(officer).Position, repo.GetComponent<SimTransform>(prisoner).Position));
+            }
+            float walked = repo.GetComponent<SimTransform>(officer).Position.X;
+            Assert.True(walked > 10f, $"the officer walked {walked:0.0} m — this proves nothing");
+            if (cuffed) Assert.True(farthest < 1f, $"{farthest:0.00} m from the man leading him");
+            else Assert.True(farthest > 5f, $"a man not in cuffs was led ({farthest:0.00} m)");
+        }
+
         /// <summary>⭐⭐ <c>CE-13379</c> — a dog that ATTACKS runs up to its man, within a bite (1.5 m), though he stands where it is going; a calm one keeps its distance. 📐 s6-dog-attack: it went round him
         /// 2 to 3 m off for good. 🔴 Red-proof: the attacking animal left out of <c>goesForAMan</c> ⇒ row 1.</summary>
         [Theory]
@@ -3052,6 +3096,41 @@ namespace CarKinem.Tests.Systems
             Assert.True(north < 0.5f, $"pushed {north:F2} m north, through the wall at 0.5 m");
             pool.Dispose();
             repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13469</c> (the user, live, lc-showcase-dog-attack: people <i>"left the house through its side wall"</i>) — a man who STANDS inside (no move of his own) and is nudged at the wall is never let through it, nor
+        /// does the speed of the nudge carry him out. 🔴 Red-proof: the path-step fallback taken with no path ⇒ he brakes across the wall.
+        /// </summary>
+        [Theory]
+        [InlineData(0.5f, true)]
+        [InlineData(1.1f, true)]
+        [InlineData(2f, true)]
+        [InlineData(1.1f, false)]   // whoever nudged him is gone: nobody bends his step any more, he only rolls out
+        public void CE13469_AStandingManNudgedAtAWall_NeverCoastsThroughIt(float speed, bool pressed)
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 0f, startSpeed: speed, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            const string walls = "\"walls\":[{\"from\":[0,0],\"to\":[30,0]},{\"from\":[30,0],\"to\":[30,10]},{\"from\":[30,10],\"to\":[0,10]},{\"from\":[0,10],\"to\":[0,0]}]";
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,200,100],\"groundZ\":0},\"features\":[" +
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"label\":\"H\",\"building\":{\"footprint\":[[0,0],[30,0],[30,10],[0,10]]," +
+                "\"storeys\":[{\"height\":3," + walls + "}]}},\"geometry\":{\"type\":\"Point\",\"coordinates\":[-5,0.5]}}]}"));
+            // he stands 0.25 m inside the south wall's middle line, heading at it, with the speed of a nudge; the man behind him presses on
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(5f, 0.75f, 0f), Rotation = SimMath.FromYaw(-MathF.PI / 2f) });
+            repo.SetComponent(e, new SimVelocity { Linear = new Vector3(0f, -speed, 0f) });
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.None });
+            if (pressed) Stander(repo, new Vector3(5.05f, 1.15f, 0f));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float south = float.MaxValue;
+            for (int i = 0; i < 5 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                south = MathF.Min(south, repo.GetComponent<SimTransform>(e).Position.Y);
+            }
+            pool.Dispose(); repo.Dispose();
+            Assert.True(south < 0.74f, System.FormattableString.Invariant($"nothing moved him ({south:F2}) — else this proves nothing"));
+            Assert.True(south > 0.5f, System.FormattableString.Invariant($"he went through the wall at y 0.5: {south:F2}"));
         }
 
         /// <summary>

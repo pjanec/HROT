@@ -58,6 +58,7 @@ namespace Hrot.AI.Behaviors.Brains
             LocomotionMoveTo.Stop(world, self);
             if (!WeaponLaying.AllLaidDown(world, self)) WeaponLaying.LayDownAll(world, self);
             if (p.Seconds <= 0f) HeldThings.GiveUp(world, self);   // ⭐ CE-13395 (DP-4) — for good: what he holds falls. ⛔ Not in the feint: he takes his weapons up again
+            OnHisFeet.Stand(world, self);   // ⭐ CE-13472 — he gets up with his hands raised
             if (Gestures.Of(world, self) != GestureKind.HandsUp) Gestures.Set(world, self, GestureKind.HandsUp);
             return NodeStatus.Running;
         }

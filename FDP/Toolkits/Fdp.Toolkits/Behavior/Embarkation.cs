@@ -556,6 +556,16 @@ namespace Fdp.Toolkit.Behavior
                && repo.GetComponentRO<PassengerBuffer>(carrier).ModeOf(slot) == CarryMode.Carried
                && !Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger);
 
+        /// <summary>⭐ <c>CE-13472</c> — does <paramref name="carrier"/> have a man in his ARMS now (not dragged, not on a stretcher; a weapon is no man)?</summary>
+        public static bool CarriesInArms(EntityRepository repo, Entity carrier)
+        {
+            if (!repo.IsAlive(carrier) || !IsPersonCarrier(repo, carrier) || !Has<PassengerBuffer>(repo, carrier)) return false;
+            ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(carrier);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+                if (!buffer.Passengers[i].IsNull && buffer.ModeOf(i) == CarryMode.Carried && !Fdp.Toolkit.Combat.Items.IsMountable(repo, buffer.Passengers[i])) return true;
+            return false;
+        }
+
         /// <summary>⭐ <c>CE-3932</c> — where a carrier at <paramref name="at"/> stops to take the man at <paramref name="him"/> in his arms: on the way to him, at the
         /// clip's distance from his pelvis (√(1.2² + 0.55²) ≈ 1.32 m). ⭐ A FIXED point: asked again from that stop it answers the same stop (so the walk does not chase
         /// it). ⚠ He arrives FACING the man's pelvis, ~25° left of the clip's frame (the man 1.2 m ahead, 0.55 m right) — the IG turns him that much in the lift.</summary>

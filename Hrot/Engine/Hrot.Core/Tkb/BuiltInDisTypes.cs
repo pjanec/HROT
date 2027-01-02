@@ -195,6 +195,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Animal_StrayDog] = D(3, 1, 0, 200, 10, 0, 200),   // StrayDog — SISO Mammal · medium dog + HROT extra 200 = stray
             [TkbEntityTypes.Animal_Buffalo] = D(3, 1, 0, 200, 60, 0, 200),   // Buffalo — SISO Mammal · cow + HROT extra 200 = buffalo
             [TkbEntityTypes.Urban_CivilianCar] = D(1, 1, 0, 81, 10, 0, 0),   // CivilianCar — SISO Car (sub 10 — as the traffic NOTE)
+            [TkbEntityTypes.Urban_HouseholdCar] = D(1, 1, 0, 81, 10, 0, 0),   // ⭐ CE-13446 B-5 — a household car: the civilian car's DIS
             [TkbEntityTypes.Urban_TrafficHatchback] = D(1, 1, 0, 81, 52, 0, 0),   // Hatchback — SISO Car · hatchback
             [TkbEntityTypes.Urban_TrafficVan] = D(1, 1, 0, 83, 74, 0, 0),   // DeliveryVan — SISO Van, delivery
             [TkbEntityTypes.Urban_TrafficBus] = D(1, 1, 0, 82, 1, 0, 0),   // CityBus — SISO Bus · commuter

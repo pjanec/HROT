@@ -251,7 +251,9 @@ namespace Hrot.AI.Behaviors.Brains
                     //   to where it is now. ⛔ A door that stood still and was not reached still ends the order, as before — no endless walk.
                     if (Vector3.Distance(point, p.WalkTo) <= DoorMovedM) return NodeStatus.Failure;   // the walk ended and the vehicle is still out of reach
                 }
-                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : EmbarkNodes.DefaultSpeed, 0.5f, source: MoveSource.Casualty)) return NodeStatus.Failure;
+                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : EmbarkNodes.DefaultSpeed, 0.5f,
+                        // ⭐ CE-13472 — nobody crouches along with a man in his arms. ⛔ A carrier who felt threatened did, at half the carry's pace (0.49 m/s, unreal-ig's wire), all the way to the ambulance
+                        gait: Embarkation.CarriesInArms(world, self) ? MoveGait.Upright : MoveGait.Tactical, source: MoveSource.Casualty)) return NodeStatus.Failure;
                 p.Walking = 1;
                 p.WalkTo = point;
                 return NodeStatus.Running;

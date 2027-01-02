@@ -1808,6 +1808,18 @@ namespace Hrot.SimHost.Tests
             Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier remembering a civilian");
             w.Remember(soldier);
             Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier remembering a hostile");
+
+            // ⭐⭐ CE-13472 — a POLICEMAN: the footsteps of the street are no threat, gunfire and an enemy he knows are. A soldier keeps his rule (what he hears and cannot name is).
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a soldier hearing somebody");
+            w.Repo.SetDisType(w.Unit, new DISEntityType { Kind = 3, Domain = 1, Category = Fdp.Toolkit.Combat.Armament.SecurityForceCategory });
+            Assert.True(Fdp.Toolkit.Combat.Armament.IsSecurityForce(w.Repo, w.Unit));
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a policeman hearing the street");
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a policeman hearing gunfire");
+            unsafe { w.Repo.GetComponentRW<TargetMemory>(w.Unit).Anonymous[0] = 0; }
+            w.Remember(soldier);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a policeman remembering a hostile");
         }
 
         /// <summary>

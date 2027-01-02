@@ -27,7 +27,7 @@ namespace Fdp.Toolkit.Traffic
         public static NodeStatus AskTheSwitch(ref AskTheSwitchParams p, Entity self, EntityRepository world)
         {
             if (!world.IsComponentTypeRegistered<TripLeg>()) return NodeStatus.Failure;
-            world.SetComponent(self, new TripLeg { State = TripLegState.Asked, End = p.End, Taker = p.Taker });
+            world.SetComponent(self, new TripLeg { State = TripLegState.Asked, Leg = TripLegKind.Switch, End = p.End, Taker = p.Taker });
             return NodeStatus.Success;
         }
     }

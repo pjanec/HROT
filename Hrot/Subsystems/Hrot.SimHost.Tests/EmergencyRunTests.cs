@@ -133,6 +133,61 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, s.CarriesCasualty);                               // ⭐ and it knows it carries one (the home leg is decided here)
         }
 
+        private static Entity Person(EntityRepository w, Vector3 at, float health)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = health, Max = 100f });
+            w.AddComponent(e, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            return e;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13462</c> ② (R-4482) — A BODY ABOARD IS A LOAD: the stand is released by it (§10a — the dead ride to the hospital too) — ⛔ it is no casualty:
+        /// no priority, no beacon. 🔴 Red-proof: the hold reads <c>CarriesCasualty</c> again ⇒ it holds the stand for ever with the body aboard.</summary>
+        [Fact]
+        public void CE13462_ABodyAboard_IsALoad_ItLeavesWithItWithoutPriority()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var buffer = new PassengerBuffer();
+            buffer.Passengers[0] = Person(w, new Vector3(200, 0, 0), 0f); buffer.Count = 1;   // a body
+            w.AddComponent(v, buffer);
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCasualty = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+            Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+            Assert.Equal((0, 1), (s.CarriesCasualty, s.CarriesBody));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13462</c> ② (🔒 R-4482: "the ambulance comes back for the dead after admitting") — home from a run that carried someone, with a body still
+        /// lying at its stand: it goes back to the stand; with none, home as before. 📐 lc-showcase-armed-response: the dead lay there for good. 🔴 Red-proof: the return
+        /// removed ⇒ it goes into its bay with the body still lying there.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13462_HomeWithABodyStillAtItsStand_ItGoesBackForIt(bool bodyThere)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(0, 0, 0));
+            w.AddComponent(v, new PassengerBuffer());
+            w.SetComponent(v, new LocomotionChannel { Status = NodeStatus.Success });
+            if (bodyThere) Person(w, new Vector3(205, 0, 0), 0f);
+            Person(w, new Vector3(500, 0, 0), 0f);                                  // ⛔ a body far from its stand is not its job
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCasualty = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Home, Issued = 1, CarriesCasualty = 1 };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(bodyThere ? (byte)EmergencyRunBehavior.Leg.ToStand : (byte)EmergencyRunBehavior.Leg.IntoBay, s.Leg);
+            Assert.Equal(bodyThere ? 1 : 0, s.ReturnsForTheDead);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-15056</c> — the hurt man is in and his medic is still walking to his door: the ambulance stands (📐 T119: it drove off that tick and killed him). Aboard, or his claim run out
         /// ⇒ it goes. 🔴 Red-proof (compiles): <c>MedicComes</c> never asked ⇒ it leaves at once.

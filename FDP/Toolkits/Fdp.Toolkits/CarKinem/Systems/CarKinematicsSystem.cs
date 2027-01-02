@@ -225,6 +225,8 @@ namespace CarKinem.Systems
                 // ⭐ CE-13369 — is the vehicle standing ahead PARKED or only waiting in its own drive: its intent (the brain's) and the watchdog's answer, both written before this phase
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationIntent>()
                 .Unmanaged<Fdp.Toolkit.Navigation.NavigationStatus>()
+                // ⭐ CE-13472 — is the neighbour my prisoner: written by CustodySystem, a serial step, never in this phase
+                .Unmanaged<Fdp.Toolkit.Civilians.Custody>()
                 // ⭐ CE-13434 — is anybody aboard the damaged vehicle ahead: written by the serial embarkation, never in this phase
                 .Unmanaged<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()
                 // ⭐ CE-13438 — is the person behind a backing hull an enemy (Foes): his side is set at spawn and by serial systems, never in this phase
@@ -746,6 +748,15 @@ namespace CarKinem.Systems
                 targetSpeed = MathF.Min(stampedeSpeed, @params.MaxSpeedFwd);
                 progressTangent = null;
             }
+            // ⭐ CE-13472 — a prisoner LED BY THE ARM goes with the man who leads him, at his side, not along a route of his own (📐 re-planned every 1.5 s to where the other would be, he was 1.3 to 2.9 m off).
+            //   His own route is kept for when he is out of arm's reach of him, and for the last steps when the other stands
+            else if (@params.Class == VehicleClass.Pedestrian && !down && !Fdp.Toolkit.Replay.ReplayState.IsActive(repo) && LedByTheArm(repo, entity, tf.Position, out var led))
+            {
+                targetSpeed = MathF.Min(led.Length(), @params.MaxSpeedFwd);
+                targetHeading = targetSpeed > 1e-3f ? Vector2.Normalize(led) : fwd2D;
+                targetPos = pos2D + targetHeading;
+                progressTangent = null;
+            }
 
             // ⭐⭐ CE-3749 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-12, underground §7.4) — OFF THE DECK = A BEHAVIOUR STEP: a man standing in a frame
             //   whose ramp is DOWN, his way leading off its bow, walks to the ramp's FOOT first (through the middle of the bow, never into a gunwale), then on his
@@ -1027,11 +1038,18 @@ namespace CarKinem.Systems
                 //   step and the bent step crosses a closed barrier, his PATH's step is taken instead (the give-way is dropped for this tick).
                 //   📌 Live (pc-defend-house): a rifleman 0.38 m off his path beside a wall had every bent step refused below (FinishMove's
                 //   bentWalker trace) — speed 0, turning on the spot — for minutes, while his neighbour walked on.
-                if (bent && _terrain != null && dt > 0f
+                // ⭐ CE-13469 — a standing man still rolling out a nudge is traced too, though nobody bends his step any more: 📐 in a shop's doorway he slid on into the door's jamb
+                if ((bent || desiredVelocity.LengthSquared() < 1e-4f && state.Speed > 0.01f) && _terrain != null && dt > 0f
                     && CrossesClosedBarrier(stepFrom, tf.Position.Z, pos2D, _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z)))
                 {
                     yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
                     bent = false;
+                    // ⭐⭐ CE-13469 (the user, live: "… then left the house through its side wall") — a man with no way of his own has no path to step along: that step is the nudge's speed running out, and it ran
+                    //   out THROUGH the wall, traced by nobody (bent is false now). 📐 lc-showcase-dog-attack: a passer-by sheltering in a shop, nudged by another, braked 1.1 → 0.3 m/s across its side wall. He stops at it
+                    if (desiredVelocity.LengthSquared() < 1e-4f && CrossesClosedBarrier(stepFrom, tf.Position.Z, pos2D, _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z)))
+                    {
+                        pos2D = stepFrom; state.Speed = 0f; planarOut = default;
+                    }
                 }
                 // ⭐⭐ CE-13376 (R-5088 / STEER_Coordinator_To_Terrain_Contact_Rule_Go; S6 design §5.3) — a CIVILIAN never walks INTO a body: his new position is pushed
                 //   back by half its overlap with every person within ContactDistanceM of where they stood at the tick's start (they do the same from their side), so a
@@ -1200,6 +1218,7 @@ namespace CarKinem.Systems
                 bumped = Bumps(about, in @params, pos0, fwd0, pos2D, fwd2D);
                 if (bumped) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
             }
+            if (GaitTrace.On && person) GaitTrace.Line(repo, entity, dt, targetSpeed, desiredVelocity, avoidanceVelocity, fwd0, fwd2D, state.Speed, aimedPerson, lookingPerson, shortStep, lookStep, bent, keptPlanar.HasValue, pos0, pos2D);   // ⛔ TEMP CE-13468 trace
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D,
                 keptPlanar ?? (facingMove ? (state.Speed > 0f ? planarOut : Vector2.Zero) : fwd2D * state.Speed), yawRate, person, dt,
                 bentWalker: person && bent, hull: @params) || bumped || heldBySomeone;
@@ -1217,7 +1236,10 @@ namespace CarKinem.Systems
                 bool forward = finalTargetSpeed >= 0f;
                 var toEnd = HullClearance.EndPoint(_trajectoryPool, in nav, nav.Mode == KinematicsMode.CustomTrajectory) - at;
                 float tol = nav.ArrivalRadius > 0f ? nav.ArrivalRadius : DefaultTrajectoryArrivalRadius;
-                if (forward && toEnd.Length() <= @params.Length * 0.5f + tol && Vector2.Dot(facing, toEnd) > 0f)
+                // ⭐ CE-3947 — and on the end's LEVEL: 📐 nav-turn-into-ramp — over an underground deck the car's nose met a wall 1.2 m from the end, on the ground
+                //   above it, and was "arrived"; off its level the wall is the stall guard's (a replan from here), never an arrival
+                if (forward && toEnd.Length() <= @params.Length * 0.5f + tol && Vector2.Dot(facing, toEnd) > 0f
+                    && OnLevelOf(in @params, tf.Position, HullClearance.EndPoint3(_trajectoryPool, in nav, nav.Mode == KinematicsMode.CustomTrajectory)))
                 {
                     nav.HasArrived = 1;   // a point beside a wall is reached when the nose meets the wall
                     repo.SetComponent(entity, nav);
@@ -2602,9 +2624,12 @@ namespace CarKinem.Systems
 
         /// <summary>⭐ AQ104 I (R-2079) — a PERSON arrives only on the destination's level (<see cref="Fdp.Toolkit.World.Levels.Same"/>):
         /// arrival is judged in 2-D, and a man standing under a point one floor up was "arrived" (Peek and Fire §12.7, 160 s). A vehicle
-        /// keeps the 2-D rule.</summary>
+        /// keeps the 2-D rule — ⛔ SUPERSEDED for a vehicle by CE-3947 below.
+        /// ⭐⭐ <c>CE-3947</c> (Pattern of Life §8.5) — a VEHICLE too arrives only on the end's level: 📐 a car facing along the road turned wide past an underground ramp's mouth,
+        /// followed the path's x/y across the ground OVER the deck and "arrived" there (nav-turn-into-ramp). Now it stands at that spot; the stall guard
+        /// (<see cref="NavigationExecutionSystem"/>) replans from where it stands, and the new path enters the ramp from its own pose.</summary>
         private bool OnLevelOf(in VehicleParams @params, Vector3 at, Vector3 destination)
-            => (@params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped) || Fdp.Toolkit.World.Levels.Same(_terrain, at, destination);   // ⭐ CE-4623: a cat indoors arrives on its floor
+            => Fdp.Toolkit.World.Levels.Same(_terrain, at, destination);   // ⭐ CE-4623: a cat indoors arrives on its floor · ⭐ CE-3947: a car on its deck
 
         /// <summary>⭐ CE-3850 — the step (m) at which the path ahead is read for its turns, and the window (m) a turn's radius is judged over.</summary>
         private const float TurnAheadStepM = 1f, TurnAheadWindowM = 4f;
@@ -3609,6 +3634,38 @@ namespace CarKinem.Systems
             return claim.Casualty != 0 && claim.Until > repo.SimulationTime ? new Entity((ulong)claim.Casualty) : Entity.Null;
         }
 
+        /// <summary>⭐ <c>CE-13472</c> — the man who holds <paramref name="self"/> in cuffs, or Null.</summary>
+        private static Entity HolderOf(EntityRepository repo, Entity self)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Custody>() || !repo.HasComponent<Fdp.Toolkit.Civilians.Custody>(self)) return Entity.Null;
+            ref readonly var c = ref repo.GetComponentRO<Fdp.Toolkit.Civilians.Custody>(self);
+            return c.Restrained != 0 ? c.HeldBy : Entity.Null;
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> — how far off his escort's shoulder a prisoner walks (m), how near he must be to be led (m), and the fastest he is pulled along (m/s).</summary>
+        public const float LedBesideM = 0.7f, LedReachM = 4f, LedFastestMps = 2.2f;
+
+        /// <summary>⭐ <c>CE-13472</c> — the velocity of a prisoner in cuffs while the man holding him WALKS within <see cref="LedReachM"/>: that man's own, and toward his place beside him, on the side he is on.
+        /// ⚠ <see cref="Fdp.Toolkit.Civilians.Custody.HeldBy"/> is not on the wire: on a node that does not apply custody he walks his own route beside him (<c>HeldBehavior</c>).</summary>
+        private static bool LedByTheArm(EntityRepository repo, Entity self, in WorldPoint me, out Vector2 velocity)
+        {
+            velocity = default;
+            var holder = HolderOf(repo, self);
+            if (holder.IsNull || !repo.IsAlive(holder) || !repo.HasComponent<SimTransform>(holder) || !repo.HasComponent<SimVelocity>(holder)
+                || repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(holder)) return false;
+            var at = repo.GetComponentRO<SimTransform>(holder).Position;
+            var linear = repo.GetComponentRO<SimVelocity>(holder).Linear;
+            var his = new Vector2(linear.X, linear.Y);
+            var off = new Vector2((float)(me.X - at.X), (float)(me.Y - at.Y));
+            float speed = his.Length();
+            if (speed < 0.25f || off.Length() > LedReachM || MathF.Abs((float)(me.Z - at.Z)) > AvoidanceStoreyGapM) return false;
+            var right = new Vector2(his.Y, -his.X) / speed;
+            velocity = his + (right * (Vector2.Dot(off, right) >= 0f ? LedBesideM : -LedBesideM) - off);   // his place, reached in about a second
+            float v = velocity.Length();
+            if (v > LedFastestMps) velocity *= LedFastestMps / v;
+            return true;
+        }
+
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
             Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
         {
@@ -3622,6 +3679,7 @@ namespace CarKinem.Systems
             var partner = @params.Class == VehicleClass.Pedestrian ? Fdp.Toolkit.Civilians.Partners.Of(repo, self) : Entity.Null;
             // ⭐ CE-15056 — nor does a medic keep his distance from the man he has taken: 📐 T119, he circled a crouching casualty 1.6–1.9 m off for 80 s (his reach is 1.6 m)
             var patient = @params.Class == VehicleClass.Pedestrian ? PatientOf(repo, self) : Entity.Null;
+            var holder = @params.Class == VehicleClass.Pedestrian ? HolderOf(repo, self) : Entity.Null;   // ⭐ CE-13472
             // Query neighbors within avoidance radius
             Span<(Entity, Vector2)> neighbors = stackalloc (Entity, Vector2)[32];
             int count = spatialGrid.QueryNeighbors(selfPos, space * 2.5f, neighbors);
@@ -3656,6 +3714,8 @@ namespace CarKinem.Systems
                     || (ramOrder.Crowd != 0 && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)))) continue;
                 if (!partner.IsNull && neighborEntity == partner) continue;   // ⭐ CE-13408 — his conversation partner (above)
                 if (!patient.IsNull && neighborEntity == patient || mood == Fdp.Toolkit.Civilians.CivilianMode.Casualty && !neighborEntity.IsNull && PatientOf(repo, neighborEntity) == self) continue;   // ⭐ CE-15056 — and the hurt man does not step back from his medic
+                // ⭐ CE-13472 — nor do a prisoner in cuffs and the man leading him by the arm, either way: 📐 he followed 2 m behind (street fight, the user live)
+                if (!neighborEntity.IsNull && @params.Class == VehicleClass.Pedestrian && (neighborEntity == holder || HolderOf(repo, neighborEntity) == self)) continue;
                 // ⭐ CE-13378 — two men in a fight do not keep their distance: 📐 the 1.6 m two civilians keep is more than an arm's reach (1.5 m), so the one walking up pushed the other away for good
                 if (brawls && !neighborEntity.IsNull && MoodOf(repo, neighborEntity) == Fdp.Toolkit.Civilians.CivilianMode.Brawl) continue;
                 // ⭐ CE-15052 — nor does a rioter keep his distance from the man who stands where he is going: 📐 ua-civ-melee, he circled the policeman 1.6 m off for good

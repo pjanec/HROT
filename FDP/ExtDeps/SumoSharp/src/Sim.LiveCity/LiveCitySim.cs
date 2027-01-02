@@ -1565,6 +1565,8 @@ public sealed class LiveCitySim : IDisposable
             return false; // a live vehicle (demand's or a previous shadow's) already has this id
         }
 
+        _engine.SetKeepsTurnLane(handle, true); // HROT CE-13459: a host's vehicle at the red light keeps the lane it turns from
+
         _externalVehicles ??= new Dictionary<string, VehicleHandle>(StringComparer.Ordinal);
         _externalVehicleIds ??= new Dictionary<VehicleHandle, string>();
         _externalArrived ??= new HashSet<string>(StringComparer.Ordinal);
@@ -1573,6 +1575,21 @@ public sealed class LiveCitySim : IDisposable
         _externalArrived.Remove(id);
         _externalOriginalMaxSpeed?.Remove(id); // H17: a re-spawned id starts uncapped (null until a cap was ever set: a no-op)
         return true;
+    }
+
+    // HROT CE-15058: a live host vehicle gets a new destination and stays the SAME vehicle, where it is and as fast as it is. False (nothing changed) when it is
+    // not live, cannot be re-routed from where it is (inside a junction, no route, a place behind it on its own edge), or the host's own vehicle (x, y) is not
+    // within `reach` of it (the host moved it: it must start from there) -- the host then despawns and spawns.
+    public bool RetargetExternalVehicle(string id, double x, double y, double reach, double destX, double destY)
+    {
+        if (_externalVehicles is null || !_externalVehicles.TryGetValue(id, out var handle)
+            || !_engine.TryGetVehicle(handle, out var at) || Math.Abs(at.X - x) > reach || Math.Abs(at.Y - y) > reach
+            || NearestVehicleLane(destX, destY, 0.0, 0.0, useHeading: false) is not { } d)
+        {
+            return false;
+        }
+
+        return _engine.Retarget(handle, d.Lane.EdgeId, Math.Clamp(d.Offset, 0.0, d.Lane.Length));
     }
 
     // HROT addition (T-7b, CE-4423): close / re-open an edge of the car engine's net at run time (a fallen bridge) -- Engine.CloseEdge re-routes the cars whose route crosses it. Stepping thread, between steps.

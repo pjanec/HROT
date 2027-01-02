@@ -106,33 +106,18 @@
    }
   },
   "0eeb1c2b-e58c-4127-abe6-3e2e0c2ebb1e": {
-   "SimTransform": {
-    "Position": [
-     0,
-     0,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     0,
-     1
-    ]
-   },
    "TkbIdentity": {
-    "TkbType": 8813
+    "TkbType": 8850
    },
-   "EntityInfo": {
-    "Name": "services/traffic",
-    "ForceId": "Neutral"
-   },
-   "MacroInstance": {
-    "Macro": "services/traffic",
-    "Args": {
-     "cars": 200,
-     "perStep": 0,
-     "seed": 1
-    }
+   "TrafficDemand": {
+    "TargetCars": 200,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "ShotPanicRadius": 0,
+    "BlastPanicRadius": 0,
+    "MaxConverted": 0,
+    "CarSpawnPerStep": 0
    }
   },
   "eb06021b-d76a-4b66-a3c3-94b5e393167b": {
@@ -224,22 +209,71 @@
      0.707106769
     ]
    },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
    "TkbIdentity": {
-    "TkbType": 8813
+    "TkbType": 663
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
    },
    "EntityInfo": {
-    "Name": "services/news-station",
+    "Name": "News post",
     "ForceId": "Neutral"
    },
-   "MacroInstance": {
-    "Macro": "services/news-station",
-    "Args": {
-     "name": "News post",
-     "side": "Neutral",
-     "building": "news-station-1",
-     "cars": 2,
-     "helicopters": 1
-    }
+   "DroneStock": {
+    "Type0": 177,
+    "Type1": 429,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "news-station-1"
    }
   },
   "9a768045-23b5-4df2-8d0f-67d7928cf305": {
@@ -289,23 +323,71 @@
      0.707106769
     ]
    },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
    "TkbIdentity": {
-    "TkbType": 8813
+    "TkbType": 662
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
    },
    "EntityInfo": {
-    "Name": "services/police-station",
+    "Name": "Police post",
     "ForceId": "Neutral"
    },
-   "MacroInstance": {
-    "Macro": "services/police-station",
-    "Args": {
-     "name": "Police post",
-     "side": "Neutral",
-     "building": "police-station-1",
-     "cars": 4,
-     "drones": 1,
-     "armed": 0
-    }
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 4,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "police-station-1"
    }
   },
   "e8564004-b016-4089-96e6-dc5662f9edd2": {
@@ -322,22 +404,71 @@
      0.707106769
     ]
    },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
    "TkbIdentity": {
-    "TkbType": 8813
+    "TkbType": 660
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
    },
    "EntityInfo": {
-    "Name": "services/hospital",
+    "Name": "Hospital post",
     "ForceId": "Neutral"
    },
-   "MacroInstance": {
-    "Macro": "services/hospital",
-    "Args": {
-     "name": "Hospital post",
-     "side": "Neutral",
-     "building": "hospital-1",
-     "cars": 4,
-     "helicopters": 1
-    }
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 427,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 4,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "hospital-1"
    }
   },
   "6df3fd41-5ce1-403c-b695-73d63c9c94b1": {
@@ -453,21 +584,71 @@
      0.707106769
     ]
    },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
    "TkbIdentity": {
-    "TkbType": 8813
+    "TkbType": 661
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
    },
    "EntityInfo": {
-    "Name": "services/fire-station",
+    "Name": "Fire post",
     "ForceId": "Neutral"
    },
-   "MacroInstance": {
-    "Macro": "services/fire-station",
-    "Args": {
-     "name": "Fire post",
-     "side": "Neutral",
-     "building": "fire-station-1",
-     "cars": 3
-    }
+   "DroneStock": {
+    "Type0": 170,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 3,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "fire-station-1"
    }
   },
   "01976d71-bac1-437f-b32e-522a62ca7047": {
@@ -518,22 +699,34 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 8813
+    "TkbType": 662
    },
    "EntityInfo": {
-    "Name": "services/police-station",
+    "Name": "Market police post",
     "ForceId": "Neutral"
    },
-   "MacroInstance": {
-    "Macro": "services/police-station",
-    "Args": {
-     "name": "Market police post",
-     "side": "Neutral",
-     "building": "market-police-post",
-     "cars": 1,
-     "drones": 0,
-     "armed": 0
-    }
+   "RefKey": {
+    "Value": "market-police-post"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 1,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
    }
   },
   "13352000-0000-4000-8000-000000000020": {
@@ -779,7 +972,7 @@
  },
  "Header": {
   "TerrainName": "demo-city-green",
-  "Description": "What: the Living City showcase (CE-13352, R-4461) on demo-city's market square. An ordinary morning: walkers round the market hall, cars on the streets. At 0:30 a car leaves the street, drives through the crowd to the hall and explodes. People are killed and hurt, the rest drop flat, freeze or run, and the hall burns. A witness calls; from there NOTHING is scripted: the dispatch HQ finds the stations, the rendezvous and the stands itself. Judge: the police come first and ring the square; ambulances wait at the rendezvous until it is safe, then go in, treat and carry the wounded to the hospital; the fire engine stops short of the fire and puts the hall out; the police and news helicopters circle. No car of the services is lost on the way. Fail: a service that never comes, a vehicle that drives into the fire or into another one, a casualty left lying. Check: scripts/scenario-regression.sh lc-showcase-square",
+  "Description": "What: the Living City showcase (CE-13352, R-4461) on demo-city's market square. An ordinary morning: walkers round the market hall, cars on the streets. At 0:30 a car leaves the street, drives through the crowd to the hall and explodes. People are killed and hurt, the rest drop flat, freeze or run, and the hall burns. A witness calls; from there NOTHING is scripted: the dispatch HQ finds the stations, the rendezvous and the stands itself. Judge: the police come first and ring the square; ambulances wait at the rendezvous until it is safe, then go in, treat and carry the wounded to the hospital; the fire engine stops short of the fire and puts the hall out; the police and news helicopters circle. No car of the services is lost on the way. Fail: a service that never comes, a vehicle that drives into the fire or into another one, a casualty left lying. Check: scripts/scenario-regression.sh lc-showcase-square Its stations and traffic are placed by hand on purpose, as a stop-gap: built from the blocks (same places, same stock) three rows turned red through entity creation order alone (CE-13450).",
   "World": {
    "ScenarioClock": {
     "Start": "2025-06-21T06:00:00+00:00"

@@ -38,6 +38,14 @@ bool FHrotDpsPeopleLookTest::RunTest(const FString&)
 	In.Now = 100.5; FLook L = Look(In);
 	TestTrue(TEXT("inside the transition"), L.bTransition);
 	TestEqual(TEXT("its own clip"), L.Base, FName(TEXT("Transition.CrouchToProne"))); TestFalse(TEXT("played once"), L.bLoops);
+	// U-101 C / D (user, live city-life): an unarmed man turning on the spot steps round (his own turn clip); a slow creep is a slow walk, not a slide
+	{
+		FIn U; U.Now = 100; U.YawRate = 90.f;
+		TestEqual(TEXT("unarmed standing turn"), Look(U).Base, FName(TEXT("Unarmed.Stand.TurnR")));
+		U.YawRate = -90.f; TestEqual(TEXT("unarmed turn left"), Look(U).Base, FName(TEXT("Unarmed.Stand.TurnL")));
+		U.YawRate = 0.f; U.Speed = 0.15f; U.LastGait = EGait::Walk; TestEqual(TEXT("creeping walks"), Look(U).Gait, EGait::Walk);
+		U.Speed = 0.1f; U.LastGait = EGait::Idle; TestEqual(TEXT("starting needs 0.12 m/s"), Look(U).Gait, EGait::Idle);
+	}
 	// U-99 (user, live: the pistol turned into the Lyra rifle for a moment going prone): the transition keeps the pistol in his hand
 	{ FIn P = In; P.HeldLook = HeldLookPistol; TestTrue(TEXT("a pistol man's transition keeps the pistol"), Look(P).bPistol); }
 	TestEqual(TEXT("its time left"), L.TransitionLeft, 0.7, 1e-5);   // StanceSeconds is a float

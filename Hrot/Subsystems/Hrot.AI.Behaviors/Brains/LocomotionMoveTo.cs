@@ -46,6 +46,9 @@ namespace Hrot.AI.Behaviors.Brains
             //   only being shot at (above) or hearing fire (an anonymous contact, below) is. 📐 ir-incident-medics: the ambulance crew (Neutral)
             //   remembered the police (Friendly) and read them as a threat, so every move was a bound — crouched, prone, crouched — on a secured scene.
             bool neutral = world.HasComponent<EntityInfo>(self) && world.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
+            // ⭐⭐ CE-13472 — a POLICEMAN works among people: what he hears and cannot name is the street, not an enemy — only FIRE is a threat, as for the neutral man. An enemy he KNOWS still is (below).
+            //   ⛔ Before, the first footsteps he heard had him move by rushes: crouched, prone, crouched, to an arrest, to a fight, to his place beside an accident (the user, live, four showcases)
+            bool amongPeople = neutral || Fdp.Toolkit.Combat.Armament.IsSecurityForce(world, self);
             if (world.HasComponent<TargetMemory>(self))
             {
                 ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
@@ -54,7 +57,7 @@ namespace Hrot.AI.Behaviors.Brains
                     // heard — "something about here" is a threat; ⭐ CE-13435 to a NEUTRAL man only FIRE is (a shot, a blast, a flame): the footsteps of
                     //   the crowd round him are not — 📐 ir-incident-medics: every step a medic heard was an anonymous contact, and he bounded again
                     // ⭐ CE-13464 — an animal's growl or alarm is no fire either (the heard class Animal), to anyone
-                    if (TargetMemory.IsAnonymous(in mem, i)) { if ((!neutral && (SoundSourceClass)mem.SourceClass[i] != SoundSourceClass.Animal) || IsFire(mem.SourceClass[i])) return true; continue; }
+                    if (TargetMemory.IsAnonymous(in mem, i)) { if ((!amongPeople && (SoundSourceClass)mem.SourceClass[i] != SoundSourceClass.Animal) || IsFire(mem.SourceClass[i])) return true; continue; }
                     if (neutral) continue;
                     var e = new Entity((ulong)mem.EntityIds[i]);
                     // in the fight (CE-2120: a corpse is no threat; CE-2318: nor a man down) and ⭐ CE-13435 not NEUTRAL — the ONE enemy test's rule
@@ -131,6 +134,13 @@ namespace Hrot.AI.Behaviors.Brains
             MoveGait.Crouched => StanceId.Crouched,
             _                 => Threatened(world, self) ? StanceId.Crouched : StanceId.Standing,
         };
+    }
+
+    /// <summary>⭐ <c>CE-13472</c> — on his feet: what a man with his hands up, in cuffs or at his post in the street does before anything else. ⛔ Each of them kept the stance he came in — a robber who hid
+    /// crouched surrendered crouched.</summary>
+    public static class OnHisFeet
+    {
+        public static void Stand(EntityRepository world, Entity self) => StanceRequest.Set(world, self, StanceId.Standing, TacticalGait.BlendSeconds);
     }
 
     /// <summary>

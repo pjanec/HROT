@@ -1510,6 +1510,8 @@ needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (th
 | 📐 measured (ir-incident-medics) | ⭐ as built | rail |
 |---|---|---|
 | the medics ran the soldiers' BOUND (crouched → prone → crouched every 1.5 s): `TacticalGait.Threatened` counted the police they saw and the crowd's footsteps they heard | a NEUTRAL man is threatened only by FIRE — a hit, a near miss, a heard shot / blast / flame (`IsFire`); the men he knows are no threat to him. ⭐ And nobody is threatened by a NEUTRAL he remembers — the one enemy test's rule (`SquadContacts.IsEnemy`, CE-2353) | `TacticsTreesTests.CE13435_ANeutralMan_*` |
+| **CE-13472** (`2027-01-02`, tutorial; the user, live: *"then crouched there with pistol aimed until doctor came"*) — the treatment's kneel was never taken back: whoever treated stayed crouched until he next walked | ⭐ done with him, or called away: the gesture off and he STANDS UP (down only while threatened) — `TreatCasualtyNodes.GetUp`. 📐 The weapon: the recording says `WeaponPosture` AtEase from start to end, nothing in his hands — the aimed pistol is how the image generator drew a crouched policeman | `TreatCasualtyTests.CE13472_*`; rows in `lc-showcase-patrol-notices`, `ir-patrol-finds` |
+| **CE-13472**, second half (`2027-01-02`, tutorial) — a policeman too is threatened only by FIRE he hears, or by an enemy he knows; the officer who directs traffic walks to his post upright and stands there | [Everyday Calls](../city-life/DESIGN_Living_City_Everyday_Calls.md), "how the police and their prisoners carry themselves" |
 | ⭐ **CE-13464** (`2027-01-01`) — the officers bounded (crouched → prone → run) at a goring buffalo and a biting dog | an ANIMAL is no fire threat: a remembered, heard or squad-pool animal never makes the bound (it stays an enemy for ENGAGING it — `SquadContacts.IsEnemy` unchanged); and a HIT (any health drop) with no near miss while an animal he knows is within `BiteReachMetres` (8 m — it attacks from 6 m, bites, backs off; 📐 4.0–4.6 m off him while the Hit was fresh) is a BITE, not a round | `TacticsTreesTests.CE13464_*` |
 | one medic per casualty | ⭐ drone's CE-15056 (the farther of two medics lets go) — ⛔ not built twice here (coordinator STEER `CE13435_Not_Fear_Side_Blind_Threat`) | — |
 | the scenario rows | ⭐ the coordinator's two CE-13435 realism rows (no stance flicker, 4 changes in 10 s · one medic treats a casualty — `close` + `gesturing`, CE-13436's grammar), in `lc-showcase-square` and now `ir-incident-medics`. ⚠ A treatment re-kneel (kneel, rise as the man shifts, kneel again: 3 changes in 6 s) is within the row — measured, not a defect | — |
@@ -1583,6 +1585,35 @@ sequenceDiagram
 | **① who goes with the loaded ambulance** | A: a medic with no LIVING man in hand goes back (`GoBack`) as soon as his own ambulance carries a casualty · B: every medic's claim names his ambulance while he works, so it waits for the whole crew | ✅ **A — DECIDED by the user `2027-01-02`** — the crew leaves together; a dead medic holds no claim (`MedicComes` skips the dead). ⚠ a medic mid-treatment of a second man is still left (a row of its own) · B makes a P1 wait in the ambulance while a partner treats another |
 | **② the dead** (§10a: *after the living, in the same ambulances*) | A: after admitting, the ambulance comes BACK to its stand while bodies remain unloaded at its incident · B: a body rides in a free seat of the run that takes the last living man | ✅ **A — DECIDED by the user `2027-01-02`** (*"yes to both medic leans"*) — keeps §10a's "after the living" literally |
 | ③ the hurt gangster under guard | the row's *"or the design says how"* | not measured yet — in this run no officer went with him |
+
+⭐ **DECIDED `2027-01-02`** — 🔒 the user: *"yes to both medic leans"* (R-4482): ① A, ② A. *(build-state: BUILDING)*
+
+```mermaid
+sequenceDiagram
+    participant M as MedicalResponse (each medic)
+    participant R as EmergencyRun (his ambulance)
+    participant H as HospitalAdmission
+    Note over M,R: first stop - the living
+    M->>R: partner seats a casualty - Loaded
+    M->>M: (1) no living man in hand - GoBack, claim Boards = it (or finish the man first, claim naming it)
+    R->>R: Loaded and no live claim waiting - leaves with the whole crew
+    R->>H: Home - AdmitAt: the living to beds, a body dead on arrival
+    R->>R: (2) bodies still lie at its stand - back to the stand (no beacon), else home
+    Note over M,R: the return - the dead
+    M->>M: rides back (not Done): his ambulance stands empty near the scene - gets out again
+    M->>R: stretchers a body (the triage offers the dead last) - Loaded
+    R->>H: Home - AdmitAt - dead on arrival, no bed
+```
+*What the picture shows that prose hid: the return needs no new order — the medic's own brain rides back, and "Loaded" (a casualty OR a body) is the one signal for
+leaving, for the crew going back, and for the admission.*
+
+| existing piece | the change |
+|---|---|
+| `EmergencyRunBehavior.CarriesCasualty` — the living only | ⭐ beside it `Loaded` (a living casualty or a body): the Working leg leaves on it, the Home leg admits on it (a body is admitted dead on arrival, §10a) |
+| `EmergencyRun` Home leg → `IntoBay` | after the admission, bodies unloaded within the stand's reach ⇒ back to `ToStand` (no beacon: no emergency) |
+| `MedicalResponse.GoBack` → `Done` | ① boarding a LOADED ambulance ⇒ he rides back (not Done); his ambulance standing empty near the scene ⇒ he gets out and carries on. ⛔ The HQ's order stays once per incident (`IncidentScene.OrderMedics`) |
+| `CasualtiesGenerator` — the dead last (§10a) | unchanged |
+
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
