@@ -28,6 +28,9 @@ namespace Hrot.Editor.Director
         public JsonNode? Value { get; init; }
         /// <summary><c>field</c>: <c>any</c> (default) · <c>all</c> · <c>atLeast:n</c> of the units <see cref="AnchorSpec.Who"/> names.</summary>
         public string Quantifier { get; init; } = "any";
+        /// <summary>⭐ <c>CE-13499</c> — a <c>radio</c> cue: this stands in the line's words; <see cref="Overlap"/>: it began while another was on air.</summary>
+        public string? Says { get; init; }
+        public bool Overlap { get; init; }
         /// <summary><c>field</c> (agg-behaviors, R-8320): the ELEMENT count of a path with a <c>*</c> part (<c>UnitSlotTable.Slots.*.Health</c>) — the cue holds for a unit when at least this many
         /// elements of the array satisfy the comparison (default 1). A path with no <c>*</c> ignores it.</summary>
         public int Elements { get; init; } = 1;
@@ -175,7 +178,7 @@ namespace Hrot.Editor.Director
         public string On => Spec.On;
 
         /// <summary>True for a cue that is a moment, not a state (<c>shot</c> · <c>hit</c> · <c>blast</c> · <c>report</c>).</summary>
-        public static bool IsEvent(string on) => on is "shot" or "hit" or "blast" or "report";
+        public static bool IsEvent(string on) => on is "shot" or "hit" or "blast" or "report" or "radio";
 
         /// <summary>This cue and the cues inside it (<see cref="While"/>, <see cref="Inner"/>).</summary>
         /// <summary>⭐ <c>CE-5130</c> (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §7a) <c>route</c> — the SHAPE of the path the unit's mover holds for its
@@ -203,7 +206,7 @@ namespace Hrot.Editor.Director
         /// any other cue refuses the key at load. Measured from the verifier: each of these reads <c>Quantified</c>.</summary>
         public static readonly IReadOnlyList<string> Counts = new[] { "near", "task", "side", "health", "embark", "gesture", "field", "aboard", "crossing", "throughwall", "bearing", "route",
             "far", "close", "grows", "indoors", "cover", "exists", "land", "heading", "grade", "still", "exposed", "flicker", "slow", "perceives", "pops", "inhull" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route", "fire", "grows", "indoors", "edge", "door", "crossing", "touch", "pops", "inhull" }).ToArray();   // ⭐ CE-13366 — a crossing (LinkTraversal): board, climb, ladder, shore, lift
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "radio", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land", "aboard", "throughwall", "bearing", "share", "route", "fire", "grows", "indoors", "edge", "door", "crossing", "touch", "pops", "inhull" }).ToArray();   // ⭐ CE-13366 — a crossing (LinkTraversal): board, climb, ladder, shore, lift
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
         /// <summary>⭐ <c>CE-13290</c> — what an <c>edge</c> cue's <c>is</c> may say: the SUMO edge is closed (a fallen bridge, a block) or open.</summary>
@@ -1550,6 +1553,7 @@ namespace Hrot.Editor.Director
             if (!CheckCue.Kinds.Contains(on)) problems.Add($"{where}: cue '{on}' is not one of {string.Join(", ", CheckCue.Kinds)}");
             var spec = new JsonObject();
             var where_ = new List<(string, string, JsonNode?)>();
+            bool overlap = false; string? says = null;   // ⭐ CE-13499
             string? hit = null, path = null, op = "==", quantifier = "any", side = null, from = null, to = null, building = null;
             bool quantifierGiven = false;   // ⭐ CE-13383
             bool dead = false, upright = false, fighting = false, free = false; int men = 2;
@@ -1709,6 +1713,8 @@ namespace Hrot.Editor.Director
                     case "margin": margin = v is JsonValue gv && gv.TryGetValue<double>(out var gd) ? (float)gd : -1f; break;
                     case "m": m = v is JsonValue mv && mv.TryGetValue<double>(out var md) ? (float)md : 0f; break;
                     case "value": value = v?.DeepClone(); break;
+                    case "says": says = v?.ToString(); break;   // ⭐ CE-13499
+                    case "overlap": overlap = v is JsonValue ov && ov.TryGetValue<bool>(out var ob) && ob; break;
                     case "quantifier": quantifier = v?.ToString() ?? "any"; quantifierGiven = true; break;
                     case "elements":
                         if (v is JsonValue ev && ev.TryGetValue<int>(out var en) && en >= 1) elements = en; else problems.Add($"{where}: elements is an integer >= 1");
@@ -1733,7 +1739,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share" or "route" or "fire" or "grows" or "indoors" or "edge" or "door" or "crossing" or "pops" or "touch" or "inhull") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "radio" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land" or "aboard" or "throughwall" or "bearing" or "share" or "route" or "fire" or "grows" or "indoors" or "edge" or "door" or "crossing" or "pops" or "touch" or "inhull") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1955,12 +1961,14 @@ namespace Hrot.Editor.Director
             }
             else if (truth != null || (metric != null && on != "grade") || squad || !through) problems.Add($"{where}: truth, metric, squad and through belong to a perceives cue (metric to a grade cue too)");
             if (forSeconds < 0d) problems.Add($"{where}: for is seconds (>= 0)");
-            if (forSeconds > 0d && on is "shot" or "blast" or "hit" or "report") problems.Add($"{where}: for belongs to a state cue (a {on} is an event)");
-            if (on == "report")   // ⭐ CE-4676 — a report the inbox saw: by (the sender), target (the addressee), is (its kind or kinds)
+            if (forSeconds > 0d && on is "shot" or "blast" or "hit" or "report" or "radio") problems.Add($"{where}: for belongs to a state cue (a {on} is an event)");
+            if ((says != null || overlap) && on != "radio") problems.Add($"{where}: says and overlap belong to a radio cue");   // ⭐ CE-13499
+            if (on is "report" or "radio")   // ⭐ CE-4676 — a report the inbox saw: by (the sender), target (the addressee), is (its kind or kinds)
             {
                 foreach (var k in parsed.Is is JsonArray ks ? ks.Select(x => x?.ToString()) : parsed.Is is JsonValue kv ? new[] { kv.ToString() } : Array.Empty<string?>())
-                    if (!Enum.TryParse<Fdp.Toolkit.Squad.Command.ReportKind>(k, ignoreCase: true, out var rk) || rk == Fdp.Toolkit.Squad.Command.ReportKind.NoReport)
-                        problems.Add($"{where}: a report cue's is is a report kind (Contact, Spot, Sitrep, Lace, Progress, Request), not '{k}'");
+                    if (!Enum.TryParse<Fdp.Toolkit.Squad.Command.ReportKind>(k, ignoreCase: true, out var rk) || rk == Fdp.Toolkit.Squad.Command.ReportKind.NoReport || on == "radio" && !Fdp.Toolkit.Squad.Command.DispatchRadio.IsRadio(rk))
+                        problems.Add(on == "radio" ? $"{where}: a radio cue's is is a radio line (CallReceived, UnitDispatched, DispatchAck, UnitOnScene, HelpRequested, UnitClear), not '{k}'"
+                                                    : $"{where}: a report cue's is is a report kind (Contact, Spot, Sitrep, Lace, Progress, Request), not '{k}'");
             }
             if (free && !(on == "flicker" && what == "creep")) problems.Add($"{where}: free belongs to a creep flicker cue (a walker free of body contact)");
             if (fighting && inVehicle == null && on is not ("cover" or "still" or "field" or "bunched" or "exposed" or "close" or "far" or "flicker" or "slow" or "aboard" or "throughwall" or "bearing" or "grows" or "indoors")) problems.Add($"{where}: fighting belongs to a cover, still, field, bunched, exposed, close, far, flicker or slow cue (or an aboard, throughwall, bearing or near-in cue)");
@@ -2029,7 +2037,7 @@ namespace Hrot.Editor.Director
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
             if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
-            return new CheckCue { Mask = mask, Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Free = free, Men = men,
+            return new CheckCue { Says = says, Overlap = overlap, Mask = mask, Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Free = free, Men = men,
                                  Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, Ever = everGiven, Yaw = headingYaw, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
                                  In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }

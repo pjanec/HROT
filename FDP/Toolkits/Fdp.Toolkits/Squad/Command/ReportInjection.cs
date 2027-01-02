@@ -15,6 +15,8 @@ namespace Fdp.Toolkit.Squad.Command
         public SimInstant SeenAt;
         public Entity FromUnit;
         public Entity ToUnit;
+        /// <summary>⭐ <c>CE-13499</c> — whom it is about (a radio line's unit), or Null.</summary>
+        public Entity Subject;
         public CommandReport Report;
         /// <summary>0 = raised here; else the node it arrived from (BR-3).</summary>
         public NodeId OriginNodeId;
@@ -26,7 +28,7 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ CE-3518 — a VALUE copy (the report is a struct, the strings immutable).</summary>
         internal SquadReportLogEntry CloneValue() => new()
         {
-            Serial = Serial, SeenAt = SeenAt, FromUnit = FromUnit, ToUnit = ToUnit, Report = Report, OriginNodeId = OriginNodeId, Verdict = Verdict, Rev = Rev,
+            Serial = Serial, SeenAt = SeenAt, FromUnit = FromUnit, ToUnit = ToUnit, Subject = Subject, Report = Report, OriginNodeId = OriginNodeId, Verdict = Verdict, Rev = Rev,
         };
     }
 

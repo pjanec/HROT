@@ -467,6 +467,16 @@ namespace Hrot.Editor.Director
                         .Select(r => Num(r["t"])!.Value).Where(t => InWhile(c, t) && (from is null || t >= from - 1e-9)).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
                 }
+                case "radio":   // ⭐ CE-13499 — the n-th dispatch-radio line: of a kind (is), with this in its words (says); overlap: two lines on air at once
+                {
+                    var rows = _reports.Where(r => r["line"] is not null && (a.By == null || Is(r["from"], a.By)) && (a.Target == null || Is(r["to"], a.Target))
+                                                   && (a.Is == null || KindIs(r["kind"]?.ToString(), a.Is))
+                                                   && (c.Says == null || r["line"]!.ToString().Contains(c.Says, StringComparison.OrdinalIgnoreCase)));
+                    if (c.Overlap) rows = rows.Where(r => _reports.Any(o => !ReferenceEquals(o, r) && o["line"] is not null && Num(o["t"]) <= Num(r["t"]) && Num(o["serial"]) < Num(r["serial"])
+                                                                            && Num(o["t"]) + Num(o["seconds"]) > Num(r["t"]) + 1e-6));
+                    var times = rows.Select(r => Num(r["t"])!.Value).Where(t => InWhile(c, t) && (from is null || t >= from - 1e-9)).ToList();
+                    return times.Count >= a.N ? times[a.N - 1] : null;
+                }
                 case "blast":
                 {
                     var rows = _blasts.Where(r => (a.By == null || Is(r["shooter"], a.By)) && WhereOk(r, c.Where) && VictimsOk(r, c))
@@ -2421,6 +2431,7 @@ namespace Hrot.Editor.Director
                     ["serial"] = serial, ["t"] = Math.Round((Num(r["seenAt"]) ?? 0d) - _t0, 4), ["kind"] = r["kind"]?.ToString(),
                     ["from"] = r["from"]?.DeepClone(), ["to"] = r["to"]?.DeepClone(),
                 };
+                if (r["line"] is { } said) { row["line"] = said.DeepClone(); row["seconds"] = r["seconds"]?.DeepClone(); }   // ⭐ CE-13499
                 foreach (var k in new[] { "from", "to" })
                     if (Num(row[k]) is { } id && _nameEver.TryGetValue((int)id, out var n)) row[k] = n;
                 fresh.Add(row);

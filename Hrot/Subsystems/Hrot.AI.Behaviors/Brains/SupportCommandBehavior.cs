@@ -240,6 +240,7 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int i = 0; i < IncidentBook.Capacity; i++)
                 {
                     if (!IncidentPictureOps.IsLive(book.Slots[i].State)) continue;
+                    IncidentScene.ReportHurt(ref book, i, self, world, now);   // ⭐ CE-13499
                     IncidentScene.ReportFire(ref book, i, self, world, now);   // ⭐ CE-13356 (SD-12) — a responder on scene who sees the fire reports it
                 }
             }
@@ -284,6 +285,7 @@ namespace Hrot.AI.Behaviors.Brains
                     IncidentScene.CallIn(ref book, i, self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working
                     IncidentMachine.Close(ref book, i, self, world, now);   // ⭐ CE-13432 S3 — after the orders of the tick: nothing left to do ⇒ it closes
                 }
+                IncidentRadio.Tick(ref book, self, world, now, p.OnSceneM);   // ⭐ CE-13499 — last: the radio says what has happened
             }
             return NodeStatus.Running;
         }

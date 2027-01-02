@@ -138,6 +138,15 @@ namespace Fdp.Toolkit.Squad.Command
         public IncidentUnits CrewUnit;
         public byte CrewCount;
 
+        /// <summary>⭐⭐ <c>CE-13499</c> (📄 docs/designs/city-life/DESIGN_Dispatch_Radio.md §3) — the radio: who called it in (his network id; 0 = unknown), and 1 once the HQ said so.</summary>
+        public int CallerNetId;
+        public byte CallSaid;
+        /// <summary>What a unit of the HQ's own asked more of (<see cref="RadioHelp"/>), what of it was said, and who asked (ambulance · fire · police).</summary>
+        public RadioHelp HelpAsked, HelpSaid;
+        public int AmbulanceAskedBy, FireAskedBy, PoliceAskedBy;
+        /// <summary>Per unit of <see cref="Units"/>: what happened and what of it was said (<see cref="RadioSaid"/>), and its callsign's number (0 = none yet).</summary>
+        public IncidentUnitOrders UnitRadio, UnitNumber;
+
         /// <summary>Records <paramref name="man"/> as out of <paramref name="unit"/> for this incident (once; a full table keeps no more).</summary>
         public void Sent(Entity man, int unit)
         {
@@ -180,6 +189,14 @@ namespace Fdp.Toolkit.Squad.Command
     [Flags]
     public enum IncidentOrders : byte { GaveCordon = 1, GaveLaneClosure = 2, GaveArmedResponse = 4, GaveArrest = 8, GaveMedics = 16, GaveHome = 32, GaveFollow = 64 }   // ⚠ the DDS code generator puts every enum here in one scope: names unique
 
+    /// <summary>⭐ <c>CE-13499</c> — a unit on the radio: what it did, and what of it has been said. What is not said yet IS the queue.</summary>
+    [Flags]
+    public enum RadioSaid : byte { SaidDispatch = 1, SaidAck = 2, CameOnScene = 4, SaidOnScene = 8, WentAway = 16, SaidClear = 32 }
+
+    /// <summary>⭐ <c>CE-13499</c> — what a unit on scene asked the HQ for.</summary>
+    [Flags]
+    public enum RadioHelp : byte { NoHelp = 0, AskedAmbulance = 1, AskedFire = 2, AskedPolice = 4 }
+
     [System.Runtime.CompilerServices.InlineArray(IncidentPicture.MaxCrew)]
     public struct IncidentCrew { private Entity _0; }
 
@@ -207,6 +224,8 @@ namespace Fdp.Toolkit.Squad.Command
         public IncidentSlots Slots;
         /// <summary>The number of the incident opened last.</summary>
         public ushort NextId;
+        /// <summary>⭐ <c>CE-13499</c> (DR-7) — the HQ's one radio channel is free again then (sim s).</summary>
+        public SimInstant RadioFreeAt;
 
         /// <summary>⭐ <c>CE-13432</c> (D-3) — <paramref name="unit"/> belongs to an incident other than <paramref name="slot"/> (−1: to any) that is not over: a closed one holds nobody.</summary>
         public readonly bool HeldElsewhere(int slot, int unit)
@@ -373,7 +392,7 @@ namespace Fdp.Toolkit.Squad.Command
         /// names, opening it when that slot is free (Called, at the point); a joining call within the merge distance moves the point to it; Casevac counts keep the
         /// highest of each. Any other request is ignored. Serial code only (the staff's inbox): it adds the component with its values.
         /// </summary>
-        public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default)
+        public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now, Entity subject = default, Entity from = default)
         {
             var kind = (RequestKind)r.Subtype;
             if (kind == RequestKind.ShotsFired && AreItsOwnShots(repo, toUnit, r.At)) return;   // ⭐ CE-13379
@@ -388,6 +407,7 @@ namespace Fdp.Toolkit.Squad.Command
                 book.Slots[0] = Opened(kind, in r, now, suspect);
                 book.Slots[0].StolenCarNetId = stolen;
                 book.Slots[0].Id = ++book.NextId;
+                book.Slots[0].CallerNetId = from.IsNull || !repo.IsAlive(from) ? 0 : CommandPictureOps.NetIdOf(repo, from);   // ⭐ CE-13499
                 repo.AddComponent(toUnit, book);
                 return;
             }
@@ -399,8 +419,10 @@ namespace Fdp.Toolkit.Squad.Command
                 p = Opened(kind, in r, now, suspect);
                 p.StolenCarNetId = stolen;
                 p.Id = ++held.NextId;
+                p.CallerNetId = from.IsNull || !repo.IsAlive(from) ? 0 : CommandPictureOps.NetIdOf(repo, from);   // ⭐ CE-13499
                 return;
             }
+            DispatchRadio.NoteAsked(repo, toUnit, ref p, kind, from);   // ⭐ CE-13499 — one of its own asks for more
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
             if (p.SuspectNetId == 0) p.SuspectNetId = suspect;

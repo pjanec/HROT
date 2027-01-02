@@ -10,10 +10,11 @@ namespace Fdp.Toolkit.Squad.Command
     /// </summary>
     public static class CommandReportText
     {
-        /// <summary>The subtype's NAME: a <see cref="ProgressKind"/> for PROGRESS, a <see cref="RequestKind"/> for REQUEST, else <c>null</c>.</summary>
+        /// <summary>The subtype's NAME: a <see cref="ProgressKind"/> for PROGRESS, a <see cref="RequestKind"/> for REQUEST, an <see cref="IncidentKind"/> for a radio line, else <c>null</c>.</summary>
         public static string? SubtypeName(in CommandReport r)
             => r.Kind == ReportKind.Progress ? ((ProgressKind)r.Subtype).ToString()
-             : r.Kind == ReportKind.Request ? ((RequestKind)r.Subtype).ToString()
+             : r.Kind is ReportKind.Request or ReportKind.HelpRequested ? ((RequestKind)r.Subtype).ToString()
+             : DispatchRadio.IsRadio(r.Kind) ? ((IncidentKind)r.Subtype).ToString()   // ⭐ CE-13499
              : null;
 
         /// <summary>SPOT and CONTACT carry the element fields (size, count, activity, equipment, radius).</summary>

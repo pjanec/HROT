@@ -854,6 +854,40 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13499</c> (📄 docs/designs/city-life/DESIGN_Dispatch_Radio.md §5 <c>dr-escalation</c>) — the first of the HQ's crews at a traffic accident nobody was reported hurt in finds somebody hurt there
+        /// and asks for an ambulance: a <c>Casevac</c> from that crew's group, through the one report path, ONCE. As <see cref="ReportFire"/>: what nobody of its own sees, the HQ does not know.
+        /// </summary>
+        public static void ReportHurt(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
+        {
+            ref var picture = ref book.Slots[slot];
+            if (picture.Kind != IncidentKind.TrafficAccident || picture.State < IncidentState.Assessing || picture.Wia != 0 || picture.Casualties > 1 || (picture.HelpAsked & RadioHelp.AskedAmbulance) != 0
+                || !world.HasComponent<UnitRoster>(self) || !world.Bus.IsRegisteredManaged<SquadReportNotification>()) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g)) continue;
+                var v = SupportCommandBehavior.CarOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || !picture.Holds(CommandPictureOps.NetIdOf(world, v)) || !Standing(world, v)) continue;
+                var at = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) > FireSightM) continue;   // not on scene
+                byte hurt = EmergencyDispatch.HurtHeNoticed(world, v, picture.Point, HurtSightM);
+                if (hurt == 0) return;
+                DispatchRadio.Asked(ref picture, RadioHelp.AskedAmbulance, CommandPictureOps.NetIdOf(world, g));   // ⭐ a self-write, and the "once"; the report itself goes out after the phase
+                picture.LastOrderAt = now;   // it takes a moment to land: the incident does not close under it (it opened a new, major one)
+                var report = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Casevac, At = picture.Point, Count = hurt, Wia = hurt };
+                Objectives.RuleAfterPhase.Run(world, self, w =>
+                {
+                    if (ReportInjection.InjectTo(w, g, self, report) is { } why) Fdp.Toolkit.ScenarioRules.Actions.ActionFailure.Set(w, self, "the report of hurt people was refused: " + why);
+                });
+                return;
+            }
+        }
+
+        /// <summary>A crew at an accident sees who is hurt within this of it (m).</summary>
+        public const float HurtSightM = 30f;
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13434</c> — a place is free again once its holder is no longer one of the HQ's living vehicles, and a stand once its ambulance has left the scene with a casualty. ⛔ Was: kept for good, so every vehicle that
         /// went home left one stand fewer. Reads the vehicles; writes only the slot of the HQ's own book (R-4212, CE-13432). 0 B.
         /// </summary>
@@ -1012,6 +1046,7 @@ namespace Hrot.AI.Behaviors.Brains
                     order.Stand = picture.Stands.At[own];
                 }
                 order.CalledIn = 1;
+                DispatchRadio.Asked(ref picture, RadioHelp.AskedAmbulance, picture.PoliceLeadNetId);   // ⭐ CE-13499 — on the radio the one who has the scene asks for them
                 CommandOrders.Assign(world, self, v, BehaviorNames.EmergencyRun, JsonSerializer.Serialize(order, json), newOrder: true);
                 picture.LastOrderAt = CommandPictureOps.Now(world);
             }
