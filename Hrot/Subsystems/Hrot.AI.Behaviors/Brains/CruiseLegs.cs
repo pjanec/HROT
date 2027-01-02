@@ -26,7 +26,7 @@ namespace Hrot.AI.Behaviors.Brains
         public double AskAt;
         /// <summary>⭐ <c>CE-13487</c> — on its own on this leg, it stands since this sim time (0: it drives).</summary>
         public double StandsSince;
-        /// <summary>⭐ <c>CE-13487</c> — 1: the way ahead is blocked; its next leg goes back the way it came.</summary>
+        /// <summary>⭐ <c>CE-13487</c> — 1: the way ahead is blocked, it backs off; 2: backed off, its next leg goes back the way it came.</summary>
         public byte Blocked;
     }
 
@@ -62,6 +62,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (s.Blocked != 0 && world.HasComponent<SimTransform>(self))
             {
                 var ahead = Vector3.Transform(Vector3.UnitX, world.GetComponentRO<SimTransform>(self).Rotation);
+                if (s.Blocked == 1)   // ⭐ first a little room: 📐 nose to nose it could not turn, and stood there until its colleague left
+                {
+                    s.Blocked = 2;
+                    s.Leg = at - ahead * (ArrivedM + BackUpM); s.HasLeg = 1;
+                    return LocomotionMoveTo.Issue(world, self, s.Leg, BackUpSpeed, 2f, reverseAllowed: true, roadUse: RoadUse.Never, source: MoveSource.Order) ? NodeStatus.Running : NodeStatus.Failure;
+                }
                 centre = at - ahead * (BackM + SameSpotM); radius = BackM; s.HasLast = 0;
             }
 
@@ -95,6 +101,8 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>A car on its own that stands this long on its leg is held for good (s): a colleague's car across the closed street, a wreck. In the traffic SUMO minds the queue.</summary>
         public const double StandsSeconds = 12;
+        /// <summary>It backs off this far (m), this fast (m/s), before it turns.</summary>
+        public const float BackUpM = 10f, BackUpSpeed = 3f;
         /// <summary>How far back the way it came its next leg may end, from 40 m to twice this and 40 (m).</summary>
         public const float BackM = 100f;
 
@@ -106,7 +114,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!onItsOwn || !IncidentScene.Standing(world, self)) { s.StandsSince = 0; return false; }
             if (s.StandsSince <= 0) { s.StandsSince = world.SimulationTime; return false; }
             if (world.SimulationTime - s.StandsSince < StandsSeconds) return false;
-            s.Blocked = 1;
+            s.Blocked = 1;   // also when backing off was held too: once more
             return true;
         }
 

@@ -393,6 +393,26 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(use, IssuedRoadUse(w, v));
         }
 
+        /// <summary>⭐⭐ <c>CE-13434</c> — its move says "arrived" 7 m off its stand (the move's radius): it stops THERE, its hull does not go on to the point. 🔴 Red-proof: no stop on arrival ⇒ the move order still stands. At an accident it drives on to its place.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE13434_ArrivedNearItsStand_ItStopsThere(bool accident)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(170f, 7f, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCasualty = 1, RoundStep = accident ? new Vector3(0, 3.5f, 0) : Vector3.Zero };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Slowly = 1 };
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            s.Slowly = 1;
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, w.GetComponentRO<LocomotionChannel>(v).ActiveAction);
+            w.GetComponentRW<SimTransform>(v).Position = new Vector3(200f, 7f, 0);
+            w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Success;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.Working, s.Leg);
+            Assert.Equal(accident, w.GetComponentRO<LocomotionChannel>(v).ActiveAction == NavigationConstants.ActionIdMoveTo);
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — a vehicle that has come to its stand stops there though its move still runs. 🔴 Red-proof (compiles): the OnStandM stop dropped ⇒ it stays on
         /// ToStand (📐 live: the move failed beside a queue and the retry drove it round the block).</summary>
         [Theory]

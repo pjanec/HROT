@@ -85,5 +85,10 @@ namespace Fdp.Toolkit.Civilians
         /// <summary>Is <paramref name="e"/> an animal of a kind that attacks people (a stray, a buffalo)?</summary>
         public static bool Attacks(EntityRepository world, Entity e)
             => Fdp.Toolkit.Animals.Animals.IsAnimal(world, e) && Fdp.Toolkit.Animals.AnimalFear.TemperamentOf(world, e) is { } t && (t.GoesForPeople || t.Gores);
+
+        /// <summary>⭐ <c>CE-13486</c> — the same on any view, a solver's snapshot included: its type from <paramref name="tkb"/>. 📐 <c>lc-showcase-buffalo</c>, live: the buffalo calmed down and nobody saw it any more.</summary>
+        public static bool Attacks(Fdp.ModuleHost.Abstractions.ISimulationView view, Fdp.Interfaces.ITkbDatabase tkb, Entity e)
+            => Fdp.Toolkit.Animals.Animals.IsAnimal(view, e) && Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(view, tkb, e, out var type)
+               && type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.AnimalTemperamentDto>() is { } t && (t.GoesForPeople || t.Gores);
     }
 }
