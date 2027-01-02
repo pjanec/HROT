@@ -1554,7 +1554,7 @@ unload per vehicle kind.*
 | ⭐ the paramedic, pilot and crewman STAY ABOARD | the ground ambulance's rule (CE-13348: only the hurt are admitted; the crew ride on) — one rule for both carriers; a flight crew returns to its machine for the next call, and a man left on a roof with no way into the building reads worse than a crew with its aircraft. ⛔ Not decided by the user yet — named in the note |
 | the hold ends once no CASUALTY rides — for an ambulance-service flyer at a hospital only | ⛔ a troop helicopter unloading near a hospital keeps "nobody alive aboard" |
 
-#### 20.1f The medics never finish at the armed response — measured, two decisions open *(behaviors, `2027-01-01`; CE-13462; build-state: DESIGN)*
+#### 20.1f The medics never finish at the armed response — measured; ① ② DECIDED A / A by the user `2027-01-02` *(behaviors, `2027-01-01`; CE-13462; build-state: DESIGN)*
 
 📐 Measured live, `lc-showcase-armed-response` (HTTP probe every 5 s, 180–470 s; the user's own recording `ca675169` is on unreal-ig's node):
 
@@ -1580,8 +1580,8 @@ sequenceDiagram
 
 | decision | options | ⭐ lean |
 |---|---|---|
-| **① who goes with the loaded ambulance** | A: a medic with no LIVING man in hand goes back (`GoBack`) as soon as his own ambulance carries a casualty · B: every medic's claim names his ambulance while he works, so it waits for the whole crew | **A** — the crew leaves together; a dead medic holds no claim (`MedicComes` skips the dead). ⚠ a medic mid-treatment of a second man is still left (a row of its own) · B makes a P1 wait in the ambulance while a partner treats another |
-| **② the dead** (§10a: *after the living, in the same ambulances*) | A: after admitting, the ambulance comes BACK to its stand while bodies remain unloaded at its incident · B: a body rides in a free seat of the run that takes the last living man | **A** — keeps §10a's "after the living" literally; B is simpler but breaks it. ⛔ awaiting the user |
+| **① who goes with the loaded ambulance** | A: a medic with no LIVING man in hand goes back (`GoBack`) as soon as his own ambulance carries a casualty · B: every medic's claim names his ambulance while he works, so it waits for the whole crew | ✅ **A — DECIDED by the user `2027-01-02`** — the crew leaves together; a dead medic holds no claim (`MedicComes` skips the dead). ⚠ a medic mid-treatment of a second man is still left (a row of its own) · B makes a P1 wait in the ambulance while a partner treats another |
+| **② the dead** (§10a: *after the living, in the same ambulances*) | A: after admitting, the ambulance comes BACK to its stand while bodies remain unloaded at its incident · B: a body rides in a free seat of the run that takes the last living man | ✅ **A — DECIDED by the user `2027-01-02`** (*"yes to both medic leans"*) — keeps §10a's "after the living" literally |
 | ③ the hurt gangster under guard | the row's *"or the design says how"* | not measured yet — in this run no officer went with him |
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*

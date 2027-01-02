@@ -48,6 +48,13 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     ref readonly var c = ref boards[i];
                     if (!Embarkation.OwnsVehicle(repo, c.Vehicle)) continue;
+                    // ⭐⭐ CE-13470 (§6h.3 DB-20) — it still rolls: nobody gets in. He is told no and asks again himself (EmbarkExecutor). ⛔ Before, he was in his seat at once
+                    if (!Embarkation.IsAboard(repo, c.Passenger, c.Vehicle) && BoardingDoors.WaitsForStop(repo, c.Passenger, c.Vehicle, Embarkation.SeatFor(repo, c.Passenger, c.Vehicle, c.Role)))
+                    {
+                        Count(false);
+                        Fdp.Toolkit.Replication.Edits.InteractionOutcomes.Refused(repo, c.RequestId, c.Vehicle, "the vehicle is still driving");
+                        continue;
+                    }
                     // ⭐ CE-13409 (§6h DB-3) — another man is in that doorway: he waits his turn (the command again next frame)
                     if (!Embarkation.IsAboard(repo, c.Passenger, c.Vehicle) && BoardingDoors.Busy(repo, c.Vehicle, Embarkation.SeatFor(repo, c.Passenger, c.Vehicle, c.Role), c.Passenger))
                     {

@@ -131,6 +131,14 @@
         "on": "pops",
         "who": "*"
       }
+    },
+    {
+      "name": "(R) nobody gets in or out while the vehicle moves (CE-13470)",
+      "never": {
+        "on": "pops",
+        "who": "*",
+        "is": "moving"
+      }
     }
   ]
 }

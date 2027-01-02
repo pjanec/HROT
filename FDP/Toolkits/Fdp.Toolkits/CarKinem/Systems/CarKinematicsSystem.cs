@@ -427,7 +427,8 @@ namespace CarKinem.Systems
             // ⭐ CE-13409 (Vehicle Appearance §6h DB-4) — nobody drives off with a man half in the door
             if (@params.Class != VehicleClass.Pedestrian && _boarding.Count != 0 && _boarding.Contains(entity))
             {
-                state.Speed = 0f;
+                // ⭐ CE-13470 — stored: 📐 held at its door a car kept the 0.39 m/s it had rolled at, and crept on with it when the man was out
+                if (state.Speed != 0f) { state.Speed = 0f; state.Accel = 0f; repo.SetComponent(entity, state); }
                 if (vel.Linear != Vector3.Zero) { vel.Linear = Vector3.Zero; repo.SetComponent(entity, vel); }
                 return;
             }

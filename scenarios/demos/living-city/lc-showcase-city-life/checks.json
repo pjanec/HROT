@@ -4,6 +4,8 @@
  "golden": {
   "every": 10
  },
+ "realism": "walking",
+ "walkers": "side:Neutral",
  "later": [
   "Park crowd 1"
  ],

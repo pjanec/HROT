@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT (§5 as built) — R-4453 (Living City S0 + S1 approved for the overnight build); CE-13303 (templates), CE-13302 (the living-town terrain)
-updated: 2026-12-28
-current-answer: the whole file, with §5 (as built) winning where it differs · §6 the city building blocks (macros) — READY-TO-BUILD, aero
+updated: 2027-01-01
+current-answer: the whole file, with §5 (as built) winning where it differs · §6 the city building blocks (macros) — BUILT, ui (as built in §6a)
 stale-below: the ⚠ D-12 fallback text in §2 and the "no vehicleRamps key until backend's parser lands" row in §1 — superseded by §5
 known-rot: none
 known-conflict: none
@@ -139,7 +139,7 @@ A scenario file places it today.
 
 Rails: `LivingCityTemplatesTests` (15 cases); red-proved: no vehicle ramp in the car park / in the shaft, and the terrain's `poi` feature refused.
 
-## 6. City building blocks — macros a new city scenario is assembled from *(coordinator, `2027-01-01`; CE-13450 → aero; build-state: READY-TO-BUILD)*
+## 6. City building blocks — macros a new city scenario is assembled from *(coordinator, `2027-01-01`; CE-13450 → aero, then ui; build-state: BUILT — as built §6a)*
 
 > 🔒 **User, `2027-01-01`:** *"I need to make sure we can assemble new city scenarios from building blocks to avoid duplicating the same boilerplate scenario content,
 > likely using macros … the director and all the HQs and dispatchers. As well as some police stations, hospitals and so on."* · *"yes, write it into the design and give it to aero."*
@@ -213,3 +213,15 @@ scenario in two macros" (in `docs/`).
 | **`bb-args`** | a block's args are honoured | a police-station block with `cars: 2, patrol: on, radius: 300`: ① exactly two police cars in its stock · ② they patrol within 300 m · with `patrol: off` ③ none leaves until called |
 | **the migrated scenarios** | the duplication removed | ① every `scenarios/demos/living-city/*` (and `lc-showcase-*`) that placed a station, the HQ or the traffic by hand now uses the kits — a rail counts hand-placed `Station_*` (660–664) and `TrafficDemand` (8850) entities in those folders: **0**, except where a scenario's story needs its own (named in the scenario's description) · ② every check row of each migrated scenario green before AND after, the same rows · ③ goldens: changed only in ids / entity order, said per scenario |
 | **the smoke** | nothing else broken | `scripts/scenario-regression.sh --smoke` once before the hand-back |
+
+### 6a. ✅ As built *(ui, `2027-01-01`; CE-13450; how to use it: [GUIDE_City_Scenario_In_Two_Macros](../../GUIDE_City_Scenario_In_Two_Macros.md))*
+
+| the design above said | as built |
+|---|---|
+| BB-1 patrol on / off on the police block | `patrol` is a macro name: `services/police-patrol` (two CityPatrol cars on the street beside the post, `radius`) or `services/none` (default). A macro arg cannot switch an entity off, so "off" is the empty macro `services/none`; the same value leaves a station or a life part out of a kit |
+| BB-2 `towns/<terrain>/services` | plus `towns/<terrain>/crowd` (the square's crowd, one area) so the life kit can leave it out. `demo-city-green` bakes no station buildings: its services kit places the four (`TerrainFeature`) with the posts |
+| BB-3 | measured by aero: a nested station keeps its building's label as its `@Key` |
+| BB-4 "kits" | the migrated scenarios use the BLOCKS (their posts stand where they stood; the kits' posts stand at the buildings' bays, which moves them). Labels kept as before (`police`, `news` — not living-town's building labels) |
+| not in the design | **macro placement moved every station post about 2 m** (a post inside a building was "freed" from it). A station post, a control marker, a building and an area now stand where authored (`MacroExpansionSystem.LayerOf` / `BuildPlacement`) |
+| the life kit's later pieces | the taxi block exists (`services/taxi-station`) and is not in a kit; director and household-planner markers join when built |
+

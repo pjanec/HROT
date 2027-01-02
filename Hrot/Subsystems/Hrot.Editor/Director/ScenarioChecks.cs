@@ -1819,7 +1819,7 @@ namespace Hrot.Editor.Director
             if (on == "pops")
             {
                 if (parsed.Who == null) problems.Add($"{where}: a pops cue needs who (the units judged)");
-                if (parsed.Is != null && parsed.Is.ToString() is not ("in" or "out")) problems.Add($"{where}: a pops cue's is is in or out (absent: either)");
+                if (parsed.Is != null && parsed.Is.ToString() is not ("in" or "out" or "moving")) problems.Add($"{where}: a pops cue's is is in, out (absent: either) or moving");
             }
             // ⭐⭐ CE-13146 — fighting aboard
             if (on is "aboard" or "throughwall" or "bearing")
@@ -1897,12 +1897,15 @@ namespace Hrot.Editor.Director
             if (on == "flicker")   // ⭐ CE-2539 (DESIGN_Combat_Realism_Pack §4)
             {
                 if (parsed.Who == null) problems.Add($"{where}: a flicker cue needs who");
-                if (what is not ("stance" or "heading" or "field" or "turn")) problems.Add($"{where}: a flicker cue's what is stance or heading or field or turn");
+                bool gait = what is "backward" or "creep" or "snap" or "spin";   // ⭐ CE-13468 — the walking rows (DESIGN_Combat_Realism_Pack §4a)
+                if (what is not ("stance" or "heading" or "field" or "turn") && !gait) problems.Add($"{where}: a flicker cue's what is stance or heading or field or turn (or a gait: backward, creep, snap, spin)");
                 if (what == "turn" && !(m > 0f)) problems.Add($"{where}: a flicker cue with what turn needs m (the place it turns round in, metres > 0)");   // ⭐ CE-13461
                 if ((what == "field") != (path != null)) problems.Add($"{where}: a flicker cue needs path with what field, and only then");
-                if (what != "turn" && changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
-                if (what != "turn" && !(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
-                if (!(deg > 0d && deg <= (what == "turn" ? 720d : 180d))) problems.Add($"{where}: deg is degrees, 0..180");
+                if (what != "turn" && !gait && changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
+                if (gait && changes != 0) problems.Add($"{where}: a gait flicker cue ({what}) counts no changes");
+                if (what != "turn" && what != "backward" && what != "creep" && what != "spin" && !(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
+                if (what == "creep" ? deg != 45d : !(deg > 0d && deg <= (what == "turn" ? 720d : what == "spin" ? 3600d : 180d))) problems.Add(what == "creep" ? $"{where}: a creep cue takes no deg" : $"{where}: deg is degrees, 0..180 (spin: degrees per second)");
+                if (gait && !(speed > 0d)) problems.Add($"{where}: a gait flicker cue needs speed (m/s > 0: walking from it; creep: below it)");
             }
             else if (what != null || changes != 0 || over != 0d) problems.Add($"{where}: what, changes and over belong to a flicker cue");
             if (on == "slow")   // ⭐ CE-2539 — moving slower than speed while an enemy sees him upright
@@ -1918,7 +1921,7 @@ namespace Hrot.Editor.Director
                 if (value is not JsonValue gv || !gv.TryGetValue<double>(out _)) problems.Add($"{where}: a grade cue's value is degrees");
                 if (speed < 0d) problems.Add($"{where}: a grade cue's speed is m/s (>= 0): only units moving faster count");
             }
-            else if (speed != 0d) problems.Add($"{where}: speed belongs to a slow or grade cue");
+            else if (speed != 0d && !(on == "flicker" && what is "backward" or "creep" or "snap" or "spin")) problems.Add($"{where}: speed belongs to a slow, grade or gait flicker cue");
             if (on == "perceives")   // ⭐ CE-2476 (Sensing §8.6e) — a unit's beliefs against the real enemies
             {
                 if (parsed.Who == null) problems.Add($"{where}: a perceives cue needs who (the men, or with squad: true the commanders, whose beliefs are judged)");
