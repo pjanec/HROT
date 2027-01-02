@@ -5,7 +5,7 @@ current-answer: the rows
 -->
 # HANDOFF — coordinator → tutorial: the car theft search and the carjacker, as the user saw them live — CE-13491, CE-13492 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push first. Each row carries its DONE WHEN (R-4478). You built the stolen-car drive (CE-13466) and the police stances (CE-13472). ⛔ No submarines.
+Dispatched at `0b7f4d195b`. Your scope is FROZEN at `0b7f4d195b`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push first. Each row carries its DONE WHEN (R-4478). You built the stolen-car drive (CE-13466) and the police stances (CE-13472). ⛔ No submarines.
 
 | row | what |
 |---|---|
