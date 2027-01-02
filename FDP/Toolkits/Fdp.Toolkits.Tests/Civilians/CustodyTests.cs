@@ -158,6 +158,13 @@ namespace Fdp.Toolkit.Tests.Civilians
             Step(0.1);
             Assert.Equal(officer, Of(man).HeldBy);
 
+            CustodyRules.Ask(_world, man, guard, CustodyVerb.LeaveHeld);   // ⭐ CE-13479 — not his to leave
+            Step(0.1);
+            Assert.Equal(officer, Of(man).HeldBy);
+            CustodyRules.Ask(_world, man, officer, CustodyVerb.LeaveHeld);
+            Step(0.1);
+            Assert.Equal((true, (byte)1), (Of(man).HeldBy.IsNull, Of(man).Restrained));   // left where he stands, still tied
+
             CustodyRules.Ask(_world, man, officer, CustodyVerb.ReleaseCustody);
             Step(0.1);
             Assert.True(Of(man).HeldBy.IsNull);

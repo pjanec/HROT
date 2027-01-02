@@ -40,7 +40,7 @@ Breach | hostedInput=Hrot.Map.Definitions.Behavior.BreachParamsJsonDto | inputBy
 BreachDoor | hostedInput=Hrot.Map.Definitions.Behavior.BreachDoorParamsJsonDto | inputBytes=216
 Break | hostedInput=Hrot.Map.Definitions.Behavior.BreakParamsJsonDto | inputBytes=20
 BreakContact | hostedInput=Hrot.Map.Definitions.Behavior.BreakContactParamsJsonDto | inputBytes=1688
-BreakUpFight | hostedInput=Hrot.Map.Definitions.Behavior.BreakUpFightParamsJsonDto | inputBytes=344
+BreakUpFight | hostedInput=Hrot.Map.Definitions.Behavior.BreakUpFightParamsJsonDto | inputBytes=408
 BurstDiscipline | hostedInput=- | inputBytes=176
 CabinVehicle | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 CanopyTeamFlight | hostedInput=Hrot.Map.Definitions.Behavior.CanopyTeamFlightParamsJsonDto | inputBytes=1896
@@ -139,7 +139,7 @@ HoldAndCall | hostedInput=Hrot.Map.Definitions.Behavior.HoldAndCallParamsJsonDto
 HoldArea | hostedInput=- | inputBytes=256
 HoldStance | hostedInput=Hrot.Map.Definitions.Behavior.HoldStanceParamsJsonDto | inputBytes=1
 HoldTheLine | hostedInput=Hrot.Map.Definitions.Behavior.HoldTheLineParamsJsonDto | inputBytes=88
-HouseholdPlanner | hostedInput=- | inputBytes=160
+HouseholdPlanner | hostedInput=- | inputBytes=344
 HsmChannelE2E | hostedInput=Hrot.AI.Behaviors.Brains.HsmChannelE2EParams | inputBytes=52
 HsmCuratedBindingDemo | hostedInput=- | inputBytes=0
 HsmOrthogonalRegions | hostedInput=- | inputBytes=0
@@ -178,7 +178,7 @@ NoShootHits | hostedInput=- | inputBytes=176
 OperatorControl | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 PackUpWeapon | hostedInput=Hrot.Map.Definitions.Behavior.PackUpWeaponParamsJsonDto | inputBytes=124
 ParkHidden | hostedInput=Hrot.Map.Definitions.Behavior.ParkHiddenParamsJsonDto | inputBytes=40
-ParkInLot | hostedInput=Hrot.Map.Definitions.Behavior.ParkInLotParamsJsonDto | inputBytes=84
+ParkInLot | hostedInput=Hrot.Map.Definitions.Behavior.ParkInLotParamsJsonDto | inputBytes=184
 ParkedBomb | hostedInput=Hrot.Map.Definitions.Behavior.ParkedBombParamsJsonDto | inputBytes=68
 PassengerUnderFire | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 PersonAttack | hostedInput=Hrot.AI.Behaviors.Orders.AttackOrder | inputBytes=2136
@@ -221,6 +221,7 @@ RouteAdherence | hostedInput=- | inputBytes=288
 Sample | hostedInput=- | inputBytes=272
 SampleGuard | hostedInput=- | inputBytes=0
 SampleScout | hostedInput=- | inputBytes=0
+SeaAnimalHsm | hostedInput=Hrot.Map.Definitions.Behavior.SeaAnimalParamsJsonDto | inputBytes=112
 SecureScene | hostedInput=Hrot.Map.Definitions.Behavior.SecureSceneParamsJsonDto | inputBytes=504
 SelectionMean | hostedInput=- | inputBytes=360
 SelfPropelledArtilleryStrike | hostedInput=Hrot.AI.Behaviors.Orders.StrikeOrder | inputBytes=48
@@ -255,7 +256,7 @@ StochasticUnitMove | hostedInput=Hrot.AI.Behaviors.Orders.MoveOrder | inputBytes
 StochasticUnitSop | hostedInput=- | inputBytes=0
 StopAtSignal | hostedInput=Hrot.Map.Definitions.Behavior.StopAtSignalParamsJsonDto | inputBytes=64
 StreetFight | hostedInput=Hrot.Map.Definitions.Behavior.StreetFightParamsJsonDto | inputBytes=88
-StreetRobbery | hostedInput=Hrot.Map.Definitions.Behavior.StreetRobberyParamsJsonDto | inputBytes=104
+StreetRobbery | hostedInput=Hrot.Map.Definitions.Behavior.StreetRobberyParamsJsonDto | inputBytes=144
 Strength | hostedInput=- | inputBytes=160
 StretcherToVehicle | hostedInput=Hrot.Map.Definitions.Behavior.StretcherToVehicleParamsJsonDto | inputBytes=112
 SubmarineSop | hostedInput=- | inputBytes=0
