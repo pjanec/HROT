@@ -15,6 +15,8 @@ namespace Fdp.Toolkit.Motion
         Air = 2,
         /// <summary>Surface vessels — <c>NavalMotionModule</c> (CE-13094).</summary>
         Naval = 3,
+        /// <summary>⭐ <c>CE-13481</c> — animals in the water: moved by <c>NavalMotionSystem</c> beside the boats. ⛔ Its own domain, not Naval: whoever asks for that one means a vessel (a hull to go round, a route, a berth).</summary>
+        SeaLife = 4,
     }
 
     /// <summary>
@@ -53,6 +55,7 @@ namespace Fdp.Toolkit.Motion
             LocomotionClass.Rope or LocomotionClass.Parachute => MotionDomain.Air,   // ⭐ airborne insertion D-2 — moved by AirMotionSystem
             LocomotionClass.Surface => MotionDomain.Naval,
             LocomotionClass.Subsurface => MotionDomain.Naval,   // ⭐ CE-19010 — a boat that dives
+            LocomotionClass.SeaAnimal => MotionDomain.SeaLife,   // ⭐ CE-13481
             _ => MotionDomain.None,
         };
 

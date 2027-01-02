@@ -1,0 +1,174 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "beach-deep",
+    "description": "What: a patrol boat cruises at 6 m/s; three dolphins are near her course. Judge: they join her, ride just ahead of her bow at her speed for half a minute, and peel off. Fail: one that lags behind her, goes through her hull, or never leaves. Look along with her, from her bow. Check: scripts/scenario-regression.sh sa-dolphin-bow-ride"
+  },
+  "entities": {
+    "13481002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.4383711,
+          0.898794
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "13481002-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13481002-0000-4000-8000-000000000090",
+              "executingEngine": "",
+              "behaviorName": "MoveToLocation",
+              "behaviorParams": {
+                "target": [
+                  350,
+                  440
+                ],
+                "speed": 6,
+                "arrivalRadius": 10
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "13481002-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          42.83,
+          43.62,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.4383711,
+          0.898794
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13481002-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "13481002-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          120,
+          110,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.3420201,
+          0.9396926
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481002-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          114,
+          118,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.3420201,
+          0.9396926
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 2",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481002-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          126,
+          104,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.3420201,
+          0.9396926
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 3",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}

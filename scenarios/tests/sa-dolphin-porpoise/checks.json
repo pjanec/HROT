@@ -1,0 +1,101 @@
+{
+ "$doc": "docs/designs/animals/DESIGN_Sea_Animals.md section 5 (CE-13481). (R) realism rows strict, (F) feature rows.",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) dolphin 1 leaps within a minute: 1 m or more over the water",
+   "before": 60,
+   "on": "field",
+   "who": "Dolphin 1",
+   "path": "SimTransform.Position.2",
+   "op": ">=",
+   "value": 1.0
+  },
+  {
+   "name": "(F1) dolphin 2 leaps within a minute: 1 m or more over the water",
+   "before": 60,
+   "on": "field",
+   "who": "Dolphin 2",
+   "path": "SimTransform.Position.2",
+   "op": ">=",
+   "value": 1.0
+  },
+  {
+   "name": "(F1) dolphin 3 leaps within a minute: 1 m or more over the water",
+   "before": 60,
+   "on": "field",
+   "who": "Dolphin 3",
+   "path": "SimTransform.Position.2",
+   "op": ">=",
+   "value": 1.0
+  },
+  {
+   "name": "(F1) dolphin 4 leaps within a minute: 1 m or more over the water",
+   "before": 60,
+   "on": "field",
+   "who": "Dolphin 4",
+   "path": "SimTransform.Position.2",
+   "op": ">=",
+   "value": 1.0
+  },
+  {
+   "name": "(F1) dolphin 5 leaps within a minute: 1 m or more over the water",
+   "before": 60,
+   "on": "field",
+   "who": "Dolphin 5",
+   "path": "SimTransform.Position.2",
+   "op": ">=",
+   "value": 1.0
+  },
+  {
+   "name": "(R1) no leap is higher than 2 m",
+   "never": {
+    "on": "field",
+    "who": "*Dolphin",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 2.05
+   }
+  },
+  {
+   "name": "(R2) between leaps each is under the water: nobody stays above it for 1.5 s",
+   "never": {
+    "on": "field",
+    "who": "*Dolphin",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 0.0,
+    "for": 1.5
+   }
+  },
+  {
+   "name": "(R3) the pod keeps together: nobody is more than 20 m from the one in the middle",
+   "never": {
+    "on": "far",
+    "who": "*Dolphin",
+    "from": "Dolphin 1",
+    "m": 20
+   }
+  },
+  {
+   "name": "(F2) they travel: 3.5 m/s or more",
+   "after": 10,
+   "on": "field",
+   "who": "Dolphin 1",
+   "path": "SimVelocity.Linear",
+   "op": ">=",
+   "value": 3.5
+  },
+  {
+   "name": "(R4) none comes near the beach",
+   "never": {
+    "on": "field",
+    "who": "*Dolphin",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 560
+   }
+  }
+ ]
+}
