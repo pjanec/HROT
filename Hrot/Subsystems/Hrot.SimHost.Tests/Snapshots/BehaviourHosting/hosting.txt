@@ -14,7 +14,7 @@ AnimalHsm | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 AnimalHuntFromAir | hostedInput=Hrot.Map.Definitions.Behavior.AnimalHuntFromAirParamsJsonDto | inputBytes=72
 ArcheryScore | hostedInput=- | inputBytes=168
 ArmedResponse | hostedInput=Hrot.Map.Definitions.Behavior.ArmedResponseParamsJsonDto | inputBytes=1752
-Arrest | hostedInput=Hrot.Map.Definitions.Behavior.ArrestParamsJsonDto | inputBytes=248
+Arrest | hostedInput=Hrot.Map.Definitions.Behavior.ArrestParamsJsonDto | inputBytes=280
 ArtilleryUnitStrike | hostedInput=Hrot.AI.Behaviors.Orders.StrikeOrder | inputBytes=1864
 AssaultBridgeLayerLayBridge | hostedInput=Hrot.AI.Behaviors.Orders.LayBridgeOrder | inputBytes=68
 AssaultBridgeLayerRecoverBridge | hostedInput=Hrot.AI.Behaviors.Orders.RecoverBridgeOrder | inputBytes=68
@@ -40,7 +40,7 @@ Breach | hostedInput=Hrot.Map.Definitions.Behavior.BreachParamsJsonDto | inputBy
 BreachDoor | hostedInput=Hrot.Map.Definitions.Behavior.BreachDoorParamsJsonDto | inputBytes=216
 Break | hostedInput=Hrot.Map.Definitions.Behavior.BreakParamsJsonDto | inputBytes=20
 BreakContact | hostedInput=Hrot.Map.Definitions.Behavior.BreakContactParamsJsonDto | inputBytes=1688
-BreakUpFight | hostedInput=Hrot.Map.Definitions.Behavior.BreakUpFightParamsJsonDto | inputBytes=408
+BreakUpFight | hostedInput=Hrot.Map.Definitions.Behavior.BreakUpFightParamsJsonDto | inputBytes=432
 BurstDiscipline | hostedInput=- | inputBytes=176
 CabinVehicle | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 CanopyTeamFlight | hostedInput=Hrot.Map.Definitions.Behavior.CanopyTeamFlightParamsJsonDto | inputBytes=1896
@@ -50,7 +50,7 @@ CarryWeapon | hostedInput=Hrot.Map.Definitions.Behavior.CarryWeaponParamsJsonDto
 CasualtyCare | hostedInput=Hrot.Map.Definitions.Behavior.CasualtyCareParamsJsonDto | inputBytes=1520
 Checkpoint | hostedInput=Hrot.Map.Definitions.Behavior.CheckpointParamsJsonDto | inputBytes=1568
 CircleRaid | hostedInput=Hrot.Map.Definitions.Behavior.CircleRaidParamsJsonDto | inputBytes=136
-CityPatrol | hostedInput=Hrot.Map.Definitions.Behavior.CityPatrolParamsJsonDto | inputBytes=216
+CityPatrol | hostedInput=Hrot.Map.Definitions.Behavior.CityPatrolParamsJsonDto | inputBytes=232
 CivilianHsm | hostedInput=Hrot.Map.Definitions.Behavior.CivilianParamsJsonDto | inputBytes=936
 CivilianReact | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
 CivilianSop | hostedInput=- | inputBytes=0
@@ -119,7 +119,7 @@ FireAndMovement | hostedInput=Hrot.Map.Definitions.Behavior.FireAndMovementParam
 FireAtPoint | hostedInput=Hrot.Map.Definitions.Behavior.FireAtPointParamsJsonDto | inputBytes=48
 FireAtTarget | hostedInput=Hrot.Map.Definitions.Behavior.FireAtTargetParamsJsonDto | inputBytes=24
 FireFromSeat | hostedInput=- | inputBytes=0
-FireResponse | hostedInput=Hrot.AI.Behaviors.Orders.FireResponseOrder | inputBytes=80
+FireResponse | hostedInput=Hrot.AI.Behaviors.Orders.FireResponseOrder | inputBytes=88
 Firefight | hostedInput=Hrot.Map.Definitions.Behavior.FirefightParamsJsonDto | inputBytes=144
 FiringPosition | hostedInput=- | inputBytes=0
 FirstRoundHitRatio | hostedInput=- | inputBytes=176
@@ -292,7 +292,7 @@ T42_SopOrdersAndDeactivator | hostedInput=- | inputBytes=0
 TakeCover | hostedInput=- | inputBytes=84
 TargetScore | hostedInput=- | inputBytes=184
 TaxiDispatch | hostedInput=Hrot.Map.Definitions.Behavior.NoParams | inputBytes=0
-TaxiDriver | hostedInput=Hrot.AI.Behaviors.Brains.TaxiDriverParams | inputBytes=216
+TaxiDriver | hostedInput=Hrot.AI.Behaviors.Brains.TaxiDriverParams | inputBytes=232
 TimeTo | hostedInput=- | inputBytes=168
 TimeToFirstHit | hostedInput=- | inputBytes=176
 TorsoHeadShare | hostedInput=- | inputBytes=176
