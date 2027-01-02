@@ -88,5 +88,24 @@ namespace Fdp.Toolkit.CityLife.Tests
             Assert.Equal(8, CityPacing.HourOf(midnight, 60, 7 * 3600.0 + 40 * 60.0));   // shown at UTC+1
             Assert.Equal(23, CityPacing.HourOf(midnight, -60, 0.0));
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-13446</c> (📄 DESIGN_City_Pattern_Of_Life.md §8.3 pl-rush-hour ⑥) — THE PLANNER DECIDES ON THE BRAIN ONLY: its trip table and pacing (the types below) are named nowhere
+        /// but its own behaviour (the marker's brain) — no muscle system, component or wire type holds planner state. 🔴 Red-proof: a mention in any other source file ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13446_ThePlannersState_LivesOnTheBrainOnly()
+        {
+            string root = Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!;
+            var offenders = new System.Collections.Generic.List<string>();
+            foreach (var dir in new[] { "FDP", "Hrot" })
+                foreach (var f in System.IO.Directory.EnumerateFiles(System.IO.Path.Combine(root, dir), "*.cs", System.IO.SearchOption.AllDirectories))
+                {
+                    if (f.Contains("/obj/") || f.Contains("/bin/") || f.Contains(".Tests/") || f.Contains("Tests.cs")) continue;
+                    if (System.IO.Path.GetFileName(f) == "HouseholdPlannerBehavior.cs") continue;
+                    if (System.Text.RegularExpressions.Regex.IsMatch(System.IO.File.ReadAllText(f), @"\b(HouseholdTripRows?|PlannerPacing|PlannerTable|HouseholdTripPhase)\b")) offenders.Add(f.Substring(root.Length));
+                }
+            Assert.True(offenders.Count == 0, "the household planner's state is named outside its brain behaviour: " + string.Join(", ", offenders));
+        }
     }
 }
