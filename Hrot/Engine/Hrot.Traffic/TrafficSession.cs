@@ -233,6 +233,10 @@ public sealed class TrafficSession : IDisposable
 
     /// <summary>⭐ CE-13445 Q1 — the next id SUMO took as a plain vehicle since the last call (any thread).</summary>
     public bool TryTakeSwitched(out int networkId) => _switched.TryDequeue(out networkId);
+    /// <summary>⭐ CE-13446 B-1 — SUMO's background car target (−1 = the demand's own); applied between steps, only when it changes.</summary>
+    public void SetCarTarget(int target) => Volatile.Write(ref _wantTarget, target);
+    private int _wantTarget = -1, _appliedTarget = -1;
+
     /// <summary>⭐ CE-13445 Q3 — car <paramref name="networkId"/> left SUMO and is ours again: a later switch of it spawns afresh (any thread; applied between steps).</summary>
     public void ForgetSwitched(int networkId) => _forget.Enqueue(networkId);
     private readonly System.Collections.Concurrent.ConcurrentQueue<int> _forget = new();
@@ -241,6 +245,8 @@ public sealed class TrafficSession : IDisposable
     private void ApplyHandovers()
     {
         while (_forget.TryDequeue(out int gone)) _plain.Remove(gone);   // ⭐ CE-13445 Q3
+        int target = Volatile.Read(ref _wantTarget);
+        if (target >= 0 && target != _appliedTarget) { _sim.SetCarDensity(target); _appliedTarget = target; }   // ⭐ CE-13446 B-1 — the hour's background target
         var want = _handovers;
         if (ReferenceEquals(want, _appliedHandovers) && _refused.Count == 0) return;
         _appliedHandovers = want;

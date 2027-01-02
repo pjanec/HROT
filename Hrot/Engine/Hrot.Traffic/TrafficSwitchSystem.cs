@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
@@ -22,7 +23,7 @@ namespace Hrot.Traffic;
 public sealed class TrafficSwitchSystem : IEcsModuleSystem
 {
     private readonly TrafficRuntime _runtime;
-    private EntityQuery? _cars, _records, _live;
+    private EntityQuery? _cars, _records, _live, _demands;
     private EntityRepository? _queried;
     [Fdp.Core.FrameScratch("this tick's records to drop")]
     private readonly List<Entity> _drop = new();
@@ -37,11 +38,28 @@ public sealed class TrafficSwitchSystem : IEcsModuleSystem
             _cars = world.Query().With<TripLeg>().With<NetworkIdentity>().Build();
             _records = world.Query().With<TripLeg>().Without<NetworkIdentity>().Build();
             _live = world.Query().With<NetworkIdentity>().Build();
+            _demands = world.IsComponentTypeRegistered<TrafficDemand>() ? world.Query().With<TrafficDemand>().Build() : null;
             _queried = world;
         }
         var session = _runtime.Session;
         while (session != null && session.TryTakeSwitched(out int id)) Switched(world, id);
         Follow(world, session);
+        _runtime.SetCarTarget(BackgroundTarget(world));
+    }
+
+    /// <summary>⭐⭐ CE-13446 B-1 (PL-5) — SUMO's background target now: <c>TargetCars × Hourly[h]</c> minus the household cars on the road (the switched ones — SumoSharp does not count an external
+    /// car toward its target), so the household trips and SUMO's demand share ONE profile and no trip is counted twice. −1 with no demand (the demand's own target stands).</summary>
+    public int BackgroundTarget(EntityRepository world)
+    {
+        if (!world.IsComponentTypeRegistered<TrafficDemand>()) return -1;
+        TrafficDemand demand = default; bool found = false;
+        foreach (var e in _demands!) { demand = world.GetComponentRO<TrafficDemand>(e); found = true; break; }
+        if (!found) return -1;
+        int hour = Fdp.Toolkit.Weather.ScenarioTime.TryClock(world, out var clock)
+            ? Fdp.Toolkit.CityLife.CityPacing.HourOf(clock.StartUtcTicks, clock.DisplayUtcOffsetMinutes, world.SimulationTime) : 12;
+        int onTheRoad = 0;
+        foreach (var r in _records!) if (world.GetComponentRO<TripLeg>(r).State == TripLegState.WithSumo) onTheRoad++;
+        return Math.Max(0, (int)MathF.Round(Math.Max(0, demand.TargetCars) * demand.HourWeight(hour)) - onTheRoad);
     }
 
     // ① SUMO took car `id`: keep the record, end ours.

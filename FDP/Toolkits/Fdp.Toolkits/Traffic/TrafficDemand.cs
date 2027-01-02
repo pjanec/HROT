@@ -47,6 +47,18 @@ namespace Fdp.Toolkit.Traffic
         /// default (5 ⇒ ~10 cars per sim second at a 0.5 s step: 5000 cars take ~500 s to fill). A stress scenario raises it.</summary>
         public int CarSpawnPerStep;
 
+        /// <summary>⭐⭐ <c>CE-13446</c> B-1 (APPENDED; 📄 DESIGN_City_Pattern_Of_Life.md PL-5, §8.5) — THE ONE hourly profile: SUMO's background target in hour h is <see cref="TargetCars"/> ×
+        /// <see cref="HourWeight"/>(h) minus the household cars on the road, and the household planner's rate is scaled by the same weight — no trip counted twice. All 0 ⇒ flat (every hour 1).</summary>
+        public Fdp.Toolkit.CityLife.HourlyCurve Hourly;
+
+        /// <summary>The weight of <paramref name="hour"/>: <see cref="Hourly"/>'s, or 1 when the curve is not authored (all 0).</summary>
+        public readonly float HourWeight(int hour)
+        {
+            for (int h = 0; h < Fdp.Toolkit.CityLife.HourlyCurve.Hours; h++)
+                if (Hourly[h] > 0f) return Hourly.At(hour);
+            return 1f;
+        }
+
         public const float DefaultShotPanicRadius = 50f;
         public const float DefaultBlastPanicRadius = 150f;
         public const int DefaultMaxConverted = 30;
