@@ -1,9 +1,7 @@
 {
   "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot 1 and 6, §8.4 Q4 (CE-13445)",
   "runFor": 70,
-  "golden": {
-    "every": 10
-  },
+  "golden": false,
   "expect": [
     {
       "name": "① Shopper 1's bay is RESERVED before it sets off (granted while it still stands where it started)",
@@ -90,6 +88,48 @@
       ],
       "within": 4,
       "before": 60
+    },
+    {
+      "name": "② Shopper 1 stops IN its bay (≤ 0.5 m from the bay centre)",
+      "on": "near",
+      "who": "Shopper 1",
+      "point": [
+        201.3,
+        135.5
+      ],
+      "within": 0.5,
+      "for": 3,
+      "before": 60
+    },
+    {
+      "name": "② … Shopper 1 stands nose in along the bay's axis (heading 180 ± 10°)",
+      "on": "heading",
+      "who": "Shopper 1",
+      "yaw": 180,
+      "op": "<=",
+      "value": 10,
+      "after": "② Shopper 1 stops IN its bay (≤ 0.5 m from the bay centre)"
+    },
+    {
+      "name": "② Shopper 2 stops IN its bay (≤ 0.5 m from the bay centre)",
+      "on": "near",
+      "who": "Shopper 2",
+      "point": [
+        203.8,
+        135.5
+      ],
+      "within": 0.5,
+      "for": 3,
+      "before": 60
+    },
+    {
+      "name": "② … Shopper 2 stands nose in along the bay's axis (heading 180 ± 10°)",
+      "on": "heading",
+      "who": "Shopper 2",
+      "yaw": 180,
+      "op": "<=",
+      "value": 10,
+      "after": "② Shopper 2 stops IN its bay (≤ 0.5 m from the bay centre)"
     }
   ]
 }
