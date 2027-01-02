@@ -267,7 +267,10 @@ namespace
 					}
 				}
 			}
-			if (!FingersLocal.IsNearlyZero())
+			// ⚠ measured (the lab, 2027-01-02, from above and the front): for a LONG gun no orientation tried yet beats the forearm's (the palm up by fixed axes
+			// stood the fingers up; the mirrored grip turned palm-up curled the hand beside the handguard) - a long gun keeps the hand turned with its
+			// forearm (on the handguard from above); only the PISTOL's support hand mirrors the gun hand (the two-hand grip, all three police bodies)
+			if (bPistol && !FingersLocal.IsNearlyZero())
 			{
 				const FVector Fwd = TR.GetRotation().RotateVector(GunFwd).GetSafeNormal();
 				const FVector Up = (FVector::UpVector - Fwd * FVector::DotProduct(FVector::UpVector, Fwd)).GetSafeNormal();
@@ -275,12 +278,24 @@ namespace
 				// measured (the lab pictures): fingers straight down hung the hand limp under the pistol - the two-hand grip holds them forward-down ~45 deg,
 				// wrapped under the gun hand's fingers, the palm to the right and a little up; a long gun: the palm up, the fingers round its right side
 				FVector WantPalm = (Up * 0.85 + Right * 0.15).GetSafeNormal(), WantFingers = (Right * 0.8 + Fwd * 0.4).GetSafeNormal();   // a long gun
-				if (bPistol && !FingersLocalR.IsNearlyZero())
+				if (!FingersLocalR.IsNearlyZero())
 				{
-					// the gun hand's own palm and fingers NOW (the clip's), mirrored across the gun's vertical plane: the palms face each other
+					// the gun hand's own palm and fingers NOW (the clip's), mirrored across the gun's vertical plane: the palms face each other (a pistol)
 					const FVector Fr = TR.GetRotation().RotateVector(FingersLocalR), Pr = TR.GetRotation().RotateVector(PalmLocalR);
 					WantFingers = (Fr - Right * (2.0 * FVector::DotProduct(Fr, Right))).GetSafeNormal();
 					WantPalm = (Pr - Right * (2.0 * FVector::DotProduct(Pr, Right))).GetSafeNormal();
+					if (!bPistol)
+					{
+						// a long gun (measured, the front pictures: palm-up by fixed axes put the fingers straight up beside it): the mirrored grip turned about the
+						// BARREL until its palm faces up - under the handguard, the fingers keeping the clip's curl round it
+						const FVector PP = (WantPalm - Fwd * FVector::DotProduct(WantPalm, Fwd)).GetSafeNormal();
+						if (!PP.IsNearlyZero())
+						{
+							const double Ang = FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(PP, Up), Fwd), FVector::DotProduct(PP, Up));
+							const FQuat Turn(Fwd, Ang);
+							WantFingers = Turn.RotateVector(WantFingers); WantPalm = Turn.RotateVector(WantPalm);
+						}
+					}
 				}
 				// the rotation taking (fingers, palm) in the bone's frame onto the wanted pair in the component's
 				const FMatrix From = FRotationMatrix::MakeFromXZ(FingersLocal, PalmLocal), To = FRotationMatrix::MakeFromXZ(WantFingers, WantPalm);
