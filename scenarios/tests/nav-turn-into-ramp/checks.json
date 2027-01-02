@@ -1,7 +1,9 @@
 {
   "$doc": "CE-3947 (found by CE-13446)",
   "runFor": 70,
-  "golden": false,
+  "golden": {
+    "every": 4
+  },
   "expect": [
     {
       "name": "the car facing the ramp reaches the deck",
