@@ -309,7 +309,7 @@ private:
 		float Bank = 0, MeshYaw = 0, MeshZ = 0;
 		bool bGunSaid = false;   // GunOnCarrier logged its numbers once
 		TArray<TWeakObjectPtr<class UStaticMeshComponent>> RackShells; int32 RackShown = -1; TSet<int32> RackDropped; int32 PutDownOtherId = 0;
-		double NextMoanAt = 0; double ScreamedFor = 0;
+		double NextMoanAt = 0; double ScreamedFor = 0; double TalkNextAt = 0;   // U-101 E
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
 		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh; bool bRoundAlongFlight = false; FQuat RoundQ = FQuat::Identity; bool bRoundQ = false;   // U-97: an arrow / a bomb points along its flight   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
@@ -723,7 +723,8 @@ private:
 	void ApplyDamage(FEnt& E);
 	void ShowRack(FEnt& E);   // U-75: a bomber drone's grenades left on its rack (EntityStatus.AmmoShare)
 	void VoiceWounded(FEnt& E, double SimNow);
-	void VoicePanic(FEnt& E, double SimNow);   // U-80: a panicking civilian - the crowd bed's count, his screams
+	void VoicePanic(FEnt& E, double SimNow);   // U-80
+	void VoiceTalk(FEnt& E, double Real);   // U-101 E: small talk / a phone call, now and then: a panicking civilian - the crowd bed's count, his screams
 	int32 PanicNear = 0;   // U-76: a wounded man's moans (HROT: incapacitated), the IG's own schedule
 	void ApplyLights(FEnt& E);   // U-68: VehicleLook.LightMask -> the kit's light kinds (the beacon)
 	/** U-68: per type, light group i's kind ("Beacon" ...) - filled from DPS_TkbType once the gateway sends a type's groups (⏳ not on the wire yet) */

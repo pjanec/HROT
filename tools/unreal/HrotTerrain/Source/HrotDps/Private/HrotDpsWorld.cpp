@@ -2110,6 +2110,35 @@ void UHrotDpsWorld::VoiceWounded(FEnt& E, double SimNow)
 // U-80 (user 2026-12-30: "panic sounds for crowd after incident" - the crowd's bed, and single screams): HROT's civilian in PANIC (CivilianMode Panic, or
 // his panic run) - counted for the soundscape's crowd bed while within 80 m of the view; one in three (by id: the screams are a woman's voice, the body's
 // sex is not known here) screams as the panic starts and now and then while it lasts (every 10-25 s, 1 in 3). Heard to ~120 m
+void UHrotDpsWorld::VoiceTalk(FEnt& E, double Real)
+{
+	// U-101 E (user: "can you prepare some small talk sentences, man/woman voice, played from time to time when close to the talkers? same for
+	// telephoning person"): a person on the phone (HeldItem Phone / Gesture PhoneCall) or in a talking group (CivilianMode Gather - the Talk clips)
+	// says a line now and then (scripts/unreal/hrot_small_talk.ps1: the Windows voices, talk/phone_|chat_ m|f), heard within ~20 m of the view
+	const HrotDpsPeople::FIn& In = E.Person;
+	const bool bPhone = In.Held == HrotDpsPeople::HeldPhone || In.Gesture == HrotDpsPeople::GesturePhoneCall;
+	const bool bChat = In.CivilianMode == HrotDpsPeople::CivGather && In.Gesture == 0;
+	if ((!bPhone && !bChat) || In.Injury != 0) { E.TalkNextAt = 0; return; }
+	if (E.TalkNextAt == 0) { E.TalkNextAt = Real + FMath::FRandRange(0.5, 5.0); return; }   // not all at once
+	if (Real < E.TalkNextAt) return;
+	AActor* A = E.Actor.Get();
+	UHrotSoundscape* Sc = UHrotSoundscape::Get(this);
+	const UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld());
+	if (!A || !Sc || !R || A->IsHidden() || FVector::DistSquared(A->GetActorLocation(), R->ViewLocation()) > FMath::Square(2500.0)) { E.TalkNextAt = Real + 2.0; return; }
+	// the voice by the body: a crowd mesh names its sex (m_ / f_), a kit its (…Female…); else a man's
+	bool bFemale = E.Kit.IsValid() && E.Kit->GetName().Contains(TEXT("Female"));
+	if (const UHrotPersonState* St = A->FindComponentByClass<UHrotPersonState>())
+		if (const USkeletalMeshComponent* L = St->FindLeader(); L && L->GetSkinnedAsset() && L->GetSkinnedAsset()->GetName().StartsWith(TEXT("f_"))) bFemale = true;
+	USoundBase* Snd = Sc->Pick(FString::Printf(TEXT("talk/%s_%s"), bPhone ? TEXT("phone") : TEXT("chat"), bFemale ? TEXT("f") : TEXT("m")));
+	if (!Snd) { E.TalkNextAt = Real + 30.0; return; }
+	UGameplayStatics::SpawnSoundAttached(Snd, A->GetRootComponent(), NAME_None, FVector(0, 0, 160), EAttachLocation::KeepRelativeOffset, true,
+		0.9f, FMath::FRandRange(0.96f, 1.04f), 0.f, Sc->Falloff(2.f, 18.f));
+	Count(bPhone ? TEXT("voice: phone line") : TEXT("voice: small talk"));
+	static int32 Said = 0;
+	if (++Said <= 12) UE_LOG(LogHrotDpsWorld, Display, TEXT("voice: %s says %s (%s)"), *E.Name, *Snd->GetName(), bPhone ? TEXT("on the phone") : TEXT("small talk"));
+	E.TalkNextAt = Real + Snd->GetDuration() + FMath::FRandRange(bPhone ? 1.5 : 3.0, bPhone ? 5.0 : 9.0);
+}
+
 void UHrotDpsWorld::VoicePanic(FEnt& E, double SimNow)
 {
 	const HrotDpsPeople::FIn& P = E.Person;
@@ -2158,6 +2187,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	In.Now = SimNow;
 	VoiceWounded(E, SimNow);
 	VoicePanic(E, SimNow);   // U-80
+	VoiceTalk(E, RealNow());   // U-101 E
 	// ⚠ measured LIVE (U-18g): HROT's WeaponPosture.HeldItem is the CIVILIANS' (CE-3234: a phone, binoculars, a stone; only HeldItems.Set
 	// writes it) — a soldier's stays None while HROT's map draws his rifle from his MOUNTS (BlockFigureWeapons: the active mount's look).
 	// ⇒ None + his type has a weapon on the selected mount (TkbType's WeaponSuiteDto) = the weapon in his hands
