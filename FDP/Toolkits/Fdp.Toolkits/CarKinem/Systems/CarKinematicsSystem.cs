@@ -965,7 +965,17 @@ namespace CarKinem.Systems
                 if (clearOfLine) avoidanceVelocity = Vector2.Zero;
                 else
                 {
-                    avoidanceVelocity = (across.LengthSquared() > 1e-6f ? across : Vector2.Normalize(avoidanceVelocity)) * HumanGait.StandAsideMps;
+                    var stepWay = across.LengthSquared() > 1e-6f ? across : Vector2.Normalize(avoidanceVelocity);
+                    // ⭐ never a step BACK: a side behind him is stepped to on a slant, at most StepAsideMaxOffRad off his facing (📐 city-life Park crowd 12: a side 125° behind
+                    //   him, the facing gait's backing pace made it a 2.5 s walk backwards — W1 red at 6 s)
+                    float off = HumanGait.SignedAngle(fwd2D, stepWay);
+                    if (MathF.Abs(off) > HumanGait.StepAsideMaxOffRad)
+                    {
+                        float a = MathF.CopySign(HumanGait.StepAsideMaxOffRad, off), c = MathF.Cos(a), sn = MathF.Sin(a);
+                        var f = Vector2.Normalize(fwd2D);
+                        stepWay = new Vector2(f.X * c - f.Y * sn, f.X * sn + f.Y * c);
+                    }
+                    avoidanceVelocity = stepWay * HumanGait.StandAsideMps;
                     toAim = fwd2D * 10f;
                     standAside = facingMove = true;
                 }

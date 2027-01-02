@@ -3098,13 +3098,15 @@ namespace CarKinem.Tests.Systems
         /// <summary>⭐⭐ R-4485 (CE-13468 DONE WHEN ⑥; supersedes WB-2) — PEOPLE ARE NOT STATIC PILLARS: a man STANDING in a 1.5 m passage lets a walker through — the walker passes
         /// within 10 s; the stander steps aside at most 1 m, his heading turned at most 30°, in ONE step (never back and forth); nobody coming, he stands still.
         /// 🔴 Red-proof: the stander yields to nobody (the old WB-2) ⇒ the walker is held; he turns to walk his dodge ⇒ his heading swings.</summary>
-        [Fact]
-        public void R4485_AManStandingInAPassage_StepsAsideWithoutTurning_AndTheWalkerPasses()
+        [Theory]
+        [InlineData(true)]    // he faces the side he steps to
+        [InlineData(false)]   // he faces away from it: a slant, never a step straight back (W1)
+        public void R4485_AManStandingInAPassage_StepsAsideWithoutTurning_AndTheWalkerPasses(bool facingHisSide)
         {
             var (repo, walker, pool) = TrajectoryWorld(targetSpeed: 1.4f, startSpeed: 1.4f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
             Civilian(repo, walker, true);
             var stander = Stander(repo, new Vector3(5f, 0.1f, 0f));
-            repo.SetComponent(stander, new SimTransform { Position = new Vector3(5f, 0.1f, 0f), Rotation = SimMath.FromYaw(MathF.PI / 2f) });   // standing across the passage, facing north
+            repo.SetComponent(stander, new SimTransform { Position = new Vector3(5f, 0.1f, 0f), Rotation = SimMath.FromYaw(facingHisSide ? MathF.PI / 2f : -MathF.PI / 2f) });   // standing across the passage; north of the walker's line, he steps north
             repo.AddComponent(stander, new Fdp.Toolkit.Civilians.CivilianState());
             repo.SetAuthority<SimTransform>(stander, true);   // his own motion is simulated here
             repo.AddComponent(walker, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });   // a body the grid sees (Stander registered the type)
@@ -3112,7 +3114,7 @@ namespace CarKinem.Tests.Systems
             var spatial = new SpatialHashSystem();
             var kin = new CarKinematicsSystem(pool);
             float yaw0 = YawOf(repo, stander), turned = 0f, moved = 0f, passedAt = -1f;
-            int steps = 0; bool stepping = false;
+            int steps = 0; bool stepping = false; float backed = 0f;
             for (int i = 0; i < 12 * 60; i++)
             {
                 spatial.Execute(repo, 1f / 60f);
@@ -3121,6 +3123,8 @@ namespace CarKinem.Tests.Systems
                 moved = MathF.Max(moved, Vector2.Distance(new Vector2(sp.X, sp.Y), new Vector2(5f, 0.1f)));
                 turned = MathF.Max(turned, Degrees(Turned(yaw0, YawOf(repo, stander))));
                 bool now = SpeedOf(repo, stander) > 0.01f;
+                var sv = repo.GetComponent<SimVelocity>(stander).Linear;
+                if (sv.X * sv.X + sv.Y * sv.Y > 0.09f) backed = MathF.Max(backed, Degrees(Turned(YawOf(repo, stander), MathF.Atan2(sv.Y, sv.X))));
                 if (now && !stepping) steps++;
                 stepping = now;
                 if (passedAt < 0f && repo.GetComponent<SimTransform>(walker).Position.X > 7f) passedAt = i / 60f;
@@ -3131,6 +3135,7 @@ namespace CarKinem.Tests.Systems
             Assert.True(passedAt is >= 0f and <= 10f, $"the walker was held: past him at {passedAt:F1} s (−1: never)");
             Assert.True(moved is > 0.05f and <= 1.0f, $"the stander stepped {moved:F2} m aside (he must yield, at most 1 m)");
             Assert.True(turned <= 30f, $"the stander turned {turned:F0}°");
+            Assert.True(backed <= 120f, $"the stander stepped {backed:F0}° off his facing (backing)");
             Assert.True(steps == 1, $"the stander stepped {steps} times (one step per pass)");
             Assert.True(standerSpeed == 0f, $"the walker gone, the stander still moves at {standerSpeed:F2} m/s");
         }
