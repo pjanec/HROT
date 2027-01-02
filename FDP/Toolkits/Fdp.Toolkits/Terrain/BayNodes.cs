@@ -37,6 +37,29 @@ namespace Fdp.Toolkit.Terrain
             return NodeStatus.Failure;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13446</c> (pl-open-lot ⑤) — the car gives its bay back as it leaves: its OWN <see cref="BayRequest"/> (a new <see cref="BayRequest.Seq"/>, <see cref="BayOp.Release"/>, the granted
+        /// lot and bay), then waits for <see cref="BayResult.Released"/>. No bay held ⇒ Success at once. <paramref name="p"/>.<see cref="ReserveBayParams.Asked"/> is the request it waits on.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus ReleaseBay(ref ReserveBayParams p, Entity self, EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<BayRequest>() || !world.IsComponentTypeRegistered<BayGrant>() || !world.HasComponent<BayGrant>(self)) return NodeStatus.Success;
+            var grant = world.GetComponentRO<BayGrant>(self);
+            if (p.Asked == 0)
+            {
+                if (grant.Result != BayResult.Granted) return NodeStatus.Success;   // nothing held
+                uint seq = (world.HasComponent<BayRequest>(self) ? world.GetComponentRO<BayRequest>(self).Seq : 0u) + 1u;
+                if (seq == 0) seq = 1;
+                world.SetComponent(self, new BayRequest { Seq = seq, Lot = grant.Lot, Bay = grant.Bay, Op = BayOp.Release });
+                p.Asked = seq;
+                return NodeStatus.Running;
+            }
+            if (grant.Seq != p.Asked) return NodeStatus.Running;
+            p.Asked = 0;
+            return NodeStatus.Success;   // Released (or refused: not ours any more) — either way the car goes
+        }
+
         private static NodeStatus Ask(ref ReserveBayParams p, short lot, Entity self, EntityRepository world)
         {
             uint seq = (world.HasComponent<BayRequest>(self) ? world.GetComponentRO<BayRequest>(self).Seq : 0u) + 1u;
