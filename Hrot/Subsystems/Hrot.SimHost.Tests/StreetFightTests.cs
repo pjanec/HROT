@@ -269,6 +269,21 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)BreakUpFightBehavior.Phase.Board, s.So.Phase);
         }
 
+        /// <summary>⭐ <c>CE-13472</c> ⑥ — wounded in the fight he lowers his fists. 📐 <c>s6-street-fight-hurt</c>: they stayed up for good, and the officer took him for the one who keeps on instead of
+        /// helping him. 🔴 Red-proof: the line dropped.</summary>
+        [Fact]
+        public void CE13472_WoundedInTheFight_HeLowersHisFists()
+        {
+            var s = new Street();
+            s.W.AddComponent(s.B, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            s.W.GetComponentRW<Health>(s.B).Current = 20f;
+            Gestures.Set(s.W, s.B, GestureKind.FistRaised);
+            var p = default(CivilianBehavior.CivilianParams);
+            var ws = default(CivilianBehavior.WoundedState);
+            CivilianBehavior.Casualty(ref p, ref ws, s.B, s.W);
+            Assert.False(s.Fists(s.B));
+        }
+
         /// <summary>⭐ Both stop ⇒ nobody is arrested, the officer gets back into his car. Nobody there at all ⇒ the same. 🔴 Red-proof: Settle goes on to the arrest.</summary>
         [Theory]
         [InlineData(true)]

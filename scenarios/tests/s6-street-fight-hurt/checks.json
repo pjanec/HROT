@@ -109,5 +109,17 @@
     "who": "Police station strike 1 #1"
    }
   }
+ ],
+ "later": [
+  "Dispatch",
+  "Fighter A",
+  "Fighter B",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Hospital strike 2 #1",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "SecurityPatrol",
+  "SecurityPatrol #2"
  ]
 }

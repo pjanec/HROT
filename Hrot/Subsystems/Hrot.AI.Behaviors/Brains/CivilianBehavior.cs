@@ -1063,6 +1063,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Casualty(ref CivilianParams p, ref WoundedState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Casualty);
+            // ⭐ CE-13472 ⑥ — hurt in a fight, he does not stand there with his fists up: the fight is only PAUSED by this reaction, so nothing else took them down, and the officer took him for the one who keeps on
+            if (Gestures.Of(world, self) == GestureKind.FistRaised) Gestures.Set(world, self, GestureKind.None);
             if (Injury.StateOf(world, self) != InjuryState.Wounded)
             {
                 DropAsk(world, ref ws);
