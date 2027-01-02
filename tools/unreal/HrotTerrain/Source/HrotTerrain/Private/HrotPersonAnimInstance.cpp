@@ -217,7 +217,13 @@ namespace
 			FVector OutJoint, OutEnd;
 			// the pole: the clip's own elbow, pushed out from the shoulder-hand line - the arm bends the way the clip bent it
 			const FVector Mid = (Pu + Ph) * 0.5, Pole = Pl + (Pl - Mid).GetSafeNormal() * 30.0;
-			AnimationCore::SolveTwoBoneIK(Pu, Pl, Ph, Pole, Target, OutJoint, OutEnd, false, 1.0, 1.0);
+			// out of reach: the hand stops short with the elbow still bent (92 % of the arm) - never a locked, straight arm
+			const double Reach = (FVector::Dist(Pu, Pl) + FVector::Dist(Pl, Ph)) * 0.92;
+			const FVector Aim = FVector::Dist(Pu, Target) > Reach ? Pu + (Target - Pu).GetSafeNormal() * Reach : Target;
+			AnimationCore::SolveTwoBoneIK(Pu, Pl, Ph, Pole, Aim, OutJoint, OutEnd, false, 1.0, 1.0);
+			static std::atomic<int32> SaidAfter{ 0 };
+			if (SaidAfter.load() < 12) { ++SaidAfter; UE_LOG(LogTemp, Display, TEXT("left hand on the gun: %s after the solve %.1f cm from its grip (the arm reaches %.0f of %.0f cm)"),
+				*GetAnimInstanceObject()->GetOuter()->GetOuter()->GetName(), FVector::Dist(OutEnd, Target), FVector::Dist(Pu, Pl) + FVector::Dist(Pl, Ph), FVector::Dist(Pu, Target)); }
 			const FQuat DU = FQuat::FindBetweenNormals((Pl - Pu).GetSafeNormal(), (OutJoint - Pu).GetSafeNormal());
 			const FVector OldLower = DU.RotateVector(Ph - Pl);
 			const FQuat DL = FQuat::FindBetweenNormals(OldLower.GetSafeNormal(), (OutEnd - OutJoint).GetSafeNormal());
@@ -444,7 +450,9 @@ UMeshComponent* UHrotPersonState::ApplyWeapon()
 			// underside); a pistol: a quarter of the way, at the grip
 			const int32 Ax = FMath::Abs(Muzzle.X) >= FMath::Abs(Muzzle.Y) && FMath::Abs(Muzzle.X) >= FMath::Abs(Muzzle.Z) ? 0 : (FMath::Abs(Muzzle.Y) >= FMath::Abs(Muzzle.Z) ? 1 : 2);
 			FVector Grip = Muzzle * 0.85;
-			Grip[Ax] = Muzzle[Ax] * (Len < 30.0 ? 0.25 : FMath::Clamp(0.5, 14.0 / Len, 45.0 / Len));
+			// measured from above (the lab, 2027-01-02): half the barrel (to 45 cm) was out of the crowd / police arms' reach (47-55 cm against 64-71) -
+			// a foregrip sits ~35 % of a long gun ahead of its pistol grip: 18-32 cm
+			Grip[Ax] = Muzzle[Ax] * (Len < 30.0 ? 0.25 : FMath::Clamp(0.35, 18.0 / Len, 32.0 / Len));
 			if (Len < 30.0) Grip = Muzzle * 0.25;
 			// a static gun (U-97's, +Z up, gun_obj_fix.py): the box's CENTRE height is pulled down by the magazine and the stock (measured: the hand
 			// under the handguard) - the handguard sits near the box's top: 70 % of its height above the centre, the box's middle sideways
