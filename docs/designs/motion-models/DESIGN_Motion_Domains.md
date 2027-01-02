@@ -294,7 +294,7 @@ arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205
 | when | the aim is more than 60° off the nose and inside the turning circle — ⛔ not in a tight curve being followed |
 | then | follow on from the first later point of the path ONE turn reaches, within 4 turning radii, entered along the path's way |
 | the way starts BEHIND it | it turns to the side the way GOES, not to the one its first metre lies on (📐 facing south, bound west: 257° to the left for 100° to the right) |
-| ⛔ never passed over | a wall or water on the straight way there; a leg of the path in water or over a link (📐 `CE-3867`'s 2 m shallow strip); ⭐ a RAMP (the path's own grade over 8%) and a path on another level (1 m) — 📐 `CE-3947`: an underground garage's ramp mouth was passed over and the car drove beside it, or stuck half-way up ⇒ as before |
+| ⛔ never passed over | a wall or water on the straight way there; a leg of the path in water or over a link (📐 `CE-3867`'s 2 m shallow strip); ⭐ anything near a RAMP (the path's own grade over 8%, from 6 m behind to 15 m past what is looked at — the farther aim off the path is off there too: a mouth is met straight) and a path on another level (1 m) — 📐 `CE-3947`: an underground garage's ramp mouth was passed over and the car drove beside it, or stuck half-way up ⇒ as before |
 
 ⭐ The second cause, the PATH itself: at a crossing our lane route ran up to the middle of the junction and back — [Road Convoy S-4](../vehicle-tactics/DESIGN_Road_Convoy.md), `RoadGraphRouter.JoinLanes`.
 

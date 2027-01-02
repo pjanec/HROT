@@ -2842,7 +2842,9 @@ namespace CarKinem.Systems
             if (along.LengthSquared() < 1e-6f) return 0f;
             var d = Vector2.Normalize(along);
             float off = MathF.Abs(d.X * (at.Y - on.Y) - d.Y * (at.X - on.X) - wide);
-            return off <= OffPathM ? 0f : MathF.Max(PathLookahead(in p, speed), OffPathLookahead * off);
+            if (off <= OffPathM) return 0f;
+            float far = MathF.Max(PathLookahead(in p, speed), OffPathLookahead * off);
+            return HullClearance.RampNear(pool, id, s, s + far) ? 0f : far;   // ⭐ CE-3947 — a ramp's mouth is met as planned
         }
 
         private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)

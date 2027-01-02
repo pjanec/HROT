@@ -328,7 +328,7 @@ namespace CarKinem.Controllers
         private const float AsideCos = 0.5f;
 
         /// <summary>⭐ <c>CE-13461</c> / <c>CE-3947</c> — a path that rises or falls by more than this over a metre is a ramp; and one this far (m) off the hull's own height is on another level.</summary>
-        private const float RampGrade = 0.08f, OneLevelM = 1f;
+        private const float RampGrade = 0.08f, OneLevelM = 1f, RampBehindM = 6f, RampAheadM = 15f;
 
         /// <summary>⭐ <c>CE-13461</c> — a way that leads back within ~20° of straight behind it has no shorter side: as before.</summary>
         private const float BehindMaxTurn = 2.8f;
@@ -356,14 +356,12 @@ namespace CarKinem.Controllers
                 bool under = w.CumulativeDistance >= s || i + 1 < traj.Waypoints.Length && traj.Waypoints[i + 1].CumulativeDistance > s;
                 if (under && (w.Surface != 0 || w.Traversal != 0)) { limit = MathF.Min(limit, MathF.Max(s, w.CumulativeDistance)); break; }
             }
-            float height = pool.SampleTrajectory(nav.TrajectoryId, s).Item1.Z;
-            if (MathF.Abs(height - z) > OneLevelM) return s;
+            // ⭐⭐ near a RAMP the path is driven as it is planned, never cut short: 📐 CE-3947 — the points of an underground garage's ramp mouth were "unreachable" and passed over: the car drove beside the ramp on the ground over the deck, or met
+            //   the mouth askew and stuck half-way up
+            if (MathF.Abs(pool.SampleTrajectory(nav.TrajectoryId, s).Item1.Z - z) > OneLevelM || RampNear(pool, nav.TrajectoryId, s, limit)) return s;
             for (float on = s + 1f; on < limit; on += 1f)
             {
                 var (point, along, _) = pool.SampleTrajectory(nav.TrajectoryId, on);
-                // ⭐⭐ a RAMP is driven as it is planned, never cut short: 📐 CE-3947 — the points of an underground garage's ramp mouth were "unreachable" and passed over: the car drove beside the ramp on the ground over the deck, or stuck half-way up
-                if (MathF.Abs(point.Z - height) > RampGrade) return s;
-                height = point.Z;
                 var q = new Vector2(point.X, point.Y);
                 if (CarKinem.Systems.CarKinematicsSystem.InsideTurningCircle(in p, at, fwd, q)) continue;
                 var d = q - at;
@@ -384,6 +382,19 @@ namespace CarKinem.Controllers
 
         /// <summary>⭐ <c>CE-13461</c> — no wall and no water for this hull on the straight way from <paramref name="from"/> to <paramref name="to"/>.</summary>
         internal static bool LaneClear(IWorldQuery world, Vector2 from, Vector2 to, float z, in VehicleParams p) => StraightWayClear(world, from, to, z, in p);
+
+        /// <summary>⭐ <c>CE-3947</c> — the path rises or falls by more than <see cref="RampGrade"/> a metre somewhere between <see cref="RampBehindM"/> behind <paramref name="s"/> and <see cref="RampAheadM"/> past <paramref name="to"/>: its mouth must be met straight. 0 B.</summary>
+        internal static bool RampNear(TrajectoryPoolManager pool, int id, float s, float to)
+        {
+            float from = MathF.Max(0f, s - RampBehindM), height = pool.SampleTrajectory(id, from).Item1.Z;
+            for (float on = from + 1f; on <= to + RampAheadM; on += 1f)
+            {
+                float next = pool.SampleTrajectory(id, on).Item1.Z;
+                if (MathF.Abs(next - height) > RampGrade) return true;
+                height = next;
+            }
+            return false;
+        }
 
         private static bool StraightWayClear(IWorldQuery world, Vector2 from, Vector2 to, float z, in VehicleParams p)
         {
