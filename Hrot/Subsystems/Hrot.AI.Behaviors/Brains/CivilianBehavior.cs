@@ -212,6 +212,8 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant HideUntil;
             /// <summary>⭐ <c>CE-13419</c> — his way out of the car he sits in.</summary>
             public DisembarkNodeParams Out;
+            /// <summary>⭐ <c>CE-13481</c> — frightened in the water: 1 he makes for the shore (<see cref="Shelter"/>), 2 he is out of it, or cannot get there.</summary>
+            public byte Ashore;
         }
 
         /// <summary>⭐ <c>CE-2240</c> — the protester's working memory: his spot on the ring, when he steps again, and his gesture's clock.</summary>
@@ -429,8 +431,10 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, BenchState>(bb => bb.Params, bb => bb.Bench, Bench);
             var taxi = builder.State("Taxi")   // ⭐ CE-13444 — declared LAST (no state id moves)
                 .Activity<CivilianBlackboard, CivilianParams, TaxiRideState>(bb => bb.Params, bb => bb.Taxi, TaxiRide.Ride);
+            var ashore = builder.State("SwimAshore")   // ⭐ CE-13481 — declared LAST (no state id moves)
+                .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, SwimAshore);
 
-            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop, fetch, talk, bench, taxi })
+            foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop, fetch, talk, bench, taxi, ashore })
             {
                 s.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
                 // ⭐⭐ CE-13333 (PL-8, WC-1) — WHEREVER HE IS, when his call is due he makes it. 📐 Measured on living-town (CE-15037): per-STATE
@@ -512,6 +516,8 @@ namespace Hrot.AI.Behaviors.Brains
             alarmed.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFrozen).Polled();   // ⭐ CE-13312 (SD-1)
             alarmed.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Calm).Polled();
             panic.On(0).GoTo("Shelter").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFound).Polled();
+            panic.On(0).GoTo("SwimAshore").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, MakesForTheShore).Polled();   // ⭐ CE-13481
+            ashore.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, OutOfTheWater).Polled();
             panic.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, NoShelter).Polled();
             shelter.On(0).GoTo("Inside").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, InsideNow).Polled();
             shelter.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, ShelterFailed).Polled();
@@ -1270,10 +1276,11 @@ namespace Hrot.AI.Behaviors.Brains
                 //   deleted). R-4035's hide-then-disappear is the panicking PEDESTRIAN's; 📌 bc-house-clear: the occupant of room C hid,
                 //   then deleted himself before the squad reached him.
                 if (IsIndoors(world, self)) { ws.Answered = 1; ws.Occupant = 1; return NodeStatus.Running; }
+                if (Fdp.Toolkit.Terrain.Swim.IsSwimming(world, self) && NearestShore(self, world, out ws.Shelter)) { ws.Ashore = 1; return NodeStatus.Running; }   // ⭐ CE-13481 (SA-5)
                 StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
                 if (Flee(in p, self, world)) { Gestures.Set(world, self, GestureKind.PanicRun); ws.Fled = 1; }   // ⭐ CE-13312 — every map sees him run
             }
-            if (ws.Occupant != 0) return NodeStatus.Running;
+            if (ws.Occupant != 0 || ws.Ashore != 0) return NodeStatus.Running;
             // ⭐⭐ CE-13404 — a man the blast's EFFECT panicked before his HEARING placed it (📐 lc-showcase-crowd-panic: Panic at 5.07 s, the bang's
             //   direction stamped at 5.133 s) found nothing to flee from on his first tick, never ran, and cowered 0.2 s later — 80 of 196 at the concert.
             //   He flees as soon as he knows where from.
@@ -1335,6 +1342,63 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Sensor = default;
             ws.Since = (SimInstant)0;
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13481</c> (📄 docs/designs/animals/DESIGN_Sea_Animals.md SA-5) — SWIM ASHORE: frightened in the water (a fin), he swims for the nearest shore and does not stop until he is out, however soon his fright fades.
+        /// ⛔ Before, he cowered where he was and, calm again, went on bathing beside the shark. Running.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus SwimAshore(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
+        {
+            CivilianMind.SetMode(world, self, CivilianMode.Panic);
+            if (ws.Ashore != 1) return NodeStatus.Running;
+            if (ws.Moving == 0)
+            {
+                if (LocomotionMoveTo.Issue(world, self, ws.Shelter, p.PanicSpeed, 1.5f, MoveGait.Upright, onSurface: true, source: MoveSource.Flee)) ws.Moving = 1;
+                else ws.Ashore = 2;
+                return NodeStatus.Running;
+            }
+            if (LocomotionMoveTo.Status(world, self) != NodeStatus.Running) { ws.Ashore = 2; ws.Moving = 0; }
+            return NodeStatus.Running;
+        }
+
+        [SharedAiCondition] public static bool MakesForTheShore(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world) => ws.Ashore == 1;
+        [SharedAiCondition] public static bool OutOfTheWater(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world) => ws.Ashore == 2;
+
+        /// <summary>How far he looks for a shore (m), in steps of this (m); a few metres up the beach he stops.</summary>
+        public const float ShoreWithinM = 400f, ShoreStepM = 4f, UpTheBeachM = 6f;
+
+        /// <summary>The nearest dry ground across the water, not past what frightens him when that is near. Asked once, as he panics.</summary>
+        private static bool NearestShore(Entity self, EntityRepository world, out Vector3 goal)
+        {
+            goal = default;
+            if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return false;
+            var water = Fdp.Toolkit.Terrain.TerrainWater.Of(terrain);
+            var me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
+            var threat = Vector2.Zero;
+            if (world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self) is { HasFrightFrom: not 0 } fear)
+            {
+                threat = new Vector2(fear.FrightFrom.X - me.X, fear.FrightFrom.Y - me.Y);
+                threat = threat.Length() is > 0.5f and < 40f ? Vector2.Normalize(threat) : Vector2.Zero;
+            }
+            for (float d = ShoreStepM; d <= ShoreWithinM; d += ShoreStepM)
+                for (int i = 0; i < 32; i++)
+                {
+                    float a = i * MathF.Tau / 32f;
+                    var way = new Vector2(MathF.Cos(a), MathF.Sin(a));
+                    if (Vector2.Dot(way, threat) > 0.7f) continue;
+                    var at = new Vector2(me.X, me.Y) + way * d;
+                    if (water.DepthAt(terrain, at) > 0.05f || water.DepthAt(terrain, at + way * UpTheBeachM) > 0.05f || !Inside(terrain, at + way * UpTheBeachM)) continue;
+                    at += way * UpTheBeachM;
+                    goal = new Vector3(at, terrain.GroundHeightAt(at.X, at.Y));
+                    return true;
+                }
+            return false;
+        }
+
+        /// <summary>⛔ Past the terrain's edge there is no water either, and no beach.</summary>
+        private static bool Inside(Fdp.Toolkit.Terrain.TerrainWorld terrain, Vector2 at)
+            => at.X > terrain.BoundsMin.X && at.Y > terrain.BoundsMin.Y && at.X < terrain.BoundsMax.X && at.Y < terrain.BoundsMax.Y;
 
         /// <summary>⭐ <c>CE-2236</c> — Shelter: he runs upright to the point inside; the mover opens a closed door on the way
         /// (<c>DoorPassageSystem</c>). Arrived — or inside the footprint and clear of the doorway — he is in; the way failing sends him to cower. Running.</summary>
@@ -1929,6 +1993,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiCondition]
         public static bool WitnessDue(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
         {
+            if (Fdp.Toolkit.Terrain.Swim.IsSwimming(world, self)) return false;   // ⭐ CE-13481 — nobody phones while he swims
             if (p.WitnessHeardWithinM <= 0f) return false;
             if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()
                 || !world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return false;   // he remembers no blast
@@ -2182,11 +2247,11 @@ namespace Hrot.AI.Behaviors.Brains
 
         [SharedAiCondition]
         public static bool PanickedAndFlees(ref CivilianParams p, Entity self, EntityRepository world)
-            => Panicked(ref p, self, world) && !Frozen(in p, self);
+            => Panicked(ref p, self, world) && (!Frozen(in p, self) || Fdp.Toolkit.Terrain.Swim.IsSwimming(world, self));   // ⭐ CE-13481 — nobody freezes out of his depth
 
         [SharedAiCondition]
         public static bool PanickedAndFrozen(ref CivilianParams p, Entity self, EntityRepository world)
-            => Panicked(ref p, self, world) && Frozen(in p, self);
+            => Panicked(ref p, self, world) && Frozen(in p, self) && !Fdp.Toolkit.Terrain.Swim.IsSwimming(world, self);
 
         /// <summary>⭐ <c>CE-13312</c> — his drop is over.</summary>
         private static bool Dropped(in DropState ws, EntityRepository world) => ws.Until != 0 && world.SimulationTime >= (double)ws.Until;
