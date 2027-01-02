@@ -11,8 +11,6 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
-⭐ **`2027-01-02` 15:50 — the user: no OSM re-import for benches / POIs now** (*"We are almost exclusively using demo city green, so it's probably okay for now. No need to re-import anything else at this time."*): the importer reads `amenity=bench` (facing, capacity — CE-13304 / CE-13480), but the 27 other terrains stay as they are; don't dispatch a re-import unless the user asks.
-
 ⭐ **`2027-01-02` 14:04 hourly check** — merged tutorial 2, behaviors 2, unreal-ig 5, terrain 1, aero 2, drone 3, ship 2; checks OK; unread notes 1: ✅ backend CE-13484 `ir-incident-medics` 13/13 again (both KNOWN RED rows too; cured by the range, not bisected — accepted: the row's DONE WHEN is the scenario). Progress: behaviors CE-13489 (first aid after the ladder rescue, a civilian at the window) · tutorial CE-13491/13492 designs · drone CE-13486 (a calm buffalo is seen: the vision solver gets the live TKB) · aero CE-13434 / 13461 · ship CE-13487 · unreal-ig U-104 (smooth turns ≤ 300°/s, the second round of IG fixes). User asked today: garages → unreal-ig note; the square's fire → CE-13495.
 
 ⭐ **`2027-01-02` 13:04 hourly check** — merged ui 1, tutorial 2, behaviors 1, backend 2, terrain 1, aero 1, ship (tracker); checks OK; unread notes 0 (the police shouts routed 13:40 → tutorial CE-13494). Progress: ship CE-13487 / 13490 (the patrol drives its prisoner away, pistols holstered) · tutorial CE-13491 / 13492 (the stolen car searched first) · behaviors CE-13489 (the fire commander calls ManDown) · backend CE-13446 `pl-rush-hour` 6 / 8 · terrain CE-13468 · aero CE-13461 bends · ui CE-13488 next · drone CE-13486 (quiet since 11:36).
