@@ -479,6 +479,9 @@ namespace Hrot.AI.Behaviors.Brains
                 SetBeacon(world, self, false);
                 return NodeStatus.Running;
             }
+            // ⭐ CE-13434 — "arrived" is within the move's radius (8 m), its hull still drives to the point itself: at its stand it stops there. 📐 lc-showcase-square, 345 s: 3 m short of the stand it crept on, turned across the street onto it and stood
+            //   so for good, people before it, in the way of every other
+            if (leg == Leg.ToStand && p.RoundStep == Vector3.Zero && !InTheTraffic(world, self)) LocomotionMoveTo.Stop(world, self);
             Advance(ref s, Next(leg));
             if ((Leg)s.Leg == Leg.Done)
             {

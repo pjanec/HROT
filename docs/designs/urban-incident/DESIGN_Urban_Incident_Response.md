@@ -2804,6 +2804,7 @@ sequenceDiagram
 | a place was held for good, by vehicles long gone | `FreePlaces`: free once the holder is no living vehicle of the HQ, a stand also once its ambulance has left the scene with a casualty |
 | 4 waiting places for 8 vehicles, the rest sent to the first one: 📐 five at (650, 510), the first contact there | waiting places up to 160 m from the rendezvous (was 80): 📐 each vehicle its own, in three streets |
 | the stand is a point in the MIDDLE of the road: 📐 each drove up level with it, turned square across the street and stood so (31°, 47°, 54°) | level with it in its own lane, along the street, it stops there (`LevelWith`) |
+| "arrived" is within 8 m of the stand, its hull drove on to the point itself: 📐 `lc-showcase-square`, 345 s: 38° across the street on it, held there by people for good | arrived ⇒ it stops there (not at an accident, where the place is in the closed lane) |
 | the exit road is the rendezvous: 📐 the loaded ambulance drove 130 m north and back through the scene to a hospital in the west, bumping a parked one | straight home when the exit road makes the way more than 40 m longer |
 | two that meet: nothing braked for one coming the other way, and two nose to nose each waited for the other | Motion Domains §5f.3 |
 | a run on its own way stood still with its move on and nothing noticed: 📐 drone's `tut-119` | after 20 s still it asks for the move again, with fresh tries to get free |
