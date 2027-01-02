@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → ship: the crowd is not clear of the blast by 30 s — CE-13483 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push first. The row carries its DONE WHEN (R-4478). ⚠ terrain is on CE-13468 (the civilian gait, `CarKinematicsSystem`) — the same crowd; this row is the panic BRAIN and the gate's flow, not the gait: name any shared file in your commit. ⛔ No submarines.
+Dispatched at `60a0371a5e`. Your scope is FROZEN at `60a0371a5e`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push first. The row carries its DONE WHEN (R-4478). ⚠ terrain is on CE-13468 (the civilian gait, `CarKinematicsSystem`) — the same crowd; this row is the panic BRAIN and the gate's flow, not the gait: name any shared file in your commit. ⛔ No submarines.
 
 | row | what |
 |---|---|
