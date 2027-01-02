@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: the dispatch radio — CE-13499 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Before CE-13430 (T119). Mark `🟡 BUILDING` + push first. The row carries its DONE WHEN (R-4478). Check the design's three diagrams and report match / deviation. ⚠ The incident book's writers (`IncidentMachine`, `IncidentScene`) are also touched by behaviors (CE-13489, CE-13495) — name shared files in your commits. ⛔ No submarines.
+Dispatched at `77374ef385`. Your scope is FROZEN at `77374ef385`; documents that change after it are FYI only. ⭐ Before CE-13430 (T119). Mark `🟡 BUILDING` + push first. The row carries its DONE WHEN (R-4478). Check the design's three diagrams and report match / deviation. ⚠ The incident book's writers (`IncidentMachine`, `IncidentScene`) are also touched by behaviors (CE-13489, CE-13495) — name shared files in your commits. ⛔ No submarines.
 
 | row | what |
 |---|---|
