@@ -229,6 +229,25 @@ namespace Hrot.Map.Common.Tests
             Assert.Contains("Platon", ex.Message);
         }
     
+        /// <summary>⭐ <c>CE-13481</c> (DESIGN_Sea_Animals SA-1) — the dolphin (719) and the shark (720): life forms in the water, sea animals by class, never a person; they move as <c>SeaAnimal</c> with their own brain, neutral.</summary>
+        [Theory]
+        [InlineData(719, 16)]
+        [InlineData(720, 17)]
+        public void CE13481_TheSeaAnimals_AreAnimalsInTheWater_WithTheirOwnBrain(long type, int species)
+        {
+            var tkb = new TkbDatabase();
+            Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(tkb);
+            var t = tkb.GetByType(type)!;
+            Assert.Equal((3, 4), (t.DisType.Kind, t.DisType.Domain));
+            Assert.Equal("SeaAnimal", EntityClassTable.Default.MostSpecific(t.DisType)!.Name);
+            foreach (var man in new[] { "Infantry", "Civilian", "SecurityForce" }) Assert.False(EntityClassTable.Default.ChainContains(t.DisType, man));
+            Assert.Equal(LocomotionClass.SeaAnimal, t.GetDescriptor<LocomotionDto>()!.Class);
+            Assert.Null(t.GetDescriptor<VehicleParametersDto>());
+            Assert.Equal("SeaAnimalHsm", t.GetDescriptor<BehaviorProfileDto>()!.DefaultBehavior);
+            Assert.Equal(ForceId.Neutral, t.GetDescriptor<BehaviorProfileDto>()!.Faction);
+            Assert.Equal((byte)species, t.GetDescriptor<AnimalTemperamentDto>()!.Species);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-4623</c> AB-1 (DESIGN_Animals §4a, AR-19) — every animal type 700…711 is in the built-in TKB with its DIS, its MOST SPECIFIC class is
         /// its species (never a person class), its chain holds <c>LandAnimal</c> or <c>AirAnimal</c> and NEVER <c>Infantry</c> / <c>Civilian</c> /

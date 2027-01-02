@@ -1556,7 +1556,7 @@ unload per vehicle kind.*
 | ⭐ the paramedic, pilot and crewman STAY ABOARD | the ground ambulance's rule (CE-13348: only the hurt are admitted; the crew ride on) — one rule for both carriers; a flight crew returns to its machine for the next call, and a man left on a roof with no way into the building reads worse than a crew with its aircraft. ⛔ Not decided by the user yet — named in the note |
 | the hold ends once no CASUALTY rides — for an ambulance-service flyer at a hospital only | ⛔ a troop helicopter unloading near a hospital keeps "nobody alive aboard" |
 
-#### 20.1f The medics never finish at the armed response — measured; ① ② DECIDED A / A by the user `2027-01-02` *(behaviors, `2027-01-01`; CE-13462; build-state: DESIGN)*
+#### 20.1f The medics never finish at the armed response — measured; ① ② DECIDED A / A by the user `2027-01-02` *(behaviors, `2027-01-01`; CE-13462; build-state: BUILT `2027-01-02` — ① and ② PASS)*
 
 📐 Measured live, `lc-showcase-armed-response` (HTTP probe every 5 s, 180–470 s; the user's own recording `ca675169` is on unreal-ig's node):
 
@@ -1622,7 +1622,7 @@ leaving, for the crew going back, and for the admission.*
 | ② the run comes back for the dead | ✅ BUILT — home at 313.8 s with bodies at its stand ⇒ back to it |
 | ② the crew rides back and gets out again | ✅ BUILT — both out again at 364.3 s (📐 two defects found and fixed on the way: the ride-back check froze a medic 9 m short of the door; the LOADER's order ended on boarding) |
 | ② a body goes on the stretcher | ✅ BUILT — no kneel; ⭐ carried, never told to walk (📐 `FirstStep` gave a body CE-15056's walking step: its medic waited for it to walk from 209 s to the end) |
-| ② **the lift** | ⛔ **BLOCKED on a ruling**: `Embarkation.TryEmbark` — a person carrier takes only an INCAPACITATED passenger (**R-2009 C3**, `DESIGN_Entity_Interactions` §7.4) ⇒ every lift of a body is refused and the medic retries for good (📐 step 1 Running, nothing in his arms, 330–480 s). **R-4462** says the dead go *"by the same ambulances and stretchers"* ⇒ ⭐ lean: C3 reads *"a man DOWN: incapacitated or dead"*. Blast radius: the person carrier's one gate; the casualty offer is used by the medics and the police's `SecureScene` (first aid, out of a fire) |
+| ② **the lift** | ✅ **BUILT `2027-01-02` — R-4483** (user: *"yes to both leans"*): C3 reads *a man DOWN — incapacitated or dead*, one gate in `Embarkation.TryEmbark` (rail `PersonCarrierTests.R4483_*`). 📐 `lc-showcase-armed-response`: both guards ride the ambulance (472 / 476 s). ⛔ SUPERSEDED below: **BLOCKED on a ruling**: `Embarkation.TryEmbark` — a person carrier takes only an INCAPACITATED passenger (**R-2009 C3**, `DESIGN_Entity_Interactions` §7.4) ⇒ every lift of a body is refused and the medic retries for good (📐 step 1 Running, nothing in his arms, 330–480 s). **R-4462** says the dead go *"by the same ambulances and stretchers"* ⇒ ⭐ lean: C3 reads *"a man DOWN: incapacitated or dead"*. Blast radius: the person carrier's one gate; the casualty offer is used by the medics and the police's `SecureScene` (first aid, out of a fire) |
 
 
 

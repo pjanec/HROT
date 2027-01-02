@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 16 (CE-13385) - the traffic stop: a speeder ticketed and let go, a weaving (drunk) driver arrested. Realism rows (R-3130). Anchors: each patrol at its stand behind the stopped car (it gets there only once the car stood 2 s).",
+ "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 16 (CE-13385) - the traffic stop: a speeder ticketed and let go, a weaving (drunk) driver arrested. Realism rows (R-3130). Anchors: each patrol at its stand behind the stopped car (it gets there only once the car stood 2 s); Patrol A's is its distance to the car, not a place on the map (CE-13482: the car now pulls over one block earlier).",
  "runFor": 240,
  "golden": {
   "every": 5
@@ -13,11 +13,11 @@
    "value": 1
   },
   "patrolAStands": {
-   "on": "field",
+   "on": "close",
    "who": "Patrol A",
-   "path": "SimTransform.Position.1",
-   "op": ">=",
-   "value": 155
+   "from": "Speeder",
+   "m": 11,
+   "for": 3
   },
   "patrolBStands": {
    "on": "field",

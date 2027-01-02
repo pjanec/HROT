@@ -69,6 +69,25 @@ namespace Hrot.SimHost.Tests
             Assert.True(stop.Y > 55f + TrafficStops.JunctionClearM && stop.Y <= 150f - TrafficStops.JunctionClearM + 0.5f, $"between the junctions: {stop}");
         }
 
+        /// <summary>⭐⭐ <c>CE-13482</c> — a PARKED patrol asks for no beat and drives nowhere, and still goes after a speeder; one on its beat asks for its first leg. 📐 s6-traffic-stop: the "parked" patrol drove off and met the speeder in
+        /// a side street. 🔴 Red-proof: <c>Parked</c> not looked at ⇒ the parked one asks for a leg.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13482_AParkedPatrol_StandsAndWatches(bool parked)
+        {
+            var car = Patrol();
+            _w.AddComponent(car, new Fdp.Toolkit.Behavior.Components.LocomotionChannel());
+            var block = default(CityPatrolBehavior.Blackboard);
+            CityPatrolBehavior.Resolve(new Hrot.Map.Definitions.Behavior.CityPatrolParamsJsonDto { Parked = parked }, ref block, _w, car);
+            for (int i = 0; i < 5; i++) { _w.SetSimulationTime(10f + i); CityPatrolBehavior.Patrol(ref block.Patrol, car, _w); _w.FlushCommandBuffers(); }
+            Assert.Equal(!parked, block.Patrol.Cruise.Sensor.IsValid);
+            Assert.Equal(0, _w.GetComponentRO<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(car).ActiveAction);
+            CarAt(new Vector3(20, 0, 0), TrafficStops.TownLimitMps * 2f);
+            for (int i = 0; i < 5; i++) { _w.SetSimulationTime(20f + i); CityPatrolBehavior.Patrol(ref block.Patrol, car, _w); _w.FlushCommandBuffers(); }
+            Assert.NotEqual(0, (int)block.Patrol.Stop.Phase);
+        }
+
         /// <summary>⭐⭐ <c>CE-13402</c> — "speeding" is over the limit of the car's OWN road: on demo-city-green 62 km/h is speeding on a 50 street and lawful on a
         /// 60 avenue. ✅ Red-proof (compiling): the town's limit for every road ⇒ the avenue car is "speeding" ⇒ red.</summary>
         [Fact]

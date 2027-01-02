@@ -242,6 +242,48 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(((byte)BreakUpFightBehavior.Phase.Arrest, s.A), (s.So.Phase, s.So.Suspect));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13472</c> ⑥ (R-4484) — nobody fights any more and a man lies hurt: the officer does not get back into his car, he gives him first aid, then stays by him, standing, until the
+        /// ambulance has him. 🔴 Red-proof: <c>Attends</c> returning false ⇒ he boards at once.
+        /// </summary>
+        [Fact]
+        public void CE13472_AManLeftHurt_IsTreated_AndTheOfficerStaysUntilTheAmbulanceHasHim()
+        {
+            var s = new Street(withOfficer: true);
+            s.LastA = s.LastB = NodeStatus.Success;
+            s.W.AddComponent(s.B, new BehaviorState());
+            s.W.AddComponent(s.B, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            s.W.GetComponentRW<Health>(s.B).Current = 20f;
+            for (int i = 0; i < 600 && s.So.Phase != (byte)BreakUpFightBehavior.Phase.Stay; i++) s.Tick(officer: true);
+            Assert.Equal(((byte)BreakUpFightBehavior.Phase.Stay, s.B), (s.So.Phase, s.So.Hurt));
+            Assert.Equal(1, s.W.GetComponentRO<EffectState>(s.B).Stabilised);
+            Assert.Equal(GestureKind.None, Gestures.Of(s.W, s.Officer));
+            s.Run(20.0, officer: true);
+            Assert.Equal((byte)BreakUpFightBehavior.Phase.Stay, s.So.Phase);   // he waits with him
+
+            var ambulance = s.W.CreateEntity();
+            s.W.AddComponent(ambulance, new SimTransform { Position = new Vector3(8f, 0f, 0f), Rotation = Quaternion.Identity });
+            s.W.AddComponent(ambulance, new PassengerBuffer());
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.W, s.B, ambulance));
+            s.Run(1.0, officer: true);
+            Assert.Equal((byte)BreakUpFightBehavior.Phase.Board, s.So.Phase);
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> ⑥ — wounded in the fight he lowers his fists. 📐 <c>s6-street-fight-hurt</c>: they stayed up for good, and the officer took him for the one who keeps on instead of
+        /// helping him. 🔴 Red-proof: the line dropped.</summary>
+        [Fact]
+        public void CE13472_WoundedInTheFight_HeLowersHisFists()
+        {
+            var s = new Street();
+            s.W.AddComponent(s.B, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            s.W.GetComponentRW<Health>(s.B).Current = 20f;
+            Gestures.Set(s.W, s.B, GestureKind.FistRaised);
+            var p = default(CivilianBehavior.CivilianParams);
+            var ws = default(CivilianBehavior.WoundedState);
+            CivilianBehavior.Casualty(ref p, ref ws, s.B, s.W);
+            Assert.False(s.Fists(s.B));
+        }
+
         /// <summary>⭐ Both stop ⇒ nobody is arrested, the officer gets back into his car. Nobody there at all ⇒ the same. 🔴 Red-proof: Settle goes on to the arrest.</summary>
         [Theory]
         [InlineData(true)]

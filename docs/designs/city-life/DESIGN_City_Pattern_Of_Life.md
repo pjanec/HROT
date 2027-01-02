@@ -726,6 +726,18 @@ the aisle beside the arc and looped; a square corner into the aisle ⇒ 3.6 m ov
 `BayTurnInTests` (2, red-proved: the arc's centre on the wrong side). `pl-open-lot` ① ② PASS + golden, stepped-hash 1/4/8 STATE EQUAL; `pl-lot-full` PASS. ⏳ ③–⑤ (driver out,
 the stay, the leave) next.
 
+**③–⑤ the visit — WIP `2027-01-02`** — `ParkInBayNodes.Visit` after the park: the driver (`TrafficStopTalkBehavior.DriverOf`) is told `AlightAndWalk` to the authored `walkTo` (the
+shop's front, `shop-b` (220, 154.5)); the stay starts when he is THERE (📐 counted from his getting out, a 20 s stay turned him back half-way); then `Embark` back, `BayNodes.ReleaseBay`
+(new: the car's own `BayRequest` with `Op = Release`), and a move to `leave`. Orders to the driver after the phase (R-4212). The shoppers are household cars (1057: a real driver; the
+1002 civilian car's driver is abstract). `LocomotionMoveTo.Stop` holds the car once parked. 📐 **Measured:** ③ a driver gets out and reaches the shop ✅ · ② 🔴 Shopper 1 stops
+0.54 m past its centre (row ≤ 0.5; it passes the centre at 0.23 m and rolls on — arrival at 0.15 m made it hunt for 40 s) · ② 🔴 Shopper 2, parking BESIDE a parked car, is pushed
+off its arc past the mouth and out of the lot — ⛔ NOT backend's: committed `5fa065d92d` passed both; after the `07:04`–`08:15` merges committed HEAD fails Shopper 2 alone (aero's
+CE-13461 / CE-13470 avoidance; `43f1681bf7` reverted alone does not fix it) — [note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13446_Parking_Beside_A_Car.md) ·
+④⑤ — **as built (same day):** after he is aboard, `SettleSeconds` 4 (📐 driving at once, the car was held with him in its door and the move failed blocked in 1.5 s), then it
+BACKS OUT 5.5 m along its own heading (`LocomotionMoveTo.Issue(reverseAllowed)`; 📐 nose in against the lot's edge, a forward leave failed blocked), gives its bay back, and drives to `leave`;
+a held leg is tried twice more. The turn-in's path ends 0.35 m short of the centre (`BayStopShortM`, the hull's roll after arrival: 📐 0.54 m past without it). ✅ **Shopper 1: ① ② ③ ④ ⑤ all
+PASS** (at the shop 58 s, back in 89 s, home, bay Released — the freed row red-proved: the release skipped). 🔴 Shopper 2's rows wait on the parking-beside-a-car regression (reported).
+
 **B-5 / B-6 + the planner as built `2027-01-02` (WIP)** — ✅ approved ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13446_B5_B6.md)). `Urban_HouseholdCar` **1057** (TKB, `CityCar`, a civilian
 at the wheel, default task `CarTrip`; DIS as the civilian car; ⛔ not 1003, retired) · `TripLeg.Leg` (`TripLegKind` Awaiting / Switch / GarageIn / ParkHidden) + `Row`, on the wire · `CarTripBehavior`
 (one node over `GarageNodes.Out / In`, the order move, `VanishWhereHidden`) · `HouseholdPlannerBehavior` (≤ 4 authored rows on the marker's blackboard; the scenario clock's minute; the car made

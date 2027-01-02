@@ -83,6 +83,41 @@ namespace Hrot.SimHost.Tests
             Assert.True(Vector3.Distance(Goal(), Hide) < 0.1f);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13478</c> — at his escape he asks the cover EQS for a place the street he fled cannot see (<c>FindCoverFromTarget</c>, aimed at where he ran from), runs on
+        /// to it and hides there; with no answer he hides where he stands, as before. 📐 lc-showcase-street-robbery (the user, live): he crouched on an open lawn.
+        /// 🔴 Red-proof: the cover ask removed ⇒ he hides at the escape point, never at the cover.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13478_AtHisEscape_HeHidesWhereTheStreetCannotSeeHim(bool answered)
+        {
+            var cover = new Vector3(70f, 66f, 0f);
+            _s.Phase = (byte)StreetRobberyBehavior.Phase.Flee; _s.RanFrom = Vector3.Zero;
+            Stand(Hide);
+            _s.Walking = 1; _s.WalkTo = Hide;                                                // he is at the escape point, his run done
+            _w.GetComponentRW<LocomotionChannel>(_robber).Status = NodeStatus.Success;
+            Tick(); Tick();
+            Assert.Equal(StreetRobberyBehavior.Phase.Flee, Phase);                          // asking, not hiding yet
+            if (answered && _s.Cover.IsValid && _w.IsAlive(_s.Cover.ChildId))
+            {
+                var buffer = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = 1, LastUpdateTick = 7 };
+                buffer.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = cover.X, PositionY = cover.Y, PositionZ = cover.Z };
+                if (_w.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(_s.Cover.ChildId)) _w.SetComponent(_s.Cover.ChildId, buffer); else _w.AddComponent(_s.Cover.ChildId, buffer);
+                Tick(); Tick();
+                Assert.True(Vector3.Distance(Goal(), cover) < 0.1f, $"⭐ on to the cover: {Goal()}");
+                Stand(cover);
+                _w.GetComponentRW<LocomotionChannel>(_robber).Status = NodeStatus.Success;   // the last run done
+                Tick(); Tick();
+                Assert.Equal(StreetRobberyBehavior.Phase.Hide, Phase);
+                return;
+            }
+            Assert.False(answered, "the ask made its sensor");
+            Tick(StreetRobberyBehavior.CoverAskSeconds + 0.5); Tick(); Tick();
+            Assert.Equal(StreetRobberyBehavior.Phase.Hide, Phase);                          // no answer: he hides where he is
+        }
+
         /// <summary>She does not give it up, or she gets away: he does not fire and does not stand there, he runs without it. 🔴 Red-proof: his patience gone ⇒ he threatens her for ever.</summary>
         [Theory]
         [InlineData(true)]
