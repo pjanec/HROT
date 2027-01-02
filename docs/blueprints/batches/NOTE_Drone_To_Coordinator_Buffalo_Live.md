@@ -27,3 +27,5 @@ Answers [the handoff](HANDOFF_Coordinator_To_Drone_Buffalo_Live.md).
 **Lesson:** a regression run always takes the same path. A chance situation needs several real-time runs.
 
 **Seen, not fixed:** `POST /cluster/transition {"target":"OperatingLive"}` from a replay with no units in it: afterwards that exercise's recording in the node's own folder read 87 s instead of 300. The archived copy was whole. Not investigated.
+
+**Smoke** (`f5f44a5f08`, for CE-13482, CE-13479 and CE-13486): 76 / 78, 0 red, 0 VOID, 90 min; no result: `audio-glass`, `tr-station-screens-bad-pin` (they need a display).

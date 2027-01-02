@@ -9,7 +9,17 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 0. Now *(`2027-01-02` 05:50)*
+## 0. Now *(`2027-01-02` 15:20)*
+
+| row | state |
+|---|---|
+| **CE-13482** the traffic stop after the taxi · **CE-13479** the held suspect | DONE ([NOTE](NOTE_Drone_To_Coordinator_Held_Suspect_And_Traffic_Stop.md)) |
+| **CE-13486** the buffalo in the live run | DONE ([NOTE](NOTE_Drone_To_Coordinator_Buffalo_Live.md)) |
+| **CE-13430** tutorial T119 | 15 of 16; the last row waits for aero's CE-13434 |
+
+Smoke 76 / 78, 0 red (the usual two without a display). idle — waiting for a handoff, and for CE-13434. Self-wake-up: on, hourly at :31.
+
+## 0c. Before *(`2027-01-02` 05:50)*
 
 | row | state |
 |---|---|
@@ -18,7 +28,7 @@ related-designs:
 | **CE-13430** tutorial T119 | 15 of 16; the last row waits for CE-13434 ([NOTE](NOTE_Drone_To_Coordinator_T119_After_Aeros_Fix.md)) |
 | CE-13446 household trips | moved to backend |
 
-Smoke 76 / 78 (the usual two without a display). idle — waiting for a handoff, and for CE-13434. Self-wake-up: on, hourly at :31.
+Smoke 76 / 78 (the usual two without a display).
 
 ## 0b. Before *(`2026-12-31`)*
 
