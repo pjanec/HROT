@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: BUILDING — pack + cues built (§6 1–2); the pilot and the sweep next
-updated: 2026-12-12 (first version — behaviors; R-2157)
-current-answer: §1 decision · §3 the pack · §4 the new cues · §5 diagrams · §6 build order and pilot
+updated: 2027-01-02 (§4a the WALKING pack W1–W4 — terrain, CE-13468) · 2026-12-12 (first version — behaviors; R-2157)
+current-answer: §1 decision · §3 the pack · §4 the new cues · §4a the walking pack · §5 diagrams · §6 build order and pilot
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -10,6 +10,7 @@ related-designs:
   - DESIGN_Urban_Fight_Suite.md — OWNS the realism rubric (never / timeline / outcome / review, §1); this pack makes its layer-1 "never" rows COMMON to every combat scenario instead of copied per scenario
   - DESIGN_Open_Field_Suite.md — the open-ground twin; its L1 rows move into the pack
   - ../../DESIGN_Scenario_Regression.md — OWNS the check grammar and its one parser (ScenarioChecks.Parse); this pack adds the `realism` key and three cues there (§3 grammar rows point here)
+  - ../motion-models/DESIGN_Motion_Domains.md — §5o OWNS the civilian gait the walking pack (§4a) judges (CE-13468)
   - DESIGN_Squad_Tactics.md — §7.6.1 the rush / hold-on-arrival behaviour (CE-2537, CE-2538) the new cues judge
 -->
 
@@ -65,6 +66,19 @@ from disk** — the cluster tier reads checks from the source tree, a test host 
 | `flicker` `what: stance` | his `StanceIntent.TargetStance` changed ≥ `count` times within the last `within` s | the sampled component (every tier) | going prone at a post is ONE change, never a flicker |
 | `flicker` `what: heading` | his yaw reversed direction ≥ `count` times within `within` s, each swing > `deg` | `SimTransform` rotation | a turn to a new threat is one swing |
 | `slow` | he moved (≥ 0.3 m over the last 1 s) but slower than `speed`, upright, while a live enemy in the fight SEES him (`SightNow.Sees`, as `exposed`), for `for` s | position + the exposed sight test | editor tier only, as `exposed` |
+
+### 4a. The WALKING pack — "nobody walks like that" *(terrain, `2027-01-02`, CE-13468; build-state: BUILT)*
+
+`"realism": "walking", "walkers": "<who>"` merges four `never` rows, from 1 s on, over the walkers (`realismOff` waives one with a reason). They are `flicker` cues with a gait `what`, judged per live walker each sample (0.25 s) in the editor tier (`ScenarioVerification.GaitBreaks`; only `VehicleClass.Pedestrian`, not down, not aboard):
+
+| row | `what` | holds when | default |
+|---|---|---|---|
+| W1 | `backward` | moving at `speed` or more, more than `deg` off his heading, for `for` s | 0.3 m/s · 120° · 1 s |
+| W2 | `creep` | moving above 0.01 m/s but under `speed`, for `for` s | 0.3 m/s · 2 s |
+| W3 | `snap` | walking (≥ `speed`), his heading changed more than `deg` within `over` s | 0.3 m/s · 90° · 0.5 s |
+| W4 | `spin` | standing (< `speed`), his heading turned faster than `deg` per second since the last sample | 0.3 m/s · 180°/s |
+
+📐 First run (before any fix, `ab6fc7363b`): all four red in `lc-showcase-city-life` and `lc-showcase-crowd-panic` — the gait's causes and fixes are [Motion_Domains §5o](../motion-models/DESIGN_Motion_Domains.md).
 
 ## 5. Diagrams
 

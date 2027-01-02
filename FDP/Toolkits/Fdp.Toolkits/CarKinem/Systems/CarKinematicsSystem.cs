@@ -1193,6 +1193,7 @@ namespace CarKinem.Systems
                 bumped = Bumps(about, in @params, pos0, fwd0, pos2D, fwd2D);
                 if (bumped) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
             }
+            if (GaitTrace.On && person) GaitTrace.Line(repo, entity, dt, targetSpeed, desiredVelocity, avoidanceVelocity, fwd0, fwd2D, state.Speed, aimedPerson, lookingPerson, shortStep, lookStep, bent, keptPlanar.HasValue, pos0, pos2D);   // ⛔ TEMP CE-13468 trace
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D,
                 keptPlanar ?? (facingMove ? (state.Speed > 0f ? planarOut : Vector2.Zero) : fwd2D * state.Speed), yawRate, person, dt,
                 bentWalker: person && bent, hull: @params) || bumped || heldBySomeone;
