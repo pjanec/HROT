@@ -233,3 +233,14 @@ sequenceDiagram
 | scenario | `scenarios/demos/weapons-and-fires/ff-callout` 7 / 7 (catches fire · no Firefight before the request · the HQ orders it at 15.25 s · the engine arrives · the crew sprays · ⭐ out by 400 s · ⛔ no fireman hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
 | rail | `SquadManeuverTests.CE2615_AFireServiceRequest_SendsTheFreeFireEngine_Firefight` — red-proved (the water-mount test changed ⇒ no asset ⇒ red); the HQ rails CE13023 / CE13120 / CE2442 / CE5047 7 / 7 |
 | ✅ CE-2615 | all four pieces built (§6.4–§6.7) |
+### 6.7 ⭐ Measured — how a doused fire dies down *(behaviors, `2027-01-02`, CE-13495; 🔒 the user: *"the fire intensity is long time the same, no matter how much water was already sprayed … then suddenly goes away quickly"*)*
+
+📐 `lc-showcase-square`, live, the market hall's ONE spot (radius 13.9 m), sampled every 4 s:
+
+| t (s) | 43 → 152 | 156 | 165 | 177 | 189 | 194 | 198 |
+|---|---|---|---|---|---|---|---|
+| intensity | 1.00 *(no water yet)* | 0.93 | 0.73 | 0.55 | 0.34 | 0.18 | out |
+
+⭐ **HROT's curve is already steady**: the even split and `FireDousing.Douse`'s linear law bring the spot down at about 0.02 per second from the first water to out (45 s). The *"long time the same"* is the 110 s BEFORE the first water (the call, the drive, the hose). ⇒ If the flames look unchanged until they vanish, the IG is not scaling them by `Intensity` — unreal-ig's half. ⛔ No HROT fix.
+⭐ **The rows that keep it so** (both PASS, `lc-showcase-square` and `ir-incident-fire`): *within 30 s of the first water the strongest spot burns at 0.6 or less* · *once doused it never burns near full again* — through the `fire` cue's new `strength: [op, value]` (the strongest burning spot near the point; 0 when none; `ScenarioChecksTests.CE13495_*`).
+

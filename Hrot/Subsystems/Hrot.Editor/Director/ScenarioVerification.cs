@@ -1027,19 +1027,28 @@ namespace Hrot.Editor.Director
         /// <see cref="AnchorSpec.Within"/> of <see cref="AnchorSpec.Point"/> (its disc reaches that far) — every <c>FireState</c> holder (a ground record, a building
         /// record, a wreck), by <c>FireZones.Collect</c> (the one formula). Under <c>never</c> it reads "no fire there". ⚠ The editor tier only (the world).
         /// </summary>
+        [System.ThreadStatic] private static System.Collections.Generic.List<float>? t_strengths;
+
         private bool FireHolds(CheckCue c)
         {
             if (PointOf(c) is not { } p || _w.World is not { } world) return false;
             var fires = t_fires ??= new System.Collections.Generic.List<System.Numerics.Vector4>();
-            fires.Clear();
-            Fdp.Toolkit.Combat.FireZones.CollectSpots(world, Fdp.Toolkit.Combat.FireZones.NowOf(world), fires);
+            var strengths = t_strengths ??= new System.Collections.Generic.List<float>();
+            fires.Clear(); strengths.Clear();
+            Fdp.Toolkit.Combat.FireZones.CollectSpots(world, Fdp.Toolkit.Combat.FireZones.NowOf(world), fires, strengths);
+            float strongest = 0f;
+            bool any = false;
             for (int i = 0; i < fires.Count; i++)
             {
                 if (c.Spec.PointZ is { } pz && MathF.Abs(fires[i].Z - pz) > c.Spec.Dz) continue;   // ⭐ CE-3906 — [x, y, z]: that floor's fire, not the room above or below
                 float dx = fires[i].X - p.X, dy = fires[i].Y - p.Y, r = c.Spec.Within + fires[i].W;
-                if (dx * dx + dy * dy <= r * r) return true;
+                if (dx * dx + dy * dy > r * r) continue;
+                if (c.Strength == null) return true;
+                any = true;
+                if (strengths[i] > strongest) strongest = strengths[i];
             }
-            return false;
+            // ⭐ CE-13495 — strength: the strongest spot there against [op, value]; nothing burning there is strength 0
+            return c.Strength is { } want ? Compare(System.Text.Json.Nodes.JsonValue.Create(any ? strongest : 0f), want.Op, want.Value) : false;
         }
 
         /// <summary>⭐ CE-13446 — an <c>ever</c> exists cue's ids seen so far.</summary>

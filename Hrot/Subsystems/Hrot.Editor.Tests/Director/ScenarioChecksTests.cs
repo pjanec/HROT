@@ -2010,6 +2010,44 @@ public sealed class ScenarioChecksTests
         Assert.Null(new ScenarioVerification(c, null, false, new FakeWorld(), 0).Finish(2, 4).WorldHash);   // a host with no world of its own records none
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-13495</c> — the <c>fire</c> cue's <c>strength</c>: the strongest burning spot near the point against [op, value] (0 when none burns), so a row can say a fire DIES DOWN
+    /// ("down to 0.6 within 20 s of the water" · "never back near full once doused"). A fire held at full strength fails both; one falling steadily passes both; a strength outside
+    /// the fire cue is refused. 🔴 Red-proof (compiles): the strength ignored ⇒ the held fire passes ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CE13495_AFiresStrength_IsJudged(bool diesDown)
+    {
+        using var repo = new EntityRepository();
+        repo.RegisterComponent<SimTransform>();
+        repo.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();
+        var hall = repo.CreateEntity();
+        repo.AddComponent(hall, new SimTransform { Position = new System.Numerics.Vector3(100f, 100f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+        void Burn(float intensity, double now)
+        {
+            var f = new Fdp.Toolkit.Perception.Signatures.FireState();
+            f.TryAdd(new Fdp.Toolkit.Perception.Signatures.FireSpot(0f, 0f, 1f, 10f, (Fdp.Core.SimInstant)0.0, 900f, intensity), now);
+            if (repo.HasComponent<Fdp.Toolkit.Perception.Signatures.FireState>(hall)) repo.SetComponent(hall, f); else repo.AddComponent(hall, f);
+        }
+        var c = Parse("""{ "runFor": 30, "expect": [{"name": "down", "on": "fire", "point": [100, 100, 1], "within": 5, "strength": ["<=", 0.6], "after": 10, "before": 20}, {"name": "never full", "never": {"on": "fire", "point": [100, 100, 1], "within": 5, "strength": [">", 0.95]}, "after": 12}] }""", out var problems);
+        Assert.Empty(problems);
+        var v = new ScenarioVerification(c, null, false, new FakeWorld { World = repo }, 0);
+        for (int t = 0; t <= 30; t++)
+        {
+            repo.SetSimulationTime(t);
+            repo.SetSingletonUnmanaged(new Fdp.Core.GlobalTime { TotalTime = t, DeltaTime = 1f, TimeScale = 1f });
+            Burn(diesDown && t >= 10 ? MathF.Max(0.06f, 1f - 0.05f * (t - 10)) : 1f, t);
+            v.Observe(t);
+        }
+        var verdicts = v.Finish(30, 31).Verdicts;
+        Assert.Equal(diesDown, verdicts.Single(x => x.Name == "down").Ok);
+        Assert.Equal(diesDown, verdicts.Single(x => x.Name == "never full").Ok);
+        Parse("""{ "runFor": 3, "expect": [{"name": "x", "on": "field", "who": "R", "path": "Health.Current", "value": 1, "strength": ["<", 1]}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("strength is a fire cue's", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ CE-4759 LV-2 — <c>live</c> with <c>golden</c> is refused when the checks load, with the §15 sentence. 🔴 Red-proof (compiles): dropping the refusal ⇒ red.</summary>
     [Fact]
     public void Checks_LiveWithGolden_IsRefused()
