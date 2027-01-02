@@ -39,7 +39,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.ShootAnimal, Classes = new[] { "Infantry", "SecurityForce" }, Params = typeof(ShootAnimalParamsJsonDto), Categories = BehaviorCategory.AllMilitary,
             Description = "A marksman shoots one named animal whenever he sees it, until it is down.")]
-        [BTreeDefinition(BehaviorNames.ShootAnimal, Curated = true, Group = "Library/Orders", ParamsType = typeof(ShootAnimalBlackboard))]
+        [BTreeDefinition(BehaviorNames.ShootAnimal, Curated = true, Group = "Library/Combat", ParamsType = typeof(ShootAnimalBlackboard))]
         public static BTreeBuilder<ShootAnimalBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<ShootAnimalBlackboard, BTreeContext>()
                 .Action(bb => bb.State, Shoot);
