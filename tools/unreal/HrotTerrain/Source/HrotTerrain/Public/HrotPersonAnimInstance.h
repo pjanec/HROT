@@ -65,6 +65,7 @@ public:
 	 *  hand's bone frame (ApplyWeapon works it out: a long gun's foregrip, half-way to its muzzle; a pistol's grip) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") bool bLeftHandOnGun = false;
 	FVector LeftGripInHand = FVector::ZeroVector; FName GripHandBone; bool bHasLeftGrip = false;
+	FVector GunFwdInHand = FVector::ForwardVector; bool bPistolGrip = false;   // the barrel's direction in the same frame; a pistol (the palm faces the gun) or a long gun (the palm up under it)
 
 	/** ⭐ the uniform: material SLOT → material on the body (the fighting side's camo — both sides on one body asset). Applied with
 	 *  ApplyMaterials, and again in play. Slots the body does not have are ignored. */
@@ -154,6 +155,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float AimTurnRate = 240.f;
 	/** U-104 G: the left hand onto the gun (copied from the person state) */
 	bool bLeftHandOnGun = false; FVector LeftGripInHand = FVector::ZeroVector; FName GripHandBone;
+	FVector GunFwdInHand = FVector::ForwardVector; bool bPistolGrip = false;
 
 	// the running state (the crossfade from the previous clips, the aim as it turns)
 	float BaseTime = 0.f, UpperTime = 0.f, ActionClock = 0.f;

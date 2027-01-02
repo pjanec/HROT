@@ -43,6 +43,9 @@ namespace
 		float BaseT = 0.f, UpperT = 0.f, PrevBaseT = 0.f, PrevUpperT = 0.f, BaseAlpha = 1.f, UpperAlpha = 1.f;
 		float ActionT = 0.f, ActionW = 1.f, Yaw = 0.f, Pitch = 0.f;
 		bool bLeftGrip = false; FVector LeftGrip = FVector::ZeroVector; FName GripBone;   // U-104 G
+		FVector GunFwd = FVector::ForwardVector; bool bPistol = false;
+		// the left hand's palm normal and finger direction in its own bone frame, from the skeleton's rest pose (palms down), measured once
+		FVector PalmLocal = FVector::ZeroVector, FingersLocal = FVector::ZeroVector, PalmLocalR = FVector::ZeroVector, FingersLocalR = FVector::ZeroVector; bool bHandAxes = false;
 
 		virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override
 		{
@@ -53,7 +56,7 @@ namespace
 			PrevBase = P->PrevBaseAnim; PrevUpper = P->PrevUpperAnim; PrevBaseT = P->PrevBaseTime; PrevUpperT = P->PrevUpperTime;
 			BaseAlpha = P->BaseBlendAlpha; UpperAlpha = P->UpperBlendAlpha;
 			Yaw = P->AimYawNow; Pitch = P->AimPitchNow;
-			bLeftGrip = P->bLeftHandOnGun; LeftGrip = P->LeftGripInHand; GripBone = P->GripHandBone;
+			bLeftGrip = P->bLeftHandOnGun; LeftGrip = P->LeftGripInHand; GripBone = P->GripHandBone; GunFwd = P->GunFwdInHand; bPistol = P->bPistolGrip;
 			ActionT = P->ActionTime >= 0.f ? P->ActionTime : P->ActionClock;
 		}
 
@@ -208,7 +211,18 @@ namespace
 			if (R.GetInt() == INDEX_NONE || U.GetInt() == INDEX_NONE || L.GetInt() == INDEX_NONE || H.GetInt() == INDEX_NONE) return;
 			FCSPose<FCompactPose> CS; CS.InitPose(Output.Pose);
 			const FTransform TR = CS.GetComponentSpaceTransform(R), TU = CS.GetComponentSpaceTransform(U), TL = CS.GetComponentSpaceTransform(L), TH = CS.GetComponentSpaceTransform(H);
-			const FVector Target = TR.TransformPosition(LeftGrip);
+			FVector Target = TR.TransformPosition(LeftGrip);
+			// U-104 G (the police pictures): a PISTOL's support hand mirrors the gun hand - its wrist at the right wrist mirrored across the gun's vertical
+			// plane (the barrel line), so the two hands clasp the grip side by side
+			FVector GFwd = TR.GetRotation().RotateVector(GunFwd).GetSafeNormal();
+			FVector GUp = (FVector::UpVector - GFwd * FVector::DotProduct(FVector::UpVector, GFwd)).GetSafeNormal();
+			FVector GRight = FVector::CrossProduct(GUp, GFwd).GetSafeNormal();
+			if (bPistol)
+			{
+				const FVector Plane = TR.TransformPosition(LeftGrip);   // a point on the barrel line
+				const FVector Pr = TR.GetLocation();
+				Target = Pr - GRight * (2.0 * FVector::DotProduct(Pr - Plane, GRight)) + GFwd * 2.0;
+			}
 			const double Gap = FVector::Dist(Target, TH.GetLocation());
 			static std::atomic<int32> Said{ 0 };
 			if (Said.load() < 12) { ++Said; UE_LOG(LogTemp, Display, TEXT("left hand on the gun: %s's hand %.0f cm from its grip%s"), *GetAnimInstanceObject()->GetOuter()->GetOuter()->GetName(), Gap, Gap > 70.0 ? TEXT(" - left (a one-hand clip)") : TEXT(" - solved")); }
@@ -231,6 +245,47 @@ namespace
 			FTransform NU = TU; NU.SetRotation(DU * TU.GetRotation());
 			FTransform NL = TL; NL.SetRotation(DL * DU * TL.GetRotation()); NL.SetLocation(OutJoint);
 			FTransform NH = TH; NH.SetRotation(DL * DU * TH.GetRotation()); NH.SetLocation(OutEnd);   // the hand turned with its forearm (its grip kept)
+			// U-104 G (the front pictures: an open palm, the fingers up): the support hand turned BY THE GUN - a long gun: the palm up under the handguard,
+			// the fingers round its far side; a pistol: the palm toward the gun from the left, the fingers wrapped down round the right hand
+			if (!bHandAxes)
+			{
+				bHandAxes = true;
+				FCompactPose RefPose; RefPose.SetBoneContainer(&BC); RefPose.ResetToRefPose();
+				FCSPose<FCompactPose> CR; CR.InitPose(RefPose);
+				const FCompactPoseBoneIndex M = Find({ TEXT("middle_01_l"), TEXT("LeftHandMiddle1"), TEXT("mixamorig:LeftHandMiddle1") });
+				if (M.GetInt() != INDEX_NONE)
+				{
+					const FTransform RH = CR.GetComponentSpaceTransform(H);
+					FingersLocal = RH.GetRotation().UnrotateVector((CR.GetComponentSpaceTransform(M).GetLocation() - RH.GetLocation()).GetSafeNormal());
+					PalmLocal = RH.GetRotation().UnrotateVector(FVector(0, 0, -1));   // the rest pose holds the palms DOWN (T / A pose)
+					const FCompactPoseBoneIndex MR = Find({ TEXT("middle_01_r"), TEXT("RightHandMiddle1"), TEXT("mixamorig:RightHandMiddle1") });
+					if (MR.GetInt() != INDEX_NONE)
+					{
+						const FTransform RR = CR.GetComponentSpaceTransform(R);
+						FingersLocalR = RR.GetRotation().UnrotateVector((CR.GetComponentSpaceTransform(MR).GetLocation() - RR.GetLocation()).GetSafeNormal());
+						PalmLocalR = RR.GetRotation().UnrotateVector(FVector(0, 0, -1));
+					}
+				}
+			}
+			if (!FingersLocal.IsNearlyZero())
+			{
+				const FVector Fwd = TR.GetRotation().RotateVector(GunFwd).GetSafeNormal();
+				const FVector Up = (FVector::UpVector - Fwd * FVector::DotProduct(FVector::UpVector, Fwd)).GetSafeNormal();
+				const FVector Right = FVector::CrossProduct(Up, Fwd).GetSafeNormal();
+				// measured (the lab pictures): fingers straight down hung the hand limp under the pistol - the two-hand grip holds them forward-down ~45 deg,
+				// wrapped under the gun hand's fingers, the palm to the right and a little up; a long gun: the palm up, the fingers round its right side
+				FVector WantPalm = (Up * 0.85 + Right * 0.15).GetSafeNormal(), WantFingers = (Right * 0.8 + Fwd * 0.4).GetSafeNormal();   // a long gun
+				if (bPistol && !FingersLocalR.IsNearlyZero())
+				{
+					// the gun hand's own palm and fingers NOW (the clip's), mirrored across the gun's vertical plane: the palms face each other
+					const FVector Fr = TR.GetRotation().RotateVector(FingersLocalR), Pr = TR.GetRotation().RotateVector(PalmLocalR);
+					WantFingers = (Fr - Right * (2.0 * FVector::DotProduct(Fr, Right))).GetSafeNormal();
+					WantPalm = (Pr - Right * (2.0 * FVector::DotProduct(Pr, Right))).GetSafeNormal();
+				}
+				// the rotation taking (fingers, palm) in the bone's frame onto the wanted pair in the component's
+				const FMatrix From = FRotationMatrix::MakeFromXZ(FingersLocal, PalmLocal), To = FRotationMatrix::MakeFromXZ(WantFingers, WantPalm);
+				NH.SetRotation((To.ToQuat() * From.ToQuat().Inverse()).GetNormalized());
+			}
 			Out.Add(FBoneTransform(U, NU)); Out.Add(FBoneTransform(L, NL)); Out.Add(FBoneTransform(H, NH));
 			Out.Sort([](const FBoneTransform& A, const FBoneTransform& B) { return A.BoneIndex < B.BoneIndex; });
 			CS.SafeSetCSBoneTransforms(Out);
@@ -460,6 +515,8 @@ UMeshComponent* UHrotPersonState::ApplyWeapon()
 			const FTransform SocketLocal = So ? So->GetSocketLocalTransform() : FTransform::Identity;
 			LeftGripInHand = SocketLocal.TransformPosition(WeaponOffset.TransformPosition(Grip));
 			GripHandBone = So ? So->BoneName : WeaponSocket; bHasLeftGrip = true;
+			FVector Axis = FVector::ZeroVector; Axis[Ax] = Muzzle[Ax] >= 0 ? 1.0 : -1.0;
+			GunFwdInHand = SocketLocal.TransformVectorNoScale(WeaponOffset.TransformVectorNoScale(Axis)).GetSafeNormal(); bPistolGrip = Len < 30.0;
 		}
 	}
 	UE_LOG(LogTemp, Display, TEXT("left grip: %s %s (socket %s on %s)"), *Owner->GetName(), bHasLeftGrip ? *FString::Printf(TEXT("at %s in %s"), *LeftGripInHand.ToCompactString(), *GripHandBone.ToString()) : TEXT("NONE"),
@@ -517,7 +574,7 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		{
 			NewBase = St->BaseAnim; NewUpper = St->UpperAnim; bBaseLoops = St->bBaseLoops; ActionAnim = St->ActionAnim; UpperRootBone = St->UpperRootBone;
 			ActionTime = St->ActionTime; ActionWeight = St->ActionWeight; AimYaw = St->AimYaw; AimPitch = St->AimPitch;
-			bLeftHandOnGun = St->bLeftHandOnGun && St->bHasLeftGrip; LeftGripInHand = St->LeftGripInHand; GripHandBone = St->GripHandBone;   // U-104 G
+			bLeftHandOnGun = St->bLeftHandOnGun && St->bHasLeftGrip; LeftGripInHand = St->LeftGripInHand; GripHandBone = St->GripHandBone; GunFwdInHand = St->GunFwdInHand; bPistolGrip = St->bPistolGrip;   // U-104 G
 			PlayRate = St->PlayRate; TimeOffset = St->TimeOffset; BlendTime = St->BlendTime; AimTurnRate = St->AimTurnRate; BaseTimeForced = St->BaseTimeForced;
 			BaseBlendForced = St->BaseBlendForced; BaseBlendFrom = St->BaseBlendFrom; BaseBlendFromTime = St->BaseBlendFromTime;
 		}
