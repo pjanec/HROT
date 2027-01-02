@@ -48,7 +48,7 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<USkeletalMesh>> HeldMeshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> HeldAnims;
 	TArray<FSpecies> Species;
-	bool bCatalogued = false, bSaid = false;
+	bool bCatalogued = false, bSaid = false, bSaidTiles = false;
 	double NextSpawnAt = 0, Now = 0;
 	FRandomStream Rng{ 20270102 };
 	void Catalogue();
@@ -58,6 +58,10 @@ private:
 	TArray<FBox2D> WaterTiles; double NextTilesAt = 0;
 	void ScanTiles();
 	bool UnderWater(const FVector2D& XY) const;
+	/** within Cm of a water tile (the shore) */
+	bool NearWater(const FVector2D& XY, double Cm) const;
+	/** U-104 (live 2027-01-02, demo-city-green: "seashore animals are in city park"): a SEA - the tiles cover at least MinSeaKm2; a pond or a river is none */
+	bool bSea = false; double MinSeaKm2 = 0.25;
 	void Spawn(const FVector& At, HrotSea::EKind Kind, double SeaZ, double GroundZ, int32 Count);
 	void Move(FCreature& C, float Dt, double SeaZ);
 };

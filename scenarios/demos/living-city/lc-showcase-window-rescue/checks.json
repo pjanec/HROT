@@ -1,10 +1,15 @@
 {
  "$doc": "docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 10 (CE-13374), shown in the nice city (CE-13400). R-3130: realism rows strict.",
- "runFor": 90,
+ "runFor": 300,
  "golden": {
   "every": 10
  },
  "later": [
+  "Dispatch",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Police station strike 1",
+  "Police station strike 1 #1",
   "Rescue ladder"
  ],
  "expect": [
@@ -88,13 +93,14 @@
    "within": 4
   },
   {
-   "name": "(F6) and lies on the ground there",
+   "name": "(F6) and lies on the ground there — until the ambulance takes him (CE-13489)",
    "on": "field",
    "who": "Man at the Window",
    "path": "SimTransform.Position.2",
    "op": "<",
    "value": 1.0,
-   "atEnd": true
+   "after": "atCcs+3",
+   "before": "loaded"
   },
   {
    "name": "(R3) he is alive all along",
@@ -115,6 +121,64 @@
     "op": "<=",
     "value": 0
    }
+  },
+  {
+   "name": "(CE-13489) the man at the window is a CIVILIAN, no soldier (the user: 'civilian needed')",
+   "on": "field",
+   "who": "Man at the Window",
+   "path": "TkbIdentity.TkbType",
+   "op": "==",
+   "value": 1101,
+   "before": 5
+  },
+  {
+   "name": "(CE-13489) an ambulance comes for him within 120 s of his reaching the pavement",
+   "on": "near",
+   "who": "Hospital strike 1 #1",
+   "point": [
+    478,
+    159,
+    0
+   ],
+   "within": 30,
+   "after": "atCcs",
+   "before": "atCcs+120"
+  },
+  {
+   "name": "(CE-13489) it loads him (R-4483)",
+   "on": "aboard",
+   "who": "Man at the Window",
+   "of": "Hospital strike 1 #1",
+   "after": "atCcs"
+  },
+  {
+   "name": "(CE-13489) and takes him to the hospital",
+   "on": "near",
+   "who": "Hospital strike 1 #1",
+   "point": [
+    172,
+    450,
+    0
+   ],
+   "within": 60,
+   "after": "loaded"
   }
- ]
+ ],
+ "anchors": {
+  "atCcs": {
+   "on": "near",
+   "who": "Man at the Window",
+   "point": [
+    478,
+    159,
+    0
+   ],
+   "within": 4
+  },
+  "loaded": {
+   "on": "aboard",
+   "who": "Man at the Window",
+   "of": "Hospital strike 1 #1"
+  }
+ }
 }

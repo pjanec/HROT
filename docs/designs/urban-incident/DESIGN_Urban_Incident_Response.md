@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../city-life/DESIGN_Dispatch_Radio.md — VOICES the incident book's changes on the radio (called, sent, arrived, clear); owns nothing here
   - ../city-life/DESIGN_Taxi_Service.md — OWNS the taxi service; it reuses this design's stations, launch, HQ lookup and the patrol's cruising legs (a fare is not an incident)
   - ../city-life/DESIGN_City_Director.md — needs an incident that CLOSES and an HQ that holds several (its CD-0): today one per run (§21.5)
   - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — §7 OWNS a vehicle against a vehicle, and the 425 m jump (CE-18118)
@@ -2804,6 +2805,7 @@ sequenceDiagram
 | a place was held for good, by vehicles long gone | `FreePlaces`: free once the holder is no living vehicle of the HQ, a stand also once its ambulance has left the scene with a casualty |
 | 4 waiting places for 8 vehicles, the rest sent to the first one: 📐 five at (650, 510), the first contact there | waiting places up to 160 m from the rendezvous (was 80): 📐 each vehicle its own, in three streets |
 | the stand is a point in the MIDDLE of the road: 📐 each drove up level with it, turned square across the street and stood so (31°, 47°, 54°) | level with it in its own lane, along the street, it stops there (`LevelWith`) |
+| "arrived" is within 8 m of the stand, its hull drove on to the point itself: 📐 `lc-showcase-square`, 345 s: 38° across the street on it, held there by people for good | arrived ⇒ it stops there (not at an accident, where the place is in the closed lane) |
 | the exit road is the rendezvous: 📐 the loaded ambulance drove 130 m north and back through the scene to a hospital in the west, bumping a parked one | straight home when the exit road makes the way more than 40 m longer |
 | two that meet: nothing braked for one coming the other way, and two nose to nose each waited for the other | Motion Domains §5f.3 |
 | a run on its own way stood still with its move on and nothing noticed: 📐 drone's `tut-119` | after 20 s still it asks for the move again, with fresh tries to get free |

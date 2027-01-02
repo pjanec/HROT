@@ -12,6 +12,7 @@
 //                                  "carry": <CarryRole>, "with": <the other row's name> }] }],
 //          "pictures": [{ "at": s, "name", "eye": [x, y, z] (m), "look": [x, y, z] (m) }] }
 #include "HrotDpsWorld.h"
+#include "HrotAnimal.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -72,6 +73,9 @@ bool UHrotDpsWorld::LabTick(double Real)
 		bLabMarkers = J->HasField(TEXT("markers")) && J->GetBoolField(TEXT("markers"));
 		if (J->HasField(TEXT("peopleLod")) && !J->GetBoolField(TEXT("peopleLod")))   // an experiment switch: the people's distance tiers off
 			if (UHrotPeopleLod* Lod = UHrotPeopleLod::Get(this)) { Lod->bEnabled = false; UE_LOG(LogHrotLab, Display, TEXT("lab: people LOD tiers OFF")); }
+		// U-104: the animals' kinds (Start() loads them for a live session; the lab never starts one) - held like the live preload
+		DefaultLife();
+		for (const auto& AK : AnimalKinds) if (UObject* AO = AK.Value.LoadSynchronous()) Preloaded.Add(AO);
 		int32 I = 0;
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("rows")))
 		{
@@ -102,6 +106,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				}
 				MountCategories.Add(R.TypeId, Cats); MountWeaponTypes.Add(R.TypeId, Names);
 			}
+			if (O->HasField(TEXT("sex"))) { const FString Sx = O->GetStringField(TEXT("sex")); R.bSex = true; R.Sex = Sx.Equals(TEXT("female"), ESearchCase::IgnoreCase) ? 2 : Sx.Equals(TEXT("male"), ESearchCase::IgnoreCase) ? 1 : 0; }
 			const FVector3d At = Vec(O, TEXT("at"));
 			R.P = FVector3d(At.X, At.Y, 0);
 			R.Heading = FMath::DegreesToRadians(O->HasField(TEXT("heading")) ? O->GetNumberField(TEXT("heading")) : 0.0);
@@ -118,6 +123,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				St.LinkFrom = Vec(S, TEXT("from")); St.LinkTo = Vec(S, TEXT("to")); St.LinkDuration = float(N(TEXT("duration"), 0));
 				St.SeatIn = S->HasField(TEXT("seatIn")) ? S->GetStringField(TEXT("seatIn")) : FString(); St.Seat = uint8(N(TEXT("seat"), 255));
 				St.HeldLook = uint8(N(TEXT("heldLook"), 0));
+				St.TurnDegPerSec = float(N(TEXT("turn"), 0));
 				R.Steps.Add(St);
 			}
 			LabRows.Add(R); ++I;
@@ -140,6 +146,19 @@ bool UHrotDpsWorld::LabTick(double Real)
 				}
 				// U-102: a hand weapon item, as its TkbType says it (its mount's WeaponType, a hand Look)
 				if (O->HasField(TEXT("handWeapon"))) { HandWeaponTypes.Add(R.TypeId); MountWeaponTypes.Add(R.TypeId, { O->GetStringField(TEXT("handWeapon")) }); MountCategories.Add(R.TypeId, { TEXT("smallarms") }); }
+				// U-104: a vehicle row's (an item's) mounts and its type name, as its TkbType gives them - a placed charge, an unknown category
+				if (O->HasField(TEXT("mounts")))
+				{
+					TArray<FString> Cats, Names;
+					for (const TSharedPtr<FJsonValue>& MV : O->GetArrayField(TEXT("mounts")))
+					{
+						const TSharedPtr<FJsonObject> M = MV->AsObject();
+						Cats.Add(M->HasField(TEXT("category")) ? M->GetStringField(TEXT("category")).ToLower() : FString(TEXT("smallarms")));
+						Names.Add(M->HasField(TEXT("weaponType")) ? M->GetStringField(TEXT("weaponType")) : FString());
+					}
+					MountCategories.Add(R.TypeId, Cats); MountWeaponTypes.Add(R.TypeId, Names);
+				}
+				if (O->HasField(TEXT("typeName"))) TypeNames.Add(R.TypeId, O->GetStringField(TEXT("typeName")));
 				if (O->HasField(TEXT("doors")))
 					for (const TPair<FString, TSharedPtr<FJsonValue>>& D : O->GetObjectField(TEXT("doors"))->Values)
 						DoorSlots.FindOrAdd(R.TypeId).Add(FCString::Atoi(*D.Key), int32(D.Value->AsNumber()));
@@ -153,6 +172,9 @@ bool UHrotDpsWorld::LabTick(double Real)
 				const FVector3d At = Vec(O, TEXT("at")); R.P = FVector3d(At.X, At.Y, 0);
 				R.Heading = FMath::DegreesToRadians(O->HasField(TEXT("heading")) ? O->GetNumberField(TEXT("heading")) : 0.0);
 				FLabStep St; R.Steps.Add(St);
+				// U-104: an animal ("animal": true, its DIS names the family) - walking at "speed" m/s from "walkAt" s, else standing
+				R.bAnimal = O->HasField(TEXT("animal")) && O->GetBoolField(TEXT("animal"));
+				if (R.bAnimal && O->HasField(TEXT("speed"))) { FLabStep W; W.At = O->HasField(TEXT("walkAt")) ? O->GetNumberField(TEXT("walkAt")) : 0.0; W.Speed = float(O->GetNumberField(TEXT("speed"))); R.Steps.Add(W); }
 				LabRows.Add(R); ++I;
 			}
 		// U-97: rounds in flight - {"name", "type", "shape" (DPS MunitionShape number), "typeName" (as its TkbType record), "length" m, "at" [x, y, z above the ground], "vel" [vx, vy, vz]}
@@ -209,7 +231,9 @@ bool UHrotDpsWorld::LabTick(double Real)
 					if (AStaticMeshActor* M = GetWorld()->SpawnActor<AStaticMeshActor>(EnuMToUnreal(FVector(R.P.X, R.P.Y - 0.8, R.P.Z + 0.25)), FRotator::ZeroRotator))
 					{ M->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); M->GetStaticMeshComponent()->SetStaticMesh(Cube); M->SetActorScale3D(FVector(0.5)); }
 			E.bHasEntity = true; E.Domain = R.bVehicle ? SimNetGateway_Protocol_DdsPlayer_DomainGround : SimNetGateway_Protocol_DdsPlayer_DomainPerson;
+			if (R.bAnimal) { E.Domain = SimNetGateway_Protocol_DdsPlayer_DomainAnimal; E.bHasAnimal = true; }
 			E.TypeId = R.TypeId; E.Dis = R.Dis; E.Name = R.Name;
+			if (R.bSex) { E.Sex = R.Sex; E.bHasAppearance = true; }
 			E.bHasPerson = !R.bVehicle;
 		}
 		if (R.bRound)
@@ -223,12 +247,15 @@ bool UHrotDpsWorld::LabTick(double Real)
 		}
 		if (R.bVehicle)
 		{
-			FHrotDpsTrackPoint K; K.T = Clock.Now(Real); K.P = R.P; K.Q = FQuat4d(FVector3d::UnitZ(), R.Heading); K.V = FVector3d::ZeroVector;
+			const FVector3d VFwd(FMath::Cos(R.Heading), FMath::Sin(R.Heading), 0);
+			if (R.bAnimal && S->Speed > 0) R.P += VFwd * double(S->Speed) * Dt;   // U-104: an animal walks
+			FHrotDpsTrackPoint K; K.T = Clock.Now(Real); K.P = R.P; K.Q = FQuat4d(FVector3d::UnitZ(), R.Heading); K.V = R.bAnimal ? VFwd * double(S->Speed) : FVector3d::ZeroVector;
 			E.Track = K; E.Shown = HrotDpsMotion::Extrapolate(K, K.T); E.BlendStart = -1; E.bHasState = true;
 			if (!E.Actor.IsValid()) SpawnIfReady(R.Id, E);
 			if (E.Actor.IsValid() && E.LightMask != R.LightMask) { E.LightMask = R.LightMask; ApplyLights(E); }
 			continue;
 		}
+		R.Heading += FMath::DegreesToRadians(double(S->TurnDegPerSec)) * Dt;   // U-104: a turn on the spot
 		const FVector3d Fwd(FMath::Cos(R.Heading), FMath::Sin(R.Heading), 0);
 		const FLabRow* With = nullptr;
 		for (const FLabRow& O : LabRows) if (!S->With.IsEmpty() && O.Name == S->With) With = &O;
@@ -334,7 +361,7 @@ void UHrotDpsWorld::LabPicture(const FLabPicture& P)
 				UE_LOG(LogHrotLab, Display, TEXT("lab:   %s at %s hidden %d bounds %s .. %s, %.0f m from the eye"), *R.Name, *A->GetActorLocation().ToString(),
 					int32(A->IsHidden()), *B.Min.ToString(), *B.Max.ToString(), FVector::Dist(A->GetActorLocation(), Eye) / 100.0);
 			}
-			else UE_LOG(LogHrotLab, Display, TEXT("lab:   %s has no body"), *R.Name);
+			else { const FEnt* NE = Ents.Find(R.Id); UE_LOG(LogHrotLab, Display, TEXT("lab:   %s has no body (%s)"), *R.Name, NE ? *NE->DrawnAs : TEXT("no entity")); }
 	UE_LOG(LogHrotLab, Display, TEXT("lab: picture %s at %.1f s (frame %d)"), *P.Name, P.At, LabFrames);
 }
 

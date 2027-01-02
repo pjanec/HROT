@@ -193,8 +193,8 @@ namespace Hrot.SimHost.Tests
                 CruiseLegs.Next(ref s, car, _w, new Vector3(50f, 0f, 0f), Vector3.Zero, 400f, 0f);
                 if (dt < 7) Assert.Equal(1, s.HasLeg);
             }
-            Assert.Equal(gives ? 0 : 1, s.HasLeg);
-            Assert.Equal(gives ? 1 : 0, s.Blocked);
+            Assert.Equal(gives ? 2 : 0, s.Blocked);
+            Assert.Equal(gives ? 50f - CruiseLegs.ArrivedM - CruiseLegs.BackUpM : 100f, s.Leg.X, 1f);   // he backs off first, along the way he stands
         }
 
         /// <summary>Whom he calls: the nearest station that dispatches — ordered to, or by its type's standing behaviour. 🔴 Red-proof: only the ordered one is seen ⇒ none.</summary>

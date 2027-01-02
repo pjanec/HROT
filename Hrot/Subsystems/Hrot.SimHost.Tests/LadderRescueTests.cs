@@ -49,6 +49,17 @@ namespace Hrot.SimHost.Tests
             _w.SetComponent(child, b);
         }
 
+        /// <summary>⭐⭐ <c>CE-13489</c> — the ladder rescue ends with first aid where he laid him down (the shared treat step, its usual time), so the man stops bleeding before the ambulance comes.
+        /// 📐 lc-showcase-window-rescue: laid down untreated he bled to death at 117 s. 🔴 Red-proof: no Aid on the blackboard ⇒ red.</summary>
+        [Fact]
+        public void CE13489_TheLadderRescue_EndsInFirstAid()
+        {
+            var block = default(LadderRescueBehavior.LadderRescueBlackboard);
+            LadderRescueBehavior.Resolve(new Hrot.Map.Definitions.Behavior.LadderRescueParamsJsonDto { X = 1f, Y = 2f }, ref block, _w, _man);
+            Assert.Equal(TreatCasualtyNodes.DefaultTreatSeconds, block.Aid.Seconds);
+            Assert.Equal(block.Take.Casualty, block.Aid.Casualty);
+        }
+
         /// <summary>
         /// He asks where, walks to the wall, works there for the whole time, and only then is ONE ladder asked for: on the wall line, facing it, as long as the window needs; he waits until it stands.
         /// 🔴 Red-proofs (compiling): the raise time not waited ⇒ a ladder at once · the type's own length ⇒ 7 m, a way onto the roof · an unfinished ladder counts ⇒ he goes before it can be climbed.
