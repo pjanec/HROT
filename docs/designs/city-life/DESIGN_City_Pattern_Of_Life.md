@@ -705,6 +705,14 @@ scan; red-proved: a stray mention). `pl-lot-full`, `pl-open-lot` PASS.
 | **B-2** | where a household is | the trip table rows ARE the households: authored on the planner (≤ 32: its garage point, car type, the destinations) — PL-18's "household on the civilian's `Home`" deferred (no civilian need exist for a car to leave a garage) | one entity per household — hundreds of idle entities (the user: not idle) |
 | **B-3** | the bay held for a trip that has no car yet | the planner holds it: `BayRequest` asked by the planner for the row, the grant copied into the row; the CAR inherits it by keeping the same holder key (the planner's id + the row) — needs `BayRequest.For` (the row) and the holder key = asker × 64 + row | the car reserves once made — row ⑤ ("granted before its car is made") fails |
 | **B-4** | how a car gets its brain and its trip | the planner's follow-up calls `AskForItem` with `CarTrip` as the task and the trip in the creation attributes (garage, destination, lot/bay, taker = the planner) | a TKB default task on the car type — every civilian car would start a trip |
+**G4 the park move — as built `2027-01-02` (WIP), premise FAILED (R-106: this item stops, the batch goes on)** — `MyBayPoints` (EQS, R-3151: the asker's own granted bay as two points —
+its approach in the aisle and its centre; `BayPointsGenerator` resolves the asker through `EqsContext.Self`, ⚠ 📐 a child sensor's observer is the sensor) · `ParkInBayNodes.ParkInBay` (ask → order
+move to the approach, radius 1.5 → straight to the centre, radius 0.4; the channel released between legs, the `DoorNodes` rule) · `ParkInLot` = reserve → park (📐 its old first leg to the authored
+lot point never ended: the cars crept 3.07 m from it, radius 3). The check grammar's `heading` cue gained an ABSOLUTE form (`"yaw"`, compass) for "nose in ± 10°". 📐 **Measured:** Shopper 2
+stops 0.05 m from its bay centre but **60–90° off the bay's axis** (along the aisle); Shopper 1 tangles with it in the aisle and never parks. ⛔ **G4's premise fails:** the design assumed the car
+reaches the approach point ALIGNED with the bay; it arrives along the aisle, and the approach is only 5.5 m out (half a bay + half an aisle) — less than a car needs to turn 90°. ⇒ **B-7 asked**
+([note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13446_B7_Park_Move.md)).
+
 **B-5 / B-6 + the planner as built `2027-01-02` (WIP)** — ✅ approved ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13446_B5_B6.md)). `Urban_HouseholdCar` **1057** (TKB, `CityCar`, a civilian
 at the wheel, default task `CarTrip`; DIS as the civilian car; ⛔ not 1003, retired) · `TripLeg.Leg` (`TripLegKind` Awaiting / Switch / GarageIn / ParkHidden) + `Row`, on the wire · `CarTripBehavior`
 (one node over `GarageNodes.Out / In`, the order move, `VanishWhereHidden`) · `HouseholdPlannerBehavior` (≤ 4 authored rows on the marker's blackboard; the scenario clock's minute; the car made

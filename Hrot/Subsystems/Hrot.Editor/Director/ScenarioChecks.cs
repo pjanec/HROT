@@ -97,6 +97,8 @@ namespace Hrot.Editor.Director
         public string? Display { get; init; }
         /// <summary>⭐ CE-4751 <c>view</c> — the unit whose heading the display's yaw is compared with (a name, <c>cabin:&lt;id&gt;</c> the vehicle, <c>trainee:&lt;row&gt;/device:n</c>); null = the label alone is judged.</summary>
         public string? YawOf { get; init; }
+        /// <summary>⭐ CE-13446 (pl-open-lot ②) — a <c>heading</c> cue's ABSOLUTE compass heading (0 = north, 90 = east): the unit's heading is judged against it, not against a named time.</summary>
+        public double? Yaw { get; init; }
         /// <summary>⭐ CE-4751 <c>view</c> — how many degrees the display's yaw may differ from <see cref="YawOf"/>'s (default 1).</summary>
         public double Tol { get; init; } = 1d;
         /// <summary>⭐⭐ CE-4754 <c>hud</c>: <c>"element": "hud.own-evaluation"</c> — read the PLAYER HUD's element (the rows <c>PlayerHudLayer.Compose</c> builds for the man the
@@ -1549,6 +1551,7 @@ namespace Hrot.Editor.Director
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
             int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
+            double? headingYaw = null;   // ⭐ CE-13446 — heading: an absolute compass heading
             string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
             bool? inReview = null;   // ⭐ U-3 — gizmo
             bool? planned = null; (string, JsonNode?)? routeLength = null; System.Numerics.Vector2? ends = null, passes = null, avoids = null;   // ⭐ CE-5130 — route
@@ -1627,7 +1630,10 @@ namespace Hrot.Editor.Director
                         if (v is JsonValue svv && svv.TryGetValue<int>(out var sn) && sn is >= 1 and <= ScenarioChecks.MaxScriptedStations) viewStation = sn; else problems.Add($"{where}: station is 1…{ScenarioChecks.MaxScriptedStations}");
                         break;
                     case "display": display = v?.ToString(); break;               // ⭐ CE-4751 — view: shared | own
-                    case "yawOf": yawOf = v?.ToString(); break;                   // ⭐ CE-4751 — view: the unit whose heading the yaw follows
+                    case "yawOf": yawOf = v?.ToString(); break;
+                    case "yaw":                                                   // ⭐ CE-13446 — heading: an absolute compass heading
+                        if (v is JsonValue ywv && ywv.TryGetValue<double>(out var ywd) && ywd >= 0d && ywd < 360d) headingYaw = ywd; else problems.Add($"{where}: yaw is a compass heading, 0..360");
+                        break;                   // ⭐ CE-4751 — view: the unit whose heading the yaw follows
                     case "tol":                                                   // ⭐ CE-4751 — view: degrees
                         tolGiven = true;
                         if (v is JsonValue tolv && tolv.TryGetValue<double>(out var td) && td >= 0d && td <= 180d) tol = td; else problems.Add($"{where}: tol is degrees, 0..180");
@@ -1758,10 +1764,12 @@ namespace Hrot.Editor.Director
             if (on == "heading")   // ⭐ CE-4774 (HC-1) — how far a unit / device turned since a named time, 0..180 degrees the short way round
             {
                 if (parsed.Who == null) problems.Add($"{where}: a heading cue needs who");
-                if (string.IsNullOrWhiteSpace(since)) problems.Add($"{where}: a heading cue needs since (an action, anchor or expectation name)");
+                if (string.IsNullOrWhiteSpace(since) && headingYaw == null) problems.Add($"{where}: a heading cue needs since (an action, anchor or expectation name) or yaw (a compass heading)");
+                if (!string.IsNullOrWhiteSpace(since) && headingYaw != null) problems.Add($"{where}: a heading cue takes since OR yaw, not both");
                 if (frame != null && frame is not ("mount" or "world")) problems.Add($"{where}: a heading cue's frame is mount or world");
                 if (value is not JsonValue hv || !hv.TryGetValue<double>(out var hd) || hd < 0d || hd > 180d) problems.Add($"{where}: a heading cue's value is a number of degrees, 0..180");
             }
+            else if (headingYaw != null) problems.Add($"{where}: yaw belongs to a heading cue");
             else if (frame != null || (since != null && on != "grows")) problems.Add($"{where}: frame and since belong to a heading cue (since also to a grows cue)");
             if (on == "route")   // ⭐ CE-5130 — the path the unit's mover holds
             {
@@ -2006,7 +2014,7 @@ namespace Hrot.Editor.Director
             if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
             if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
             return new CheckCue { Mask = mask, Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, Yaw = headingYaw, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
                                  In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }
     }
