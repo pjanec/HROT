@@ -1,0 +1,394 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "demo-city-green",
+  "description": "What: CE-13480 (City Pattern Of Life section 11) - PARK BENCHES IN THE NICE CITY. Eight people stroll round the middle of the landscape park (north-west of the fight street) and sit on the benches round it; those on one bench talk seated; two passers-by never sit. Judge: they sit on free places, facing the way the bench faces, never two on one place, nothing inside a wall. Look at (275, 525). Check: scripts/scenario-regression.sh lc-park-benches"
+ },
+ "entities": {
+  "13480000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     283.0,
+     525.7,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker A",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     280.1,
+     531.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker B",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     274.3,
+     533.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker C",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     268.9,
+     530.1,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker D",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     267.0,
+     524.3,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker E",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     269.9,
+     518.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker F",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     275.7,
+     517.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker G",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     281.1,
+     519.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Park walker H",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "BenchShare": 1,
+     "BenchMinSeconds": 40,
+     "BenchMaxSeconds": 90,
+     "WanderRadius": 25,
+     "PauseMinSeconds": 5,
+     "PauseMaxSeconds": 15,
+     "TalkShare": 1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     275,
+     560,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 10,
+     "BenchShare": 0
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13480000-0000-4000-8000-000000000021": {
+   "SimTransform": {
+    "Position": [
+     290,
+     500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 10,
+     "BenchShare": 0
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

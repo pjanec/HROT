@@ -938,6 +938,10 @@ namespace CarKinem.Systems
             //   The others still walk round him; only his own avoidance is off.
             bool seated = targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian
                           && Fdp.Toolkit.Combat.Gestures.Of(repo, entity) is Fdp.Toolkit.Combat.GestureKind.Sitting or Fdp.Toolkit.Combat.GestureKind.SittingTalking;
+            // ⭐ CE-13480 (ui, cross-lane) — nor does a civilian taking the LAST step onto an exact place (a move with an arrival radius this small): beside a
+            //   seated neighbour the avoidance walked him round and round, and he sat up to a metre off the bench
+            bool stepsOnto = civilian && @params.Class == VehicleClass.Pedestrian && nav.ArrivalRadius > 0f && nav.ArrivalRadius <= ExactPlaceRadiusM
+                             && Vector2.DistanceSquared(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) <= ExactPlaceStepM * ExactPlaceStepM;
             // ⭐⭐ CE-13434 — and a civilian who stands in the way of a civilian vehicle that has waited for him steps aside
             if (_waiting.Count != 0 && targetSpeed <= 0f && !down && !waitsHurt && !seated && StepsAside(repo, entity, pos2D, tf.Position.Z, in @params, out var aside)) { desiredVelocity = aside; gaitTurnRate = HumanGait.TurnRate; }   // ⭐ CE-13468 — out of a vehicle's way he turns as fast as he can
             // ⭐⭐ R-4485 (CE-13468; supersedes WB-2 "a standing civilian ignores other people") — PEOPLE ARE NOT STATIC PILLARS: a standing civilian YIELDS to whoever is
@@ -945,7 +949,7 @@ namespace CarKinem.Systems
             //   stands by (overlap is the contact rule's, R-5088). The step is below: at a walking pace, his facing kept. Once the other has passed he is no longer on a
             //   collision course, so he stands again — no step back, no reaction every tick (the hysteresis is the passer's going, not a timer).
             bool comingOnly = civilian && targetSpeed <= 0f;
-            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || seated || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
+            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || seated || stepsOnto || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity, comingOnly);
@@ -961,7 +965,17 @@ namespace CarKinem.Systems
                 if (clearOfLine) avoidanceVelocity = Vector2.Zero;
                 else
                 {
-                    avoidanceVelocity = (across.LengthSquared() > 1e-6f ? across : Vector2.Normalize(avoidanceVelocity)) * HumanGait.StandAsideMps;
+                    var stepWay = across.LengthSquared() > 1e-6f ? across : Vector2.Normalize(avoidanceVelocity);
+                    // ⭐ never a step BACK: a side behind him is stepped to on a slant, at most StepAsideMaxOffRad off his facing (📐 city-life Park crowd 12: a side 125° behind
+                    //   him, the facing gait's backing pace made it a 2.5 s walk backwards — W1 red at 6 s)
+                    float off = HumanGait.SignedAngle(fwd2D, stepWay);
+                    if (MathF.Abs(off) > HumanGait.StepAsideMaxOffRad)
+                    {
+                        float a = MathF.CopySign(HumanGait.StepAsideMaxOffRad, off), c = MathF.Cos(a), sn = MathF.Sin(a);
+                        var f = Vector2.Normalize(fwd2D);
+                        stepWay = new Vector2(f.X * c - f.Y * sn, f.X * sn + f.Y * c);
+                    }
+                    avoidanceVelocity = stepWay * HumanGait.StandAsideMps;
                     toAim = fwd2D * 10f;
                     standAside = facingMove = true;
                 }
@@ -2963,6 +2977,9 @@ namespace CarKinem.Systems
         /// A stair step is well inside it, so two men on one stair still give way.
         /// </summary>
         public const float AvoidanceStoreyGapM = 1.5f;
+
+        /// <summary>⭐ <c>CE-13480</c> — a move ending within this radius puts a person ON a place (a bench seat); within <see cref="ExactPlaceStepM"/> of it he steers for it alone.</summary>
+        public const float ExactPlaceRadiusM = 0.2f, ExactPlaceStepM = 1.2f;
 
         /// <summary>⭐ <c>CE-13376</c> — the distance (m) at which two people's bodies touch — body size (CE-13408: a crush presses to it).</summary>
         public const float ContactDistanceM = 0.4f;   // ⭐ CE-13408 — body size (was 0.5: a crush measured 3.8 p/m², real 5–7)

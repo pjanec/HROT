@@ -1,0 +1,602 @@
+{
+ "$doc": "lc-park-benches (CE-13480; City Pattern Of Life section 11.7) on demo-city-green.",
+ "runFor": 300,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "someone sits",
+   "on": "gesture",
+   "who": "*Park walker",
+   "is": "Sitting"
+  },
+  {
+   "name": "the benches fill",
+   "on": "gesture",
+   "who": "*Park walker",
+   "is": "Sitting",
+   "quantifier": "atLeast:3"
+  },
+  {
+   "name": "someone talks seated",
+   "on": "gesture",
+   "who": "*Park walker",
+   "is": "SittingTalking"
+  },
+  {
+   "name": "REALISM: a passer-by never sits",
+   "never": {
+    "on": "gesture",
+    "who": "*Passer-by",
+    "is": "Sitting"
+   }
+  },
+  {
+   "name": "REALISM: a seated body does not spin",
+   "never": {
+    "on": "flicker",
+    "who": "*Park walker",
+    "what": "heading",
+    "changes": 4,
+    "over": 10
+   }
+  },
+  {
+   "name": "REALISM: one person on place 1 of round bench 1",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     290.76,
+     531.37
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 2 of round bench 1",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     290.97,
+     530.81
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 3 of round bench 1",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     291.18,
+     530.25
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 1 faces the way it faces (left)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 289.97
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 291.97
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 529.81
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 531.81
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": "<",
+      "value": -1.135
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 1 faces the way it faces (right)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 289.97
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 291.97
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 529.81
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 531.81
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": ">",
+      "value": -0.835
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: one person on place 1 of round bench 2",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     268.63,
+     540.76
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 2 of round bench 2",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     269.19,
+     540.97
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 3 of round bench 2",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     269.75,
+     541.18
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 2 faces the way it faces (left)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 268.19
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 270.19
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 539.97
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 541.97
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": "<",
+      "value": -0.724
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 2 faces the way it faces (right)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 268.19
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 270.19
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 539.97
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 541.97
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": ">",
+      "value": -0.424
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: one person on place 1 of round bench 3",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     259.24,
+     518.63
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 2 of round bench 3",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     259.03,
+     519.19
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 3 of round bench 3",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     258.82,
+     519.75
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 3 faces the way it faces (left)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 258.03
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 260.03
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 518.19
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 520.19
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": "<",
+      "value": 0.024
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 3 faces the way it faces (right)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 258.03
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 260.03
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 518.19
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 520.19
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": ">",
+      "value": 0.324
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: one person on place 1 of round bench 4",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     281.37,
+     509.24
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 2 of round bench 4",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     280.81,
+     509.03
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: one person on place 3 of round bench 4",
+   "never": {
+    "on": "near",
+    "who": "*Park walker",
+    "point": [
+     280.25,
+     508.82
+    ],
+    "within": 0.3,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 4 faces the way it faces (left)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 279.81
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 281.81
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 508.03
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 510.03
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": "<",
+      "value": 0.669
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: who sits on round bench 4 faces the way it faces (right)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 279.81
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 281.81
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 508.03
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 510.03
+     },
+     {
+      "path": "SimTransform.Rotation.2",
+      "op": ">",
+      "value": 0.969
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: people sit only on the benches round the middle (x below)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 256.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: people sit only on the benches round the middle (x above)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 294.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: people sit only on the benches round the middle (y below)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 506.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "REALISM: people sit only on the benches round the middle (y above)",
+   "never": {
+    "on": "field",
+    "who": "*Park walker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Sitting",
+     "SittingTalking"
+    ],
+    "also": [
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 544.0
+     }
+    ]
+   }
+  }
+ ]
+}

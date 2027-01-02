@@ -2,7 +2,7 @@
   "$doc": "CE-3947 (found by CE-13446)",
   "runFor": 70,
   "golden": {
-    "every": 4
+    "every": 5
   },
   "expect": [
     {

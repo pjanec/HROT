@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: CE-3947 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.5 — found by CE-13446) — a car ordered from the road lane down the underground garage's ramp to its deck (260, 80, -4; the 'underground-garage' feature at (265, 82), its ramp north). Both stand on the east loop road's lane near the ramp's road point; the East car faces east, the South car faces along the road (south), as SUMO leaves a car it hands back. Judge: BOTH turn into the ramp and reach the deck (below -3 m), then leave the world there (a hidden place). 📐 2027-01-02: the East car does (10.75 s); the South car never reaches the deck — it drives to the ground over it."
+    "description": "What: CE-3947 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.5 — found by CE-13446) — a car ordered from the road lane down the underground garage's ramp to its deck (260, 80, -4; the 'underground-garage' feature at (265, 82), its ramp north). Both stand on the east loop road's lane near the ramp's road point; the East car faces east, the South car faces along the road (south), as SUMO leaves a car it hands back. Judge: BOTH turn into the ramp and reach the deck (below -3 m), then leave the world there (a hidden place). 📐 2027-01-02: at first only the East car did (the South car 'arrived' on the ground over the deck); both pass once a vehicle arrives only on its end's level (CE-3947) and CE-13461's skip of 'unreachable' points no longer takes a car off its ramp (aero, merged)."
   },
   "entities": {
     "1c000003-0000-4000-8000-000000000001": {
