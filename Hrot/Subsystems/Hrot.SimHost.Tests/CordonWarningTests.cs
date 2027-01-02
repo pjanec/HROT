@@ -133,7 +133,7 @@ namespace Hrot.SimHost.Tests
             var warnOn = new HoldTheLineBehavior.HoldTheLineParams { Reach = 4f, Hold = 3f, Warn = 1 };
             var ws2 = default(HoldTheLineBehavior.HoldTheLineState);
             HoldTheLineBehavior.Hold(ref warnOn, ref ws2, sentry, _w);
-            Assert.Equal(UtteranceKind.Warning, Utterances.Of(_w, sentry, _w.SimulationTime, out _));
+            Assert.Equal(UtteranceKind.StepBack, Utterances.Of(_w, sentry, _w.SimulationTime, out _));   // ⭐ CE-13494 — "step back", was the general Warning
         }
     }
 }

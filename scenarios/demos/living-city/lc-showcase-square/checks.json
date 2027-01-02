@@ -255,7 +255,12 @@
    "who": "Fire post strike 1 #1",
    "path": "VehicleLights.Emergency",
    "op": "in",
-   "value": [3, 7, 11, 15],
+   "value": [
+    3,
+    7,
+    11,
+    15
+   ],
    "after": "a fire engine leaves the fire station"
   },
   {
@@ -367,6 +372,49 @@
     "around": 2,
     "for": 3
    }
+  },
+  {
+   "name": "REALISM (CE-13495): THE FIRE DIES DOWN UNDER THE WATER — within 30 s of the first water its strongest spot burns at 0.6 or less (the user: 'flames to become smaller over time')",
+   "on": "fire",
+   "point": [
+    700,
+    454,
+    1
+   ],
+   "within": 14,
+   "strength": [
+    "<=",
+    0.6
+   ],
+   "after": "firstWater",
+   "before": "firstWater+30"
+  },
+  {
+   "name": "REALISM (CE-13495): once doused it never burns near full again",
+   "never": {
+    "on": "fire",
+    "point": [
+     700,
+     454,
+     1
+    ],
+    "within": 14,
+    "strength": [
+     ">",
+     0.95
+    ]
+   },
+   "after": "firstWater+10"
   }
- ]
+ ],
+ "anchors": {
+  "firstWater": {
+   "on": "field",
+   "who": "Firefighter",
+   "path": "WeaponAmmo.Ammo0",
+   "op": "<",
+   "value": 6000,
+   "quantifier": "atLeast:1"
+  }
+ }
 }

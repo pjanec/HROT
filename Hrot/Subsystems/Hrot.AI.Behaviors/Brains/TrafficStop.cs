@@ -515,7 +515,7 @@ namespace Hrot.AI.Behaviors.Brains
                     Halt(ref s, self, world);
                     s.Driver = DriverOf(world, car);
                     if (s.Driver.IsNull) { s.Phase = (byte)Phase.Back; return NodeStatus.Running; }
-                    Callouts.Say(world, self, UtteranceKind.Talk, s.Driver);
+                    Callouts.Tell(world, self, UtteranceKind.Talk, s.Driver);
                     Fdp.Toolkit.Civilians.Partners.Set(world, self, s.Driver);   // ⭐ CE-13416 — in a talk: he keeps his place at the window. 📐 Without it he counted as idle and shifted his feet into the car
                     s.Phase = (byte)Phase.Talk; s.Since = (SimInstant)now;
                     return NodeStatus.Running;
@@ -526,11 +526,11 @@ namespace Hrot.AI.Behaviors.Brains
                     if (now - (double)s.Since < (drunk ? DrinkSeconds : TicketSeconds)) return NodeStatus.Running;
                     if (!drunk)
                     {
-                        Callouts.Say(world, self, UtteranceKind.Warning, s.Driver);   // ⭐ the ticket, and a warning
+                        Callouts.Tell(world, self, UtteranceKind.Warning, s.Driver);   // ⭐ the ticket, and a warning
                         s.Phase = (byte)Phase.Back;
                         return NodeStatus.Running;
                     }
-                    Callouts.Say(world, self, UtteranceKind.CmdComeOut, s.Driver);
+                    Callouts.Tell(world, self, UtteranceKind.CmdComeOut, s.Driver);
                     world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
                     {
                         Entity = s.Driver, IntentId = BehaviorNames.ComplyAtCheckpoint, JsonParams = "{}", Origin = BehaviorOrigin.Reaction,

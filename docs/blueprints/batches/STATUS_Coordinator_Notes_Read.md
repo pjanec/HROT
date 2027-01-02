@@ -209,3 +209,4 @@ One name per line; appended, never edited. A note not here and not named by a co
 - NOTE_UnrealIg_To_Coordinator_Talk_Stops_At_The_Gateway
 - NOTE_UnrealIg_To_Coordinator_Traffic_Accident_Live
 - NOTE_UnrealIg_To_Coordinator_Dispatch_Radio
+- NOTE_Behaviors_To_Coordinator_CE13495_Measured

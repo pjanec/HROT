@@ -51,7 +51,8 @@ namespace Fdp.Toolkit.Combat
 
         /// <summary>⭐ <c>CE-3906</c> — as <see cref="Collect"/>, with each spot's HEIGHT: (centre X, Y, Z, radius) — a house's rooms stack, and a reader that must tell
         /// the floor above from the room below (the <c>fire</c> check cue) reads this. ⛔ No allocation once <paramref name="into"/> has grown.</summary>
-        public static int CollectSpots(ISimulationView view, double now, List<Vector4> into)
+        /// <para>⭐ <c>CE-13495</c> — and, when <paramref name="intensities"/> is given, each spot's <see cref="FireSpot.Intensity"/> at the same index (the <c>fire</c> cue's <c>strength</c>).</para>
+        public static int CollectSpots(ISimulationView view, double now, List<Vector4> into, List<float>? intensities = null)
         {
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<FireState>()) return 0;
             int n = 0;
@@ -66,6 +67,7 @@ namespace Fdp.Toolkit.Combat
                     if (!spot.IsBurning(now)) continue;
                     var c = Centre(in xf, in spot);
                     into.Add(new Vector4(c, spot.Radius));
+                    intensities?.Add(spot.Intensity);
                     n++;
                 }
             }

@@ -7,7 +7,7 @@ current-answer: the whole note
 
 | row | result |
 |---|---|
-| **CE-13482** | `s6-traffic-stop` **17 / 17**, `lc-showcase-traffic-stop` passes. ① Since CE-13444 a `CityPatrol` drives its beat without SUMO too; both scenarios meant PARKED patrols ⇒ a patrol setting `Parked`. ② The cue "Patrol A stands behind the car" was a place on the map, and the car now pulls over one block earlier ⇒ the cue is its distance to the car. Design: Everyday Calls §16.4. ⏳ `lc-showcase-taxi` and the smoke still to run on this code |
+| **CE-13482** | `s6-traffic-stop` **17 / 17**, `lc-showcase-traffic-stop` passes. ① Since CE-13444 a `CityPatrol` drives its beat without SUMO too; both scenarios meant PARKED patrols ⇒ a patrol setting `Parked`. ② The cue "Patrol A stands behind the car" was a place on the map, and the car now pulls over one block earlier ⇒ the cue is its distance to the car. Design: Everyday Calls §16.4. `lc-showcase-taxi` passes with it |
 | **CE-13479** | `lc-showcase-noticing` **25 / 25**: the second car seats the held man at 323 s and is at the station at 397 s. The HQ part was already done by CE-13432; the faults were in `Arrest`: the second officer took the ROBBER from the first one · the held man walked after the hunting officer · a man cuffed already was never taken over, so he followed nobody. Design: Everyday Calls §18.4. CE-3946 is the same defect: please close it |
 
 **Reworded row (R-3130):** (RS2) "one police car" ⇒ "a second one for the man held, no third"; it was written when nobody came for him.
@@ -26,3 +26,5 @@ current-answer: the whole note
 | `H5_ARifleman` task counts 4,7,17,9,7,1,6 ⇒ 10,7,18,10,10,4,6 | several lanes, `ShootAnimal` (mine) one of them |
 | `TheSection_DrawsItsControls…` | needs a display |
 | two `TheTrainingFlowTests` | pass on their own: load |
+
+**Smoke** (`f5f44a5f08`, for CE-13482, CE-13479 and CE-13486): 76 / 78, 0 red, 0 VOID, 90 min; no result: `audio-glass`, `tr-station-screens-bad-pin` (they need a display).

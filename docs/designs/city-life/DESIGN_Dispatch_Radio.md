@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2027-01-02 (coordinator — first version; asked by the user through unreal-ig; ⏳ decisions DR-1, DR-2, DR-5…DR-7 await the user; DR-3 decided: no place names)
-build-state: DESIGN
+updated: 2027-01-02 (coordinator — first version; asked by the user through unreal-ig; DR-1…DR-7 APPROVED by the user: *"approved"*; DR-3 no place names)
+build-state: READY-TO-BUILD (CE-13499)
 current-answer: §4 decisions (leans) · §3 the picture · §5 scenarios and success conditions
 stale-below: nothing
 known-rot: none
@@ -93,7 +93,7 @@ graph TD
 *What the module view shows: the new code sits beside the incident machine in the brain phase and hands off to the existing report path — the host wiring is
 unchanged.*
 
-## 4. Decisions — ⏳ for the user (a lean each)
+## 4. Decisions — ✅ APPROVED by the user `2027-01-02` (*"approved"*)
 
 | # | question | ⭐ lean | why / blast radius |
 |---|---|---|---|
@@ -115,9 +115,9 @@ unchanged.*
 | `lc-showcase-square`, `lc-showcase-buffalo`, `lc-showcase-window-rescue` (existing) | the big ones | every unit the HQ sends has a `Dispatch` line naming it and the incident kind; every incident's `CallReceived` precedes its first `Dispatch`; no overlaps; their existing rows unchanged |
 | *(parallel safety — not the verdict)* | `dr-one-call` under `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1`, `stepped-hash --threads 1,4,8` | the same lines at the same sim times at 1, 4, 8 threads |
 
-## 6. Who builds *(proposal, after the user's decisions)*
+## 6. Who builds *(the user: "almost any free lane can do any task" — the free lane takes it)*
 
 | part | lane |
 |---|---|
-| `DispatchRadio`, `RadioChannel`, the Report kinds, callsigns, the log and the `radio` cue, the scenarios | **drone** (it knows the HQ from T119 and CE-13479) |
+| `DispatchRadio`, `RadioChannel`, the Report kinds, callsigns, the log and the `radio` cue, the scenarios | **drone** (CE-13499 — free) |
 | the phrase bank (callsigns, incident kinds, the fixed phrases) and the radio filter | **unreal-ig** (U-104 Z) · the gateway: nothing new if DR-2 A |

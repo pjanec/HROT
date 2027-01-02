@@ -1880,6 +1880,8 @@ const HrotDpsPeople::FGunLook* UHrotDpsWorld::GunLookOf(const FEnt& E) const
 	return nullptr;
 }
 
+bool UHrotDpsWorld::NoLeftHand() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("HrotIgNoLeftHand")); return b; }   // U-104 G: the lab's before / after
+
 bool UHrotDpsWorld::IsPlacedCharge(int64 TypeId) const
 {
 	// every mount a throw / charge and one of them a CHARGE by HROT's name ("explosive_charge", an IED) - not a grenadier's hand grenades
@@ -2454,6 +2456,10 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	UStreamableRenderAsset* Weapon = bTube ? static_cast<UStreamableRenderAsset*>(K->Launcher.Get()) : GunMesh ? static_cast<UStreamableRenderAsset*>(GunMesh)
 		: bPistol ? static_cast<UStreamableRenderAsset*>(K->Pistol.Get()) : L.bWeapon ? K->Rifle.Get() : nullptr;
 	if (L.bWeapon && !bTube) E.DropMesh = GunMesh ? GunMesh : bPistol ? K->Pistol.Get() : nullptr;   // U-79 / U-97: the one he drops
+	// U-104 G: the left hand onto the gun - a long gun whenever held, a pistol only AIMED (lowered it is one-handed); never while his body belongs to
+	// something else (a door, a ladder, a rope, a seat, a carry)
+	St->bLeftHandOnGun = L.bWeapon && !bTube && !L.bBoarding && !L.bCrossing && !L.bDescent && !E.bRiding && !In.bInSeat && In.CarryRole == 0
+		&& (!bPistol || In.Posture == HrotDpsPeople::Aimed) && !NoLeftHand();
 	if (St->Weapon != Weapon)
 	{
 		St->Weapon = Weapon;

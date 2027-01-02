@@ -55,6 +55,11 @@ namespace Fdp.Toolkit.Civilians
         AnimalAlarm = 27,
         /// <summary>A guard dog's bark — far-carrying; a sentry hears it.</summary>
         Bark = 28,
+        // ⭐⭐ CE-13494 — the police in the street. "Police!" is Challenge, "hands up" CmdHandsUp, "get down" CmdDown, "drop it" CmdDropIt, above; only these two were missing (APPENDED)
+        /// <summary>"You're under arrest" — the cuffing starts.</summary>
+        UnderArrest = 29,
+        /// <summary>"Step back, everybody" — onlookers too close; they move on, as for a <see cref="Warning"/>.</summary>
+        StepBack = 30,
     }
 
     /// <summary>
@@ -89,6 +94,9 @@ namespace Fdp.Toolkit.Civilians
             else repo.AddComponent(man, u);
             return true;
         }
+
+        /// <summary>⭐ <c>CE-13494</c> — a soldiers' SQUAD call (<see cref="UtteranceKind.CallContact"/> … <see cref="UtteranceKind.CallAck"/>, "clear", "man down"): ⛔ never said by a policeman.</summary>
+        public static bool IsSquadCall(UtteranceKind kind) => kind is >= UtteranceKind.CallContact and <= UtteranceKind.CallAck or UtteranceKind.CallClear or UtteranceKind.CallManDown;
 
         /// <summary>⭐ AQ105 D (R-2080) — is <paramref name="kind"/> SHOUTED, so an enemy in earshot hears it (the voice sound,
         /// <c>AcousticPerception.VoiceRange</c>)? Everything but talk: a challenge, a command, a team call, an insult, a chant — and any call

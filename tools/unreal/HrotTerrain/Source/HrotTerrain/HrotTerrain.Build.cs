@@ -8,7 +8,7 @@ public class HrotTerrain : ModuleRules
 	public HrotTerrain(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Landscape", "Niagara", "SkeletalMerging" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Landscape", "Niagara", "SkeletalMerging", "AnimationCore" });   // U-104 G: the two-bone solve (TwoBoneIK.h)
 		PrivateDependencyModuleNames.AddRange(new string[] { "AssetRegistry", "Foliage" });
 		if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("UnrealEd");   // HrotShotRenderer: the editor's background-audio setting (WITH_EDITOR)
 	}

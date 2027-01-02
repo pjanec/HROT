@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "demo-city-green",
-    "description": "What: A WEAPON IN THE STREET, IN THE NICE CITY (CE-13422; the feature tests are s6-weapon-in-view and s6-gunman-drops-his-pistol) - a man with a rifle walks up the quiet street past six people; no shot is fired. They step aside before he reaches them, a fearful one runs, one or two phone, and when he is gone they go back to their day. Round the corner a policeman with his pistol walks past four people who take no notice. Farther south on the same street a man draws a hidden pistol as a police car stops by him, sees there is no way out, drops it and raises his hands; the officer cuffs him, picks the pistol up and brings him to the car. Judge, watching: nobody stands in the rifleman's way; nobody minds the policeman; the pistol lies on the ground until the officer takes it. Look at (396, 480) from the south, the policeman at (535, 393), the arrest at (404, 240). Check: scripts/scenario-regression.sh lc-showcase-weapon-in-view"
+    "description": "What: A WEAPON IN THE STREET, IN THE NICE CITY (CE-13422; the feature tests are s6-weapon-in-view and s6-gunman-drops-his-pistol) - a man with a rifle walks up the quiet street past six people; no shot is fired. They step aside before he reaches them, a fearful one runs, one or two phone, and when he is gone they go back to their day. Round the corner a policeman with his pistol walks past four people who take no notice. Farther south on the same street a man draws a hidden pistol as a police car stops by him; the officer gets out, calls \"Police!\" and \"Drop it!\", and he drops it and raises his hands; the officer cuffs him, picks the pistol up and brings him to the car. Judge, watching: nobody stands in the rifleman's way; nobody minds the policeman; the pistol lies on the ground until the officer takes it. Look at (396, 480) from the south, the policeman at (535, 393), the arrest at (404, 240). Check: scripts/scenario-regression.sh lc-showcase-weapon-in-view"
   },
   "entities": {
     "13422003-0000-4000-8000-000000000001": {
@@ -583,20 +583,6 @@
               "behaviorParams": {
                 "Station": "Hands",
                 "Seconds": 2
-              },
-              "triggers": [
-                {
-                  "type": "BehaviorFinished",
-                  "params": ""
-                }
-              ]
-            },
-            {
-              "taskId": "13422003-0000-4000-8000-000000000111",
-              "executingEngine": "",
-              "behaviorName": "Surrender",
-              "behaviorParams": {
-                "Seconds": 0
               },
               "triggers": [
                 {

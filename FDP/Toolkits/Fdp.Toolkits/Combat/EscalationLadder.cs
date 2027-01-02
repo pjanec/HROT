@@ -84,6 +84,8 @@ namespace Fdp.Toolkit.Combat
             }
             else Stamp(ref world.GetComponentRW<WarningLog>(unit), id, now);
             if (world.IsComponentTypeRegistered<Fdp.Toolkit.Creatures.Demeanour>()) Gestures.Set(world, unit, GestureKind.Warning);
+            // ⭐ CE-13494 — and he SAYS it: the gesture had no voice. His own component, as the gesture is
+            Fdp.Toolkit.Civilians.Utterances.Say(world, unit, Armament.LethalInHand(world, man) ? Fdp.Toolkit.Civilians.UtteranceKind.CmdDropIt : Fdp.Toolkit.Civilians.UtteranceKind.StepBack, man, now, 2f);
         }
 
         private static void Stamp(ref WarningLog log, long id, double now)
