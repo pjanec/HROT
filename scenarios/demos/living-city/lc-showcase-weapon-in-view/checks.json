@@ -196,7 +196,7 @@
    "on": "gesture",
    "who": "Man with a pistol",
    "is": "HandsUp",
-   "before": 6
+   "after": "\"Drop it!\" while the man holds the pistol (CE-13494)"
   },
   {
    "name": "(D3) the pistol falls from his hand",

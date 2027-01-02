@@ -185,8 +185,7 @@ namespace Hrot.AI.Behaviors.Brains
                     // ⭐⭐ CE-13494 — "Police!"; a moment later what the man is to do ("drop it" to one with a weapon in his hand, else "hands up"), and only then does he have to answer
                     if (s.Challenged == 0 && far <= ChallengeM)
                     {
-                        bool holds = Armament.LethalInHand(world, man);
-                        Callouts.Tell(world, self, holds ? UtteranceKind.CmdDropIt : UtteranceKind.Challenge, man);
+                        Callouts.Tell(world, self, UtteranceKind.Challenge, man);
                         s.Challenged = 1; s.ChallengedAt = (SimInstant)now;
                     }
                     if (!CustodyRules.Complies(world, man) && !Effects.IsKnockedDown(world, man))   // ⭐ CE-13491 — taken out of the car and held down, he is cuffed as he is
