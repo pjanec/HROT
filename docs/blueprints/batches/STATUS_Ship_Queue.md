@@ -10,11 +10,10 @@ CE-13394 · CE-15028 · CE-3794 · CE-16043 (a ramp and those on their way over 
 
 CE-16047 · CE-13447 · CE-16034 · CE-16050 · CE-13470 · CE-13469 ([report](NOTE_Ship_To_Coordinator_Surfaces_And_Standing_Doors.md)).
 
-## IN PROGRESS *(`2027-01-02` 08:50)*
-**CE-13481** — sea animals: dolphins and sharks ([handoff](HANDOFF_Coordinator_To_Ship_Sea_Animals.md), [design](../../designs/animals/DESIGN_Sea_Animals.md)). Stages in order: ① species, TKB types, the water motion, the note with the type ids for unreal-ig ② dolphins ③ sharks ④ smoke.
+**CE-13481** (sea animals, [report](NOTE_Ship_To_Coordinator_Sea_Animals_Done.md)). **CE-13485** bisected to aero, a tested patch handed over ([note](NOTE_Ship_To_Coordinator_CE13485_Parking_Bisected.md)).
 
-## NEXT
-Nothing: new handoffs.
+## IN PROGRESS
+Nothing. Waiting for a handoff.
 
 ## FILED, NOT TAKEN
 CE-16045 (a swimmer never gets back aboard a landing craft under way; older, CE-16039's family).
