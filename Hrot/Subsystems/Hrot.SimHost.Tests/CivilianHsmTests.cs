@@ -687,7 +687,7 @@ namespace Hrot.SimHost.Tests
             w.Run(0.3);
             Assert.Equal(GestureKind.Cuffed, Gesture(w));
             Assert.Equal(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
-            Assert.True(Vector3.Distance(Walk(w).Destination, new Vector3(106, 200, 0)) < 0.1f, $"{Walk(w).Destination}");
+            Assert.True(MathF.Abs(Vector3.Distance(Walk(w).Destination, new Vector3(106, 200, 0)) - HeldBehavior.BesideM) < 0.01f, $"{Walk(w).Destination}");   // ⭐ CE-13472 — beside him
 
             w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(105, 200, 0);
             w.Run(0.2);
