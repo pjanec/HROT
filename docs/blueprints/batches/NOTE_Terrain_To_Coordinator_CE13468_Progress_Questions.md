@@ -38,3 +38,13 @@ Rails: 8 in `CarKinematicsSystemTests` (`CE13468_*`), each red-proved. Toolkits 
 - **Bench place 1 (`lc-park-benches-mini`, a REALISM row, passes at base by timing):** Park walker E side-steps ALONG the bench line through Park walker B seated on place 1 — 0.31 m apart; the contact push (0.4 m) does not part them. The seat approach (CE-13406, ui). `who-has.sh bench seat`: nobody on it. "One talks at a time" went red in the same run (19.75 s, walker B) — timing, not yet traced.
 
 Ids allocated: none. Next free R-id R-5089 (R-5088's ledger row added; `rulings-check` 932/932).
+
+## Found at the merge (`2027-01-02` ~07:40) — a red from two lanes meeting, not fixed (the found-it rule)
+`CarKinematicsSystemTests.CE13434_BoxedInByAHouseAndOnlookers_ItBacksOut_AndGetsAway(where: 0, 1)` — *"it came 0.00 m to somebody"*:
+| commit | result |
+|---|---|
+| terrain `6bf040c62f` (before merging coordinator) | ✅ 3/3 |
+| coordinator `83ec7082af` (clean worktree) | ⛔ 2/3 red |
+| terrain after the merge, with the CE-13468 W2 wait switched off | ⛔ 2/3 red — the wait is not it |
+
+The file's incoming commits are aero's CE-13461 (`bbcbc6b4c5` people make way for a beacon as it comes · `9d03b345ae` off its path a vehicle aims farther ahead). CE-13468's WB-1…5 were already in coordinator when they were merged (`0b48e30372`). ⇒ for aero (CE-13461) with terrain's evidence; terrain can bisect it if you assign it.
