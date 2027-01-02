@@ -38,6 +38,7 @@
   },
   {
    "name": "they come to blows",
+   "before": "the officer tells them to stop",
    "on": "field",
    "who": "Fighter B",
    "path": "Health.Current",
