@@ -809,6 +809,7 @@ that kept pushing kept him standing; ⭐ now the path's step comes first, as CE-
 | ⭐ a person's bent step that crosses a closed barrier is replaced by the path's step for that tick | the hull's rule (CE-6014), one shape for both movers; ⛔ the give-way is dropped only when it would walk him into a wall |
 | ⭐ ONE barrier trace (`CrossesClosedBarrier`) serves the retry and the final refusal | ⛔ not a second copy of the trace |
 | the final refusal stays (a path step that itself crosses is still held) | CE-2304 N3's guarantee is untouched: a walker is never pushed through a wall |
+| ⭐ CE-13469 (`2027-01-02`) — a man with NO path of his own has no path step: his fallback was the nudge's speed running out, and the final refusal did not see it (`bent` was already false) | 📐 `lc-showcase-dog-attack`: a passer-by standing in a shop, nudged by another, braked 1.1 → 0.3 m/s OUT through the side wall. Now he stops at it (`CE13469_AStandingManNudgedAtAWall_NeverCoastsThroughIt`) |
 
 Rail: `CarKinematicsSystemTests.CE2450_AWalkerAvoidanceBendsIntoAWall_TakesHisPathsStep_AndWalksOn` (📐 red before: −0.23 m along his path after 10 s;
 CE-2304's two wall rails unchanged).
