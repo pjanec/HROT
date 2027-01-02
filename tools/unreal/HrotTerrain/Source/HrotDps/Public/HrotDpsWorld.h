@@ -309,10 +309,12 @@ private:
 		float Bank = 0, MeshYaw = 0, MeshZ = 0;
 		bool bGunSaid = false;   // GunOnCarrier logged its numbers once
 		TArray<TWeakObjectPtr<class UStaticMeshComponent>> RackShells; int32 RackShown = -1; TSet<int32> RackDropped; int32 PutDownOtherId = 0;
-		double NextMoanAt = 0; double ScreamedFor = 0;
+		double NextMoanAt = 0; double ScreamedFor = 0; double TalkNextAt = 0;   // U-101 E
 		double PanicSince = 0, NextScreamAt = 0;   // U-80: in panic since (sim s; 0 = not), his next scream
 		TWeakObjectPtr<class UStaticMeshComponent> HeldBag;   // U-81: the handbag in his right hand (HROT HeldItem Bag)
 		bool bWasArmed = false, bWasPistol = false; TWeakObjectPtr<class UStaticMeshComponent> DroppedGun; TWeakObjectPtr<class UStaticMesh> DropMesh; bool bRoundAlongFlight = false; FQuat RoundQ = FQuat::Identity; bool bRoundQ = false;   // U-97: an arrow / a bomb points along its flight   // U-97: the gun he holds (ours or the 9 mm - barrel +X), dropped when he dies   // U-79: his weapon, dropped beside him when he died   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		bool bHandItem = false;   // U-102: a hand weapon item (hidden while held)
+		uint8 PropsState = 0;   // U-101 B: the outfit's own props - 0 shown, 1 the phone only, 2 hidden
 		FVector SeatLocal = FVector::ZeroVector; int32 SeatLocalFor = 0;   // U-99: HROT's seat point for him (vehicle frame, cm), on that vehicle
 		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
@@ -600,10 +602,14 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> RoundMeshes;   // U-97: held (a loaded-and-unheld mesh is collected)
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
+	TSet<int64> HandWeaponTypes;   // U-102: weapon ITEM types whose mount looks like a hand weapon
 	TMap<int64, TArray<FVector>> TypeSeats;   // U-102: each type's seat points (CarrierDefDto.Seats) in the kit frame (cm, +y right)
 	TMap<int64, TArray<FString>> MountWeaponTypes;   // U-97: each mount's WeaponMountDto.WeaponType, by the same index
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> GunMeshes;   // U-97: the guns drawn (held: a loaded-and-unheld mesh is collected)
 	const HrotDpsPeople::FGunLook* GunLookOf(const FEnt& E) const;
+	UAnimSequence* CrowdClip(const class USkeletalMeshComponent* Leader, FName Role, int32 Id, float& OutWalkSpeed);   // U-101 A
+	TMap<FString, TArray<TObjectPtr<UAnimSequence>>> CrowdClips;   // U-101 A: by build|role (kept alive: the world's UPROPERTY map below holds them)
+	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> CrowdClipsHeld;
 	UStaticMesh* GunMeshOf(const HrotDpsPeople::FGunLook& G);
 	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
@@ -717,7 +723,8 @@ private:
 	void ApplyDamage(FEnt& E);
 	void ShowRack(FEnt& E);   // U-75: a bomber drone's grenades left on its rack (EntityStatus.AmmoShare)
 	void VoiceWounded(FEnt& E, double SimNow);
-	void VoicePanic(FEnt& E, double SimNow);   // U-80: a panicking civilian - the crowd bed's count, his screams
+	void VoicePanic(FEnt& E, double SimNow);   // U-80
+	void VoiceTalk(FEnt& E, double Real);   // U-101 E: small talk / a phone call, now and then: a panicking civilian - the crowd bed's count, his screams
 	int32 PanicNear = 0;   // U-76: a wounded man's moans (HROT: incapacitated), the IG's own schedule
 	void ApplyLights(FEnt& E);   // U-68: VehicleLook.LightMask -> the kit's light kinds (the beacon)
 	/** U-68: per type, light group i's kind ("Beacon" ...) - filled from DPS_TkbType once the gateway sends a type's groups (⏳ not on the wire yet) */
