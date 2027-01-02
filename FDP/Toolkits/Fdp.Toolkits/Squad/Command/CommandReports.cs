@@ -97,6 +97,9 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-16046</c> (same design, CE-13372) — "a man is lying here badly hurt" (<see cref="CommandReport.Wia"/> = how many), nothing else seen or heard: a SMALL incident
         /// (<see cref="IncidentKind.ManDown"/>), an ambulance only (APPENDED).</summary>
         ManDown = 18,
+        /// <summary>⭐ <c>CE-13465</c> (same design, §17.3c) — the HQ's own officer, from his car: it is a LARGE dangerous animal (it gores), and here is where it is now. Repeated while he sees it;
+        /// no new request: the HQ has his car follow it and sends its marksman helicopter (APPENDED).</summary>
+        LargeAnimal = 19,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — SALUTE's S: the size of an element.</summary>

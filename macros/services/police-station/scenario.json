@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "Kind": "macro",
-  "description": "What: CE-13450 (docs/designs/city-life/DESIGN_Living_Town.md section 6) - a POLICE STATION post: the station entity with its stock; 'building' = the label of the building it stands at (its @Key). Place it at the building's bay. patrol 'services/police-patrol' also puts two patrol cars out on a beat of 'radius' metres ('services/none' = no car leaves until called). Judge: the station takes calls and its vehicles leave from its bay.",
+  "description": "What: CE-13450 (docs/designs/city-life/DESIGN_Living_Town.md section 6) - a POLICE STATION post: the station entity with its stock; 'building' = the label of the building it stands at (its @Key). Place it at the building's bay. patrol 'services/police-patrol' also puts two patrol cars out on a beat of 'radius' metres ('services/none' = no car leaves until called). marksman = its Bell H-13 with a sniper, sent for a large dangerous animal (CE-13465). Judge: the station takes calls and its vehicles leave from its bay.",
   "Anchor": {
    "Position": [
     0,
@@ -56,6 +56,11 @@
     "Name": "radius",
     "TypeId": "float",
     "Default": 400
+   },
+   {
+    "Name": "marksman",
+    "TypeId": "int",
+    "Default": 0
    }
   ]
  },
@@ -88,7 +93,7 @@
     "Type0": 178,
     "Type1": 428,
     "Type2": 179,
-    "Type3": 0,
+    "Type3": 430,
     "Type4": 0,
     "Type5": 0,
     "Type6": 0,
@@ -111,7 +116,8 @@
      "RefKey.Value": "building",
      "DroneStock.Count0": "cars",
      "DroneStock.Count1": "drones",
-     "DroneStock.Count2": "armed"
+     "DroneStock.Count2": "armed",
+     "DroneStock.Count3": "marksman"
     }
    }
   },

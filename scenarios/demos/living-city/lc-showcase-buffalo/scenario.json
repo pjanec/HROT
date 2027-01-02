@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "demo-city-green",
-  "description": "What: AN ESCAPED BUFFALO IN THE NICE CITY (CE-13425; the feature test is s6-buffalo) - a buffalo has got loose in the town park opposite the police station, frightened by the people about it; it runs, and tosses who stands in its way. People run from it; some phone the police. One patrol car comes; its officer goes after the buffalo on foot, leaves it alone while it is calm and shoots it when it runs wild or charges, walks back, and the car drives home. Judge, watching: the buffalo runs from people and not at them on purpose; one car only; no shot at a calm animal; both policemen are in the car when it leaves. Look at the park at (275, 550) from the south. Check: scripts/scenario-regression.sh lc-showcase-buffalo"
+  "description": "What: AN ESCAPED BUFFALO IN THE NICE CITY, SHOT FROM A HELICOPTER (CE-13465; the feature test is s6-buffalo) - a buffalo has got loose in the town park opposite the police station, frightened by the people about it; it runs, and tosses who stands in its way. People run from it; some phone the police. One patrol car comes; nobody gets out to the buffalo: they report it and follow it in the car. A Bell H-13 takes off from the police station, circles it counter-clockwise, and the sniper in its open left door shoots it. The helicopter lands again, the car drives home, people calm down. Judge, watching: no policeman near the buffalo on foot; the buffalo always on the sniper's side; one aimed shot at a time; nobody else hit. Look at the park at (275, 550) from the south. Check: scripts/scenario-regression.sh lc-showcase-buffalo"
  },
  "entities": {
   "13425002-0000-4000-8000-000000000001": {
@@ -71,7 +71,8 @@
      "building": "police",
      "cars": 2,
      "drones": 1,
-     "armed": 0
+     "armed": 0,
+     "marksman": 1
     }
    }
   },
