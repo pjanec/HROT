@@ -1244,7 +1244,7 @@ sequenceDiagram
   HQ->>M: its ambulance, into the SAME incident (it stays a Disturbance)
   O->>A: warned, arrested, seated in the car
   O->>B: CasualtyClaim: a man who can walk stands still for him
-  O->>B: TreatCasualty (12 s): stabilised; the claim is let go
+  O->>B: TreatCasualty (12 s): stabilised, the claim is let go
   O->>O: stays by him, at most 180 s
   M->>B: aboard the ambulance
   O->>O: back into the car, it drives to the station
