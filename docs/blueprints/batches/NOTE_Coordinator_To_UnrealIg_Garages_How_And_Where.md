@@ -33,7 +33,7 @@ The user: *"tell Unreal how this works and at what terrain this is demonstrated 
 | ⑦ parking | into a **car-park deck** (vanishes there, under the roof), the **underground deck** (vanishes below ground), or an **open-lot bay** (parks nose in and STAYS; the driver gets out by his door, walks to the shop, comes back, drives off) | the entity is removed only where nobody can see it — never on the open street |
 | ⑧ evening | home: SUMO gives it back at **this house's driveway**, the door opens, it drives in, the door closes, and **only then** is the car removed, inside | door Open → car inside → door Closed → entity removed |
 
-⭐ The rule behind it (R-4483-independent, Pattern of Life §8): a car is created and removed only in a **hidden place** — behind a shut garage door, below ground, under a covered deck.
+⭐ The rule behind it (Pattern of Life §8): a car is created and removed only in a **hidden place** — behind a shut garage door, below ground, under a covered deck.
 The household car has its own TKB type **1057** (⚠ its DIS code is being made unique by backend — today it shares the civilian car's; I will send the final one).
 
 ## 3. ❓ Two things to confirm on your side
