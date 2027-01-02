@@ -4949,6 +4949,13 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>⭐ <c>CE-18117</c> — a STANDING CAR on its line, parked for the rail (no AnimalState, so only the vehicle arm can see it).</summary>
+        /// <summary>⭐ <c>CE-13461</c> — the vehicle under test has a body, as every real one: it is in the spatial grid and finds ITSELF among its neighbours.</summary>
+        private static void InTheGrid(EntityRepository repo, Entity e)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            if (!repo.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e)) repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 2.9f, CollisionLayer = 1 });
+        }
+
         private static Entity StandingCar(EntityRepository repo, Vector3 at)
         {
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
@@ -5204,6 +5211,7 @@ namespace CarKinem.Tests.Systems
             var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
             repo.SetComponent(e, car);
+            InTheGrid(repo, e);
             var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
             var n = StandingCar(repo, new Vector3(0f, -40f + aside, 0f));
             repo.SetComponent(n, new SimTransform { Position = new Vector3(0f, -40f + aside, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, turned * MathF.PI / 180f) });
@@ -5234,6 +5242,7 @@ namespace CarKinem.Tests.Systems
             var (repo, e, pool) = HullWorld(new Vector2(-40f, -40f), Quaternion.Identity, new[] { new Vector3(-40f, -40f, 0f), new Vector3(50f, -40f, 0f) }, startSpeed: 8f);
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
             repo.SetComponent(e, car);
+            InTheGrid(repo, e);
             var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
             StandingCar(repo, new Vector3(0f, -36.8f, 0f));
             var at = new[] { new Vector2(0.4f, -39.2f), new Vector2(0.4f, -34.6f) };
@@ -5275,6 +5284,7 @@ namespace CarKinem.Tests.Systems
             var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
             repo.SetComponent(e, car);
+            InTheGrid(repo, e);
             var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
             var n = StandingCar(repo, new Vector3(30f, -36.8f, 0f));
             var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
@@ -5302,6 +5312,7 @@ namespace CarKinem.Tests.Systems
             var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
             repo.SetComponent(e, car);
+            InTheGrid(repo, e);
             var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
             var man = new Vector2(0f, -40f + aside);
             var him = StandingCar(repo, new Vector3(man, 0f));
