@@ -59,7 +59,10 @@
    },
    "MacroInstance": {
     "Macro": "towns/demo-city-green/life",
-    "Args": {}
+    "Args": {
+     "cars": 300,
+     "perStep": 40
+    }
    }
   },
   "13450002-0000-4000-8000-000000000003": {
