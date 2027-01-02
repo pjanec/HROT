@@ -251,6 +251,27 @@
    "after": "aboard"
   },
   {
+   "name": "(R) the pickup's driver gets out by his door, he does not appear beside it (CE-13470)",
+   "on": "crossing",
+   "who": "Rear driver",
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(R) nobody appears in a seat or beside a vehicle without using its door (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "Rear driver"
+   }
+  },
+  {
+   "name": "(R) nobody gets in or out while the vehicle moves (CE-13470)",
+   "never": {
+    "on": "pops",
+    "who": "Rear driver",
+    "is": "moving"
+   }
+  },
+  {
    "name": "REALISM: no policeman crouches or lies down: there is no threat (CE-13472)",
    "never": {
     "on": "field",
