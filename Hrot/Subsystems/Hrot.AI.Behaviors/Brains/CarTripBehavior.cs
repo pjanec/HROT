@@ -7,6 +7,7 @@ using Fdp.Core;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Traffic;
+using Fdp.Toolkit.Terrain;
 using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains
@@ -26,6 +27,8 @@ namespace Hrot.AI.Behaviors.Brains
         public GarageState Garage;
         public CgfNodes.OrderMoveParams Move;
         public VanishState Vanish;
+        public ReserveBayParams Reserve;
+        public ParkInBayState Park;
     }
 
     /// <summary>
@@ -88,6 +91,25 @@ namespace Hrot.AI.Behaviors.Brains
                         s.Step = 2;
                     }
                     return HiddenPlaceNodes.VanishWhereHidden(ref s.Vanish, self, world);
+
+                case TripLegKind.ParkInLot:   // ⭐ CE-13446 (pl-rush-hour ⑤) — the bay its planner holds for its row (asked under the planner's key, B-3), then in nose first; the trip is over
+                {
+                    if (s.Step == 0) { s.Reserve = new ReserveBayParams { Lot = leg.Lot, For = leg.Row, OnBehalfOf = leg.Taker }; s.Step = 1; }
+                    if (s.Step == 1)
+                    {
+                        var got = BayNodes.ReserveBay(ref s.Reserve, self, world);
+                        if (got != NodeStatus.Success) return got;
+                        s.Step = 2;
+                    }
+                    var parked = ParkInBayNodes.ParkInBay(ref s.Park, self, world);
+                    if (parked != NodeStatus.Success) return parked;
+                    var done = leg; done.Leg = TripLegKind.Done;
+                    world.SetComponent(self, done);   // its own leg: the planner reads it and closes the row
+                    return NodeStatus.Running;
+                }
+
+                case TripLegKind.Done:   // parked: it STAYS — 📐 pl-rush-hour: finishing (Success) let the transient car be cleared away from its bay
+                    return NodeStatus.Running;
 
                 default:
                     return NodeStatus.Running;   // Awaiting: its planner gives it its last leg

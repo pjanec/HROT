@@ -69,9 +69,9 @@ namespace Fdp.Toolkit.Navigation
             int keep = points.Count - 2;   // the last point is the bay centre itself
             while (keep > 0 && Vector2.Distance(new Vector2(points[keep].X, points[keep].Y), centre) < reach) keep--;
             var from = new Vector2(points[keep].X, points[keep].Y);
-            var next = new Vector2(points[keep + 1].X, points[keep + 1].Y);
-            var along = next - from;
-            if (along.LengthSquared() < 1e-6f) along = centre - from;
+            // ⭐ the car comes along the aisle FROM ITS OWN SIDE of the bay (toward the bay) — 📐 pl-rush-hour: the side taken from the kept point's next segment put the lead
+            //   beyond the bay for a car that came from the other side; it had to turn about in a 6 m aisle and parked 20–45° off the axis
+            var along = centre - from;
             float z = points[^1].Z;
             for (int k = 0; k <= keep; k++) into.Add(points[k]);
             int start = into.Count;

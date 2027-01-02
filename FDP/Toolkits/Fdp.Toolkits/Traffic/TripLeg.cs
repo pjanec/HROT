@@ -23,6 +23,10 @@ namespace Fdp.Toolkit.Traffic
         GarageIn = 2,
         /// <summary>To <see cref="TripLeg.End"/> on our own path, then gone if it is a hidden place.</summary>
         ParkHidden = 3,
+        /// <summary>⭐ CE-13446 (pl-rush-hour ⑤) — into a bay of open lot <see cref="TripLeg.Lot"/>: the bay its taker holds for its row (B-3: asked on the taker's behalf), parked nose in.</summary>
+        ParkInLot = 4,
+        /// <summary>⭐ CE-13446 — the trip is over and the car stays (parked in its bay): written by the car's own brain; its taker closes the row.</summary>
+        Done = 5,
     }
 
     /// <summary>
@@ -53,5 +57,7 @@ namespace Fdp.Toolkit.Traffic
         /// <summary>Its last pose in SUMO (terrain-local) and whether SUMO has shown it yet.</summary>
         public float LastX, LastY, LastZ, LastYaw;
         public byte Seen;
+        /// <summary>⭐ <c>CE-13446</c> (APPENDED) — the open lot of a <see cref="TripLegKind.ParkInLot"/> leg (its index in <c>OpenLots.Of</c>).</summary>
+        public short Lot;
     }
 }

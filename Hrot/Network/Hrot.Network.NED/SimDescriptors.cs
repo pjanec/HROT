@@ -1437,6 +1437,8 @@ namespace Hrot.NED.Descriptors
         /// <summary>⭐ CE-13446 B-5 (APPENDED) — the leg kind (the wire's own enum, R-4295: 0 awaiting · 1 switch · 2 garage in · 3 park hidden) and the taker's row.</summary>
         public byte Leg;
         public short Row;
+        /// <summary>⭐ CE-13446 (APPENDED) — the open lot of a park-in-lot leg.</summary>
+        public short Lot;
     }
 
     // ⭐ CE-13445 Q4 (R-180) — the bay answer: the muscle group → every node (the asker's brain reads it). Same QoS, on change.

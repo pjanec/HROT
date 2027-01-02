@@ -17,6 +17,8 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("to")] public Vector3 To;
         /// <summary>What it does there: "garage" (in, the door shut, put away) or "hidden" (parked where nobody sees it, then gone).</summary>
         [JsonPropertyName("end")] public string? End;
+        /// <summary>⭐ CE-13446 (pl-rush-hour ⑤) — with <c>"end": "lot"</c>: the open lot (its index); the planner holds a bay there for the trip BEFORE the car is made.</summary>
+        [JsonPropertyName("lot")] public int Lot;
     }
 
     /// <summary>⭐ <c>CE-13446</c> — the authored contract of <c>HouseholdPlanner</c>: up to four households' trips (📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.5).</summary>
