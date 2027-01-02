@@ -407,6 +407,23 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(GestureKind.None, Gesture(w));
         }
 
+        /// <summary>⭐⭐ <c>CE-13483</c> — one who FREEZES at a blast 20 m off runs clear of it once the freeze lets go; he does not creep about beside it. 🔴 Red-proof: the cower's way to Panic out of the machine ⇒ he goes
+        /// Alarmed → Routine where he is.</summary>
+        [Fact]
+        public void CE13483_TheFrozenMan_RunsClear_OnceHeComesRound()
+        {
+            var w = Walking(e => Freezes(e));
+            double from = w.Repo.SimulationTime;
+            Blast(w, new Vector3(100f, 180f, 0f));
+            while (w.State() != "Cower" && w.Repo.SimulationTime - from < 6) w.Tick();
+            Assert.Equal("Cower", w.State());
+            w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit).Value = CivilianBehavior.Defaults().PanicAt - 0.1f;   // it fades (CivilianFearSystem does not run here)
+            w.Tick(); w.Tick();
+            Assert.Equal("Panic", w.State());
+            w.Tick();
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, Walk(w).Destination.Y, 2);
+        }
+
         /// <summary>⭐⭐ <c>CE-13404</c> — the blast's EFFECT terrifies him before his HEARING has placed it (📐 lc-showcase-crowd-panic: Panic at 5.07 s, the bang's
         /// direction at 5.133 s): he panics with nothing to flee from yet, and RUNS as soon as he knows where from — never cowers for want of a first-tick flight.
         /// 🔴 Red-proof (compiles): the flight tried on the first tick only ⇒ he cowers ⇒ red.</summary>

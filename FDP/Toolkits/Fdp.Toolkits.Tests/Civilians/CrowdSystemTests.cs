@@ -3,6 +3,7 @@ using Fdp.Core;
 using Fdp.Toolkit.Civilians;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Creatures;
+using Fdp.Toolkit.Tkb.Domain;
 using Fdp.Toolkit.Perception.Events;
 using Fdp.Toolkit.Perception.Tests;
 using Xunit;
@@ -54,6 +55,26 @@ namespace Fdp.Toolkit.Civilians.Tests
             w.AddComponent(e, new Creatures.Fear { Value = fear });
             w.AddComponent(e, new GroupMember { Group = Entity.Null });
             return e;
+        }
+
+        /// <summary>⭐⭐ CE-13483 — nobody frightened by a blast goes to look at who lies near it for 45–90 s, each his own time; a wounded man far from it, or no blast, draws him as ever. 🔴 Red-proof: always false ⇒ he goes at once.</summary>
+        [Fact]
+        public void CE13483_OnlookersReturnLater_EachInHisOwnTime()
+        {
+            Fear Of(SoundSourceClass heard) => new() { LastClass = (byte)heard, HasFrightFrom = 1, FrightFrom = new Vector3(10f, 0f, 0f), LastFrightAt = (SimInstant)5d };
+            var blast = Of(SoundSourceClass.Explosion);
+            var beside = new Vector3(20f, 5f, 0f);
+            int early = 0;
+            for (int man = 0; man < 100; man++)
+            {
+                Assert.True(CrowdRules.TooSoonToLook(in blast, beside, man, 5 + CrowdRules.ReturnMinSeconds - 1));
+                Assert.False(CrowdRules.TooSoonToLook(in blast, beside, man, 5 + CrowdRules.ReturnMaxSeconds + 1));
+                if (!CrowdRules.TooSoonToLook(in blast, beside, man, 5 + (CrowdRules.ReturnMinSeconds + CrowdRules.ReturnMaxSeconds) / 2)) early++;
+            }
+            Assert.InRange(early, 25, 75);
+            Assert.False(CrowdRules.TooSoonToLook(in blast, new Vector3(10f + CrowdRules.BlastKeepOutMetres + 1f, 0f, 0f), 1, 6));
+            var crash = Of(SoundSourceClass.Crash);
+            Assert.False(CrowdRules.TooSoonToLook(in crash, beside, 1, 6));
         }
 
         private static void Frame(EntityRepository w, CrowdSystem crowds, float dt = 0.1f, bool fade = false)
