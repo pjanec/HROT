@@ -1027,6 +1027,7 @@ graph TD
 | **WR-8** | a squad's place (wedge, line) inside a standing hull files its man on the lead's trail, as one in the water does (CE-6617) | 📐 a section formed up behind its Puma: two places lay in the hull and two men walked into it |
 | **WR-9** | each walker looks at the hulls within 25 m only | 📐 300 walkers among 200 cars, Debug, one thread: over the whole table 12.4 ms a tick, over these 4.0, with no hull 2.5; at 30 m spacing 2.6 against 1.4; 0 B |
 | **WR-10** | an aircraft ON THE GROUND too, by its BODY: as wide as its wheels or skids, from the tail to 1.5 m ahead of the foremost one; not one with a ramp or a deck | its type's width: a rotor disc of 10 m, and its doors lie inside |
+| **WR-11** *(CE-13470, `2027-01-02`)* | hulls a man cannot pass between (each grown by 0.25 m they overlap: a crash, a bumper-to-bumper queue; at most 6) are ONE obstacle: the shortest way over the corners of all of them (`HullRound.RoundGroup`) | 📐 `lc-showcase-traffic-accident`: round one the short way led into the other and back: two bearers with a dying man stood 200 s where the two wrecks touch |
 | **WR-6** | ⛔ personal space, the frustration watchdog and `AllowReplan` untouched (R-4473) | |
 
 ⚠ **Blast radius: every walker near a parked vehicle** — boarding, cover behind cars, crowds, patrols. ⇒ acceptance: `hv-squad-rear-ramp`'s hull rows to the end of the run · NEW `wk-round-parked-cars` (a man past one car, a squad past a

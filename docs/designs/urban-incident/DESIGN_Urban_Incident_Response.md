@@ -2813,6 +2813,13 @@ sequenceDiagram
 ⭐ C4 holds: a walking man never takes the place while a living man lies down within the medic's search radius (`SomebodyIsWorse`).
 ⭐ **CE-15057** *(same day)*: the admission at the hospital (`HospitalAdmission.AdmitFrom`: it unloads and deletes the patient and takes a bed) is a follow-up of the brains' phase (`EmergencyRunBehavior.AdmitAfterPhase`), as the handover of prisoners is.
 
+### 21.6k AS BUILT — CE-13470: a hurt driver gets out of the wreck *(ship, `2027-01-02`)*
+
+| rule | why |
+|---|---|
+| a WOUNDED civilian (he can walk) in a standing civilian car collects himself for 6 s, then gets out by his door (`CivilianBehavior.Casualty`, the panicking driver's own `GetsOutOfTheCar`); an incapacitated one waits in his seat for the medics | before, he sat in the wreck for good unless a medic called him into the ambulance |
+| then he waits BESIDE THE ROAD at his car, straight out from the side he got out on (1.2 m clear of the lanes); after a real explosion he still goes clear of it | 📐 `ir-traffic-accident`: he walked 60 m down the street "from the fright" (the crash itself), in front of the police car, which stopped behind him |
+
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
 
 **INVENTORY** *(queries run; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
