@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "demo-city-green",
-  "description": "What: THE WINDOW RESCUE IN THE NICE CITY (CE-13400; the feature test is s6-window-rescue) - in a street of terraced houses the ground floor of one burns, and a badly hurt man lies by a window on the floor above. People across the street look on. A firefighter goes to the wall under the window, puts up a ladder, climbs in, lifts the man, carries him down the ladder and lays him on the pavement a few houses along. Judge, watching: no ladder stands before he has worked at the wall; he goes in and comes out over the ladder, never through the burning ground floor; the man reaches the pavement alive; the onlookers keep off. Look from the street, south of the house, at (496, 145). Check: scripts/scenario-regression.sh lc-showcase-window-rescue"
+  "description": "What: THE WINDOW RESCUE IN THE NICE CITY (CE-13400; the feature test is s6-window-rescue) - in a street of terraced houses the ground floor of one burns, and a badly hurt man lies by a window on the floor above. People across the street look on. A firefighter goes to the wall under the window, puts up a ladder, climbs in, lifts the man, carries him down the ladder and lays him on the pavement a few houses along; the fire commander calls an ambulance, which comes, loads him and takes him to the hospital (CE-13489). Judge, watching: no ladder stands before he has worked at the wall; he goes in and comes out over the ladder, never through the burning ground floor; the man reaches the pavement alive; the onlookers keep off. Look from the street, south of the house, at (496, 145). Check: scripts/scenario-regression.sh lc-showcase-window-rescue"
  },
  "entities": {
   "13400001-0000-4000-8000-000000000001": {
@@ -50,7 +50,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 200
+    "TkbType": 1101
    },
    "EntityInfo": {
     "Name": "Man at the Window",
@@ -307,6 +307,96 @@
      "PauseMaxSeconds": 60
     },
     "Origin": "Superior"
+   }
+  },
+  "13400001-0000-4000-8000-000000000040": {
+   "SimTransform": {
+    "Position": [
+     172.0,
+     450.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/hospital",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/hospital",
+    "Args": {
+     "name": "Hospital",
+     "side": "Neutral",
+     "building": "hospital",
+     "cars": 2,
+     "helicopters": 0
+    }
+   }
+  },
+  "13400001-0000-4000-8000-000000000041": {
+   "SimTransform": {
+    "Position": [
+     250.8,
+     673.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/police-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police",
+     "cars": 2,
+     "drones": 1,
+     "armed": 0
+    }
+   }
+  },
+  "13400001-0000-4000-8000-000000000042": {
+   "SimTransform": {
+    "Position": [
+     300.0,
+     560.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
    }
   }
  }
