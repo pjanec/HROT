@@ -1,0 +1,138 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-3947 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.5 — found by CE-13446) — a car ordered from the road lane down the underground garage's ramp to its deck (260, 80, -4; the 'underground-garage' feature at (265, 82), its ramp north). Both stand on the east loop road's lane near the ramp's road point; the East car faces east, the South car faces along the road (south), as SUMO leaves a car it hands back. Judge: BOTH turn into the ramp and reach the deck (below -3 m), then leave the world there (a hidden place). 📐 2027-01-02: the East car does (10.75 s); the South car never reaches the deck — it drives to the ground over it."
+  },
+  "entities": {
+    "1c000003-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 13,
+        "Template": "underground-garage",
+        "HeadingDeg": 0,
+        "Pad": 1,
+        "Seed": 13033
+      },
+      "SimTransform": {
+        "Position": [
+          265,
+          82,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      },
+      "EntityInfo": {
+        "Name": "Underground garage",
+        "ForceId": "Neutral"
+      }
+    },
+    "13947000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          243.3,
+          119.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "East car",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13947001-0000-4000-8000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "ParkHidden",
+              "behaviorParams": {
+                "spot": [
+                  260,
+                  80,
+                  -4
+                ],
+                "speed": 4
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13947000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          243.3,
+          126,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "South car",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13947001-0000-4000-8000-000000000002",
+              "executingEngine": "",
+              "behaviorName": "ParkHidden",
+              "behaviorParams": {
+                "spot": [
+                  260,
+                  80,
+                  -4
+                ],
+                "speed": 4
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    }
+  }
+}

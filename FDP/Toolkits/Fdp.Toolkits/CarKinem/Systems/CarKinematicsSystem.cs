@@ -1231,7 +1231,10 @@ namespace CarKinem.Systems
                 bool forward = finalTargetSpeed >= 0f;
                 var toEnd = HullClearance.EndPoint(_trajectoryPool, in nav, nav.Mode == KinematicsMode.CustomTrajectory) - at;
                 float tol = nav.ArrivalRadius > 0f ? nav.ArrivalRadius : DefaultTrajectoryArrivalRadius;
-                if (forward && toEnd.Length() <= @params.Length * 0.5f + tol && Vector2.Dot(facing, toEnd) > 0f)
+                // ⭐ CE-3947 — and on the end's LEVEL: 📐 nav-turn-into-ramp — over an underground deck the car's nose met a wall 1.2 m from the end, on the ground
+                //   above it, and was "arrived"; off its level the wall is the stall guard's (a replan from here), never an arrival
+                if (forward && toEnd.Length() <= @params.Length * 0.5f + tol && Vector2.Dot(facing, toEnd) > 0f
+                    && OnLevelOf(in @params, tf.Position, HullClearance.EndPoint3(_trajectoryPool, in nav, nav.Mode == KinematicsMode.CustomTrajectory)))
                 {
                     nav.HasArrived = 1;   // a point beside a wall is reached when the nose meets the wall
                     repo.SetComponent(entity, nav);
@@ -2616,9 +2619,12 @@ namespace CarKinem.Systems
 
         /// <summary>⭐ AQ104 I (R-2079) — a PERSON arrives only on the destination's level (<see cref="Fdp.Toolkit.World.Levels.Same"/>):
         /// arrival is judged in 2-D, and a man standing under a point one floor up was "arrived" (Peek and Fire §12.7, 160 s). A vehicle
-        /// keeps the 2-D rule.</summary>
+        /// keeps the 2-D rule — ⛔ SUPERSEDED for a vehicle by CE-3947 below.
+        /// ⭐⭐ <c>CE-3947</c> (Pattern of Life §8.5) — a VEHICLE too arrives only on the end's level: 📐 a car facing along the road turned wide past an underground ramp's mouth,
+        /// followed the path's x/y across the ground OVER the deck and "arrived" there (nav-turn-into-ramp). Now it stands at that spot; the stall guard
+        /// (<see cref="NavigationExecutionSystem"/>) replans from where it stands, and the new path enters the ramp from its own pose.</summary>
         private bool OnLevelOf(in VehicleParams @params, Vector3 at, Vector3 destination)
-            => (@params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped) || Fdp.Toolkit.World.Levels.Same(_terrain, at, destination);   // ⭐ CE-4623: a cat indoors arrives on its floor
+            => Fdp.Toolkit.World.Levels.Same(_terrain, at, destination);   // ⭐ CE-4623: a cat indoors arrives on its floor · ⭐ CE-3947: a car on its deck
 
         /// <summary>⭐ CE-3850 — the step (m) at which the path ahead is read for its turns, and the window (m) a turn's radius is judged over.</summary>
         private const float TurnAheadStepM = 1f, TurnAheadWindowM = 4f;
