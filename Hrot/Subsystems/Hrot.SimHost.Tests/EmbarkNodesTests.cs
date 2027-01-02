@@ -1004,6 +1004,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((0f, 0f), (Open(0), Open(1)));                                        // driven away: shut
         }
 
+        /// <summary>⭐⭐ <c>CE-13474</c> — a WOUNDED man who walks to the catalogue's AMBULANCE (told to, CE-15056) takes a seat in the BACK, through its rear doors — ⛔ never
+        /// the cab passenger seat; a healthy man still takes the first free seat. 📐 lc-showcase-traffic-accident (live): the hurt driver got in by the cab door, twice.
+        /// 🔴 Red-proof: the wounded clause removed ⇒ the cab seat.</summary>
+        [Fact]
+        public void CE13474_AWoundedManWalkingToTheAmbulance_TakesASeatInTheBack()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var type = db.GetByType(Hrot.Map.Common.TkbEntityTypes.Truck_Ambulance)!;
+            var ambulance = _w.CreateEntity();
+            foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(_w, ambulance, type);
+            if (!_w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(ambulance))
+                _w.AddComponent(ambulance, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type.TkbType });
+            _w.AddComponent(ambulance, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            var hurt = Man(new Vector3(20f, 0f, 0f), 45f);                                     // wounded, on his feet
+            var well = Man(new Vector3(20f, 2f, 0f), 100f);
+            Assert.Equal(Fdp.Toolkit.Combat.InjuryState.Wounded, Fdp.Toolkit.Combat.Injury.StateOf(_w, hurt));
+            Assert.InRange(Embarkation.SeatFor(_w, hurt, ambulance), 2, 3);                    // ⭐ in the back (CE-13409's rear seats)
+            Assert.NotInRange(Embarkation.SeatFor(_w, well, ambulance), 2, 3);                 // a healthy man: the first free seat, as before
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13455</c> — the bearer's walk to the ambulance's REAR door ends there, outside the circle round its centre (📐 <c>ir-triage-transport</c>: 5.6 m
         /// from the middle, the circle 5.5 m): he still puts the man down and seats him, from the door. 🔴 Red-proof: the reach tested on the circle only
