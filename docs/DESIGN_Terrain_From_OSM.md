@@ -1099,5 +1099,7 @@ second loader. ⛔ WHY not `SpotKind` now: the vocabulary refinement is S2's (Ci
 | `TerrainWorld.Pois` | carried by the overlay merge and the obstacle bake's copy too (as the runway table); `TerrainPoi` in `Fdp.Toolkit.Terrain` | else a scenario overlay or a placed obstacle would drop them |
 | entrance = an `entrance=*` node | on the ring = within 0.6 m (as the buildings' entrance rule); `highway=bus_stop` as a NODE only | the mapping table |
 
+| ⭐ CE-13480: a bench carries `facing` (OSM `direction`, else the footway within 5 m) and `capacity` (`capacity` / `seats`) | `PoiFeature` gained both, optional, written and read along the same path | [City Pattern of Life §11.12](designs/city-life/DESIGN_City_Pattern_Of_Life.md) |
+
 `pois.geojson` is written only when there is a point. Rails: `PoiRulesTests` (2) · `BuildingRulesTests` garages (3) · `ImporterTests` CE13304 (2) — each red-proved.
 

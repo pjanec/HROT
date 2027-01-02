@@ -1736,6 +1736,48 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13480</c> — a civilian's last step onto his place beside a seated neighbour (0.6 m) goes straight there: avoidance walked him round and he sat up
+        /// to a metre off the bench. 🔴 Red-proof: the <c>stepsOnto</c> exemption removed.
+        /// </summary>
+        [Fact]
+        public void CE13480_TheLastStepOntoAPlaceBesideASeatedMan_GoesStraightThere()
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
+            repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var pool = new TrajectoryPoolManager();
+            Entity Man(Vector3 at, Quaternion facing, NavState nav)
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleState());
+                repo.AddComponent(e, new SimTransform { Position = at, Rotation = facing });
+                repo.SetAuthority<SimTransform>(e, true);
+                repo.AddComponent(e, new SimVelocity());
+                repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(e, nav);
+                repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+                repo.AddComponent(e, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 0.4f, CollisionLayer = 1 });
+                return e;
+            }
+            var neighbour = Man(new Vector3(0f, 0f, 0f), SimMath.FacingEast, new NavState());
+            Fdp.Toolkit.Combat.Gestures.Set(repo, neighbour, Fdp.Toolkit.Combat.GestureKind.Sitting);
+            var place = new Vector3(0f, 0.6f, 0f);
+            var walker = Man(new Vector3(0.7f, 0.6f, 0f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI),
+                             new NavState { Mode = KinematicsMode.Direct, TargetSpeed = 1.2f, ArrivalRadius = 0.15f, FinalDestination = place });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 4 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            float off = Vector3.Distance(repo.GetComponent<SimTransform>(walker).Position.AsVector3, place);
+            pool.Dispose();
+            repo.Dispose();
+            Assert.True(off <= 0.2f, $"{off:F2} m from his place");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13376</c> (S6 design §5.3; STEER_Coordinator_To_Terrain_Contact_Rule_Go) — a crowd of 100 sent through ONE 3 m gap in a wall presses at it; the CIVILIAN
         /// contact rule keeps every two bodies at least <see cref="CarKinematicsSystem.ContactDistanceM"/> − 0.1 m apart (📐 0.46 m, and the flow a real crowd's: 1.79 people per metre
         /// per second). The same crowd WITHOUT the civilian marker overlaps (📐 two at 0.00 m, 2 221 frames with a pair under 0.3 m) — which proves it presses. 🔴 Red-proof: drop
