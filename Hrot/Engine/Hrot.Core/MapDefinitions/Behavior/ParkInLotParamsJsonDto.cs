@@ -21,5 +21,17 @@ namespace Hrot.Map.Definitions.Behavior
 
         [JsonPropertyName("speed")]
         public float Speed;
+
+        /// <summary>⭐ CE-13446 (pl-open-lot ③) — where the driver walks once parked (the shop's entrance); not given ⇒ he stays in the car.</summary>
+        [JsonPropertyName("walkTo")]
+        public Vector3 WalkTo;
+
+        /// <summary>⭐ CE-13446 (④) — how long the car stands in its bay (s) before the driver comes back.</summary>
+        [JsonPropertyName("stay")]
+        public float Stay;
+
+        /// <summary>⭐ CE-13446 (⑤) — where the car drives when it leaves (the bay freed as it goes).</summary>
+        [JsonPropertyName("leave")]
+        public Vector3 Leave;
     }
 }
