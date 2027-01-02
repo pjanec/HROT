@@ -7,6 +7,7 @@ stale-below: none
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../city-life/DESIGN_Dispatch_Radio.md — ADDS the dispatch kinds to the same Report (the HQ's radio, civil callsigns)
   - DRAFT_Unreal_Image_Generator.md — the IG's row table (U-19a/b point here); U-18n/o the soundscape and the private pack this plays from
   - ../../blueprints/Architect_Question_105_Squad_Callouts.md — OWNS when a man shouts (the Utterance kinds); this file only plays them
   - ../audio/DESIGN_FPS_Audio.md §9 — HROT's OWN voices (placeholder synth, one voice per side); unchanged by this file

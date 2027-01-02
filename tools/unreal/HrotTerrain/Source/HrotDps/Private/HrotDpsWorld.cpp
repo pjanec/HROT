@@ -5476,6 +5476,20 @@ AActor* UHrotDpsWorld::SpawnAnimal(FEnt& E, const FTransform& At)
 	const float Scale = AnimalScales.FindRef(Family);
 	A->SetActorScale3D(FVector(Scale > 0 ? Scale : 1.f));
 	E.DrawnAs = FString::Printf(TEXT("animal %s as %s"), *Family, *Kind->GetName());
+	// U-104 diagnostic (the buffalo's "far leg drawn on top of the near leg"): -HrotIgFlatAnimals draws every animal with the engine's plain opaque
+	// material - a far leg still on top is the geometry / the pose, not its material; the material the body really renders with is logged once per kind
+	if (USkeletalMeshComponent* Bd = A->Body)
+	{
+		if (FParse::Param(FCommandLine::Get(), TEXT("HrotIgFlatAnimals")))
+			if (UMaterialInterface* Flat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"))) for (int32 I = 0; I < Bd->GetNumMaterials(); ++I) Bd->SetMaterial(I, Flat);
+		static TSet<FString> Said;
+		if (!Said.Contains(Kind->GetName()) && Bd->GetMaterial(0))
+		{
+			Said.Add(Kind->GetName());
+			const UMaterialInterface* M0 = Bd->GetMaterial(0);
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("animal %s renders with %s: blend %d, two-sided %d"), *Kind->GetName(), *M0->GetName(), int32(M0->GetBlendMode()), int32(M0->IsTwoSided()));
+		}
+	}
 	Count(FString::Printf(TEXT("animal drawn: %s"), *Family));
 	return A;
 }

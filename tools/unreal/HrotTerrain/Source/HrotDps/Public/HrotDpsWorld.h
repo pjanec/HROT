@@ -774,6 +774,7 @@ private:
 		bool bVehicle = false; uint32 LightMask = 0; bool bRound = false; FVector3d RoundV = FVector3d::ZeroVector;   // U-97: a round in flight (its munition type = TypeId)   // U-95: a parked vehicle (its kit routed to its lab type, its door names as HROT's type would send them)
 		int32 LinkStep = -1;     // the step whose crossing was started (its LinkStart)
 		TSet<FString> Boardings; // the boarding rows it played
+		bool bAnimal = false;   // U-104: an animal row ("animal": true) - drawn by its DIS's family, walking at its step's speed
 		uint8 Sex = 0; bool bSex = false;   // U-104 E: HROT's Appearance sex for a person row ("sex": "male" / "female")
 	};
 	struct FLabPicture { double At = 0; FString Name; FVector3d Eye, Look; };
