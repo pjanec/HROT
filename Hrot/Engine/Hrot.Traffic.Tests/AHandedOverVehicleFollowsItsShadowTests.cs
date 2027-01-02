@@ -500,6 +500,8 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         world.AddComponent(car, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, IntentId = 1, TargetSpeed = 10f });
         var other = world.CreateEntity(); var man = world.CreateEntity();
         world.AddComponent(man, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = kind, Vehicle = thisCar ? car : other });
+        if (thisCar) Assert.Empty(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null)));   // ⭐ CE-13470 — not in the traffic yet: it is not handed over before the man is in (SUMO would take it aside under him)
+        Frame(world, new[] { Shadow(100f, 10f, 0f) with { Id = TrafficShadowFollowSystem.ShadowIdOf(7100), NetworkId = 7100 } }, now: 1.0);
         Assert.Equal(cap, Assert.Single(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null))).MaxSpeed!.Value, 3);
         world.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
         Assert.Equal(10.0, Assert.Single(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null))).MaxSpeed!.Value, 3);

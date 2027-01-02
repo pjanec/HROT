@@ -80,6 +80,40 @@ public sealed class BuildingNavTests
         Assert.True(failed.Count == 0, "no route ground → first floor at: " + string.Join("; ", failed));
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-13469</c> — a shop window with glass in it is no way in, however low its sill (0.4 m, a man's step): the shipped <c>shop-2f</c> with its door locked away is closed, and with the door the path goes through the
+    /// DOOR. The same opening with no glass is a way in. 🔴 Red-proof: <c>GlazedWindows</c> empty ⇒ the path goes through the pane.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false, false)]    // glass, no door: no way in
+    [InlineData(false, false, true)]    // no glass: stepped over, as before
+    [InlineData(true, true, true)]      // glass beside a door: by the door
+    public void CE13469_AGlazedWindow_IsNoWayIn(bool glazed, bool door, bool reached)
+    {
+        string json = """
+            {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,50,50],"groundZ":0},"features":[{"type":"Feature","properties":{"kind":"building","label":"Shop","building":
+              {"storeys":[{"height":3.5,"walls":[
+                {"from":[0,0],"to":[12,0],"thickness":0.3,"material":"brick","openings":[{"kind":"window","at":0.8,"width":3.6,"sillZ":0.4,"headZ":2.6,"glazed":GLAZED}DOOR]},
+                {"from":[12,0],"to":[12,8],"thickness":0.3,"material":"brick"},{"from":[12,8],"to":[0,8],"thickness":0.3,"material":"brick"},{"from":[0,8],"to":[0,0],"thickness":0.3,"material":"brick"}]}]}},
+              "geometry":{"type":"Point","coordinates":[20,20]}}]}
+            """
+            .Replace("GLAZED", glazed ? "true" : "false").Replace("DOOR", door ? ",{\"kind\":\"door\",\"at\":8,\"width\":1.2,\"doorId\":\"front\",\"initial\":\"open\"}" : "");
+        var nav = Factory().Build(TerrainWorldParser.Parse(json, "shop"))!;
+        Vector3 street = new(22.6f, 16f, 0f), shop = new(22.6f, 24f, 0f);
+        Span<NavWaypoint> wps = stackalloc NavWaypoint[64];
+        int n = nav.PlanPath(street, shop, wps, (uint)NavLayerMask.Infantry);
+        Assert.Equal(reached, n >= 2 && Vector3.Distance(wps[n - 1].Position, shop) < 0.6f);     // ★
+        if (!door) return;
+        bool byDoor = false;
+        for (int i = 1; i < n; i++)
+            if ((wps[i - 1].Position.Y - 20f) * (wps[i].Position.Y - 20f) <= 0f)
+            {
+                float x = wps[i - 1].Position.X + (20f - wps[i - 1].Position.Y) / (wps[i].Position.Y - wps[i - 1].Position.Y + 1e-6f) * (wps[i].Position.X - wps[i - 1].Position.X);
+                byDoor |= x is > 27.9f and < 29.3f;
+            }
+        Assert.True(byDoor, "the path enters by the door (x 28 .. 29.2 at y = 20)");             // ★
+    }
+
     [Fact]
     public void APassage_IsWalkableAfterTheBake_AndAPathUsesIt()
     {
