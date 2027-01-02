@@ -69,6 +69,9 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ <c>CE-2455</c> — <c>cover</c> / <c>still</c> / <c>field</c> / <c>bunched</c>: judge only the units still IN THE FIGHT (alive and not incapacitated —
         /// <c>Injury.StateOf</c>'s rule). 📌 A downed man lies still in the open by definition: without it he reads as an idle man (`2026-11-20`, the stair "stand-off").</summary>
         public bool Fighting { get; init; }
+        /// <summary>⭐ <c>CE-13468</c> (coordinator's answer 1) — a <c>creep</c> gait cue counts only a walker FREE to stand: nobody within body contact
+        /// (<c>CarKinematicsSystem.ContactDistanceM</c>, 0.4 m). A person in a crush may shuffle, as a real crush at a gate does.</summary>
+        public bool Free { get; init; }
         /// <summary>⭐ <c>CE-2466</c> — <c>bunched</c>: the fewest men that make a knot (default 2). 📐 U2: the last two Red holding one corner 2.8 m apart is a
         /// buddy pair sharing cover, not a squad collapsed into a knot.</summary>
         public int Men { get; init; } = 2;
@@ -1547,7 +1550,7 @@ namespace Hrot.Editor.Director
             var where_ = new List<(string, string, JsonNode?)>();
             string? hit = null, path = null, op = "==", quantifier = "any", side = null, from = null, to = null, building = null;
             bool quantifierGiven = false;   // ⭐ CE-13383
-            bool dead = false, upright = false, fighting = false; int men = 2;
+            bool dead = false, upright = false, fighting = false, free = false; int men = 2;
             string? truth = null, metric = null; bool squad = false, through = true;   // ⭐ CE-2476
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
             int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
@@ -1687,6 +1690,7 @@ namespace Hrot.Editor.Director
                     case "dead": dead = v is JsonValue dv && dv.TryGetValue<bool>(out var db) && db; break;
                     case "upright": upright = v is JsonValue uv && uv.TryGetValue<bool>(out var ub) && ub; break;   // ⭐ CE-8316
                     case "fighting": fighting = v is JsonValue fv && fv.TryGetValue<bool>(out var fb) && fb; break;   // ⭐ CE-2455
+                    case "free": free = v is JsonValue frv && frv.TryGetValue<bool>(out var frb) && frb; break;   // ⭐ CE-13468
                     case "men":   // ⭐ CE-2466 — bunched: the smallest group that is a knot (a buddy pair sharing a corner is not one)
                         if (v is JsonValue nv && nv.TryGetValue<int>(out var nm) && nm >= 2) men = nm; else problems.Add($"{where}: men is an integer >= 2");
                         break;
@@ -1947,6 +1951,7 @@ namespace Hrot.Editor.Director
                     if (!Enum.TryParse<Fdp.Toolkit.Squad.Command.ReportKind>(k, ignoreCase: true, out var rk) || rk == Fdp.Toolkit.Squad.Command.ReportKind.NoReport)
                         problems.Add($"{where}: a report cue's is is a report kind (Contact, Spot, Sitrep, Lace, Progress, Request), not '{k}'");
             }
+            if (free && !(on == "flicker" && what == "creep")) problems.Add($"{where}: free belongs to a creep flicker cue (a walker free of body contact)");
             if (fighting && inVehicle == null && on is not ("cover" or "still" or "field" or "bunched" or "exposed" or "close" or "far" or "flicker" or "slow" or "aboard" or "throughwall" or "bearing" or "grows" or "indoors")) problems.Add($"{where}: fighting belongs to a cover, still, field, bunched, exposed, close, far, flicker or slow cue (or an aboard, throughwall, bearing or near-in cue)");
             if (men != 2 && on != "bunched") problems.Add($"{where}: men belongs to a bunched cue");
             if (dead && on != "field") problems.Add($"{where}: dead belongs to a field cue");
@@ -2013,7 +2018,7 @@ namespace Hrot.Editor.Director
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
             if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
             if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
-            return new CheckCue { Mask = mask, Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
+            return new CheckCue { Mask = mask, Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Free = free, Men = men,
                                  Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, Yaw = headingYaw, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
                                  In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }

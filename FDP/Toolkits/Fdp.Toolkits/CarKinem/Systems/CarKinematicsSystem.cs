@@ -1193,6 +1193,13 @@ namespace CarKinem.Systems
                         }
                     }
                     keptPlanar = (pos2D - stepFrom) / dt;
+                    // ⭐ CE-13468 (the coordinator's answer 2) — a CIVILIAN whose dodge the guard turned into a slide along the wall turns to the slide (at his rate)
+                    //   and walks it, instead of sliding on facing the wall. 📐 crowd-panic Concertgoer 128: facing −133°, slid east for 2 s (W1). A soldier as before.
+                    if (civilian && keptPlanar.Value.LengthSquared() > HumanGait.StopSnapMps * HumanGait.StopSnapMps)
+                    {
+                        fwd2D = fwd0;
+                        yawRate = HumanGait.FacingTurn(ref fwd2D, keptPlanar.Value, dt, gaitTurnRate) / dt;
+                    }
                 }
             }
 
