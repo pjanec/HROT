@@ -71,7 +71,15 @@ UAnimSequence* UHrotRiding::OwnClip(AActor* Rider, UAnimSequence* Clip)
 	// own clips are in /Game/Hrot/People/Anims (their meshes live in the crowd pack, no Anims_<folder> beside them)
 	const FString Shared = FString::Printf(TEXT("/Game/Hrot/People/Anims/%s.%s"), *Clip->GetName(), *Clip->GetName());
 	Own = LoadObject<UAnimSequence>(nullptr, *Shared, nullptr, LOAD_NoWarn | LOAD_Quiet);
-	return Own && Own->GetSkeleton() == Skel ? Own : Clip;
+	// U-102 (measured, the lab: a seated crowd body played the SOLDIER's clip - "skel clip SK_US_Soldier_Base_Skeleton mesh SK_Base", its root rolled
+	// 180 deg, the body lying flat): the crowd's copies are on metahuman_base_skel, a skeleton COMPATIBLE with the crowd meshes' SK_Base (how every
+	// other crowd clip plays on them) - not the same one, so they were refused
+	if (!Own || !Own->GetSkeleton()) return Clip;
+	if (Own->GetSkeleton() == Skel) return Own;
+#if WITH_EDITOR
+	if (Skel->IsCompatibleForEditor(Own->GetSkeleton())) return Own;
+#endif
+	return Own->GetSkeleton() != Clip->GetSkeleton() ? Own : Clip;   // any body's own copy beats another body's clip
 }
 
 bool UHrotRiding::Embark(AActor* Person, AActor* Vehicle)

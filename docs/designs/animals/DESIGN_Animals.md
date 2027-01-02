@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none — AN-7 amends Breaching B-D1 (a panicked big animal breaks a SMALL fence), approved R-4266
 related-designs:
+  - DESIGN_Sea_Animals.md — OWNS the animals that live in the water: dolphins and sharks (species 16 / 17, the water motion, their behaviours)
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
   - ../../DESIGN_Scenario_Macros.md — §19.5 ML-G4: AnimalArea generalised into one population area for civilians too (crowds in macros)
   - ../city-life/DESIGN_City_Pattern_Of_Life.md — stray dogs and pigeons given a district (PL-10)

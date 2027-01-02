@@ -8,7 +8,9 @@ namespace HrotDpsPeople
 
 	EGait GaitOf(float Speed, EGait Last)
 	{
-		if (Speed < IdleBelow) return EGait::Idle;
+		// U-101 D (user: "they stop moving (idle) but slowly keep sliding forward"; measured live: 13 % of the steps creep at 0.02 - 0.3 m/s): a slow
+		// step is a slow WALK (at its rate), not a sliding idle - and a hysteresis (starts above 0.12, stops below 0.06 m/s), so it does not flicker
+		if (Speed < (Last == EGait::Idle ? IdleStartAbove : IdleBelow)) return EGait::Idle;
 		if (Last == EGait::Run) return Speed < WalkBelow ? EGait::Walk : EGait::Run;
 		return Speed > RunAbove ? EGait::Run : EGait::Walk;
 	}
@@ -180,9 +182,12 @@ namespace HrotDpsPeople
 		if (L.Stance != Standing && G == EGait::Run) G = EGait::Walk;   // a crouched or prone figure has no run: its walk, faster
 		L.Base = FName(*FString::Printf(TEXT("%s.%s.%s"), bArmed ? TEXT("Rifle") : TEXT("Unarmed"), StanceName(L.Stance), GaitName(G)));
 		// U-76: standing still with his weapon and HROT turns him - he steps round (the turn loop of his stance and side), not a frozen pose spun
-		if (bArmed && G == EGait::Idle && !In.bInSeat && !L.bTransition && FMath::Abs(In.YawRate) > (In.bLastTurning ? TurnOffDegPerSec : TurnOnDegPerSec))
+		// U-101 C (user: "the turning animations are not using any of provided standing-turning clips"): the unarmed man standing steps round too -
+		// the user's Left / Right Turn 90 clips (Unarmed.Stand.TurnL / R)
+		const bool bUnarmedStand = !bArmed && L.Stance == Standing && In.Held != HeldBag;
+		if ((bArmed || bUnarmedStand) && G == EGait::Idle && !In.bInSeat && !L.bTransition && FMath::Abs(In.YawRate) > (In.bLastTurning ? TurnOffDegPerSec : TurnOnDegPerSec))
 		{
-			L.Base = FName(*FString::Printf(TEXT("Rifle.%s.Turn%s"), StanceName(L.Stance), In.YawRate > 0 ? TEXT("R") : TEXT("L")));
+			L.Base = FName(*FString::Printf(TEXT("%s.%s.Turn%s"), bArmed ? TEXT("Rifle") : TEXT("Unarmed"), StanceName(L.Stance), In.YawRate > 0 ? TEXT("R") : TEXT("L")));
 			L.TurnRate = In.YawRate; L.BlendTime = 0.2f;
 		}
 		// U-70: walking hurt (HROT Wounded) limps; a civilian CASUALTY on his feet staggers in shock (one of three, by his id)
@@ -397,7 +402,7 @@ namespace HrotDpsPeople
 		if (S == TEXT("Descent.Hang") || S == TEXT("Descent.Rope") || S == TEXT("Descent.Seated")) return TEXT("Unarmed.Stand.Idle");
 		if (S == TEXT("Swim.Move")) return TEXT("Swim.Tread");   // U-43
 		if (S == TEXT("Swim.Tread")) return TEXT("Unarmed.Stand.Idle");
-		if (S.StartsWith(TEXT("Rifle.")) && (S.EndsWith(TEXT(".TurnL")) || S.EndsWith(TEXT(".TurnR")))) return FName(*(S.LeftChop(5) + TEXT("Idle")));   // U-76: a kit without the turn
+		if ((S.StartsWith(TEXT("Rifle.")) || S.StartsWith(TEXT("Unarmed."))) && (S.EndsWith(TEXT(".TurnL")) || S.EndsWith(TEXT(".TurnR")))) return FName(*(S.LeftChop(5) + TEXT("Idle")));   // U-101 C: the unarmed turn too   // U-76: a kit without the turn
 		// U-77: a kit without a pistol clip: lowered / aimed -> its hip idle -> the rifle's clip of that stance and gait
 		if (S == TEXT("Pistol.Stand.Draw")) return TEXT("Pistol.Stand.Idle");   // U-81
 		if (S.StartsWith(TEXT("Pistol.")) && (S.EndsWith(TEXT(".Lowered")) || S.EndsWith(TEXT(".Aimed")))) return FName(*(S.Left(S.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd)) + TEXT(".Idle")));

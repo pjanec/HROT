@@ -26,7 +26,7 @@ namespace HrotDpsPeople
 
 	/** HROT's gait thresholds (LocomotionBlend: idle ≤ 0.1, walk 1.5, run ≥ 4.0 m/s) as discrete clips: the switch points, with
 	 *  hysteresis so a speed on the line does not flicker */
-	constexpr float IdleBelow = 0.2f, RunAbove = 2.9f, WalkBelow = 2.6f;
+	constexpr float IdleBelow = 0.06f, IdleStartAbove = 0.12f, RunAbove = 2.9f, WalkBelow = 2.6f;   // U-101 D: was 0.2 (creeping drawn as a sliding idle)
 	/** the aim limits and timing (Hrot.Look UpperBody / PostureBlend, HumanGait.MaxAimTwist) */
 	constexpr double MaxTwistDeg = 75.0, MaxPitchDeg = 35.0, AimTau = 0.12, MinAimDistance = 0.1;
 	/** the shoulder above the feet when aimed: 1.31/1.8 of the 1.8 m body standing, 0.98/1.8 crouched (metres) */

@@ -374,6 +374,9 @@ namespace CarKinem.Controllers
             return s;
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — no wall and no water for this hull on the straight way from <paramref name="from"/> to <paramref name="to"/>.</summary>
+        internal static bool LaneClear(IWorldQuery world, Vector2 from, Vector2 to, float z, in VehicleParams p) => StraightWayClear(world, from, to, z, in p);
+
         private static bool StraightWayClear(IWorldQuery world, Vector2 from, Vector2 to, float z, in VehicleParams p)
         {
             float length = Vector2.Distance(from, to);
