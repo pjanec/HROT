@@ -14,9 +14,8 @@ namespace Fdp.Toolkit.CarKinem.Systems
         public static void Line(EntityRepository repo, Entity e, float dt, float targetSpeed, Vector2 desired, Vector2 avoid, Vector2 fwd0, Vector2 fwd, float speed,
             bool aimed, bool looking, bool shortStep, bool lookStep, bool bent, bool kept, Vector2 p0, Vector2 p1)
         {
-            if (!repo.HasComponent<Fdp.Core.EntityInfo>(e)) return;
-            string name = repo.GetComponentRO<Fdp.Core.EntityInfo>(e).Name.ToString();
-            if (Array.IndexOf(Names!, name) < 0) return;
+            string name = repo.HasComponent<Fdp.Core.EntityInfo>(e) ? repo.GetComponentRO<Fdp.Core.EntityInfo>(e).Name.ToString() : $"#{e.Index}";
+            if (Array.IndexOf(Names!, "*") < 0 && Array.IndexOf(Names!, name) < 0) return;
             double t = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo);
             float h0 = MathF.Atan2(fwd0.Y, fwd0.X) * 57.2958f, h1 = MathF.Atan2(fwd.Y, fwd.X) * 57.2958f;
             var step = p1 - p0;
