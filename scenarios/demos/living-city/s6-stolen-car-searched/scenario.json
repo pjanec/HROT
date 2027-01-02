@@ -1,0 +1,190 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: Living City S6 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 14.5; CE-13491) - THE THIEF STAYS IN THE STOLEN CAR. A player takes a parked car, drives forty metres down the street, stops and stays in his seat. A passer-by phones; the police come. Judge: the officer does not walk round the area: he goes to the stolen car first, tells the man to get out, and when he stays in his seat takes him out of it and cuffs him. Fail: he searches the street while the car stands there with the thief in it. Check: scripts/scenario-regression.sh s6-stolen-car-searched"
+ },
+ "entities": {
+  "13384000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "services/police-station",
+    "ForceId": "Neutral"
+   },
+   "MacroInstance": {
+    "Macro": "services/police-station",
+    "Args": {
+     "name": "Police station",
+     "side": "Neutral",
+     "building": "police",
+     "cars": 1,
+     "drones": 0,
+     "armed": 0
+    }
+   }
+  },
+  "13384000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13384000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     60,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Car thief",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "13384000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     66,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1002
+   },
+   "EntityInfo": {
+    "Name": "Parked car",
+    "ForceId": "Neutral"
+   }
+  },
+  "13384000-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     62,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by near",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.0,
+     "PauseMinSeconds": 60,
+     "PauseMaxSeconds": 90
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13384000-0000-4000-8000-000000000021": {
+   "SimTransform": {
+    "Position": [
+     150,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by far",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.0,
+     "PauseMinSeconds": 60,
+     "PauseMaxSeconds": 90
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

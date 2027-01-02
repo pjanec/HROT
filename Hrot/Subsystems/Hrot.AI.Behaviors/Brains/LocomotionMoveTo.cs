@@ -45,7 +45,9 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13435 — a NEUTRAL man (a paramedic, a civilian) is nobody's enemy and has none: the men he knows are no threat to him —
             //   only being shot at (above) or hearing fire (an anonymous contact, below) is. 📐 ir-incident-medics: the ambulance crew (Neutral)
             //   remembered the police (Friendly) and read them as a threat, so every move was a bound — crouched, prone, crouched — on a secured scene.
-            bool neutral = world.HasComponent<EntityInfo>(self) && world.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral;
+            bool neutral = world.HasComponent<EntityInfo>(self) && world.GetComponentRO<EntityInfo>(self).ForceId == ForceId.Neutral
+                           // ⭐⭐ CE-13492 — a CIVILIAN by his class is one, whatever he has done: a robbery made a carjacker Hostile, and the next footsteps had him crawl to the car (the user, live). Fire still is a threat
+                           || Fdp.Toolkit.Combat.Armament.IsCivilianClass(world.GetDisType(self));
             // ⭐⭐ CE-13472 — a POLICEMAN works among people: what he hears and cannot name is the street, not an enemy — only FIRE is a threat, as for the neutral man. An enemy he KNOWS still is (below).
             //   ⛔ Before, the first footsteps he heard had him move by rushes: crouched, prone, crouched, to an arrest, to a fight, to his place beside an accident (the user, live, four showcases)
             bool amongPeople = neutral || Fdp.Toolkit.Combat.Armament.IsSecurityForce(world, self);

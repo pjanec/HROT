@@ -161,6 +161,9 @@ namespace Fdp.Toolkit.Combat
             // ⭐⭐ CE-13358 (Trench Fighting §9.3a) — ⛔ TRENCH ONLY (user, 2026-12-30): a man holding a TRENCH fighting position turns on a man who lands
             //   within BesideMetres EVEN IN A FIGHT (the man behind him beats the one in front), and aims at the corner an enemy will come round
             //   (TrenchAlert's round-a-corner contact) out to its reach. Anyone else — every man in a building — runs exactly the rule above.
+            // ⭐⭐ CE-13491 (CE-13472's rule, for the weapon) — a POLICEMAN who knows of no enemy does not aim at the people he hears round him. 📐 s6-stolen-car-searched: the man he had just taken out of the car
+            //   fell beside him, unseen for a moment, and he put his pistol on the noise
+            if (Armament.IsSecurityForce(world, unit) && !KnowsAnEnemy(world, unit)) return false;
             bool trench = InTrenchPosition(world, unit);
             Vector3 at;
             if (!(trench && HeardBeside(world, unit, out at)) && (Fighting(world, unit) || !HeardClose(world, unit, out at, trench))) return false;
@@ -210,6 +213,20 @@ namespace Fdp.Toolkit.Combat
         /// <see cref="Fdp.Toolkit.Perception.Sensors.TrenchAlert.ReachMetres"/>: the corner an enemy will come round (TrenchAlert's A).</summary>
         public static bool HeardClose(EntityRepository world, Entity unit, out Vector3 at, bool trench)
             => Nearest(world, unit, HeardCloseMetres, trench ? Fdp.Toolkit.Perception.Sensors.TrenchAlert.ReachMetres : 0f, out at);
+
+        /// <summary>He remembers a man in the fight who is not neutral. No allocation.</summary>
+        private static unsafe bool KnowsAnEnemy(EntityRepository world, Entity unit)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>() || !world.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(unit)) return false;
+            ref readonly var mem = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(unit);
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (Fdp.Toolkit.Perception.Components.TargetMemory.IsAnonymous(in mem, i)) continue;
+                var e = new Entity((ulong)mem.EntityIds[i]);
+                if (Injury.IsInTheFight(world, e) && !Fdp.Toolkit.Perception.ThreatDanger.IsNeutral(world, e)) return true;
+            }
+            return false;
+        }
 
         private static unsafe bool Nearest(EntityRepository world, Entity unit, float straightMetres, float aroundCorners, out Vector3 at)
         {

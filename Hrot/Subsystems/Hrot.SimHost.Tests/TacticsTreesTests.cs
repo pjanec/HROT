@@ -1820,6 +1820,16 @@ namespace Hrot.SimHost.Tests
             unsafe { w.Repo.GetComponentRW<TargetMemory>(w.Unit).Anonymous[0] = 0; }
             w.Remember(soldier);
             Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a policeman remembering a hostile");
+
+            // ⭐⭐ CE-13492 — a CRIMINAL: a civilian by his class, Hostile by what he did. Nobody shoots at him ⇒ he is not threatened; fire is a threat
+            w.Repo.SetComponent(w.Unit, new EntityInfo { ForceId = ForceId.Hostile });
+            w.Repo.SetDisType(w.Unit, new DISEntityType { Kind = 3, Domain = 1, Category = DisCodes.LifeFormCategory.CivilianFirst });
+            w.Remember(police);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a carjacker who sees a policeman");
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps);
+            Assert.False(TacticalGait.Threatened(w.Repo, w.Unit), "a carjacker hearing the street");
+            Heard(Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            Assert.True(TacticalGait.Threatened(w.Repo, w.Unit), "a carjacker hearing gunfire");
         }
 
         /// <summary>

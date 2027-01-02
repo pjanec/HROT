@@ -28,7 +28,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float SearchRadiusM = 30f, ChallengeM = 15f, ReachM = 1.6f, WaitForHimM = 3f, ResumeHimM = 2.2f, ArriveWithHimM = 3f, ComplySeconds = 30f;
         private const float WalkSpeed = 1.4f, CarPointM = 1f, AskEverySeconds = 0.5f;
 
-        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7, Hunt = 8, /* ⭐ CE-13395 */ Collect = 9 }
+        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7, Hunt = 8, /* ⭐ CE-13395 */ Collect = 9, /* ⭐ CE-13491 */ TakeOut = 10 }
 
         /// <summary>⭐ <c>CE-13381</c> — his run (m/s), his jog while he searches, and how long he searches with no sight of the man (s).</summary>
         public const float RunSpeed = 5f, SearchSpeed = 2.5f;
@@ -49,6 +49,8 @@ namespace Hrot.AI.Behaviors.Brains
             public uint Look;
             /// <summary>⭐ <c>CE-3945</c> — the call was a ROBBERY of a bag: only somebody's bag proves the man (a weapon alone does not).</summary>
             public byte Bag;
+            /// <summary>⭐ <c>CE-13491</c> — the stolen car (Null = none told).</summary>
+            public Entity Car;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -67,6 +69,10 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 LastSeen;
             public SimInstant UnseenSince;
             public byte Leg;
+            /// <summary>⭐ <c>CE-13491</c> — the stolen car: since when he goes to it, 1 once he looked into it, and where it stood then.</summary>
+            public SimInstant CarSince;
+            public byte CarLooked;
+            public Vector3 CarAt;
             /// <summary>⭐ <c>CE-13395</c> — the thing on the ground he is picking up, since when, his pick-up action, and how many he has.</summary>
             public Entity Thing;
             public SimInstant ThingSince;
@@ -99,6 +105,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Hunt = authored.Hunt ? (byte)1 : (byte)0,
                 Look = authored.Look,
                 Bag = authored.Bag ? (byte)1 : (byte)0,
+                Car = authored.Car.Ref.Resolve(world),
             };
             block.State = default;
         }
@@ -132,6 +139,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
 
+            if (phase == Phase.TakeOut) return TakeOut(ref p, ref s, self, world, at, now);   // ⭐ CE-13491
             if (phase == Phase.Hunt) return Hunt(ref p, ref s, self, world, at, now);
 
             if (phase == Phase.Find)
@@ -170,7 +178,7 @@ namespace Hrot.AI.Behaviors.Brains
 
                 case Phase.Approach:
                     if (s.Challenged == 0 && far <= ChallengeM) { Callouts.Say(world, self, UtteranceKind.Challenge, man); s.Challenged = 1; }
-                    if (!CustodyRules.Complies(world, man))
+                    if (!CustodyRules.Complies(world, man) && !Effects.IsKnockedDown(world, man))   // ⭐ CE-13491 — taken out of the car and held down, he is cuffed as he is
                     {
                         if (s.Told == 0 && far <= ChallengeM)
                         {
@@ -300,6 +308,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
             if (now - s.UnseenSince > HuntSeconds) return GiveUp(ref s, self, world);
+            if (LooksInTheCar(ref p, ref s, self, world, at, now)) return NodeStatus.Running;   // ⭐ CE-13491
             var to = SearchPoint(s.LastSeen, s.Leg);
             if (s.Walking != 0 && Vector3.Distance(s.WalkTo, to) <= 1f && LocomotionMoveTo.Status(world, self) != NodeStatus.Running)   // there, or no way there: the next
             {
@@ -308,6 +317,67 @@ namespace Hrot.AI.Behaviors.Brains
                 to = SearchPoint(s.LastSeen, s.Leg);
             }
             Walk(ref s, self, world, to, s.Leg == 0 ? RunSpeed : SearchSpeed);
+            return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13491</c> — a stolen car standing within this of him he goes to (m); he looks in from this near its driver's door (m); he walks to it at most this long (s); a man told to get out
+        /// has this long (s) before he is taken out.</summary>
+        public const float CarWithinM = 150f, LookInM = 1.5f;
+        public const double ToTheCarSeconds = 90.0, GetOutSeconds = 6.0;
+
+        /// <summary>⭐⭐ <c>CE-13491</c> (the user, live: <i>"police officer searching the place wont find him, going around the area, while the stolen car with the thief is standing on the street"</i>) —
+        /// THE STOLEN CAR IS THE FIRST PLACE HE LOOKS, once for every place it stands at. Somebody in it ⇒ he is told to get out (<see cref="TakeOut"/>). Empty ⇒ the search goes on round the car.
+        /// False = nothing to look into: none told, far off, or it drives.</summary>
+        private static bool LooksInTheCar(ref ArrestParams p, ref ArrestState s, Entity self, EntityRepository world, Vector3 at, double now)
+        {
+            var car = p.Car;
+            if (car.IsNull || !world.IsAlive(car) || !world.HasComponent<SimTransform>(car) || !Carjacking.Stands(world, car)) { s.CarSince = default; return false; }
+            var stands = world.GetComponentRO<SimTransform>(car).Position.AsVector3;
+            if (Vector3.Distance(at, stands) > CarWithinM || s.CarLooked != 0 && Vector3.Distance(stands, s.CarAt) < 5f) return false;
+            if (s.CarSince == default) s.CarSince = (SimInstant)Math.Max(now, 1e-6);
+            if (!Carjacking.TryDoor(world, car, out var door)) door = stands;
+            bool gaveUp = now - s.CarSince > ToTheCarSeconds;
+            if (!gaveUp && new Vector2(at.X - door.X, at.Y - door.Y).Length() > LookInM) { Walk(ref s, self, world, door, RunSpeed); return true; }
+            Halt(ref s, self, world);
+            s.CarSince = default;
+            var man = gaveUp ? Entity.Null : Carjacking.DriverOf(world, car);
+            if (man.IsNull)
+            {
+                s.CarLooked = 1; s.CarAt = stands;
+                if (!gaveUp) { s.LastSeen = stands; s.Leg = 1; }   // he left it here: round it
+                return true;
+            }
+            s.Suspect = man; s.Evidence = 1;   // ⭐ he sits in the stolen car: that is the proof
+            s.ToldAt = (SimInstant)now;
+            Callouts.Say(world, self, UtteranceKind.CmdComeOut, man);
+            world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
+            {
+                Entity = man, IntentId = BehaviorNames.ComplyAtCheckpoint, JsonParams = "{}", Origin = BehaviorOrigin.Reaction,
+            });
+            s.Phase = (byte)Phase.TakeOut;
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13491</c> — "out, hands up" (the checkpoint's step). He gets out ⇒ the arrest as ever. He stays in his seat — a player, a man who will not — ⇒ he is taken out and held down
+        /// (<see cref="Carjacking.PullOut"/>). It drives off ⇒ the hunt goes on.</summary>
+        private static NodeStatus TakeOut(ref ArrestParams p, ref ArrestState s, Entity self, EntityRepository world, Vector3 at, double now)
+        {
+            var man = s.Suspect;
+            if (!world.IsAlive(man)) return GiveUp(ref s, self, world);
+            if (!IsEmbarked(world, man))
+            {
+                if (!BoardingDoors.On(world, man, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) s.Phase = (byte)Phase.Approach;
+                return NodeStatus.Running;
+            }
+            if (!world.IsAlive(p.Car) || !Carjacking.Stands(world, p.Car)) { s.Phase = (byte)Phase.Hunt; s.UnseenSince = default; s.CarLooked = 0; return NodeStatus.Running; }
+            if (now - s.ToldAt < GetOutSeconds)   // ⭐ CE-13416 — he makes room at the door meanwhile
+            {
+                var room = TrafficStopTalkBehavior.StepBack(world, p.Car, default);
+                if (now >= (double)s.ToldAt && new Vector2(at.X - room.X, at.Y - room.Y).Length() > 0.6f) Walk(ref s, self, world, room); else Halt(ref s, self, world);
+                return NodeStatus.Running;
+            }
+            if (Carjacking.PullOut(world, self, p.Car, police: true)) { s.ToldAt = (SimInstant)(now + 10.0); return NodeStatus.Running; }   // on his way out; asked again should it fail
+            if (Carjacking.TryDoor(world, p.Car, out var door) && new Vector2(at.X - door.X, at.Y - door.Y).Length() > LookInM) Walk(ref s, self, world, door);
             return NodeStatus.Running;
         }
 

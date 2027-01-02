@@ -207,7 +207,7 @@ namespace Fdp.Toolkit.Civilians
                     c.Detained = 1; c.HeldBy = ask.By;
                     return true;
                 case CustodyVerb.Restrain:
-                    if (!CustodyRules.InReach(world, man, ask.By) || !(CustodyRules.Complies(world, man) || c.Detained != 0)) return false;
+                    if (!CustodyRules.InReach(world, man, ask.By) || !(CustodyRules.Complies(world, man) || c.Detained != 0 || Effects.IsKnockedDown(world, man) /* ⭐ CE-13491 — a man held down */)) return false;
                     c.Restrained = 1; c.HeldBy = ask.By;
                     return true;
                 case CustodyVerb.ReleaseCustody:

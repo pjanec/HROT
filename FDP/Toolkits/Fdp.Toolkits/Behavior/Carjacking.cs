@@ -20,6 +20,9 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>He lies this long once he is out (s).</summary>
         public const float LiesSeconds = 3f;
 
+        /// <summary>⭐ <c>CE-13491</c> — and this long when a policeman took him out: held down until he is cuffed (s). A policeman takes a PLAYER's man out too.</summary>
+        public const float PinnedSeconds = 8f;
+
         /// <summary>The pull hurts this much: bruises.</summary>
         public const float PullDamage = 3f;
 
@@ -60,21 +63,21 @@ namespace Fdp.Toolkit.Behavior
             => Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, car, out _, out var v) && v.LengthSquared() < BoardingDoors.StandsMps * BoardingDoors.StandsMps;
 
         /// <summary>Can <paramref name="attacker"/> pull the driver of <paramref name="car"/> out now: a man on his feet at the driver's door of a standing car. ⛔ Never a player's man.</summary>
-        public static bool CanPullOut(EntityRepository world, Entity attacker, Entity car)
+        public static bool CanPullOut(EntityRepository world, Entity attacker, Entity car, bool police = false)
         {
             var driver = DriverOf(world, car);
-            if (driver.IsNull || driver == attacker || Possession.PossessionSystem.HolderOf(world, driver) != null || !Injury.IsInTheFight(world, attacker) || Effects.IsKnockedDown(world, attacker)
+            if (driver.IsNull || driver == attacker || (!police && Possession.PossessionSystem.HolderOf(world, driver) != null) || !Injury.IsInTheFight(world, attacker) || Effects.IsKnockedDown(world, attacker)
                 || !world.HasComponent<SimTransform>(attacker) || !Stands(world, car) || !TryDoor(world, car, out var door)) return false;
             var at = (Vector3)world.GetComponentRO<SimTransform>(attacker).Position;
             return new Vector2(at.X - door.X, at.Y - door.Y).LengthSquared() <= AtDoorM * AtDoorM;
         }
 
         /// <summary>Pulls the driver out, struck down until he has lain <see cref="LiesSeconds"/> on the ground, and tells the others aboard to get out. False when he cannot be pulled out (<see cref="CanPullOut"/>).</summary>
-        public static bool PullOut(EntityRepository world, Entity attacker, Entity car)
+        public static bool PullOut(EntityRepository world, Entity attacker, Entity car, bool police = false)
         {
-            if (!world.Bus.IsRegistered<DisembarkEntityCommand>() || !CanPullOut(world, attacker, car)) return false;
+            if (!world.Bus.IsRegistered<DisembarkEntityCommand>() || !CanPullOut(world, attacker, car, police)) return false;
             var driver = DriverOf(world, car);
-            Melee.Strike(world, attacker, driver, PullDamage, BoardingDoors.SecondsOut(world, car, DriverSeat(world, car)) + LiesSeconds, reach: PullReachM);
+            Melee.Strike(world, attacker, driver, PullDamage, BoardingDoors.SecondsOut(world, car, DriverSeat(world, car)) + (police ? PinnedSeconds : LiesSeconds), reach: PullReachM);
             world.Bus.Publish(new DisembarkEntityCommand { Passenger = driver, Vehicle = car });
             ref readonly var aboard = ref world.GetComponentRO<PassengerBuffer>(car);
             for (int i = 0; i < PassengerBuffer.Capacity; i++)
