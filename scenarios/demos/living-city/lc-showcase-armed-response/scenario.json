@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "demo-city-green",
-    "description": "What: THE ARMED RESPONSE TEAM IN THE NICE CITY (CE-13422; the feature test is s6-armed-response) - four gangsters in street clothes attack two guards and hold a street of houses with rifles and pistols. People who hear it phone. The first patrol car stops out of the fight and its officers ring the place from a distance; the armed response vehicle stops short of the gang, four officers get out and go forward by halves from cover to cover, and fire only at a man who endangers somebody. When nobody is left to fight they report the scene safe; only then do the ambulances come in. Judge, watching: no police car drives up to the gang, no officer hits a passer-by or another officer, no ambulance goes in while they shoot. Who falls is an outcome, not judged. Look along the street at (400, 275) from the south. Check: scripts/scenario-regression.sh lc-showcase-armed-response"
+    "description": "What: THE ARMED RESPONSE TEAM IN THE NICE CITY (CE-13422; the feature test is s6-armed-response) - four gangsters in street clothes attack two guards and hold a street of houses with rifles and pistols. People who hear it phone. The first patrol car stops out of the fight and its officers ring the place from a distance; the armed response vehicle stops short of the gang, four officers get out and go forward by halves from cover to cover, and fire only at a man who endangers somebody. When nobody is left to fight they report the scene safe; only then do the ambulances come in. Judge, watching: no police car drives up to the gang, no officer hits a passer-by or another officer, no ambulance goes in while they shoot. Who falls is an outcome, not judged. Look along the street at (400, 275) from the south. Check: scripts/scenario-regression.sh lc-showcase-armed-response Its stations, HQ and traffic are placed by hand on purpose: built from the blocks (same places, same stock) the armed team's car, leaving at 389 s, came 28.5 m from the downed gang and broke the realism row R1 (CE-13450)."
   },
   "entities": {
     "13422002-0000-4000-8000-000000000007": {
@@ -351,21 +351,34 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 8813
+        "TkbType": 660
       },
       "EntityInfo": {
-        "Name": "services/hospital",
-        "ForceId": "Neutral"
+        "Name": "Hospital",
+        "ForceId": "Friend"
       },
-      "MacroInstance": {
-        "Macro": "services/hospital",
-        "Args": {
-          "name": "Hospital",
-          "side": "Friend",
-          "building": "hospital",
-          "cars": 2,
-          "helicopters": 0
-        }
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
       }
     },
     "13422002-0000-4000-8000-000000000061": {
@@ -383,22 +396,34 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 8813
+        "TkbType": 662
       },
       "EntityInfo": {
-        "Name": "services/police-station",
-        "ForceId": "Neutral"
+        "Name": "Police station",
+        "ForceId": "Friend"
       },
-      "MacroInstance": {
-        "Macro": "services/police-station",
-        "Args": {
-          "name": "Police station",
-          "side": "Friend",
-          "building": "police",
-          "cars": 2,
-          "drones": 0,
-          "armed": 1
-        }
+      "RefKey": {
+        "Value": "police"
+      },
+      "DroneStock": {
+        "Type0": 178,
+        "Type1": 179,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 1,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
       }
     },
     "13422002-0000-4000-8000-000000000062": {
@@ -416,17 +441,21 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 8813
+        "TkbType": 8862
       },
       "EntityInfo": {
-        "Name": "services/emergency-services",
-        "ForceId": "Neutral"
+        "Name": "Dispatch",
+        "ForceId": "Friend"
       },
-      "MacroInstance": {
-        "Macro": "services/emergency-services",
-        "Args": {
-          "side": "Friend"
-        }
+      "RefKey": {
+        "Value": "Dispatch"
+      },
+      "Behavior": {
+        "Name": "SupportCommand",
+        "Params": {
+          "serviceAreaM": 3000
+        },
+        "Origin": "Superior"
       }
     },
     "13422002-0000-4000-8000-000000000063": {
@@ -488,33 +517,15 @@
       }
     },
     "13422002-0000-4000-8000-0000000002ff": {
-      "SimTransform": {
-        "Position": [
-          0,
-          0,
-          0
-        ],
-        "Rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
-      },
       "TkbIdentity": {
-        "TkbType": 8813
+        "TkbType": 8850
       },
-      "EntityInfo": {
-        "Name": "services/traffic",
-        "ForceId": "Neutral"
-      },
-      "MacroInstance": {
-        "Macro": "services/traffic",
-        "Args": {
-          "cars": 15,
-          "perStep": 5,
-          "seed": 1
-        }
+      "TrafficDemand": {
+        "TargetCars": 15,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
       }
     }
   }

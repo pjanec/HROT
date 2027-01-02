@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior.Components;
@@ -13,6 +14,9 @@ namespace Fdp.Toolkit.Behavior
     {
         private Dictionary<Entity, (Entity Vehicle, int Seat)> _was = new(), _is = new();
         private bool _seen;
+        private Dictionary<Entity, int> _looks = new(), _looksNow = new();
+        /// <summary>A man created into his seat (a crew with its vehicle) stands in the world for a frame or two first: he must have been seen out of a seat this often before getting in counts.</summary>
+        public const int StoodLooks = 10;
 
         /// <summary>Looks at the world of this frame; the men who popped since the last one go into <paramref name="popped"/> (out of a vehicle, or into it).</summary>
         public void Note(EntityRepository repo, List<(Entity Man, Entity Vehicle, bool Out)> popped)
@@ -20,15 +24,18 @@ namespace Fdp.Toolkit.Behavior
             popped.Clear();
             if (!repo.IsComponentTypeRegistered<IsEmbarkedTag>()) return;
             _is.Clear();
+            _looksNow.Clear();
+            foreach (var e in repo.Query().With<SimTransform>().Without<IsEmbarkedTag>().Build()) _looksNow[e] = _looks.TryGetValue(e, out int n) ? Math.Min(n + 1, StoodLooks) : 1;
             foreach (var man in repo.Query().With<IsEmbarkedTag>().Build())
             {
                 ref readonly var tag = ref repo.GetComponentRO<IsEmbarkedTag>(man);
                 _is[man] = (tag.VehicleEntity, tag.Seat);
-                if (_seen && !_was.ContainsKey(man) && !Crossing(repo, man) && BoardingDoors.Crosses(repo, man, tag.VehicleEntity, tag.Seat)) popped.Add((man, tag.VehicleEntity, false));
+                if (_seen && !_was.ContainsKey(man) && _looks.TryGetValue(man, out int stood) && stood >= StoodLooks && !Crossing(repo, man) && BoardingDoors.Crosses(repo, man, tag.VehicleEntity, tag.Seat)) popped.Add((man, tag.VehicleEntity, false));
             }
             foreach (var (man, seat) in _was)
                 if (!_is.ContainsKey(man) && repo.IsAlive(man) && !Crossing(repo, man) && BoardingDoors.Crosses(repo, man, seat.Vehicle, seat.Seat)) popped.Add((man, seat.Vehicle, true));
             (_was, _is) = (_is, _was);
+            (_looks, _looksNow) = (_looksNow, _looks);
             _seen = true;
         }
 

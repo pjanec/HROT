@@ -153,7 +153,9 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             nav.IsBlocked = 0;
             nav.HasArrived = arrived ? (byte)1 : (byte)0;
             world.SetComponent(e, nav);
-            ResetMotion(world, e);
+            // ⭐⭐ CE-13470 (the user, live: "officer got out … likely before the car stopped") — our kinematics take it back at the speed it HAS, and brake it. ⛔ Set to rest here, it stood dead still from one tick to the next:
+            //   📐 lc-showcase-dog-attack, 102.5 s: 12 m/s, then 0, and an officer's door opened at once. Only one that never followed a shadow, or stood in its queue, has no speed to keep
+            if (f.Seen == 0 || stalled) ResetMotion(world, e);
             world.RemoveComponent<TrafficShadowFollow>(e);
         }
         // A body that left the mode some other way (a new intent), or that this node no longer moves: forget its follow.
@@ -233,7 +235,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         }
     }
 
-    // Taken back, or waiting to be taken: at rest, where the shadow (or its own drive) left the body.
+    // Taken back, or waiting to be taken: at rest, where the shadow (or its own drive) left the body (CE-13461); a car taken back while it still drives keeps its speed instead (CE-13470, not through here).
     private static void ResetMotion(EntityRepository world, Entity e)
     {
         if (world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(e))
