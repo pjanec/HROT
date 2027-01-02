@@ -115,7 +115,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             else if (f.Seen == 0)
             {
                 // Waiting for SUMO to spawn the shadow: a deliberate hold, not "stuck" — the hold's start kept on the follow (At).
-                bool holding = had;
+                bool holding = had && !Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e);   // ⭐ CE-13470 — not handed over while a man is in its door (TrafficHandoverSystem): the wait starts when he is in
                 if (!holding) world.AddComponent(e, new TrafficShadowFollow { Seen = 0, At = now, IntentId = intentId });
                 if (!holding || now - f.At < RefusedHoldSeconds)
                 {

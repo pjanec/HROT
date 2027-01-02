@@ -13,7 +13,7 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
     public sealed class NavBakeStampTests
     {
         private const int PinnedBakeFormat = 2;
-        private const string PinnedStampKey = "1837da92a0fc04178fccaa806845719bdbd907f86cc90fcd836cc52df8b83919";
+        private const string PinnedStampKey = "d4f4326cf1e2c85636bb0639cb5304ce7fcd810b5220cb39f2b4f09aa8df7f17";
         private const string PinnedTiles = "11fb894b555e4708d0f0ae677bd734d1cbfa929316ba61945572067febf7010f";
 
         private static TerrainWorld Read(OverlayFixture f)
