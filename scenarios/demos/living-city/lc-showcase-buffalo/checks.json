@@ -107,12 +107,12 @@
    "after": "the buffalo is down"
   },
   {
-   "name": "the helicopter lands again",
+   "name": "the helicopter lands on its pad and the station takes it back",
    "on": "field",
-   "who": "Police station strike 2 #1",
-   "path": "FlightState.Airborne",
+   "who": "Police station",
+   "path": "DroneStock.Count3",
    "op": "==",
-   "value": 0,
+   "value": 1,
    "after": "the buffalo is down"
   },
   {
