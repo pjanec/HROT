@@ -1593,7 +1593,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool WarnedOff(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
         {
             double now = world.SimulationTime;
-            if (!Utterances.HeardWithin(world, self, UtteranceKind.Warning, WarningEarshotM, now, out var speaker)) return false;
+            if (!Utterances.HeardWithin(world, self, UtteranceKind.StepBack, WarningEarshotM, now, out var speaker)   // ⭐ CE-13494 — the cordon's own words
+                && !Utterances.HeardWithin(world, self, UtteranceKind.Warning, WarningEarshotM, now, out speaker)) return false;
             if (!world.HasComponent<SimTransform>(speaker)) return false;
             ws.From = world.GetComponentRO<SimTransform>(speaker).Position;
             ws.Has = 1;

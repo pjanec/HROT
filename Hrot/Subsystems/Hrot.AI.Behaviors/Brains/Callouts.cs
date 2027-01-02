@@ -28,6 +28,26 @@ namespace Hrot.AI.Behaviors.Brains
         public const double CoolDownSeconds = 3.0, RepeatSeconds = 2.0, HushQuietSeconds = 60.0;
         public const float EarshotMetres = 25f, RepeatMetres = 10f;
 
+        /// <summary>⭐ <c>CE-13494</c> — how long a man in the street says a thing (s).</summary>
+        public const float TellSeconds = 2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13494</c> — what one man says to another IN THE STREET: a policeman to the man he arrests, a robber to his victim. ⛔ Not a squad call, so none of <see cref="Say"/>'s silences: 📐 the user, live
+        /// (lc-showcase-street-robbery), "police when arresting robber is not calling anything" — the officer is ALONE (no friend within <see cref="EarshotMetres"/>) and holds his fire (<see cref="Hushed"/>),
+        /// so every word of every arrest was refused. Whoever calls it says each thing once, at its moment. Said after the phase, like a call.
+        /// </summary>
+        public static void Tell(EntityRepository world, Entity man, UtteranceKind kind, Entity target = default)
+        {
+            if (Fdp.Core.ParallelReadCheck.Defers(world)) { Fdp.Core.ParallelReadCheck.CurrentBatch!.Later(TellAfterPhase.Instance, man, (int)kind, (long)target.PackedValue); return; }
+            if (world.IsAlive(man) && Fdp.Toolkit.Squad.CombatEffective.IsInTheFight(world, man)) Utterances.Say(world, man, kind, target, OneManCommand.Now(world), TellSeconds);
+        }
+
+        private sealed class TellAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly TellAfterPhase Instance = new();
+            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Tell(repo, e, (UtteranceKind)code, new Entity((ulong)arg));
+        }
+
         /// <summary><paramref name="man"/> calls <paramref name="kind"/> (about <paramref name="target"/>) when the policy lets him. True when said.</summary>
         public static bool Say(EntityRepository world, Entity man, UtteranceKind kind, Entity target = default)
         {
@@ -41,6 +61,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (!world.IsComponentTypeRegistered<Utterance>() || !world.IsComponentTypeRegistered<CalloutState>()) return false;
             if (!world.IsAlive(man) || !world.HasComponent<SimTransform>(man) || !Fdp.Toolkit.Squad.CombatEffective.IsInTheFight(world, man)) return false;
+            if (Utterances.IsSquadCall(kind) && Fdp.Toolkit.Combat.Armament.IsSecurityForce(world, man)) return false;   // ⭐ CE-13494 — no soldiers' calls from a policeman (the user: "military voices in civil scenario")
             double now = OneManCommand.Now(world);
             var at = world.GetComponentRO<SimTransform>(man).Position;
             if (Hushed(world, man, now) || !UnderFire.FriendNear(world, man, at, EarshotMetres)) return false;

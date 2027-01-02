@@ -33,6 +33,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13381</c> — his run (m/s), his jog while he searches, and how long he searches with no sight of the man (s).</summary>
         public const float RunSpeed = 5f, SearchSpeed = 2.5f;
         public const double HuntSeconds = 240.0;
+        /// <summary>⭐ <c>CE-13494</c> — from "police!" to the order (s).</summary>
+        public const double OrderAfterSeconds = 1.2;
         /// <summary>⭐ The search: six points on a ring this far (m) from where the man was last seen, then six on one twice as far.</summary>
         public const float RingM = 25f;
         public const int RingPoints = 6, Legs = 1 + 2 * RingPoints;
@@ -62,6 +64,9 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 WalkTo;
             /// <summary>When he was told to comply / when he last asked custody (sim s).</summary>
             public SimInstant ToldAt, AskedAt;
+            /// <summary>⭐ <c>CE-13494</c> — when he called "police!", and 1 once he said "you're under arrest".</summary>
+            public SimInstant ChallengedAt;
+            public byte SaidArrest;
             public uint Seating;
             public DisembarkNodeParams Out;
             public EmbarkNodeParams Board;
@@ -177,11 +182,17 @@ namespace Hrot.AI.Behaviors.Brains
                     return NodeStatus.Running;
 
                 case Phase.Approach:
-                    if (s.Challenged == 0 && far <= ChallengeM) { Callouts.Say(world, self, UtteranceKind.Challenge, man); s.Challenged = 1; }
+                    // ⭐⭐ CE-13494 — "Police!"; a moment later what the man is to do ("drop it" to one with a weapon in his hand, else "hands up"), and only then does he have to answer
+                    if (s.Challenged == 0 && far <= ChallengeM)
+                    {
+                        Callouts.Tell(world, self, UtteranceKind.Challenge, man);
+                        s.Challenged = 1; s.ChallengedAt = (SimInstant)now;
+                    }
                     if (!CustodyRules.Complies(world, man) && !Effects.IsKnockedDown(world, man))   // ⭐ CE-13491 — taken out of the car and held down, he is cuffed as he is
                     {
-                        if (s.Told == 0 && far <= ChallengeM)
+                        if (s.Told == 0 && far <= ChallengeM && now - s.ChallengedAt >= OrderAfterSeconds)
                         {
+                            Callouts.Tell(world, self, Armament.LethalInHand(world, man) ? UtteranceKind.CmdDropIt : UtteranceKind.CmdHandsUp, man);
                             s.Told = 1; s.ToldAt = (SimInstant)now;
                             world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
                             {
@@ -203,6 +214,7 @@ namespace Hrot.AI.Behaviors.Brains
                     //   ⚠ Who holds him is known only where his custody is applied.
                     if (CustodyRules.IsRestrained(world, man) && (world.GetComponentRO<Custody>(man).HeldBy == self || !CustodyRules.Owns(world, man))) { s.Phase = (byte)Phase.Search; s.AskedAt = default; return NodeStatus.Running; }
                     if (far > ReachM) { s.Phase = (byte)Phase.Approach; return NodeStatus.Running; }
+                    if (s.SaidArrest == 0) { s.SaidArrest = 1; Callouts.Tell(world, self, UtteranceKind.UnderArrest, man); }   // ⭐ CE-13494
                     Ask(ref s, world, man, self, CustodyVerb.Restrain, now);
                     return NodeStatus.Running;
 
@@ -230,7 +242,7 @@ namespace Hrot.AI.Behaviors.Brains
                         else CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
                         s.Armed = 0;
                         s.ClearedBefore = s.Cleared; s.Cleared = man; s.Suspect = Entity.Null;
-                        s.Told = 0; s.Challenged = 0; s.AskedAt = default; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6);   // and goes on where he was looking
+                        s.Told = 0; s.Challenged = 0; s.SaidArrest = 0; s.AskedAt = default; s.UnseenSince = (SimInstant)Math.Max(now, 1e-6);   // and goes on where he was looking
                         s.Phase = (byte)Phase.Hunt;
                         return NodeStatus.Running;
                     }
@@ -349,7 +361,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             s.Suspect = man; s.Evidence = 1;   // ⭐ he sits in the stolen car: that is the proof
             s.ToldAt = (SimInstant)now;
-            Callouts.Say(world, self, UtteranceKind.CmdComeOut, man);
+            Callouts.Tell(world, self, UtteranceKind.CmdComeOut, man);
             world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
             {
                 Entity = man, IntentId = BehaviorNames.ComplyAtCheckpoint, JsonParams = "{}", Origin = BehaviorOrigin.Reaction,
@@ -376,7 +388,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (now >= (double)s.ToldAt && new Vector2(at.X - room.X, at.Y - room.Y).Length() > 0.6f) Walk(ref s, self, world, room); else Halt(ref s, self, world);
                 return NodeStatus.Running;
             }
-            if (Carjacking.PullOut(world, self, p.Car, police: true)) { s.ToldAt = (SimInstant)(now + 10.0); return NodeStatus.Running; }   // on his way out; asked again should it fail
+            if (Carjacking.PullOut(world, self, p.Car, police: true)) { Callouts.Tell(world, self, UtteranceKind.CmdDown, man); s.ToldAt = (SimInstant)(now + 10.0); return NodeStatus.Running; }   // on his way out; asked again should it fail
             if (Carjacking.TryDoor(world, p.Car, out var door) && new Vector2(at.X - door.X, at.Y - door.Y).Length() > LookInM) Walk(ref s, self, world, door);
             return NodeStatus.Running;
         }

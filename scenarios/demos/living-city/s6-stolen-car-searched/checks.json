@@ -138,6 +138,24 @@
     "op": "==",
     "value": "Aimed"
    }
+  },
+  {
+   "name": "\"Come out!\" (CE-13494)",
+   "on": "field",
+   "who": "SecurityPatrol",
+   "path": "Utterance.Kind",
+   "op": "==",
+   "value": "CmdComeOut",
+   "before": "the man who stays in his seat is taken out of it"
+  },
+  {
+   "name": "\"You're under arrest\" (CE-13494)",
+   "on": "field",
+   "who": "SecurityPatrol",
+   "path": "Utterance.Kind",
+   "op": "==",
+   "value": "UnderArrest",
+   "before": "and cuffed+1"
   }
  ]
 }

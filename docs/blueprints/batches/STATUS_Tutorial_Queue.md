@@ -5,7 +5,7 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — idle, waiting for a handoff *(`2027-01-02`)*
+## ⭐⭐⭐ NOW — [CE-13494](NOTE_Coordinator_To_Tutorial_CE13494_Police_Shouts.md) the police shouts *(`2027-01-02` 15:25)*
 
 ✅ CE-13491, CE-13492: [note](NOTE_Tutorial_To_Coordinator_Stolen_Car_Search_And_Carjacker_Done.md), smoke 78 / 78.
 

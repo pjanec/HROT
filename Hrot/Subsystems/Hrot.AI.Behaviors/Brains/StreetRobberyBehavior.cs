@@ -144,7 +144,7 @@ namespace Hrot.AI.Behaviors.Brains
                     Halt(ref s, self, world);
                     s.Phase = (byte)Phase.Threaten; s.Since = (SimInstant)now;
                     HostileActs.Commit(world, self, HostileActKind.NonLethal);
-                    Callouts.Say(world, self, UtteranceKind.CmdHandsUp, her);
+                    Callouts.Tell(world, self, UtteranceKind.CmdHandsUp, her);
                     return NodeStatus.Running;
 
                 case Phase.Threaten:

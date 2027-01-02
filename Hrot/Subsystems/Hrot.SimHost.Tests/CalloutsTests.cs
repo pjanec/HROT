@@ -80,6 +80,25 @@ namespace Hrot.SimHost.Tests
             Assert.False(Callouts.Say(_w, ambusher, UtteranceKind.CallContact));
         }
 
+        /// <summary>⭐⭐ <c>CE-13494</c> — what is said IN THE STREET (<see cref="Callouts.Tell"/>) is said by a man ALONE who HOLDS HIS FIRE: every arrest was silent for these two. And a policeman never makes a
+        /// soldiers' call, though a friend stands by him. 🔴 Red-proofs: Tell through Say ⇒ silence; the police line in Say dropped ⇒ "contact!".</summary>
+        [Fact]
+        public void CE13494_APoliceman_SpeaksAlone_AndNeverInSoldiersCalls()
+        {
+            var officer = Man(0f); var suspect = Man(3f, ForceId.Hostile);
+            _w.SetDisType(officer, new DISEntityType { Kind = Fdp.Toolkit.Combat.Armament.CivilianKind, Domain = Fdp.Toolkit.Combat.Armament.CivilianDomain, Category = Fdp.Toolkit.Combat.Armament.SecurityForceCategory });
+            _w.AddComponent(officer, new Roe { Fire = RoeFire.HoldFire, SetBy = BehaviorOrigin.Operator });
+            Callouts.Tell(_w, officer, UtteranceKind.Challenge, suspect);
+            Assert.Equal(UtteranceKind.Challenge, Utterances.Of(_w, officer, _t, out var to));
+            Assert.Equal(suspect, to);
+
+            _w.GetComponentRW<Roe>(officer).Fire = RoeFire.FireAtWill;
+            Man(5f);   // a friend in earshot
+            Clock(5.0);
+            foreach (var call in new[] { UtteranceKind.CallContact, UtteranceKind.CmdMove, UtteranceKind.CallAck, UtteranceKind.CallManDown }) Assert.False(Callouts.Say(_w, officer, call), call.ToString());
+            Assert.Equal(UtteranceKind.UtterNone, Said(officer));
+        }
+
         /// <summary>
         /// ⭐ M-4 (CE-4483) — the no-echo rule (AQ105 E: the same call by a friend within 10 m, 2 s) answered from the per-frame speakers grid,
         /// in a crowd where everyone has spoken: a man 20 m from a caller still calls; one 9 m off does not; 9 m up (3-D distance 10.8 m) does;
