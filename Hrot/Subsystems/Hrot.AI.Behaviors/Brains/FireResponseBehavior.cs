@@ -178,7 +178,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!casualty.IsNull)
             {
                 var crew = FreeCrewman(world, self, p.EnginePacked);
-                if (!crew.IsNull) { OrderRescue(world, self, crew, casualty, p.Ccs); s.Rescued = 1; }
+                if (!crew.IsNull) { OrderRescue(world, self, crew, casualty, p.Ccs); s.Rescued = 1; CallForThem(ref p, ref s, self, world); }
                 else if (p.EnginePacked != 0 && s.CrewCount > 0)
                 {
                     // ⭐ CE-13436 — the rescuers ride IN the engine: it goes now (Firefight drives up and lets them out), and the first one out goes in for him. ⛔ Before, the engine was held at its station until
@@ -190,6 +190,7 @@ namespace Hrot.AI.Behaviors.Brains
                         if (!FreeAndOut(world, man)) continue;
                         OrderRescue(world, self, man, casualty, p.Ccs);
                         s.Rescued = 1;
+                        CallForThem(ref p, ref s, self, world);
                         break;
                     }
                 }
@@ -204,11 +205,9 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13374 — a man in somebody's arms is not saved yet: the play ends its orders with it. 📐 s6-window-rescue: it ended the moment he was lifted, and the firefighter stood there
                 //   with him, upstairs, until the fire came
                 if (p.EnginePacked == 0 && Carrying(world, self)) { s.Phase = (byte)Phase.Rescue; return NodeStatus.Running; }
-                CallForThem(ref p, ref s, self, world);
                 if (p.EnginePacked == 0) { s.Phase = (byte)Phase.Done; return NodeStatus.Success; }   // ⭐ no engine named: the play rescued, and that is all it was given
                 SetToWork(ref p, ref s, self, world);
             }
-            if (!Carrying(world, self)) CallForThem(ref p, ref s, self, world);
             // ⭐ CE-13436 — a crewman back from a rescue takes up his hose again
             for (int i = 0; i < s.CrewCount; i++)
             {
@@ -223,9 +222,10 @@ namespace Hrot.AI.Behaviors.Brains
         public const float CcsCountM = 15f;
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13489</c> — THE AMBULANCE FOR THE RESCUED: once his crew has brought somebody out (nobody left in danger, nobody in a crewman's arms), the commander
-        /// calls his HQ for an ambulance to the CCS, once, with how many he sees lying there (at least the one carried out) — as the armed team calls for the people
-        /// lying at its scene. ⛔ Before, nobody called: 📐 lc-showcase-window-rescue (the user, live) — <i>"i would also expect ambulance to come and take the saved
+        /// ⭐⭐ <c>CE-13489</c> — THE AMBULANCE FOR THE RESCUED: the moment he sends a crewman in for somebody, the commander calls his HQ for an ambulance to the CCS, once —
+        /// ⭐ a <c>ManDown</c> call (an ambulance straight away), ⛔ not a <c>Casevac</c>: that opens a MAJOR incident whose ambulances wait for the police to report the scene
+        /// secure (📐 lc-showcase-window-rescue: no police there, and the ambulance never came). ⭐ At the rescue's START, as crews call EMS when they confirm a casualty:
+        /// 📐 called once he was laid down, the man bled to death (117 s) before it could come. ⛔ Before, nobody called: 📐 lc-showcase-window-rescue (the user, live) — <i>"i would also expect ambulance to come and take the saved
         /// civilian (laying on the ground) to a hospital"</i>; the witness across the street had not counted a man inside the house. No HQ ⇒ nobody is reached (as before).
         /// </summary>
         private static void CallForThem(ref FireResponseParams p, ref FireResponseState s, Entity self, EntityRepository world)
@@ -233,7 +233,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (s.Rescued == 0 || s.Called != 0) return;
             s.Called = 1;
             byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, p.Ccs, CcsCountM);
-            EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, p.Ccs, wia > 0 ? wia : (byte)1);
+            EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.ManDown, p.Ccs, wia > 0 ? wia : (byte)1);
         }
 
         /// <summary>One crewman goes in for <paramref name="casualty"/> and carries him to <paramref name="ccs"/>.</summary>

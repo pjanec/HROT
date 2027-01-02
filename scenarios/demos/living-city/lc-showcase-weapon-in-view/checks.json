@@ -279,6 +279,47 @@
     "op": "<",
     "value": 100
    }
+  },
+  {
+   "name": "REALISM: nobody stands inside a vehicle (CE-13490)",
+   "never": {
+    "on": "inhull",
+    "who": "*",
+    "m": 0.2
+   }
+  },
+  {
+   "name": "REALISM: the police driver stays in his seat at the wheel (CE-13490)",
+   "on": "share",
+   "cue": {
+    "on": "aboard",
+    "who": "Police driver",
+    "of": "Police car",
+    "how": "seated"
+   },
+   "op": ">=",
+   "value": 0.97,
+   "atEnd": true
+  },
+  {
+   "name": "REALISM: the officer gets back in by the front right door, into his own front seat (CE-13490)",
+   "on": "field",
+   "who": "Arresting officer",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "EnterVehicle",
+   "also": [
+    {
+     "path": "LinkTraversal.OpeningIdPlus1",
+     "op": "==",
+     "value": 2
+    },
+    {
+     "path": "IsEmbarkedTag.Seat",
+     "op": "==",
+     "value": 0
+    }
+   ]
   }
  ]
 }

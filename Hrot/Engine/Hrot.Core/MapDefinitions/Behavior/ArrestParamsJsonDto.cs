@@ -34,5 +34,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-3945</c> — the call was a robbery of a bag: only somebody's bag proves the man; a lookalike with just a weapon is held for it and the hunt goes on. APPENDED.</summary>
         [JsonPropertyName("bag")]
         public bool Bag;
+
+        /// <summary>⭐ <c>CE-13491</c> — the STOLEN CAR the caller told of: standing near, it is the first place he looks, and whoever sits in it is taken out of it. APPENDED.</summary>
+        [JsonPropertyName("car")]
+        public Fdp.Toolkit.Replication.EntityLink Car;
     }
 }

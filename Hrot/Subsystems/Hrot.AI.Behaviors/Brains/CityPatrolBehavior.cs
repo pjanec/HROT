@@ -149,11 +149,26 @@ namespace Hrot.AI.Behaviors.Brains
             //   asked again (the stop drove him off it)
             var stop = TrafficStops.Run(ref ws.Stop, self, world, at);
             if (stop == TrafficStops.Step.Busy) return NodeStatus.Running;
-            if (stop == TrafficStops.Step.Ended) ws.Cruise.HasLeg = 0;
-            if (p.Parked != 0) return NodeStatus.Running;   // ⭐ CE-13482
-
+            if (stop == TrafficStops.Step.Ended)
+            {
+                // ⭐ CE-13487 (the user, live: "they keep circling in ovals … closeby the drunken car, never actually leaving") — off the leg, and the next one is not back here: 📐 the road point it was given was the spot the
+                //   stopped car stands on, and it drove rings round it
+                ws.Cruise.HasLeg = 0;
+                ws.Cruise.Last = at; ws.Cruise.HasLast = 1;
+            }
             float radius = p.PatrolRadiusMetres > 0f ? p.PatrolRadiusMetres : DefaultPatrolRadiusM;
+            if (HoldsSomebody(world, self)) radius = MathF.Max(radius, DefaultPatrolRadiusM);   // ⭐ CE-13487 — with a prisoner in the back it drives him away, wherever it had its post
+            else if (p.Parked != 0) return NodeStatus.Running;   // ⭐ CE-13482
+
             return CruiseLegs.Next(ref ws.Cruise, self, world, at, p.Station, radius, p.Speed);
+        }
+
+        /// <summary>⭐ <c>CE-13487</c> — somebody in custody sits in his car, and nobody is still getting in.</summary>
+        public static bool HoldsSomebody(EntityRepository world, Entity self)
+        {
+            bool held = false;
+            for (int seat = 0; VehicleRiders.Next(world, self, ref seat, out var man);) held |= Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, man);
+            return held && !BoardingDoors.AnyoneGettingIn(world, self);
         }
 
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Y - b.Y).Length();

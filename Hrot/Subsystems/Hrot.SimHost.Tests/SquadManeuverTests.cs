@@ -6156,6 +6156,26 @@ namespace Hrot.SimHost.Tests
 
         private static int NetId(Platoon p, Entity e) => Fdp.Toolkit.Squad.Command.CommandPictureOps.NetIdOf(p.S.Repo, e);
 
+        /// <summary>⭐ <c>CE-13487</c> — a police car that only drives past the scene never becomes its police lead (no cordon waits for it); standing there, it is on scene. 🔴 Red-proof: the passing test out of <c>Leads</c> ⇒ it leads.</summary>
+        [Theory]
+        [InlineData(10f, false)]
+        [InlineData(0f, true)]
+        public void CE13487_APoliceCarDrivingPast_IsNotTheScenesLead(float speed, bool leads)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            if (!p.S.Repo.IsComponentTypeRegistered<Fdp.Core.SimVelocity>()) p.S.Repo.RegisterComponent<Fdp.Core.SimVelocity>();
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            SceneTimesOut(p);
+            Responder(p, CallAmbulance, new Vector3(0f, 500f, 0f));
+            p.Ticks(4);
+            var (police, car) = Responder(p, CallPoliceCar, Blast + new Vector3(0f, 10f, 0f));
+            p.S.Repo.AddComponent(car, new Fdp.Core.SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+            p.Ticks(4);
+            Assert.False(Incident(p).Holds(NetId(p, car)));   // nobody sent it
+            Assert.Equal(leads ? NetId(p, police) : 0, Incident(p).PoliceLeadNetId);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13315</c> §21.5 — Called (nothing to send yet) → Dispatched → Assessing when a responder is on scene (it leads) → Securing when police are
         /// (the lead passes to them) → Working with Secure when their group reports ObjectiveSecure; never back when the police car is destroyed and the ambulance leaves.

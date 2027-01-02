@@ -102,6 +102,34 @@
    "op": ">",
    "value": 154,
    "after": "(F1) the driver is pulled out by his own door"
+  },
+  {
+   "name": "(F7) he sits at the WHEEL, the seat he emptied (CE-13492)",
+   "on": "field",
+   "who": "Thief",
+   "path": "IsEmbarkedTag.Seat",
+   "op": "==",
+   "value": 0
+  },
+  {
+   "name": "(R7) he never takes another seat (CE-13492)",
+   "never": {
+    "on": "field",
+    "who": "Thief",
+    "path": "IsEmbarkedTag.Seat",
+    "op": ">",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R8) REALISM: nobody shoots at him, so he never crouches or lies down (CE-13492)",
+   "never": {
+    "on": "field",
+    "who": "Thief",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   }
   }
  ],
  "later": [

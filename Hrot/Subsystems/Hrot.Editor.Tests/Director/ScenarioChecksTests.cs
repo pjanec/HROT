@@ -3510,6 +3510,37 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("an exists cue needs who", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ <c>CE-13490</c> — <c>inhull</c>: a man on his feet in the middle of a car; beside it, or in a seat of it, he is not. 🔴 Red-proof: the seat not read ⇒ the seated one counts.</summary>
+    [Theory]
+    [InlineData(0.3, 0.2, false, true)]
+    [InlineData(0.3, 0.2, true, false)]    // he sits in it
+    [InlineData(0.3, 1.4, false, false)]   // beside its door
+    public void CE13490_InHull_AManStandingInACar(double x, double y, bool seated, bool inside)
+    {
+        var checks = Parse("""{ "runFor": 10, "expect": [ {"name": "in", "on": "inhull", "who": "*Officer", "m": 0.2} ] }""", out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        world.RegisterComponent<SimTransform>(); world.RegisterComponent<CarKinem.Core.VehicleParams>(); world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+        var w = new FakeWorld { World = world };
+        Entity Unit(string name, int id, System.Numerics.Vector3 at)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = id });
+            world.AddComponent(e, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 } };
+            return e;
+        }
+        var car = Unit("Police car", 11, default);
+        world.AddComponent(car, new CarKinem.Core.VehicleParams { Class = CarKinem.Core.VehicleClass.PersonalCar, Length = 5f, Width = 2f });
+        var man = Unit("Officer", 12, new System.Numerics.Vector3((float)x, (float)y, 0f));
+        if (seated) world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = car });
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(1); book.Finish(10);
+        Assert.Equal(inside, book.Verdicts().Single().Ok);
+    }
+
     /// <summary>⭐⭐ <c>CE-18128</c> — <c>touch</c>: two vehicles, 5 × 2 m, one across the other's nose. Overlapping by half a metre ⇒ they touch; side by side with a hand's breadth between ⇒ not, a third one far off
     /// counts for nothing. 🔴 Red-proof: <c>TouchHolds</c> with the hulls unturned (heading ignored) ⇒ the row 4 m ahead.</summary>
     [Theory]

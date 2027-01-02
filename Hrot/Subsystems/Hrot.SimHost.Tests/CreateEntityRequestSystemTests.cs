@@ -574,6 +574,33 @@ namespace Hrot.SimHost.Tests
             return db;
         }
 
+        /// <summary>⭐ CE-13490 — a seat its author filled gets no second man; the type's other seats are filled as ever, and the host is marked. 🔴 Red-proof: the authored riders not read ⇒ three commands.</summary>
+        [Fact]
+        public void CE13490_ASeatTheAuthorFilled_GetsNoPreset()
+        {
+            SpawnEntityCommand[] Place(params int[] seats)
+            {
+                var repo = CreateWorld();
+                var source = new StubRequestSource();
+                var riders = new Hrot.Common.Serializers.InitialPassengersIntent();
+                riders.Seats.AddRange(seats);
+                source.Enqueue(new EntityCreationRequest
+                {
+                    RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)(PresetHost), DisType = ValidDisType,
+                    InitialComponents = new List<object> { new EntityInfo { Name = "T1", ForceId = ForceId.Hostile }, riders },
+                });
+                var (system, _, _) = BuildSystem(PresetTkb(), source);
+                system.Execute(repo, 0f);
+                repo.Bus.SwapBuffers();
+                return ((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>().ToArray();
+            }
+
+            var one = Place(1);   // the gunner's seat: its gun still comes
+            Assert.Equal(new[] { PresetHost, PresetGun }.OrderBy(t => t), one.Select(c => (long)c.TkbType).OrderBy(t => t));
+            var both = Assert.Single(Place(1, 2));
+            Assert.Contains(both.InitialComponents!, c => c is Fdp.Toolkit.Behavior.Components.SeatPresetsFilled);
+        }
+
         /// <summary>
         /// ⭐⭐ WS-4 (W-I) — a placed technical is ONE request, and the node servicing it spawns its seat presets beside it: the M2 for the
         /// station, a rifleman of the HOST'S SIDE for the gunner seat, each naming its seat on its host (PresetSeatIntent); the host is
