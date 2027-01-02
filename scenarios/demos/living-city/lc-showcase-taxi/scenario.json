@@ -55,46 +55,50 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 664
+        "TkbType": 8813
       },
       "EntityInfo": {
-        "Name": "Taxi station",
+        "Name": "services/taxi-station",
         "ForceId": "Neutral"
       },
-      "RefKey": {
-        "Value": "taxi-station-1"
-      },
-      "DroneStock": {
-        "Type0": 181,
-        "Type1": 0,
-        "Type2": 0,
-        "Type3": 0,
-        "Type4": 0,
-        "Type5": 0,
-        "Type6": 0,
-        "Type7": 0,
-        "Count0": 4,
-        "Count1": 0,
-        "Count2": 0,
-        "Count3": 0,
-        "Count4": 0,
-        "Count5": 0,
-        "Count6": 0,
-        "Count7": 0,
-        "Launched": 0,
-        "Recovered": 0
+      "MacroInstance": {
+        "Macro": "services/taxi-station",
+        "Args": {
+          "name": "Taxi station",
+          "side": "Neutral",
+          "building": "taxi-station-1",
+          "cars": 4
+        }
       }
     },
     "13444000-0000-4000-8000-000000000903": {
-      "TkbIdentity": {
-        "TkbType": 8850
+      "SimTransform": {
+        "Position": [
+          0,
+          0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
       },
-      "TrafficDemand": {
-        "TargetCars": 70,
-        "Seed": 1,
-        "StepSeconds": 0.5,
-        "TargetPedestrians": 0,
-        "CarSpawnPerStep": 5
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "services/traffic",
+        "ForceId": "Neutral"
+      },
+      "MacroInstance": {
+        "Macro": "services/traffic",
+        "Args": {
+          "cars": 70,
+          "perStep": 5,
+          "seed": 1
+        }
       }
     },
     "13444000-0000-4000-8000-000000000904": {
