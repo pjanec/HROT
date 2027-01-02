@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2027-01-02` 05:04 hourly check** — merged ui 3, behaviors 1, backend 4, aero 1, ship 1; checks OK; nothing unanswered. ✅ ui CE-13450 (city building blocks) DONE, smoke 76/76; ui on CE-13471. Backend filed and took CE-3947 (found-it rule: it blocks CE-13446 — a car along the road misses an adjacent garage ramp; root cause measured). behaviors CE-13462 ② (bodies stretchered to the medic's own ambulance) · aero CE-13461 (people make way for a beacon) · ship CE-13469/13470.
+
 ⭐ **`2027-01-02` 04:04 hourly check** — merged ui 3, tutorial (tracker), behaviors 1, backend 2, aero 1, ship 2; checks OK; nothing unanswered. Progress: ui CE-13450 `lc-showcase-taxi` on the kits (16/16 before and after) and CE-13471 started · tutorial CE-13472 a cuffed prisoner led by the arm beside his escort · behaviors CE-13462 ② the loader rides back only when bodies lie at his scene · ship CE-13470 a hurt driver who can walk leaves the wreck by his door · backend CE-13446 · aero CE-13461.
 
 ⭐ **`2027-01-02` 03:04 hourly check** — merged ui 2, tutorial 2, backend 1, aero 2, ship 6; no conflicts; checks OK; `coordinator-notes.py`: nothing unanswered. Reviewed aero's CE-13461 loop bound 200° → 240° in 15 m (armed-response): a U-turn's overshoot passes, the user's 270° junction loop still red ⇒ OK. Progress: backend CE-13446 the household car (type 1057) + CarTrip + HouseholdPlanner, `pl-house-garage` 10/11 · ship CE-13469 glazed windows unwalkable, a nudged man stops at a wall · ui CE-13450 goldens · tutorial CE-13472 wip · behaviors CE-19058 (bleeding stopped before 'brought in').
