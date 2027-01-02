@@ -18,10 +18,11 @@
   ],
   "anchors": {
     "aboard": {
-      "on": "aboard",
-      "who": "*Population area 2",
-      "of": "Hospital station 1 strike 1 #1",
-      "how": "seated"
+      "on": "field",
+      "who": "Hospital station 1 strike 1 #1",
+      "path": "BrainDiagnostics.BehaviorParameters.State.CarriesCasualty",
+      "op": "==",
+      "value": 1
     }
   },
   "do": [
@@ -113,11 +114,12 @@
       "value": 1
     },
     {
-      "name": "the worst hurt, a passer-by, is taken into the ambulance first",
-      "on": "aboard",
-      "who": "*Population area 2",
-      "of": "Hospital station 1 strike 1 #1",
-      "how": "seated"
+      "name": "one of the hurt - whoever the crash hurt worst - is taken into the ambulance",
+      "on": "field",
+      "who": "Hospital station 1 strike 1 #1",
+      "path": "BrainDiagnostics.BehaviorParameters.State.CarriesCasualty",
+      "op": "==",
+      "value": 1
     },
     {
       "name": "and driven to the hospital",
