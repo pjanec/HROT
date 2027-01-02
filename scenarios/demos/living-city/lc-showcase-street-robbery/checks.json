@@ -20,6 +20,12 @@
    "who": "Robber",
    "of": "Police station strike 1 #1",
    "how": "seated"
+  },
+  "robberHides": {
+   "on": "still",
+   "who": "Robber",
+   "m": 1.0,
+   "for": 10
   }
  },
  "expect": [
@@ -214,14 +220,15 @@
    }
   },
   {
-   "name": "(R4) nobody but the two of them stands within 3 m while he holds the pistol",
+   "name": "(R4) nobody but the two of them stands within 3 m while he holds the pistol — bounded to that time (it is away before he hides; CE-13478: once he hides in cover, a passer-by near the cuffed man later is no pistol scene)",
    "never": {
     "on": "close",
     "who": "*Passer-by",
     "from": "Robber",
     "m": 3,
     "for": 2
-   }
+   },
+   "before": "robberHides"
   },
   {
    "name": "(R5) only the police come: no ambulance and no news helicopter",
@@ -286,6 +293,16 @@
     }
    ],
    "before": "(F7) the officer finds him and cuffs him"
+  },
+  {
+   "name": "REALISM (CE-13478): where he hides, the street he fled cannot see him — never exposed to his victim while he lies low (the 20 s after he settles; the arrest later walks him out, rightly)",
+   "never": {
+    "on": "exposed",
+    "who": "Robber",
+    "by": "Victim"
+   },
+   "after": "robberHides",
+   "before": "robberHides+20"
   }
  ]
 }
