@@ -15,7 +15,7 @@ CE-16047 · CE-13447 · CE-16034 · CE-16050 · CE-13470 · CE-13469 ([report](N
 **CE-13487 · CE-13490** ([report](NOTE_Ship_To_Coordinator_Traffic_Stop_And_Police_Car_Done.md)).
 
 ## IN PROGRESS
-Nothing. Waiting for a handoff.
+**CE-13483** — the crowd clear of the blast by 30 s.
 
 ## FILED, NOT TAKEN
 CE-16045 (a swimmer never gets back aboard a landing craft under way; older, CE-16039's family).
