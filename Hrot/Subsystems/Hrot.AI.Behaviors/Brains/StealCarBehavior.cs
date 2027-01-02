@@ -95,6 +95,9 @@ namespace Hrot.AI.Behaviors.Brains
 
                 case Phase.GetIn:
                     s.Board.Vehicle = car;
+                    // ⭐⭐ CE-13492 — he takes the WHEEL, by the driver's door, on his feet. ⛔ Since seat 0 is the Driver's (CE-13466) a plain boarding asked for a passenger seat: he pulled the driver out and walked round to
+                    //   the other side (the user, live)
+                    s.Board.Role = SeatRole.Driver; s.Board.Gait = MoveGait.Upright;
                     var boarded = EmbarkNodes.Embark(ref s.Board, self, world);
                     if (boarded == NodeStatus.Running) return NodeStatus.Running;
                     if (boarded != NodeStatus.Success) return NodeStatus.Failure;

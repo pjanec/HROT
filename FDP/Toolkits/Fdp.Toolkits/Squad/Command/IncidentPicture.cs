@@ -133,6 +133,8 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-13432</c> S3 — the men the HQ sent out of a unit's vehicle (officers, medics, a cordon's crew) and, per man, that unit: closing waits for their job
         /// and brings them back.</summary>
         public IncidentCrew Crew;
+        /// <summary>⭐ <c>CE-13491</c> — the car an <see cref="IncidentKind.Theft"/> call is about (its network id): the one the man sat in when it was phoned in; 0 = none. APPENDED.</summary>
+        public int StolenCarNetId;
         public IncidentUnits CrewUnit;
         public byte CrewCount;
 
@@ -378,11 +380,13 @@ namespace Fdp.Toolkit.Squad.Command
             if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident
                 or RequestKind.SuspectHeld or RequestKind.ArmedMan or RequestKind.Disturbance or RequestKind.ShotsFired or RequestKind.DangerousAnimal or RequestKind.LargeAnimal or RequestKind.Theft or RequestKind.ManDown)) return;
             int suspect = (kind is RequestKind.ArmedMan or RequestKind.Theft) && !subject.IsNull ? CommandPictureOps.NetIdOf(repo, subject) : 0;
+            int stolen = kind == RequestKind.Theft ? CarOf(repo, subject) : 0;   // ⭐ CE-13491
             if (!repo.IsComponentTypeRegistered<IncidentBook>()) return;
             if (!repo.HasComponent<IncidentBook>(toUnit))
             {
                 var book = new IncidentBook();
                 book.Slots[0] = Opened(kind, in r, now, suspect);
+                book.Slots[0].StolenCarNetId = stolen;
                 book.Slots[0].Id = ++book.NextId;
                 repo.AddComponent(toUnit, book);
                 return;
@@ -393,12 +397,14 @@ namespace Fdp.Toolkit.Squad.Command
             if (p.State is IncidentState.None or IncidentState.Closed)
             {
                 p = Opened(kind, in r, now, suspect);
+                p.StolenCarNetId = stolen;
                 p.Id = ++held.NextId;
                 return;
             }
             float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
             if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge) p.Point = r.At;
             if (p.SuspectNetId == 0) p.SuspectNetId = suspect;
+            if (p.StolenCarNetId == 0) p.StolenCarNetId = stolen;
             // ⭐⭐ CE-16046 — the man down turns out to lie at a BLAST (a plain Police call is "an explosion"): it is a major incident after all, nobody works at it until it is secured.
             //   📐 ir-incident-medics: a bystander who only SAW a victim phoned first, the bombing stayed small and the medics walked in before the police had it
             if (kind == RequestKind.Police && p.Kind == IncidentKind.ManDown && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) <= merge)
@@ -481,6 +487,11 @@ namespace Fdp.Toolkit.Squad.Command
         private static bool DealsWithAnAnimal(in IncidentPicture p, Vector3 at)
             => p.State >= IncidentState.Working && p.Kind == IncidentKind.DangerousAnimal
                && Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(at.X, at.Y)) <= (p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres);
+
+        /// <summary>The network id of the vehicle <paramref name="man"/> sits in, or 0.</summary>
+        private static int CarOf(EntityRepository repo, Entity man)
+            => !man.IsNull && repo.IsAlive(man) && repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man)
+               && repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man).VehicleEntity is var car && !car.IsNull && repo.IsAlive(car) ? CommandPictureOps.NetIdOf(repo, car) : 0;
 
         private static bool HasBook(EntityRepository repo, Entity unit)
             => repo.IsComponentTypeRegistered<IncidentBook>() && repo.HasComponent<IncidentBook>(unit);

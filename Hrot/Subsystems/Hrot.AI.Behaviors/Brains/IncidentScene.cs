@@ -666,7 +666,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}{(BagOf(world, picture.SuspectNetId) ? ",\"bag\":true" : "")}" : "")}}}");
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]{(aid ? "" : ",\"vehicle\":" + CommandPictureOps.NetIdOf(world, v).ToString(System.Globalization.CultureInfo.InvariantCulture))}{(picture.Kind is IncidentKind.ArmedMan or IncidentKind.Theft ? $",\"hunt\":true,\"look\":{LookOf(world, picture.SuspectNetId)}{(BagOf(world, picture.SuspectNetId) ? ",\"bag\":true" : "")}{(picture.StolenCarNetId != 0 ? ",\"car\":" + picture.StolenCarNetId.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") /* CE-13491 */}" : "")}}}");
                 bool given = picture.Ordered(unit, IncidentOrders.GaveArrest);
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
